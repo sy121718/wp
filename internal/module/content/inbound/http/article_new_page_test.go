@@ -37,7 +37,7 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 	for _, want := range []string{
 		"新建文章",
 
-		`hx-post="/admin/articles/create"`, `name="title"`, `name="slug"`,
+		`method="post" action="/admin/articles/create"`, `name="title"`, `name="slug"`,
 		`name="excerpt"`, `name="featuredImage"`, `name="featuredImageAlt"`,
 
 		`data-rich-editor="body"`, "trix-editor", `name="body"`,
@@ -71,7 +71,7 @@ func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
-		"/admin/articles/detail", `hx-post="/admin/articles/update"`, `name="body"`,
+		"/admin/articles/detail", `method="post" action='/admin/articles/update'`, `name="body"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("编辑页渲染结果缺少 %q", want)
@@ -102,7 +102,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 		t.Fatalf("新建页 handler 状态 %d，期望 200", rec.Code)
 	}
 
-	for _, want := range []string{`hx-post="/admin/articles/create"`, `name="body"`} {
+	for _, want := range []string{`method="post" action="/admin/articles/create"`, `name="body"`} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("新建页缺少 %q", want)
 		}

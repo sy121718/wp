@@ -176,8 +176,8 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{`name="keyword" value="needle"`, `name="limit" value="1"`, `href="/admin/articles?keyword=needle&amp;page=1&amp;limit=1"`, `href="/admin/articles?limit=1"`, "第二篇匹配",
 
-		`hx-post="/admin/articles/bulk-delete?keyword=needle&amp;limit=1"`,
-		`hx-post="/admin/articles/delete?keyword=needle&amp;limit=1"`,
+		`method="post" action='/admin/articles/bulk-delete?keyword=needle&amp;limit=1'`,
+		`method="post" action='/admin/articles/delete?keyword=needle&amp;limit=1'`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("搜索列表缺少 %q", want)
@@ -238,7 +238,16 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 		}}
 	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ImportAvailable = true
-	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
+	layout := articleLayoutData(data)
+	denied := renderAdminTemplate(t, "admin/content/article_edit.html", layout)
+	if strings.Contains(denied, `id="article-score-form"`) || strings.Contains(denied, "/admin/articles/seo/drawer") {
+		t.Fatal("没有 GET /api/content/list 权限时不应渲染评分入口或表单")
+	}
+	layout["canAccess"] = func(path string, methods ...string) bool {
+		return path == "/api/content/list" && (len(methods) == 0 || methods[0] == http.MethodGet) ||
+			path == "/api/content/update" && len(methods) == 1 && methods[0] == http.MethodPost
+	}
+	body := renderAdminTemplate(t, "admin/content/article_edit.html", layout)
 	assertArticleFieldOrder(t, body)
 
 	for _, want := range []string{
@@ -275,7 +284,16 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 		t.Error("保存卡应已移除（保存按钮进页头），实际仍渲染出 article-save-card")
 	}
 
-	for _, gone := range []string{`hx-post="/admin/articles/score"`, `<div id="article-seo-score">`, "article-preview-frame"} {
+	score := articleSection(t, body, `id="article-score-form"`, "</form>")
+	for _, want := range []string{`method="post" action="/admin/articles/score"`, `data-write-include="article-form"`, `data-write-target="#article-seo-score"`, `data-write-swap="innerHTML"`} {
+		if !strings.Contains(score, want) {
+			t.Errorf("独立评分表单缺少 %q", want)
+		}
+	}
+	if strings.Contains(articleSection(t, body, `id="article-form"`, "</form>"), `id="article-score-form"`) {
+		t.Fatal("评分表单不能嵌套在保存表单内")
+	}
+	for _, gone := range []string{`formaction="/admin/articles/score"`, `<div id="article-seo-score">`, "article-preview-frame"} {
 		if strings.Contains(body, gone) {
 			t.Errorf("编辑页不该内嵌评测片段或预览 %q（按需抽屉）", gone)
 		}
@@ -335,7 +353,16 @@ func TestArticleEditPublishStates(t *testing.T) {
 			data := articleDetailPageData(context.Background(), h, item, "a1", facing.Msg{}, "")
 
 			data.ArticlePublishBlockResp = tc.view
+			data.SelectedSiteID = "site-b"
 			body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
+			if tc.view.InstanceExists {
+				for _, action := range []string{"/admin/articles/rebuild", "/admin/articles/url"} {
+					form := articleSection(t, body, `method="post" action="`+action+`"`, "</form>")
+					if !strings.Contains(form, `name="siteId" value="site-b"`) {
+						t.Errorf("%s 缺少当前站点", action)
+					}
+				}
+			}
 			for _, want := range tc.want {
 				if !strings.Contains(body, want) {
 					t.Errorf("缺少 %q", want)
@@ -445,8 +472,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 
 		"data-drawer-fragment", "data-drawer-readonly",
 
-		`hx-post="/admin/articles/score"`, `hx-include="#article-form"`,
-		`hx-target="#article-seo-score"`,
+		`type="submit" form="article-score-form"`,
 		`<div id="article-seo-score">`,
 		"重新评分",
 
@@ -457,7 +483,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 		}
 	}
 
-	for _, bad := range []string{"<script", "<iframe", "<template"} {
+	for _, bad := range []string{"<script", "<iframe", "<template", "formaction=", "<form "} {
 		if strings.Contains(body, bad) {
 			t.Errorf("抽屉片段出现 %q：drawer.js 会判非法", bad)
 		}

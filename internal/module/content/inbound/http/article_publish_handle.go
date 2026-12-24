@@ -156,7 +156,9 @@ func (h *Handle) ArticleRebuild(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
 		return
 	}
-	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{EntityID: form.ID, ProjectID: form.ProjectID}); err != nil {
+	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{
+		EntityID: form.ID, ProjectID: form.ProjectID, SiteID: form.SiteID,
+	}); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
@@ -213,6 +215,7 @@ func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
 		EntityType:   articleEntityType,
 		EntityID:     form.ID,
 		ProjectID:    form.ProjectID,
+		SiteID:       form.SiteID,
 		NewPath:      form.NewPath,
 		WithRedirect: form.WithRedirect,
 	}); err != nil {

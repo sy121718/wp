@@ -35,9 +35,7 @@
                 </div>
                 <div class="sites-domain-actions">
                     {{if canVerifyDomain}}
-                    <form data-write method="post" action="/admin/sites/domains/check"
-                          hx-post="/admin/sites/domains/check" hx-target="#domain-check-{{idx}}" hx-swap="innerHTML"
-                          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                    <form data-write method="post" action="/admin/sites/domains/check" data-write-target="#domain-check-{{idx}}" data-write-swap="innerHTML">
                         <input type="hidden" name="projectId" value="{{d.ProjectID}}">
                         <input type="hidden" name="siteId" value="{{d.SiteID}}">
                         <input type="hidden" name="domain" value="{{d.Domain}}">
@@ -46,9 +44,7 @@
                         <button class="btn btn-sm" type="submit">{{t("sitesCheckDns", "检测解析")}}</button>
                     </form>
                     {{if d.VerifyStatus != "verified"}}
-                    <form data-write method="post" action="/admin/sites/domains/verify"
-                          hx-post="/admin/sites/domains/verify" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    <form data-write method="post" action="/admin/sites/domains/verify" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <input type="hidden" name="projectId" value="{{d.ProjectID}}">
                         <input type="hidden" name="siteId" value="{{d.SiteID}}">
                         <input type="hidden" name="domain" value="{{d.Domain}}">
@@ -60,9 +56,7 @@
                     {{end}}
                     {{end}}
                     {{if canUnbindDomain}}
-                    <form data-write method="post" action="/admin/sites/domains/unbind"
-                          hx-post="/admin/sites/domains/unbind" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    <form data-write method="post" action="/admin/sites/domains/unbind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <input type="hidden" name="projectId" value="{{d.ProjectID}}">
                         <input type="hidden" name="siteId" value="{{d.SiteID}}">
                         <input type="hidden" name="domain" value="{{d.Domain}}">
@@ -100,9 +94,7 @@
     </div>
 
     {{if canBindDomain}}
-    <form data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind"
-          hx-post="/admin/sites/domains/bind" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+    <form data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
         <input type="hidden" name="siteId" value="{{s.ID}}">
         {{csrfField()}}
@@ -110,14 +102,14 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         <div class="form-field">
             <label class="form-label req" for="site-bind-domain">{{t("sitesBind", "绑定新域名")}}</label>
-            <x-input id="site-bind-domain" type="text" name="domain" :placeholder='t("sitesBindPh", "输入域名，如 shop.example.com")' required autocomplete="off" />
+            <input class="form-input" id="site-bind-domain" type="text" name="domain" :placeholder='t("sitesBindPh", "输入域名，如 shop.example.com")' required autocomplete="off">
         </div>
         <label class="sites-bind-primary">
             <input type="checkbox" name="isPrimary" value="1">
             <span>{{t("sitesPriDom", "设为主域名")}}</span>
         </label>
         <div class="form-actions">
-            <x-button data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+            <button type="button" class="btn" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
             <button type="submit" class="btn btn-primary">{{t("sitesBindBtn", "绑定域名")}}</button>
         </div>
     </form>

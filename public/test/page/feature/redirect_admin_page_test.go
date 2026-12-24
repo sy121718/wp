@@ -18,11 +18,12 @@ import (
 )
 
 func TestRedirectAdminPageRenders(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/handbook", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -35,18 +36,22 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 		t.Fatalf("发布失败: %v", err)
 	}
 	if _, err = svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
-		ProjectID: projectID, SourcePath: "/docs", TargetPath: "/handbook",
+		ProjectID: projectID, SiteID: siteID, SourcePath: "/docs", TargetPath: "/handbook",
 	}); err != nil {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
 
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodPost && (path == "/api/page/redirect/create" || path == "/api/page/redirect/delete")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/api/page/redirect", pageview.Slot(pagehttp.RedirectPageTemplate, pageview.RenderPage), pagehttp.NewHandle(svc).RedirectPage)
+	engine.GET("/admin/page-redirects", pageview.Slot(pagehttp.RedirectPageTemplate, pageview.RenderPage), pagehttp.NewHandle(svc).RedirectPage)
 
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/page/redirect?project="+projectID, nil))
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-redirects?project="+projectID, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("页面渲染失败，状态 %d", rec.Code)
 	}
@@ -54,7 +59,7 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 	for _, want := range []string{
 		"重定向管理", "重定向列表", "新增重定向",
 		"/docs", "/handbook",
-		`hx-get="/admin/page-redirects/form?project=` + projectID + `"`, "api/page/redirect/delete",
+		`data-drawer-src="/admin/page-redirects/form?project=` + projectID + `"`, "api/page/redirect/delete",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("渲染结果缺少 %q", want)

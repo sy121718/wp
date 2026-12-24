@@ -390,10 +390,10 @@ func firstN(s string, n int) string {
 	return s[:n] + "…"
 }
 
-// SEO 体检端点的协议契约：**HTML 片段**（不是 JSON），与 seo.html 的 HTMX 表单一致。
+// SEO 体检端点的协议契约：**HTML 片段**（不是 JSON），与 seo.html 的 原生表单一致。
 //
 // 为什么要重写这一段：代码库里曾并存两套互斥的实现 —— 4f637ba4 把端点从 JSON 改为
-// 「标准表单 → Jet 片段」，同时 seo.html 改成 `hx-post` + `data-seo-audit-result`，
+// 「标准表单 → Jet 片段」，同时 seo.html 改成原生 POST + `data-seo-audit-result`，
 // 模块内的 seo_audit_handle_test.go 也同步改成 HTML 契约；而这里的 JSON 断言
 // （seoAuditEnvelope / decodeSeoAuditData / assertSeoAuditJSON）没有跟着改，
 // 于是 8 条用例长期红着。任务书 §出口 的判据是「路由声明的真实出口形态」，

@@ -80,7 +80,7 @@
         </div>
         <div class="filter-field">
             <label for="ct-filter-keyword">{{t("tplFltKw", "关键词")}}</label>
-            <x-input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input :placeholder='t("tplFltKwPh", "模板名称 / 实体类型")' autocomplete="off" />
+            <input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input :placeholder='t("tplFltKwPh", "模板名称 / 实体类型")' autocomplete="off">
         </div>
     </form>
     </x-list-filter>
@@ -92,16 +92,15 @@
         {{end}}{{end}}{{end}}
     </x-slot:actions>
         {{if canBulk}}
-        <form id="ct-bulk-form" data-write hx-post="/api/contenttemplate/delete"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
+        <form id="ct-bulk-form" data-write method="post" action="/api/contenttemplate/delete"
+              data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
         <noscript><p>{{t("tplWriteNoJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
         {{csrfField()}}
         {{if .TemplateCount > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden data-confirm="{{t("tplBulkDelAsk", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("tplBulkDelAsk", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")'>{{t("uiBulkDelete", "批量删除")}}</button>
         </x-bulk-bar>
         {{end}}
         </form>
@@ -160,12 +159,13 @@
                         {{if tpl.IsDefault}}
                         {{badge("success", t("tplActiveBadge", "当前生效"))}}
                         {{else if canActivate}}
-                        <button type="button" data-requires-js hidden class="btn btn-sm"
-                                data-write hx-post="/api/contenttemplate/activate"
-                                hx-target="next .ct-activate-result" hx-swap="innerHTML"
-                                hx-sync="closest form:drop" data-write-reload
-                                hx-vals='{"id":"{{tpl.ID}}"}'>{{t("tplActivate", "设为生效")}}</button>
-                        <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
+                        <form method="post" action="/api/contenttemplate/activate" data-write data-write-reload
+                              data-write-target="result" data-write-swap="innerHTML">
+                            {{csrfField()}}
+                            <button type="submit" name="id" value="{{tpl.ID}}" data-requires-js hidden class="btn btn-sm">{{t("tplActivate", "设为生效")}}</button>
+                            <div data-write-result hidden></div>
+                            <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
+                        </form>
                         {{else}}
                         <span class="text-mute text-sm">—</span>
                         {{end}}
@@ -204,14 +204,12 @@
                         {{end}}
                         {{if canAssign}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                                hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
-                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                data-drawer-src="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
                                 data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
                         {{end}}
                         {{if canUpdate && !tpl.IsStructure}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                                hx-get="/admin/content-templates/conditions-form?projectId={{selectedProject}}&amp;id={{tpl.ID}}"
-                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                data-drawer-src="/admin/content-templates/conditions-form?projectId={{selectedProject}}&amp;id={{tpl.ID}}"
                                 data-drawer-title="{{t("tplCondEdit", "分发条件")}}">{{t("tplCondEdit", "分发条件")}}</button>
                         {{end}}
                     </td>

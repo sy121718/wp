@@ -1,14 +1,14 @@
-{* admin/content/components/article_category_select.html — 文章表单多分类搜索下拉框（也供就地新建分类后 HTMX 局部替换） *}
+{* admin/content/components/article_category_select.html — 文章表单多分类搜索下拉框（也供就地新建分类后局部替换） *}
 {{root := .}}
 {{selID := ""}}{{if isset(.SelectedID)}}{{selID = .SelectedID}}{{end}}
 <div class="wbms" data-ui-multiselect data-placeholder="{{t("artCatNone", "未分类")}}">
-    <x-button id="article-category" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
+    <button type="button" id="article-category" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
         <span class="wbms-chips" data-wbms-chips></span>
         <span class="wbs-caret" aria-hidden="true"></span>
-    </x-button>
+    </button>
     <div class="wbms-panel" data-wbms-panel hidden>
         <div class="wbs-search-wrap">
-            <x-input type="search" class="form-input wbs-search" data-wbms-search :placeholder='t("artCatColName", "分类名称")' autocomplete="off" />
+            <input type="search" class="form-input wbs-search" data-wbms-search :placeholder='t("artCatColName", "分类名称")' autocomplete="off">
         </div>
         <div class="wbms-list" role="listbox" aria-multiselectable="true">
             {{if isset(.CategoryOptions)}}{{range _, cat := .CategoryOptions}}

@@ -3,7 +3,7 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{action := "/admin/page-redirects/create"}}
 {{if !.IsNew}}{{action = "/admin/page-redirects/update"}}{{end}}
-<x-drawer id="redirect-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="redirect-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     {{if !.IsNew}}<input type="hidden" name="oldSourcePath" value="{{.SourcePath}}">{{end}}
     <div class="form-grid">
         {{if len(.Projects) > 1}}
@@ -32,11 +32,11 @@
         {{end}}
         <div class="form-field">
             <label class="form-label req" for="redir-drawer-source">{{t("redirColSource", "源路径")}}</label>
-            <x-input type="text" id="redir-drawer-source" name="sourcePath" :value='.SourcePath' placeholder="/old-path" required />
+            <input class="form-input" type="text" id="redir-drawer-source" name="sourcePath" :value='.SourcePath' placeholder="/old-path" required>
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label req" for="redir-drawer-target">{{t("redirTargetPh", "目标路径或外链（如 /new-path、/ 或 https://...）")}}</label>
-            <x-input type="text" id="redir-drawer-target" name="targetPath" :value='.TargetPath' placeholder="/new-path" required />
+            <input class="form-input" type="text" id="redir-drawer-target" name="targetPath" :value='.TargetPath' placeholder="/new-path" required>
         </div>
         <div class="form-field">
             <label class="form-label" for="redir-drawer-code">{{t("redirCodeLbl", "状态码")}}</label>
@@ -53,4 +53,4 @@
             </select>
         </div>
     </div>
-</x-drawer>
+</form>

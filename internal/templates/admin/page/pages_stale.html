@@ -35,8 +35,8 @@
             {{else}}
             <input type="hidden" name="project" value="{{selectedProj}}">
             {{end}}
-            <x-search id="stale-keyword-filter" name="keyword" :value="filterKW" :placeholder='t("pgStaleKwPh", "路径 / 工程")' :label='t("pgFilterKwLbl", "路径关键字")' />
-            <x-filter-reset :href='route("admin.page.stale")' :active='(selectedProj != "" || filterKW != "")' />
+            <input x-search type="search" class="form-input" id="stale-keyword-filter" name="keyword" :value="filterKW" :placeholder='t("pgStaleKwPh", "路径 / 工程")' :label='t("pgFilterKwLbl", "路径关键字")'>
+            <a x-filter-reset :href='route("admin.page.stale")' :active='(selectedProj != "" || filterKW != "")'></a>
         </form>
     </x-list-filter>
     {{end}}
@@ -45,16 +45,15 @@
     <x-slot:actions>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{ t("pgListListHead", "页面列表") }}</a>
         {{if canPublish && .Available && .Total > 0}}
-        <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden
-                data-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>
+        <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden :data-confirm='t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")'>{{t("pgStaleAllBtn", "全部重建")}}</button>
         {{end}}
     </x-slot:actions>
-        <form data-write method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form data-write method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div data-write-result hidden></div>
             {{if canBulk}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-                <x-bulk-btn :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")' />
+                <button x-bulk-btn type="submit" :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")'></button>
             </x-bulk-bar>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">
@@ -107,14 +106,14 @@
     </x-list-card>
 
     {{if canPublish && .Available && .Total > 0}}
-    <form data-write id="stale-rebuild-all" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+    <form data-write id="stale-rebuild-all" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="all" value="1">
         <input type="hidden" name="projectId" value="{{selectedProj}}">
         <div data-write-result hidden></div>
     </form>
     {{range _, p := .Rows}}
-    <form data-write id="stale-rebuild-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+    <form data-write id="stale-rebuild-{{p.ID}}" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="ids" value="{{p.ID}}">
         <div data-write-result hidden></div>

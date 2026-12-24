@@ -239,13 +239,14 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 }
 
 type articleBulkPublishStub struct {
-	instances map[string]*presentationdto.InstanceResp
-	rebuilt   []string
-	created   []string
-	deleted   []string
-	failBatch bool
-	batches   [][]presentationcontract.DetailTarget
-	down      [][]string
+	instances   map[string]*presentationdto.InstanceResp
+	rebuilt     []presentationdto.RebuildReq
+	changedURLs []presentationdto.UpdateURLReq
+	created     []string
+	deleted     []string
+	failBatch   bool
+	batches     [][]presentationcontract.DetailTarget
+	down        [][]string
 }
 
 func (p *articleBulkPublishStub) GetByEntity(_ context.Context, req *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error) {
@@ -263,11 +264,12 @@ func (p *articleBulkPublishStub) CreateInstance(_ context.Context, req *presenta
 }
 
 func (p *articleBulkPublishStub) Rebuild(_ context.Context, req *presentationdto.RebuildReq) (*presentationdto.InstanceResp, error) {
-	p.rebuilt = append(p.rebuilt, req.EntityID)
+	p.rebuilt = append(p.rebuilt, *req)
 	return &presentationdto.InstanceResp{ID: "inst-" + req.EntityID, ProjectID: req.ProjectID}, nil
 }
 
-func (p *articleBulkPublishStub) UpdateURL(context.Context, *presentationdto.UpdateURLReq) (*presentationdto.InstanceResp, error) {
+func (p *articleBulkPublishStub) UpdateURL(_ context.Context, req *presentationdto.UpdateURLReq) (*presentationdto.InstanceResp, error) {
+	p.changedURLs = append(p.changedURLs, *req)
 	return nil, nil
 }
 
@@ -307,6 +309,8 @@ func articleBulkPublishTestEngine(svc *articleBulkDeleteStub, pub *articleBulkPu
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &Handle{svc: svc, publishInstances: pub}
+	e.Group("").Fragment().POST("/admin/articles/rebuild", h.ArticleRebuild)
+	e.Group("").Fragment().POST("/admin/articles/url", h.ArticleUpdateURL)
 	e.Group("").Fragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
 	e.Group("").Fragment().POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish)
 	return e
@@ -397,5 +401,31 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	recCatDel := post("/admin/article-categories/bulk-delete", url.Values{"projectId": {proj}, "ids": {"c1", "c2", "c3"}})
 	if recCatDel.Code < 400 || !strings.Contains(recCatDel.Body.String(), `role="alert"`) {
 		t.Fatalf("文章分类批量删除应返回错误片段: code=%d body=%s", recCatDel.Code, recCatDel.Body.String())
+	}
+}
+
+// 同一篇文章在同工程内可投放到多个站点，表单未选站点时也不能用查询参数补齐。
+func TestArticlePublishActionsPreserveFormSite(t *testing.T) {
+	for _, site := range []string{"site-a", "site-b", ""} {
+		t.Run("site="+site, func(t *testing.T) {
+			pub := &articleBulkPublishStub{}
+			e := articleBulkPublishTestEngine(&articleBulkDeleteStub{}, pub)
+			form := url.Values{"projectId": {"project-1"}, "id": {"article-1"}}
+			if site != "" {
+				form.Set("siteId", site)
+			}
+			rec := articleBulkPostPath(e, "/admin/articles/rebuild?siteId=query-site", form)
+			rebuild := presentationdto.RebuildReq{EntityID: "article-1", ProjectID: "project-1", SiteID: site}
+			if rec.Code != http.StatusOK || len(pub.rebuilt) != 1 || pub.rebuilt[0] != rebuild {
+				t.Errorf("重建请求未保留表单上下文，状态 %d，请求 %+v", rec.Code, pub.rebuilt)
+			}
+			form.Set("newPath", "/news/updated")
+			form.Set("withRedirect", "1")
+			rec = articleBulkPostPath(e, "/admin/articles/url?siteId=query-site", form)
+			change := presentationdto.UpdateURLReq{EntityType: "article", EntityID: "article-1", ProjectID: "project-1", SiteID: site, NewPath: "/news/updated", WithRedirect: true}
+			if rec.Code != http.StatusOK || len(pub.changedURLs) != 1 || pub.changedURLs[0] != change {
+				t.Errorf("改址请求未保留表单上下文，状态 %d，请求 %+v", rec.Code, pub.changedURLs)
+			}
+		})
 	}
 }

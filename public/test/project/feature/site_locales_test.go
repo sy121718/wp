@@ -59,6 +59,10 @@ func localeLangs(t *testing.T, svc *projectservice.Service, projectID string) []
 }
 
 func TestSiteSettingsRendersLocaleGroup(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return path == "/api/project/update" && method == http.MethodPost
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router, projects, projectID, _ := newSiteLocalesEnv(t)
 	ctx := context.Background()
 	if _, err := projects.SaveLocales(ctx, &projectdto.LocalesSaveReq{
@@ -77,13 +81,13 @@ func TestSiteSettingsRendersLocaleGroup(t *testing.T) {
 
 	for _, want := range []string{
 		`<span class="fold-title">语言</span>`,
-		`hx-post="/admin/settings/locales/save?project=`,
+		`method="post" action='/admin/settings/locales/save?project=`,
 		`id="locale-rows"`,
 		`name="langs" value="zh-CN"`,
 		`name="langs" value="en-US"`,
 		`name="defaultIndex" value="0" checked`,
 		`name="enabledIndex" value="1" checked`,
-		`hx-post="/admin/settings/locales/rows"`,
+		`formaction="/admin/settings/locales/rows"`, `name="action" value="add"`, `data-write-include="locale-form"`, `form="locale-remove"`, `name="removeIndex"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("设置页缺少 %q", want)

@@ -31,13 +31,13 @@
         <p class="text-mute">{{t("medNoPreview", "该类型不支持内嵌预览，可点右上「查看原文件」。")}}</p>
         {{end}}
         <div class="media-detail-url">
-            <x-input id="media-edit-url" type="text" readonly :value='.URL' />
-            <x-button data-copy="#media-edit-url" :data-copy-done='t("medCopied", "已复制")'>{{t("medCopyLink", "复制链接")}}</x-button>
+            <input class="form-input" id="media-edit-url" type="text" readonly :value='.URL'>
+            <button type="button" class="btn" data-copy="#media-edit-url" :data-copy-done='t("medCopied", "已复制")'>{{t("medCopyLink", "复制链接")}}</button>
         </div>
     </section>
     {{end}}
 
-    <x-form id="media-edit-form" action="/admin/media/edit" next="/admin/media" cancelHref="/admin/media" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("medActionSave", "保存")' :allowed='canAccess("/api/media/update", "POST")'>
+    <form x-write method="post" id="media-edit-form" action="/admin/media/edit" next="/admin/media" cancelHref="/admin/media" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("medActionSave", "保存")'>
         <input type="hidden" name="id" value="{{.ID}}">
         <div class="form-grid">
             <x-field id="media-edit-name" :label='t("medColFile", "文件")'>
@@ -61,20 +61,19 @@
             <textarea class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
             </x-field>
         </div>
-    </x-form>
+    </form>
 
     {{if canAccess("/api/media/delete", "POST")}}
     <section class="card card-body">
         <p class="text-mute text-sm">{{t("medDeleteHint", "删除后引用该附件的页面会失去资源，操作不可撤销。")}}</p>
-        <form id="media-delete-form" data-write hx-post="/admin/media/delete"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="/admin/media" class="form-stack">
+        <form id="media-delete-form" data-write method="post" action="/admin/media/delete"
+              data-write-target="result" data-write-swap="innerHTML" data-write-next="/admin/media" class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="id" value="{{.ID}}">
             <div data-write-result></div>
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-danger" data-confirm="{{t("medDeleteAsk", "确定删除该文件？")}}">{{t("medActionDelete", "删除")}}</button>
+                <button type="submit" class="btn btn-danger" :data-confirm='t("medDeleteAsk", "确定删除该文件？")'>{{t("medActionDelete", "删除")}}</button>
             </div>
         </form>
     </section>

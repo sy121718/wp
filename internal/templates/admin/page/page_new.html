@@ -21,7 +21,7 @@
         </x-empty>
     </section>
     {{else}}
-    <x-form id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgCreateSubmit", "创建页面")' :allowed="true">
+    <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgCreateSubmit", "创建页面")' :allowed="true">
         <div class="form-grid">
             {{if len(.Projects) > 1}}
             <x-field id="page-new-project" :label='t("pgListColProj", "所属工程")' required>
@@ -46,7 +46,7 @@
             <input type="hidden" name="siteId" value="{{selectedSiteID}}">
             {{end}}
             <x-field id="page-new-path" :label='t("pgListPathHint", "页面路径，如 /about")' required>
-            <x-input type="text" id="page-new-path" name="draftPath" placeholder="/about" required />
+            <input class="form-input" type="text" id="page-new-path" name="draftPath" placeholder="/about" required>
             </x-field>
             {{if len(.Blueprints) > 0}}
             <x-field id="page-new-blueprint" :label='t("pgListBpTitle", "从蓝图初始化页面结构")' wide>
@@ -59,7 +59,7 @@
             </x-field>
             {{end}}
         </div>
-    </x-form>
+    </form>
     {{end}}
 </div>
 {{end}}

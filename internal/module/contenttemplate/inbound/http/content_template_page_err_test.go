@@ -401,9 +401,7 @@ func ctTestLogHasRawError(t *testing.T, rawErr error) bool {
 	return found
 }
 
-// 「设为生效」必须是独立端点按钮、不位于任何表单内：htmx 提交时用
-// new FormData(最近的表单)，混在批量删除表单里会把勾选行的 ids 带进激活请求，
-// 而 ActivateReq 只认 id。这里在渲染结果上钉住结构，防止重构悄悄退化。
+// 「设为生效」只提交当前模板 id，不能混入批量删除时勾选的 ids。
 func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
@@ -415,11 +413,14 @@ func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
 	}})
 	body := rec.Body.String()
 
-	if !strings.Contains(body, `hx-post="/api/contenttemplate/activate"`) {
-		t.Fatalf("应渲染激活按钮：%s", body)
+	const activate = `method="post" action="/api/contenttemplate/activate"`
+	if strings.Count(body, activate) != 1 {
+		t.Fatalf("只有未生效模板应有激活表单：%s", body)
 	}
-	if !strings.Contains(body, `hx-vals='{"id":"tpl-1"}'`) {
-		t.Errorf("激活按钮的 id 应由 hx-vals 显式声明")
+	_, block, _ := strings.Cut(body, activate)
+	form, _, closed := strings.Cut(block, "</form>")
+	if !closed || !strings.Contains(form, `type="submit" name="id" value="tpl-1"`) || strings.Contains(form, `name="ids"`) || strings.Contains(form, "data-write-include") {
+		t.Errorf("激活按钮必须提交当前模板 id，且不能引入批量勾选项：%s", form)
 	}
 	// 批量删除表单必须收窄到只包批量条；勾选框靠 form 属性关联。
 	deleteForm := strings.Index(body, `<form id="ct-bulk-form"`)

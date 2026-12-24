@@ -133,7 +133,7 @@ func TestNavigationEditPageRendersWholePage(t *testing.T) {
 			body := rec.Body.String()
 			for _, want := range []string{
 				"<!DOCTYPE html>",
-				`hx-post="/admin/navigations/update?`,
+				`action="/admin/navigations/update?`,
 				`name="expectedUpdatedAt" value="2026-09-01T12:00:00.123456Z"`,
 				`name="projectId" value="project-1"`,
 				"旧标题",

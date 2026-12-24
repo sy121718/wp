@@ -267,7 +267,7 @@ func TestNavigationAddSourceTemplateContract(t *testing.T) {
 	}
 	tpl := readFile("../../../../templates/admin/navigation/navigation_new.html")
 	for _, want := range []string{
-		`hx-post="/api/navigation/sources"`,
+		`method="post" data-write`, `action="/api/navigation/sources"`,
 		`name="sourceType"`,
 		`name="ids"`,
 		`data-write-status`,

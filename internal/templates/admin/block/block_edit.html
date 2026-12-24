@@ -14,12 +14,12 @@
     </header>
 
     {{if canUpdate}}
-    <x-form id="block-edit-form" action="/admin/blocks/edit" reload :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("uiActSave", "保存")' :allowed='canAccess("/api/block/update", "POST")'>
+    <form x-write method="post" id="block-edit-form" action="/admin/blocks/edit" reload :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("uiActSave", "保存")'>
         <input type="hidden" name="id" value="{{.ID}}">
         <input type="hidden" name="expectedVersion" value="{{.Version}}">
         <div class="form-grid">
             <x-field id="block-edit-name" :label='t("blkColName", "名称")' required>
-            <x-input type="text" id="block-edit-name" name="name" :value='.Name' maxlength="100" required />
+            <input class="form-input" type="text" id="block-edit-name" name="name" :value='.Name' maxlength="100" required>
             </x-field>
             <x-field id="block-edit-kind" :label='t("blkColKind", "类型")'>
             <select name="kind" class="form-select" id="block-edit-kind">
@@ -48,7 +48,7 @@
             </select>
             </x-field>
         </div>
-    </x-form>
+    </form>
     {{else}}
     <section class="card card-body">
         <dl class="detail-grid">

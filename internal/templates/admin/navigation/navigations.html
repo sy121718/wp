@@ -36,7 +36,7 @@
     <div class="filter-fields">
         <div class="filter-field">
             <label for="nav-filter-keyword">{{t("navFltKeyword", "关键词")}}</label>
-            <x-input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off" />
+            <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off">
         </div>
     </div>
     </x-list-filter>
@@ -80,13 +80,12 @@
         </form>
     </x-slot:actions>
         <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
-        <form data-write hx-post="/api/navigation/delete-bulk" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <form data-write method="post" action="/api/navigation/delete-bulk" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canBulk && len(.Rows) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-                <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' :confirm='t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。")' danger />
+                <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。")' danger></button>
             </x-bulk-bar>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("navStructHead", "菜单结构")}}">
@@ -145,16 +144,14 @@
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <form id="nav-up-{{r.ID}}" class="hidden-form" data-write
-              hx-post="/api/navigation/move" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" data-write-reload>
+              method="post" action="/api/navigation/move" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
             <input type="hidden" name="dir" value="up">
         </form>
         <form id="nav-down-{{r.ID}}" class="hidden-form" data-write
-              hx-post="/api/navigation/move" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" data-write-reload>
+              method="post" action="/api/navigation/move" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
@@ -164,8 +161,7 @@
     {{end}}
     {{if canDelete}}
     <form id="nav-del-{{r.ID}}" class="hidden-form" data-write
-          hx-post="/api/navigation/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" data-write-reload
+          method="post" action="/api/navigation/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("navDelPrefix", "确定删除「")}}{{r.Title}}{{t("navDelSuffix", "」？它的子菜单项会一并删除。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{r.ID}}">

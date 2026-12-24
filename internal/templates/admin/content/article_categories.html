@@ -35,8 +35,8 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
-        <x-search id="artcat-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artCatColName", "分类名称")' :label='t("uiFieldKw", "关键词")' />
-        <x-filter-reset :href="clearFilterURL" :active='(keyword != "")' />
+        <input x-search type="search" class="form-input" id="artcat-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artCatColName", "分类名称")' :label='t("uiFieldKw", "关键词")'>
+        <a x-filter-reset :href="clearFilterURL" :active='(keyword != "")'></a>
     </form>
     </x-list-filter>
 
@@ -46,25 +46,23 @@
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-ghost"
                 data-drawer-open
-                hx-get="{{ newDrawerURL }}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="{{ newDrawerURL }}"
                 data-drawer-title="{{ t("artCatNewBtn", "新建分类") }}">＋ {{ t("artCatNewBtn", "新建分类") }}</button>
         {{end}}
     </x-slot:actions>
         {{if canDelete}}
-        <form data-write method="post" hx-post="/admin/article-categories/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <form data-write method="post" action="/admin/article-categories/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{if !.Empty}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                    data-confirm="{{ t("artCatDelCf", "删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。") }}">{{ t("uiBulkDelete", "批量删除") }}</button>
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("artCatDelCf", "删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。")'>{{ t("uiBulkDelete", "批量删除") }}</button>
         </x-bulk-bar>
         {{end}}
         {{end}}
-        <x-table cls="data-table" :selectable='canBulk' :ariaLabel='t("artCatHeading", "文章分类")'>
+        <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artCatHeading", "文章分类")'>
 <x-slot:head><th>{{ t("artCatColName", "分类名称") }}</th>
                     <th>{{ t("artCatColParent", "上级分类") }}</th>
                     <th>{{ t("artCatColPath", "归档路径") }}</th>
@@ -116,7 +114,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-        </x-table>
+        </table>
         {{if canDelete}}
         </form>
         {{end}}
@@ -126,8 +124,7 @@
     {{if canDelete}}
     {{range _, r := rows}}
     <form id="artcat-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/delete"
-          data-write hx-post="/admin/article-categories/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">

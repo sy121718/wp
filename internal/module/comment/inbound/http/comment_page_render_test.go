@@ -135,7 +135,7 @@ func TestCommentsPageRendersRows(t *testing.T) {
 
 		"内容", "评论对象", "评论人", "提交时间", "操作",
 
-		`hx-post="/api/comment/review"`,
+		`method="post" action="/api/comment/review"`,
 		`data-list-bulk`,
 
 		`data-write-result`,

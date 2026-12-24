@@ -23,9 +23,8 @@
     </header>
 
     <form id="article-new-form" data-write
-          hx-post="/admin/articles/create"
-          hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-disable="find button[type=submit]" hx-sync="this:drop"
+          method="post" action="/admin/articles/create"
+          data-write-target="result" data-write-swap="innerHTML"
           data-write-nav="[data-article-created-link]">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
@@ -53,8 +52,7 @@
                                 {{if canAccess("/api/content/create", "POST")}}
                                 <button type="button" class="article-field-action-btn text-sm"
                                         data-drawer-open
-                                        hx-get="{{ queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline") }}"
-                                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                        data-drawer-src="{{ queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline") }}"
                                         data-drawer-title="{{t("artCatNewBtn", "新建分类")}}">＋ {{t("artCatNewBtn", "新建分类")}}</button>
                                 {{end}}
                                 <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>

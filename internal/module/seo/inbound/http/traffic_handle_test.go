@@ -66,7 +66,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 		if strings.Contains(body, `id="traffic-project"`) {
 			t.Fatal("单网站模式下不应渲染工程切换下拉框")
 		}
-		if strings.Contains(body, `hx-post="/admin/traffic/sync"`) {
+		if strings.Contains(body, `method="post" action="/admin/traffic/sync"`) {
 			t.Fatal("未绑定 Google 时不应渲染无意义的同步数据按钮")
 		}
 		if strings.Contains(body, `/admin/traffic/pages-compare`) {
@@ -144,7 +144,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 		})
 		for _, want := range []string{
 			`id="traffic-project"`,
-			`hx-post="/admin/traffic/sync"`,
+			`method="post" action="/admin/traffic/sync"`,
 			`页面流量对照`,
 			`id="trf-tab-queries"`,
 		} {
@@ -278,7 +278,7 @@ func TestGoogleSettingsPageRendersInlinePropertySelectors(t *testing.T) {
 	})
 	for _, want := range []string{
 		`id="seo-traffic-bindings-p-1"`,
-		`hx-post="/admin/system/traffic-bindings/save"`,
+		`method="post" action="/admin/system/traffic-bindings/save"`,
 		`<select class="form-select" id="seo-gsc-property-p-1"`,
 		`sc-domain:example.com`,
 		`Main Web（987654）`,
@@ -297,7 +297,7 @@ func TestGoogleSettingsPageRendersInlinePropertySelectors(t *testing.T) {
 		Projects: []seodto.ProjectOption{{ID: "p-1", Name: "主站"}}, Selected: "p-1",
 		Bindings: seodto.TrafficBindingsFacts{ProjectID: "p-1", GSCProperty: "sc-domain:example.com", GA4Property: "987654"},
 	})
-	for _, deny := range []string{`hx-post="/admin/system/traffic-bindings/save"`, `<select class="form-select" id="seo-gsc-property-p-1"`} {
+	for _, deny := range []string{`method="post" action="/admin/system/traffic-bindings/save"`, `<select class="form-select" id="seo-gsc-property-p-1"`} {
 		if strings.Contains(roBody, deny) {
 			t.Errorf("只读 Google 设置页不应输出编辑控件 %q", deny)
 		}

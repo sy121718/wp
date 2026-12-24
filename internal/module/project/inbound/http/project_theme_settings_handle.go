@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -18,7 +17,6 @@ import (
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
 )
 
 func propString(obj map[string]any, path string) string {
@@ -41,19 +39,6 @@ func propString(obj map[string]any, path string) string {
 const ThemeSettingsPageTemplate = "admin/project/theme_settings"
 
 const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。"
-
-// themeSettingsData 是主题设置页的渲染适配器：视图字段在 dto，
-// 这里只补 pkg/view.Result 要求的状态与 no-store 语义。
-type themeSettingsData struct {
-	*projectdto.ThemeSettingsPageResp
-}
-
-// PageStatus 让失败重渲带上真实业务状态码（pkg/view.Result）。
-// 校验失败是受控 4xx；内部错误（落库/序列化失败）仍报 500。
-func (d *themeSettingsData) PageStatus() int { return d.Status }
-
-// PageNoStore 让失败的设置页不被缓存：同一个 URL 下一次可能已是成功重渲。
-func (d *themeSettingsData) PageNoStore() bool { return d.Status >= 400 }
 
 type themeSettingsJSON struct {
 	builder.ThemeSettings
@@ -82,7 +67,7 @@ func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) {
 	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
 }
 
-func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) (*themeSettingsData, error) {
+func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) (*projectdto.ThemeSettingsPageResp, error) {
 	ctx := c.Request().Context()
 	theme, err := h.projects.GetTheme(ctx, themeID)
 	if err != nil {
@@ -91,9 +76,9 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) (*theme
 	if theme == nil {
 		return nil, projectservice.ErrThemeNotFound
 	}
-	data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
+	data := &projectdto.ThemeSettingsPageResp{
 		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
-	}}
+	}
 
 	ts, err := projectservice.ParseThemeSettings(theme.Settings)
 	if err != nil {
@@ -279,37 +264,24 @@ func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) {
 		return
 	}
 	id := strings.TrimSpace(form.ID)
+	if id == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.ErrThemeIDRequired))
+		return
+	}
 	settings, err := projectservice.SaveThemeForm(c.Request().Context(), h.projects, id, form)
 	if err != nil {
-		h.renderThemeSaveFailure(c, id, settings, err)
+		var invalid *projectservice.InvalidThemeForm
+		switch {
+		case errors.Is(err, projectservice.ErrThemeSlotMismatch), errors.As(err, &invalid):
+			pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
+		case errors.Is(err, projectservice.ErrThemeNotFound):
+			pageview.FailStatus(c, http.StatusNotFound, projectErrScene, err)
+		default:
+			pageview.FailScene(c, projectErrScene, err)
+		}
 		return
 	}
 	h.renderThemeSaveResult(c, h.refreshThemePages(c, id, settings))
-}
-
-func (h *themeAdminHandle) renderThemeSaveFailure(c *web.Ctx, id string, settings json.RawMessage, err error) {
-	if id == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
-		return
-	}
-	data, loadErr := h.loadThemeSettings(c, id)
-	if loadErr != nil {
-		pageview.FailScene(c, projectErrScene, loadErr)
-		return
-	}
-	var invalid *projectservice.InvalidThemeForm
-	switch {
-	case errors.Is(err, projectservice.ErrThemeSlotMismatch):
-		themeSettingsFailPage(c, data, http.StatusBadRequest,
-			projectErrMsg(c, "theme", projectenums.MsgThemeSettingsInvalid, err), nil, nil)
-	case errors.As(err, &invalid):
-		logger.Scene("theme").With("theme_id", id).Error(err, "主题设置校验失败")
-		themeSettingsFailPage(c, data, http.StatusBadRequest,
-			projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"), invalid.Err, settings)
-	default:
-		themeSettingsFailPage(c, data, http.StatusInternalServerError,
-			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, settings)
-	}
 }
 
 func (h *themeAdminHandle) renderThemeSaveResult(c *web.Ctx, refreshStatus int) {
@@ -319,126 +291,6 @@ func (h *themeAdminHandle) renderThemeSaveResult(c *web.Ctx, refreshStatus int) 
 		return
 	}
 	projectJump(c, true, themeSettingsSavedMsg)
-}
-
-// themeSettingsFailPage 是保存失败的唯一出口，按**发起方**给两种受控响应：
-//
-//   - HTMX 请求（工作台全局面板）：4xx + 共享失败片段，写基座把它写进宿主状态行，
-//     正在编辑的字段不替换（输入保留由基座保证）；
-//   - 普通表单提交（后台主题设置页）：4xx + 就地重渲整页，带回全部已填值与字段级错误。
-//
-// 以前这里无条件重渲整页且不给状态码：HTMX 拿到整页 HTML 被判非法响应，
-// 非 HTMX 拿到 200 的「失败页」，两边都不是「受控 4xx + 保留输入」。
-func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg facing.Msg, fieldErr error, echoSettings json.RawMessage) {
-	if reqparams.IsHXRequest(c) {
-		pageview.FailStatus(c, status, "project", facing.NewMessage(msg.Key, msg.Fallback))
-		return
-	}
-	data.Err = msg
-	data.Status = status
-	if len(echoSettings) > 0 {
-		data.ThemeSettingsJSON = string(echoSettings)
-		if ts, perr := builder.ParseThemeSettings(echoSettings); perr == nil {
-			data.ContrastWarnings = themeContrastWarningsView(ts)
-		}
-	}
-	themeSettingsEchoForm(c, data)
-	data.InvalidField = themeSettingsInvalidFieldName(c, fieldErr)
-	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
-}
-
-// themeSettingsEchoForm 是保存失败后的就地回显：它只决定页面上显示什么，
-// 不参与落库，因此仍按原始表单区分「键缺失」与「提交了空串」（前者保留库里值）。
-func themeSettingsEchoForm(c *web.Ctx, data *themeSettingsData) {
-	_ = c.Request().ParseForm()
-	values := c.Request().PostForm
-	for path, vals := range values {
-		if _, ok := data.Values[path]; ok && len(vals) > 0 {
-			data.Values[path] = vals[0]
-		}
-	}
-	// 回显只决定页面显示、不落库：values.Get 对缺失返回空串，与本函数只用值归并的语义一致。
-	sentinel := values.Get("structureTemplateFields")
-	data.HeaderTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("headerTemplateId"), data.HeaderTemplateID)
-	data.FooterTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("footerTemplateId"), data.FooterTemplateID)
-	data.AnnouncementTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("announcementTemplateId"), data.AnnouncementTemplateID)
-	data.PopupTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("popupTemplateId"), data.PopupTemplateID)
-	themeSettingsMarkTemplateSelected(data.HeaderTemplateOptions, data.HeaderTemplateID)
-	themeSettingsMarkTemplateSelected(data.FooterTemplateOptions, data.FooterTemplateID)
-	themeSettingsMarkTemplateSelected(data.AnnouncementTemplateOptions, data.AnnouncementTemplateID)
-	themeSettingsMarkTemplateSelected(data.PopupTemplateOptions, data.PopupTemplateID)
-	// 回显只按原始表单读静态平行数组；配不上时不改显示值（不制造假回显）。
-	if slots, err := echoThemeSlotTemplates(values); err == nil && slots != nil {
-		data.SlotTemplates = slots
-	}
-	for slot, val := range map[string]string{
-		"announcement": data.AnnouncementTemplateID,
-		"popup":        data.PopupTemplateID,
-	} {
-		if val != "" {
-			if data.SlotTemplates == nil {
-				data.SlotTemplates = map[string]string{}
-			}
-			data.SlotTemplates[slot] = val
-		} else if strings.TrimSpace(sentinel) == "1" {
-			delete(data.SlotTemplates, slot)
-		}
-	}
-	if strings.TrimSpace(values.Get("mobileToolbarFields")) == "1" {
-		checked := make(map[string]bool)
-		for _, k := range values["mobileToolbarBuiltin"] {
-			if trimmed := strings.TrimSpace(k); trimmed != "" {
-				checked[trimmed] = true
-			}
-		}
-		for i := range data.MobileToolbarBuiltins {
-			data.MobileToolbarBuiltins[i].Checked = checked[data.MobileToolbarBuiltins[i].Key]
-		}
-		if items, err := projectservice.MobileToolbarCustomFormValues(
-			values["mobileToolbarCustomLabel"],
-			values["mobileToolbarCustomURL"],
-			values["mobileToolbarCustomIcon"],
-		); err == nil {
-			data.MobileToolbarCustom = buildMobileToolbarCustom(items)
-		}
-	}
-}
-
-func themeSettingsMarkTemplateSelected(options []projectdto.StructureTemplateOptionResp, current string) {
-	for i := range options {
-		options[i].Selected = options[i].ID == current
-	}
-}
-
-func themeSettingsQuotedValue(msg string) (string, bool) {
-	i := strings.LastIndex(msg, `: "`)
-	if i < 0 || !strings.HasSuffix(msg, `"`) || len(msg)-i < 4 {
-		return "", false
-	}
-	v, err := strconv.Unquote(msg[i+2:])
-	if err != nil {
-		return "", false
-	}
-	return v, true
-}
-
-func echoThemeSlotTemplates(values url.Values) (map[string]string, error) {
-	slots, ids := values["slotTemplateSlot"], values["slotTemplateID"]
-	if len(slots) == 0 && len(ids) == 0 {
-		return nil, nil
-	}
-	if len(slots) != len(ids) {
-		return nil, projectservice.ErrThemeSlotMismatch
-	}
-	out := make(map[string]string, len(slots))
-	for i, raw := range slots {
-		slot := strings.TrimSpace(raw)
-		if !projectservice.ValidThemeSlotName(slot) {
-			return nil, projectservice.ErrThemeSlotMismatch
-		}
-		out[slot] = strings.TrimSpace(ids[i])
-	}
-	return out, nil
 }
 
 func buildThemeCustomFonts(fonts []builder.ThemeCustomFont) []projectdto.ThemeCustomFontResp {
@@ -482,28 +334,6 @@ func flattenThemeValues(obj map[string]any) map[string]string {
 	}
 	walk("", obj)
 	return out
-}
-
-func themeSettingsInvalidFieldName(c *web.Ctx, err error) string {
-	if err == nil {
-		return ""
-	}
-	bad, ok := themeSettingsQuotedValue(err.Error())
-	if !ok {
-		return ""
-	}
-	_ = c.Request().ParseForm()
-	for key, vals := range c.Request().PostForm {
-		if !strings.Contains(key, ".") {
-			continue
-		}
-		for _, v := range vals {
-			if v == bad || strings.TrimSpace(v) == bad {
-				return key
-			}
-		}
-	}
-	return ""
 }
 
 func themeContrastWarningsView(ts *builder.ThemeSettings) []projectdto.ThemeContrastWarningResp {

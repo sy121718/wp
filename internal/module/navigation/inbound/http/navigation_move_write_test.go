@@ -225,7 +225,7 @@ func TestNavigationUpdateMoveMessageFollowsRequestLanguage(t *testing.T) {
 	}
 }
 
-var moveTemplateFormRe = regexp.MustCompile(`(?s)<form[^>]*hx-post="/api/navigation/move".*?</form>`)
+var moveTemplateFormRe = regexp.MustCompile(`(?s)<form[^>]*method="post" action="/api/navigation/move".*?</form>`)
 
 var moveTemplateNameRe = regexp.MustCompile(`name="([^"]+)"`)
 
@@ -249,7 +249,7 @@ func TestNavigationUpdateMoveTemplateContract(t *testing.T) {
 
 	tpl := readFile("../../../../templates/admin/navigation/navigations.html")
 	for _, want := range []string{
-		`hx-post="/api/navigation/move"`,
+		`method="post" action="/api/navigation/move"`,
 		`data-write`,
 		`name="dir"`,
 		`name="dir" value="up"`,

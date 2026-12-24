@@ -71,7 +71,7 @@
                     </select>
                 </div>
                 {{end}}
-                <x-search id="page-keyword-filter" name="keyword" :value="filterKeyword" :label='t("pgFilterKwLbl", "路径关键字")' :placeholder='t("pgFilterKwPh", "路径 / 类型")' :ariaLabel='t("pgFilterKwLbl", "路径关键字")' />
+                <input x-search type="search" class="form-input" id="page-keyword-filter" name="keyword" :value="filterKeyword" :label='t("pgFilterKwLbl", "路径关键字")' :placeholder='t("pgFilterKwPh", "路径 / 类型")' :aria-label='t("pgFilterKwLbl", "路径关键字")'>
                 <x-multiselect name="status" id="page-status-filter" :label='t("pgListColStatus", "状态")' :placeholder='t("pgFilterStAll", "全部状态")'>
                     <option value="published" t="pgListStatusPub" :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "published"))'>已发布</option>
                     <option value="stale" t="pgListStale" :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "stale"))'>有更新未发布</option>
@@ -97,7 +97,7 @@
                     </select>
                 </div>
                 {{end}}
-                <x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)" />
+                <a x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
         </x-list-filter>
         {{end}}
@@ -106,24 +106,24 @@
         <x-slot:actions>
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}{{if selectedSiteID != ""}}&amp;siteId={{selectedSiteID}}{{end}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open :data-drawer-src='selectedSiteID != "" ? queryURL("/admin/pages/new-drawer", "project", selectedProject, "siteId", selectedSiteID) : queryURL("/admin/pages/new-drawer", "project", selectedProject)' data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
             {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
         </x-slot:actions>
-        <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form data-write method="post" action='{{safeURL(sprintf("/admin/pages/bulk-delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canBulk && len(.Pages) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canPublish}}
-                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write data-write-reload
-                        hx-post="/admin/pages/bulk-publish?project={{selectedProject}}" hx-include="closest form" hx-target="#page-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
+                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden data-write-reload
+                        formaction='{{safeURL(sprintf("/admin/pages/bulk-publish?project=%s", (selectedProject)))}}' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
                         data-confirm="{{t("pgBulkPubAsk", "发布选中的页面到全部启用语言？")}}">{{t("pgBulkPub", "批量发布")}}</button>
                 {{end}}
                 {{if canDelete}}
-                <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' :confirm='t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。")' danger />
+                <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。")' danger></button>
                 {{end}}
             </x-bulk-bar>
             {{end}}
@@ -215,7 +215,7 @@
 
     {{range _, p := .Pages}}
     {{if canDelete}}
-    <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/pages/delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
         {{csrfField()}}
         <input type="hidden" name="id" value="{{p.ID}}">

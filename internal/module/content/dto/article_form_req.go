@@ -193,6 +193,7 @@ func (r *ArticleBodyModeReq) Validate() error {
 type ArticleRebuildReq struct {
 	ID        string `form:"id" binding:"required"`
 	ProjectID string `form:"projectId" binding:"required"`
+	SiteID    string `form:"siteId"`
 }
 
 // ArticleDeleteReq 是单条删除表单。
@@ -262,6 +263,7 @@ type ArticleSwitchTemplateReq struct {
 type ArticleURLReq struct {
 	ID           string `form:"id"`
 	ProjectID    string `form:"projectId" binding:"required"`
+	SiteID       string `form:"siteId"`
 	NewPath      string `form:"newPath"`
 	WithRedirect bool   `form:"withRedirect"`
 }

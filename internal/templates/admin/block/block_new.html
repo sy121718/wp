@@ -11,11 +11,11 @@
         </div>
     </header>
 
-    <x-form id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("blkCreate", "新建并编辑")' :allowed="true">
+    <form x-write method="post" id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("blkCreate", "新建并编辑")' :allowed="true">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div class="form-grid">
             <x-field id="block-new-name" :label='t("blkColName", "名称")' required>
-            <x-input type="text" id="block-new-name" name="name" :placeholder='t("blkNameHint", "块名称，如：站点页眉")' required />
+            <input class="form-input" type="text" id="block-new-name" name="name" :placeholder='t("blkNameHint", "块名称，如：站点页眉")' required>
             </x-field>
             <x-field id="block-new-kind" :label='t("blkColKind", "类型")'>
             <select name="kind" class="form-select" id="block-new-kind">
@@ -44,6 +44,6 @@
             </select>
             </x-field>
         </div>
-    </x-form>
+    </form>
 </div>
 {{end}}

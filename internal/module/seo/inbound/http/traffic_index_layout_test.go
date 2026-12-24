@@ -20,11 +20,11 @@ func readSeoTrafficTemplate(t *testing.T, name string) string {
 func TestTrafficIndexingUsesTabsAndDrawers(t *testing.T) {
 	src := readSeoTrafficTemplate(t, "indexing.html")
 	for _, want := range []string{
-		`{{yield tabsOpen(`,
+		`<x-tabs id="index-tabs">`,
 		`panel="ix-overview"`,
 		`panel="ix-crawl"`,
 		"data-drawer-open",
-		`hx-target="#admin-drawer-body"`,
+		`data-drawer-src="`,
 		`route("admin.seo.trafficIndexSnapshotForm"`,
 		`route("admin.seo.trafficIndexCrawlForm"`,
 	} {

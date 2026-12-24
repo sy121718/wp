@@ -59,7 +59,7 @@
 
     {{if .Selected != ""}}
     {* 基础站点信息编辑（走 project Update，保存 SiteSettings）。 *}
-    <form data-write method="post" hx-post="/admin/settings/save?project={{.Selected}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="card card-body">
+    <form data-write method="post" action='{{safeURL(sprintf("/admin/settings/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="projectId" value="{{.Selected}}">
         <div data-write-status role="alert" hidden></div>
@@ -69,28 +69,28 @@
         <div class="form-grid">
             <div class="form-field">
                 <div class="field-label-row"><label for="set-name">{{ t("cfgFieldName", "工程名称") }}</label></div>
-                <x-input type="text" id="set-name" name="name" :value='.Name' maxlength="200" required />
+                <input class="form-input" type="text" id="set-name" name="name" :value='.Name' maxlength="200" required>
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-site-name">{{ t("cfgSiteName", "默认前台站名") }}</label>
                                     </div>
-                <x-input type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" :placeholder='t("cfgPhSiteName", "前台站名")' />
+                <input class="form-input" type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" :placeholder='t("cfgPhSiteName", "前台站名")'>
             </div>
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-site-desc">{{ t("cfgSiteDesc", "工程简介") }}</label></div>
-                <x-textarea name="siteDesc" id="set-site-desc" :value='.SiteDesc' className="form-textarea" :rows='2' :placeholder='t("cfgPhSiteDesc", "一句话描述站点")' />
+                <textarea x-bind name="siteDesc" :value=".SiteDesc" id="set-site-desc" class="form-textarea" rows="2" :placeholder='t("cfgPhSiteDesc", "一句话描述站点")'></textarea>
             </div>
             <div class="form-field">
                 <div class="field-label-row"><span>{{ t("cfgDomain", "绑定域名") }}</span></div>
                 <input type="hidden" name="domain" value="{{if isset(.Domain)}}{{.Domain}}{{end}}">
                 <div class="sites-domain-link-box">
                     <span class="text-mute">{{if isset(.Domain) && .Domain}}<code>{{.Domain}}</code> · {{end}}{{ t("cfgDomMoved", "多站点域名与证书在「站点管理」统一维护") }}</span>
-                    <a class="btn btn-sm" href="/admin/sites?projectId={{.Selected}}">{{ t("cfgGoSites", "管理域名") }}</a>
+                    <a class="btn btn-sm" href="{{queryURL("/admin/sites", "projectId", .Selected)}}">{{ t("cfgGoSites", "管理域名") }}</a>
                 </div>
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-contact-email">{{ t("cfgFieldCtEmail", "联系邮箱") }}</label></div>
-                <x-input type="email" id="set-contact-email" name="contactEmail" :value='.ContactEmail' maxlength="200" placeholder="business@example.com" />
+                <input class="form-input" type="email" id="set-contact-email" name="contactEmail" :value='.ContactEmail' maxlength="200" placeholder="business@example.com">
             </div>
         </div>
 
@@ -106,7 +106,7 @@
             <div class="form-field">
                 <div class="field-label-row"><label for="set-indexnow">{{ t("cfgIndexnowKey", "IndexNow 密钥") }}</label>
                                     </div>
-                <x-input type="text" id="set-indexnow" name="indexNowKey" :value='.IndexNowKey' maxlength="128" :placeholder='t("cfgIndexNowHint", "留空则不 ping")' />
+                <input class="form-input" type="text" id="set-indexnow" name="indexNowKey" :value='.IndexNowKey' maxlength="128" :placeholder='t("cfgIndexNowHint", "留空则不 ping")'>
             </div>
             {* 站点验证（SEO-009）：GSC 的 HTML 标记验证 token 留空即不注入 —— 产物里一个字节都不多。
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
@@ -133,12 +133,12 @@
             <div class="form-field">
                 <div class="field-label-row"><label for="set-shipping-base-fee">{{ t("cfgShipBaseFee", "基础运费（元）") }}</label>
                                     </div>
-                <x-input type="text" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" :value='.ShippingBaseFeeYuan' maxlength="12" :placeholder='t("cfgBaseShipHint", "留空或 0 = 不收运费")' autocomplete="off" />
+                <input class="form-input" type="text" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" :value='.ShippingBaseFeeYuan' maxlength="12" :placeholder='t("cfgBaseShipHint", "留空或 0 = 不收运费")' autocomplete="off">
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-shipping-free-threshold">{{ t("cfgFreeShipMin", "满额免运费门槛（元）") }}</label>
                                     </div>
-                <x-input type="text" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" :value='.ShippingFreeThresholdYuan' maxlength="12" :placeholder='t("cfgFreeShipHint", "留空或 0 = 不启用")' autocomplete="off" />
+                <input class="form-input" type="text" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" :value='.ShippingFreeThresholdYuan' maxlength="12" :placeholder='t("cfgFreeShipHint", "留空或 0 = 不启用")' autocomplete="off">
             </div>
         </div>
 
@@ -172,12 +172,12 @@
                             <td data-label="{{ t("cfgColKind", "类型") }}">{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "article_category"}}{{ t("urlKindArtCat", "文章分类页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
                             <td data-label="{{ t("cfgColPattern", "路径模式") }}">
                                 {* 控件名必须是字面量：门禁与契约按精确 name 对账，动态拼键会退化成「未检查」。 *}
-                                {{if p.Kind == "article"}}<x-input type="text" name="urlPattern_article" :value='p.Value' maxlength="120" :placeholder='p.Default' />
-                                {{else if p.Kind == "article_category"}}<x-input type="text" name="urlPattern_article_category" :value='p.Value' maxlength="120" :placeholder='p.Default' />
-                                {{else if p.Kind == "product"}}<x-input type="text" name="urlPattern_product" :value='p.Value' maxlength="120" :placeholder='p.Default' />
-                                {{else if p.Kind == "product_category"}}<x-input type="text" name="urlPattern_product_category" :value='p.Value' maxlength="120" :placeholder='p.Default' />
-                                {{else if p.Kind == "product_brand"}}<x-input type="text" name="urlPattern_product_brand" :value='p.Value' maxlength="120" :placeholder='p.Default' />
-                                {{else}}<x-input type="text" name="urlPattern_product_tag" :value='p.Value' maxlength="120" :placeholder='p.Default' />{{end}}
+                                {{if p.Kind == "article"}}<input class="form-input" type="text" name="urlPattern_article" :value='p.Value' maxlength="120" :placeholder='p.Default'>
+                                {{else if p.Kind == "article_category"}}<input class="form-input" type="text" name="urlPattern_article_category" :value='p.Value' maxlength="120" :placeholder='p.Default'>
+                                {{else if p.Kind == "product"}}<input class="form-input" type="text" name="urlPattern_product" :value='p.Value' maxlength="120" :placeholder='p.Default'>
+                                {{else if p.Kind == "product_category"}}<input class="form-input" type="text" name="urlPattern_product_category" :value='p.Value' maxlength="120" :placeholder='p.Default'>
+                                {{else if p.Kind == "product_brand"}}<input class="form-input" type="text" name="urlPattern_product_brand" :value='p.Value' maxlength="120" :placeholder='p.Default'>
+                                {{else}}<input class="form-input" type="text" name="urlPattern_product_tag" :value='p.Value' maxlength="120" :placeholder='p.Default'>{{end}}
                             </td>
                             <td class="text-mono text-mute" data-label="{{ t("cfgColDefault", "默认") }}">{{p.Default}}</td>
                         </tr>
@@ -206,7 +206,7 @@
     {{if canEditScripts}}
     {{hsErr := .HeadScriptsError ?? ""}}
     {{bsErr := .BodyScriptsError ?? ""}}
-    <form data-write method="post" hx-post="/admin/settings/scripts/save?project={{.Selected}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="card card-body">
+    <form data-write method="post" action='{{safeURL(sprintf("/admin/settings/scripts/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="projectId" value="{{.Selected}}">
         <div data-write-status role="alert" hidden></div>
@@ -235,7 +235,7 @@
     {{end}}
 
     {* 语言分组（多语言 P3）：站点语言清单真源 project_locales，经 project 契约读写。
-        行片段走 HTMX 服务端渲染（增/删一行即时回显），整表提交落库。
+        行片段由服务端渲染（增/删一行即时回显），整表提交落库。
 
         **默认展开**：这是功能区（增删语言清单）而不是口径说明。折叠策略针对的是说明文字，
         把编辑入口一并折起来会让「站点现在有哪几种语言、去哪儿加」无处可寻 —— 实际表现是
@@ -253,7 +253,7 @@
         {{if isset(.LangURLOffWarning)}}{{if .LangURLOffWarning}}
         <p class="badge badge-warning" role="alert">{{ t("langUrlOffWarn", "当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存") }}</p>
         {{end}}{{end}}
-        <form id="locale-form" data-write method="post" hx-post="/admin/settings/locales/save?project={{.Selected}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+        <form id="locale-form" data-write method="post" action='{{safeURL(sprintf("/admin/settings/locales/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="projectId" value="{{.Selected}}">
             <div data-write-status role="alert" hidden></div>
@@ -264,7 +264,7 @@
             {{if canUpdateProject}}
             <div class="locale-add">
                 <input type="text" class="form-input" name="newLang" maxlength="35" list="sky-locale-options" placeholder="{{ t("cfgNewLangHint", "新增语言码，如 ja / fr-CA") }}">
-                <button type="button" class="btn btn-sm" hx-post="/admin/settings/locales/rows" hx-vals='"action":"add"' hx-include="#locale-form" hx-target="#locale-rows" hx-swap="innerHTML">{{ t("cfgAddLocale", "添加语言") }}</button>
+                <button type="submit" class="btn btn-sm" formnovalidate formaction="/admin/settings/locales/rows" name="action" value="add" data-write-target="#locale-rows" data-write-swap="innerHTML">{{ t("cfgAddLocale", "添加语言") }}</button>
             </div>
             {{end}}
             {{if isset(.LangURLMode)}}
@@ -297,6 +297,14 @@
                             </span>
             {{if canUpdateProject}}<button type="submit" class="btn btn-primary">{{ t("cfgSaveLocales", "保存语言清单") }}</button>{{end}}
         </form>
+        {{if canUpdateProject}}
+        <form id="locale-remove" method="post" action="/admin/settings/locales/rows" data-write
+              data-write-target="#locale-rows" data-write-swap="innerHTML" data-write-include="locale-form">
+            {{csrfField()}}
+            <input type="hidden" name="action" value="remove">
+            <div data-write-status role="alert" hidden></div>
+        </form>
+        {{end}}
         </div>
     </details>
     {{end}}

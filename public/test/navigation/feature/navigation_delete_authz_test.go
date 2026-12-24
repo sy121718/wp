@@ -396,10 +396,10 @@ func TestNavigationLegacyPagePostsAreGone(t *testing.T) {
 	body := page.Body.String()
 
 	for _, want := range []string{
-		`hx-post="` + navDeleteAPIPath + `"`,
+		`method="post" action="` + navDeleteAPIPath + `"`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("列表页缺少 HTMX 写声明 %q", want)
+			t.Errorf("列表页缺少 原生 POST 写声明 %q", want)
 		}
 	}
 	if strings.Contains(body, "/admin/navigations/bulk-delete") {

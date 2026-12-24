@@ -8,10 +8,10 @@
         <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
-    <x-form id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNewBtn", "新建模板")' :allowed="true">
+    <form x-write method="post" id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNewBtn", "新建模板")' :allowed="true">
         <input type="hidden" name="project" value="{{.SelectedProject}}">
         <x-field id="ct-template-name" :label='t("tplNameLabel", "新模板名")' required>
-        <x-input type="text" id="ct-template-name" name="name" maxlength="100" required autocomplete="off" />
+        <input class="form-input" type="text" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
         </x-field>
         <x-field id="ct-template-type" :label='t("tplTypeLabel", "模板类型")' required>
         <select class="form-select" id="ct-template-type" name="entityType">
@@ -56,6 +56,6 @@
                 <span>{{t("tplFromFields", "按实体字段白名单自动生成双栏绑定骨架")}}</span>
             </label>
         </div>
-    </x-form>
+    </form>
 </div>
 {{end}}

@@ -79,7 +79,7 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
-        <x-search id="article-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artsFilterHint", "文章标题 / 路径")' :label='t("artsFilterLabel", "关键词")' />
+        <input x-search type="search" class="form-input" id="article-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artsFilterHint", "文章标题 / 路径")' :label='t("artsFilterLabel", "关键词")'>
         <x-multiselect name="categoryId" id="article-filter-category" :label='t("artsColCategory", "分类")' :placeholder='t("artsCatAll", "全部分类")'>
             {{if isset(.CategoryOptions)}}
             {{range _, c := catOptions}}
@@ -105,7 +105,7 @@
                 "hint", "",
                 "showActions", "0")}}
         </div>
-        <x-filter-reset :href="clearFilterURL" :active="hasActiveFilter" />
+        <a x-filter-reset :href="clearFilterURL" :active="hasActiveFilter"></a>
     </form>
     </x-list-filter>
 
@@ -114,7 +114,7 @@
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <button type="button" class="badge badge-warning badge-btn"
-                data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/stale/drawer"
+                data-drawer-open data-drawer-src="/admin/articles/stale/drawer"
                 data-drawer-title="{{ t("artsStaleHead", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
         {{end}}{{end}}{{end}}
         <a class="btn btn-sm" href="{{ route("admin.content.settings") }}">{{ t("aSetTitle", "文章设置") }}</a>
@@ -132,7 +132,7 @@
            action 上带本次筛选（FilterQuery 是 Go 预编码的 query 串，不含问号）：问号留在模板里，
            路径本身是静态的（写端点与字段契约才能按 METHOD+PATH 对账）；回跳由 shell.BackPath
            从这次请求的 query 读回，翻页与筛选不会丢。 *}
-        <form data-write id="articles-bulk-ids" method="post" hx-post="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <form data-write id="articles-bulk-ids" method="post" action='{{safeURL(sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? "")))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div id="articles-bulk-result" data-write-result hidden></div>
@@ -152,21 +152,21 @@
             <button type="submit" form="articles-bulk-cat" class="btn btn-sm" data-requires-js hidden>{{ t("pBulkCat", "批量改分类") }}</button>
             {{end}}
             {{if canBulkPublish}}
-            <button type="button" class="btn btn-sm" data-requires-js hidden data-write data-write-reload
-                    hx-post="/admin/articles/bulk-publish" hx-include="closest form" hx-target="#articles-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
+            <button type="submit" class="btn btn-sm" data-requires-js hidden data-write-reload
+                    formaction="/admin/articles/bulk-publish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
                     data-confirm="{{ t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。") }}">{{ t("artBulkPub", "批量发布") }}</button>
             {{end}}
             {{if canBulkUnpublish}}
-            <button type="button" class="btn btn-sm" data-requires-js hidden data-write data-write-reload
-                    hx-post="/admin/articles/bulk-unpublish" hx-include="closest form" hx-target="#articles-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
+            <button type="submit" class="btn btn-sm" data-requires-js hidden data-write-reload
+                    formaction="/admin/articles/bulk-unpublish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
                     data-confirm="{{ t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？") }}">{{ t("artBulkDraft", "批量转草稿") }}</button>
             {{end}}
             {{if canDelete}}
-            <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' :confirm='t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。")' danger />
+            <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。")' danger></button>
             {{end}}
         </x-bulk-bar>
         {{end}}
-        <x-table cls="data-table" :selectable='canBulk' :ariaLabel='t("artsTableAria", "文章列表")'>
+        <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artsTableAria", "文章列表")'>
 <x-slot:head><th>{{ t("artsColTitle", "标题") }}</th>
                     <th>{{ t("artsColSlug", "路径") }}</th>
                     <th>{{ t("artsColCategory", "分类") }}</th>
@@ -225,7 +225,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-        </x-table>
+        </table>
         </form>
 
         {* 分页条（审计 02-L P1-14）：服务端分页，总数来自内容契约的 Count（真源），
@@ -233,16 +233,15 @@
            单页或空数据时 handler 交出的 Pagination 事实 HasPagination 为假，片段自然不渲染。
            位置抄 product_tags.html：在表格滚动容器与批量表单**之外**、list-card 之内 ——
            放进 .table-scroll 会跟着表格横向滚走，放进 <form> 会被批量勾选一起提交。 *}
-        <x-pagination :page='.["Pagination"]' :path='sprintf("/admin/articles?%s", .FilterQuery)' />
+        <x-pagination :page='.["Pagination"]' :path='sprintf("/admin/articles?%s", (.FilterQuery ?? ""))' />
 
     </x-list-card>
 
     {{if !.Empty && canUpdate}}
     <form data-write id="articles-bulk-cat" class="hidden-form" method="post"
-          hx-post="/admin/articles/bulk-category?{{ .["FilterQuery"] }}"
-          hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-          hx-include="#articles-bulk-ids" data-write-reload
+          action='{{safeURL(sprintf("/admin/articles/bulk-category?%s", (.FilterQuery ?? "")))}}'
+          data-write-target="result" data-write-swap="innerHTML"
+          data-write-include="articles-bulk-ids:ids" data-write-reload
           data-confirm="{{ t("artBulkCatAsk", "把选中的文章改为所选分类？") }}">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
@@ -254,7 +253,7 @@
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}
     {{if !.Empty && canDelete}}
     {{range _, r := rows}}
-    <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" hx-post="/admin/articles/delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">

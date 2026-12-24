@@ -77,18 +77,10 @@ type ThemeSettingsPageResp struct {
 	BdColor    string
 	FontFamily string
 
-	// 模板按 .ThemeSettings 取这份 JSON（回显脚本读同一段）。键名由 view tag 决定，
-	// 字段名对模板不可见 —— 缺这条 tag 时 Jet 在缺键处中断，
-	// 保存失败的整页重渲会退化成 500，用户既看不到原因也拿不回输入。
 	ThemeSettingsJSON string `view:"ThemeSettings"`
 
-	// Status 是失败重渲时的真实 HTTP 状态（0 = 200）。模板不读它，
-	// 由控制器侧的渲染结果把状态交给 pkg/view.RenderPage。
-	Status int
-
-	Values       map[string]string
-	Workbench    bool
-	InvalidField string
+	Values    map[string]string
+	Workbench bool
 
 	ContrastWarnings []ThemeContrastWarningResp
 
@@ -109,8 +101,6 @@ type ThemeSettingsPageResp struct {
 	MobileToolbarIconOptions []MobileToolbarIconOptionResp
 	CustomFonts              []ThemeCustomFontResp
 	CopySources              []ThemeCopySourceResp
-
-	Err facing.Msg
 }
 
 // MobileToolbarBuiltinOptionResp 是主题设置页内置底栏菜单项的可勾选视图行。

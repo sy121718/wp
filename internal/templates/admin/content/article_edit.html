@@ -6,6 +6,7 @@
 {{block pageTitle()}}{{t("MsgArtsEditTtl", "编辑文章")}}{{end}}
 {{block body()}}
 {{form := .Form}}
+{{canScore := !.IsNew && !.EditUnavailable && canAccess("/api/content/list", "GET")}}
 {{listURL := .ListURL}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
@@ -22,9 +23,9 @@
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}">{{t("pRowDetail", "详情")}}</a>
             <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)) }}">{{t("artsComments", "评论")}}</a>
             {{end}}
-            {{if !.IsNew && !.EditUnavailable}}
+            {{if canScore}}
             <button type="button" class="btn"
-                    data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/seo/drawer?id={{form.ID}}&amp;projectId={{form.ProjectID}}"
+                    data-drawer-open data-drawer-src="/admin/articles/seo/drawer?id={{form.ID}}&amp;projectId={{form.ProjectID}}"
                     data-drawer-title="{{t("artSeoScoreHead", "SEO 评测")}}">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((listURL)) }}">{{t("uiActionCancel", "取消")}}</a>
@@ -61,10 +62,9 @@
 {{end}}
 
     <form class="article-edit-main" id="article-form"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
-          hx-post="{{if .IsNew}}/admin/articles/create{{else}}/admin/articles/update{{end}}"
-          data-write hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-          {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}
-          hx-disable="find button[type=submit]">
+          method="post" action='{{safeURL(.IsNew ? "/admin/articles/create" : "/admin/articles/update")}}'
+          data-write data-write-target="result" data-write-swap="innerHTML"
+          {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}>
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div data-write-result></div>
         {{if .EditUnavailable}}<fieldset disabled class="fieldset-reset">{{end}}
@@ -99,8 +99,7 @@
                                 {{if canAccess("/api/content/create", "POST")}}
                                 <button type="button" class="article-field-action-btn text-sm"
                                         data-drawer-open
-                                        hx-get="{{ queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline") }}"
-                                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                        data-drawer-src="{{ queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline") }}"
                                         data-drawer-title="{{t("artCatNewBtn", "新建分类")}}">＋ {{t("artCatNewBtn", "新建分类")}}</button>
                                 {{end}}
                                 <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>
@@ -194,10 +193,17 @@
         {{if .EditUnavailable}}</fieldset>{{end}}
     </form>
 
+    {{if canScore}}
+    <form id="article-score-form" data-write method="post" action="/admin/articles/score"
+          data-write-include="article-form" data-write-target="#article-seo-score" data-write-swap="innerHTML" hidden>
+        {{csrfField()}}
+    </form>
+    {{end}}
+
     {{if visAvail}}
     <form id="article-visual-body-form" data-write
-          hx-post="/admin/articles/visual-body"
-          hx-target="#article-visual-body-feedback" hx-swap="innerHTML" hx-sync="this:drop"
+          method="post" action="/admin/articles/visual-body"
+          data-write-target="#article-visual-body-feedback" data-write-swap="innerHTML"
           data-write-nav="[data-article-visual-body-link]" hidden>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
@@ -206,8 +212,8 @@
         <div data-write-result></div>
     </form>
     <form id="article-body-mode-rich-form" data-write
-          hx-post="/admin/articles/body-mode"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+          method="post" action="/admin/articles/body-mode"
+          data-write-target="result" data-write-swap="innerHTML"
           data-write-reload hidden>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
@@ -226,7 +232,7 @@
         {{if !.ImportHasPublished}}
         <p class="badge badge-warning" role="alert">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</p>
         {{end}}
-        <form method="post" action="/admin/articles/import-preview" data-write hx-post="/admin/articles/import-preview" hx-target="#article-import-result" hx-swap="innerHTML" hx-sync="this:drop">
+        <form method="post" action="/admin/articles/import-preview" data-write data-write-target="#article-import-result" data-write-swap="innerHTML">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{form.ProjectID}}">
             <input type="hidden" name="id" value="{{form.ID}}">
@@ -234,7 +240,7 @@
             <div data-write-status role="status" hidden></div>
         </form>
         {{if canAccess("/api/page/create", "POST")}}
-        <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
+        <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-article-imported-link]">
             {{csrfField()}}
             <input type="hidden" name="id" value="{{form.ID}}">
             <label class="form-label" for="article-import-project">{{t("artImportPrjLbl", "目标工程")}}</label>

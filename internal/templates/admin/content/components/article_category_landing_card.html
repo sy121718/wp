@@ -22,8 +22,8 @@
     </div>
 
     {{if canRebuildPres}}
-    <form data-write hx-post="/admin/article-categories/apply-template" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+    <form data-write method="post" action="/admin/article-categories/apply-template" data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload class="form-inline">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{pid}}">
         {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
@@ -44,8 +44,8 @@
     <div class="taxonomy-landing-actions">
         <a class="btn btn-sm" href="{{if sid != ""}}{{ queryURL("/admin/article-categories/preview", "projectId", pid, "siteId", sid, "id", l.EntityID) }}{{else}}{{ queryURL("/admin/article-categories/preview", "projectId", pid, "id", l.EntityID) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
         {{if canCreatePres}}
-        <form data-write hx-post="/admin/article-categories/visual" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-category-visual-link]" class="form-inline">
+        <form data-write method="post" action="/admin/article-categories/visual" data-write-target="result"
+              data-write-swap="innerHTML" data-write-nav="[data-article-category-visual-link]" class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{pid}}">
             {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
@@ -54,8 +54,8 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("taxVisEdit", "转为可视化画布") }}</button>
         </form>
-        <form data-write hx-post="/admin/article-categories/publish" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+        <form data-write method="post" action="/admin/article-categories/publish" data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{pid}}">
             {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
@@ -69,8 +69,8 @@
         <a class="btn btn-sm btn-ghost" href="{{ safeURL((l.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
         {{end}}
         {{if l.HasCustomLanding && canRebuildPres}}
-        <form data-write hx-post="/admin/article-categories/reset-archive" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
+        <form data-write method="post" action="/admin/article-categories/reset-archive" data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload class="form-inline"
               data-confirm="{{ t("artCatResetAsk", "恢复为模板默认模式？当前文章分类的自定义归档落地页将不再使用。") }}">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{pid}}">

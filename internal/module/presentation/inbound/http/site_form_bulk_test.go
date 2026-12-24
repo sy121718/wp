@@ -87,9 +87,9 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	body := recPage.Body.String()
 	for _, want := range []string{
 		`data-check-all`,
-		`hx-post="/admin/pages/form-inbox/status"`,
-		`hx-post="/admin/pages/form-inbox/bulk-status"`,
-		`hx-post="/admin/pages/form-inbox/bulk-delete"`,
+		`method="post" action="/admin/pages/form-inbox/status"`,
+		`method="post" action="/admin/pages/form-inbox/bulk-status"`,
+		`method="post" action="/admin/pages/form-inbox/bulk-delete"`, `data-write-include="inbox-bulk-form:ids"`,
 		`标记已处理`,
 		`批量删除`,
 	} {
@@ -102,7 +102,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	recReadOnly := httptest.NewRecorder()
 	e.ServeHTTP(recReadOnly, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))
 	body = recReadOnly.Body.String()
-	if recReadOnly.Code != http.StatusOK || !strings.Contains(body, `hx-post="/admin/pages/form-inbox/bulk-delete"`) || strings.Contains(body, `hx-post="/admin/pages/form-inbox/status"`) || strings.Contains(body, `hx-post="/admin/pages/form-inbox/bulk-status"`) {
+	if recReadOnly.Code != http.StatusOK || !strings.Contains(body, `method="post" action="/admin/pages/form-inbox/bulk-delete"`) || strings.Contains(body, `method="post" action="/admin/pages/form-inbox/status"`) || strings.Contains(body, `method="post" action="/admin/pages/form-inbox/bulk-status"`) {
 		t.Fatal("收件查看、导出及删除权限不应授予状态更新")
 	}
 	canUpdate = true

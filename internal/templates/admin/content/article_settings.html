@@ -10,8 +10,8 @@
 <div class="stack settings-page">
     <x-tabs id="article-settings-tabs">
     <x-tab-list>
-    <x-tab panel="art-s-tpl" :label='t("aSetTabTpl", "模板绑定")' active />
-    <x-tab panel="art-s-list" :label='t("aSetTabList", "文章列表")' />
+    <button x-tab type="button" panel="art-s-tpl" :label='t("aSetTabTpl", "模板绑定")' active></button>
+    <button x-tab type="button" panel="art-s-list" :label='t("aSetTabList", "文章列表")'></button>
     </x-tab-list>
 
     <x-tab-panel panel="art-s-tpl" active>
@@ -28,8 +28,8 @@
 
     <x-tab-panel panel="art-s-list">
     <form data-write method="post" action="/admin/articles/settings/save"
-          hx-post="/admin/articles/settings/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+          data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>

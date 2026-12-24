@@ -31,14 +31,6 @@
         </div>
     </header>
 
-    {* 保存失败提示（**就地重渲**，200，同一响应里带回错误槽 + 全部已填值 + 出错字段标红）。
-       错误槽收**事实**（key + 中文兜底 + `%s` 参数），取词在本模板做（tf）—— 控制器不提前翻。
-       「部分成功」（整站刷新失败）不再回带本页 —— 走 shell.RenderJump 渲染整页提示（见 project_jump.go）。
-       isset 包裹是硬要求：本模板会被不带该键的渲染路径复用（如模板结构测试）。 *}
-    {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
-    {{end}}{{end}}
-
     {{if isset(.ContrastWarnings)}}{{if len(.ContrastWarnings) > 0}}
     <div class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
         {{range _, w := .ContrastWarnings}}
@@ -52,7 +44,7 @@
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
         {* action 上带 ?id=<主题>：保存成功 / 部分成功的回跳地址由 shell.BackPath 从本次请求的
            query 读回（服务端自己拼，不读隐藏域里的整串 URL）。 *}
-        <form data-write method="post" hx-post="/admin/themes/settings/save?id={{.ThemeID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
+        <form data-write method="post" action='{{safeURL(sprintf("/admin/themes/settings/save?id=%s", (.ThemeID)))}}' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="id" value="{{.ThemeID}}">
             <div data-write-status role="alert" hidden></div>
@@ -67,8 +59,7 @@
                取色入口由基座控件补上（js/ui/colorfield.js，data-color-field）：文本框旁一个色块，
                点开系统取色器、结果写回文本框；留空时色块显示「未设置」。 *}
             {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
-            {{ invalid := .InvalidField ?? "" }}
-            {{ include "../../fragments/theme_fields.html" map("Values", values, "Workbench", false, "InvalidField", invalid) }}
+            {{ include "../../fragments/theme_fields.html" map("Values", values, "Workbench", false) }}
 
             <details class="section-fold" open>
                 <summary>
@@ -285,7 +276,7 @@
             <summary><span class="fold-title">{{ t("thmExchange", "导入 / 复制主题") }}</span></summary>
             <div class="fold-body stack">
                 {{if canImportTheme}}
-                <form data-write method="post" hx-post="/admin/themes/import" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
+                <form data-write method="post" action="/admin/themes/import" data-write-target="result" data-write-swap="innerHTML">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="id" value="{{.ThemeID}}">
                     <label class="form-label" for="theme-import-json">{{ t("thmImport", "导入主题 JSON") }}</label>
@@ -296,7 +287,7 @@
                 </form>
                 {{end}}
                 {{if canCopyTheme}}
-                <form data-write method="post" hx-post="/admin/themes/copy" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
+                <form data-write method="post" action="/admin/themes/copy" data-write-target="result" data-write-swap="innerHTML">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="projectId" value="{{.ProjectID}}">
                     <label class="form-label" for="theme-copy-source">{{ t("thmCopy", "从其他工程复制主题") }}</label>

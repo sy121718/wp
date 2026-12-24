@@ -11,9 +11,8 @@
     </header>
 
     <section class="card card-body">
-        <form data-write id="redirect-form" hx-post="/admin/page-redirects/create"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
+        <form data-write id="redirect-form" method="post" action="/admin/page-redirects/create"
+              data-write-target="result" data-write-swap="innerHTML" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}

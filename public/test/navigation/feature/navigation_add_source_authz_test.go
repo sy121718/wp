@@ -276,12 +276,12 @@ func TestNavigationAddSourceLegacyPagePostIsGone(t *testing.T) {
 	}
 	body := page.Body.String()
 	for _, want := range []string{
-		`hx-post="` + navSourceAPIPath + `"`,
+		`method="post" data-write`, `action="` + navSourceAPIPath + `"`,
 		`name="sourceType"`,
 		`data-write-result`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("来源抽屉缺少 HTMX 写声明 %q", want)
+			t.Errorf("来源抽屉缺少 POST 写声明 %q", want)
 		}
 	}
 	if strings.Contains(body, "/admin/navigations/add-source") {

@@ -80,7 +80,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`hx-post="/api/navigation/move"`,
+		`method="post" action="/api/navigation/move"`,
 		`name="dir" value="up"`,
 		`name="dir" value="up"`,
 		`name="dir" value="down"`,
@@ -90,7 +90,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 		`form="nav-down-`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("排序表单缺少 HTMX 写声明 %q", want)
+			t.Errorf("排序表单缺少 原生 POST 写声明 %q", want)
 		}
 	}
 	if strings.Contains(body, "/admin/navigations/move") {
@@ -98,10 +98,10 @@ func TestNavigationsPageRenders(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`hx-post="/api/navigation/delete"`,
+		`method="post" action="/api/navigation/delete"`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("页面缺少 HTMX 写端点声明 %q", want)
+			t.Errorf("页面缺少 原生 POST 写端点声明 %q", want)
 		}
 	}
 }
@@ -128,14 +128,14 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`hx-post="/api/navigation/create"`,
+		`action="/api/navigation/create"`,
 		`name="sourceType"`,
 		`name="ids"`,
 		`data-write-status`,
 		`data-write-result`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("来源抽屉缺少 HTMX 写声明 %q", want)
+			t.Errorf("来源抽屉缺少原生写声明 %q", want)
 		}
 	}
 	if strings.Contains(body, "/admin/navigations/add-source") {

@@ -41,7 +41,7 @@
     <div class="filter-fields">
         <div class="filter-field">
             <label for="block-filter-keyword">{{t("blkFltKeyword", "关键词")}}</label>
-            <x-input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input :placeholder='t("blkFilterHint", "名称 / 类型 / 复用方式")' autocomplete="off" />
+            <input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input :placeholder='t("blkFilterHint", "名称 / 类型 / 复用方式")' autocomplete="off">
         </div>
     </div>
     </x-list-filter>
@@ -66,12 +66,10 @@
         {{end}}
     </x-slot:actions>
 
-    <form data-write hx-post="/api/block/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+    <form data-write method="post" action="/api/block/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{if canBulk && hasData}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-            <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
-                    data-confirm="{{t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger" :data-confirm='t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")'>{{t("uiBulkDelete", "批量删除")}}</button>
         </x-bulk-bar>
         {{end}}
         <div data-write-result></div>
@@ -113,24 +111,24 @@
     <div data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{range _, b := .Headers}}
-    <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
+          data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>
     {{end}}
     {{range _, b := .Footers}}
-    <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
+          data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>
     {{end}}
     {{range _, b := .Blocks}}
-    <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
+          data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelSuffix", "」？")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">

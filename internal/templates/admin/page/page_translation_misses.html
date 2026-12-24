@@ -65,8 +65,7 @@
                         {{end}}
                         {{if canCancel}}
                         <form data-write method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
-                              hx-post="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
-                              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                             <div data-write-result hidden></div>
                             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
                             <input type="hidden" name="pageId" value="{{r.PageID}}">

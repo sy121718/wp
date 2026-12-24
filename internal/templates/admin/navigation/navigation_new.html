@@ -15,7 +15,7 @@
         </div>
     </header>
 
-    <x-form id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("navAdd", "添加")' :allowed="true">
+    <form x-write method="post" id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("navAdd", "添加")' :allowed="true">
         <h2>{{t("navAddHeading", "添加菜单项")}}</h2>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="kind" value="{{kind}}">
@@ -33,10 +33,10 @@
             </x-field>
             {{end}}
             <x-field id="nav-new-title" :label='t("navFieldTitle", "菜单文字")' required>
-            <x-input type="text" id="nav-new-title" name="title" :placeholder='t("navTitleHint", "菜单文字，如：关于我们")' required />
+            <input class="form-input" type="text" id="nav-new-title" name="title" :placeholder='t("navTitleHint", "菜单文字，如：关于我们")' required>
             </x-field>
             <x-field id="nav-new-path" :label='t("navFieldPath", "链接")' required>
-            <x-input type="text" id="nav-new-path" name="path" :placeholder='t("navPathHint", "链接，如 /about")' required />
+            <input class="form-input" type="text" id="nav-new-path" name="path" :placeholder='t("navPathHint", "链接，如 /about")' required>
             </x-field>
             <x-field id="nav-new-target" :label='t("navFieldTarget", "打开方式")'>
             <select id="nav-new-target" name="target" class="form-select">
@@ -54,7 +54,7 @@
             </x-field>
         </div>
         <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
-    </x-form>
+    </form>
 
     {{if isset(.SourceGroups)}}{{if len(.SourceGroups) > 0}}
     <section class="card card-body">
@@ -69,8 +69,7 @@
         <details class="nav-source-group" open>
             <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>
             <form id="nav-add-source-{{g.Type}}" method="post" data-write
-                  hx-post="/api/navigation/sources" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+                  action="/api/navigation/sources" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
                 <input type="hidden" name="kind" value="{{kind}}">

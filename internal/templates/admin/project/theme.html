@@ -36,7 +36,7 @@
             </form>
             {{end}}
             {* 新建走右侧抽屉：表单本体在页面底部的 <template>（layout 提供抽屉外壳、drawer.js 克隆内容）。
-               注意 hx-headers 只对 htmx 请求生效，原生表单必须自带 csrf_token 隐藏域。 *}
+               原生表单自带 csrf_token 隐藏域。 *}
             {* 新建入口只在有工程时给：主题必须挂在工程下，抽屉表单的 projectId 取的是当前选中工程，
                 无工程时会提交一个空归属；那种情况下空态里的「去页面管理」才是正确的下一步。 *}
             {{if len(.Projects) > 0}}{{if canCreate}}
@@ -122,7 +122,7 @@
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
     {{range _, theme := .Themes}}
-    <form data-write id="theme-del-{{theme.ID}}" method="post" hx-post="/admin/themes/delete?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
+    <form data-write id="theme-del-{{theme.ID}}" method="post" action='{{safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
           data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
         {{csrfField()}}
         <input type="hidden" name="id" value="{{theme.ID}}">
@@ -136,18 +136,18 @@
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
-        <form data-drawer-fragment data-write method="post" hx-post="/admin/themes/create?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload>
+        <form data-drawer-fragment data-write method="post" action='{{safeURL(sprintf("/admin/themes/create?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div data-write-status role="alert" hidden></div>
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label req">{{ t("themeNameLabel", "主题名称") }}</label>
-                    <x-input type="text" name="name" :placeholder='t("themeNameHint", "主题名称，如：春季促销版")' required />
+                    <input class="form-input" type="text" name="name" :placeholder='t("themeNameHint", "主题名称，如：春季促销版")' required>
                 </div>
             </div>
             <div class="action-row">
-                <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
                 <button type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>
             </div>
             <div data-write-result hidden></div>

@@ -9,7 +9,7 @@
     </x-empty>
 </div>
 {{else}}
-<x-drawer id="page-new-drawer-form" action="/admin/pages/create" :reload='false' close="" target="this" swap="outerHTML" :saveLabel='t("pgCreateSubmit", "创建页面")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="page-new-drawer-form" action="/admin/pages/create" :reload='false' close="" target="this" swap="outerHTML" :saveLabel='t("pgCreateSubmit", "创建页面")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <div class="form-grid">
         {{if len(.Projects) > 1}}
         <div class="form-field">
@@ -37,7 +37,7 @@
         {{end}}
         <div class="form-field">
             <label class="form-label req" for="page-drawer-path">{{t("pgListPathHint", "页面路径，如 /about")}}</label>
-            <x-input type="text" id="page-drawer-path" name="draftPath" placeholder="/about" required />
+            <input class="form-input" type="text" id="page-drawer-path" name="draftPath" placeholder="/about" required>
         </div>
         {{if len(.Blueprints) > 0}}
         <div class="form-field form-field--wide">
@@ -51,5 +51,5 @@
         </div>
         {{end}}
     </div>
-</x-drawer>
+</form>
 {{end}}

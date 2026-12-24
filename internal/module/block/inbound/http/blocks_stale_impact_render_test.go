@@ -130,7 +130,7 @@ func TestBlocksListKeepsSelectionAndDeleteWiring(t *testing.T) {
 
 	for _, want := range []string{
 
-		`hx-post="/api/block/bulk-delete"`, `data-write-status`,
+		`method="post" action="/api/block/bulk-delete"`, `data-write-status`,
 		`name="ids"`, "data-check-item", "data-bulk-bar", "data-bulk-count",
 		"data-filter-input", "data-filter-text", "data-filter-empty",
 	} {
@@ -230,24 +230,24 @@ func TestBlocksStaleImpactMissingKeyStillRenders(t *testing.T) {
 	}
 }
 
-func TestBlocksWriteFormsAreHTMXWired(t *testing.T) {
+func TestBlocksWriteFormsUseNativePost(t *testing.T) {
 	body := renderBlocksPage(t, blocksBaseData(true))
 
 	for _, want := range []string{
-		`hx-post="/api/block/delete"`,
-		`hx-post="/api/block/bulk-delete"`,
+		`method="post" action="/api/block/delete"`,
+		`method="post" action="/api/block/bulk-delete"`,
 
 		`data-write-status`, `data-write-host`, `data-write-result`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("缺少 %q：写入口没接上 HTMX + Jet 片段", want)
+			t.Errorf("缺少 %q：写入口没接上 原生 POST + Jet 片段", want)
 		}
 	}
 	newPage, err := os.ReadFile("../../../../templates/admin/block/block_new.html")
 	if err != nil {
 		t.Fatalf("读新建页模板失败: %v", err)
 	}
-	for _, want := range []string{`<x-form`, `action="/api/block/create"`, `nav="[data-block-created-link]"`} {
+	for _, want := range []string{`<form x-write`, `action="/api/block/create"`, `nav="[data-block-created-link]"`} {
 		if !strings.Contains(string(newPage), want) {
 			t.Errorf("新建页缺少 %q", want)
 		}

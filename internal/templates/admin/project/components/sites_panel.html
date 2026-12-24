@@ -21,8 +21,7 @@
                 {{if canCreateSite}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-title="{{t("sitesCreate", "新建站点")}}"
-                        hx-get="{{queryURL("/admin/sites/new", "projectId", .SelectedProjectID)}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">＋ {{t("sitesCreate", "新建站点")}}</button>
+                        data-drawer-src="{{queryURL("/admin/sites/new", "projectId", .SelectedProjectID)}}">＋ {{t("sitesCreate", "新建站点")}}</button>
                 {{end}}
             </x-slot:actions>
 
@@ -94,22 +93,20 @@
                                                 {{if canGetSite}}
                                                 <button type="button" class="btn btn-sm btn-ghost"
                                                         data-drawer-open data-drawer-title="{{t("sitesEditTitle", "编辑站点")}}：{{s.Name}}"
-                                                        hx-get="{{queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)}}"
-                                                        hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("uiActionEdit", "编辑")}}</button>
+                                                        data-drawer-src="{{queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)}}">{{t("uiActionEdit", "编辑")}}</button>
                                                 <button type="button" class="btn btn-sm btn-ghost"
                                                         data-drawer-open data-drawer-title="{{t("sitesDomTitle", "域名与证书")}}：{{s.Name}}"
-                                                        hx-get="{{queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)}}"
-                                                        hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("sitesManageDom", "域名")}}</button>
+                                                        data-drawer-src="{{queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)}}">{{t("sitesManageDom", "域名")}}</button>
                                                 {{end}}
                                                 {{if s.Status != "active" && canActivateSite}}
-                                                    <form data-write method="post" action="/admin/sites/activate" hx-post="/admin/sites/activate" hx-target="#sites-page" hx-swap="outerHTML">
+                                                    <form data-write method="post" action="/admin/sites/activate" data-write-target="#sites-page" data-write-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
                                                         {{csrfField()}}
                                                         <button class="btn btn-sm btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
                                                     </form>
                                                 {{else if s.Status == "active" && canDisableSite}}
-                                                    <form data-write method="post" action="/admin/sites/disable" hx-post="/admin/sites/disable" hx-target="#sites-page" hx-swap="outerHTML">
+                                                    <form data-write method="post" action="/admin/sites/disable" data-write-target="#sites-page" data-write-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
                                                         {{csrfField()}}
@@ -117,7 +114,7 @@
                                                     </form>
                                                 {{end}}
                                                 {{if !s.IsDefault && canDefaultSite}}
-                                                    <form data-write method="post" action="/admin/sites/default" hx-post="/admin/sites/default" hx-target="#sites-page" hx-swap="outerHTML">
+                                                    <form data-write method="post" action="/admin/sites/default" data-write-target="#sites-page" data-write-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
                                                         {{csrfField()}}
@@ -125,7 +122,7 @@
                                                     </form>
                                                 {{end}}
                                                 {{if s.Status == "draft" && !s.IsDefault && canDeleteSite}}
-                                                    <form data-write method="post" action="/admin/sites/delete" hx-post="/admin/sites/delete" hx-target="#sites-page" hx-swap="outerHTML">
+                                                    <form data-write method="post" action="/admin/sites/delete" data-write-target="#sites-page" data-write-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
                                                         {{csrfField()}}

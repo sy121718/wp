@@ -22,21 +22,21 @@
         </div>
     </header>
 
-    <x-form id="artcat-edit-form" action="/admin/article-categories/update" :next='safeURL(cancel)' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("artSave", "保存")' :allowed='canUpdate'>
+    <form x-write method="post" id="artcat-edit-form" action="/admin/article-categories/update" :next='safeURL(cancel)' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("artSave", "保存")' :allowed='canUpdate'>
         <input type="hidden" name="projectId" value="{{pid}}">
         <input type="hidden" name="id" value="{{f.ID}}">
 
         <div class="pd-tax-media-grid">
             <div class="pd-tax-media-left">
                 <x-field id="artcat-edit-title" :label='t("artCatColName", "分类名称")' required>
-                <x-input id="artcat-edit-title" type="text" name="title" :value='f.Title' maxlength="100" required />
+                <input class="form-input" id="artcat-edit-title" type="text" name="title" :value='f.Title' maxlength="100" required>
                 </x-field>
                 <x-field id="artcat-edit-slug" :label='t("artSlugLabel", "路径（slug）")'>
-                <x-input id="artcat-edit-slug" type="text" name="slug" :value='f.Slug' readonly />
+                <input class="form-input" id="artcat-edit-slug" type="text" name="slug" :value='f.Slug' readonly>
                 </x-field>
                 <div class="form-field">
                     <label class="form-label" for="artcat-edit-alt">{{ t("artCoverAlt", "封面替代文字") }}</label>
-                    <x-input id="artcat-edit-alt" type="text" name="featuredImageAlt" :value='f.FeaturedImageAlt' maxlength="500" data-media-alt />
+                    <input class="form-input" id="artcat-edit-alt" type="text" name="featuredImageAlt" :value='f.FeaturedImageAlt' maxlength="500" data-media-alt>
                 </div>
             </div>
             <div class="pd-tax-media-right">
@@ -62,7 +62,7 @@
         </select>
         </x-field>
         <x-field id="artcat-edit-sort" :label='t("artCatSortLbl", "排序")'>
-        <x-input id="artcat-edit-sort" type="number" name="sortOrder" :value='f.SortOrder' />
+        <input class="form-input" id="artcat-edit-sort" type="number" name="sortOrder" :value='f.SortOrder'>
         </x-field>
         <details class="article-seo-fold">
             <summary class="article-seo-summary">
@@ -71,7 +71,7 @@
             </summary>
             <div class="article-seo-body">
                 <x-field id="artcat-edit-seo-title" :label='t("artSeoTitle", "SEO 标题")'>
-                <x-input id="artcat-edit-seo-title" type="text" name="seoTitle" :value='f.SEOTitle' maxlength="200" :placeholder='t("artSeoTitleHint", "留空则用分类名称")' />
+                <input class="form-input" id="artcat-edit-seo-title" type="text" name="seoTitle" :value='f.SEOTitle' maxlength="200" :placeholder='t("artSeoTitleHint", "留空则用分类名称")'>
                 </x-field>
                 <x-field id="artcat-edit-seo-desc" :label='t("artSeoDesc", "SEO 描述")'>
                 <textarea class="form-input" id="artcat-edit-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{f.SEODescription}}</textarea>
@@ -79,7 +79,7 @@
             </div>
         </details>
 
-    </x-form>
+    </form>
 
     {{include "components/article_category_landing_card.html" map(
         "Landing", .Landing,

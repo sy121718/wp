@@ -1,23 +1,23 @@
 {* admin/contenttemplate/drawers/content_template_conditions_form.html — 内容模板分发条件配置抽屉 *}
-<x-drawer id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="id" value="{{.ID}}">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <div class="form-grid">
         <div class="form-field form-field--wide">
             <label class="form-label" for="ct-cond-cat">{{t("tplCondCat", "分类 ID（逗号分隔）")}}</label>
-            <x-input type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off" />
+            <input class="form-input" type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off">
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label" for="ct-cond-brand">{{t("tplCondBrand", "品牌 ID（逗号分隔）")}}</label>
-            <x-input type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off" />
+            <input class="form-input" type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off">
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label" for="ct-cond-tags">{{t("tplCondTags", "标签（逗号分隔）")}}</label>
-            <x-input type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off" />
+            <input class="form-input" type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="ct-cond-prio">{{t("tplCondPrio", "优先级（越大越优先）")}}</label>
-            <x-input type="number" id="ct-cond-prio" name="priority" :value='.Priority' />
+            <input class="form-input" type="number" id="ct-cond-prio" name="priority" :value='.Priority'>
         </div>
     </div>
-</x-drawer>
+</form>

@@ -46,7 +46,7 @@
             <option value="handled" t="formStHandled" :checked='curStatus == "handled"'>已处理</option>
         </x-segmented>
         {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))}}{{end}}
-        <x-filter-reset :href="resetHref" :active='curStatus != ""' />
+        <a x-filter-reset :href="resetHref" :active='curStatus != ""'></a>
     </form>
     </x-list-filter>
     {{end}}
@@ -59,7 +59,7 @@
         {{end}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
     </x-slot:actions>
-        <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" hx-post="/admin/pages/form-inbox/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload{{end}}>
+        <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
         {{if canUpdate}}
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{box.ProjectID}}">
@@ -69,17 +69,15 @@
         {{if canBulk && len(box.Rows) > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             {{if canUpdate}}
-            <button type="submit" name="status" value="handled" class="btn btn-sm btn-primary" data-requires-js hidden
-                    data-confirm="{{t("formBulkDoneAsk", "把选中的表单收件标记为已处理？")}}">{{t("formBulkDone", "标记已处理")}}</button>
-            <button type="submit" name="status" value="read" class="btn btn-sm" data-requires-js hidden
-                    data-confirm="{{t("formBulkReadAsk", "把选中的表单收件标记为已读？")}}">{{t("formBulkRead", "标记已读")}}</button>
+            <button type="submit" name="status" value="handled" class="btn btn-sm btn-primary" data-requires-js hidden :data-confirm='t("formBulkDoneAsk", "把选中的表单收件标记为已处理？")'>{{t("formBulkDone", "标记已处理")}}</button>
+            <button type="submit" name="status" value="read" class="btn btn-sm" data-requires-js hidden :data-confirm='t("formBulkReadAsk", "把选中的表单收件标记为已读？")'>{{t("formBulkRead", "标记已读")}}</button>
             {{end}}
             {{if canDelete}}
             <button type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDelete", "批量删除")}}</button>
             {{end}}
         </x-bulk-bar>
         {{end}}
-        <x-table cls="data-table" :selectable='canBulk' :ariaLabel='t("formInbox", "表单收件")'>
+        <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("formInbox", "表单收件")'>
 <x-slot:head>{{if box.PageID == ""}}<th>{{t("formSourceCol", "来源页面")}}</th>{{end}}
                     <th>{{t("formReceivedAt", "收件时间")}}</th>
                     <th>{{t("formAnswers", "提交内容")}}</th>
@@ -116,13 +114,13 @@
                 {{else}}
                     <x-empty-cell :cols='dataCols' :selectable='canBulk'><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></x-empty-cell>
                 {{end}}
-        </x-table>
+        </table>
         </form>
         <x-pagination :page='box.Pagination' :path='.["req_path"]' />
     </x-list-card>
 
     {{if canDelete && len(box.Rows) > 0}}
-    <form id="inbox-bulk-del" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#inbox-bulk-form" data-write-reload
+    <form id="inbox-bulk-del" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-include="inbox-bulk-form:ids" data-write-reload
           data-confirm="{{t("formBulkDelAsk", "删除选中的表单提交记录？此操作不可恢复。")}}">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{box.ProjectID}}">
@@ -134,7 +132,7 @@
     {{range _, row := box.Rows}}
         {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
         {{if st != "read" && st != "handled"}}
-        <form id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{box.ProjectID}}">
             <input type="hidden" name="id" value="{{row.ID}}">
@@ -143,7 +141,7 @@
         </form>
         {{end}}
         {{if st != "handled"}}
-        <form id="inbox-st-{{row.ID}}-handled" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form id="inbox-st-{{row.ID}}-handled" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{box.ProjectID}}">
             <input type="hidden" name="id" value="{{row.ID}}">
@@ -151,7 +149,7 @@
             <div data-write-result hidden></div>
         </form>
         {{else}}
-        <form id="inbox-st-{{row.ID}}-unread" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form id="inbox-st-{{row.ID}}-unread" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{box.ProjectID}}">
             <input type="hidden" name="id" value="{{row.ID}}">

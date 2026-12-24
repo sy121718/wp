@@ -55,7 +55,7 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 		"Form":  contentdto.ArticleCategoryDrawerForm{ProjectID: "proj-1"},
 	})
 	for _, want := range []string{
-		`hx-post="/admin/article-categories/create"`,
+		`action="/admin/article-categories/create"`,
 		`name="title"`, `name="slug"`, `name="sortOrder"`, `name="featuredImage"`,
 	} {
 		if !strings.Contains(drawer, want) {
@@ -69,7 +69,7 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 		"Form":         contentdto.ArticleCategoryDrawerForm{ProjectID: "proj-1"},
 	})
 	for _, want := range []string{
-		`hx-target="#article-category-select-wrap"`,
+		`data-write-target="#article-category-select-wrap"`,
 		`name="mode" value="inline"`,
 	} {
 		if !strings.Contains(inlineDrawer, want) {
@@ -153,8 +153,8 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 	}))
 	for _, want := range []string{
 		"data-drawer-open",
-		`hx-get="/admin/article-categories/new?projectId=proj-1"`,
-		`hx-post="/admin/article-categories/bulk-delete"`,
+		`data-drawer-src="/admin/article-categories/new?projectId=proj-1"`,
+		`method="post" action="/admin/article-categories/bulk-delete"`,
 		`data-check-all`,
 		"批量删除",
 		"上级分类",
