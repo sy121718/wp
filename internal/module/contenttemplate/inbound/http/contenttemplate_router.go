@@ -61,23 +61,23 @@ func setupContentTemplatePages(adminPages *web.Router,
 
 	adminPages.GET("/content-templates",
 		mw.PageAuthz("/api/contenttemplate/list"),
-		pageHandle.ContentTemplatesPage).Page(ContentTemplatesPageTemplate).Name("admin.contenttemplate.contentTemplates")
+		pageHandle.ContentTemplatesPage).Name("admin.contenttemplate.contentTemplates")
 
 	adminPages.GET("/my/content-templates",
 		mw.PageAuthz("/admin/my/content-templates"),
-		pageHandle.MyContentTemplatesPage).Page(ContentTemplatesPageTemplate).Name("admin.contenttemplate.myContentTemplates")
+		pageHandle.MyContentTemplatesPage).Name("admin.contenttemplate.myContentTemplates")
 
 	adminPages.GET("/content-templates/new",
 		mw.PageAuthzAs("/api/contenttemplate/create", http.MethodPost),
-		pageHandle.ContentTemplateNewPage).Page(ContentTemplateNewPageTemplate).Name("admin.contenttemplate.contentTemplatesNew")
+		pageHandle.ContentTemplateNewPage).Name("admin.contenttemplate.contentTemplatesNew")
 
 	adminPages.GET("/content-templates/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
-		pageHandle.ContentTemplateAssignForm).Fragment(ContentTemplateAssignFormTemplate).Name("admin.contenttemplate.contentTemplatesAssignForm")
+		pageHandle.ContentTemplateAssignForm).Fragment().Name("admin.contenttemplate.contentTemplatesAssignForm")
 
 	adminPages.GET("/content-templates/conditions-form",
 		mw.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost),
-		pageHandle.ContentTemplateConditionsForm).Fragment(contentTemplateConditionsFormTemplate).Name("admin.contenttemplate.contentTemplatesConditionsForm")
+		pageHandle.ContentTemplateConditionsForm).Fragment().Name("admin.contenttemplate.contentTemplatesConditionsForm")
 
 	adminPages.POST("/content-templates/assign",
 		mw.CasbinMiddlewareForPath("/admin/content-templates/assign"),

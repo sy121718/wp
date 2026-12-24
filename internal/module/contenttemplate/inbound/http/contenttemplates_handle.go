@@ -23,11 +23,6 @@ import (
 
 const contentTemplatesListPath = "/admin/content-templates"
 
-// ContentTemplatesPageTemplate 是内容模板管理整页模板。
-const ContentTemplatesPageTemplate = "admin/contenttemplate/content_templates.html"
-
-// ContentTemplateNewPageTemplate 是新建文章详情模板的独立页模板。
-const ContentTemplateNewPageTemplate = "admin/contenttemplate/content_template_new.html"
 
 const (
 	contentTemplateErrScene = "content_template"

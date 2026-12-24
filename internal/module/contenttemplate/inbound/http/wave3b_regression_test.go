@@ -57,9 +57,9 @@ func TestWave3BAssignAndConditionsPassProjectIDToGet(t *testing.T) {
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(r)
-	r.GET("/admin/content-templates/assign-form", h.ContentTemplateAssignForm).Fragment(ContentTemplateAssignFormTemplate)
+	r.GET("/admin/content-templates/assign-form", h.ContentTemplateAssignForm).Fragment()
 	r.POST("/admin/content-templates/assign", h.ContentTemplateAssignSave)
-	r.GET("/admin/content-templates/conditions-form", h.ContentTemplateConditionsForm).Fragment(contentTemplateConditionsFormTemplate)
+	r.GET("/admin/content-templates/conditions-form", h.ContentTemplateConditionsForm).Fragment()
 	if err := r.Group("/admin/content-templates").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestWave3BContentTemplatesHTMLFixes(t *testing.T) {
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.GET("/test-list", func(c *web.Ctx) {
-		c.HTML(http.StatusOK, ContentTemplatesPageTemplate, map[string]any{
+		c.HTML(http.StatusOK, "admin/contenttemplate/content_templates.html", map[string]any{
 			"csrf_token":      "tok",
 			"lang":            "zh-CN",
 			"t":               templates.TranslateFunc("zh-CN"),

@@ -56,7 +56,7 @@ func newContentTemplateAdminEnv(t *testing.T) *contentTemplateAdminEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := contenttemplatehttp.NewHandle(templatesSvc, contenttemplatehttp.ContentTemplatePagePorts{Projects: projects, Products: products, Contents: nil})
 	engine.GET("/admin/content-templates",
-		handle.ContentTemplatesPage).Page(contenttemplatehttp.ContentTemplatesPageTemplate)
+		handle.ContentTemplatesPage)
 	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
 		t.Fatal(err)
 	}

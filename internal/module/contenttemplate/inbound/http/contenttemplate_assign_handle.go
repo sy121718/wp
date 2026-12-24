@@ -18,8 +18,6 @@ import (
 
 const (
 	contentTemplateAssignModule = "content_template"
-	// ContentTemplateAssignFormTemplate 是内容模板分配抽屉：模块表单外壳 + 公共字段片段。
-	ContentTemplateAssignFormTemplate = "admin/contenttemplate/drawers/content_template_assign_form.html"
 )
 
 func contentTemplateListPath(mineOnly bool) string {

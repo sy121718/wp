@@ -1,3 +1,4 @@
+{* @route GET /admin/content-templates/conditions-form *}
 {* admin/contenttemplate/drawers/content_template_conditions_form.html — 内容模板分发条件配置抽屉 *}
 <form x-drawer method="post" id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="id" value="{{.ID}}">

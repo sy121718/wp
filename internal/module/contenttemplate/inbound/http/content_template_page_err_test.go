@@ -157,7 +157,7 @@ func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Scene(contentTemplateErrScene).GET("/admin/content-templates",
-		handle.ContentTemplatesPage).Page(ContentTemplatesPageTemplate)
+		handle.ContentTemplatesPage)
 	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Scene(contentTemplateErrScene).GET("/admin/content-templates",
-		handle.ContentTemplatesPage).Page(ContentTemplatesPageTemplate)
+		handle.ContentTemplatesPage)
 	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
 		t.Fatal(err)
 	}

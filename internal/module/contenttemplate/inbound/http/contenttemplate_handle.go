@@ -79,7 +79,6 @@ func (h *Handle) Activate(c *web.Ctx) error {
 	return nil
 }
 
-const contentTemplateConditionsFormTemplate = "admin/contenttemplate/drawers/content_template_conditions_form.html"
 
 // ContentTemplateConditionsForm 渲染内容模板分发条件配置抽屉。
 func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) (any, error) {
