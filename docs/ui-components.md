@@ -89,7 +89,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 </form>
 ```
 
-每组日期使用独立的 `id` 和 `for`。按 DTO 保留 `from/to`、`since/until` 等原有字段名。接口接收预设时，隐藏字段的 `name` 使用该接口的参数名，值为 `custom`。不接收预设时可省去这个隐藏字段。多个日期组可以共用表单的提交和重置操作。
+每组日期使用独立的 `id` 和 `for`。按 DTO 保留 `from/to`、`since/until` 等原有字段名。接口接收预设时，隐藏字段的 `name` 使用该接口的参数名，值为 `custom`。不接收预设时可省去这个隐藏字段。多个日期组可以共用表单的提交和重置操作。局部刷新时由控件统一管理日期触发器和快捷按钮。销毁后重新挂载同一个容器，检查快捷按钮仍可使用、日期值随原生表单重置，且一次操作只触发一次提交事件。
 
 空态中可直接写标题和链接。容器自带 `role="status"`。
 
@@ -197,16 +197,18 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 1.3 批量条 `bulk_bar.html`
 
-在列表的提交表单内用 `div x-bulk-bar` 包住批量操作。将权限条件同时用于操作栏和表格的 `:selectable`。Jet 只为可操作的用户输出操作栏，初始隐藏。选中行后，列表控件显示操作栏并把文案中的 `{n}` 替换为勾选数量。
+在列表的提交表单内用 `div x-bulk-bar` 包住批量操作。将权限条件同时用于操作栏和表格的 `:selectable`。默认计数使用 `uiBulkSelected`，自定义 `count` 时保留 `{n}`。Jet 只为可操作的用户输出操作栏，初始隐藏。选中行后，列表控件显示操作栏并把文案中的 `{n}` 替换为勾选数量。
 
 ```jet
 {{if canBulk && len(.Rows) > 0}}
-<div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-    <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")'
-            :confirm='t("ruleConfirmDel", "确认删除？")' danger></button>
+<div x-bulk-bar>
+    <button x-bulk-btn type="submit" t="uiBulkDelete"
+            t:confirm="ruleConfirmDel|确认删除？" danger>批量删除</button>
 </div>
 {{end}}
 ```
+
+按钮保留原生 `form`、`formaction`、`formmethod`、`name`、`value` 和 `disabled`。外部表单用 `form` 指定归属，按钮独立改投且用 `x-can` 自动授权时，同时写出目标 `formaction` 和 `formmethod="post"`。需要图标时直接放入按钮正文。空正文用 `label` 传文字。确认提示用 `confirm`，危险确认用 `danger`，无需再写对应的 `data-confirm` 和 `data-confirm-danger`。
 
 ### 1.3.1 公共表格
 
@@ -331,17 +333,17 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 1.7 标签页 `tabs_shell.html`
 
-按钮和面板使用相同的 `panel` 值。初始激活项在两处都写 `active`。Jet 生成标签角色和双向关联的 `aria-controls`、`aria-labelledby`，未激活的按钮带 `tabindex="-1"`，对应面板带 `hidden`。独立授权的内容要把按钮和面板放进同一个权限条件。下例中的 `canCrawlRead` 取自收录页的抓取记录读取权限。
+按钮和面板使用相同的 `panel` 值。容器的 `active` 填初始面板 ID，动态值用 `:active`。选用当前用户可访问的面板。容器给出的非空选择优先于子级 `active`，嵌套组独立选择。Jet 生成标签角色和双向关联的 `aria-controls`、`aria-labelledby`，未激活的按钮带 `tabindex="-1"`，对应面板带 `hidden`。独立授权的内容要把按钮和面板放进同一个权限条件。下例中的 `canCrawlRead` 取自收录页的抓取记录读取权限。
 
 ```jet
-<div x-tabs id="index-tabs">
+<div x-tabs id="index-tabs" active="ix-overview">
     <div x-tab-list>
-        <button x-tab type="button" panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active></button>
+        <button x-tab panel="ix-overview" t="trfIdxTabOv">收录概览</button>
         {{if canCrawlRead}}
-        <button x-tab type="button" panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")'></button>
+        <button x-tab panel="ix-crawl" t="trfIdxTabCrawl">抓取记录</button>
         {{end}}
     </div>
-    <div x-tab-panel panel="ix-overview" active>…</div>
+    <div x-tab-panel panel="ix-overview">…</div>
     {{if canCrawlRead}}
     <div x-tab-panel panel="ix-crawl">…</div>
     {{end}}
@@ -369,7 +371,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 <input x-field :label='t("invLabelName", "仓库名称")' wide
        :help='t("invPhName", "仓库名称（如 苏州仓）")' :error='nameError'
        class="form-input" id="wh-name" name="name" type="text" :value="w.Name"
-       aria-describedby="wh-name-hint wh-name-error" required>
+       required>
 <select x-field :label='t("invMoveColDir", "方向")' class="form-select" id="direction" name="direction">
     <option value="in">{{t("invDirectionIn", "入库")}}</option>
     <option value="out">{{t("invDirectionOut", "出库")}}</option>
@@ -378,7 +380,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 - `id` 留在控件上，同时用于标签的 `for`。原生 `required` 同时启用浏览器校验和标签上的必填星号。
 - `wide` 让字段在 `.form-grid` 中占满一行。`:help` 和 `:error` 接收文本。示例中的 `nameError` 是当前错误提示，无错误时传空串或省略 `:error`。
-- 有说明时输出 `<id>-hint`。错误区使用 `<id>-error`，内容为空时隐藏。按需在控件上写 `aria-describedby` 关联这些区域。
+- 有说明时输出 `<id>-hint`。错误区使用 `<id>-error`，内容为空时隐藏。Jet 将非空帮助和错误的 ID 与控件已有的 `aria-describedby` 合并去重。初始有错误时输出 `aria-invalid="true"`。
 - Jet 消耗 `x-field`、`label`、`wide`、`help`、`error`，保留其他原生属性和控件内容。选项照常写在 `select` 内，文本域初值写在 `textarea` 的开闭标签之间。
 
 需要在同一个字段内组合多个元素时，显式调用两个块。例如把候选短码列表和输入框放在一起，两个块共用控件的 `id`。手写时要分别指定标签的 `required=true` 和控件的 `required`。
