@@ -8,10 +8,12 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	viewpkg "go_wp/pkg/view"
+	"go_wp/pkg/view/jet"
 
 	"golang.org/x/net/html"
 )
@@ -298,17 +300,8 @@ func TestTemplatesDoNotUseNumericVerbsInSprintf(t *testing.T) {
 	}
 }
 
-// 抽屉片段由 request 的 drawerFragmentOf 校验：片段里出现 script/template/style/svg 之类
-// 的节点就整份判为无效，前端只显示「接口未返回有效抽屉片段」——Go 侧渲染完全正常，
-// 单测也全绿，只有浏览器里点开抽屉才看得见。所以这里按 include 闭包静态判定。
+// 按生产模板源展开 Jet 指令，检查所有分支以及显式和自动引入的公共模板。
 func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
-	// 与 request.ts 的 drawerFragmentOf 逐条对齐：标签表 + 内联事件属性 + srcdoc/formaction/is。
-	forbidden := regexp.MustCompile(`(?i)<\s*(script|style|link|meta|base|iframe|object|embed|svg|math|template|noscript)\b`)
-	inlineHandler := regexp.MustCompile(`(?i)\son[a-z]+\s*=`)
-	specialAttr := regexp.MustCompile(`(?i)\s(srcdoc|formaction|is)\s*=`)
-	includeRe := regexp.MustCompile(`\{\{\s*(?:include|includeIf|includeFirst|import)\s+"([^"]+)"`)
-	commentRe := regexp.MustCompile(`\{\*[\s\S]*?\*\}`)
-
 	var files []string
 	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".html" {
@@ -326,6 +319,23 @@ func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
 		t.Fatal("没有找到任何抽屉模板，遍历口径已失效")
 	}
 
+	source, err := newUICompositeFS(appTemplatesFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bad := drawerViolations(source, files); len(bad) > 0 {
+		t.Errorf("抽屉片段（含引用闭包）发现 %d 处问题：\n%s", len(bad), strings.Join(bad, "\n"))
+	}
+}
+
+func drawerViolations(source fs.FS, files []string) []string {
+	// 与 request.ts 的 drawerFragmentOf 保持一致，静态检查禁用标签和属性。
+	forbidden := regexp.MustCompile(`(?i)<\s*(script|style|link|meta|base|iframe|object|embed|svg|math|template|noscript|hx-[a-z-]+)\b`)
+	inlineHandler := regexp.MustCompile(`(?i)(?:^|\s)on[a-z]+\s*=`)
+	specialAttr := regexp.MustCompile(`(?i)(?:^|\s)(srcdoc|formaction|data-write-oob|data-write-auto|is)(?:\s|=|/?>|$)`)
+	includeRe := regexp.MustCompile(`\{\{-?\s*(?:include|includeIf|includeFirst|import)\s+"([^"]+)"`)
+	commentRe := regexp.MustCompile(`\{\*[\s\S]*?\*\}`)
+
 	var bad []string
 	seen := map[string]bool{}
 	var walk func(path string)
@@ -334,11 +344,20 @@ func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
 			return
 		}
 		seen[path] = true
-		raw, err := os.ReadFile(path)
+		raw, err := fs.ReadFile(source, path)
 		if err != nil {
+			bad = append(bad, fmt.Sprintf("%s: 读取失败：%v", path, err))
 			return
 		}
-		text := commentRe.ReplaceAllString(string(raw), "")
+		// 保留运行时 <template> 的禁令。只有实际展开后消失的标签才不参与检查。
+		text, err := jet.ExpandAdminSugar(path, string(raw))
+		if err != nil {
+			bad = append(bad, fmt.Sprintf("%s: Jet 展开失败：%v", path, err))
+			return
+		}
+		text = commentRe.ReplaceAllStringFunc(text, func(comment string) string {
+			return strings.Repeat("\n", strings.Count(comment, "\n"))
+		})
 		for i, line := range strings.Split(text, "\n") {
 			if m := forbidden.FindString(line); m != "" {
 				bad = append(bad, fmt.Sprintf("%s:%d: 禁止标签 %s（抽屉片段里有它，整份片段会被判无效）", path, i+1, m))
@@ -347,19 +366,42 @@ func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
 				bad = append(bad, fmt.Sprintf("%s:%d: 内联事件属性 %s（抽屉片段禁止 on* 属性）", path, i+1, strings.TrimSpace(m)))
 			}
 			if m := specialAttr.FindString(line); m != "" {
-				bad = append(bad, fmt.Sprintf("%s:%d: 受限属性 %s（抽屉片段禁止 srcdoc/formaction/is）", path, i+1, strings.TrimSpace(m)))
+				bad = append(bad, fmt.Sprintf("%s:%d: 受限属性 %s（抽屉片段禁止该属性）", path, i+1, strings.TrimSpace(m)))
 			}
 		}
 		for _, m := range includeRe.FindAllStringSubmatch(text, -1) {
-			walk(filepath.Join(filepath.Dir(path), m[1]))
+			target := m[1]
+			if !filepath.IsAbs(target) {
+				target = filepath.Join("/", filepath.Dir(path), target)
+			}
+			walk(strings.TrimPrefix(filepath.Clean(target), "/"))
 		}
 	}
 	for _, f := range files {
 		walk(f)
 	}
-	if len(bad) > 0 {
-		t.Errorf("抽屉片段（含 include 闭包）出现 %d 处被 request 拒绝的标签：\n%s",
-			len(bad), strings.Join(bad, "\n"))
+	return bad
+}
+
+func TestDrawerFragmentsAfterJetExpansion(t *testing.T) {
+	const root = "admin/example/drawers/new.html"
+	const part = "admin/example/components/part.html"
+	source := fstest.MapFS{
+		root: {Data: []byte(`{{import "../components/part.html"}}`)},
+		part: {Data: []byte(`<template x-switch=".Kind"><template x-case="a">安全</template></template>`)},
+	}
+	if bad := drawerViolations(source, []string{root}); len(bad) != 0 {
+		t.Fatalf("编译时分支被误判：%v", bad)
+	}
+	for _, forbidden := range []string{
+		`<template>原生模板</template>`, `<script></script>`, `<button onclick="run()"></button>`,
+		`<button :formaction=".Action"></button>`, `<div data-write-auto></div>`,
+	} {
+		source[part].Data = []byte(`<template x-switch=".Kind"><template x-case="a">` + forbidden + `</template></template>`)
+		bad := drawerViolations(source, []string{root})
+		if len(bad) != 1 || !strings.HasPrefix(bad[0], part+":1:") {
+			t.Errorf("未准确定位分支内的 %s：%v", forbidden, bad)
+		}
 	}
 }
 

@@ -253,6 +253,9 @@ func TestWave2DPublishAttemptsNextPageUsesNormalizedPage(t *testing.T) {
 		t.Fatalf("发布历史抽屉应 200，实际 %d：%s", rec.Code, headOf(rec.Body.String()))
 	}
 	body := rec.Body.String()
+	if !strings.Contains(body, "手动发布") || strings.Contains(body, "<template") {
+		t.Fatalf("触发方式应输出实际文字，不能残留 template：%s", body)
+	}
 	if strings.Count(body, "data-drawer-fragment") != 1 || strings.Count(body, "data-row") != 1 {
 		t.Fatalf("抽屉必须只输出一个根和一组发布记录：%s", body)
 	}

@@ -156,8 +156,8 @@ func TestProductTaxonomyDrawersNewShape(t *testing.T) {
 				t.Fatalf("模板 = %q，期望 %q", probe.template, tc.tpl)
 			}
 			assertTaxonomyDrawerFragment(t, body, tc.save)
-			if tc.name == "tag" && !strings.Contains(body, "new_arrival") {
-				t.Fatal("标签新建缺少规则候选")
+			if tc.name == "tag" && (!strings.Contains(body, "new_arrival") || !strings.Contains(body, "新品") || strings.Contains(body, "<template")) {
+				t.Fatalf("规则候选应输出实际选项文字，不能残留 template：%s", body)
 			}
 			// 新建表单不能带 id：带上就是被当成编辑了。
 			if strings.Contains(body, `name="id"`) {
