@@ -11,21 +11,19 @@ type CatalogItem = NonNullable<NonNullable<NonNullable<CatalogEndpoint['data']>[
 type CatalogProduct = Pick<CatalogItem, 'id' | 'name'>;
 type ProductOptions = NonNullable<OptionsEndpoint['data']>;
 
-/** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
-function recordOf(value: unknown): Record<string, unknown> | null {
-    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+function record(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** 从目录回执里取出商品行；非数组按空处理，缺失 id/name 的行用空串。 */
+function validProduct(value: unknown): value is CatalogProduct {
+    return record(value) && typeof value.id === 'string' && !!value.id.trim() &&
+        typeof value.name === 'string' && !!value.name.trim();
+}
+
 function catalogOf(value: unknown): CatalogProduct[] {
-    if (!Array.isArray(value)) return [];
-    const out: CatalogProduct[] = [];
-    for (const row of value) {
-        const record = recordOf(row);
-        if (!record) continue;
-        out.push({ id: String(record['id'] || ''), name: String(record['name'] || '') });
-    }
-    return out;
+    if (value === null) return [];
+    if (!Array.isArray(value) || !value.every(validProduct)) throw new Error('商品列表格式错误');
+    return value;
 }
 
 /** 读节点 props 上的字符串值；非字符串按空串（props 是 RawMessage 收窄后的记录）。 */
@@ -104,15 +102,13 @@ export function productBindingPanel(ctx: InspectorContext) {
     }
     // 选品读取只取协议里的 data 对象；非 200 用 message（缺省给固定句）。
     async function read(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
-        var query = new URLSearchParams(Object.assign({
-            projectId: meta.projectId || '',
-            lang: metaLang()
-        }, params));
+        const query = new URLSearchParams(params);
         var response = await fetch(path + '?' + query.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-        var raw: unknown = await response.json().catch(function () { return null; });
-        var body = recordOf(raw);
-        if (!response.ok || !body || body['code'] !== 200) throw new Error((body && typeof body['message'] === 'string' && body['message']) || '读取失败，请重试');
-        return recordOf(body['data']) || {};
+        const reader = window.WBUI.writeBase;
+        if (!reader) throw new Error('读取失败，请重试');
+        const body = await reader.readJSON(response).catch(() => { throw new Error('读取失败，请重试'); });
+        if (!response.ok || body.code !== 200 || !record(body.data)) throw new Error(response.ok ? '商品数据格式错误' : body.message || '读取失败，请重试');
+        return body.data;
     }
     async function searchProducts() {
         var seq = ++searchSeq; status.textContent = '正在搜索商品…';
@@ -134,19 +130,21 @@ export function productBindingPanel(ctx: InspectorContext) {
             var input = { productId: id, lang: metaLang() } satisfies OptionsEndpoint['input'];
             var data = await read(optionsPath, input);
             if (!active() || seq !== optionSeq || configured !== id) return;
-            var options: Pick<ProductOptions, 'name' | 'variants'> = {
-                name: typeof data['name'] === 'string' ? data['name'] : '',
-                variants: Array.isArray(data['variants']) ? data['variants'] : [],
-            };
-            selectedName = options.name;
-            Array.from(product.options).forEach(function (item) { if (item.value === id) item.textContent = options.name; });
-            status.textContent = options.variants?.length ? '' : '此商品没有可用规格，请选择其他商品。';
+            const variants: unknown = data.variants;
+            if (!validProduct(data) || data.id !== id || (variants !== null && !Array.isArray(variants))) {
+                throw new Error('商品规格格式错误');
+            }
+            const name: ProductOptions['name'] = data.name;
+            selectedName = name;
+            Array.from(product.options).forEach(function (item) { if (item.value === id) item.textContent = name; });
+            status.textContent = variants?.length ? '' : '此商品没有可用规格，请选择其他商品。';
         } catch (err) {
             if (active() && seq === optionSeq && configured === id) status.textContent = (err as Error).message + '，原选择已保留。';
         }
     }
     product.addEventListener('change', function () {
         configured = product.value;
+        selectedName = product.options[product.selectedIndex]?.textContent || '';
         commit(ctx, 'props.productId', configured, function () { set(ctx, 'props.variantId', ''); });
         loadOptions(configured);
     });

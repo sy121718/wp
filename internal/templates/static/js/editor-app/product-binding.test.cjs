@@ -49,19 +49,20 @@ function setup(fetch, props = { productSource: 'specific' }, type = 'core.produc
     // 产物由 esbuild 生成：导出是文末的 `export { productBindingPanel };` 块；
     // 顶层 function 声明在 vm 里会挂到 context 上。只换加载方式，断言不动。
     const script = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8'));
-    const sandbox = vm.createContext({ document: { createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
+    const sandbox = vm.createContext({ window: { addEventListener() {} }, document: { addEventListener() {}, createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
         meta: { projectId: 'project', lang: 'zh-CN' }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
+    vm.runInContext(fs.readFileSync(__dirname + '/../../../../../pkg/view/ui/assets/js/ui/request.js', 'utf8'), sandbox);
     vm.runInContext(script, sandbox); sandbox.productBindingPanel(ctx);
     const byLabel = label => elements(panel).find(el => el.attributes['aria-label'] === label);
     return { panel, node, state, sandbox, byLabel };
 }
-const response = data => ({ ok: true, json: async () => ({ code: 200, data }) });
+const response = data => Response.json({ code: 200, message: '成功', data });
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 test('规格展示器搜索使用公开事实，名称按纯文本且没有作者固定规格选择', async () => {
  const calls=[];const ui=setup(async url=>{calls.push(url);return response(url.includes('/catalog')?{items:[{id:'p',name:'<b>设计杯</b>'}]}:{id:'p',name:'<img src=x>',variants:[{id:'v'}]});});
  await flush();const products=ui.byLabel('已发布商品');assert.equal(products.options[1].textContent,'<b>设计杯</b>');
- products.value='p';await products.fire('change');await flush();assert.equal(ui.node.props.productId,'p');assert.equal(ui.byLabel('商品规格'),undefined);assert.ok(calls.every(url=>url.startsWith('/api/site/product/')));
+ products.value='p';await products.fire('change');await flush();assert.equal(ui.node.props.productId,'p');assert.equal(ui.byLabel('商品规格'),undefined);assert.ok(calls.every(url=>url.startsWith('/api/site/product/') && !url.includes('projectId=')));
 });
 
 test('切换规格展示器来源一次历史清理旧引用',async()=>{
@@ -77,4 +78,26 @@ test('加购旧接线明确转换，保留文案数量和样式，不保留其�
  assert.equal(sandbox.hasRetiredCartWiring(a),true);sandbox.clearRetiredCartWiring(a);
  assert.deepEqual(a,{props:{label:'放入购物袋',showQuantity:true,color:'#111',advanced:{customClass:'x'}}});assert.equal(sandbox.hasRetiredCartWiring(a),false);
  const b={props:{label:'新按钮'}};assert.equal(sandbox.hasRetiredCartWiring(b),false);
+});
+
+test('选品拒绝错误类型的目录和规格，不清空已选商品或改写文档', async () => {
+    for (const invalid of [{id:'p',variants:[]}, {id:'other',name:'其他',variants:[]}, {id:'p',name:'新名',variants:{}}]) {
+        let items = [{id:'p',name:'原名'}];
+        const ui = setup(async url => response(url.includes('/catalog') ? {items} : invalid),
+            {productSource:'specific',productId:'p'});
+        await flush();
+        const product = ui.byLabel('已发布商品');
+        const status = elements(ui.panel).find(el => el.attributes.role === 'status');
+        assert.match(status.textContent, /原选择已保留/);
+        assert.equal(product.options[1].textContent, '原名');
+        for (const bad of [{id:1,name:'伪商品'}, {id:'p',name:{}}, {name:'缺 id'}]) {
+            items = [bad];
+            await elements(ui.panel).find(el => el.tagName === 'BUTTON' && el.textContent === '搜索').fire('click');
+            await flush();
+            assert.match(status.textContent, /商品列表格式错误/);
+            assert.equal(product.options[1].textContent, '原名');
+            assert.equal(product.value, 'p');
+            assert.equal(ui.state.snapshots, 0);
+        }
+    }
 });
