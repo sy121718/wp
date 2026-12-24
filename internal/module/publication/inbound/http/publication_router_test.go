@@ -75,12 +75,15 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 	r := web.New(nil)
 	// 真实端点返回 HTML 片段，缺少渲染器会把正常的拒绝响应变成 500。
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	r.Use(view.FailureMiddleware(view.RenderFailure))
+	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	api := r.Group("/api", func(c *web.Ctx) {
 		c.Set("user_id", int64(987654321))
 	}, mw.CasbinMiddleware())
 	pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: &platform.Platform{DB: db, API: api}}).Setup()
+	if err := r.Group("/api/publication").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	request := func() int {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project="))

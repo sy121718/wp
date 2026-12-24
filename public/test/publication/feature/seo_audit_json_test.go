@@ -110,7 +110,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
-			api.GET("/captcha", captcha.HTTPServe)
+			api.JSON().GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",
@@ -124,6 +124,9 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
 			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p, Sites: projectservice.NewSiteService(db, nil)}).Setup()
+			if err := engine.Group("/api/publication").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 		},
 	})
 	if err != nil {

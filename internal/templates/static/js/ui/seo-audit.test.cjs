@@ -18,5 +18,5 @@ test('SEO 体检页使用 原生表单与 Jet 片段，不保留 JSON 解释器'
         assert.ok(fragment.includes(state), '结果片段缺少档位 ' + state);
     }
     // 问题结论是完整参数句：词条 key + 具名参数由 Jet 取词，前端不再拼接碎句。
-    assert.match(fragment, /t\("seoIssues",[^)]*map\("scanned",\s*result\.Scanned,\s*"count",\s*result\.Count\)\)/, '问题档应使用完整参数句');
+    assert.match(fragment, /t\("seoIssues",[^)]*map\("scanned",\s*\.Scanned,\s*"count",\s*\.Count\)\)/, '问题档应使用完整参数句');
 });

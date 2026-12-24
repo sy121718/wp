@@ -208,7 +208,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "fragments/seo_score", Data: &projectdto.SeoScorePanelView{}, Bare: true},
 	{Name: "fragments/settings_panel", Data: &projectdto.SettingsPanelView{}, Bare: true},
 	{Name: "workbench/layout", Data: &workbenchdto.CanvasPageResp{}},
-	{Name: "admin/analytics/components/seo_audit_result.html", Data: map[string]any{"Result": viewZero[publicationservice.AuditResult]()}},
+	{Name: "admin/analytics/components/seo_audit_result.html", Data: publicationservice.AuditResult{}},
 	{Name: "admin/product/components/pricing_preview_result.html", Data: map[string]any{"Preview": viewZero[*productdto.PricingPreviewResp]()}},
 	{Name: "admin/product/product_attribute_edit.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Attribute": viewZero[*productdto.AttributeResp](), "CancelHref": ""}},
 	{Name: "admin/product/product_attribute_new.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "CancelHref": ""}},

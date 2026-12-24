@@ -4,9 +4,13 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	viewjet "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -89,32 +93,49 @@ func TestSEOAuditHasNoPageExit(t *testing.T) {
 			t.Errorf("%s: import 了已清退的后台渲染包", seoAuditHandleFile)
 		}
 	}
-	fragment := false
-	ast.Inspect(handler, func(n ast.Node) bool {
-		ret, ok := n.(*ast.ReturnStmt)
-		if !ok || len(ret.Results) == 0 {
-			return true
+	// 处理器只交付业务结果，具体模板由 Jet 文件头绑定。
+	found := false
+	for _, decl := range handler.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv == nil || fn.Name.Name != "SeoAudit" {
+			continue
 		}
-		call, ok := ret.Results[0].(*ast.CallExpr)
-		if !ok || len(call.Args) == 0 {
-			return true
+		found = true
+		results := fn.Type.Results
+		if results == nil || len(results.List) != 2 {
+			t.Fatalf("%s: 体检处理器必须返回 (any, error)", seoAuditHandleFile)
 		}
-		fn, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		if fn.Sel.Name == "View" {
-			t.Errorf("%s: 体检结果不能返回整页", seoAuditHandleFile)
-		}
-		if fn.Sel.Name == "Fragment" {
-			if tpl, ok := call.Args[0].(*ast.BasicLit); ok && tpl.Value == `"admin/analytics/components/seo_audit_result.html"` {
-				fragment = true
+		for i, want := range []string{"any", "error"} {
+			if id, ok := results.List[i].Type.(*ast.Ident); !ok || id.Name != want {
+				t.Fatalf("%s: 体检处理器必须返回 (any, error)", seoAuditHandleFile)
 			}
 		}
-		return true
-	})
-	if !fragment {
-		t.Errorf("%s: 体检必须返回真实 Jet 结果片段", seoAuditHandleFile)
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			if selector, ok := n.(*ast.SelectorExpr); ok {
+				switch selector.Sel.Name {
+				case "View", "BareView", "Fragment", "Block":
+					t.Errorf("%s: 固定体检片段不能在处理器中显式选择视图", seoAuditHandleFile)
+				}
+			}
+			return true
+		})
+	}
+	if !found {
+		t.Fatalf("%s: 缺少 SeoAudit 方法", seoAuditHandleFile)
+	}
+
+	const tpl = "admin/analytics/components/seo_audit_result.html"
+	f, err := os.Open(filepath.Join(root, "internal/templates", tpl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	views := make(map[string]web.ViewBinding)
+	if err := viewjet.ReadViewHeader(f, tpl, views); err != nil {
+		t.Fatal(err)
+	}
+	if views["POST /api/publication/seo-audit"] != (web.ViewBinding{Template: tpl}) {
+		t.Fatalf("%s: 必须绑定 POST /api/publication/seo-audit 的独立片段", tpl)
 	}
 
 	router := mustParseFile(t, filepath.Join(root, seoAuditRouterFile), seoAuditRouterFile)

@@ -24,12 +24,16 @@ const testProject = "11111111-1111-4111-8111-111111111111"
 const testSite = "22222222-2222-4222-8222-222222222222"
 const rawLeak = `<img src=x onerror=alert(1)> & "quote" 'tick' ` + "`backtick`" + ` private-path:/srv/artifacts/secret`
 
-func seoAuditEngine(run func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error)) *web.Router {
+func seoAuditEngine(t *testing.T, run func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error)) *web.Router {
+	t.Helper()
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.Group("").Fragment().POST("/api/publication/seo-audit", NewSeoAuditHandle(run).SeoAudit)
+	if err := r.Group("/api/publication").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return r
 }
 
@@ -103,7 +107,7 @@ func TestSEOAuditHTMLContract(t *testing.T) {
 				}
 				return tc.result, nil
 			}
-			r := seoAuditEngine(run)
+			r := seoAuditEngine(t, run)
 			req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader(tc.form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			w := httptest.NewRecorder()
@@ -120,6 +124,9 @@ func TestSEOAuditHTMLContract(t *testing.T) {
 				t.Fatalf("service 调用次数 = %d，工程 = %q，want %q", callCount, gotProject, tc.wantProject)
 			}
 			body := w.Body.String()
+			if strings.Contains(strings.ToLower(body), "<html") || w.Header().Get("X-UI-Action") != "" {
+				t.Fatalf("体检只允许返回局部 HTML：%s", body)
+			}
 			if tc.wantStatus != http.StatusOK {
 				if !strings.Contains(body, "data-ui-error") {
 					t.Fatalf("失败应渲染错误区：%s", body)
@@ -151,7 +158,7 @@ func TestSEOAuditEmptyArtifactsRendersEmptyState(t *testing.T) {
 	run := func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error) {
 		return pubservice.AuditResult{Scanned: 0, Count: 0, Issues: []pubservice.AuditIssue{}}, nil
 	}
-	r := seoAuditEngine(run)
+	r := seoAuditEngine(t, run)
 	req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project="+testProject+"&siteId="+testSite))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
