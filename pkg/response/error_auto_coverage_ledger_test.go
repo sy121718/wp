@@ -8,11 +8,6 @@ import (
 	"testing"
 )
 
-var stateAssertionGapBaseline = map[string]bool{
-	"blueprint": true,
-	"build":     true,
-}
-
 var statusAssertionMarkers = []string{
 	"StatusBadRequest", "StatusInternalServerError", "StatusNotFound",
 	"StatusConflict", "StatusForbidden", "StatusUnauthorized",
@@ -75,19 +70,8 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 	sort.Strings(gaps)
 	t.Logf("用了 ErrorAuto 的模块 %d 个，其中没有状态码断言的 %d 个：%v", len(consumers), len(gaps), gaps)
 
-	seen := map[string]bool{}
 	for _, mod := range gaps {
-		seen[mod] = true
-		if !stateAssertionGapBaseline[mod] {
-			t.Errorf("模块 %s 用了 response.ErrorAuto 但测试里没有任何错误状态码断言："+
-				"它的业务错误被判成内部错误时不会有测试变红。请补一条断言（参考 public/test/media/feature），"+
-				"而不是往基线里加名字", mod)
-		}
-	}
-	for mod := range stateAssertionGapBaseline {
-		if !seen[mod] {
-			t.Errorf("基线里的 %s 已经不在缺口里（已有断言或已不再使用 ErrorAuto），请从 stateAssertionGapBaseline 删掉", mod)
-		}
+		t.Errorf("模块 %s 使用统一失败出口但缺少路由级错误状态码断言，请覆盖真实失败请求", mod)
 	}
 }
 
