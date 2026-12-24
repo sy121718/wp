@@ -34,3 +34,19 @@ func TestBuildViewStaticAndCurrent(t *testing.T) {
 		t.Fatalf("当前文章评论接口参数异常: %+v", cur)
 	}
 }
+
+func TestCompileCSSScopedRating(t *testing.T) {
+	var b core.CSSBuckets
+	CompileCSS("reviews", nil, &b)
+	css := strings.Join(strings.Fields(b.String()), " ")
+	scope := "." + core.NodeClass("reviews") + " .sky-ec-"
+	for _, rule := range []string{
+		scope + "form[hidden], " + scope + "rating[hidden], " + scope + "rate-picker[hidden] { display: none;",
+		scope + "star-btn { padding: 2px 4px;",
+		"@media (max-width: 767px) { " + scope + "rating { grid-template-columns: 1fr;",
+	} {
+		if !strings.Contains(css, rule) {
+			t.Errorf("评论组件编译后缺少规则 %q", rule)
+		}
+	}
+}

@@ -255,9 +255,7 @@
   background: {{accentColor}};
 }
 
-& .sky-ec-form[hidden],
-& .sky-ec-rating[hidden],
-& .sky-ec-rate-picker[hidden] {
+& .sky-ec-form[hidden], & .sky-ec-rating[hidden], & .sky-ec-rate-picker[hidden] {
   display: none;
 }
 
