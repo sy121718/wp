@@ -9,9 +9,9 @@ import (
 	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -42,7 +42,7 @@ func (m *CorrectionModule) Setup() {
 		return
 	}
 	h := &correctionHandle{svc: m.Service}
-	p.AdminPages.Fragment().POST("/corrections/apply",
+	p.AdminPages.Scene("correction").Fragment().POST("/corrections/apply",
 		mw.CasbinMiddlewareForPath("/admin/corrections/apply"),
 		h.Apply)
 }
@@ -51,33 +51,29 @@ type correctionHandle struct{ svc correctioncontract.Service }
 
 // Apply 执行一次更正：平行数组 fieldKey / fieldValue 由 DTO 收成 changes，
 // 白名单由 service 按 DocSpec 校验；控制器只绑定 → 调 service → 出口。
-func (h *correctionHandle) Apply(c *web.Ctx) {
-	form, err := binding.ParseForm[correctiondto.CorrectForm](c)
+func (h *correctionHandle) Apply(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[correctiondto.CorrectForm](c)
 	if err != nil {
-		pageview.FailParam(c, "correction")
-		return
+		return nil, err
 	}
-	if !h.authorizeDocument(c, form.DocType) {
-		return
+	if err := h.authorizeDocument(c, form.DocType); err != nil {
+		return nil, err
 	}
 	req := form.Request(builtin.CurrentUserIDText(c), builtin.OperatorName(c))
 	if _, cerr := h.svc.Correct(c.Request().Context(), req); cerr != nil {
-		pageview.FailScene(c, "correction", cerr)
-		return
+		return nil, cerr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // authorizeDocument 与通用路由权限取交集。空路径不能传给 CasbinDecide，否则会回退到当前路由。
-func (h *correctionHandle) authorizeDocument(c *web.Ctx, docType string) bool {
+func (h *correctionHandle) authorizeDocument(c *web.Ctx, docType string) error {
 	path := h.svc.WritePath(docType)
 	if path == "" {
-		pageview.FailParam(c, "correction")
-		return false
+		return facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	if status, key := mw.CasbinDecide(c, path, http.MethodPost); status != 0 {
-		pageview.FailScene(c, "correction", enums.AuthError(key))
-		return false
+		return enums.AuthError(key)
 	}
-	return true
+	return nil
 }
