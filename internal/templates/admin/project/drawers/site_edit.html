@@ -6,25 +6,10 @@
     <input type="hidden" name="siteId" value="{{s.ID}}">
     <input type="hidden" name="expectedVersion" value="{{s.ConfigVersion}}">
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label" for="site-edit-code">{{t("sitesCode", "站点代号")}}</label>
-            <input class="form-input" id="site-edit-code" type="text" :value='s.Code' disabled>
-        </div>
-        <div class="form-field">
-            <label class="form-label req" for="site-edit-name">{{t("sitesName", "站点显示名")}}</label>
-            <input class="form-input" id="site-edit-name" type="text" name="name" :value='s.Name' required maxlength="120" autocomplete="off">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="site-edit-desc">{{t("cfgSiteDesc", "站点简介")}}</label>
-            <textarea class="form-textarea" id="site-edit-desc" name="siteDesc" rows="2" maxlength="500" placeholder="{{t("cfgPhSiteDesc", "一句话描述站点")}}">{{s.SiteDesc ?? ""}}</textarea>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="site-edit-deflang">{{t("sitesDefLang", "默认语言")}}</label>
-            <input class="form-input" id="site-edit-deflang" type="text" name="defaultLang" :value='s.DefaultLang' placeholder="zh-CN" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="site-edit-langs">{{t("sitesLangs", "启用语言（逗号分隔）")}}</label>
-            <input class="form-input" id="site-edit-langs" type="text" name="enabledLangs" :value='.EnabledLangsText ?? ""' placeholder="zh-CN,en-US" autocomplete="off">
-        </div>
+        <input x-field :label='t("sitesCode", "站点代号")' class="form-input" id="site-edit-code" type="text" :value='s.Code' disabled>
+        <input x-field :label='t("sitesName", "站点显示名")' class="form-input" id="site-edit-name" type="text" name="name" :value='s.Name' required maxlength="120" autocomplete="off">
+        <textarea x-field :label='t("cfgSiteDesc", "站点简介")' wide class="form-textarea" id="site-edit-desc" name="siteDesc" rows="2" maxlength="500" placeholder="{{t("cfgPhSiteDesc", "一句话描述站点")}}">{{s.SiteDesc ?? ""}}</textarea>
+        <input x-field :label='t("sitesDefLang", "默认语言")' class="form-input" id="site-edit-deflang" type="text" name="defaultLang" :value='s.DefaultLang' placeholder="zh-CN" autocomplete="off">
+        <input x-field :label='t("sitesLangs", "启用语言（逗号分隔）")' class="form-input" id="site-edit-langs" type="text" name="enabledLangs" :value='.EnabledLangsText ?? ""' placeholder="zh-CN,en-US" autocomplete="off">
     </div>
 </form>
