@@ -48,7 +48,7 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
 	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
-	engine.Group("").Scene("product").POST("/api/product/pricing/preview", handle.PreviewPricing).Fragment(pricingPreviewResultTemplate)
+	engine.Group("").Scene("product").POST("/api/product/pricing/preview", handle.PreviewPricing).Fragment()
 	engine.Group("").Scene("product").POST("/api/product/pricing/apply", handle.ApplyPricing)
 	if err := engine.Group("/api/product/pricing").BindViews(); err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestPricingFormParamsAndFailure(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
-	engine.Group("").Scene("product").POST("/preview", handle.PreviewPricing).Fragment(pricingPreviewResultTemplate)
+	engine.Group("").Scene("product").POST("/preview", handle.PreviewPricing).Fragment("admin/product/components/pricing_preview_result.html")
 	if err := engine.Group("/preview").BindViews(); err != nil {
 		t.Fatal(err)
 	}

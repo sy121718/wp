@@ -159,7 +159,7 @@ func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
 	gJSON.GET("/pricing/adjustment", handle.GetPriceAdjustment)
 	gJSON.POST("/bulk-pricing", handle.BulkPricing)
 
-	gBase.POST("/pricing/preview", handle.PreviewPricing).Fragment(pricingPreviewResultTemplate)
+	gBase.POST("/pricing/preview", handle.PreviewPricing).Fragment()
 	gBase.POST("/pricing/apply", handle.ApplyPricing)
 }
 

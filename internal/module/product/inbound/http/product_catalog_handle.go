@@ -10,8 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const pricingPreviewResultTemplate = "admin/product/components/pricing_preview_result.html"
-
 // ---- 分类 ----
 
 // ProductCategoryParents 读取分类父级候选。
