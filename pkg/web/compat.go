@@ -124,7 +124,7 @@ func (c *Ctx) Aborted() bool { return c.aborted }
 
 // JSON 原样序列化 data（与 gin 的 c.JSON 同义：调用方给的形状就是响应形状）。
 //
-// 需要统一信封的出口用 web.OK / OKMsg / Created，它们走 jsonResult。
+// 需要统一信封的出口用 web.OK / OKMsg，它们走 jsonResult。
 func (c *Ctx) JSON(status int, data any) {
 	if c.Written() {
 		return
@@ -139,7 +139,7 @@ func (c *Ctx) HTML(status int, template string, data any) {
 	}
 	// 渲染失败必须进错误链：失败中间件靠 c.Errors() 里的模板错误接管出口。
 	// 静默吞掉会让"模板不存在"变成一次空成功（状态码停在 200/204）。
-	if err := View(status, template, data).Render(c); err != nil {
+	if err := (viewResult{status: status, template: template, data: data}).Render(c); err != nil {
 		c.AddError(err)
 	}
 }

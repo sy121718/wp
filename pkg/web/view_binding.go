@@ -51,6 +51,9 @@ func (r *Router) BindViews() error {
 		key := rt.method + " " + rt.pattern
 		v, declared := declarations[key]
 		if !rt.bindView && !declared {
+			if rt.kind == dataHandler && rt.protocol != ProtocolJSON {
+				return fmt.Errorf("%s 数据处理器缺少视图声明或 JSON 协议", key)
+			}
 			continue
 		}
 		if rt.protocol != ProtocolHTMLPage && rt.protocol != ProtocolHTMLFragment {
@@ -70,7 +73,7 @@ func (r *Router) BindViews() error {
 		if !fs.ValidPath(v.Template) || !strings.HasSuffix(v.Template, ".html") || strings.ContainsAny(v.Template, "{}\\") {
 			return fmt.Errorf("%s 无效模板 %q", key, v.Template)
 		}
-		if v.Block != "" && rt.protocol != ProtocolHTMLFragment {
+		if v.Block != "" && rt.protocol != ProtocolHTMLFragment && (rt.kind != dataHandler || rt.explicitProtocol) {
 			return fmt.Errorf("%s 仅局部响应可绑定 block", key)
 		}
 		if err := catalog.CheckView(v); err != nil {
@@ -86,6 +89,10 @@ func (r *Router) BindViews() error {
 	}
 	for rt, v := range pending {
 		rt.view = v
+		rt.declared = true
+		if v.Block != "" {
+			rt.protocol = ProtocolHTMLFragment
+		}
 	}
 	return nil
 }

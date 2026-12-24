@@ -150,24 +150,9 @@ func (c *Ctx) HandlerNames() []string {
 	}
 	out := make([]string, 0, len(c.handlers))
 	for _, h := range c.handlers {
-		out = append(out, handlerName(h))
+		out = append(out, funcName(h))
 	}
 	return out
-}
-
-func handlerName(h Handler) string {
-	if h == nil {
-		return ""
-	}
-	v := reflect.ValueOf(h)
-	if v.Kind() != reflect.Func || v.IsNil() {
-		return ""
-	}
-	fn := runtime.FuncForPC(v.Pointer())
-	if fn == nil {
-		return ""
-	}
-	return fn.Name()
 }
 
 // GetInt64 读取 int64 值，缺失或类型不符时返回 0。

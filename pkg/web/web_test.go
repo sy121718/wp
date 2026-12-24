@@ -256,7 +256,7 @@ func TestQueryBindingReadsOnlyURLValues(t *testing.T) {
 
 func TestViewWithoutRendererFails(t *testing.T) {
 	r := New(nil)
-	r.GET("/page", func(c *Ctx) Result { return View(http.StatusOK, "index.html", nil) })
+	r.GET("/page", func(c *Ctx) Result { return c.View("index.html") })
 
 	rec := serve(r, http.MethodGet, "/page", nil, "")
 	if rec.Code != http.StatusInternalServerError {

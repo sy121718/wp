@@ -29,15 +29,11 @@ func (h *RouteHandle) OpenAPI(meta APIMeta) *RouteHandle {
 		m := meta
 		h.route.apiMeta = &m
 		if h.router != nil && h.router.apiRoutes != nil {
-			name := h.route.handlerName
-			if name == "" {
-				name = handlerName(h.route.handler)
-			}
 			h.router.apiRoutes.add(APIRoute{
 				Method:  h.route.method,
 				Pattern: h.route.pattern,
 				Meta:    m,
-				Handler: name,
+				Handler: h.route.handlerName,
 			})
 		}
 	}

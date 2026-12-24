@@ -22,6 +22,11 @@ func (h *RouteHandle) Use(mws ...Middleware) *RouteHandle {
 	if len(mws) == 0 {
 		return h
 	}
+	for _, mw := range mws {
+		if p, ok := protocolOf(mw); ok {
+			h.withProtocol(p)
+		}
+	}
 	chain := make([]Middleware, 0, len(h.route.middleware)+len(mws))
 	chain = append(chain, h.route.middleware...)
 	chain = append(chain, mws...)

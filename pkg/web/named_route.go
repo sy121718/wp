@@ -35,6 +35,11 @@ func (h *RouteHandle) Scene(name string) *RouteHandle {
 
 func (h *RouteHandle) withProtocol(p Protocol) *RouteHandle {
 	if h != nil && h.route != nil {
+		checkHandlerProtocol(h.route.kind, p, h.route.pattern)
+		if h.route.explicitProtocol && h.route.protocol != p {
+			panic("web: 路由协议冲突 " + h.route.pattern)
+		}
+		h.route.explicitProtocol = true
 		h.route.protocol = p
 		h.route.declared = true
 	}

@@ -12,7 +12,7 @@ import (
 func TestRouterRendersThroughStub(t *testing.T) {
 	r, renderer := NewRouter()
 	r.GET("/p", func(c *web.Ctx) web.Result {
-		return web.View(http.StatusOK, "admin/demo", map[string]any{"id": "1"})
+		return c.View("admin/demo", map[string]any{"id": "1"})
 	})
 
 	rec := GET(r, "/p")

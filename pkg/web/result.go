@@ -13,8 +13,8 @@ import (
 // Data 是控制器向视图赋值的键值容器，严格绑定单次请求上下文。
 type Data map[string]any
 
-// ResultHandler 是推荐的控制器处理器签名：返回 Result 与 error，由底座统一处理协议出口与失败出口。
-type ResultHandler func(c *Ctx) (Result, error)
+// ResultHandler 用于需要显式选择渲染结果或返回独立文档、字节流的控制器。
+type ResultHandler = func(c *Ctx) (Result, error)
 
 // ErrorHandler 在控制器返回非 nil error 时由底座调用（按路由声明的协议与 Scene 输出）。
 type ErrorHandler func(c *Ctx, scene string, err error)
@@ -25,7 +25,7 @@ type SuccessHandler func(c *Ctx, key, fallback string, args ...string)
 // ViewPreparer 在视图渲染前合并请求期 Assign 数据、视图结构体与共享页面上下文。
 type ViewPreparer func(c *Ctx, bare bool, assigned Data, data any) (status int, prepared any)
 
-// JSONResponder 在启用统一响应信封时接管 OK / OKMsg / Created 的取词与写出。
+// JSONResponder 在启用统一响应信封时接管 OK / OKMsg 的取词与写出。
 type JSONResponder func(c *Ctx, status int, message string, data any) error
 
 // Result 声明「这次请求要写出什么」。写出由 Router 统一执行，
@@ -64,28 +64,12 @@ type envelope struct {
 }
 
 type viewResult struct {
-	status         int
-	explicitStatus bool
-	template       string
-	blocks         []string
-	bare           bool
-	assigned       Data
-	data           any
-}
-
-// View 渲染整页模板（Jet 由注入的 Renderer 执行）。
-func View(status int, template string, data any) Result {
-	return viewResult{status: status, explicitStatus: status > 0, template: template, data: data}
-}
-
-// Block 渲染单个命名块：局部交换只更新一个区域，不返回整页。
-func Block(status int, template string, block string, data any) Result {
-	return viewResult{status: status, explicitStatus: status > 0, template: template, blocks: []string{block}, data: data}
-}
-
-// Blocks 按顺序渲染多个命名块。
-func Blocks(status int, template string, blocks []string, data any) Result {
-	return viewResult{status: status, explicitStatus: status > 0, template: template, blocks: blocks, data: data}
+	status   int
+	template string
+	blocks   []string
+	bare     bool
+	assigned Data
+	data     any
 }
 
 func (r viewResult) Render(c *Ctx) error {
@@ -97,18 +81,14 @@ func (r viewResult) Render(c *Ctx) error {
 	if c.hooks != nil && c.hooks.viewPreparer != nil {
 		prepStatus, prepData := c.hooks.viewPreparer(c, r.bare, r.assigned, r.data)
 		data = prepData
-		if !r.explicitStatus {
-			if prepStatus > 0 {
-				status = prepStatus
-			} else {
-				status = http.StatusOK
-			}
+		if status <= 0 {
+			status = prepStatus
 		}
 	} else {
 		data = mergeViewData(r.assigned, r.data)
-		if !r.explicitStatus && status <= 0 {
-			status = http.StatusOK
-		}
+	}
+	if status <= 0 {
+		status = http.StatusOK
 	}
 	if len(r.blocks) > 0 {
 		if br, ok := c.renderer.(BlockRenderer); ok {
@@ -159,36 +139,24 @@ type BlockRenderer interface {
 }
 
 type jsonResult struct {
-	status  int
 	message string
 	data    any
-	empty   bool
 }
 
 // OK 返回 200 + 统一信封。
-func OK(data any) Result { return jsonResult{status: http.StatusOK, data: data} }
+func OK(data any) Result { return jsonResult{data: data} }
 
 // OKMsg 返回 200 + 指定消息（消息文本由调用方给出，本包不取词）。
 func OKMsg(message string, data any) Result {
-	return jsonResult{status: http.StatusOK, message: message, data: data}
+	return jsonResult{message: message, data: data}
 }
-
-// Created 返回 201 + 新建对象。
-func Created(data any) Result { return jsonResult{status: http.StatusCreated, data: data} }
 
 func (r jsonResult) Render(c *Ctx) error {
-	if r.empty {
-		c.w.WriteHeader(r.status)
-		return nil
-	}
 	if c.hooks != nil && c.hooks.jsonResponder != nil {
-		return c.hooks.jsonResponder(c, r.status, r.message, r.data)
+		return c.hooks.jsonResponder(c, http.StatusOK, r.message, r.data)
 	}
-	return writeJSON(c, r.status, envelope{Code: r.status, Message: r.message, Data: r.data})
+	return writeJSON(c, http.StatusOK, envelope{Code: http.StatusOK, Message: r.message, Data: r.data})
 }
-
-// NoContent 返回 204，无响应体（采集端点等）。
-func NoContent() Result { return jsonResult{status: http.StatusNoContent, empty: true} }
 
 type successResult struct {
 	key      string

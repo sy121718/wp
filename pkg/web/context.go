@@ -299,19 +299,14 @@ func (c *Ctx) View(tpl string, data ...any) Result {
 	return viewResult{template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
 }
 
-// ViewStatus 返回带显式 HTTP 状态码的整页模板渲染结果。
-func (c *Ctx) ViewStatus(status int, tpl string, data ...any) Result {
-	return viewResult{status: status, explicitStatus: status > 0, template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
-}
-
 // Fragment 返回局部片段渲染结果，自动合并 c.Assign 数据与可选入参。
 func (c *Ctx) Fragment(tpl string, data ...any) Result {
-	return viewResult{template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
+	return c.View(tpl, data...)
 }
 
 // FragmentStatus 返回带显式 HTTP 状态码的局部片段渲染结果（如 422 表单回显）。
 func (c *Ctx) FragmentStatus(status int, tpl string, data ...any) Result {
-	return viewResult{status: status, explicitStatus: status > 0, template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
+	return viewResult{status: status, template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
 }
 
 // BareView 返回不注入后台导航/权限公共事实的独立模板渲染结果。

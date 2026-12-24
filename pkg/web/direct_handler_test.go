@@ -1,0 +1,243 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+
+	"go_wp/pkg/facing"
+)
+
+type directCatalog struct {
+	spyBlockRenderer
+	declarations map[string]ViewBinding
+}
+
+func (d *directCatalog) ViewDeclarations() (map[string]ViewBinding, error) {
+	return d.declarations, nil
+}
+func (d *directCatalog) CheckView(v ViewBinding) error {
+	if v.Template == "missing.html" {
+		return errors.New("missing")
+	}
+	return nil
+}
+
+type directController struct {
+	calls int
+	err   error
+}
+
+func (h *directController) Update(*Ctx) error      { h.calls++; return h.err }
+func (h *directController) List(*Ctx) (any, error) { h.calls++; return "private-data", h.err }
+
+func TestDirectHandlersIdentityProtocolAndErrors(t *testing.T) {
+	catalog := &directCatalog{declarations: map[string]ViewBinding{
+		"GET /shop":       {"shop.html", ""},
+		"GET /shop/panel": {"shop.html", "panel"},
+	}}
+	h := &directController{}
+	r := New(catalog)
+	var declared bool
+	var protocol Protocol
+	var name string
+	r.Use(func(c *Ctx) {
+		declared, protocol = c.ProtocolDeclared(), c.Protocol
+		names := c.HandlerNames()
+		name = names[len(names)-1]
+		c.Next()
+	})
+	g := r.Page().Group("/shop")
+	g.POST("/save", h.Update)
+	g.GET("", h.List)
+	g.GET("/panel", h.List)
+	g.GET("/view", h.List).Page()
+	g.GET("/drawer", h.List).Fragment("drawer.html")
+	r.JSON().GET("/data", h.List)
+	g.GET("/json", h.List).JSON()
+	g.HandleWithProtocol("GET", "/info", ProtocolJSON, h.List)
+	if err := r.BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	for _, route := range r.Routes() {
+		handler := funcName(h.List)
+		if route.Method == "POST" {
+			handler = funcName(h.Update)
+		}
+		if handler != route.Handler {
+			t.Fatalf("%s 处理器身份 %s", route.Path, route.Handler)
+		}
+		rec := serve(r, route.Method, route.Path, nil, "")
+		if !declared || protocol != route.Protocol || handler != name || rec.Code != 200 {
+			t.Fatalf("%s 早期协议 %v %v %s, status %d", route.Path, declared, protocol, name, rec.Code)
+		}
+		switch route.Path {
+		case "/shop/save":
+			if protocol != ProtocolAction || rec.Header().Get("X-UI-Action") != "1" {
+				t.Fatal(rec.Body)
+			}
+		case "/data", "/shop/json", "/shop/info":
+			if protocol != ProtocolJSON || !strings.Contains(rec.Body.String(), `"data":"private-data"`) {
+				t.Fatal(rec.Body)
+			}
+		default:
+			if catalog.lastData != "private-data" || catalog.lastTemplate != route.View.Template {
+				t.Fatalf("%s 视图错误 %+v", route.Path, catalog)
+			}
+			switch route.Path {
+			case "/shop/panel":
+				if protocol != ProtocolHTMLFragment || strings.Join(catalog.lastBlocks, ",") != "panel" {
+					t.Fatal(route)
+				}
+			case "/shop/drawer":
+				if protocol != ProtocolHTMLFragment || route.View.Template != "drawer.html" {
+					t.Fatal(route)
+				}
+			default:
+				if protocol != ProtocolHTMLPage {
+					t.Fatal(route)
+				}
+			}
+		}
+	}
+	h.err = facing.WithStatus(errors.New("private-error"), 409)
+	for _, route := range r.Routes() {
+		rec := serve(r, route.Method, route.Path, nil, "")
+		if rec.Code != 409 || strings.Contains(rec.Body.String(), "private") {
+			t.Fatalf("%s %d %s", route.Path, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestDirectBindingAtomicAndFailClosed(t *testing.T) {
+	for _, failure := range []string{"missing declaration", "invalid template", "explicit page block", "declared json", "explicit protocol block"} {
+		t.Run(failure, func(t *testing.T) {
+			d := &directCatalog{declarations: map[string]ViewBinding{"GET /panel": {"page.html", "panel"}}}
+			r := New(d)
+			h := &directController{}
+			first := r.GET("/panel", h.List)
+			switch failure {
+			case "missing declaration":
+				r.Page().GET("/bad", h.List)
+			case "invalid template":
+				r.GET("/bad", h.List).Page("missing.html")
+			case "explicit page block":
+				first.Page()
+			case "declared json":
+				first.JSON()
+			case "explicit protocol block":
+				d.declarations["GET /bad"] = ViewBinding{"bad.html", "x"}
+				r.HandleWithProtocol("GET", "/bad", ProtocolHTMLPage, h.List)
+			}
+			if err := r.BindViews(); err == nil {
+				t.Fatal("无效声明应在启动时拒绝")
+			}
+			if first.route.view.Template != "" || failure != "explicit page block" && failure != "declared json" && first.route.declared {
+				t.Fatal("部分写入")
+			}
+			if failure != "declared json" {
+				rec := serve(r, "GET", "/panel", nil, "")
+				if rec.Code != 500 || strings.Contains(rec.Body.String(), "private") || h.calls != 0 {
+					t.Fatalf("缺绑定不得调用，%d %s", h.calls, rec.Body)
+				}
+			}
+		})
+	}
+}
+
+func TestDirectProtocolConflicts(t *testing.T) {
+	h := &directController{}
+	page := func(c *Ctx) { c.Next() }
+	MarkProtocol(page, ProtocolHTMLPage)
+	tests := []func(*Router){
+		func(r *Router) { r.JSON().POST("/", h.Update) },
+		func(r *Router) { r.Stream().POST("/", h.Update) },
+		func(r *Router) { r.Fragment().POST("/", h.Update) },
+		func(r *Router) { r.POST("/", h.Update).Page() },
+		func(r *Router) { r.POST("/", h.Update).JSON() },
+		func(r *Router) { r.POST("/", page, h.Update) },
+		func(r *Router) { r.HandleWithProtocol("POST", "/", ProtocolJSON, h.Update) },
+		func(r *Router) { r.GET("/", h.List).Action() },
+		func(r *Router) { r.Stream().GET("/", h.List) },
+		func(r *Router) { r.Action().GET("/", h.List) },
+		func(r *Router) { r.GET("/", h.List).Page().JSON() },
+	}
+	for i, register := range tests {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("冲突 %d 未被拒绝", i)
+				}
+			}()
+			register(New(nil))
+		}()
+	}
+}
+
+func TestTemplateDeclarationBeforeRejection(t *testing.T) {
+	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /page": {"page.html", ""}, "GET /part": {"page.html", "part"}}})
+	r.Use(func(c *Ctx) {
+		if !c.ProtocolDeclared() {
+			t.Fatal("协议未声明")
+		}
+		c.String(http.StatusForbidden, c.Protocol.String())
+		c.Abort()
+	})
+	h := &directController{}
+	r.GET("/page", h.List)
+	r.GET("/part", h.List)
+	r.Page().POST("/save", h.Update)
+	if err := r.BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{"/page": "html_page", "/part": "html_fragment", "/save": "action"} {
+		method := "GET"
+		if path == "/save" {
+			method = "POST"
+		}
+		rec := serve(r, method, path, nil, "")
+		if rec.Code != 403 || rec.Body.String() != want || h.calls != 0 {
+			t.Fatalf("提前拒绝 %s %d %s", path, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestDirectMiddlewareDeclarationsAndExplicitStream(t *testing.T) {
+	page := func(c *Ctx) { c.Next() }
+	json := func(c *Ctx) { c.Next() }
+	MarkProtocol(page, ProtocolHTMLPage)
+	MarkProtocol(json, ProtocolJSON)
+	r := New(nil)
+	h := &directController{}
+	g := r.Group("/admin", page)
+	g.POST("/save", h.Update)
+	g.GET("/data", json, h.List)
+	g.GET("/extra", h.List).Use(json)
+	g.HandleWithProtocol("GET", "/events", ProtocolStream, func(c *Ctx) Result { return Err(403, "拒绝") })
+	for _, info := range r.Routes() {
+		rec := serve(r, info.Method, info.Path, nil, "")
+		switch info.Path {
+		case "/admin/save":
+			if info.Protocol != ProtocolAction || rec.Code != 200 {
+				t.Fatal(info)
+			}
+		case "/admin/events":
+			if info.Protocol != ProtocolStream || rec.Code != 403 || rec.Body.String() != "拒绝" {
+				t.Fatal(info)
+			}
+		default:
+			if info.Protocol != ProtocolJSON || !strings.Contains(rec.Body.String(), "private-data") {
+				t.Fatal(info)
+			}
+		}
+	}
+}
+
+func TestResultHandlerBlockRequiresFragment(t *testing.T) {
+	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /rows": {"page.html", "rows"}}})
+	r.Page().GET("/rows", func(c *Ctx) (Result, error) { return c.Respond(nil, nil) })
+	if err := r.BindViews(); err == nil {
+		t.Fatal("显式结果不能自动覆盖整页协议")
+	}
+}
