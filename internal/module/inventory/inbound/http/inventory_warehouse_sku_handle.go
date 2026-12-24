@@ -10,9 +10,10 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -28,18 +29,16 @@ const InventoryStockSKUNewPageTemplate = "admin/inventory/drawers/inventory_stoc
 const InventoryStockSKUEditPageTemplate = "admin/inventory/drawers/inventory_stock_sku_edit.html"
 
 // InventoryStockSKUsPage 渲染仓库商品 SKU 页。
-func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.StockSKUPageReq](c)
+func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.StockSKUPageReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	data, err := h.stockSKUsData(c, query)
 	if err != nil {
-		pageview.RenderPage(c, InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, err))
-		return
+		return c.View(InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, err)), nil
 	}
-	pageview.RenderPage(c, InventoryStockSKUsPageTemplate, data)
+	return c.View(InventoryStockSKUsPageTemplate, data), nil
 }
 
 func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) (*inventorydto.StockSKUListPageResp, error) {
@@ -92,22 +91,19 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 }
 
 // stockSKUFormPage 取工程、仓库上下文，供仓库 SKU 新建 / 编辑页共用。
-func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageResp, string, string, string, string) {
+func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageResp, string, string, string, string, error) {
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
-		inventoryFail(c, err)
-		return nil, "", "", "", ""
+		return nil, "", "", "", "", err
 	}
-	query, qerr := binding.ParseQuery[inventorydto.StockSKUPageReq](c)
-	if qerr != nil {
-		pageview.FailParam(c, "inventory")
-		return nil, "", "", "", ""
+	query, err := binding.Query[inventorydto.StockSKUPageReq](c)
+	if err != nil {
+		return nil, "", "", "", "", err
 	}
 	selected := projectcontract.PickSelected(query.ProjectID, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return nil, "", "", "", ""
+		return nil, "", "", "", "", err
 	}
 	whSingle := ""
 	if whs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs); len(whs) > 0 {
@@ -119,104 +115,93 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 		Warehouses:      warehouses,
 		StatusOptions:   stockStatusOptions(),
 		ListQuery:       binding.ListQuery(c, inventorySKUBackKeys...),
-	}, selected, strings.TrimSpace(query.ID), whSingle, strings.TrimSpace(query.SKU)
+	}, selected, strings.TrimSpace(query.ID), whSingle, strings.TrimSpace(query.SKU), nil
 }
 
 // InventoryStockSKUNewPage 渲染仓库 SKU 新建抽屉片段。
-func (h *Handle) InventoryStockSKUNewPage(c *web.Ctx) {
-	d, _, _, _, _ := h.stockSKUFormPage(c)
-	if d == nil {
-		return
+func (h *Handle) InventoryStockSKUNewPage(c *web.Ctx) (web.Result, error) {
+	d, _, _, _, _, err := h.stockSKUFormPage(c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, InventoryStockSKUNewPageTemplate, d)
+	return c.Fragment(InventoryStockSKUNewPageTemplate, d), nil
 }
 
 // InventoryStockSKUEditPage 渲染仓库 SKU 编辑页：行事实由仓库 SKU 详情读口给出。
-func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) {
-	d, selected, id, warehouseID, sku := h.stockSKUFormPage(c)
-	if d == nil {
-		return
+func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (web.Result, error) {
+	d, selected, id, warehouseID, sku, err := h.stockSKUFormPage(c)
+	if err != nil {
+		return nil, err
 	}
 	if id == "" || warehouseID == "" || sku == "" {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	// 按主键精确查询单行，避免默认分页上限与模糊 Keyword 匹配导致编辑抽屉误报 404。
 	rows, err := h.svc.ListStockSKURows(c.Request().Context(), &inventorydto.ListWarehouseSKUReq{
 		ProjectID: selected, ID: id, WarehouseID: warehouseID,
 	})
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	for _, row := range rows {
 		if row.ID == id {
 			d.IsEdit = true
 			d.HasRow = true
 			d.Row = row
-			pageview.RenderFragment(c, InventoryStockSKUEditPageTemplate, d)
-			return
+			return c.Fragment(InventoryStockSKUEditPageTemplate, d), nil
 		}
 	}
-	inventoryFail(c, inventoryenums.Err(inventoryenums.ErrStockNotFound))
+	return nil, inventoryenums.Err(inventoryenums.ErrStockNotFound)
 }
 
-func (h *Handle) InventoryStockCreate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseSKUFormReq](c)
+func (h *Handle) InventoryStockCreate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseSKUFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
 	req := form.CreateReq()
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	if _, err := h.svc.CreateStock(c.Request().Context(), req); err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) InventoryStockUpdate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseSKUFormReq](c)
+func (h *Handle) InventoryStockUpdate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseSKUFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
 	if _, err := h.svc.UpdateStock(c.Request().Context(), form.UpdateReq()); err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) InventoryStockStatus(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.StockStatusFormReq](c)
+func (h *Handle) InventoryStockStatus(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.StockStatusFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
 	if _, err := h.svc.UpdateStockStatus(c.Request().Context(), form.StatusReq()); err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
 // InventoryStockBulkAlertThreshold 批量设置选中仓库库存行对应 SKU 的低库存预警阈值。
-func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.BulkStockAlertThresholdReq](c)
+func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.BulkStockAlertThresholdReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.BulkUpdateStockAlertThreshold(c.Request().Context(), form); err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
 // stockStatusOptions 只交值与顺序；标签由模板按请求语言取词。

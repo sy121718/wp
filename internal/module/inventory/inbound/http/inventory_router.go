@@ -28,7 +28,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 
 	handle := NewHandle(svc)
 
-	g := api.Group("/inventory")
+	g := api.Scene(inventoryErrScene).Group("/inventory")
 
 	g.JSON().GET("/warehouse/list", handle.ListWarehouses)
 	g.JSON().GET("/warehouse/get", handle.GetWarehouse)
@@ -52,7 +52,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	g.JSON().POST("/reason/delete", handle.DeleteReason)
 
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract)})
-	tg := api.Group("/inventory/transfer")
+	tg := api.Scene(inventoryErrScene).Group("/inventory/transfer")
 	tg.JSON().GET("/list", transferPages.InventoryTransferListJSON)
 	tg.JSON().GET("/get", transferPages.InventoryTransferDetail)
 
@@ -120,6 +120,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	if pages == nil {
 		return
 	}
+	pages = pages.Scene(inventoryErrScene)
 
 	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, Products: products})
 

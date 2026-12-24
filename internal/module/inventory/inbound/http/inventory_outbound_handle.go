@@ -9,8 +9,7 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -37,49 +36,44 @@ type inventoryOutboundHandle struct {
 }
 
 // PendingOutboundPage 渲染仓库待出库页。
-func (h *inventoryOutboundHandle) PendingOutboundPage(c *web.Ctx) {
-	h.renderList(c, outboundPageTemplate, true)
+func (h *inventoryOutboundHandle) PendingOutboundPage(c *web.Ctx) (web.Result, error) {
+	return h.renderList(c, outboundPageTemplate, true)
 }
 
 // ReturnInboundPage 渲染退货入库页。
-func (h *inventoryOutboundHandle) ReturnInboundPage(c *web.Ctx) {
-	h.renderList(c, returnInboundPageTemplate, false)
+func (h *inventoryOutboundHandle) ReturnInboundPage(c *web.Ctx) (web.Result, error) {
+	return h.renderList(c, returnInboundPageTemplate, false)
 }
 
 // renderList 列表页统一装配。
-func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bool) {
-	q, err := binding.ParseQuery[inventorydto.OutboundOrderQuery](c)
+func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bool) (web.Result, error) {
+	q, err := binding.Query[inventorydto.OutboundOrderQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
-	list, serr := h.projects.List(c.Request().Context())
-	if serr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "inventory", serr)
-		return
+	list, err := h.projects.List(c.Request().Context())
+	if err != nil {
+		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
 	selected := projectcontract.PickSelected(q.ProjectID, list)
 	// 服务层按工程读数据：必须把规范化后的工程回填进查询，否则列表按空工程拿到空结果。
 	q.ProjectID = selected
-	if outbound {
-		if q.Status == "" {
-			q.Status = "pending"
-		}
+	if outbound && q.Status == "" {
+		q.Status = "pending"
 	}
-	res, lerr := (func() (*inventorydto.OutboundOrderPageResp, error) {
-		if outbound {
-			return h.svc.ListOutboundOrders(c.Request().Context(), q)
-		}
-		return h.svc.ListReturnInboundOrders(c.Request().Context(), q)
-	})()
-	if lerr != nil {
-		pageview.FailScene(c, "inventory", lerr)
-		return
+	var res *inventorydto.OutboundOrderPageResp
+	if outbound {
+		res, err = h.svc.ListOutboundOrders(c.Request().Context(), q)
+	} else {
+		res, err = h.svc.ListReturnInboundOrders(c.Request().Context(), q)
+	}
+	if err != nil {
+		return nil, err
 	}
 	res.Projects, res.SelectedProject = list, selected
 	res.StatusOptions = outboundStatusOptions(outbound)
 	res.Warehouses = warehouseOptionsOf(h.warehouses(c, selected))
-	pageview.RenderPage(c, tpl, res)
+	return c.View(tpl, res), nil
 }
 
 // outboundStatusOptions 只交值：标签由模板按请求语言取词。
@@ -103,100 +97,88 @@ func warehouseOptionsOf(list []*inventorydto.WarehouseResp) []inventorydto.Outbo
 }
 
 // OutboundShipForm 渲染发包宽抽屉。
-func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
+func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
-	detail, derr := h.svc.GetOutboundOrder(c.Request().Context(), q)
-	if derr != nil {
-		pageview.FailScene(c, "inventory", derr)
-		return
+	detail, err := h.svc.GetOutboundOrder(c.Request().Context(), q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, outboundShipFormTemplate, &inventorydto.OutboundFormResp{
+	return c.Fragment(outboundShipFormTemplate, &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
-	})
+	}), nil
 }
 
 // OutboundDetailForm 渲染已办结单据的只读详情抽屉：
 // 发包/验收动作只对 pending 出现，办结后仍需能回看单号、承运、运单与凭证。
-func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
+func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
-	detail, derr := h.svc.GetOutboundOrder(c.Request().Context(), q)
-	if derr != nil {
-		pageview.FailScene(c, "inventory", derr)
-		return
+	detail, err := h.svc.GetOutboundOrder(c.Request().Context(), q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, outboundDetailTemplate, &inventorydto.OutboundFormResp{
+	return c.Fragment(outboundDetailTemplate, &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail,
-	})
+	}), nil
 }
 
 // ReturnInboundDetailForm 退货入库单只读详情。
-func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
+func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	detail, err := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
 	if err != nil {
-		pageview.FailScene(c, "inventory", err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, "admin/inventory/drawers/inventory_return_inbound_detail.html", detail)
+	return c.Fragment("admin/inventory/drawers/inventory_return_inbound_detail.html", detail), nil
 }
 
 // ShipOutbound 提交发包（必带凭证）。
-func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ShipOutboundReq](c)
+func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ShipOutboundReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
-	if _, serr := h.svc.ShipOutbound(c.Request().Context(), form); serr != nil {
-		pageview.FailScene(c, "inventory", serr)
-		return
+	if _, err := h.svc.ShipOutbound(c.Request().Context(), form); err != nil {
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // ReturnInboundReceiveForm 渲染退货验货宽抽屉。
-func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
+func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
-	detail, derr := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
-	if derr != nil {
-		pageview.FailScene(c, "inventory", derr)
-		return
+	detail, err := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, returnInboundReceiveFormTemplate, &inventorydto.ReturnInboundFormResp{
+	return c.Fragment(returnInboundReceiveFormTemplate, &inventorydto.ReturnInboundFormResp{
 		SelectedProject: q.ProjectID, Inbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
-	})
+	}), nil
 }
 
 // ReceiveReturnInbound 提交退货验货。
-func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ReceiveReturnInboundReq](c)
+func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ReceiveReturnInboundReq](c)
 	if err != nil || len(form.LineItemID) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
-	if _, serr := h.svc.ReceiveReturnInbound(c.Request().Context(), form); serr != nil {
-		pageview.FailScene(c, "inventory", serr)
-		return
+	if _, err := h.svc.ReceiveReturnInbound(c.Request().Context(), form); err != nil {
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // parseIDList 解析逗号分隔的整数 ID（抽屉里的凭证输入）。

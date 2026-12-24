@@ -267,8 +267,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 	newEngine := func(userID any) *web.Router {
 		e := web.New(nil)
 		e.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
-		// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写片段渲染为空。
-		e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+		pageview.InstallOnRouter(e)
 		e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 		e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 		if userID != nil {

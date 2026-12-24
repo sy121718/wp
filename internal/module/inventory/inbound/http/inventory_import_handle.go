@@ -6,8 +6,8 @@ import (
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/binding"
-
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -18,12 +18,12 @@ const InventoryStockImportPreviewTemplate = "admin/inventory/drawers/inventory_s
 const InventoryStockImportFormTemplate = "admin/inventory/drawers/inventory_stock_import_form.html"
 
 // InventoryStockImportForm 渲染「选目标仓 + 从媒体库选表格」的第一步抽屉。
-func (h *Handle) InventoryStockImportForm(c *web.Ctx) {
-	d, _, _, _, _ := h.stockSKUFormPage(c)
-	if d == nil {
-		return
+func (h *Handle) InventoryStockImportForm(c *web.Ctx) (web.Result, error) {
+	d, _, _, _, _, err := h.stockSKUFormPage(c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, InventoryStockImportFormTemplate, d)
+	return c.Fragment(InventoryStockImportFormTemplate, d), nil
 }
 
 // InventoryStockImportTemplate 下载导入模板：列名与解析器认的列一一对应，
@@ -39,39 +39,34 @@ func (h *Handle) InventoryStockImportTemplate(c *web.Ctx) {
 //
 // 文件先经媒体库上传（唯一的入库通道），这里只按附件 id 读内容；
 // 前端两步走：本端点出核对表 → 用户确认后提交 Commit。
-func (h *Handle) InventoryStockImportPreview(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.StockImportQuery](c)
+func (h *Handle) InventoryStockImportPreview(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.StockImportQuery](c)
 	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, err
 	}
 	attachmentID := query.FirstAttachmentID()
 	if attachmentID == 0 {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	res, perr := h.svc.ParseStockImportAttachment(c.Request().Context(),
+	res, err := h.svc.ParseStockImportAttachment(c.Request().Context(),
 		query.ProjectID, query.WarehouseID, attachmentID)
-	if perr != nil {
-		inventoryFail(c, perr)
-		return
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, InventoryStockImportPreviewTemplate, res)
+	return c.Fragment(InventoryStockImportPreviewTemplate, res), nil
 }
 
 // InventoryStockImportCommit 提交整批校准：任一行失败整批回滚。
-func (h *Handle) InventoryStockImportCommit(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.StockImportCommitReq](c)
+func (h *Handle) InventoryStockImportCommit(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.StockImportCommitReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = builtin.CurrentUserIDText(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if _, cerr := h.svc.CommitStockImport(c.Request().Context(), req); cerr != nil {
-		inventoryFail(c, cerr)
-		return
+	if _, err := h.svc.CommitStockImport(c.Request().Context(), req); err != nil {
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }

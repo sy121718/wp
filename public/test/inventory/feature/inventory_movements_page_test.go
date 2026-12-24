@@ -22,11 +22,11 @@ func newMovementsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory/movements",
-		pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
+	engine.Page().GET("/admin/inventory/movements", handle.InventoryMovementsPage)
 	return engine, f
 }
 

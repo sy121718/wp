@@ -11,10 +11,10 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -40,18 +40,16 @@ const (
 )
 
 // InventoryTransfersPage 渲染调拨单页。
-func (h *Handle) InventoryTransfersPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
+func (h *Handle) InventoryTransfersPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.ListTransferReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	data, err := h.transfersData(c, query)
 	if err != nil {
-		pageview.RenderPage(c, InventoryTransfersPageTemplate, inventoryPageErrorData(c, err))
-		return
+		return c.View(InventoryTransfersPageTemplate, inventoryPageErrorData(c, err)), nil
 	}
-	pageview.RenderPage(c, InventoryTransfersPageTemplate, data)
+	return c.View(InventoryTransfersPageTemplate, data), nil
 }
 
 func (h *Handle) transfersData(c *web.Ctx,
@@ -99,23 +97,21 @@ func (h *Handle) transfersData(c *web.Ctx,
 }
 
 // InventoryTransferDetailPage 渲染调拨单详情页（只读事实 + 状态）。
-func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
+func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.GetTransferReq](c)
 	if err != nil || strings.TrimSpace(req.ID) == "" {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	projects, selected, ok := h.transferPageBasics(c, req.ProjectID)
-	if !ok {
-		return
+	projects, selected, err := h.transferPageBasics(c, req.ProjectID)
+	if err != nil {
+		return nil, err
 	}
 	req.ProjectID = selected
-	detail, derr := h.transfers.GetTransfer(c.Request().Context(), req)
-	if derr != nil {
-		inventoryFail(c, derr)
-		return
+	detail, err := h.transfers.GetTransfer(c.Request().Context(), req)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, InventoryTransferDetailPageTemplate, &inventorydto.TransferDetailPageResp{
+	return c.View(InventoryTransferDetailPageTemplate, &inventorydto.TransferDetailPageResp{
 		Projects:           projectOptions(projects),
 		SelectedProject:    selected,
 		Transfer:           detail.Transfer,
@@ -124,51 +120,47 @@ func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) {
 		ShipAttachments:    detail.ShipAttachments,
 		ReceiveAttachments: detail.ReceiveAttachments,
 		ListQuery:          binding.ListQuery(c, inventoryTransferBackKeys...),
-	})
+	}), nil
 }
 
 // InventoryTransferNewPage 渲染调拨单创建抽屉片段。
-func (h *Handle) InventoryTransferNewPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
+func (h *Handle) InventoryTransferNewPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.ListTransferReq](c)
 	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, err
 	}
-	projects, selected, warehouses, ok := h.transferPageWarehouses(c, query.ProjectID)
-	if !ok {
-		return
+	projects, selected, warehouses, err := h.transferPageWarehouses(c, query.ProjectID)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, InventoryTransferNewPageTemplate, &inventorydto.TransferCreatePageResp{
+	return c.Fragment(InventoryTransferNewPageTemplate, &inventorydto.TransferCreatePageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
 		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
-	})
+	}), nil
 }
 
 // InventoryTransferActionPage 渲染调拨单审批 / 驳回 / 出货 / 签收动作页。
-func (h *Handle) InventoryTransferActionPage(c *web.Ctx) {
+func (h *Handle) InventoryTransferActionPage(c *web.Ctx) (web.Result, error) {
 	action := strings.TrimSpace(c.Param("action"))
 	if !isTransferAction(action) {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
+	req, err := binding.Query[inventorydto.GetTransferReq](c)
 	if err != nil || strings.TrimSpace(req.ID) == "" {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	projects, selected, warehouses, ok := h.transferPageWarehouses(c, req.ProjectID)
-	if !ok {
-		return
+	projects, selected, warehouses, err := h.transferPageWarehouses(c, req.ProjectID)
+	if err != nil {
+		return nil, err
 	}
 	req.ProjectID = selected
-	detail, derr := h.transfers.GetTransfer(c.Request().Context(), req)
-	if derr != nil {
-		inventoryFail(c, derr)
-		return
+	detail, err := h.transfers.GetTransfer(c.Request().Context(), req)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, InventoryTransferActionPageTemplate, &inventorydto.TransferActionPageResp{
+	return c.Fragment(InventoryTransferActionPageTemplate, &inventorydto.TransferActionPageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
@@ -176,7 +168,7 @@ func (h *Handle) InventoryTransferActionPage(c *web.Ctx) {
 		Transfer:        detail.Transfer,
 		HasTransfer:     detail.Transfer != nil,
 		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
-	})
+	}), nil
 }
 
 func isTransferAction(action string) bool {
@@ -189,64 +181,57 @@ func isTransferAction(action string) bool {
 
 // transferPageBasics 取工程上下文与当前工程。
 func (h *Handle) transferPageBasics(c *web.Ctx, projectID string) (
-	projects []projectcontract.ProjectResp, selected string, ok bool) {
-	projects, err := h.projects.List(c.Request().Context())
+	projects []projectcontract.ProjectResp, selected string, err error) {
+	projects, err = h.projects.List(c.Request().Context())
 	if err != nil {
-		inventoryFail(c, err)
-		return nil, "", false
+		return nil, "", err
 	}
 	selected = projectcontract.PickSelected(projectID, projects)
-	return projects, selected, true
+	return projects, selected, nil
 }
 
 // transferPageWarehouses 取工程上下文与该工程仓库。
 func (h *Handle) transferPageWarehouses(c *web.Ctx, projectID string) (
-	projects []projectcontract.ProjectResp, selected string, warehouses []inventorydto.WarehouseRowResp, ok bool) {
-	projects, selected, ok = h.transferPageBasics(c, projectID)
-	if !ok {
-		return nil, "", nil, false
+	projects []projectcontract.ProjectResp, selected string, warehouses []inventorydto.WarehouseRowResp, err error) {
+	projects, selected, err = h.transferPageBasics(c, projectID)
+	if err != nil {
+		return nil, "", nil, err
 	}
 	if h.warehouses == nil {
-		return projects, selected, []inventorydto.WarehouseRowResp{}, true
+		return projects, selected, []inventorydto.WarehouseRowResp{}, nil
 	}
-	warehouses, err := h.warehouses(c, selected)
+	warehouses, err = h.warehouses(c, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return nil, "", nil, false
+		return nil, "", nil, err
 	}
-	return projects, selected, warehouses, true
+	return projects, selected, warehouses, nil
 }
 
 // InventoryTransferDetail 是 JSON 详情接口：成功即返回详情事实。
-func (h *Handle) InventoryTransferDetail(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
+func (h *Handle) InventoryTransferDetail(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.GetTransferReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.transfers.GetTransfer(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) CreateTransfer(c *web.Ctx) {
+func (h *Handle) CreateTransfer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	// 明细行是真正的结构化输入：明确 JSON 请求（builder 收集行），输出仍是 Jet 片段。
-	req, err := binding.ParseJSON[inventorydto.CreateTransferReq](c)
+	req, err := binding.JSON[inventorydto.CreateTransferReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-	_, err = h.transfers.CreateTransfer(c.Request().Context(), req)
-	if err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
+	if _, err := h.transfers.CreateTransfer(c.Request().Context(), req); err != nil {
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
 func (h *Handle) ShipTransfer(c *web.Ctx) (web.Result, error) {
@@ -273,18 +258,16 @@ func (h *Handle) ReceiveTransfer(c *web.Ctx) (web.Result, error) {
 	return web.Success(), nil
 }
 
-func (h *Handle) InventoryTransferStockOptions(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.TransferStockOptionReq](c)
+func (h *Handle) InventoryTransferStockOptions(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.TransferStockOptionReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.transfers.ListTransferStockOptions(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
 func (h *Handle) ApproveTransfer(c *web.Ctx) (web.Result, error) {
@@ -323,32 +306,28 @@ func (h *Handle) CancelTransfer(c *web.Ctx) (web.Result, error) {
 }
 
 // InventoryTransfersBulkApprove 批量审批通过调拨单。
-func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.TransferBulkReq](c)
+func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.TransferBulkReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	form.OperatorID, form.OperatorName = transferOperatorOf(c)
 	if err := h.transfers.BulkApproveTransfers(c.Request().Context(), form); err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
 // InventoryTransfersBulkCancel 批量取消调拨单。
-func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.TransferBulkReq](c)
+func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.TransferBulkReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.transfers.BulkCancelTransfers(c.Request().Context(), form); err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	inventoryWriteOK(c)
+	return web.Success(), nil
 }
 
 func transferOperatorOf(c *web.Ctx) (int64, string) {
@@ -400,16 +379,14 @@ type inventoryTransferContract interface {
 	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
 }
 
-func (h *Handle) InventoryTransferListJSON(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
+func (h *Handle) InventoryTransferListJSON(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.ListTransferReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.transfers.ListTransfers(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }

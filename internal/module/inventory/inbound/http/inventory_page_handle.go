@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/safepath"
@@ -28,43 +27,38 @@ const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail
 const ()
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
-func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
+func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.StockPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, err
 	}
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	sku := strings.TrimSpace(query.SKUCode)
 	if sku == "" {
-		pageview.RenderPage(c, InventoryStockDetailPageTemplate, &inventorydto.InventoryPageResp{
+		return c.View(InventoryStockDetailPageTemplate, &inventorydto.InventoryPageResp{
 			Projects:        projectOptions(projects),
 			SelectedProject: selected,
 			ReturnURL:       safepath.LocalReturnPath(query.ReturnURL),
 			StockRows:       []inventorydto.StockByWarehouseRowResp{},
 			ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
-		})
-		return
+		}), nil
 	}
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	stockRows := []inventorydto.StockByWarehouseRowResp{}
 	if selected != "" {
-		rows, serr := h.svc.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
+		rows, err := h.svc.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
 			ProjectID: selected, SKUCode: sku,
 		})
-		if serr != nil {
-			inventoryFail(c, serr)
-			return
+		if err != nil {
+			return nil, err
 		}
 		byWarehouse := make(map[string]*inventorydto.StockResp, len(rows))
 		for _, r := range rows {
@@ -103,37 +97,32 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
 		StockRows:       stockRows,
 		ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
 	}
-	pageview.RenderPage(c, InventoryStockDetailPageTemplate, data)
+	return c.View(InventoryStockDetailPageTemplate, data), nil
 }
 
 // InventoryAdjustPage 渲染库存调整（盘点 / 报损 / 入库）抽屉片段。
-func (h *Handle) InventoryAdjustPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
+func (h *Handle) InventoryAdjustPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.StockPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
+		return nil, err
 	}
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	options, err := h.variantOptions(ctx, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	reasons, err := h.listReasons(c, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	directions := adjustDirectionOptions()
 	reasons = adjustReasonOptions(reasons)
@@ -154,7 +143,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) {
 		}
 		reasons = matched
 	}
-	pageview.RenderFragment(c, InventoryAdjustPageTemplate, &inventorydto.InventoryAdjustPageResp{
+	return c.Fragment(InventoryAdjustPageTemplate, &inventorydto.InventoryAdjustPageResp{
 		Projects:          projectOptions(projects),
 		SelectedProject:   selected,
 		Warehouses:        warehouses,
@@ -165,7 +154,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) {
 		SelectedWarehouse: strings.TrimSpace(query.WarehouseID),
 		SelectedDirection: strings.TrimSpace(query.Direction),
 		ListQuery:         binding.ListQuery(c, inventoryStockBackKeys...),
-	})
+	}), nil
 }
 
 func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs []string,

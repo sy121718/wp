@@ -12,7 +12,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -50,229 +49,197 @@ func NewHandle(svc inventorycontract.InventoryService, pages ...InventoryPagePor
 	return h
 }
 
-func (h *Handle) CreateWarehouse(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.CreateWarehouseReq](c)
+func (h *Handle) CreateWarehouse(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.CreateWarehouseReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.CreateWarehouse(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgCreateSuccess, res)
+	return web.OKMsg(inventoryenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) UpdateWarehouse(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.UpdateWarehouseReq](c)
+func (h *Handle) UpdateWarehouse(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.UpdateWarehouseReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.UpdateWarehouse(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgUpdateSuccess, res)
+	return web.OKMsg(inventoryenums.MsgUpdateSuccess, res), nil
 }
 
-func (h *Handle) GetWarehouse(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.GetWarehouseReq](c)
+func (h *Handle) GetWarehouse(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.GetWarehouseReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.GetWarehouse(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusNotFound)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgDetailSuccess, res)
+	return web.OKMsg(inventoryenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) ListWarehouses(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.ListWarehouseReq](c)
+func (h *Handle) ListWarehouses(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.ListWarehouseReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListWarehouses(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgListSuccess, list)
+	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) DeleteWarehouse(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.DeleteWarehouseReq](c)
+func (h *Handle) DeleteWarehouse(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.DeleteWarehouseReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	if err := h.svc.DeleteWarehouse(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(inventoryenums.MsgDeleteSuccess, nil), nil
 }
 
-func (h *Handle) EnsureStock(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.EnsureStockReq](c)
+func (h *Handle) EnsureStock(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.EnsureStockReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.EnsureStock(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgCreateSuccess, res)
+	return web.OKMsg(inventoryenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) GetStock(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.GetStockReq](c)
+func (h *Handle) GetStock(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.GetStockReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.GetStock(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusNotFound)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgDetailSuccess, res)
+	return web.OKMsg(inventoryenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) ListStocksBySKU(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.ListStockBySKUReq](c)
+func (h *Handle) ListStocksBySKU(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.ListStockBySKUReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListStocksBySKU(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgListSuccess, list)
+	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) ListStocks(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.ListStockReq](c)
+func (h *Handle) ListStocks(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.ListStockReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListStocks(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgListSuccess, list)
+	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) ChangeStock(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.ChangeStockReq](c)
+func (h *Handle) ChangeStock(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.ChangeStockReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	res, err := h.svc.ChangeStock(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgChangeSuccess, res)
+	return web.OKMsg(inventoryenums.MsgChangeSuccess, res), nil
 }
 
-func (h *Handle) DeductStock(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.DeductStockReq](c)
+func (h *Handle) DeductStock(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.DeductStockReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	res, err := h.svc.DeductStock(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgDeductSuccess, res)
+	return web.OKMsg(inventoryenums.MsgDeductSuccess, res), nil
 }
 
-func (h *Handle) ListMovements(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.ListMovementReq](c)
+func (h *Handle) ListMovements(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.ListMovementReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListMovements(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgListSuccess, list)
+	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) ListReasons(c *web.Ctx) {
-	req, err := binding.ParseQuery[inventorydto.ListReasonReq](c)
+func (h *Handle) ListReasons(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[inventorydto.ListReasonReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListReasons(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgListSuccess, list)
+	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) CreateReason(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.CreateReasonReq](c)
+func (h *Handle) CreateReason(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.CreateReasonReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.CreateReason(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgCreateSuccess, res)
+	return web.OKMsg(inventoryenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) UpdateReason(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.UpdateReasonReq](c)
+func (h *Handle) UpdateReason(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.UpdateReasonReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	res, err := h.svc.UpdateReason(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgUpdateSuccess, res)
+	return web.OKMsg(inventoryenums.MsgUpdateSuccess, res), nil
 }
 
 // DeleteReason 删除自定义变动原因（JSON 出口）。
-func (h *Handle) DeleteReason(c *web.Ctx) {
-	req, err := binding.ParseJSON[inventorydto.DeleteReasonReq](c)
+func (h *Handle) DeleteReason(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[inventorydto.DeleteReasonReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
-	if derr := h.svc.DeleteReason(c.Request().Context(), req); derr != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "inventory", derr)
-		return
+	if err := h.svc.DeleteReason(c.Request().Context(), req); err != nil {
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, inventoryenums.MsgDeleteSuccess, web.Data{"id": req.ID})
+	return web.OKMsg(inventoryenums.MsgDeleteSuccess, web.Data{"id": req.ID}), nil
 }
 
 var (
@@ -288,16 +255,6 @@ var (
 )
 
 func inventoryMsgText(c *web.Ctx, m facing.Msg) string { return response.MsgText(c, m) }
-
-// inventoryFail 把失败事实交给共享 HTML 出口：界面写端点不再自己拼成品句。
-func inventoryFail(c *web.Ctx, err error) {
-	pageview.FailStatus(c, response.ErrorStatus(err), inventoryErrScene, err)
-}
-
-// inventoryWriteOK 是写操作的统一成功片段。
-func inventoryWriteOK(c *web.Ctx) {
-	pageview.Success(c)
-}
 
 func projectOptions(in []projectcontract.ProjectResp) []inventorydto.ProjectOptionResp {
 	out := make([]inventorydto.ProjectOptionResp, 0, len(in))

@@ -11,7 +11,6 @@ import (
 
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -21,18 +20,16 @@ const inventoryMovementsPath = "/admin/inventory/movements"
 const InventoryMovementsPageTemplate = "admin/inventory/inventory_movements.html"
 
 // InventoryMovementsPage 渲染库存流水页。
-func (h *Handle) InventoryMovementsPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.MovementPageReq](c)
+func (h *Handle) InventoryMovementsPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.MovementPageReq](c)
 	if err != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	data, err := h.movementsData(c, query)
 	if err != nil {
-		pageview.RenderPage(c, InventoryMovementsPageTemplate, inventoryPageErrorData(c, err))
-		return
+		return c.View(InventoryMovementsPageTemplate, inventoryPageErrorData(c, err)), nil
 	}
-	pageview.RenderPage(c, InventoryMovementsPageTemplate, data)
+	return c.View(InventoryMovementsPageTemplate, data), nil
 }
 
 func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) (*inventorydto.InventoryPageResp, error) {
