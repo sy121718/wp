@@ -1,5 +1,5 @@
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
-{{showInherited := .ShowInherited}}
+{{block grantMenuTree(rows=(isset(.Rows) ? .Rows : nil), showInherited=(isset(.ShowInherited) && .ShowInherited))}}
 <div class="perm-toolbar">
     <input class="form-input" type="search" data-perm-search autocomplete="off" :placeholder='t("rolePermPhFind", "搜索资源名称或路径")' :aria-label='t("rolePermPhFind", "搜索资源名称或路径")'>
     <div class="perm-tools">
@@ -10,7 +10,7 @@
         <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
     </div>
 </div>
-{{if len(.Rows) == 0}}
+{{if len(rows) == 0}}
 <div x-empty>
     <p class="empty-title">{{t("rolePermEmpty", "没有可分配的资源。")}}</p>
     {{if canAccess("/api/menu/tree","GET")}}<div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去资源管理")}}</a></div>{{end}}
@@ -20,10 +20,10 @@
    分组卡片 + 组内计数 + 组全选让「我只想给内容模块的编辑权」变成一次点击。
    分组边界由 DFS 展平的 depth 决定：depth 等于最小 depth 的行就是一组目录。 *}
 {{topDepth := 99}}
-{{range _, n := .Rows}}{{if n.Depth < topDepth}}{{topDepth = n.Depth}}{{end}}{{end}}
+{{range _, n := rows}}{{if n.Depth < topDepth}}{{topDepth = n.Depth}}{{end}}{{end}}
 <div class="perm-tree" data-perm-tree data-perm-group-count-template="{{t("rolePermGrpCnt", "已选 {sel}/{total}")}}">
     {{curGroup := 0}}
-    {{range _, n := .Rows}}
+    {{range _, n := rows}}
     {{if n.Depth == topDepth}}
     {{if curGroup != 0}}</section>{{end}}
     {{curGroup = n.ID}}
@@ -48,4 +48,5 @@
     {{end}}
     {{if curGroup != 0}}</section>{{end}}
 </div>
+{{end}}
 {{end}}

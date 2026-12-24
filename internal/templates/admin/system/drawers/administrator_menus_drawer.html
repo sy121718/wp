@@ -1,4 +1,5 @@
 {* @route GET /admin/administrators/menus/drawer *}
+{{import "../components/grant_menu_tree.html"}}
 <form data-drawer-fragment class="perm-drawer" method="post" action="/api/admin/menu/save" data-write-target="result" data-write-swap="innerHTML"
       data-write="update" data-write-close="[data-drawer]" data-write-reload>
     {{csrfField()}}
@@ -6,7 +7,7 @@
     <div data-write-result hidden></div>
     <input type="hidden" name="user_id" value="{{.Account.ID}}">
     <p class="perm-intro">{{t("admMenuIntro", "勾选额外授权的资源。继承的权限需在对应角色中修改。")}}</p>
-    {{include "../components/grant_menu_tree.html" map("Rows", .Rows, "ShowInherited", true)}}
+    {{yield grantMenuTree(rows=.Rows, showInherited=true)}}
     <div class="perm-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if len(.Rows) > 0 && canAccess("/api/admin/menu/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admMenuSave", "保存资源授权")}}</button>{{end}}
