@@ -94,18 +94,22 @@ func TestBuildSpaceHTTPFragmentAndStatusJSON(t *testing.T) {
 		c.Next()
 	})
 	api := router.Group("/admin").Scene("knowledge").Page()
-	api.Scene("knowledge.write").Fragment().POST("/knowledge/spaces/build", handle.BuildSpace)
+	api.Scene("knowledge.write").POST("/knowledge/spaces/build", handle.BuildSpace)
 	api.JSON().GET("/knowledge/spaces/build/status", handle.BuildSpaceStatus)
 
 	post := httptest.NewRequest(http.MethodPost, "/admin/knowledge/spaces/build",
 		strings.NewReader(url.Values{"project": {projectID}, "space_id": {spaceID}}.Encode()))
 	post.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	post.Header.Set("HX-Request", "true")
 	postRec := httptest.NewRecorder()
 	router.ServeHTTP(postRec, post)
-	if postRec.Code != http.StatusOK || !strings.HasPrefix(postRec.Header().Get("Content-Type"), "text/html") ||
-		strings.Contains(postRec.Body.String(), "<!DOCTYPE") || strings.Contains(postRec.Body.String(), "<html") {
-		t.Fatalf("Fragment 构建入口必须成功返回局部 HTML：%d %q %s", postRec.Code, postRec.Header().Get("Content-Type"), postRec.Body.String())
+	if postRec.Code != http.StatusOK || postRec.Header().Get("X-UI-Action") != "1" ||
+		!strings.HasPrefix(postRec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("Action 构建入口必须返回 X-UI-Action JSON：%d %q hdr=%q %s",
+			postRec.Code, postRec.Header().Get("Content-Type"), postRec.Header().Get("X-UI-Action"), postRec.Body.String())
+	}
+	postEnv, err := support.ParseStandardResponse(postRec)
+	if err != nil || postEnv.Code != http.StatusOK || postEnv.Message == "" {
+		t.Fatalf("Action 构建入口应返回标准成功信封：%s err=%v", postRec.Body.String(), err)
 	}
 
 	get := httptest.NewRequest(http.MethodGet, "/admin/knowledge/spaces/build/status?project="+url.QueryEscape(projectID)+"&space_id="+url.QueryEscape(spaceID), nil)
