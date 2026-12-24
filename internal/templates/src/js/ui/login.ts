@@ -67,9 +67,24 @@
         return v !== null && typeof v === 'object' && !Array.isArray(v);
     }
 
-    function isJSON(resp: Response): boolean {
-        var ct = resp.headers && typeof resp.headers.get === 'function' ? (resp.headers.get('content-type') || '') : '';
-        return ct === '' || ct.toLowerCase().indexOf('application/json') !== -1;
+    function readStrictJSONEnvelope(resp: Response): Promise<{ ok: boolean; status: number; code: number; message: string; data: unknown } | null> {
+        if (resp.redirected ||
+            resp.headers.get('X-UI-Action') !== null ||
+            !/^application\/json(?:;|$)/i.test(resp.headers.get('Content-Type') || '')) {
+            return Promise.resolve(null);
+        }
+        return resp.json().then(function (raw: unknown) {
+            if (!isRecord(raw) || raw['code'] !== resp.status || typeof raw['message'] !== 'string') {
+                return null;
+            }
+            return {
+                ok: resp.ok,
+                status: resp.status,
+                code: raw['code'],
+                message: raw['message'],
+                data: raw['data'],
+            };
+        }).catch(function () { return null; });
     }
 
     var refreshing = false;
@@ -78,30 +93,36 @@
         refreshing = true;
         captchaImg!.classList.add('is-refreshing');
         fetch('/api/captcha', { redirect: 'error', headers: { Accept: 'application/json' } })
-            .then(function (resp): Promise<unknown> {
+            .then(function (resp): Promise<{ status: number; envelope: { ok: boolean; status: number; code: number; message: string; data: unknown } | null }> {
                 if (resp.status === 429) {
-                    showError(msgOf(captchaImg!, 'msgBusy', '验证码刷新过于频繁，请稍后再试'));
-                    return Promise.resolve(null);
+                    return Promise.resolve({ status: 429, envelope: null });
                 }
-                if (!resp.ok || !isJSON(resp)) {
-                    throw new Error('HTTP ' + resp.status);
-                }
-                return resp.json().catch(function (): never { throw new Error('invalid json'); });
+                return readStrictJSONEnvelope(resp).then(function (envelope) {
+                    return { status: resp.status, envelope: envelope };
+                });
             })
-            .then(function (raw: unknown) {
-                if (raw === null) return;
-                if (!isRecord(raw) || (typeof raw['code'] === 'number' && raw['code'] >= 400)) {
+            .then(function (result) {
+                if (result.status === 429) {
+                    showError(msgOf(captchaImg!, 'msgBusy', '验证码刷新过于频繁，请稍后再试'));
+                    return;
+                }
+                var env = result.envelope;
+                if (!env || !env.ok || env.code !== 200 || !isRecord(env.data)) {
                     throw new Error('bad captcha envelope');
                 }
-                var data = isRecord(raw['data']) ? raw['data'] : null;
-                if (!data || typeof data['captcha_image'] !== 'string' || typeof data['captcha_id'] !== 'string') {
+                var img = env.data['captcha_image'];
+                var id = env.data['captcha_id'];
+                if (typeof img !== 'string' || !img.trim() || typeof id !== 'string' || !id.trim()) {
                     throw new Error('missing captcha fields');
                 }
-                if (data['captcha_image']) captchaImg!.src = data['captcha_image'];
-                if (data['captcha_id']) captchaIdInput!.value = data['captcha_id'];
-                if (typeof data['expire_seconds'] === 'number' || typeof data['expire_seconds'] === 'string') {
+                // 图片与 ID 同时校验通过后一次更新，避免出现新图配旧 ID。
+                captchaImg!.src = img;
+                captchaIdInput!.value = id;
+                var ttl = env.data['expire_seconds'];
+                if ((typeof ttl === 'number' && Number.isFinite(ttl) && ttl > 0) ||
+                    (typeof ttl === 'string' && /^\d+$/.test(ttl.trim()))) {
                     var ttlTpl = msgOf(captchaImg!, 'msgTtl', '点击刷新（%s 秒内有效）');
-                    captchaImg!.title = ttlTpl.replace('%s', String(data['expire_seconds']));
+                    captchaImg!.title = ttlTpl.replace('%s', String(ttl).trim());
                 }
             })
             .catch(function () {
@@ -139,25 +160,19 @@
             redirect: 'error',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify(payload),
-        }).then(function (resp): Promise<{ ok: boolean; body: unknown }> {
-            if (!isJSON(resp)) return Promise.resolve({ ok: false, body: null });
-            return resp.json()
-                .then(function (body: unknown) { return { ok: resp.ok, body: body }; })
-                .catch(function () { return { ok: false, body: null }; });
-        }).then(function (result) {
-            var env = isRecord(result.body) ? result.body : null;
-            var code = env ? env['code'] : undefined;
-            if (!result.ok || !env || (typeof code === 'number' && code >= 400)) {
-                var errMsg = env && typeof env['message'] === 'string' && env['message'] ? env['message'] : msgOf(formEl!, 'msgFailed', '登录失败');
+        }).then(function (resp) {
+            return readStrictJSONEnvelope(resp);
+        }).then(function (env) {
+            var data = env && isRecord(env.data) ? env.data : null;
+            var token = data && typeof data['csrf_token'] === 'string' ? data['csrf_token'].trim() : '';
+            if (!env || !env.ok || env.status !== 200 || env.code !== 200 || !token) {
+                var errMsg = env && env.message.trim() ? env.message : msgOf(formEl!, 'msgFailed', '登录失败');
                 showError(errMsg);
                 if (captcha) captcha.value = '';
                 refreshCaptcha();
                 return;
             }
-            var data = isRecord(env['data']) ? env['data'] : null;
-            if (data && typeof data['csrf_token'] === 'string' && data['csrf_token']) {
-                sessionStorage.setItem('csrf_token', data['csrf_token']);
-            }
+            sessionStorage.setItem('csrf_token', token);
             window.location.href = '/admin';
         }).catch(function () {
             showError(msgOf(formEl!, 'msgNetwork', '网络异常，请重试'));

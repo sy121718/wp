@@ -1,0 +1,195 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const loginJS = fs.readFileSync(__dirname + '/login.js', 'utf8');
+
+function createHarness(fetchImpl, options = {}) {
+    const handlers = {};
+    const storage = new Map();
+    const navigations = [];
+    const makeEl = (id, dataset = {}) => {
+        const classes = new Set();
+        const attrs = {};
+        const el = {
+            id,
+            dataset: { ...dataset },
+            textContent: '',
+            value: '',
+            src: options.initCaptchaSrc ?? 'data:image/png;base64,old',
+            type: id === 'password' ? 'password' : 'text',
+            checked: false,
+            disabled: false,
+            title: '',
+            open: false,
+            offsetWidth: 0,
+            classList: {
+                add: (c) => classes.add(c),
+                remove: (c) => classes.delete(c),
+                toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
+                contains: (c) => classes.has(c),
+            },
+            getAttribute: (k) => (k === 'src' ? el.src : attrs[k] ?? null),
+            setAttribute: (k, v) => { attrs[k] = String(v); },
+            addEventListener: (ev, fn) => { handlers[id + ':' + ev] = fn; },
+            focus() {},
+            contains: () => false,
+        };
+        return el;
+    };
+
+    const elements = {
+        'captcha-img': makeEl('captcha-img', { msgBusy: '刷新过快', msgFailed: '验证码失败', msgTtl: '%s秒有效' }),
+        'captcha-id': makeEl('captcha-id'),
+        'login-msg': makeEl('login-msg'),
+        'login-form': makeEl('login-form', { msgFailed: '登录失败', msgNetwork: '网络异常' }),
+        'username': makeEl('username'),
+        'password': makeEl('password'),
+        'captcha': makeEl('captcha'),
+        'remember-me': makeEl('remember-me'),
+        'login-submit': makeEl('login-submit', { labelBusy: '登录中…', labelIdle: '登 录' }),
+    };
+    elements['captcha-id'].value = 'old-id';
+    elements['username'].value = 'admin';
+    elements['password'].value = 'fake-pass';
+    elements['captcha'].value = '1234';
+
+    const loc = { _href: 'http://site.test/login' };
+    Object.defineProperty(loc, 'href', {
+        get: () => loc._href,
+        set: (v) => { loc._href = String(v); navigations.push(String(v)); },
+    });
+
+    const sandbox = {
+        document: {
+            getElementById: (id) => elements[id] || null,
+            querySelector: () => null,
+            addEventListener: () => {},
+        },
+        window: { location: loc },
+        sessionStorage: {
+            setItem: (k, v) => storage.set(k, v),
+            getItem: (k) => storage.get(k) || null,
+        },
+        fetch: fetchImpl,
+        Node: class {},
+        Error,
+        Number,
+        String,
+        Boolean,
+        Array,
+        Object,
+        RegExp,
+        Promise,
+    };
+
+    vm.runInNewContext(loginJS, sandbox);
+
+    async function submit() {
+        let prevented = false;
+        handlers['login-form:submit']({ preventDefault: () => { prevented = true; } });
+        assert.equal(prevented, true);
+        // flush promise microtasks
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+    }
+
+    async function refreshCaptcha() {
+        handlers['captcha-img:click']();
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+    }
+
+    return { elements, storage, navigations, submit, refreshCaptcha };
+}
+
+function makeResp({ status = 200, ok = status >= 200 && status < 300, headers = { 'Content-Type': 'application/json; charset=utf-8' }, redirected = false, body = {}, jsonErr = null } = {}) {
+    const map = new Map(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+    return {
+        status,
+        ok,
+        redirected,
+        headers: { get: (k) => map.get(String(k).toLowerCase()) ?? null },
+        json: jsonErr ? async () => { throw jsonErr; } : async () => body,
+    };
+}
+
+test('登录拒绝空对象、非 200 code、空 data、缺 CSRF、错误头、重定向、Action 头、状态不符与网络异常', async () => {
+    const cases = [
+        ['空对象 {}', makeResp({ body: {} })],
+        ['code=301', makeResp({ body: { code: 301, message: 'moved', data: { csrf_token: 't' } } })],
+        ['code=200 但 data={}', makeResp({ body: { code: 200, message: 'ok', data: {} } })],
+        ['csrf_token 为空白', makeResp({ body: { code: 200, message: 'ok', data: { csrf_token: '   ' } } })],
+        ['csrf_token 非字符串', makeResp({ body: { code: 200, message: 'ok', data: { csrf_token: 123 } } })],
+        ['缺少 message', makeResp({ body: { code: 200, data: { csrf_token: 'ok-token' } } })],
+        ['缺少 Content-Type', makeResp({ headers: {}, body: { code: 200, message: 'ok', data: { csrf_token: 'ok-token' } } })],
+        ['子串 Content-Type', makeResp({ headers: { 'Content-Type': 'text/plain; application/json' }, body: { code: 200, message: 'ok', data: { csrf_token: 'ok-token' } } })],
+        ['unexpected redirected', makeResp({ redirected: true, body: { code: 200, message: 'ok', data: { csrf_token: 'ok-token' } } })],
+        ['意外 X-UI-Action 头', makeResp({ headers: { 'Content-Type': 'application/json', 'X-UI-Action': '1' }, body: { code: 200, message: 'ok', data: { csrf_token: 'ok-token' } } })],
+        ['HTTP 与 code 不符', makeResp({ status: 401, ok: false, body: { code: 200, message: 'ok', data: { csrf_token: 'ok-token' } } })],
+        ['JSON 解析失败', makeResp({ jsonErr: new SyntaxError('bad') })],
+        ['HTTP 500 JSON', makeResp({ status: 500, ok: false, body: { code: 500, message: '服务异常', data: null } })],
+    ];
+
+    for (const [name, resp] of cases) {
+        const h = createHarness(async (url) => {
+            if (url === '/api/admin/login') return resp;
+            return makeResp({ body: { code: 200, message: '', data: { captcha_id: 'new-id', captcha_image: 'data:image/png;base64,new', expire_seconds: 60 } } });
+        });
+        await h.submit();
+        assert.deepEqual(h.navigations, [], `${name}: 不应跳转 /admin`);
+        assert.equal(h.storage.get('csrf_token') || null, null, `${name}: 不应写入 CSRF`);
+        assert.equal(h.elements['login-submit'].disabled, false, `${name}: 应恢复登录按钮`);
+        assert.ok(h.elements['login-msg'].textContent.length > 0, `${name}: 应显示可读错误`);
+    }
+
+    const net = createHarness(async (url) => {
+        if (url === '/api/admin/login') throw new TypeError('network down');
+        return makeResp({ body: {} });
+    });
+    await net.submit();
+    assert.deepEqual(net.navigations, []);
+    assert.equal(net.storage.get('csrf_token') || null, null);
+    assert.equal(net.elements['login-submit'].disabled, false);
+    assert.equal(net.elements['login-msg'].textContent, '网络异常');
+});
+
+test('登录仅在完整 200 信封且含非空 csrf_token 时写入存储并跳转 /admin', async () => {
+    const h = createHarness(async (url) => {
+        assert.equal(url, '/api/admin/login');
+        return makeResp({ body: { code: 200, message: 'ok', data: { csrf_token: 'real-csrf-123' } } });
+    });
+    await h.submit();
+    assert.equal(h.storage.get('csrf_token'), 'real-csrf-123');
+    assert.deepEqual(h.navigations, ['/admin']);
+});
+
+test('验证码仅在图片与 ID 同时合法时更新，保留 429 提示并拒绝缺字段或错协议', async () => {
+    const busy = createHarness(async () => makeResp({ status: 429, ok: false, body: { code: 429, message: 'too many', data: null } }));
+    await busy.refreshCaptcha();
+    assert.equal(busy.elements['captcha-img'].src, 'data:image/png;base64,old');
+    assert.equal(busy.elements['captcha-id'].value, 'old-id');
+    assert.equal(busy.elements['login-msg'].textContent, '刷新过快');
+
+    const badCases = [
+        makeResp({ body: { code: 200, message: '', data: { captcha_image: 'data:image/png;base64,onlyimg', captcha_id: '' } } }),
+        makeResp({ body: { code: 200, message: '', data: { captcha_image: '', captcha_id: 'onlyid' } } }),
+        makeResp({ headers: {}, body: { code: 200, message: '', data: { captcha_image: 'data:image/png;base64,x', captcha_id: 'id-x' } } }),
+        makeResp({ redirected: true, body: { code: 200, message: '', data: { captcha_image: 'data:image/png;base64,x', captcha_id: 'id-x' } } }),
+        makeResp({ body: { code: 301, message: '', data: { captcha_image: 'data:image/png;base64,x', captcha_id: 'id-x' } } }),
+    ];
+    for (const resp of badCases) {
+        const h = createHarness(async () => resp);
+        await h.refreshCaptcha();
+        assert.equal(h.elements['captcha-img'].src, 'data:image/png;base64,old');
+        assert.equal(h.elements['captcha-id'].value, 'old-id');
+        assert.equal(h.elements['login-msg'].textContent, '验证码失败');
+    }
+
+    const ok = createHarness(async () => makeResp({
+        body: { code: 200, message: '', data: { captcha_image: 'data:image/png;base64,fresh', captcha_id: 'fresh-id', expire_seconds: 120 } },
+    }));
+    await ok.refreshCaptcha();
+    assert.equal(ok.elements['captcha-img'].src, 'data:image/png;base64,fresh');
+    assert.equal(ok.elements['captcha-id'].value, 'fresh-id');
+    assert.equal(ok.elements['captcha-img'].title, '120秒有效');
+});
