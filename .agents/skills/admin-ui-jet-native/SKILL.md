@@ -12,10 +12,12 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 1. 对照生产路由和 [视图绑定](../../../pkg/web/view_binding.go)，核对返回 `(any, error)` 的处理器及其模板头或路由绑定。用带 `block=` 的声明验证只输出目标块。对照 [诊断面板](../../../internal/templates/fragments/diagnostics_list.html) 验证 `bare` 独立片段的取词和拒绝响应。另查显式选择模板的 `web.Result` 出口。检查整页、片段和错误响应的实际状态与区域。
 2. 侧栏核对授权后的资源树。正文资源链接试用 `<a x-resource href="/admin/inventory/warehouses"></a>`，单个动作查 `x-can`，成组内容查 `canAccess`。用受限账号确认无权内容未输出，再直接请求验证服务端拒绝。
 3. 在 [公共模板](../../../pkg/view/ui/templates/admin/partials/) 找可复用骨架。字段从原生 input、select、textarea 上的 `x-field` 开始，命名插槽用 `<template x-slot="actions">`。检查标签关联、必填、空值、取词和特殊字符转义。
+   单字段条件显示可按[字段示例](../../../docs/ui-components.md#22-字段-form_fieldhtml)将条件移到控件。切换来源值，核对标签、帮助、错误、已填值与提交键一起变化。多字段分组保留共同容器。
 4. 对照[公共表格示例](../../../docs/ui-components.md#131-公共表格)，先列出批量操作和行内操作各自的可用条件。用只读、只能编辑、可批量操作的账号核对表头、勾选格、操作格和空态。确认不能勾选的行仍对齐，外部表单提交只包含实际选中的 ID。
 5. 对照[标签页](../../../pkg/view/ui/templates/admin/partials/tabs_shell.html)核对容器初始面板，在禁用脚本时检查选中、焦点顺序与面板可见性。启用脚本后再测嵌套组、键盘切换与权限隐藏。
 6. 在[批量栏](../../../pkg/view/ui/templates/admin/partials/bulk_bar.html)核对默认计数与自定义占位符。检查实际提交按钮的表单归属、目标和字段值。字段含已有说明时，核对帮助、初始错误、操作回执与清除后的 `aria-describedby` 和 `aria-invalid`。
 7. 检查[资源控件](../../../pkg/view/ui/templates/admin/partials/resource.html)的两种写法。空正文核对默认资源名称和图标，自定义正文核对按钮标题、字段、提交目标和权限拒绝。若抽屉可读而保存另有权限，再用只读账号验证编辑入口。确认页面无嵌套表单，失败时不刷新。
+   复合授权用[调拨入口](../../../internal/templates/admin/inventory/inventory_transfers.html)核对。检查无读权、无写权、其他动作有权时的入口和直接请求。外部操作表单核对动态 ID 与每行按钮的归属。
 8. 对照[只读时间区间](../../../pkg/view/ui/templates/admin/partials/time_range.html)复核起止端点、显示精度和空值。观察窄屏下独立表、同页多表、嵌套表及局部换行后各自的列名，禁用脚本再核对需要保留的显式标签。
 
 合并抽屉文件前，查模板头、路由绑定、显式模板常量和整页导入。按[抽屉示例](../../../docs/ui-components.md#32-抽屉片段-drawer_shellhtml)分别渲染抽屉和整页，核对片段根、返回链接、表单数量和成功动作。分配场景对比 `assignFields()` 与 `projectAssignFields()` 的真实提交字段，特别检查邮件活动没有工程隐藏域。

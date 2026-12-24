@@ -151,6 +151,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 - `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
+- `x-action` 的 `id` 或 `:id` 落在实际表单上。需要在表格外放表单时，给行内提交按钮加匹配的 `form` 或 `:form`，同时检查按钮和表单的权限。表单正文中写隐藏字段可以避免生成默认提交按钮。
+- 默认 `target="result" swap="innerHTML"`。静态 `swap` 可选 `innerHTML`、`outerHTML`、`delete`、`morph`。后三种需指定 `target="this"` 或 `target="#元素ID"`。行内动态目标用 `:target` 生成同样形状，确认真实响应适合更新该目标。
 
 [折扣条件](../internal/templates/admin/order/discounts.html)的 `cn.Amount` 为空时按普通条件展示。金额条件先检查 `cn.Amount.Valid`，有效时用 `{{money(cn.Amount.Cents, "¥")}}`。例如 `9007199254740993` 分显示为 `¥90071992547409.93`。无效时使用 `fmsginvalid`，合法的零门槛显示为 `¥0.00`。精度要求见[分层判据](../AGENTS.md#分层判据)。
 
@@ -280,6 +282,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 - 行内有多个操作时，表级 `:actions` 传入可用入口的并集，包括只读详情。每个入口再分别检查授权和该行的业务资格。把条件写在单元格里面，避免某一行缺列。
 - 若只有部分行可选，在勾选格上写 `<td x-row-check :value="row.ID" :selectable="row.CanSelect"></td>`。表格启用多选时，不能勾选的行保留空格。表单在外部时改用 `<td x-row-check-for :value="row.ID" form="bulk-form"></td>`，由对应表单提交 `ids`。
+- 两种勾选格的 `name` 默认是 `ids`，可按 DTO 写非空静态字段名。若要保留禁用框，可写 `<td x-row-check-for form="bulk-form" name="itemIds" :value="row.ID" :disabled="row.Locked"></td>`。始终禁用可直接写 `disabled`。验证全选计数与实际提交时，禁用行都应排除。
 - 表格可用 `class`、`wrap-cls`、`aria-label` 和 `key` 定制表格、滚动容器、可访问名称与列设置标识。`:pin-check="false"` 和 `:pin-actions="false"` 分别关闭默认固定首列和末列。缩略图使用 `<span x-thumb :src="row.Image" :alt="row.Name" size="sm"></span>`，小图为 28px，默认中图为 36px。
 
 普通 `<table>` 独立使用空态控件时，必须用 `:cols` 指定除勾选列以外的列数，有勾选列时另传 `:selectable`。独立使用时，`x-row-check` 默认关闭，`x-row-check-for` 默认开启，`x-row-actions` 仅可放在 `x-table` 内。
@@ -418,7 +421,16 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 - `id` 留在控件上，同时用于标签的 `for`。原生 `required` 同时启用浏览器校验和标签上的必填星号。
 - `wide` 让字段在 `.form-grid` 中占满一行。`:help` 和 `:error` 接收文本。示例中的 `nameError` 是当前错误提示，无错误时传空串或省略 `:error`。
 - 有说明时输出 `<id>-hint`。错误区使用 `<id>-error`，内容为空时隐藏。Jet 将非空帮助和错误的 ID 与控件已有的 `aria-describedby` 合并去重。初始有错误时输出 `aria-invalid="true"`。
-- Jet 消耗 `x-field`、`label`、`wide`、`help`、`error`，保留其他原生属性和控件内容。选项照常写在 `select` 内，文本域初值写在 `textarea` 的开闭标签之间。
+- `x-field`、`label`、`wide`、`help`、`error` 和下面的容器属性由 Jet 处理，其他原生属性和控件内容保留。选项照常写在 `select` 内，文本域初值写在 `textarea` 的开闭标签之间。
+
+单字段按条件显示时，把条件直接写在控件上。以下示例在同一表单的 `kind` 为 `rule` 时显示整个字段。
+
+```html
+<input x-field id="tag-days" name="days" type="number" label="天数"
+       data-show-if-field="kind" data-show-if-value="rule" field-hidden>
+```
+
+两个条件属性成对传给外层 `.form-field`，动态值可用 `:` 绑定。来源为控件的 `name`，没有名称时读取 `data-show-if-key`。多个候选值用逗号分隔，空串只匹配空值。`field-hidden` 或 `:field-hidden` 控制外层初始隐藏，原生 `hidden` 只隐藏输入控件。脚本挂载后按来源值切换，未命中时禁用内部输入，避免隐藏值参与提交。多个控件共用同一条件时，仍可在共同容器上声明一次。
 
 需要在同一个字段内组合多个元素时，显式调用两个块。例如把候选短码列表和输入框放在一起，两个块共用控件的 `id`。手写时要分别指定标签的 `required=true` 和控件的 `required`。
 
@@ -468,6 +480,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 抽屉入口只声明一次站内地址。原生脚本把有效片段放入当前抽屉的 `[data-drawer-body]`，关闭或切换时取消旧加载。入口使用资源的名称和图标时，可直接使用 `<button x-drawer-trigger type="button" src="/admin/menus/new"></button>`。
 
 - 本地抽屉在 `<template id="tpl-x">` 里放内容，按钮使用 `data-drawer-open="#tpl-x"`。
+- 远程片段可以使用编译期的 `<template x-switch>`、`<template x-if>`、`<template x-slot>`。检查 Jet 展开后的引用闭包和实际响应，远程 HTML 不得留下原生 `<template>`。
+- [调拨入口](../internal/templates/admin/inventory/inventory_transfers.html)保留单据状态判断，`x-drawer-trigger` 按具体 GET 地址核验[动作守卫和读取守卫](../internal/module/inventory/inbound/http/inventory_router.go)。动作对应的 POST 资源提供名称和图标。读取和写入任一缺失，按钮都不输出。实际提交还会重新鉴权。
 - 抽屉内切换步骤时，按钮只写 `type="button" data-drawer-src="/…"`，查询表单写 `data-drawer-step method="get" action="/…"`。失败时保留当前表单，错误显示在抽屉宿主。
 
 ### 3.2 抽屉片段 `drawer_shell.html`

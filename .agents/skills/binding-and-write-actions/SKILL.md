@@ -19,6 +19,8 @@ description: 设计或调整 go_wp HTTP 请求绑定、DTO 字段语义、写动
 
 对照 [请求指南](../../../docs/guide/http-and-writes.md) 分别验证主入口与 Parse* 的错误、表单字段存在性和查询响应头。比较展开后的 method、action、formaction、跨表单字段与实际请求体，再核验错误区、重复提交、访客 CSRF 轮换和重试。
 
+行操作表单用 `id` 或 `:id` 时，将按钮的 `form` 与浏览器实际归属逐一对照。勾选格用静态 `name`，测试禁用行和隐藏字段未进入提交体。替换或移除行时分别验证成功目标、失败错误区及重试。
+
 对照 [操作回执实现](../../../pkg/response/action.go) 与 [HTTP 用例](../../../pkg/view/jet/view_routes_test.go)，用带守卫的 POST 验证返回 `error` 的处理器会自动使用 Action。分别触发成功、绑定失败、业务拒绝和守卫提前拒绝，核对 `X-UI-Action: 1`、HTTP 状态、code、fields 和 items。需要业务 HTML 时，另查片段绑定和更新区域。
 
 有结构化浏览器消费者时，对照[端点清单](../../../internal/tools/writecontracts/browser.go)、真实请求编码和返回值，检查生成声明与运行时解码。用缺字段、空值和状态不符的响应验证失败路径。
