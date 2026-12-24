@@ -34,35 +34,31 @@ func NewSettingsHandle(svc *seoservice.Service) *SettingsHandle {
 }
 
 // GooglePage 渲染 Google OAuth 客户端配置与本站 GSC/GA4 属性绑定。
-func (h *SettingsHandle) GooglePage(c *web.Ctx) {
-	query, err := binding.ParseQuery[seodto.GoogleSettingsQuery](c)
+func (h *SettingsHandle) GooglePage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[seodto.GoogleSettingsQuery](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	canEdit := view.CanAccess(c, "/admin/system/traffic-bindings/save", http.MethodPost)
 	data, err := h.svc.GoogleSettings(c.Request().Context(), query.Project, canEdit)
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
 	// 回调地址依赖请求 Host（scheme + host 只有这里知道），拼好后交给模板显示与复制。
 	data.CallbackURI = h.googleCallbackURI(c)
-	view.RenderPage(c, googleSettingsTemplate, data)
+	return c.View(googleSettingsTemplate, data), nil
 }
 
 // GoogleSave 保存 Google 客户端凭据；成功交 HTML 成功片段。
-func (h *SettingsHandle) GoogleSave(c *web.Ctx) {
-	req, err := binding.ParseForm[seodto.GoogleClientReq](c)
+func (h *SettingsHandle) GoogleSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[seodto.GoogleClientReq](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	if err := h.svc.SaveGoogleClient(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // connTestData 把自检结果与失败事实交给片段：页面只拿「成没成 + 错误 key」，
@@ -82,57 +78,52 @@ func connTestData(res *seodto.ConnTestResp, err error) map[string]any {
 //
 // 为什么不用表单里刚填的值：自检回答的是「现在这套配置能不能用」；
 // 要试新凭据，先保存再测 —— 否则「测通了但没保存」是最容易骗过自己的那种通过。
-func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) {
+func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) (web.Result, error) {
 	res, err := h.svc.TestDataForSEOWithSaved(c.Request().Context())
-	view.RenderFragment(c, connTestTemplate, connTestData(res, err))
+	return c.Fragment(connTestTemplate, connTestData(res, err)), nil
 }
 
 // GoogleTest 探活 GSC / GA4 并回报各自可见的资源数。
-func (h *SettingsHandle) GoogleTest(c *web.Ctx) {
+func (h *SettingsHandle) GoogleTest(c *web.Ctx) (web.Result, error) {
 	res, err := h.svc.TestGoogleConnection(c.Request().Context())
-	view.RenderFragment(c, connTestTemplate, connTestData(res, err))
+	return c.Fragment(connTestTemplate, connTestData(res, err)), nil
 }
 
 // DataForSEOPage 渲染 DataForSEO 凭据配置。
-func (h *SettingsHandle) DataForSEOPage(c *web.Ctx) {
+func (h *SettingsHandle) DataForSEOPage(c *web.Ctx) (web.Result, error) {
 	data, err := h.svc.DataForSEOSettings(c.Request().Context())
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
-	view.RenderPage(c, dataForSEOSettingsTemplate, data)
+	return c.View(dataForSEOSettingsTemplate, data), nil
 }
 
 // DataForSEOSave 保存 DataForSEO 凭据；成功交 HTML 成功片段。
-func (h *SettingsHandle) DataForSEOSave(c *web.Ctx) {
-	req, err := binding.ParseForm[seodto.DataForSEOReq](c)
+func (h *SettingsHandle) DataForSEOSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[seodto.DataForSEOReq](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	if err := h.svc.SaveDataForSEO(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // ExtensionsPage 渲染数据库扩展能力与初始化命令。
-func (h *SettingsHandle) ExtensionsPage(c *web.Ctx) {
+func (h *SettingsHandle) ExtensionsPage(c *web.Ctx) (web.Result, error) {
 	data, err := h.svc.Extensions(c.Request().Context())
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
-	view.RenderPage(c, extensionsTemplate, data)
+	return c.View(extensionsTemplate, data), nil
 }
 
 // GoogleConnect 发起 Google OAuth：state/PKCE 放短期 Cookie，浏览器跳转授权页。
-func (h *SettingsHandle) GoogleConnect(c *web.Ctx) {
+func (h *SettingsHandle) GoogleConnect(c *web.Ctx) (web.Result, error) {
 	begin, err := h.svc.BeginGoogleOAuth(c.Request().Context(), oauthRedirectURI(c), builtin.CurrentUserID(c))
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
 	http.SetCookie(c.Writer(), &http.Cookie{
 		Name:     seoservice.GoogleStateCookie,
@@ -144,28 +135,20 @@ func (h *SettingsHandle) GoogleConnect(c *web.Ctx) {
 		Secure:   sitehttps.Enabled() || (c.Request() != nil && c.Request().TLS != nil),
 	})
 	c.Redirect(http.StatusFound, begin.AuthURL)
+	return nil, nil
 }
 
 // GoogleCallback 校验 state/PKCE、换取令牌并回到设置页。
-func (h *SettingsHandle) GoogleCallback(c *web.Ctx) {
-	req, ok := h.parseOAuthCallback(c)
-	if !ok {
-		return
+func (h *SettingsHandle) GoogleCallback(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[seodto.OAuthCallbackReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if err := h.completeOAuth(c, req); err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
 	c.Redirect(http.StatusFound, "/admin/system/google")
-}
-
-func (h *SettingsHandle) parseOAuthCallback(c *web.Ctx) (*seodto.OAuthCallbackReq, bool) {
-	req, err := binding.ParseQuery[seodto.OAuthCallbackReq](c)
-	if err != nil {
-		view.FailParam(c, "seo")
-		return nil, false
-	}
-	return req, true
+	return nil, nil
 }
 
 func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq) error {
@@ -183,42 +166,37 @@ func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq)
 }
 
 // GoogleDisconnect 清掉授权令牌；客户端配置保留。
-func (h *SettingsHandle) GoogleDisconnect(c *web.Ctx) {
+func (h *SettingsHandle) GoogleDisconnect(c *web.Ctx) (web.Result, error) {
 	if err := h.svc.DisconnectGoogle(c.Request().Context()); err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // TrafficBindings 渲染站点设置里的「流量绑定」片段。
-func (h *SettingsHandle) TrafficBindings(c *web.Ctx) {
-	query, err := binding.ParseQuery[seodto.TrafficBindingsQuery](c)
+func (h *SettingsHandle) TrafficBindings(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[seodto.TrafficBindingsQuery](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	canEdit := view.CanAccess(c, "/admin/system/traffic-bindings/save", http.MethodPost)
 	data, err := h.svc.TrafficBindings(c.Request().Context(), query.Project, canEdit)
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
-	view.RenderFragment(c, "admin/system/components/traffic_bindings.html", data)
+	return c.Fragment("admin/system/components/traffic_bindings.html", data), nil
 }
 
 // TrafficBindingsSave 保存工程 GSC/GA4 属性。
-func (h *SettingsHandle) TrafficBindingsSave(c *web.Ctx) {
-	req, err := binding.ParseForm[seodto.TrafficBindingsReq](c)
+func (h *SettingsHandle) TrafficBindingsSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[seodto.TrafficBindingsReq](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	if err := h.svc.SaveBindings(c.Request().Context(), req.Project, req.GSCProperty, req.GA4Property); err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {

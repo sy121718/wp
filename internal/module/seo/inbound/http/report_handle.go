@@ -4,7 +4,6 @@ import (
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -19,59 +18,51 @@ func NewReportHandle(svc *seoservice.Service) *ReportHandle {
 }
 
 // Page 渲染报告目录页。
-func (h *ReportHandle) Page(c *web.Ctx) {
-	query, err := binding.ParseQuery[seodto.ReportRunQuery](c)
+func (h *ReportHandle) Page(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[seodto.ReportRunQuery](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	data, err := h.svc.ReportsPage(c.Request().Context(), query.Project)
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
-	view.RenderPage(c, "admin/traffic/reports.html", data)
+	return c.View("admin/traffic/reports.html", data), nil
 }
 
 // Run 发起一次报告运行。
-func (h *ReportHandle) Run(c *web.Ctx) {
-	req, err := binding.ParseForm[seodto.ReportRunReq](c)
+func (h *ReportHandle) Run(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[seodto.ReportRunReq](c)
 	if err != nil {
-		view.FailParam(c, "seo.write")
-		return
+		return nil, err
 	}
 	if _, err := h.svc.StartReport(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // Detail 渲染一次报告运行的状态与结果。
-func (h *ReportHandle) Detail(c *web.Ctx) {
-	query, err := binding.ParseQuery[seodto.ReportRunQuery](c)
+func (h *ReportHandle) Detail(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[seodto.ReportRunQuery](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	data, err := h.svc.ReportRunDetail(c.Request().Context(), query.Project, query.Run)
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
-	view.RenderFragment(c, "admin/traffic/components/report_run.html", data)
+	return c.Fragment("admin/traffic/components/report_run.html", data), nil
 }
 
 // Cancel 取消排队或运行中的报告。
-func (h *ReportHandle) Cancel(c *web.Ctx) {
-	req, err := binding.ParseForm[seodto.ReportCancelReq](c)
+func (h *ReportHandle) Cancel(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[seodto.ReportCancelReq](c)
 	if err != nil {
-		view.FailParam(c, "seo.write")
-		return
+		return nil, err
 	}
 	if err := h.svc.CancelReport(c.Request().Context(), req.Project, req.RunID); err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }

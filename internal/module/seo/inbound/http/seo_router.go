@@ -71,6 +71,8 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 	h := NewSettingsHandle(svc)
 	traffic := NewTrafficHandle(svc)
 	traffic.SetSites(sites)
+	pages = pages.Scene("seo")
+	writes := pages.Group("").Scene("seo.write").Fragment()
 
 	pages.GET("/traffic", mw.PageAuthz("/api/analytics/summary"), traffic.Page).Name("admin.seo.traffic")
 	pages.Group("").Fragment().GET("/traffic/kpis", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.KPIs).Name("admin.seo.trafficKpis")
@@ -84,7 +86,7 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 	pages.Group("").Fragment().GET("/traffic/search/pages", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopPages).Name("admin.seo.trafficSearchPages")
 	pages.Group("").Fragment().GET("/traffic/search/countries", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopCountries).Name("admin.seo.trafficSearchCountries")
 	pages.Group("").Fragment().GET("/traffic/search/devices", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopDevices).Name("admin.seo.trafficSearchDevices")
-	pages.Group("").Fragment().POST("/traffic/sync", mw.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync).Name("admin.seo.trafficSync")
+	writes.POST("/traffic/sync", mw.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync).Name("admin.seo.trafficSync")
 
 	setupTrafficIndexRoutes(pages, svc, sites)
 	setupTrafficReportRoutes(pages, svc)
@@ -92,27 +94,28 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 	setupTrafficResearchRoutes(pages, svc)
 
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage).Name("admin.seo.systemGoogle")
-	pages.Group("").Fragment().POST("/system/google/save", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleSave).Name("admin.seo.systemGoogleSave")
+	writes.POST("/system/google/save", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleSave).Name("admin.seo.systemGoogleSave")
 	pages.GET("/system/google/connect", mw.PageAuthzAs("/api/sysconfig/system/save", "POST"), h.GoogleConnect).Name("admin.seo.systemGoogleConnect")
 	pages.GET("/system/google/callback", mw.PageAuthzAs("/api/sysconfig/system/save", "POST"), h.GoogleCallback).Name("admin.seo.systemGoogleCallback")
-	pages.Group("").Fragment().POST("/system/google/disconnect", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleDisconnect).Name("admin.seo.systemGoogleDisconnect")
+	writes.POST("/system/google/disconnect", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleDisconnect).Name("admin.seo.systemGoogleDisconnect")
 	// 连通性自检复用保存策略：能改配置的人才有必要测它通不通，不新增权限码。
 	pages.Group("").Fragment().POST("/system/google/test", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleTest).Name("admin.seo.systemGoogleTest")
 
 	pages.GET("/system/dataforseo", mw.PageAuthz("/api/sysconfig/get"), h.DataForSEOPage).Name("admin.seo.systemDataforseo")
-	pages.Group("").Fragment().POST("/system/dataforseo/save", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOSave).Name("admin.seo.systemDataforseoSave")
+	writes.POST("/system/dataforseo/save", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOSave).Name("admin.seo.systemDataforseoSave")
 	pages.Group("").Fragment().POST("/system/dataforseo/test", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOTest).Name("admin.seo.systemDataforseoTest")
 
 	pages.GET("/system/extensions", mw.PageAuthz("/api/sysconfig/get"), h.ExtensionsPage).Name("admin.seo.systemExtensions")
 
 	mw.GuardFragment(pages.Group("").Fragment().GET("/system/traffic-bindings", h.TrafficBindings).Name("admin.seo.systemTrafficBindings"), "/api/sysconfig/get")
-	mw.GuardFragment(pages.Group("").Fragment().POST("/system/traffic-bindings/save", h.TrafficBindingsSave).Name("admin.seo.systemTrafficBindingsSave"), "/api/sysconfig/system/save")
+	mw.GuardFragment(writes.POST("/system/traffic-bindings/save", h.TrafficBindingsSave).Name("admin.seo.systemTrafficBindingsSave"), "/api/sysconfig/system/save")
 }
 
 // setupTrafficIndexRoutes 挂载索引收录、Sitemap 与抓取证据的读写入口。
 func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service, sites projectcontract.SiteReader) {
 	indexing := NewIndexingHandle(svc, sites)
 	const analyticsSummaryAuthz = "/api/analytics/summary"
+	writes := pages.Group("").Scene("seo.write").Fragment()
 	mw.GuardPage(pages.GET("/traffic/indexing", indexing.Page).Name("admin.seo.trafficIndexing"), analyticsSummaryAuthz)
 	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/snapshot-form", indexing.SnapshotForm).Name("admin.seo.trafficIndexSnapshotForm"), analyticsSummaryAuthz)
 	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/crawl-form", indexing.CrawlForm).Name("admin.seo.trafficIndexCrawlForm"), analyticsSummaryAuthz)
@@ -122,40 +125,42 @@ func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service, sites p
 	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/sitemap", indexing.Sitemap).Name("admin.seo.trafficIndexSitemap"), analyticsSummaryAuthz)
 	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/crawl", indexing.CrawlPanel).Name("admin.seo.trafficIndexCrawl"), analyticsSummaryAuthz)
 	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/crawl/evidence", indexing.CrawlEvidence).Name("admin.seo.trafficIndexCrawlEvidence"), analyticsSummaryAuthz)
-	pages.Group("").Fragment().POST("/traffic/index/snapshots", mw.CasbinMiddlewareForPath("/admin/traffic/index/snapshots"), indexing.ImportSnapshot).Name("admin.seo.trafficIndexSnapshots")
-	pages.Group("").Fragment().POST("/traffic/index/sitemap/sync", mw.CasbinMiddlewareForPath("/admin/traffic/index/sitemap/sync"), indexing.SitemapSync).Name("admin.seo.trafficIndexSitemapSync")
-	pages.Group("").Fragment().POST("/traffic/index/crawl", mw.CasbinMiddlewareForPath("/admin/traffic/index/crawl"), indexing.StartCrawl).Name("admin.seo.trafficIndexCrawlSave")
-	pages.Group("").Fragment().POST("/traffic/index/crawl/cancel", mw.CasbinMiddlewareForPath("/admin/traffic/index/crawl/cancel"), indexing.CancelCrawl).Name("admin.seo.trafficIndexCrawlCancel")
+	writes.POST("/traffic/index/snapshots", mw.CasbinMiddlewareForPath("/admin/traffic/index/snapshots"), indexing.ImportSnapshot).Name("admin.seo.trafficIndexSnapshots")
+	writes.POST("/traffic/index/sitemap/sync", mw.CasbinMiddlewareForPath("/admin/traffic/index/sitemap/sync"), indexing.SitemapSync).Name("admin.seo.trafficIndexSitemapSync")
+	writes.POST("/traffic/index/crawl", mw.CasbinMiddlewareForPath("/admin/traffic/index/crawl"), indexing.StartCrawl).Name("admin.seo.trafficIndexCrawlSave")
+	writes.POST("/traffic/index/crawl/cancel", mw.CasbinMiddlewareForPath("/admin/traffic/index/crawl/cancel"), indexing.CancelCrawl).Name("admin.seo.trafficIndexCrawlCancel")
 }
 
 // setupTrafficReportRoutes 挂载报告目录、运行与结果入口。
 func setupTrafficReportRoutes(pages *web.Router, svc *seoservice.Service) {
 	reports := NewReportHandle(svc)
+	writes := pages.Group("").Scene("seo.write").Fragment()
 	readAuth := mw.CasbinMiddlewareForPath("/api/analytics/summary")
 	pages.GET("/traffic/reports", mw.PageAuthz("/api/analytics/summary"), reports.Page).Name("admin.seo.trafficReports")
-	pages.Group("").Fragment().POST("/traffic/reports/run", mw.CasbinMiddlewareForPath("/admin/traffic/reports/run"), reports.Run).Name("admin.seo.trafficReportsRun")
+	writes.POST("/traffic/reports/run", mw.CasbinMiddlewareForPath("/admin/traffic/reports/run"), reports.Run).Name("admin.seo.trafficReportsRun")
 	pages.Group("").Fragment().GET("/traffic/report-runs", readAuth, reports.Detail).Name("admin.seo.trafficReportRuns")
-	pages.Group("").Fragment().POST("/traffic/report-runs/cancel", mw.CasbinMiddlewareForPath("/admin/traffic/report-runs/cancel"), reports.Cancel).Name("admin.seo.trafficReportRunsCancel")
+	writes.POST("/traffic/report-runs/cancel", mw.CasbinMiddlewareForPath("/admin/traffic/report-runs/cancel"), reports.Cancel).Name("admin.seo.trafficReportRunsCancel")
 }
 
 // setupReportTaskRoutes 挂载报告任务与审批入口。
 func setupReportTaskRoutes(pages *web.Router, svc *seoservice.Service) {
 	tasks := NewTaskHandle(svc)
+	writes := pages.Group("").Scene("seo.write").Fragment()
 	pages.GET("/ai/tasks", mw.PageAuthz("/admin/ai/tasks"), tasks.Page).Name("admin.seo.aiTasks")
 	pages.GET("/ai/tasks/detail", mw.PageAuthz("/admin/ai/tasks"), tasks.JobDetail).Name("admin.seo.aiTasksDetail")
-	pages.Group("").Fragment().POST("/ai/tasks/create", mw.CasbinMiddlewareForPath("/admin/ai/tasks/create"), tasks.CreateJob).Name("admin.seo.aiTasksCreate")
-	pages.Group("").Fragment().POST("/ai/tasks/control", mw.CasbinMiddlewareForPath("/admin/ai/tasks/control"), tasks.ControlJob).Name("admin.seo.aiTasksControl")
-	pages.Group("").Fragment().POST("/ai/tasks/budget", mw.CasbinMiddlewareForPath("/admin/ai/tasks/budget"), tasks.SaveBudget).Name("admin.seo.aiTasksBudget")
-	pages.Group("").Fragment().POST("/ai/tasks/from-report", mw.CasbinMiddlewareForPath("/admin/ai/tasks/from-report"), tasks.CreateFromReport).Name("admin.seo.aiTasksFromReport")
-	pages.Group("").Fragment().POST("/ai/tasks/done", mw.CasbinMiddlewareForPath("/admin/ai/tasks/done"), tasks.Done).Name("admin.seo.aiTasksDone")
+	writes.POST("/ai/tasks/create", mw.CasbinMiddlewareForPath("/admin/ai/tasks/create"), tasks.CreateJob).Name("admin.seo.aiTasksCreate")
+	writes.POST("/ai/tasks/control", mw.CasbinMiddlewareForPath("/admin/ai/tasks/control"), tasks.ControlJob).Name("admin.seo.aiTasksControl")
+	writes.POST("/ai/tasks/budget", mw.CasbinMiddlewareForPath("/admin/ai/tasks/budget"), tasks.SaveBudget).Name("admin.seo.aiTasksBudget")
+	writes.POST("/ai/tasks/from-report", mw.CasbinMiddlewareForPath("/admin/ai/tasks/from-report"), tasks.CreateFromReport).Name("admin.seo.aiTasksFromReport")
+	writes.POST("/ai/tasks/done", mw.CasbinMiddlewareForPath("/admin/ai/tasks/done"), tasks.Done).Name("admin.seo.aiTasksDone")
 	pages.GET("/ai/review", mw.PageAuthz("/admin/ai/review"), tasks.ReviewPage).Name("admin.seo.aiReview")
-	pages.Group("").Fragment().POST("/ai/review/approval", mw.CasbinMiddlewareForPath("/admin/ai/review/approval"), tasks.DecideApproval).Name("admin.seo.aiReviewApproval")
-	pages.Group("").Fragment().POST("/ai/review/verdict", mw.CasbinMiddlewareForPath("/admin/ai/review/verdict"), tasks.Verdict).Name("admin.seo.aiReviewVerdict")
+	writes.POST("/ai/review/approval", mw.CasbinMiddlewareForPath("/admin/ai/review/approval"), tasks.DecideApproval).Name("admin.seo.aiReviewApproval")
+	writes.POST("/ai/review/verdict", mw.CasbinMiddlewareForPath("/admin/ai/review/verdict"), tasks.Verdict).Name("admin.seo.aiReviewVerdict")
 }
 
 // setupTrafficResearchRoutes 挂载关键词研究的只读拉取入口。
 func setupTrafficResearchRoutes(pages *web.Router, svc *seoservice.Service) {
 	research := NewResearchHandle(svc)
 	pages.GET("/traffic/keywords", mw.PageAuthz("/admin/traffic/keywords"), research.Page).Name("admin.seo.trafficKeywords")
-	pages.Group("").Fragment().POST("/traffic/keywords/run", mw.CasbinMiddlewareForPath("/admin/traffic/keywords/run"), research.Run).Name("admin.seo.trafficKeywordsRun")
+	pages.Group("").Scene("seo.write").Fragment().POST("/traffic/keywords/run", mw.CasbinMiddlewareForPath("/admin/traffic/keywords/run"), research.Run).Name("admin.seo.trafficKeywordsRun")
 }

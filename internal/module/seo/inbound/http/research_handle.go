@@ -4,7 +4,6 @@ import (
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -19,31 +18,27 @@ func NewResearchHandle(svc *seoservice.Service) *ResearchHandle {
 }
 
 // Page 渲染关键词与机会页。
-func (h *ResearchHandle) Page(c *web.Ctx) {
-	query, err := binding.ParseQuery[seodto.ResearchPageQuery](c)
+func (h *ResearchHandle) Page(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[seodto.ResearchPageQuery](c)
 	if err != nil {
-		view.FailParam(c, "seo")
-		return
+		return nil, err
 	}
 	data, err := h.svc.KeywordsPage(c.Request().Context(), query.Project)
 	if err != nil {
-		view.FailScene(c, "seo", err)
-		return
+		return nil, err
 	}
-	view.RenderPage(c, "admin/traffic/keywords.html", data)
+	return c.View("admin/traffic/keywords.html", data), nil
 }
 
 // Run 直接拉取一次 DataForSEO 结果。
-func (h *ResearchHandle) Run(c *web.Ctx) {
-	req, err := binding.ParseForm[seodto.ResearchRunReq](c)
+func (h *ResearchHandle) Run(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[seodto.ResearchRunReq](c)
 	if err != nil {
-		view.FailParam(c, "seo.write")
-		return
+		return nil, err
 	}
 	data, err := h.svc.RunResearch(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, "seo.write", err)
-		return
+		return nil, err
 	}
-	view.RenderFragment(c, "admin/traffic/components/research_result.html", data)
+	return c.Fragment("admin/traffic/components/research_result.html", data), nil
 }
