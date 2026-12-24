@@ -16,9 +16,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// SiteFormSubmittedTemplate 站点表单提交成功的结论片段：替换表单区域。
-const SiteFormSubmittedTemplate = "fragments/site_form_submitted.html"
-
 // SiteFormHandle 是站点表单提交的访客面处理器。
 type SiteFormHandle struct {
 	svc    presentationcontract.PresentationService
@@ -30,21 +27,22 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 }
 
 // Submit 绑定协议头和正文，字段声明由当前发布产物给出。
-func (h *SiteFormHandle) Submit(c *web.Ctx) (web.Result, error) {
+func (h *SiteFormHandle) Submit(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, honeypot, err := h.parseSubmit(c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if !honeypot {
-		if serr := h.svc.SubmitSiteForm(c.Request().Context(), req, func(guard *publish.GuardMeta, entry string) bool {
+		ctx := c.Request().Context()
+		if serr := h.svc.SubmitSiteForm(ctx, req, func(guard *publish.GuardMeta, entry string) bool {
 			return builtin.GuardAllows(c, guard, entry)
 		}); serr != nil {
 			return nil, serr
 		}
 	}
 	// 蜜罐命中同样返回成功片段，但不落库、不通知、不暴露拦截事实。
-	return c.Fragment(SiteFormSubmittedTemplate, nil), nil
+	return nil, nil
 }
 
 // siteFormInboxPageResp 是表单收件后台页的渲染数据；

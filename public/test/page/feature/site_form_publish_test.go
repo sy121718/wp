@@ -292,6 +292,9 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	})
 	forms := presentationservice.NewService(db, nil, nil, nil, nil, nil)
 	router.Group("").Scene("presentation").Fragment().POST("/api/site/form/submit", presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
+	if err := router.Group("/api/site/form").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	requestWithSite := func(k, lang string, omitSite bool) (int, string) {
 		t.Helper()
 		v := url.Values{"project": {project}, "page_path": {art.CanonicalPath}, "_form": {k}, "message": {"Hello"}}
