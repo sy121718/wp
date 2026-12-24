@@ -156,12 +156,12 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 	adminPages = adminPages.Scene(projectErrScene)
 	sa := &siteAdminHandle{projects: svc, sites: sites}
 	adminPages.Page().GET("/sites", mw.PageAuthz("/api/sites/list"), sa.SiteListPage).Name("admin.project.sites")
-	adminPages.Fragment().GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Name("admin.project.sitesNew")
-	adminPages.Fragment().GET("/sites/edit", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.EditSiteDrawer).Name("admin.project.sitesEdit")
-	adminPages.Fragment().GET("/sites/domains", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.SiteDomainsDrawer).Name("admin.project.sitesDomains")
+	adminPages.GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Fragment(siteNewDrawerTemplate).Name("admin.project.sitesNew")
+	adminPages.GET("/sites/edit", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.EditSiteDrawer).Fragment(siteEditDrawerTemplate).Name("admin.project.sitesEdit")
+	adminPages.GET("/sites/domains", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.SiteDomainsDrawer).Fragment(siteDomainsDrawerTemplate).Name("admin.project.sitesDomains")
 	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPathAs("/api/sites/create", "POST"), sa.CreateSite).Name("admin.project.sitesCreate")
 	// 更新站点基本信息与工程更新共用授权目标。
-	adminPages.Fragment().POST("/sites/update", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UpdateSite).Name("admin.project.sitesUpdate")
+	adminPages.POST("/sites/update", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UpdateSite).Name("admin.project.sitesUpdate")
 	adminPages.Fragment().POST("/sites/activate", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/activate", "POST"), sa.ActivateSite).Name("admin.project.sitesActivate")
 	adminPages.Fragment().POST("/sites/disable", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/disable", "POST"), sa.DisableSite).Name("admin.project.sitesDisable")
 	adminPages.Fragment().POST("/sites/default", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/default", "POST"), sa.SetDefaultSite).Name("admin.project.sitesDefault")
@@ -181,17 +181,17 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages = adminPages.Scene(projectErrScene)
 		setupSitePages(adminPages, svc, sites)
 		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations, blocks: blocks}
-		adminPages.Page().GET("/themes",
+		adminPages.GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
-			themes.ThemeManage).Name("admin.project.themes")
+			themes.ThemeManage).Page(ThemeManagePageTemplate).Name("admin.project.themes")
 
 		adminPages.Fragment().POST("/themes/create", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
 
 		adminPages.Fragment().POST("/themes/delete", mw.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).Name("admin.project.themesDelete")
 
-		adminPages.Page().GET("/themes/settings",
+		adminPages.GET("/themes/settings",
 			mw.PageAuthz("/api/theme/list"),
-			themes.ThemeSettings).Name("admin.project.themesSettings")
+			themes.ThemeSettings).Page(ThemeSettingsPageTemplate).Name("admin.project.themesSettings")
 
 		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
@@ -203,9 +203,9 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
-		adminPages.Page().GET("/settings",
+		adminPages.GET("/settings",
 			mw.PageAuthz("/api/project/detail"),
-			settings.SiteSettings).Name("admin.project.settings")
+			settings.SiteSettings).Page(SiteSettingsPageTemplate).Name("admin.project.settings")
 
 		adminPages.Fragment().POST("/settings/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
 

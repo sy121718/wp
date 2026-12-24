@@ -37,24 +37,31 @@ func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(projectenums.MsgProjectCreated, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
-	res, err := h.svc.List(c.Request().Context())
+func (h *Handle) List(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	res, err := h.svc.List(ctx)
 	if err != nil {
 		return nil, projectErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) Detail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Detail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[projectdto.DetailReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Detail(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.Detail(ctx, req)
 	if err != nil {
 		return nil, projectErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
@@ -97,51 +104,68 @@ func themeErr(err error) error {
 	return facing.WithStatus(facing.New(key), status)
 }
 
-func (h *ThemeHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) List(c *web.Ctx) (any, error) {
 	query, err := binding.Query[projectdto.ThemeProjectQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(projectenums.ErrThemeProjectIDEmpty), http.StatusBadRequest)
 	}
-	res, err := h.svc.ListThemes(c.Request().Context(), query.ProjectID)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListThemes(ctx, query.ProjectID)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *ThemeHandle) Create(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.ThemeCreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.CreateTheme(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.CreateTheme(ctx, req)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *ThemeHandle) Update(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Update(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.ThemeUpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.UpdateTheme(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.UpdateTheme(ctx, req)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *ThemeHandle) Delete(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Delete(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.DeleteTheme(c.Request().Context(), req.ID); err != nil {
+
+	ctx := c.Request().Context()
+
+	err = h.svc.DeleteTheme(ctx, req.ID)
+	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(nil), nil
+
+	return nil, nil
 }
 
 func projectErrStatusText(err error, fallbackKey string) (status int, key string) {
@@ -253,50 +277,66 @@ func projectParamErr() error {
 	return facing.WithStatus(facing.New(projectenums.ErrInvalidParam), http.StatusBadRequest)
 }
 
-func (h *ThemeHandle) Preset(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Preset(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.ThemePresetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ApplyThemePreset(c.Request().Context(), req.ID, req.Preset)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ApplyThemePreset(ctx, req.ID, req.Preset)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *ThemeHandle) Export(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Export(c *web.Ctx) (any, error) {
 	id := strings.TrimSpace(c.QueryValue("id"))
 	if id == "" {
 		return nil, projectParamErr()
 	}
-	name, settings, err := h.svc.ExportTheme(c.Request().Context(), id)
+
+	ctx := c.Request().Context()
+
+	name, settings, err := h.svc.ExportTheme(ctx, id)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(map[string]any{"name": name, "settings": settings}), nil
+
+	return map[string]any{"name": name, "settings": settings}, nil
 }
 
-func (h *ThemeHandle) Import(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Import(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.ThemeImportReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ImportTheme(c.Request().Context(), req.ID, req.Settings)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ImportTheme(ctx, req.ID, req.Settings)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *ThemeHandle) Copy(c *web.Ctx) (web.Result, error) {
+func (h *ThemeHandle) Copy(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.ThemeCopyReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.CopyTheme(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.CopyTheme(ctx, req)
 	if err != nil {
 		return nil, themeErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }

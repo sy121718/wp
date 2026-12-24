@@ -72,9 +72,12 @@ func newCMS008Env(t *testing.T) *cms008Fixture {
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.Page().GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
+	router.GET("/admin/settings", handle.SiteSettings).Page(projecthttp.SiteSettingsPageTemplate)
 	router.Fragment().POST("/admin/settings/locales/rows", pageview.Slot(projecthttp.LocaleRowsFragmentTemplate, pageview.RenderBare), handle.LocaleRowsFragment)
 	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
+	if err := router.Group("/admin/settings").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	return &cms008Fixture{
 		router:    router,

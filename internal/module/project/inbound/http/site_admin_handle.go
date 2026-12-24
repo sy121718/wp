@@ -17,9 +17,9 @@ import (
 const SiteManagePageTemplate = "admin/project/sites"
 
 const siteManagePanelTemplate = "admin/project/components/sites_panel"
-const siteNewDrawerTemplate = "admin/project/drawers/site_new"
-const siteEditDrawerTemplate = "admin/project/drawers/site_edit"
-const siteDomainsDrawerTemplate = "admin/project/drawers/site_domains"
+const siteNewDrawerTemplate = "admin/project/drawers/site_new.html"
+const siteEditDrawerTemplate = "admin/project/drawers/site_edit.html"
+const siteDomainsDrawerTemplate = "admin/project/drawers/site_domains.html"
 const siteDomainCheckTemplate = "admin/project/components/site_domain_check"
 
 type siteAdminHandle struct {
@@ -52,9 +52,11 @@ func (h *siteAdminHandle) SiteListPage(c *web.Ctx) (web.Result, error) {
 	return h.renderSites(c, queryParam(c, "projectId")), nil
 }
 
-func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (web.Result, error) {
-	data := h.buildNewSiteDrawerData(c.Request().Context(), queryParam(c, "projectId"))
-	return c.Fragment(siteNewDrawerTemplate, data), nil
+func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	data := h.buildNewSiteDrawerData(ctx, queryParam(c, "projectId"))
+
+	return data, nil
 }
 
 func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID string) *projectdto.SiteManagePageResp {
@@ -70,15 +72,16 @@ func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID 
 	return data
 }
 
-func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) (any, error) {
 	site, err := h.loadSiteFromQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(siteEditDrawerTemplate, map[string]any{
+
+	return map[string]any{
 		"Site":             site,
 		"EnabledLangsText": strings.Join(site.EnabledLangs, ","),
-	}), nil
+	}, nil
 }
 
 func (h *siteAdminHandle) loadSiteFromQuery(c *web.Ctx) (*projectdto.SiteResp, error) {
@@ -96,18 +99,22 @@ func (h *siteAdminHandle) loadSiteFromQuery(c *web.Ctx) (*projectdto.SiteResp, e
 	return site, nil
 }
 
-func (h *siteAdminHandle) UpdateSite(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) UpdateSite(c *web.Ctx) error {
 	form, err := binding.Form[projectdto.SiteUpdateForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	rawSettings, merr := json.Marshal(map[string]any{
 		"siteDesc": strings.TrimSpace(form.SiteDesc),
 	})
 	if merr != nil {
-		return nil, projectParamErr()
+		return projectParamErr()
 	}
-	if _, uerr := h.sites.UpdateSite(c.Request().Context(), &projectdto.SiteUpdateReq{
+
+	ctx := c.Request().Context()
+
+	_, uerr := h.sites.UpdateSite(ctx, &projectdto.SiteUpdateReq{
 		ID:              strings.TrimSpace(form.SiteID),
 		ProjectID:       strings.TrimSpace(form.ProjectID),
 		Name:            strings.TrimSpace(form.Name),
@@ -115,21 +122,24 @@ func (h *siteAdminHandle) UpdateSite(c *web.Ctx) (web.Result, error) {
 		EnabledLangs:    splitLangsCSV(form.EnabledLangs),
 		Settings:        rawSettings,
 		ExpectedVersion: form.ExpectedVersion,
-	}); uerr != nil {
-		return nil, uerr
+	})
+	if uerr != nil {
+		return uerr
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) (any, error) {
 	site, err := h.loadSiteFromQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(siteDomainsDrawerTemplate, map[string]any{
+
+	return map[string]any{
 		"Site":         site,
 		"CaddyBuiltIn": config.CaddyBuiltIn,
-	}), nil
+	}, nil
 }
 
 func splitLangsCSV(raw string) []string {

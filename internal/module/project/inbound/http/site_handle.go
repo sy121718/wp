@@ -22,124 +22,173 @@ func queryParam(c *web.Ctx, key string) string {
 	return strings.TrimSpace(c.Request().URL.Query().Get(key))
 }
 
-func (h *SiteHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) List(c *web.Ctx) (any, error) {
 	projectID := queryParam(c, "projectId")
 	if projectID == "" {
 		return nil, projectParamErr()
 	}
-	sites, err := h.svc.ListSites(c.Request().Context(), projectID)
+
+	ctx := c.Request().Context()
+
+	sites, err := h.svc.ListSites(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(sites), nil
+
+	return sites, nil
 }
 
-func (h *SiteHandle) Get(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) Get(c *web.Ctx) (any, error) {
 	projectID := queryParam(c, "projectId")
 	siteID := strings.TrimSpace(c.Param("id"))
 	if projectID == "" || siteID == "" {
 		return nil, projectParamErr()
 	}
-	site, err := h.svc.GetSite(c.Request().Context(), projectID, siteID)
+
+	ctx := c.Request().Context()
+
+	site, err := h.svc.GetSite(ctx, projectID, siteID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(site), nil
+
+	return site, nil
 }
 
-func (h *SiteHandle) Create(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.SiteCreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	site, err := h.svc.CreateSite(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	site, err := h.svc.CreateSite(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(site), nil
+
+	return site, nil
 }
 
-func (h *SiteHandle) ApplyAppearance(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) ApplyAppearance(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.SiteAppearanceApplyReq](c)
 	if err != nil {
 		return nil, err
 	}
-	site, err := h.svc.ApplyAppearance(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	site, err := h.svc.ApplyAppearance(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(site), nil
+
+	return site, nil
 }
 
-func (h *SiteHandle) Activate(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) Activate(c *web.Ctx) (any, error) {
 	projectID := queryParam(c, "projectId")
 	siteID := strings.TrimSpace(c.Param("id"))
 	if projectID == "" || siteID == "" {
 		return nil, projectParamErr()
 	}
-	if err := h.svc.ActivateSite(c.Request().Context(), projectID, siteID); err != nil {
+
+	ctx := c.Request().Context()
+
+	err := h.svc.ActivateSite(ctx, projectID, siteID)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"ok": true}), nil
+
+	return map[string]bool{"ok": true}, nil
 }
 
-func (h *SiteHandle) Disable(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) Disable(c *web.Ctx) (any, error) {
 	projectID := queryParam(c, "projectId")
 	siteID := strings.TrimSpace(c.Param("id"))
 	if projectID == "" || siteID == "" {
 		return nil, projectParamErr()
 	}
-	if err := h.svc.DisableSite(c.Request().Context(), projectID, siteID); err != nil {
+
+	ctx := c.Request().Context()
+
+	err := h.svc.DisableSite(ctx, projectID, siteID)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"ok": true}), nil
+
+	return map[string]bool{"ok": true}, nil
 }
 
-func (h *SiteHandle) SetDefault(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) SetDefault(c *web.Ctx) (any, error) {
 	projectID := queryParam(c, "projectId")
 	siteID := strings.TrimSpace(c.Param("id"))
 	if projectID == "" || siteID == "" {
 		return nil, projectParamErr()
 	}
-	if err := h.svc.SetDefaultSite(c.Request().Context(), projectID, siteID); err != nil {
+
+	ctx := c.Request().Context()
+
+	err := h.svc.SetDefaultSite(ctx, projectID, siteID)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"ok": true}), nil
+
+	return map[string]bool{"ok": true}, nil
 }
 
-func (h *SiteHandle) DeleteDraft(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) DeleteDraft(c *web.Ctx) (any, error) {
 	projectID := queryParam(c, "projectId")
 	siteID := strings.TrimSpace(c.Param("id"))
 	if projectID == "" || siteID == "" {
 		return nil, projectParamErr()
 	}
-	if err := h.svc.DeleteDraftSite(c.Request().Context(), projectID, siteID); err != nil {
+
+	ctx := c.Request().Context()
+
+	err := h.svc.DeleteDraftSite(ctx, projectID, siteID)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"ok": true}), nil
+
+	return map[string]bool{"ok": true}, nil
 }
 
-func (h *SiteHandle) BindDomain(c *web.Ctx) (web.Result, error) {
+func (h *SiteHandle) BindDomain(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.SiteDomainBindReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.BindDomain(c.Request().Context(), req); err != nil {
+
+	ctx := c.Request().Context()
+
+	err = h.svc.BindDomain(ctx, req)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"ok": true}), nil
+
+	return map[string]bool{"ok": true}, nil
 }
 
-func (h *SiteHandle) VerifyDomain(c *web.Ctx) (web.Result, error) {
-	if err := h.svc.VerifyDomainDNS(c.Request().Context(), queryParam(c, "projectId"), c.Param("id"), c.Param("domain"), nil); err != nil {
+func (h *SiteHandle) VerifyDomain(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	err := h.svc.VerifyDomainDNS(ctx, queryParam(c, "projectId"), c.Param("id"), c.Param("domain"), nil)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"verified": true}), nil
+
+	return map[string]bool{"verified": true}, nil
 }
 
-func (h *SiteHandle) UnbindDomain(c *web.Ctx) (web.Result, error) {
-	if err := h.svc.UnbindDomain(c.Request().Context(), queryParam(c, "projectId"), c.Param("id"), c.Param("domain")); err != nil {
+func (h *SiteHandle) UnbindDomain(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	err := h.svc.UnbindDomain(ctx, queryParam(c, "projectId"), c.Param("id"), c.Param("domain"))
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]bool{"ok": true}), nil
+
+	return map[string]bool{"ok": true}, nil
 }

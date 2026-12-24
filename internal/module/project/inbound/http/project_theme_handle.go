@@ -19,7 +19,7 @@ import (
 )
 
 // ThemeManagePageTemplate 是主题管理页的模板。
-const ThemeManagePageTemplate = "admin/project/theme"
+const ThemeManagePageTemplate = "admin/project/theme.html"
 
 // PageThemePort 是工程主题管理对页面模块的最小端口。
 type PageThemePort interface {
@@ -50,25 +50,29 @@ func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThem
 	return &themeAdminHandle{projects: projects, pages: pages, blocks: blocks}
 }
 
-func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (web.Result, error) {
+func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
 	data := &projectdto.ThemeManagePageResp{}
-	projects, err := h.projects.List(c.Request().Context())
+	ctx := c.Request().Context()
+
+	projects, err := h.projects.List(ctx)
 	if err != nil {
 		data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err)
-		return h.renderThemeManage(c, data), nil
+		return data, nil
 	}
+
 	query, qerr := binding.Query[projectdto.ThemeManageQuery](c)
 	if qerr != nil {
 		data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, qerr)
-		return h.renderThemeManage(c, data), nil
+		return data, nil
 	}
+
 	data.Projects = projects
 	data.SelectedProjectID = projectcontract.PickSelected(query.Project, projects)
 	if data.SelectedProjectID != "" {
-		themes, terr := h.projects.ListThemes(c.Request().Context(), data.SelectedProjectID)
+		themes, terr := h.projects.ListThemes(ctx, data.SelectedProjectID)
 		if terr != nil {
 			data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, terr)
-			return h.renderThemeManage(c, data), nil
+			return data, nil
 		}
 		data.Themes = make([]projectdto.ThemeRowResp, 0, len(themes))
 		for _, t := range themes {
@@ -79,7 +83,8 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (web.Result, error) {
 			})
 		}
 	}
-	return h.renderThemeManage(c, data), nil
+
+	return data, nil
 }
 
 func (h *themeAdminHandle) CreateTheme(c *web.Ctx) (web.Result, error) {

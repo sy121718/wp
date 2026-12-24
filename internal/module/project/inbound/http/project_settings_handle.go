@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	SiteSettingsPageTemplate = "admin/project/settings"
+	SiteSettingsPageTemplate = "admin/project/settings.html"
 
 	LocaleRowsFragmentTemplate = "admin/partials/locale_rows"
 )
@@ -65,13 +65,15 @@ func NewSiteSettingsAdminHandle(projects projectcontract.ProjectService, pages P
 	return &siteSettingsAdminHandle{projects: projects, pages: pages, dict: dict}
 }
 
-func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (web.Result, error) {
+func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 	query, err := binding.Query[projectdto.SiteSettingsQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	data := h.buildSiteSettingsData(c, strings.TrimSpace(query.Project))
-	return c.View(SiteSettingsPageTemplate, data), nil
+
+	return data, nil
 }
 
 func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {

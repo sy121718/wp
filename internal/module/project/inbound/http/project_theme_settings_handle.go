@@ -35,7 +35,7 @@ func propString(obj map[string]any, path string) string {
 }
 
 // ThemeSettingsPageTemplate 是主题设置页的模板。
-const ThemeSettingsPageTemplate = "admin/project/theme_settings"
+const ThemeSettingsPageTemplate = "admin/project/theme_settings.html"
 
 const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。"
 
@@ -47,20 +47,23 @@ type themeSettingsJSON struct {
 	SlotTemplates    map[string]string `json:"slotTemplates,omitempty"`
 }
 
-func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (web.Result, error) {
+func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (any, error) {
 	query, err := binding.Query[projectdto.ThemeSettingsQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	themeID := strings.TrimSpace(query.ID)
 	if themeID == "" {
 		return nil, facing.WithStatus(facing.NewMessage(projectenums.ErrThemeIDRequired, "缺少主题 id"), http.StatusBadRequest)
 	}
+
 	data, loadErr := h.loadThemeSettings(c, themeID)
 	if loadErr != nil {
 		return nil, loadErr
 	}
-	return c.View(ThemeSettingsPageTemplate, data), nil
+
+	return data, nil
 }
 
 func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) (*projectdto.ThemeSettingsPageResp, error) {
