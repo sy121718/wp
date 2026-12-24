@@ -24,8 +24,8 @@ func newAdminPageWriteEngine(t *testing.T, svcErr error) *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
-	engine.Group("").Fragment().POST("/admin/roles/create", handle.RolesCreate)
-	engine.Group("").Fragment().POST("/admin/roles/delete", handle.RolesDelete)
+	engine.POST("/admin/roles/create", handle.RolesCreate)
+	engine.POST("/admin/roles/delete", handle.RolesDelete)
 	return engine
 }
 
@@ -66,18 +66,15 @@ func TestAdminPageWriteFailureIsHTMLFragmentWithDeclaredStatus(t *testing.T) {
 			engine := newAdminPageWriteEngine(t, tc.svcErr)
 			body, code := postAdminPageWrite(t, engine, tc.path, tc.form)
 
-			// 独立表单页的写请求也是局部提交：失败给真实状态码 + HTML 错误片段。
+			// 表单页写请求已迁到统一 Action 协议：失败给真实状态码 + JSON 错误响应。
 			if code < http.StatusBadRequest {
 				t.Fatalf("写失败必须给真实状态码（>=400），got %d body=%s", code, body)
 			}
 			if strings.Contains(body, "<html") || strings.Contains(body, "data-jump-state") {
 				t.Fatalf("写失败不得渲染整页提示：%s", body)
 			}
-			if !strings.Contains(body, `data-ui-error`) || !strings.Contains(body, `role="alert"`) {
-				t.Fatalf("写失败必须回 HTML 错误片段（保留输入并显示原因）：%s", body)
-			}
-			if strings.Contains(body, `"message"`) || strings.Contains(body, `"code"`) {
-				t.Fatalf("写失败不得回 JSON 信封：%s", body)
+			if !strings.Contains(body, `"code":`) || !strings.Contains(body, `"message":`) {
+				t.Fatalf("写失败必须回 Action JSON 错误响应：%s", body)
 			}
 			// 文案是取过词的界面句子，不能是裸 key。
 			if strings.Contains(body, keyOfErr(tc.svcErr)) {
@@ -100,8 +97,8 @@ func TestAdminPageWriteFailureCollectsInfraError(t *testing.T) {
 	if strings.Contains(body, "<html") || strings.Contains(body, "data-jump-state") {
 		t.Fatalf("写失败不得渲染整页提示：%s", body)
 	}
-	if !strings.Contains(body, `data-ui-error`) {
-		t.Fatalf("写失败必须回 HTML 错误片段：%s", body)
+	if !strings.Contains(body, `"code":500`) {
+		t.Fatalf("写失败必须回 Action JSON 500 响应：%s", body)
 	}
 	assertNoLeak(t, "基础设施错误分支（body）", body)
 
@@ -144,8 +141,8 @@ func TestAdminFormPageWritesDeclareHTMLFragment(t *testing.T) {
 		"/datarules/create", "/datarules/update", "/datarules/delete", "/datarules/bulk-delete",
 	}
 	for _, path := range paths {
-		if proto, ok := post["/admin"+path]; !ok || proto != web.ProtocolHTMLFragment {
-			t.Errorf("%s 未挂载为局部写操作，实际 %v", path, proto)
+		if proto, ok := post["/admin"+path]; !ok || proto != web.ProtocolAction {
+			t.Errorf("%s 未挂载为统一 Action 协议，实际 %v", path, proto)
 		}
 	}
 	for path := range post {

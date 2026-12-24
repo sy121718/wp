@@ -49,7 +49,7 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(engine)
-	api := engine.JSON().Scene("admin")
+	api := engine.Scene("admin")
 	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil)
 	api.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
 	api.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)

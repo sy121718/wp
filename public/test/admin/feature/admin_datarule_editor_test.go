@@ -57,7 +57,10 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		}
 	})
 	// 表单已迁入右抽屉：渲染的是片段，走 Fragment 出口（仍是同一份模板与同一套字段）。
-	engine.Fragment().Scene("admin.datarule").GET("/admin/datarules/edit", h.DatarulesEditDrawer)
+	engine.Scene("admin.datarule").GET("/admin/datarules/edit", h.DatarulesEditDrawer).Fragment(adminhttp.DataruleFormDrawerTemplate)
+	if err := engine.Group("/admin/datarules").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/datarules/edit?id="+strconv.FormatUint(rule.ID, 10), nil))
 	if rec.Code != 200 {

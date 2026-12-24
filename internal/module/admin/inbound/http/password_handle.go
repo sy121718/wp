@@ -15,28 +15,39 @@ import (
 const MyPasswordPageTemplate = "admin/my/password.html"
 
 // MyPasswordPage 渲染当前登录人的改密页；成功提交后回到本页并带提示标记。
-func (h *Handle) MyPasswordPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MyPasswordPage(c *web.Ctx) (any, error) {
 	if builtin.CurrentUserID(c) == 0 {
 		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
+
 	req, err := binding.Query[admindto.MyPasswordPageReq](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(MyPasswordPageTemplate, &admindto.MyPasswordPageResp{
+
+	return &admindto.MyPasswordPageResp{
 		PasswordChanged: req.Changed == "1",
-	}), nil
+	}, nil
 }
 
-// MyPasswordUpdate 校验旧密码后更新当前登录人的密码，成功交 HTML 成功片段。
-func (h *Handle) MyPasswordUpdate(c *web.Ctx) (web.Result, error) {
+// MyPasswordUpdate 校验旧密码后更新当前登录人的密码，成功交统一 Action 出口。
+func (h *Handle) MyPasswordUpdate(c *web.Ctx) error {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
+
 	req, err := binding.Form[admindto.AdminPasswordUpdateReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return web.Done(h.admin.UpdateAdminPassword(c.Request().Context(), uid, req))
+
+	ctx := c.Request().Context()
+
+	err = h.admin.UpdateAdminPassword(ctx, uid, req)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

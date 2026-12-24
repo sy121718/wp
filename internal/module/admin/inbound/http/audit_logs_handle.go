@@ -12,19 +12,23 @@ import (
 	"go_wp/pkg/web"
 )
 
-const auditLogsPageTemplate = "admin/system/audit_logs"
+const auditLogsPageTemplate = "admin/system/audit_logs.html"
 
 type auditReader interface {
 	AuditReport(context.Context, *admindto.AuditReportQuery) *admindto.AuditReport
 	ExportAuditLogs(context.Context, admindto.AuditLogQuery, int) ([]admindto.AuditLogItem, error)
 }
 
-func (h *Handle) AuditLogsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AuditLogsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[admindto.AuditReportQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(auditLogsPageTemplate, h.audit.AuditReport(c.Request().Context(), q)), nil
+
+	ctx := c.Request().Context()
+	data := h.audit.AuditReport(ctx, q)
+
+	return data, nil
 }
 
 func auditExportColumns() []export.Column[admindto.AuditLogItem] {

@@ -40,8 +40,11 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 				c.Set("user_id", int64(99124))
 				c.Next()
 			})
-			e.Page().Scene("admin").GET("/admin/roles", handle.RolesPage).Name("admin.system.roles")
-			e.Group("").Fragment().Scene("admin").GET("/admin/roles/new", handle.RolesNewDrawer).Name("admin.system.rolesNew")
+			e.Scene("admin").GET("/admin/roles", handle.RolesPage).Page(adminhttp.RolesPageTemplate).Name("admin.system.roles")
+			e.Scene("admin").GET("/admin/roles/new", handle.RolesNewDrawer).Fragment(adminhttp.RoleFormDrawerTemplate).Name("admin.system.rolesNew")
+			if err := e.Group("/admin/roles").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			text.SetRoutePort(e.URL, false)
 		},
 	})

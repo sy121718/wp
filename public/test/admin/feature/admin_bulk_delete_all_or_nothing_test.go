@@ -237,16 +237,16 @@ func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("非法 id 应整批 400，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	// 端点声明的是局部 HTML 协议：失败回错误片段，不是 JSON 信封。
+	// 端点走统一 Action 协议：失败回 X-UI-Action: 1 的 JSON 错误响应。
 	body := rec.Body.String()
-	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("批量删除失败必须是 HTML 片段，got %q", rec.Header().Get("Content-Type"))
+	if rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("批量删除失败必须走统一 Action 出口，缺少 X-UI-Action: 1：%s", body)
 	}
-	if !strings.Contains(body, `data-error`) && !strings.Contains(body, `data-ui-error`) {
-		t.Fatalf("批量失败必须回错误片段：%s", body)
+	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("批量删除失败必须是 application/json，got %q", rec.Header().Get("Content-Type"))
 	}
-	if strings.Contains(body, `"code"`) || strings.Contains(body, `"message"`) || strings.Contains(body, `"items"`) {
-		t.Fatalf("批量失败不该返回 JSON 信封或逐条明细：%s", body)
+	if !strings.Contains(body, `"code":400`) {
+		t.Fatalf("批量失败必须包含 code=400：%s", body)
 	}
 	if strings.Contains(body, adminenums.ErrBulkDeleteInvalidID) {
 		t.Fatalf("错误文案不得是裸 key：%s", body)

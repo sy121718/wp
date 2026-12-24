@@ -15,32 +15,40 @@ import (
 )
 
 const (
-	DatarulesPageTemplate      = "admin/system/datarules"
+	DatarulesPageTemplate      = "admin/system/datarules.html"
 	DataruleFormDrawerTemplate = "admin/system/drawers/datarule_form.html"
 )
 
-func (h *Handle) RuleList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.rule.RuleList(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.rule.RuleList(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) RuleDetail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleDetailReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.rule.RuleDetail(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.rule.RuleDetail(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) RuleCreate(c *web.Ctx) (web.Result, error) {
@@ -76,39 +84,51 @@ func (h *Handle) RuleDelete(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(adminenums.MsgSuccess, nil), nil
 }
 
-func (h *Handle) RuleSchemaList(c *web.Ctx) (web.Result, error) {
-	res, err := h.rule.RuleSchemaList(c.Request().Context())
+func (h *Handle) RuleSchemaList(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	res, err := h.rule.RuleSchemaList(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) RuleSchemaDetail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleSchemaDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleSchemaDetailReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.rule.RuleSchemaDetail(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.rule.RuleSchemaDetail(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+
 	if res == nil {
 		return nil, facing.WithStatus(facing.New(adminenums.ErrInvalidDomain), http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) RuleAssignmentList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleAssignmentList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleAssignmentListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.rule.RuleAssignmentList(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.rule.RuleAssignmentList(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) RuleAssignmentSave(c *web.Ctx) (web.Result, error) {
@@ -122,19 +142,24 @@ func (h *Handle) RuleAssignmentSave(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(adminenums.MsgSuccess, nil), nil
 }
 
-func (h *Handle) DatarulesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.rule.RuleList(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.rule.RuleList(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	domains, err := h.rule.RuleSchemaList(c.Request().Context())
+
+	domains, err := h.rule.RuleSchemaList(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	if domains == nil {
 		domains = []admindto.RuleDomainItem{}
 	}
@@ -147,85 +172,102 @@ func (h *Handle) DatarulesPage(c *web.Ctx) (web.Result, error) {
 		FilterDomain: domain,
 	}
 	data.Pagination = res.Pagination
-	return c.View(DatarulesPageTemplate, data), nil
+
+	return data, nil
 }
 
 // DatarulesNewDrawer 渲染数据规则新建页：只交基础字段与数据域候选。
-func (h *Handle) DatarulesNewDrawer(c *web.Ctx) (web.Result, error) {
-	domains, err := h.rule.RuleSchemaList(c.Request().Context())
+func (h *Handle) DatarulesNewDrawer(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	domains, err := h.rule.RuleSchemaList(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	detail := &admindto.RuleDetailResp{Status: 1}
 	if len(domains) > 0 {
 		detail.Domain = domains[0].Domain
 	}
-	return c.Fragment(DataruleFormDrawerTemplate, &admindto.DataruleEditPageResp{
+
+	return &admindto.DataruleEditPageResp{
 		Detail:  detail,
 		Domains: domains,
-	}), nil
+	}, nil
 }
 
-func (h *Handle) DatarulesCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DatarulesCreate(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RuleFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
+	ctx := c.Request().Context()
+
 	// 新建表单不带数据域配置：配置从空结构开始，由编辑页补齐。
-	if err := h.rule.RuleCreate(c.Request().Context(), &admindto.RuleCreateReq{
+	err = h.rule.RuleCreate(ctx, &admindto.RuleCreateReq{
 		RuleName: req.RuleName, Domain: req.Domain, Config: admindto.RuleConfigDTO{},
 		Status: req.Status, Remark: req.Remark,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleDetailReq](c)
 	if err != nil {
 		return nil, err
 	}
+
+	ctx := c.Request().Context()
+
 	// err 与「查无此行」是两件事：err 非 nil 可能是数据库/连接故障，
 	// 把它统一压成 ErrRuleNotFound 会让用户以为规则被删了，真正的原因却没有出口。
-	detail, err := h.rule.RuleDetail(c.Request().Context(), req)
+	detail, err := h.rule.RuleDetail(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+
 	if detail == nil {
 		return nil, adminenums.Err(adminenums.ErrRuleNotFound)
 	}
 
 	// 域选项读失败同样不能假成功：页面会渲染成「没有可选数据域」的空下拉，
 	// 用户改了提交上去才发现域不存在。失败就按原 err 走统一出口。
-	domains, err := h.rule.RuleSchemaList(c.Request().Context())
+	domains, err := h.rule.RuleSchemaList(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	if domains == nil {
 		domains = []admindto.RuleDomainItem{}
 	}
 
-	schema, err := h.rule.RuleSchemaDetail(c.Request().Context(), &admindto.RuleSchemaDetailReq{Domain: detail.Domain})
+	schema, err := h.rule.RuleSchemaDetail(ctx, &admindto.RuleSchemaDetailReq{Domain: detail.Domain})
 	if err != nil {
 		return nil, err
 	}
 
-	return c.Fragment(DataruleFormDrawerTemplate, &admindto.DataruleEditPageResp{
+	return &admindto.DataruleEditPageResp{
 		Detail:  detail,
 		Domains: domains,
 		Editor:  schema,
-	}), nil
+	}, nil
 }
 
-func (h *Handle) DatarulesUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DatarulesUpdate(c *web.Ctx) error {
 	form, err := binding.Form[admindto.RuleFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	if form.ID == 0 {
-		return nil, adminenums.BadRequest()
+		return adminenums.BadRequest()
 	}
+
 	req := &admindto.RuleUpdateReq{
 		ID: form.ID, RuleName: form.RuleName, Domain: form.Domain,
 		Status: form.Status, Remark: form.Remark,
@@ -233,15 +275,21 @@ func (h *Handle) DatarulesUpdate(c *web.Ctx) (web.Result, error) {
 		GroupLogic: form.GroupLogic, CondGroup: form.CondGroup,
 		CondField: form.CondField, CondOp: form.CondOp, CondValue: form.CondValue,
 	}
+
 	config, cerr := h.dataruleConfigFor(c, req)
 	if cerr != nil {
-		return nil, cerr
+		return cerr
 	}
+
 	req.Config = config
-	if err := h.rule.RuleUpdate(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+
+	err = h.rule.RuleUpdate(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // dataruleConfigFor 决定本次提交用哪份配置：
@@ -264,32 +312,46 @@ func (h *Handle) dataruleConfigFor(c *web.Ctx, req *admindto.RuleUpdateReq) (adm
 	return detail.Config, nil
 }
 
-func (h *Handle) DatarulesDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DatarulesDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RuleDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := checkBulkDeleteOverLimit(req.IDList()); err != nil {
-		return nil, err
+
+	err = checkBulkDeleteOverLimit(req.IDList())
+	if err != nil {
+		return err
 	}
-	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.rule.RuleDelete(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) DatarulesBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DatarulesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RuleDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := checkBulkDeleteOverLimit(req.IDList()); err != nil {
-		return nil, err
+
+	err = checkBulkDeleteOverLimit(req.IDList())
+	if err != nil {
+		return err
 	}
-	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.rule.RuleDelete(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // dataruleConfigFromFields 把条件编辑器的**静态平行数组**还原成条件组。

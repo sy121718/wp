@@ -51,7 +51,7 @@
            不需要在提交前注入隐藏域。行内删除表单留在表格外（HTML 不允许 form 嵌套），按钮用 form="<id>" 关联。 *}
         {{if canBulk}}<form data-write method="post" action="/admin/menus/bulk-delete" data-write-target="#menu-write-result"
               data-write-swap="innerHTML" data-write-reload>
-        <div id="menu-write-result" role="status"></div>
+        <div id="menu-write-result" data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{csrfField()}}{{end}}
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}

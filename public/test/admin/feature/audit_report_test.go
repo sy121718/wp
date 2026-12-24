@@ -32,8 +32,11 @@ func TestAuditReportAndExport(t *testing.T) {
 	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	const path = "/admin/system/audit-logs"
-	r.Page().GET(path, h.AuditLogsPage)
+	r.GET(path, h.AuditLogsPage).Page("admin/system/audit_logs.html")
 	r.Stream().GET(path+"/export", h.AuditLogsExport)
+	if err := r.Group(path).BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	pid := uuid.NewString()
 	now := time.Now()
 	var settings []adminmodel.SettingAuditLogEntity
