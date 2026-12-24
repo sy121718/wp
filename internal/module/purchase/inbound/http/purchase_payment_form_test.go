@@ -49,8 +49,11 @@ func TestPurchasePaymentDrawerPostsBillCurrencyAmount(t *testing.T) {
 	pageview.InstallOnRouter(router)
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	const submit = "/admin/inventory/purchases/payment"
-	router.Group("").Fragment().GET(submit+"-form", h.PurchasePaymentForm)
-	router.Group("").Fragment().POST(submit, h.RecordPayment)
+	router.GET(submit+"-form", h.PurchasePaymentForm).Fragment(PurchasePaymentFormTemplate)
+	router.POST(submit, h.RecordPayment)
+	if err := router.Group("/admin/inventory/purchases/payment-form").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, submit+"-form?project=p1&sourceId=s1&billId=bill-usd", nil))

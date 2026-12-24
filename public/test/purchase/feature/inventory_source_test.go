@@ -743,12 +743,15 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})
-	engine.GET("/admin/inventory/sources", pageview.Slot(purchasehttp.SourcesPageTemplate, pageview.RenderPage), handle.SourcesPage)
-	engine.GET("/admin/inventory/sources/new", pageview.Slot(purchasehttp.SourceNewPageTemplate, pageview.RenderPage), handle.SourceNewPage)
-	engine.GET("/admin/inventory/sources/edit", pageview.Slot(purchasehttp.SourceEditPageTemplate, pageview.RenderPage), handle.SourceEditPage)
-	engine.Group("").Fragment().POST("/admin/inventory/sources/create", handle.SourceCreate)
-	engine.Group("").Fragment().POST("/admin/inventory/sources/update", handle.SourceUpdate)
-	engine.Group("").Fragment().POST("/admin/inventory/sources/delete", handle.SourceDelete)
+	engine.GET("/admin/inventory/sources", handle.SourcesPage).Page(purchasehttp.SourcesPageTemplate)
+	engine.GET("/admin/inventory/sources/new", handle.SourceNewPage).Fragment(purchasehttp.SourceNewPageTemplate)
+	engine.GET("/admin/inventory/sources/edit", handle.SourceEditPage).Fragment(purchasehttp.SourceEditPageTemplate)
+	engine.POST("/admin/inventory/sources/create", handle.SourceCreate)
+	engine.POST("/admin/inventory/sources/update", handle.SourceUpdate)
+	engine.POST("/admin/inventory/sources/delete", handle.SourceDelete)
+	if err := engine.Group("/admin/inventory/sources").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, f
 }
 

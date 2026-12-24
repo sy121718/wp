@@ -39,14 +39,16 @@ func fillSourceOptions(d *purchasedto.SourcesPageResp, c *web.Ctx) *purchasedto.
 	return d
 }
 
-func (h *Handle) SourcesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourcesPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.SourceListQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	d := h.sourcesPageFacts(c, q)
 	fillSourceOptions(d, c)
-	return c.View(SourcesPageTemplate, d), nil
+
+	return d, nil
 }
 
 // sourceFormPage 取工程上下文与选项事实，供新建 / 编辑页共用。
@@ -74,34 +76,41 @@ func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) (*purchasedto.SourceFormP
 }
 
 // SourceNewPage 渲染货源新建页。
-func (h *Handle) SourceNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourceNewPage(c *web.Ctx) (any, error) {
 	d, err := h.sourceFormPage(c, false)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(SourceNewPageTemplate, d), nil
+
+	return d, nil
 }
 
 // SourceEditPage 渲染货源编辑页：货源事实由 service 读取，只交业务字段。
-func (h *Handle) SourceEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourceEditPage(c *web.Ctx) (any, error) {
 	d, err := h.sourceFormPage(c, true)
 	if err != nil {
 		return nil, err
 	}
+
 	id := d.ID
 	if id == "" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	src, err := h.svc.GetSource(c.Request().Context(), &purchasedto.GetSourceReq{
+
+	ctx := c.Request().Context()
+
+	src, err := h.svc.GetSource(ctx, &purchasedto.GetSourceReq{
 		ID: id, ProjectID: d.SelectedProject,
 	})
 	if err != nil {
 		return nil, purchaseErr(c, err)
 	}
+
 	d.Row = sourceRow(src)
 	d.HasRow = true
 	d.SelectedProject = src.ProjectID
-	return c.Fragment(SourceEditPageTemplate, d), nil
+
+	return d, nil
 }
 
 func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq) *purchasedto.SourcesPageResp {
@@ -181,71 +190,92 @@ func (h *Handle) fillSourceRows(c *web.Ctx, f *sourcePageFilter) {
 
 }
 
-func (h *Handle) SourceCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourceCreate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	req, err := form.CreateReq()
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return purchaseErr(c, err)
 	}
+
 	req.OperatorID = operatorFromContext(c)
-	if _, err := h.svc.CreateSource(c.Request().Context(), req); err != nil {
-		return nil, purchaseErr(c, err)
+	ctx := c.Request().Context()
+
+	_, err = h.svc.CreateSource(ctx, req)
+	if err != nil {
+		return purchaseErr(c, err)
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) SourceUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourceUpdate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 
 	req, err := form.UpdateReq()
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return purchaseErr(c, err)
 	}
+
 	req.OperatorID = operatorFromContext(c)
-	if _, err := h.svc.UpdateSource(c.Request().Context(), req); err != nil {
-		return nil, purchaseErr(c, err)
+	ctx := c.Request().Context()
+
+	_, err = h.svc.UpdateSource(ctx, req)
+	if err != nil {
+		return purchaseErr(c, err)
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) SourceDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourceDelete(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceDeleteFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if err := h.svc.DeleteSource(c.Request().Context(), &purchasedto.DeleteSourceReq{
+
+	ctx := c.Request().Context()
+
+	err = h.svc.DeleteSource(ctx, &purchasedto.DeleteSourceReq{
 		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
-	}); err != nil {
-		return nil, purchaseErr(c, err)
+	})
+	if err != nil {
+		return purchaseErr(c, err)
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) SourcesBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourcesBulkDelete(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceBulkFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 
 	if tooMany := purchaseBulkIDsTooMany(form.IDs); tooMany != nil {
-		return nil, purchaseMsgErr(purchaseBulkIDsMsg(c, tooMany))
+		return purchaseMsgErr(purchaseBulkIDsMsg(c, tooMany))
 	}
-	if err := h.svc.BulkDeleteSources(c.Request().Context(), &purchasedto.BulkDeleteSourceReq{
+
+	ctx := c.Request().Context()
+
+	err = h.svc.BulkDeleteSources(ctx, &purchasedto.BulkDeleteSourceReq{
 		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
-	}); err != nil {
+	})
+	if err != nil {
 		var tooMany *bulkids.IDsError
 		if errors.As(err, &tooMany) {
-			return nil, purchaseMsgErr(purchaseBulkIDsMsg(c, err))
+			return purchaseMsgErr(purchaseBulkIDsMsg(c, err))
 		}
-		return nil, err
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *Handle) sourceSummary(c *web.Ctx, ctx context.Context, projectID string, pageErr *string) (out purchasedto.SourceSummaryView, ok bool) {

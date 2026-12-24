@@ -56,21 +56,21 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 
 	})
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Inventory: f.inventory, Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory/purchases", pageview.Slot(purchasehttp.PurchasesPageTemplate, pageview.RenderPage), handle.PurchasesPage)
-	engine.GET("/admin/inventory/purchases/new", pageview.Slot(purchasehttp.PurchaseNewPageTemplate, pageview.RenderPage), handle.PurchaseNewPage)
-	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)
-	engine.Group("").Fragment().GET("/admin/inventory/purchases/detail/finance", handle.PurchaseFinanceFragment)
-	engine.Scene("purchase").Fragment().GET("/admin/inventory/purchases/detail/returns", handle.PurchaseReturnsFragment)
-	engine.GET("/admin/inventory/purchases/receipt", pageview.Slot(purchasehttp.PurchaseReceiptPageTemplate, pageview.RenderPage), handle.PurchaseReceiptPage)
-	engine.GET("/admin/inventory/purchases/production", pageview.Slot(purchasehttp.PurchaseProductionPageTemplate, pageview.RenderPage), handle.PurchaseProductionPage)
-	engine.Group("").Fragment().POST("/admin/inventory/purchases/create", handle.PurchaseCreate)
-	engine.Group("").Fragment().POST("/admin/inventory/purchases/receipt", handle.PurchaseReceipt)
+	engine.GET("/admin/inventory/purchases", handle.PurchasesPage).Page(purchasehttp.PurchasesPageTemplate)
+	engine.GET("/admin/inventory/purchases/new", handle.PurchaseNewPage).Page(purchasehttp.PurchaseNewPageTemplate)
+	engine.GET("/admin/inventory/purchases/detail", handle.PurchaseDetailPage).Page(purchasehttp.PurchaseDetailPageTemplate)
+	engine.GET("/admin/inventory/purchases/detail/finance", handle.PurchaseFinanceFragment).Fragment(purchasehttp.PurchaseFinanceFragmentTemplate)
+	engine.Scene("purchase").GET("/admin/inventory/purchases/detail/returns", handle.PurchaseReturnsFragment).Fragment(purchasehttp.PurchaseReturnsFragmentTemplate)
+	engine.GET("/admin/inventory/purchases/receipt", handle.PurchaseReceiptPage).Fragment(purchasehttp.PurchaseReceiptPageTemplate)
+	engine.GET("/admin/inventory/purchases/production", handle.PurchaseProductionPage).Page(purchasehttp.PurchaseProductionPageTemplate)
+	engine.POST("/admin/inventory/purchases/create", handle.PurchaseCreate)
+	engine.POST("/admin/inventory/purchases/receipt", handle.PurchaseReceipt)
 	engine.GET("/admin/inventory/purchases/return-form", handle.PurchaseReturnForm).Fragment()
-	engine.Group("").Fragment().POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
+	engine.POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
 	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), pageHandle.InventoryMovementsPage)
-	if err := engine.Group("/admin/inventory/purchases/return-form").BindViews(); err != nil {
+	if err := engine.Group("/admin/inventory/purchases").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 	return engine, f

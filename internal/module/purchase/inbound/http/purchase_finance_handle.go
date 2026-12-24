@@ -54,29 +54,33 @@ const (
 )
 
 // PurchaseBillForm 渲染记账单抽屉。
-func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (web.Result, error) {
+func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	data, err := h.financeDrawerData(c, q)
 	if err != nil {
 		return nil, purchaseErr(c, err)
 	}
-	return c.Fragment(PurchaseBillFormTemplate, data), nil
+
+	return data, nil
 }
 
 // PurchasePaymentForm 渲染登记付款抽屉。
-func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (web.Result, error) {
+func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	data, err := h.financeDrawerData(c, q)
 	if err != nil {
 		return nil, purchaseErr(c, err)
 	}
-	return c.Fragment(PurchasePaymentFormTemplate, data), nil
+
+	return data, nil
 }
 
 // financeDrawerData 组装记账单 / 登记付款抽屉的数据：
@@ -126,30 +130,36 @@ func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.Fin
 }
 
 // PurchaseSettingsPage 渲染采购设置页。
-func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) (web.Result, error) {
+func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	list, selected, err := h.projectsOf(c, q.ProjectID)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	settings, err := h.svc.GetPurchaseSettings(c.Request().Context(), selected)
+
+	ctx := c.Request().Context()
+
+	settings, err := h.svc.GetPurchaseSettings(ctx, selected)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	return c.View(PurchaseSettingsPageTemplate, &purchasedto.PurchaseSettingsPageResp{
+
+	return &purchasedto.PurchaseSettingsPageResp{
 		Projects: list, SelectedProject: selected, Settings: settings,
-	}), nil
+	}, nil
 }
 
 // PurchaseSettingsSave 保存采购设置。
-func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseSettingsForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	in := &purchaseservice.PurchaseSettings{
 		DefaultCurrency:       strings.TrimSpace(form.DefaultCurrency),
 		DefaultTermDays:       atoiDefault(form.DefaultTermDays, 0),
@@ -158,53 +168,67 @@ func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) (web.Result, er
 		CodePrefix:            strings.TrimSpace(form.CodePrefix),
 		RequireReceiptVoucher: form.RequireReceiptVoucher == "1",
 	}
-	if err := h.svc.SavePurchaseSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
-		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+
+	err = h.svc.SavePurchaseSettings(ctx, strings.TrimSpace(form.ProjectID), in,
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // RecordBill 记采购账单。
-func (h *purchaseFinanceHandle) RecordBill(c *web.Ctx) (web.Result, error) {
+func (h *purchaseFinanceHandle) RecordBill(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.BillForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	orderIDs := []string{}
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	if _, err := h.svc.RecordBill(c.Request().Context(), &purchaseservice.BillReq{
+	ctx := c.Request().Context()
+
+	_, err = h.svc.RecordBill(ctx, &purchaseservice.BillReq{
 		ProjectID: form.ProjectID, BillNo: form.BillNo, SourceID: form.SourceID,
 		Currency: form.Currency, Amount: form.Amount, OrderIDs: orderIDs,
 		AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
 		OperatorID: strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), OperatorName: builtin.OperatorName(c),
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // RecordPayment 登记采购付款。
-func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) (web.Result, error) {
+func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PaymentForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	orderIDs := []string{}
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	if _, err := h.svc.RecordPayment(c.Request().Context(), &purchaseservice.PaymentReq{
+	ctx := c.Request().Context()
+
+	_, err = h.svc.RecordPayment(ctx, &purchaseservice.PaymentReq{
 		ProjectID: form.ProjectID, PaymentNo: form.PaymentNo, SourceID: form.SourceID,
 		BillID: form.BillID, OrderIDs: orderIDs, Currency: form.Currency, Amount: form.Amount,
 		BillAppliedAmount: form.BillAppliedAmount, Method: form.Method, AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
 		OperatorID: strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), OperatorName: builtin.OperatorName(c),
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func atoiDefault(raw string, fallback int) int {

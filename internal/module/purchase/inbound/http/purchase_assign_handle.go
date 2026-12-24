@@ -47,59 +47,78 @@ func (h *Handle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 }
 
 // PurchaseAssignForm 渲染采购单分配抽屉。
-func (h *Handle) PurchaseAssignForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) PurchaseAssignForm(c *web.Ctx) (any, error) {
 	query, err := binding.Query[purchasedto.PurchaseAssignQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID := strings.TrimSpace(query.ProjectID)
 	recordID := strings.TrimSpace(query.RecordID)
 	if projectID == "" || recordID == "" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	if _, err := h.svc.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
+
+	ctx := c.Request().Context()
+
+	_, err = h.svc.GetPurchaseOrder(ctx, &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, err
 	}
+
 	view := &assignment.FormView{
 		CSRF:      pageview.CSRF(c),
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, err := h.assignments.Subjects(c.Request().Context(), purchaseAssignModule, recordID)
+
+	subjects, err := h.assignments.Subjects(ctx, purchaseAssignModule, recordID)
 	if err != nil {
 		return nil, err
 	}
+
 	checked := assignment.Checked(subjects)
-	catalog, err := h.assignables.AssignableSubjects(c.Request().Context())
+
+	catalog, err := h.assignables.AssignableSubjects(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
-	return c.Fragment(PurchaseAssignFormTemplate, view), nil
+
+	return view, nil
 }
 
 // PurchaseAssignSave 整体替换采购单的分配。
-func (h *Handle) PurchaseAssignSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) PurchaseAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseAssignFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	if projectID == "" || recordID == "" {
-		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if _, err := h.svc.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
+
+	ctx := c.Request().Context()
+
+	_, err = h.svc.GetPurchaseOrder(ctx, &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	if err := h.assignments.Replace(c.Request().Context(), purchaseAssignModule,
+
+	err = h.assignments.Replace(ctx, purchaseAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
-		builtin.CurrentUserID(c)); err != nil {
-		return nil, err
+		builtin.CurrentUserID(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

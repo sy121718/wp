@@ -112,7 +112,7 @@ func assertInventoryJump(t *testing.T, rec *httptest.ResponseRecorder, state str
 	t.Helper()
 	if state == "ok" {
 		if rec.Code != http.StatusOK {
-			t.Fatalf("成功应为 200 + HTML，实际 %d：%s", rec.Code, rec.Body.String())
+			t.Fatalf("成功应为 200，实际 %d：%s", rec.Code, rec.Body.String())
 		}
 		if loc := rec.Header().Get("Location"); loc != "" {
 			t.Fatalf("成功不该给 Location（导航在前端），实际 %q", loc)
@@ -120,16 +120,25 @@ func assertInventoryJump(t *testing.T, rec *httptest.ResponseRecorder, state str
 		if nav := rec.Header().Get("HX-Redirect"); nav != "" {
 			t.Fatalf("成功不该给 HX-Redirect（导航在前端），实际 %q", nav)
 		}
-		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
-			t.Fatalf("成功响应 Content-Type = %q，want text/html", ct)
+		if rec.Header().Get("X-UI-Action") != "1" {
+			t.Fatalf("成功响应缺少 X-UI-Action: 1：%s", rec.Body.String())
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
+			t.Fatalf("成功响应 Content-Type = %q，want application/json", ct)
+		}
+		if !strings.Contains(rec.Body.String(), `"code":200`) {
+			t.Fatalf("成功响应缺少 code=200：%s", rec.Body.String())
 		}
 		return
 	}
 	if rec.Code < 400 || rec.Code >= 500 {
-		t.Fatalf("失败应为 4xx/5xx + HTML，实际 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("失败应为 4xx，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
-		t.Fatalf("失败响应 Content-Type = %q，want text/html", ct)
+	if rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("失败响应缺少 X-UI-Action: 1：%s", rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
+		t.Fatalf("失败响应 Content-Type = %q，want application/json", ct)
 	}
 	body := rec.Body.String()
 	for _, want := range wants {
