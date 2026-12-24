@@ -13,7 +13,6 @@
 {{canSet := canAccess("/api/membership/assign/set", "POST")}}
 {{canUnlock := canAccess("/api/membership/assign/unlock", "POST")}}
 {{hasActions := canUnlock}}
-{{emptyCols := 4 + (hasActions ? 1 : 0)}}
 {* 来源的**原始取值**：行上的显示名与「这一行能不能解除锁定」都按它判
    （与筛选栏同一份 tr key —— 同一个来源在列表列与下拉里显示成两个词是这类页面的常见不一致）。 *}
 {{sourceManual := .SourceManual}}
@@ -72,18 +71,16 @@
         </form>
         {{end}}
     </template>
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead><tr>
-                <th>{{ t("mbrAsnColUser", "访客账号") }}</th>
-                <th>{{ t("mbrAsnColTier", "等级") }}</th>
-                <th>{{ t("mbrAsnColSource", "来源") }}</th>
-                <th>{{ t("mbrAsnColAsnAt", "生效时间") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
-            </tr></thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")'>
+<template x-slot="head">
+    <th t="mbrAsnColUser">访客账号</th>
+    <th t="mbrAsnColTier">等级</th>
+    <th t="mbrAsnColSource">来源</th>
+    <th t="mbrAsnColAsnAt">生效时间</th>
+</template>
+
             {{if len(.Rows) == 0}}
-            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+            <tr><td x-empty-cell>
                 <div x-empty><p class="empty-title" t="mbrAsnEmptyHead">还没有会员归属</p></div>
             </td></tr>
             {{end}}
@@ -101,8 +98,7 @@
                 <td data-label="{{ t("mbrAsnColTier", "等级") }}">{{r.TierName}}</td>
                 <td data-label="{{ t("mbrAsnColSource", "来源") }}">{{if r.Source == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{end}}</td>
                 <td data-label="{{ t("mbrAsnColAsnAt", "生效时间") }}">{{dateTime(r.AssignedAt)}}</td>
-                {{if hasActions}}
-                <td class="col-actions">
+                <td x-row-actions>
                     {{if r.Source == sourceManual}}
                     {{if canUnlock}}
                     <form data-write method="post" action="/api/membership/assign/unlock" data-write-target="result"
@@ -119,12 +115,9 @@
                     <span class="form-hint">{{ t("mbrAsnAutoHint", "随日结自动变化") }}</span>
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
-            </tbody>
-        </table>
-        </div>
+            </table>
         {{assignBase := queryURL("/admin/membership/assignments", "project", selectedProject)}}
         {{range _, tier := .FilterTiers}}{{assignBase = queryURL(assignBase, "tierId", tier)}}{{end}}
         {{if .FilterSource}}{{assignBase = queryURL(assignBase, "source", .FilterSource)}}{{end}}

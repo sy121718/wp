@@ -17,7 +17,6 @@
 {{canUpdate := canAccess("/api/membership/tier/update", "POST")}}
 {{canDelete := canAccess("/api/membership/tier/delete", "POST")}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
     <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
@@ -44,19 +43,17 @@
         </form>
         {{end}}
     </template>
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead><tr>
-                <th>{{ t("tierColName", "等级") }}</th>
-                <th>{{ t("tierColLimit", "门槛（元）") }}</th>
-                <th>{{ t("tierColSort", "高低") }}</th>
-                <th>{{ t("tierColDefault", "默认") }}</th>
-                <th>{{ t("tierEntitleCol", "权益") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
-            </tr></thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")'>
+<template x-slot="head">
+    <th t="tierColName">等级</th>
+    <th t="tierColLimit">门槛（元）</th>
+    <th t="tierColSort">高低</th>
+    <th t="tierColDefault">默认</th>
+    <th t="tierEntitleCol">权益</th>
+</template>
+
             {{if !.HasTiers}}
-            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+            <tr><td x-empty-cell>
                 <div x-empty><p class="empty-title" t="tierNilHeading">这个工程还没有等级</p></div>
             </td></tr>
             {{end}}
@@ -71,8 +68,7 @@
                     {{if r.FreeShipping}}{{ t("mbrEntShipFree", "免运费") }} {{end}}
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
-                {{if hasActions}}
-                <td class="col-actions">
+                <td x-row-actions>
                     {{if canUpdate}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             data-drawer-src="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1") }}"
@@ -85,12 +81,9 @@
                     {{end}}
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
-            </tbody>
-        </table>
-        </div>
+            </table>
         {{if canDelete}}
         <div data-write-host>
         {{range _, r := .Tiers}}
