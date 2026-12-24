@@ -27,7 +27,7 @@
 
     {{if not .HasDetail}}
     <section class="card card-body">
-        {{include "../partials/empty_state.html" map("title", t("custDtlNoTitle", "客户信息读不出来"))}}
+        <div x-empty><p class="empty-title" t="custDtlNoTitle">客户信息读不出来</p></div>
     </section>
     {{end}}
 

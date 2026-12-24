@@ -24,7 +24,7 @@
         {{end}}
     </template>
         {{if len(history) == 0}}
-        {{include "../partials/empty_state.html" map("title", t("prHistoryEmpty", "还没有调价记录"))}}
+        <div x-empty><p class="empty-title" t="prHistoryEmpty">还没有调价记录</p></div>
         {{else}}
         {{range _, a := history}}
         <details class="disclosure">

@@ -12,7 +12,7 @@
         <tbody>
             {{if len(.Rows) == 0}}
             <tr><td colspan="5" class="cell-wrap">
-                {{include "../../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
             </td></tr>
             {{else}}
             {{range _, r := .Rows}}

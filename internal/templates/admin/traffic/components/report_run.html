@@ -50,7 +50,7 @@
                 {{range _, row := tb.Rows}}
                 <tr>{{range i, c := row.Cells}}<td data-label="{{if i < len(tb.Columns)}}{{t(tb.Columns[i].LabelKey, tb.Columns[i].LabelFallback)}}{{end}}">{{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}</td>{{end}}</tr>
                 {{else}}
-                <tr><td colspan="{{len(tb.Columns)}}">{{include "../../partials/empty_state.html" map("title", t("rptNoRows", "没有符合条件的结果"))}}</td></tr>
+                <tr><td colspan="{{len(tb.Columns)}}"><div x-empty><p class="empty-title" t="rptNoRows">没有符合条件的结果</p></div></td></tr>
                 {{end}}
             </tbody>
         </table>
@@ -78,6 +78,6 @@
     <p class="form-hint">{{t("rptRunning", "报告运行中")}}</p>
     {{else}}
     {{if .Error}}<p role="alert">{{badge("danger", t("rptRunFailed", "报告运行失败"))}}</p>{{end}}
-    {{include "../../partials/empty_state.html" map("title", t("rptNoResult", "报告没有结果"))}}
+    <div x-empty><p class="empty-title" t="rptNoResult">报告没有结果</p></div>
     {{end}}
 </div>

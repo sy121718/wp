@@ -128,7 +128,7 @@
             {{if len(coupons) == 0}}
             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
         {{if .LoadErr != ""}}
-        {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
+        <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
         {{else}}
         <div x-empty>
             <p class="empty-title">{{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("cpnNoMatchLead", "没有匹配「")}}{{.FilterKeyword}}{{t("cpnNoMatchTail", "」的优惠码")}}{{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}{{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}</p>

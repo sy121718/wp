@@ -84,7 +84,7 @@
             <tbody>
             {{if len(.Rows) == 0}}
             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("mbrAsnEmptyHead", "还没有会员归属"))}}
+                <div x-empty><p class="empty-title" t="mbrAsnEmptyHead">还没有会员归属</p></div>
             </td></tr>
             {{end}}
             {{range _, r := .Rows}}

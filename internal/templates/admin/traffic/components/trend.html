@@ -64,7 +64,7 @@
         <tbody>
             {{if len(.Points) == 0}}
             <tr><td colspan="{{cols}}" class="cell-wrap">
-                {{include "../../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
             </td></tr>
             {{else}}
             {{range _, p := .Points}}

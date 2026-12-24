@@ -49,7 +49,7 @@
         </table>
     </div>
     {{else}}
-    {{include "../../partials/empty_state.html" map("title", t("trfCrawlNone", "还没有抓取批次"))}}
+    <div x-empty><p class="empty-title" t="trfCrawlNone">还没有抓取批次</p></div>
     {{end}}
 
     {{if .HasRun}}
@@ -65,6 +65,6 @@
         {{include "crawl_findings.html" .}}
     </div>
     {{else}}
-    {{include "../../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"))}}
+    <div x-empty><p class="empty-title" t="trfCrawlNoRun">还没有抓取结果</p></div>
     {{end}}
 </section>

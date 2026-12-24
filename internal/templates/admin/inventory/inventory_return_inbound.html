@@ -47,7 +47,7 @@
             <tbody>
             {{if len(.List) == 0}}
             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("odRetEmpty", "没有待退货入库单。"))}}
+                <div x-empty><p class="empty-title" t="odRetEmpty">没有待退货入库单。</p></div>
             </td></tr>
             {{else}}
             {{range _, e := .List}}

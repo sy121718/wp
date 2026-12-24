@@ -22,5 +22,5 @@
     · URL {{.URLCount}}
 </p>
 {{else}}
-{{include "../../partials/empty_state.html" map("title", t("trfIdxNoSnap", "暂无收录快照"))}}
+<div x-empty><p class="empty-title" t="trfIdxNoSnap">暂无收录快照</p></div>
 {{end}}

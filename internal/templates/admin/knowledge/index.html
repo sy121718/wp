@@ -67,7 +67,7 @@
                         {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{emptyCols}}">{{include "../partials/empty_state.html" map("title", t("kbNoDocs", "还没有文档"))}}</td></tr>
+                    <tr><td colspan="{{emptyCols}}"><div x-empty><p class="empty-title" t="kbNoDocs">还没有文档</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -109,7 +109,7 @@
     </template>
     {{end}}
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

@@ -75,7 +75,7 @@
                 <tbody>
                 {{if len(o.Lines) == 0}}
                 <tr><td colspan="5" class="cell-wrap">
-                    {{include "../partials/empty_state.html" map("title", t("purRcptNoLines", "这张采购单没有采购行。"))}}
+                    <div x-empty><p class="empty-title" t="purRcptNoLines">这张采购单没有采购行。</p></div>
                 </td></tr>
                 {{else}}
                 {{range _, l := o.Lines}}

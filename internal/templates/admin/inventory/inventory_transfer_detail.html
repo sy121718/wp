@@ -70,7 +70,7 @@
                 <tbody>
                 {{if len(tr.Items) == 0}}
                 <tr><td colspan="2" class="cell-wrap">
-                    {{include "../partials/empty_state.html" map("title", t("invTrLinesEmpty", "这个仓里没有可调的货（可售为 0）"))}}
+                    <div x-empty><p class="empty-title" t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p></div>
                 </td></tr>
                 {{else}}
                 {{range _, it := tr.Items}}

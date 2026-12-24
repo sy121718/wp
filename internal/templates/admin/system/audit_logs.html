@@ -133,7 +133,7 @@
                     <tbody>
                         {{if len(.Ops.Rows) == 0}}
                         <tr><td colspan="8" class="cell-wrap">
-                            {{include "../partials/empty_state.html" map("title", t("auditOpsEmpty", "没有匹配的操作记录"))}}
+                            <div x-empty><p class="empty-title" t="auditOpsEmpty">没有匹配的操作记录</p></div>
                         </td></tr>
                         {{else}}
                         {{range _, row := .Ops.Rows}}
@@ -260,7 +260,7 @@
                     <tbody>
                         {{if len(.Sets.Rows) == 0}}
                         <tr><td colspan="5" class="cell-wrap">
-                            {{include "../partials/empty_state.html" map("title", t("auditSetEmpty", "没有匹配的设置变更记录"))}}
+                            <div x-empty><p class="empty-title" t="auditSetEmpty">没有匹配的设置变更记录</p></div>
                         </td></tr>
                         {{else}}
                         {{range _, row := .Sets.Rows}}

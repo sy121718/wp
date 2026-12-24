@@ -33,11 +33,11 @@
             <button class="btn" type="submit">{{t("kbSearchAction", "检索")}}</button>
         </form>
         <div id="knowledge-search" class="stack" aria-live="polite">
-            {{include "../partials/empty_state.html" map("title", t("kbNoSearch", "还没有检索结果"))}}
+            <div x-empty><p class="empty-title" t="kbNoSearch">还没有检索结果</p></div>
         </div>
     </section>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

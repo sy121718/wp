@@ -53,7 +53,7 @@
                 {{placeholderTitle := t("seoAuditPh", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
                 {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
                 <div class="action-row"><div x-scan-ring progress="0" state="scanning" :label='t("seoAuditTitle", "产物 SEO 体检")'></div></div>
-                {{include "../partials/empty_state.html" map("title", placeholderTitle)}}
+                <div x-empty><p class="empty-title">{{placeholderTitle}}</p></div>
             </div>
         </form>
         {{else}}
@@ -83,7 +83,7 @@
         {{pathsEmptyTitle := t("seoPathsEmpty", "当前站点还没有可展示的访问数据。")}}
         {{pathsEmptyDesc := t("seoPathEmptyTip", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
         {{pathsEmptyLabel := t("trfGoOverview", "去流量总览")}}
-        {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/traffic" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
+        <div x-empty><p class="empty-title">{{pathsEmptyTitle}}</p><div class="empty-actions"><a class="btn" :href='"/admin/traffic" + (selectedProject != "" ? "?project=" + selectedProject : "")'>{{pathsEmptyLabel}}</a></div></div>
         {{end}}
     </section>
 

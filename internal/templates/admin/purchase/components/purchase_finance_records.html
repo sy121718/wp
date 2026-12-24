@@ -23,7 +23,7 @@
     </div>
     {{end}}
     {{if len(.Bills) == 0 && len(.Payments) == 0}}
-    {{include "../../partials/empty_state.html" map("title", t("poFinanceEmpty", "这张采购单还没有账单或付款记录。"))}}
+    <div x-empty><p class="empty-title" t="poFinanceEmpty">这张采购单还没有账单或付款记录。</p></div>
     {{end}}
     {{if len(.Bills) > 0}}
     <div class="table-wrap table-scroll" tabindex="0">

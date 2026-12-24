@@ -16,7 +16,7 @@
 
     <div class="sites-domains">
         {{if len(s.Domains) == 0}}
-        {{include "../../partials/empty_state.html" map("title", t("sitesNoDom", "尚未绑定域名"))}}
+        <div x-empty><p class="empty-title" t="sitesNoDom">尚未绑定域名</p></div>
         {{else}}
         {{range idx, d := s.Domains}}
         <div class="sites-domain-card">

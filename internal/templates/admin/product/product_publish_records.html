@@ -76,7 +76,7 @@
             <tbody>
             {{if len(records) == 0}}
             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("pPubEmptyHead", "没有符合条件的商品"))}}
+                <div x-empty><p class="empty-title" t="pPubEmptyHead">没有符合条件的商品</p></div>
             </td></tr>
             {{else}}
             {{range _, r := records}}

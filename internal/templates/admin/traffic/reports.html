@@ -129,7 +129,7 @@
                         {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{emptyCols}}" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("rptNoRuns", "还没有报告运行"))}}</td></tr>
+                    <tr><td colspan="{{emptyCols}}" class="cell-wrap"><div x-empty><p class="empty-title" t="rptNoRuns">还没有报告运行</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -137,10 +137,10 @@
     </section>
 
     <div id="report-run" class="stack" aria-live="polite">
-        {{include "../partials/empty_state.html" map("title", t("rptNoReport", "还没有选择报告"))}}
+        <div x-empty><p class="empty-title" t="rptNoReport">还没有选择报告</p></div>
     </div>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

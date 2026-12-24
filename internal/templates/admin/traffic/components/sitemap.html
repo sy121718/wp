@@ -39,12 +39,12 @@
             {{range _, r := .URLs}}
             <tr><td data-label="URL"><code>{{r.URL}}</code></td><td data-label="{{t("trfSitemapDate", "最后修改")}}">{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
             {{else}}
-            <tr><td colspan="2">{{include "../../partials/empty_state.html" map("title", t("trfSitemapEmpty", "Sitemap 为空"))}}</td></tr>
+            <tr><td colspan="2"><div x-empty><p class="empty-title" t="trfSitemapEmpty">Sitemap 为空</p></div></td></tr>
             {{end}}
         </tbody>
     </table>
 </div>
 {{if .URLCount > .Shown}}<p class="form-hint">{{.Shown}} / {{.URLCount}}</p>{{end}}
 {{else}}
-{{include "../../partials/empty_state.html" map("title", t("trfSitemapNone", "尚未同步 Sitemap"))}}
+<div x-empty><p class="empty-title" t="trfSitemapNone">尚未同步 Sitemap</p></div>
 {{end}}

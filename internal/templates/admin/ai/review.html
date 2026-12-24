@@ -61,7 +61,7 @@
                         {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{approvalCols}}">{{include "../partials/empty_state.html" map("title", t("aiApprovalsNone", "没有待审批写动作"))}}</td></tr>
+                    <tr><td colspan="{{approvalCols}}"><div x-empty><p class="empty-title" t="aiApprovalsNone">没有待审批写动作</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -88,7 +88,7 @@
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{verdict.CreatedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("aiVerdictsNone", "还没有复核结论"))}}</td></tr>
+                    <tr><td colspan="5"><div x-empty><p class="empty-title" t="aiVerdictsNone">还没有复核结论</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -133,14 +133,14 @@
                         {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{taskCols}}">{{include "../partials/empty_state.html" map("title", t("aiReviewEmpty", "没有待审核任务"))}}</td></tr>
+                    <tr><td colspan="{{taskCols}}"><div x-empty><p class="empty-title" t="aiReviewEmpty">没有待审核任务</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
     </section>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

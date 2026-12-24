@@ -101,7 +101,7 @@
                 <button type="submit" class="btn btn-primary">{{t("kwRun", "拉取")}}</button>
             </div>
             <div class="stack" data-research-result data-write-result aria-live="polite">
-                {{include "../partials/empty_state.html" map("title", t("kwNoResult", "还没有拉取结果"))}}
+                <div x-empty><p class="empty-title" t="kwNoResult">还没有拉取结果</p></div>
             </div>
         </form>
         </div>
@@ -128,14 +128,14 @@
                         <td data-label="{{t("kwColStarted", "开始")}}">{{r.StartedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("kwNoRuns", "还没有拉取记录"))}}</td></tr>
+                    <tr><td colspan="5"><div x-empty><p class="empty-title" t="kwNoRuns">还没有拉取记录</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
     </section>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

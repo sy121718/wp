@@ -92,17 +92,17 @@
                         {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{emptyCols}}">{{include "../partials/empty_state.html" map("title", t("kbNoSpaces", "还没有向量空间"))}}</td></tr>
+                    <tr><td colspan="{{emptyCols}}"><div x-empty><p class="empty-title" t="kbNoSpaces">还没有向量空间</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
         {{else}}
-        {{include "../partials/empty_state.html" map("title", t("kbNoVector", "pgvector 未启用"))}}
+        <div x-empty><p class="empty-title" t="kbNoVector">pgvector 未启用</p></div>
         {{end}}
     </section>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

@@ -30,7 +30,7 @@
                 {{range _, row := tb.Rows}}
                 <tr>{{range i, c := row.Cells}}<td data-label="{{if i < len(tb.Columns)}}{{t(tb.Columns[i].LabelKey, tb.Columns[i].LabelFallback)}}{{end}}">{{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}</td>{{end}}</tr>
                 {{else}}
-                <tr><td colspan="{{len(tb.Columns)}}">{{include "../../partials/empty_state.html" map("title", t("kwNoResults", "没有结果"))}}</td></tr>
+                <tr><td colspan="{{len(tb.Columns)}}"><div x-empty><p class="empty-title" t="kwNoResults">没有结果</p></div></td></tr>
                 {{end}}
             </tbody>
         </table>

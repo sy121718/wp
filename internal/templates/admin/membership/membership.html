@@ -57,7 +57,7 @@
             <tbody>
             {{if !.HasTiers}}
             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("tierNilHeading", "这个工程还没有等级"))}}
+                <div x-empty><p class="empty-title" t="tierNilHeading">这个工程还没有等级</p></div>
             </td></tr>
             {{end}}
             {{range _, r := .Tiers}}

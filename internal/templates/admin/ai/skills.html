@@ -57,7 +57,7 @@
                         {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{skillCols}}">{{include "../partials/empty_state.html" map("title", t("skNoSkills", "还没有技能"))}}</td></tr>
+                    <tr><td colspan="{{skillCols}}"><div x-empty><p class="empty-title" t="skNoSkills">还没有技能</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -91,7 +91,7 @@
                     <button type="submit" class="btn btn-primary">{{t("skRunAction", "运行")}}</button>
                 </div>
                 <div class="stack" data-skill-result data-write-result aria-live="polite">
-                    {{include "../partials/empty_state.html" map("title", t("skNoResult", "还没有运行结果"))}}
+                    <div x-empty><p class="empty-title" t="skNoResult">还没有运行结果</p></div>
                 </div>
             </form>
         </div>
@@ -120,14 +120,14 @@
                         <td data-label="{{t("skColError", "错误")}}">{{run.Error}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("skNoRuns", "还没有运行记录"))}}</td></tr>
+                    <tr><td colspan="4"><div x-empty><p class="empty-title" t="skNoRuns">还没有运行记录</p></div></td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
     </section>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

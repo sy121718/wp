@@ -77,10 +77,7 @@
 
     {{if len(.Projects) == 0}}
     <section class="card card-body">
-        {{include "../partials/empty_state.html" map(
-            "title", t("trfNoProject", "还没有站点工程"),
-            "actionHref", "/admin/pages",
-            "actionLabel", t("trfGoPages", "去页面管理"))}}
+        <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p><div class="empty-actions"><a class="btn" href="/admin/pages" t="trfGoPages">去页面管理</a></div></div>
     </section>
     {{end}}
 
@@ -129,7 +126,7 @@
                         <tbody>
                             {{if len(paths) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
                             </td></tr>
                             {{else}}
                             {{range _, p := paths}}
@@ -152,7 +149,7 @@
                         <thead><tr><th>{{t("trfTrailLast", "最后浏览时间")}}</th><th>{{t("trfTrailPages", "浏览顺序（最近 8 页）")}}</th></tr></thead>
                         <tbody>
                         {{if !isset(.Trails) || len(.Trails) == 0}}
-                            <tr><td colspan="2" class="cell-wrap">{{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}</td></tr>
+                            <tr><td colspan="2" class="cell-wrap"><div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div></td></tr>
                         {{else}}
                             {{range _, trail := .Trails}}
                             <tr><td data-label="{{t("trfTrailLast", "最后浏览时间")}}">{{dateTimeSecond(trail.LastView)}}</td><td class="cell-wrap" data-label="{{t("trfTrailPages", "浏览顺序（最近 8 页）")}}">{{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}</td></tr>
@@ -173,7 +170,7 @@
                         <tbody>
                             {{if len(referrers) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}
+                                <div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div>
                             </td></tr>
                             {{else}}
                             {{range _, r := referrers}}
@@ -196,7 +193,7 @@
                         <tbody>
                             {{if len(uaClasses) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}
+                                <div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div>
                             </td></tr>
                             {{else}}
                             {{range _, r := uaClasses}}
@@ -219,7 +216,7 @@
                         <tbody>
                             {{if len(langs) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}
+                                <div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div>
                             </td></tr>
                             {{else}}
                             {{range _, r := langs}}
@@ -245,7 +242,7 @@
                         <tbody>
                             {{if len(topQueries) == 0}}
                             <tr><td colspan="5" class="cell-wrap">
-                                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
                             </td></tr>
                             {{else}}
                             {{range _, q := topQueries}}

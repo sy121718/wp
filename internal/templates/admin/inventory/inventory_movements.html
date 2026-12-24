@@ -120,7 +120,7 @@
             <tbody>
             {{if len(rows) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("invMoveNilHead", "没有符合条件的库存流水"))}}
+                <div x-empty><p class="empty-title" t="invMoveNilHead">没有符合条件的库存流水</p></div>
             </td></tr>
             {{else}}
             {{range _, m := rows}}

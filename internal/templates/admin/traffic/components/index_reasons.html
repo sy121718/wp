@@ -25,12 +25,12 @@
                 </td>
             </tr>
             {{else}}
-            <tr><td colspan="4">{{include "../../partials/empty_state.html" map("title", t("trfIdxNoReason", "没有未收录原因"))}}</td></tr>
+            <tr><td colspan="4"><div x-empty><p class="empty-title" t="trfIdxNoReason">没有未收录原因</p></div></td></tr>
             {{end}}
         </tbody>
     </table>
 </div>
 {{else}}
-{{include "../../partials/empty_state.html" map("title", t("trfIdxNoSnap", "暂无收录快照"))}}
+<div x-empty><p class="empty-title" t="trfIdxNoSnap">暂无收录快照</p></div>
 {{end}}
 <div id="index-urls" class="stack" aria-live="polite"></div>
