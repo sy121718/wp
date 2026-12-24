@@ -16,7 +16,6 @@ package jettest
 
 import (
 	"bytes"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -24,6 +23,7 @@ import (
 )
 
 func RunWithSet(t *testing.T, set *jet.Set, variables jet.VarMap, context any, testName, testExpected string) {
+	t.Helper()
 	tt, err := set.GetTemplate(testName)
 	if err != nil {
 		t.Errorf("Error parsing templates for test %s: %v", testName, err)
@@ -33,28 +33,15 @@ func RunWithSet(t *testing.T, set *jet.Set, variables jet.VarMap, context any, t
 }
 
 func RunWithTemplate(t *testing.T, tt *jet.Template, variables jet.VarMap, context any, testExpected string) {
-	ok := testing.RunTests(
-		func(pat, str string) (bool, error) {
-			return true, nil
-		}, []testing.InternalTest{
-			{
-				Name: fmt.Sprintf("\tJetTest(%s)", tt.Name),
-				F: func(t *testing.T) {
-					var buf bytes.Buffer
-					err := tt.Execute(&buf, variables, context)
-					if err != nil {
-						t.Errorf("Eval error: %q executing %s", err.Error(), tt.Name)
-						return
-					}
-					result := strings.ReplaceAll(buf.String(), "\r\n", "\n")
-					if result != testExpected {
-						t.Errorf("Result error expected %q got %q on %s", testExpected, result, tt.Name)
-					}
-				},
-			},
-		},
-	)
-	if !ok {
-		t.Fail()
+	t.Helper()
+	// 直接在当前用例中执行，避免二次匹配 -run 和 -skip 时遗漏模板求值。
+	var buf bytes.Buffer
+	if err := tt.Execute(&buf, variables, context); err != nil {
+		t.Errorf("JetTest(%s) 模板执行失败：%v", tt.Name, err)
+		return
+	}
+	result := strings.ReplaceAll(buf.String(), "\r\n", "\n")
+	if result != testExpected {
+		t.Errorf("JetTest(%s) 期望 %q，实际 %q", tt.Name, testExpected, result)
 	}
 }
