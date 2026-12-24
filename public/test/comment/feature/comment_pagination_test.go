@@ -36,7 +36,10 @@ func TestCommentAdminListOverflowProjection(t *testing.T) {
 	view.SetAdminPort(view.AdminPort{CanAccess: func(*web.Ctx, string, string) bool { return false }})
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	h := commenthttp.NewHandle(svc, boundaryProjects{}, nil)
-	r.Group("/admin").Scene("comment").Page().GET("/comments", h.CommentsPage)
+	r.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage).Page(commenthttp.CommentsPageTemplate)
+	if err := r.Group("/admin/comments").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	var lastID int64
 	for _, page := range []int{2, 3} {
 		res, err := svc.AdminList(context.Background(), &commentdto.AdminListReq{ProjectID: testProjectID, Page: page, PageSize: 20})

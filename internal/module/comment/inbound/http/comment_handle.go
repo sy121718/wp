@@ -32,16 +32,20 @@ func NewHandle(svc commentcontract.CommentService, projects commentProjectLister
 	return &Handle{svc: svc, projects: projects, lookup: lookup}
 }
 
-func (h *Handle) AdminList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[commentdto.AdminListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.AdminList(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.AdminList(ctx, req)
 	if err != nil {
 		return nil, commentErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。

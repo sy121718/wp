@@ -41,12 +41,13 @@ type commentsPageData struct {
 	Pagination pagination.Page
 }
 
-func (h *Handle) CommentsPage(c *web.Ctx) (web.Result, error) {
-	ctx := c.Request().Context()
+func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
+	ctx := c.Request().Context()
 	data := newCommentsPageData(req)
 
 	projects, loadErr := h.listProjects(ctx)
@@ -59,14 +60,16 @@ func (h *Handle) CommentsPage(c *web.Ctx) (web.Result, error) {
 		data.NoProject = true
 		data.Rows = []commentRow{}
 		h.fillCommentPageOptions(data)
-		return c.View(CommentsPageTemplate, data), nil
+		return data, nil
 	}
 
 	h.fillCommentPageOptions(data)
-	if err := h.fillCommentPageRows(ctx, data, req); err != nil {
+	err = h.fillCommentPageRows(ctx, data, req)
+	if err != nil {
 		return nil, err
 	}
-	return c.View(CommentsPageTemplate, data), nil
+
+	return data, nil
 }
 
 func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {

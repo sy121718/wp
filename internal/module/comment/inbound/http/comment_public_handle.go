@@ -27,39 +27,47 @@ func resolvePublicCommentProjectID(c *web.Ctx, raw string) (string, bool) {
 }
 
 // PublicList 返回指定实体已过审的公开评论列表（访客只读接口）。
-func (h *Handle) PublicList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) PublicList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[commentdto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)
 	if !ok {
 		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusForbidden)
 	}
 	req.ProjectID = projectID
-	res, err := h.svc.ListApproved(c.Request().Context(), req)
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListApproved(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // PublicSubmit 接收已登录访客提交的评论（需携带访客会话与 CSRF 令牌）。
-func (h *Handle) PublicSubmit(c *web.Ctx) (web.Result, error) {
+func (h *Handle) PublicSubmit(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[commentdto.PublicSubmitReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)
 	if !ok {
 		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusForbidden)
 	}
 	req.ProjectID = projectID
-	res, err := h.svc.Submit(c.Request().Context(), buildPublicSubmitReq(c, req, h.pepper))
+	ctx := c.Request().Context()
+
+	res, err := h.svc.Submit(ctx, buildPublicSubmitReq(c, req, h.pepper))
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper string) *commentdto.SubmitReq {

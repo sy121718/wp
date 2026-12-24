@@ -77,7 +77,10 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, projects, nil)
-	engine.Group("/admin").Scene("comment").Page().GET("/comments", h.CommentsPage)
+	engine.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage).Page(CommentsPageTemplate)
+	if err := engine.Group("/admin/comments").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/comments"+query, nil))
 	if rec.Code != http.StatusOK {
@@ -212,7 +215,10 @@ func TestCommentsPageRejectsLoadFailure(t *testing.T) {
 			pageview.InstallOnRouter(engine)
 			engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			engine.Group("/admin").Scene("comment").Page().GET("/comments", h.CommentsPage)
+			engine.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage).Page(CommentsPageTemplate)
+			if err := engine.Group("/admin/comments").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			rec := httptest.NewRecorder()
 			path := "/admin/comments"
 			if name == "lookup" {
