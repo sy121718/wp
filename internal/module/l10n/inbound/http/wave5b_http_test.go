@@ -2,7 +2,6 @@ package l10nhttp
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +11,7 @@ import (
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web/webtest"
 )
 

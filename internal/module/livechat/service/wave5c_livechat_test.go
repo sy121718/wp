@@ -2,7 +2,6 @@ package livechatservice
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -19,6 +18,7 @@ import (
 	"go_wp/pkg/clock"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/im"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/realtime"
 )
 

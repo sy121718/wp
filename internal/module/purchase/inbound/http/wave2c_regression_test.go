@@ -1,10 +1,10 @@
 package purchasehttp
 
 import (
-	"encoding/json"
 	"testing"
 
 	purchasedto "go_wp/internal/module/purchase/dto"
+	json "go_wp/pkg/jsonx"
 )
 
 func TestPurchaseJSONDTOsIgnoreClientOperatorID(t *testing.T) {

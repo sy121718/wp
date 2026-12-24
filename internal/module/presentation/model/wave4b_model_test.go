@@ -2,12 +2,12 @@ package presentationmodel_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"testing"
 	"time"
 
 	presentationmodel "go_wp/internal/module/presentation/model"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 	"go_wp/public/test/support"
 	"gorm.io/gorm"
