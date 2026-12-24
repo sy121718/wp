@@ -92,7 +92,7 @@ func TestI18nListEditLinkUsesFirstNonMissingLang(t *testing.T) {
 			},
 			Pagination: pagination.NewPage(1, 1, 50),
 		}
-		pageview.RenderPage(c, I18nPageTemplate, data)
+		pageview.RenderPage(c, "admin/system/i18n.html", data)
 	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/i18n", nil))

@@ -19,9 +19,7 @@ import (
 )
 
 const (
-	I18nPageTemplate     = "admin/system/i18n.html"
-	I18nFormPageTemplate = "admin/system/i18n_form.html"
-	i18nEntryPageSize    = 50
+	i18nEntryPageSize = 50
 
 	i18nErrScene = "i18n"
 )

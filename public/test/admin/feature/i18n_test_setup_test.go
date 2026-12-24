@@ -20,9 +20,9 @@ func setupI18nTestRoutes(pages *web.Router, dict sysconfigcontract.DictReader, m
 	}
 	h := i18nhttp.NewHandleWithDeps(marker, dict)
 	pages = pages.Scene("i18n")
-	pages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage).Page(i18nhttp.I18nPageTemplate)
-	pages.GET("/i18n/new", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage).Page(i18nhttp.I18nFormPageTemplate)
-	pages.GET("/i18n/edit", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage).Page(i18nhttp.I18nFormPageTemplate)
+	pages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
+	pages.GET("/i18n/new", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)
+	pages.GET("/i18n/edit", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)
 	if err := pages.Group("/i18n").BindViews(); err != nil {
 		panic(err)
 	}

@@ -1,3 +1,5 @@
+{* @route GET /admin/i18n/new *}
+{* @route GET /admin/i18n/edit *}
 {* admin/system/i18n_form.html — 词条新建 / 编辑：单条 key+lang 的独立页面。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Entry}}{{ t("lngActionEdit", "编辑") }} {{.Entry.Key}}{{else}}{{ t("lngTitle", "文案词条") }}{{end}}{{end}}
