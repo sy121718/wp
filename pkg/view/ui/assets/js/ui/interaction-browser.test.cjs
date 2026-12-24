@@ -150,3 +150,75 @@ test('手动挂载与扫描共用实例，卸载中断拖动、标尺和长按�
     });
     assert.deepEqual(result, {before:['10',1,'2'], after:['10',0,'2',0,false], again:['15',1]});
 });
+
+test('调试按需开启，仅记录请求和控件异常分类，限制条数并可清空', {skip:skipReason}, async t => {
+    const page = await start(t, '<div id="out">SECRET</div>', ['_util', 'request']);
+    assert.equal(await page.evaluate(() => typeof window.interactionDebug), 'undefined');
+    await page.addScriptTag({path:path.join(UI_SRC, 'interaction-debug.js')});
+    const result = await page.evaluate(async () => {
+        const target = document.getElementById('out');
+        const request = () => WBUI.writeBase.request({
+            method:'GET', action:'/read?token=SECRET', target, onError() {}
+        });
+        window.fetch = async () => { throw new Error('SECRET'); };
+        await request();
+        window.fetch = async () => new Response('SECRET', {headers:{
+            'Content-Type':'application/json', 'X-Request-Id':'SECRET/private'
+        }});
+        await request();
+        window.fetch = async () => new Response('<div data-ui-error>SECRET</div>', {
+            status:403, headers:{'Content-Type':'text/html'}
+        });
+        await request();
+        window.fetch = async () => {
+            target.remove();
+            return new Response('<p>SECRET</p>', {headers:{'Content-Type':'text/html'}});
+        };
+        await request();
+        WBUI.register(() => { throw new Error('SECRET'); });
+        const errors = WBUI.scan(target);
+        const trace = interactionDebug.begin('SECRET');
+        trace('SECRET');
+        trace('failed', target, target, 'SECRET');
+        const entries = interactionDebug.records();
+        const frozen = entries.every(Object.isFrozen);
+        for (let i = 0; i < 201; i++) trace('response', 200);
+        const size = interactionDebug.records().length;
+        interactionDebug.clear();
+        return {entries, frozen, size, remaining:interactionDebug.records().length, errors:errors.length};
+    });
+    assert.equal(JSON.stringify(result).includes('SECRET'), false);
+    assert.equal(result.errors, 1);
+    assert.equal(result.frozen, true);
+    assert.equal(result.size, 200);
+    assert.equal(result.remaining, 0);
+    assert.deepEqual(result.entries.filter(e=>e.reason).map(e=>e.reason), ['network','content-type','http','detached']);
+    assert.equal(result.entries.filter(e=>e.stage==='control-error').length, 1);
+    for (const id of [1,2,3,4]) {
+        const stages = result.entries.filter(e=>e.id===id).map(e=>e.stage);
+        assert.deepEqual(stages, ['start', ...(id===1 ? [] : ['response']), id===4 ? 'stale' : 'failed', 'finish']);
+    }
+});
+
+test('后台真实入口首屏按需加载一次微图表，新增根节点可直接增强', {skip:skipReason}, async t => {
+    const chart = '<span data-wb-sparkline data-points="1,4,2"><svg class="stat-spark-svg"></svg></span>';
+    const page = await start(t, '<meta name="asset-version" content="chart-v1">' + chart + chart, []);
+    const imports = [];
+    await page.setRequestInterception(true);
+    page.on('request', req => {
+        const url = new URL(req.url());
+        if (url.pathname !== '/static/js/ui/micro_charts.js') return req.continue();
+        imports.push(url.pathname + url.search);
+        return req.respond({contentType:'text/javascript', body:fs.readFileSync(path.join(UI_SRC, 'micro_charts.js'))});
+    });
+    const bundle = path.resolve(UI_SRC, '../../../../../../internal/templates/static/js/ui/admin-ui.bundle.min.js');
+    await page.addScriptTag({path:bundle});
+    await page.waitForFunction(() => document.querySelectorAll('.stat-spark-dot').length === 2);
+    await page.evaluate(html => document.body.insertAdjacentHTML('beforeend', html), chart);
+    await page.waitForFunction(() => document.querySelectorAll('.stat-spark-dot').length === 3);
+    assert.deepEqual(await page.evaluate(() => {
+        WBUI.scan();
+        return Array.from(document.querySelectorAll('[data-wb-sparkline]'), el => el.querySelectorAll('.stat-spark-dot').length);
+    }), [1, 1, 1]);
+    assert.deepEqual(imports, ['/static/js/ui/micro_charts.js?v=chart-v1']);
+});

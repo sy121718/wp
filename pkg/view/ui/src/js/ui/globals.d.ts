@@ -675,7 +675,7 @@ interface WBUIRuntime {
 /** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */
 interface WBUIGlobalHost {
     interactionDebug?: {
-        begin(method: string): (stage: string, status?: number, requestID?: string | null) => void;
+        begin(method: string): (stage: string, status?: number, requestID?: string | null, reason?: string) => void;
         records(): readonly object[];
         clear(): void;
     };

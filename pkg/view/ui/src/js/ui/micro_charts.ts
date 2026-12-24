@@ -25,7 +25,7 @@
 
     // 1. 预算点状弧形仪表
     function initGauges(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-gauge]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-gauge]', function (host) {
             if (!WBUI.markOnce(host, 'Gauge')) return;
             const svg = host.querySelector<SVGSVGElement>('.wb-gauge-svg');
             const valEl = host.querySelector<HTMLElement>('.wb-gauge-val');
@@ -69,7 +69,7 @@
 
     // 2. 双向悬停联动占比环形图
     function initDonuts(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-donut]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-donut]', function (host) {
             if (!WBUI.markOnce(host, 'Donut')) return;
             const svg = host.querySelector<SVGSVGElement>('.wb-donut-svg');
             const centerLabel = host.querySelector<HTMLElement>('.wb-donut-center-label');
@@ -151,7 +151,7 @@
 
     // 3. 点阵柱状收入图
     function initDotBars(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-dot-bars]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-dot-bars]', function (host) {
             if (!WBUI.markOnce(host, 'DotBars')) return;
             const plotEl = host.querySelector<HTMLElement>('.wb-dotbars-plot');
             const readoutEl = host.querySelector<HTMLElement>('.wb-dotbars-readout');
@@ -213,7 +213,7 @@
 
     // 4. 实线 + 虚线预测区间图
     function initForecast(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-forecast]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-forecast]', function (host) {
             if (!WBUI.markOnce(host, 'Forecast')) return;
             const svg = host.querySelector<SVGSVGElement>('.wb-forecast-svg');
             const readout = host.querySelector<HTMLElement>('.wb-fc-readout');
@@ -331,7 +331,7 @@
 
     // 5. 扫描状态环
     function initScanRings(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-scan-ring]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-scan-ring]', function (host) {
             var pct = Math.max(0, Math.min(100, parseFloat(host.getAttribute('data-progress') || '0') || 0));
             host.style.setProperty('--scan-pct', String(pct / 100));
             var pctEl = host.querySelector<HTMLElement>('.wb-scan-pct');
@@ -341,7 +341,7 @@
 
     // 6. 实时任务计数汇总
     function initLiveTasks(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-live-tasks]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-live-tasks]', function (host) {
             var counts: Record<string, number> = { running: 0, done: 0, failed: 0, queued: 0 };
             host.querySelectorAll<HTMLElement>('[data-task-state]').forEach(function (row) {
                 var st = row.getAttribute('data-task-state') || 'queued';
@@ -358,7 +358,7 @@
 
     // 7. KPI 卡片迷你趋势折线（折线 + 垂直渐变填充 + 末点）
     function initSparklines(scope: ParentNode): void {
-        WBUI.each(WBUI.$$('[data-wb-sparkline]', scope), function (host) {
+        WBUI.eachInScope(scope, '[data-wb-sparkline]', function (host) {
             if (!WBUI.markOnce(host, 'Sparkline')) return;
             const svg = host.querySelector<SVGSVGElement>('.stat-spark-svg');
             if (!svg) return;

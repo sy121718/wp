@@ -1,17 +1,33 @@
-// 仅在调试模式加载。时间线只保留标量，不持有表单、DOM、地址、请求头或响应正文。
+// 仅在调试模式加载。只收固定分类和标量，禁止记录地址、正文、异常文本或 DOM。
 (function (host: WBUIGlobalHost) {
+    if (host.interactionDebug) return;
     const entries: object[] = [];
+    const stages = new Set(['start', 'response', 'success', 'failed', 'discarded', 'stale', 'finish']);
+    const reasons = new Set([
+        'aborted', 'pagehide', 'superseded', 'detached', 'rebound', 'session', 'region',
+        'setup', 'network', 'timeout', 'protocol', 'content-type', 'fragment', 'http',
+        'ui-error', 'drawer', 'navigation', 'prepare', 'swap'
+    ]);
     let serial = 0;
+    function record(entry: object) {
+        entries.push(Object.freeze(entry));
+        if (entries.length > 200) entries.shift();
+    }
+    document.addEventListener('wbui:error', () => {
+        record({id: ++serial, stage: 'control-error'});
+    });
     host.interactionDebug = {
         begin(method) {
             const id = ++serial;
             const started = performance.now();
-            const verb = /^(GET|POST|HEAD|OPTIONS|PUT|PATCH|DELETE)$/i.test(method) ? method.toUpperCase() : 'OTHER';
-            return (stage, status, requestID) => {
+            const verb = typeof method === 'string' && /^(GET|POST|HEAD|OPTIONS|PUT|PATCH|DELETE)$/i.test(method) ? method.toUpperCase() : 'OTHER';
+            return (stage, status, requestID, reason) => {
+                if (!stages.has(stage)) return;
                 const elapsed = Math.round(performance.now() - started);
-                const rid = requestID && /^[A-Za-z0-9_.:-]{1,64}$/.test(requestID) ? requestID : undefined;
-                entries.push(Object.freeze({id, method: verb, stage, elapsed, status, requestID: rid}));
-                if (entries.length > 200) entries.shift();
+                const rid = typeof requestID === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(requestID) ? requestID : undefined;
+                record({id, method: verb, stage, elapsed, requestID: rid,
+                    status: typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined,
+                    reason: reason && reasons.has(reason) ? reason : undefined});
             };
         },
         records: () => entries.slice(),

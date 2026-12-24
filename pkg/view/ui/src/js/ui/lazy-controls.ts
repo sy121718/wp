@@ -55,6 +55,7 @@ WBUI.lazy({
     WBUI.lazy({ url: '/static/js/ui/datarule-editor.js', selector: '[data-datarule-editor]' });
     WBUI.lazy({ url: '/static/js/ui/perm-tree.js', selector: '[data-perm-tree], [data-perm-node]' });
     WBUI.lazy({ url: '/static/js/ui/perm-picker.js', selector: '[data-perm-picker]' });
+    WBUI.lazy({ url: '/static/js/ui/micro_charts.js', selector: '[data-wb-gauge], [data-wb-donut], [data-wb-dot-bars], [data-wb-forecast], [data-wb-scan-ring], [data-wb-live-tasks], [data-wb-sparkline]' });
     WBUI.lazy({ url: '/static/js/ui/ai-trend.js', selector: '[data-trend-svg]' });
     // 商品概览的销售趋势折线图（时间序列模式由 data-compare-order="time" 声明）。
     WBUI.lazy({ url: '/static/js/ui/compare-chart.js', selector: '[data-compare-chart]' });

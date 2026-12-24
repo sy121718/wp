@@ -61,6 +61,7 @@ function sandbox(control, registry = {}, opts = {}) {
   const ui = {
     register(init) { ui.init = init; },
     each(list, fn) { Array.prototype.forEach.call(list || [], fn); },
+    eachInScope(root, selector, fn) { ui.each(ui.$$(selector, root), fn); },
     $$(sel, scope) { return (scope || registry.root || {}).querySelectorAll ? (scope || registry.root).querySelectorAll(sel) : (registry[sel] || []); },
     markOnce(el, flag) {
       if (!el || seen.has(el)) { return false; }

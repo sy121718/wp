@@ -40,20 +40,17 @@
     }
 
     WBUI.register(function (scope) {
-        WBUI.$$('[data-preview-thumb]', scope).forEach(function (root) {
-            if (!WBUI.markOnce(root, 'PreviewThumb')) {
-                // 已经标记过：容器可能刚被显示出来（之前 clientWidth 为 0），补算一次。
-                apply(root);
-                return;
-            }
+        WBUI.eachInScope(scope, '[data-preview-thumb]', function (root) {
+            // 重扫时容器可能刚从隐藏变为可见，重新测量但不重复监听。
             apply(root);
-            // 栏宽随窗口变化（两栏在窄屏会落成单列），缩放比要跟着重算。
-            // 用 ResizeObserver 而不是 window.resize：容器宽度的变化不等于窗口变化
-            // （侧栏折叠、两栏切换都会改它而不改窗口）。
-            if (typeof ResizeObserver === 'function') {
-                var ro = new ResizeObserver(function () { apply(root); });
-                ro.observe(root);
-            }
+            if (typeof ResizeObserver !== 'function') return;
+            WBUI.mount(root, 'PreviewThumb', function (signal) {
+                const observer = new ResizeObserver(() => {
+                    if (!signal.aborted) apply(root);
+                });
+                signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+                observer.observe(root);
+            });
         });
     });
 })(window as WBUIGlobalHost);

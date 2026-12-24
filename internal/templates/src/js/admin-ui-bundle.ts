@@ -43,7 +43,6 @@ import '../../../../pkg/view/ui/src/js/ui/aspect_lock.ts';
 import '../../../../pkg/view/ui/src/js/ui/priority_toolbar.ts';
 import '../../../../pkg/view/ui/src/js/ui/token_search.ts';
 import '../../../../pkg/view/ui/src/js/ui/privacy_mask.ts';
-import '../../../../pkg/view/ui/src/js/ui/micro_charts.ts';
 import '../../../../pkg/view/ui/src/js/ui/copy.ts';
 import '../../../../pkg/view/ui/src/js/ui/dirty_guard.ts';
 import '../../../../pkg/view/ui/src/js/ui/sse_zone.ts';

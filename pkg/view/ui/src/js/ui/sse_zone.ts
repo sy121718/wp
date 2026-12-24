@@ -117,7 +117,7 @@
 
     function connect(el: HTMLElement): void {
         var url = (el.getAttribute('data-sse-zone') || '').trim();
-        if (!url || connections.has(el)) { return; }
+        if (!url || document.hidden || connections.has(el)) { return; }
         if (typeof EventSource === 'undefined') {
             // 老浏览器：保持静态内容，不报错（渐进增强）。
             el.setAttribute('data-sse-state', 'closed');
@@ -128,6 +128,7 @@
         el.setAttribute('data-sse-state', 'connecting');
 
         var onFrame = function (e: MessageEvent): void {
+            if (connections.get(el) !== source) return;
             var data = typeof e.data === 'string' ? e.data : String(e.data || '');
             if (applyProgress(el, data)) { return; }
             applyFrame(el, data);
@@ -145,9 +146,12 @@
                 source.addEventListener(name, onFrame as EventListener);
             }
         }
-        source.onopen = function (): void { el.setAttribute('data-sse-state', 'live'); };
+        source.onopen = function (): void {
+            if (connections.get(el) === source) el.setAttribute('data-sse-state', 'live');
+        };
         // EventSource 自带指数退避重连，这里只反映状态，不自己 setTimeout。
         source.onerror = function (): void {
+            if (connections.get(el) !== source) return;
             if (source.readyState === 2) {
                 el.setAttribute('data-sse-state', 'closed');
                 return;
@@ -159,24 +163,17 @@
     function disconnect(el: HTMLElement): void {
         var source = connections.get(el);
         if (!source) { return; }
-        source.close();
         connections.delete(el);
+        source.close();
         el.setAttribute('data-sse-state', 'closed');
     }
 
     function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-sse-zone]', root), function (el) {
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(el, 'Sse', function (signal) {
-                    connect(el);
-                    signal.addEventListener('abort', function () {
-                        disconnect(el);
-                    }, { once: true });
-                });
-                return;
-            }
-            if (!WBUI.markOnce(el, 'Sse')) { return; }
-            connect(el);
+        WBUI.eachInScope(root, '[data-sse-zone]', function (el) {
+            WBUI.mount(el, 'Sse', function (signal) {
+                connect(el);
+                signal.addEventListener('abort', () => disconnect(el), { once: true });
+            });
         });
     }
 

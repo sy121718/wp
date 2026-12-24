@@ -154,3 +154,32 @@ test('预览放大：原生 dialog 模态、Esc/背景关闭、焦点与滚动�
         });
     } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 });
+
+test('预览缩略图移除时释放尺寸监听，同一节点重挂后仍按实际宽度缩放', {skip:skipReason}, async t => {
+    const browser = await puppeteer.launch({executablePath:CHROME, headless:true, args:['--no-sandbox','--disable-gpu']});
+    t.after(() => browser.close());
+    const p = await browser.newPage();
+    await p.setContent('<div data-preview-thumb style="width:360px"></div>');
+    await p.evaluate(() => {
+        window.observers = new Set();
+        window.ResizeObserver = class extends ResizeObserver {
+            observe(node) { observers.add(this); super.observe(node); }
+            disconnect() { observers.delete(this); super.disconnect(); }
+        };
+        window.thumb = document.querySelector('[data-preview-thumb]');
+        window.scale = () => thumb.style.getPropertyValue('--preview-scale');
+    });
+    for (const file of ['_util', 'preview-thumb', 'index']) {
+        await p.addScriptTag({path:path.join(UI_SRC, file + '.js')});
+    }
+    assert.deepEqual(await p.evaluate(() => {
+        WBUI.scan();
+        return [observers.size, scale()];
+    }), [1, '0.25']);
+    await p.evaluate(() => thumb.remove());
+    assert.equal(await p.evaluate(() => observers.size), 0);
+    await p.evaluate(() => document.body.append(thumb));
+    assert.equal(await p.evaluate(() => observers.size), 1);
+    await p.evaluate(() => { thumb.style.width = '720px'; });
+    await p.waitForFunction(() => scale() === '0.5', {timeout:3000});
+});

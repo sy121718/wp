@@ -9,9 +9,13 @@ const vm = require('node:vm');
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 const source = name => fs.readFileSync(path.join(UI_SRC, name + '.js'), 'utf8');
 
+class HTMLElement {}
+
 function element(attrs = {}) {
   const listeners = {};
   const node = {
+    __proto__: HTMLElement.prototype,
+    matches(selector) { return selector === '[data-sse-zone]' && this.hasAttribute('data-sse-zone'); },
     hidden: false,
     textContent: '',
     innerHTML: '',
@@ -55,18 +59,6 @@ function sandbox(zones, registry = {}, parseFrame) {
     }
     fail(state) { this.readyState = state; if (this.onerror) { this.onerror(); } }
   }
-  const seen = new WeakSet();
-  const ui = {
-    register(init) { ui.init = init; },
-    each(list, fn) { Array.prototype.forEach.call(list || [], fn); },
-    $$(sel, scope) { return (scope || {}).querySelectorAll ? scope.querySelectorAll(sel) : (registry[sel] || []); },
-    markOnce(el, flag) {
-      if (!el || seen.has(el)) { return false; }
-      seen.add(el);
-      el.dataset['wbui' + flag] = '1';
-      return true;
-    },
-  };
   const documentStub = {
     hidden: false,
     createElement(tag) {
@@ -92,14 +84,18 @@ function sandbox(zones, registry = {}, parseFrame) {
     querySelectorAll() { return zones; },
     addEventListener(type, fn) { documentStub['on' + type] = fn; },
   };
-  vm.runInNewContext(source('sse_zone'), {
-    window: { WBUI: ui, addEventListener() {} },
+  const context = vm.createContext({
+    window: { addEventListener() {} },
+    Element: HTMLElement, HTMLElement, AbortController, CustomEvent,
     document: documentStub,
     EventSource: FakeEventSource,
     JSON,
     console,
   });
-  return { ui, made, documentStub, registry, run: root => ui.init(root) };
+  vm.runInContext(source('_util'), context);
+  vm.runInContext(source('sse_zone'), context);
+  const ui = context.window.WBUI;
+  return { ui, made, documentStub, registry, run: root => assert.equal(ui.scan(root).length, 0) };
 }
 
 test('缺省以 message 事件写 textContent，并按连接状态标记', () => {
@@ -207,4 +203,21 @@ test('错误状态区分重连与关闭', () => {
   assert.equal(zone.getAttribute('data-sse-state'), 'retry');
   s.made[0].fail(2);
   assert.equal(zone.getAttribute('data-sse-state'), 'closed');
+});
+
+test('动态插入的实时区根节点随挂载建立连接，卸载后拒收旧连接的迟到帧', () => {
+  const zone = element({ 'data-sse-zone': '/sse' });
+  const s = sandbox([zone]);
+  s.run(zone);
+  assert.equal(s.made.length, 1);
+  s.ui.dispose(zone);
+  assert.equal(s.made[0].closed, true);
+  s.run(zone);
+  assert.equal(s.made.length, 2);
+  s.made[1].open();
+  s.made[1].emit('message', '最新');
+  s.made[0].emit('message', '过期');
+  s.made[0].fail(2);
+  assert.equal(zone.textContent, '最新');
+  assert.equal(zone.getAttribute('data-sse-state'), 'live');
 });

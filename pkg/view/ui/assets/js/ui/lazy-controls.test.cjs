@@ -259,3 +259,16 @@ test('导入同步失败允许重试，初始化异常可见且不妨碍其他�
     assert.equal(ok, 1);
     assert.deepEqual(errors, ['bad init']);
 });
+
+test('微图表只在图表出现后按需加载，多种图表共用同一请求', async () => {
+    for (const kind of ['gauge', 'donut', 'dot-bars', 'forecast', 'scan-ring', 'live-tasks', 'sparkline']) {
+        const loaded = [];
+        const env = createEnv(url => { loaded.push(url); });
+        env.WBUI.scan();
+        assert.deepEqual(loaded, []);
+        env.WBUI.scan(new env.FakeElement(['[data-wb-' + kind + ']']));
+        env.WBUI.scan(new env.FakeElement(['[data-wb-sparkline]']));
+        await new Promise(setImmediate);
+        assert.deepEqual(loaded, ['/static/js/ui/micro_charts.js'], kind);
+    }
+});

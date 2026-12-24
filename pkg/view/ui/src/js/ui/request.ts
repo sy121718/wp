@@ -68,13 +68,15 @@
     }
 
     function stale(state: WriteState): boolean {
-        const obsolete = state.discarded || generations.get(state.target) !== state.generation ||
-            !state.owner.isConnected || !state.target.isConnected || (state.isCurrent && !state.isCurrent()) ||
-            (state.visitor && state.session !== global.WPSiteSession) ||
-            (state.regions && Array.from(state.regions).some(([id, region]) =>
-                document.getElementById(id) !== region.target || generations.get(region.target) !== region.generation));
-        if (obsolete) state.trace?.(state.discarded ? 'discarded' : 'stale');
-        return !!obsolete;
+        const reason = state.discarded ? 'aborted' :
+            generations.get(state.target) !== state.generation ? 'superseded' :
+            !state.owner.isConnected || !state.target.isConnected ? 'detached' :
+            state.isCurrent && !state.isCurrent() ? 'rebound' :
+            state.visitor && state.session !== global.WPSiteSession ? 'session' :
+            state.regions && Array.from(state.regions).some(([id, region]) =>
+                document.getElementById(id) !== region.target || generations.get(region.target) !== region.generation) ? 'region' : '';
+        if (reason) state.trace?.('stale', undefined, undefined, reason);
+        return !!reason;
     }
 
     function toast(message: string): void {
@@ -92,9 +94,9 @@
             document.querySelector('[data-request-progress]')?.getAttribute('data-msg-' + kind) || '请求失败，请重试';
     }
 
-    function fail(state: WriteState, message: string, fragment?: Element | DocumentFragment | null): void {
+    function fail(state: WriteState, reason: string, message: string, fragment?: Element | DocumentFragment | null): void {
         if (state.done || stale(state)) return;
-        state.trace?.('failed');
+        state.trace?.('failed', undefined, undefined, reason);
         state.done = true;
         var box = state.errorBox;
         if (state.onError) {
@@ -323,7 +325,6 @@
         const state: WriteState = { owner, submitter, target: options.target, errorBox, write:unsafe,
             isCurrent:options.isCurrent, onError:unsafe ? undefined : options.onError };
         if (unsafe && !form?.hasAttribute('data-write')) state.error = '缺少写入声明';
-        state.trace = global.interactionDebug?.begin(options.method);
         request.headers.Accept = 'text/html';
         var url = new URL(options.action, document.baseURI);
         if (url.origin !== location.origin) state.error = '界面请求必须使用本站端点';
@@ -346,7 +347,6 @@
 
     function beginRequest(state: WriteState, request: WriteRequest) {
         if (state.discarded) return false;
-        state.trace?.('start');
         state.generation = (generations.get(state.target) || 0) + 1;
         generations.set(state.target, state.generation);
         if (state.error) throw new Error(state.error);
@@ -396,22 +396,22 @@
         var html = /^text\/html(?:;|$)/i.test(response.headers.get('Content-Type') || '');
         var fragment = html && fragmentOf(text);
         if (state.error || !fragment) {
-            fail(state, state.error || '接口未返回有效 HTML 片段');
+            fail(state, state.error ? 'protocol' : html ? 'fragment' : 'content-type', state.error || '接口未返回有效 HTML 片段');
             return false;
         }
         if (!response.ok || fragment.firstElementChild?.hasAttribute?.('data-ui-error')) {
             var error = errorOf(fragment);
-            fail(state, failureText(state, 'error'), error);
+            fail(state, response.ok ? 'ui-error' : 'http', failureText(state, 'error'), error);
             return false;
         }
         try {
             if (state.target.matches('[data-drawer-body]') && !drawerFragmentOf(fragment)) {
-                fail(state, '接口未返回有效抽屉片段');
+                fail(state, 'drawer', '接口未返回有效抽屉片段');
                 return false;
             }
             state.next = state.write ? nextURL(state, fragment) : '';
         }
-        catch (error) { fail(state, '接口未返回有效 HTML 片段'); return false; }
+        catch (error) { fail(state, 'navigation', '接口未返回有效 HTML 片段'); return false; }
         state.successMessage = state.write && !state.regions ? successTextOf(fragment) : '';
         return fragment;
     }
@@ -437,11 +437,13 @@
             const request: WriteRequest = {headers: {}, body: options.method === 'POST' ? options.body : undefined};
             const state = configure(options, request);
             if (options.method === 'POST' && !state.error) reserveRegions(state);
+            state.trace = global.interactionDebug?.begin(method);
+            state.trace?.('start');
             const controller = new AbortController();
             const discard = () => {
                 if (!state.done && !state.discarded) {
                     state.discarded = true;
-                    state.trace?.('discarded');
+                    state.trace?.('discarded', undefined, undefined, signal?.aborted ? 'aborted' : 'pagehide');
                     controller.abort();
                 }
             };
@@ -462,21 +464,21 @@
                 receiving = false;
                 // 取消可能晚于响应入队，交换前再次确认这仍是原来的表单和目标。
                 if (state.discarded) {
-                    state.trace?.('stale');
+                    state.trace?.('stale', undefined, undefined, 'aborted');
                     return false;
                 }
                 if (controller.signal.aborted) throw new Error('请求超时');
                 const fragment = acceptResponse(state, response, text);
                 if (!fragment) return false;
                 if (options.method === 'GET' && options.prepare && !options.prepare(fragment)) {
-                    fail(state, '接口未返回有效 HTML 片段');
+                    fail(state, 'prepare', '接口未返回有效 HTML 片段');
                     return false;
                 }
                 const swaps = options.method === 'POST'
                     ? planWrite(state, fragment, options.swap)
                     : [{target, fragment, swap:options.swap || 'innerHTML'}];
                 if (!swaps) {
-                    fail(state, '接口未返回有效 HTML 片段');
+                    fail(state, 'swap', '接口未返回有效 HTML 片段');
                     return false;
                 }
                 if (stale(state)) return false;
@@ -504,7 +506,10 @@
                 }
                 return true;
             } catch {
-                if (!state.discarded) fail(state, failureText(state, controller.signal.aborted ? 'timeout' : receiving ? 'network' : 'error'));
+                if (!state.discarded) {
+                    const kind = controller.signal.aborted ? 'timeout' : receiving ? 'network' : 'error';
+                    fail(state, kind === 'error' ? (state.started ? 'swap' : 'setup') : kind, failureText(state, kind));
+                }
                 return false;
             } finally {
                 clearTimeout(timeout);

@@ -268,13 +268,13 @@ func buildAll(root string) ([]generated, error) {
 	}
 	out = append(out, generated{rel: editorBundleRel, data: append([]byte(markerJS), bundle...)})
 
-	adminUI, err := buildInlineBundle(root, adminUIEntryRel, "")
+	adminUI, err := buildInlineBundle(root, adminUIEntryRel, true)
 	if err != nil {
 		return nil, err
 	}
 	out = append(out, generated{rel: adminUIBundleRel, data: append([]byte(markerJS), adminUI...)})
 
-	iconsJS, err := buildInlineBundle(root, iconsEntryRel, "")
+	iconsJS, err := buildInlineBundle(root, iconsEntryRel, false)
 	if err != nil {
 		return nil, err
 	}
@@ -734,19 +734,23 @@ func buildBridgeBundle(root string) ([]byte, error) {
 //
 // 用途：源是多文件 ESM（行为 + 生成的数据模块），而浏览器只能加载一个
 // 经典 <script>。Format 用 IIFE 而不是 ESM —— 这类脚本靠 window 挂全局，
-// 不是模块；entry 是仓库相对路径，out 仅用于 sourcefile 标注。
-func buildInlineBundle(root, entryRel, out string) ([]byte, error) {
+// 不是模块。后台入口压缩，图标数据包沿用原生成方式。
+func buildInlineBundle(root, entryRel string, minify bool) ([]byte, error) {
 	res := api.Build(api.BuildOptions{
-		EntryPoints:   []string{filepath.Join(root, entryRel)},
-		AbsWorkingDir: root,
-		Bundle:        true,
-		Format:        api.FormatIIFE,
-		Platform:      api.PlatformBrowser,
-		Target:        api.ES2022,
-		Charset:       api.CharsetUTF8,
-		LegalComments: api.LegalCommentsNone,
-		Write:         false,
-		LogLevel:      api.LogLevelWarning,
+		EntryPoints:       []string{filepath.Join(root, entryRel)},
+		MinifyWhitespace:  minify,
+		MinifySyntax:      minify,
+		MinifyIdentifiers: minify,
+		KeepNames:         minify,
+		AbsWorkingDir:     root,
+		Bundle:            true,
+		Format:            api.FormatIIFE,
+		Platform:          api.PlatformBrowser,
+		Target:            api.ES2022,
+		Charset:           api.CharsetUTF8,
+		LegalComments:     api.LegalCommentsNone,
+		Write:             false,
+		LogLevel:          api.LogLevelWarning,
 	})
 	if len(res.Errors) > 0 {
 		for _, e := range res.Errors {
