@@ -4,21 +4,9 @@
     <input type="hidden" name="id" value="{{.ID}}">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <div class="form-grid">
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="ct-cond-cat">{{t("tplCondCat", "分类 ID（逗号分隔）")}}</label>
-            <input class="form-input" type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="ct-cond-brand">{{t("tplCondBrand", "品牌 ID（逗号分隔）")}}</label>
-            <input class="form-input" type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="ct-cond-tags">{{t("tplCondTags", "标签（逗号分隔）")}}</label>
-            <input class="form-input" type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="ct-cond-prio">{{t("tplCondPrio", "优先级（越大越优先）")}}</label>
-            <input class="form-input" type="number" id="ct-cond-prio" name="priority" :value='.Priority'>
-        </div>
+        <input x-field :label='t("tplCondCat", "分类 ID（逗号分隔）")' wide class="form-input" type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off">
+        <input x-field :label='t("tplCondBrand", "品牌 ID（逗号分隔）")' wide class="form-input" type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off">
+        <input x-field :label='t("tplCondTags", "标签（逗号分隔）")' wide class="form-input" type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off">
+        <input x-field :label='t("tplCondPrio", "优先级（越大越优先）")' class="form-input" type="number" id="ct-cond-prio" name="priority" :value='.Priority'>
     </div>
 </form>
