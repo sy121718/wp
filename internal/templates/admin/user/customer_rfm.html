@@ -56,18 +56,15 @@
     {{if .RfmReady && isset(.ScoreRows) && len(.ScoreRows) > 0}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("custRfmDist", "R / F / M 分段分布") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead>
-                <tr>
-                    <th class="col-num">{{ t("custRfmScore", "分值") }}</th>
-                    <th class="col-num">{{ t("custRfmLastOrd", "最近下单") }}（R）</th>
-                    <th class="col-num">{{ t("custRfmColFreq", "区间单数") }}（F）</th>
-                    <th class="col-num">{{ t("custRfmMon", "消费金额") }}（M）</th>
-                    <th class="col-num">{{ t("custRfmMFloor", "M 档门槛") }}</th>
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th class="col-num" t="custRfmScore">分值</th>
+    <th class="col-num">{{ t("custRfmLastOrd", "最近下单") }}（R）</th>
+    <th class="col-num">{{ t("custRfmColFreq", "区间单数") }}（F）</th>
+    <th class="col-num">{{ t("custRfmMon", "消费金额") }}（M）</th>
+    <th class="col-num" t="custRfmMFloor">M 档门槛</th>
+</template>
+
                 {{range _, r := .ScoreRows}}
                 <tr>
                     <td class="col-num" data-label="{{ t("custRfmScore", "分值") }}">{{ r.Score }}</td>
@@ -77,9 +74,7 @@
                     <td class="col-num" data-label="{{ t("custRfmMFloor", "M 档门槛") }}">{{ money(r.MonetaryMin, "") }}</td>
                 </tr>
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         <p class="form-hint">{{ t("custRfmDistHint", "5 分最高、1 分最低，按当期客户的五分位给分（越近 / 越多单 / 金额越大越高）；M 档门槛是该档客户里最小的消费金额。") }}</p>
     </section>
     {{end}}

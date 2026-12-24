@@ -16,7 +16,6 @@
 {{canBulkUnlock := canAccess("/api/customer/bulk-unlock", "POST")}}
 {{canBulk := canBulkStatus || canBulkUnlock}}
 {{hasActions := canStatus || canUnlock}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 
 {{rows := .Rows}}
 {* 写动作表单的 action：上下文（筛选 / 翻页）随 query 一起提交，服务端经 shell.BackPath 读回。 *}
@@ -192,24 +191,19 @@
             </div>
             {{end}}
         {{end}}
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("custListAria", "客户列表") }}">
-            {* 状态列的三种解释（待激活 / 已锁定 / 失败次数未清零）挂在**表头**的 .help 里，
-               不再逐行插一整行 colspan 说明行：那样同一句话会随行数重复，把表格切成一段段正文
-               （说明进 .help，见 02-J §2.1）。挂表头而不是行内角标的原因见 .help-pop 定位 ——
-               .table-scroll 是 overflow 容器，会裁掉 td 内绝对定位的悬浮，表头在容器顶部不会。
-               文案与 admin.customers.status.help.* 词条成对，词条缺失时回落这里的兜底。 *}
-            <table class="data-table data-table-wide customers-page-table"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>
-                    {{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}
-                    <th>{{ t("custColCustomer", "客户") }}</th><th>{{ t("custColEmail", "邮箱") }}</th><th>{{ t("custColStatus", "状态") }}</th><th>{{ t("custLastLogin", "最近登录") }}</th><th>{{ t("custColRegAt", "注册时间") }}</th>{{if hasActions}}<th class="col-actions">{{ t("custColActions", "操作") }}</th>{{end}}
-                </tr>
-                </thead>
-                <tbody>
+            <table x-table class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("custColActions", "操作")' :ariaLabel='t("custListAria", "客户列表")'>
+<template x-slot="head">
+    <th t="custColCustomer">客户</th>
+    <th t="custColEmail">邮箱</th>
+    <th t="custColStatus">状态</th>
+    <th t="custLastLogin">最近登录</th>
+    <th t="custColRegAt">注册时间</th>
+</template>
+
                 {{if len(rows) == 0}}
                 {* 空态分两种：筛出来的空（这个口径下暂时没有账号）与真的一个都没有。
                    两者下一步完全不同 —— 用一句话兜住，运营会以为站点里没人注册过。 *}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
         <div x-empty>
             {{if .FilterActive}}
             <p class="empty-title">{{ t("custFilterNone", "该筛选条件下暂时没有账号") }}</p>
@@ -227,11 +221,7 @@
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    {{if canBulk}}
-                    <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
-                    </td>
-                    {{end}}
+                    <td x-row-check :value='r.ID'></td>
                     <td data-label="{{t("custColCustomer", "客户")}}">
                     {* 展示名三级回退（展示名 → 昵称 → 登录名）在模板里做：三个原值都由服务端给，挑哪一个、
                        都空时显示什么属于展示判断（都空落「—」）。判空走 trimSpace —— "   " 也算没填，
@@ -269,8 +259,7 @@
                     {{registeredAt := dateTime(r.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}{{registeredAt}}
                     <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
                 </td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{t("custColActions", "操作")}}">
+                <td x-row-actions>
                     {{if canStatus && r.Actionable}}
                     <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
                     {{end}}
@@ -278,13 +267,10 @@
                     <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm">{{t("custUnlock", "解除锁定")}}</button>
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{end}}
-            </tbody>
             </table>
-            </div>
         {{if canBulk}}
         </form>
         {{end}}
