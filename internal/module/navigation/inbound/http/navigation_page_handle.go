@@ -24,7 +24,6 @@ import (
 
 const (
 	NavigationPanelCreatedTemplate = "admin/navigation/components/panel_created"
-	NavigationTranslationsTemplate = "admin/navigation/navigation_translations.html"
 )
 
 func (h *Handle) navEditFailureErr(c *web.Ctx, err error) error {
