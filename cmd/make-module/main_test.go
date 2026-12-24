@@ -81,14 +81,21 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(string(router), `g.Action().POST(`) != 3 {
-		t.Fatalf("纯写路由未全部声明 Action: %s", router)
+	if strings.Count(string(router), `g.POST(`) != 3 || strings.Contains(string(router), ".Action()") {
+		t.Fatalf("纯写路由应按签名使用操作消息: %s", router)
 	}
 	if !strings.Contains(string(router), `.Fragment("admin/demo/drawers/demo_form.html")`) || !strings.Contains(string(router), `.Page("admin/demo/demo_list.html")`) {
 		t.Error("路由应声明列表和抽屉视图")
 	}
-	if strings.Contains(string(handle), ".html") || strings.Count(string(handle), "c.Respond(") != 2 || strings.Count(string(handle), "web.Done(") != 3 {
+	if strings.Contains(string(handle), ".html") || strings.Count(string(handle), "(any, error)") != 2 || strings.Count(string(handle), "(c *web.Ctx) error") != 3 || strings.Count(string(handle), "return h.svc.") != 5 {
 		t.Error("控制器应直接交付数据或写结果")
+	}
+	service, err := os.ReadFile(filepath.Join(root, "internal/module/demo/service/demo_service.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(service), "return s.Get(ctx, req.ProjectID, req.ID)") || strings.Contains(string(handle), "projectcontract.") || !strings.Contains(string(service), "projectcontract.PickSelected(") {
+		t.Error("工程选择应由服务处理，写后不再回查")
 	}
 	list, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_list.html"))
 	if err != nil {

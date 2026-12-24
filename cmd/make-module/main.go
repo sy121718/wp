@@ -155,7 +155,9 @@ type ItemBasic = __NAME__dto.ItemBasic
 // 契约结构体直接引用 dto（不复制、不做字段转换）：改 dto 自动透传。
 // 跨模块读口优先提供 GetBasic / ByIDs / ListAllBasic，禁止在调用方循环内 N+1 查表。
 type Service interface {
-	List(ctx context.Context, projectID, keyword, rawPage, rawLimit string) (*__NAME__dto.PageResp, error)
+	List(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.ListResp, error)
+
+	Form(ctx context.Context, req *__NAME__dto.FormQuery) (*__NAME__dto.FormResp, error)
 
 	Get(ctx context.Context, projectID, id string) (*__NAME__dto.RowResp, error)
 
@@ -165,9 +167,9 @@ type Service interface {
 
 	ListAllBasic(ctx context.Context, projectID string, limit int) ([]*ItemBasic, error)
 
-	Create(ctx context.Context, req *__NAME__dto.CreateReq) (*__NAME__dto.RowResp, error)
+	Create(ctx context.Context, req *__NAME__dto.CreateReq) error
 
-	Update(ctx context.Context, req *__NAME__dto.UpdateReq) (*__NAME__dto.RowResp, error)
+	Update(ctx context.Context, req *__NAME__dto.UpdateReq) error
 
 	Delete(ctx context.Context, req *__NAME__dto.DeleteReq) error
 }
@@ -267,11 +269,10 @@ type ItemBasic struct {
 	Sort int
 }
 
-// PageResp 是列表页渲染数据；内嵌 Result 自动满足 pkg/view.PageList。
-type PageResp struct {
+// ListResp 包含工程范围、列表和分页结果。
+type ListResp struct {
 	Projects        []ProjectOptionResp
 	SelectedProject string
-	ReqPath         string ` + "`view:\"req_path\"`" + `
 
 	pagination.Result[*RowResp]
 }
@@ -506,27 +507,65 @@ import (
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
 	__NAME__enums "go_wp/internal/module/__NAME__/enums"
 	__NAME__model "go_wp/internal/module/__NAME__/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 )
 
 // Service 承载 __NAME__ 模块的业务规则；不持有 *gorm.DB（数据库句柄在 model 内）。
-type Service struct{ m *__NAME__model.Model }
+type Service struct {
+	m        *__NAME__model.Model
+	projects projectcontract.ProjectLister
+}
 
-func NewService(db *gorm.DB) *Service { return &Service{m: __NAME__model.NewModel(db)} }
+func NewService(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
+	return &Service{m: __NAME__model.NewModel(db), projects: projects}
+}
 
 var _ __NAME__contract.Service = (*Service)(nil)
 
-func (s *Service) List(ctx context.Context, projectID, keyword, rawPage, rawLimit string) (*__NAME__dto.PageResp, error) {
-	if strings.TrimSpace(projectID) == "" {
-		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrProjRequired)
+func (s *Service) projectScope(ctx context.Context, raw string) (string, []__NAME__dto.ProjectOptionResp, error) {
+	projects, err := s.projects.List(ctx)
+	if err != nil {
+		return "", nil, err
 	}
-	page, limit := pagination.ParsePageParams(rawPage, rawLimit)
-	total, err := s.m.Count(ctx, projectID, keyword)
+	selected := projectcontract.PickSelected(raw, projects)
+	if selected == "" {
+		return "", nil, __NAME__enums.WithStatus(__NAME__enums.ErrProjRequired)
+	}
+	options := make([]__NAME__dto.ProjectOptionResp, 0, len(projects))
+	for _, p := range projects {
+		options = append(options, __NAME__dto.ProjectOptionResp{ID: p.ID, Name: p.Name})
+	}
+	return selected, options, nil
+}
+
+func (s *Service) Form(ctx context.Context, req *__NAME__dto.FormQuery) (*__NAME__dto.FormResp, error) {
+	selected, projects, err := s.projectScope(ctx, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	result := &__NAME__dto.FormResp{Projects: projects, SelectedProject: selected, IsEdit: req.ID != ""}
+	if result.IsEdit {
+		result.Row, err = s.Get(ctx, selected, req.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return result, nil
+}
+
+func (s *Service) List(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.ListResp, error) {
+	projectID, projects, err := s.projectScope(ctx, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	page, limit := pagination.ParsePageParams(req.Page, req.Limit)
+	total, err := s.m.Count(ctx, projectID, req.Keyword)
 	if err != nil {
 		return nil, err
 	}
 	paging := pagination.NewPage(total, page, limit)
-	rows, err := s.m.List(ctx, projectID, keyword, limit, pagination.PageOffset(paging.Page, paging.Limit))
+	rows, err := s.m.List(ctx, projectID, req.Keyword, limit, pagination.PageOffset(paging.Page, paging.Limit))
 	if err != nil {
 		return nil, err
 	}
@@ -534,7 +573,8 @@ func (s *Service) List(ctx context.Context, projectID, keyword, rawPage, rawLimi
 	for _, row := range rows {
 		items = append(items, rowOf(row))
 	}
-	return &__NAME__dto.PageResp{
+	return &__NAME__dto.ListResp{
+		Projects: projects, SelectedProject: projectID,
 		Result: pagination.Result[*__NAME__dto.RowResp]{
 			Items: items, PageFacts: paging,
 		},
@@ -591,31 +631,28 @@ func (s *Service) ListAllBasic(ctx context.Context, projectID string, limit int)
 	return out, nil
 }
 
-func (s *Service) Create(ctx context.Context, req *__NAME__dto.CreateReq) (*__NAME__dto.RowResp, error) {
+func (s *Service) Create(ctx context.Context, req *__NAME__dto.CreateReq) error {
 	now := time.Now()
 	row := &__NAME__model.Item{
 		ID: uuid.NewString(), ProjectID: req.ProjectID,
 		Code: strings.TrimSpace(req.Code), Name: strings.TrimSpace(req.Name), Sort: req.Sort,
 		CreatedAt: now, UpdatedAt: now,
 	}
-	if err := s.m.Create(ctx, row); err != nil {
-		return nil, err
-	}
-	return rowOf(row), nil
+	return s.m.Create(ctx, row)
 }
 
-func (s *Service) Update(ctx context.Context, req *__NAME__dto.UpdateReq) (*__NAME__dto.RowResp, error) {
+func (s *Service) Update(ctx context.Context, req *__NAME__dto.UpdateReq) error {
 	n, err := s.m.Update(ctx, req.ProjectID, &__NAME__model.Item{
 		ID: req.ID, Code: strings.TrimSpace(req.Code), Name: strings.TrimSpace(req.Name),
 		Sort: req.Sort, UpdatedAt: time.Now(),
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if n == 0 {
-		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrNotFound)
+		return __NAME__enums.WithStatus(__NAME__enums.ErrNotFound)
 	}
-	return s.Get(ctx, req.ProjectID, req.ID)
+	return nil
 }
 
 func (s *Service) Delete(ctx context.Context, req *__NAME__dto.DeleteReq) error {
@@ -647,19 +684,19 @@ func basicOf(row *__NAME__model.Item) *__NAME__dto.ItemBasic {
 const routerTpl = `package __NAME__http
 
 import (
-	"go_wp/pkg/web"
 	__NAME__service "go_wp/internal/module/__NAME__/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 )
 
 // __Name__Deps 是 __NAME__ 模块的构造与挂载依赖。
 type __Name__Deps struct {
 	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
+	Projects projectcontract.ProjectLister
 }
 
 // __Name__Module 是 __NAME__ 模块的装配结果。
@@ -667,12 +704,11 @@ type __Name__Module struct {
 	Service *__NAME__service.Service
 
 	platform *platform.Platform
-	projects projectcontract.ProjectReader
 }
 
 // New__Name__Module 构造 __NAME__ 服务。
 func New__Name__Module(d __Name__Deps) *__Name__Module {
-	return &__Name__Module{Service: __NAME__service.NewService(d.Platform.DB), platform: d.Platform, projects: d.Projects}
+	return &__Name__Module{Service: __NAME__service.NewService(d.Platform.DB, d.Projects), platform: d.Platform}
 }
 
 // Link 接晚接端口；本骨架没有跨模块端口，保留空实现供真实依赖落位。
@@ -683,7 +719,7 @@ func (m *__Name__Module) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	setup__Name__Pages(m.platform.AdminPages, NewHandle(m.Service, m.projects))
+	setup__Name__Pages(m.platform.AdminPages, NewHandle(m.Service))
 }
 
 // Tasks 返回后台循环；本骨架没有周期任务。
@@ -696,9 +732,9 @@ func setup__Name__Pages(pages *web.Router, h *Handle) {
 	g := pages.Group("/__NAME__").Scene("__NAME__")
 	g.GET("", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Page("admin/__NAME__/__NAME___list.html").Name("admin.__NAME__.index")
 	g.GET("/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Fragment("admin/__NAME__/drawers/__NAME___form.html").Name("admin.__NAME__.form")
-	g.Action().POST("/create", mw.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
-	g.Action().POST("/update", mw.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
-	g.Action().POST("/delete", mw.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
+	g.POST("/create", mw.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
+	g.POST("/update", mw.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
+	g.POST("/delete", mw.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
@@ -717,113 +753,64 @@ func (m *__Name__Module) ModuleManifest() modulekit.Manifest { return Manifest()
 const handleTpl = `package __NAME__http
 
 import (
-	"context"
-
-	"go_wp/pkg/web"
 	__NAME__contract "go_wp/internal/module/__NAME__/contract"
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/web"
 )
 
 // Handle 是 __NAME__ 后台页面与写端点的控制器。
 type Handle struct {
-	svc      __NAME__contract.Service
-	projects projectcontract.ProjectLister
+	svc __NAME__contract.Service
 }
 
-func NewHandle(svc __NAME__contract.Service, projects projectcontract.ProjectLister) *Handle {
-	return &Handle{svc: svc, projects: projects}
+func NewHandle(svc __NAME__contract.Service) *Handle {
+	return &Handle{svc: svc}
 }
 
 // ListPage 渲染列表页。
-func (h *Handle) ListPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[__NAME__dto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.listView(c.Request().Context(), req))
+	return h.svc.List(c.Request().Context(), req)
 }
 
 // FormFragment 渲染新建 / 编辑抽屉片段。
-func (h *Handle) FormFragment(c *web.Ctx) (web.Result, error) {
+func (h *Handle) FormFragment(c *web.Ctx) (any, error) {
 	req, err := binding.Query[__NAME__dto.FormQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.formView(c.Request().Context(), req))
+	return h.svc.Form(c.Request().Context(), req)
 }
 
-// Create 处理新建写请求（HTML 片段）。
-func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+// Create 处理新建写请求。
+func (h *Handle) Create(c *web.Ctx) error {
 	req, err := binding.Form[__NAME__dto.CreateReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	_, err = h.svc.Create(c.Request().Context(), req)
-	return web.Done(err)
+	return h.svc.Create(c.Request().Context(), req)
 }
 
-// Update 处理编辑写请求（HTML 片段）。
-func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+// Update 处理编辑写请求。
+func (h *Handle) Update(c *web.Ctx) error {
 	req, err := binding.Form[__NAME__dto.UpdateReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	_, err = h.svc.Update(c.Request().Context(), req)
-	return web.Done(err)
+	return h.svc.Update(c.Request().Context(), req)
 }
 
-// Delete 处理删除写请求（HTML 片段）。
-func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+// Delete 处理删除写请求。
+func (h *Handle) Delete(c *web.Ctx) error {
 	req, err := binding.Form[__NAME__dto.DeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return web.Done(h.svc.Delete(c.Request().Context(), req))
-}
-
-func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.PageResp, error) {
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	selected := projectcontract.PickSelected(req.ProjectID, projects)
-	view, err := h.svc.List(ctx, selected, req.Keyword, req.Page, req.Limit)
-	if err != nil {
-		return nil, err
-	}
-	view.Projects = projectOptionsOf(projects)
-	view.SelectedProject = selected
-	return view, nil
-}
-
-func (h *Handle) formView(ctx context.Context, req *__NAME__dto.FormQuery) (*__NAME__dto.FormResp, error) {
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	selected := projectcontract.PickSelected(req.ProjectID, projects)
-	view := &__NAME__dto.FormResp{
-		Projects: projectOptionsOf(projects), SelectedProject: selected,
-		IsEdit: req.ID != "",
-	}
-	if req.ID != "" {
-		row, err := h.svc.Get(ctx, selected, req.ID)
-		if err != nil {
-			return nil, err
-		}
-		view.Row = row
-	}
-	return view, nil
-}
-
-func projectOptionsOf(projects []projectcontract.ProjectResp) []__NAME__dto.ProjectOptionResp {
-	out := make([]__NAME__dto.ProjectOptionResp, 0, len(projects))
-	for _, p := range projects {
-		out = append(out, __NAME__dto.ProjectOptionResp{ID: p.ID, Name: p.Name})
-	}
-	return out
+	return h.svc.Delete(c.Request().Context(), req)
 }
 `
 
@@ -885,7 +872,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
             </tbody>
         </table>
         </div>
-        {{pagerBar(.Pagination, .["req_path"])}}
+        {{pagerBar(.Pagination, "/admin/__NAME__")}}
         {{range _, r := .Items}}
         <form data-write id="__NAME__-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/__NAME__/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -1008,7 +995,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -1018,9 +1004,17 @@ import (
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
 	__NAME__enums "go_wp/internal/module/__NAME__/enums"
 	__NAME__service "go_wp/internal/module/__NAME__/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/rls"
 	"go_wp/public/test/support"
 )
+
+// 测试显式传入工程，空选择时没有可回退的默认工程。
+type noDefaultProjects struct{}
+
+func (noDefaultProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
+	return nil, nil
+}
 
 // newNonSuperFixture 建立独立非超级角色并切换至该角色，确保 RLS 策略真实生效。
 // 跳过仅发生在本地 PG 不可用时；设置 GOWP_REQUIRE_PG=1 会把跳过转为失败。
@@ -1066,7 +1060,7 @@ func newNonSuperFixture(t *testing.T) (*gorm.DB, *__NAME__service.Service, strin
 	if bypass {
 		t.Fatalf("角色 %s 可绕过 RLS，隔离测试失效", role)
 	}
-	return db, __NAME__service.NewService(db), pA, pB
+	return db, __NAME__service.NewService(db, noDefaultProjects{}), pA, pB
 }
 
 func TestRLS___Name___ProjectIsolation(t *testing.T) {
@@ -1074,7 +1068,7 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. A 工程正常创建、读取与列表。
-	created, err := svc.Create(ctx, &__NAME__dto.CreateReq{
+	err := svc.Create(ctx, &__NAME__dto.CreateReq{
 		ProjectID: pA,
 		Name:      "A-item",
 		Code:      "CODEA",
@@ -1083,6 +1077,11 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("工程 A 创建失败: %v", err)
 	}
+	listA, err := svc.List(ctx, &__NAME__dto.ListReq{ProjectID: pA})
+	if err != nil || len(listA.Items) != 1 || listA.Items[0].Code != "CODEA" {
+		t.Fatalf("工程 A 列表错误: %+v %v", listA, err)
+	}
+	created := listA.Items[0]
 	gotA, err := svc.Get(ctx, pA, created.ID)
 	if err != nil || gotA.ID != created.ID {
 		t.Fatalf("工程 A 读取自身记录失败: got=%+v err=%v", gotA, err)
@@ -1092,7 +1091,7 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	if _, err := svc.Get(ctx, pB, created.ID); err == nil {
 		t.Fatalf("工程 B 不应读到工程 A 的记录")
 	}
-	if _, err := svc.Update(ctx, &__NAME__dto.UpdateReq{
+	if err := svc.Update(ctx, &__NAME__dto.UpdateReq{
 		ProjectID: pB,
 		ID:        created.ID,
 		Name:      "hacked",
@@ -1103,9 +1102,9 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	if err := svc.Delete(ctx, &__NAME__dto.DeleteReq{ProjectID: pB, ID: created.ID}); err == nil {
 		t.Fatalf("工程 B 不应删除工程 A 的记录")
 	}
-	listB, err := svc.List(ctx, pB, "", "1", "20")
+	listB, err := svc.List(ctx, &__NAME__dto.ListReq{ProjectID: pB})
 	if err != nil || listB.Total != 0 {
-		t.Fatalf("工程 B 列表应为空: total=%d err=%v", listB.Total, err)
+		t.Fatalf("工程 B 列表应为空: 列表=%+v err=%v", listB, err)
 	}
 
 	// 3. 无工程作用域直接查询必须 fail-closed（返回 0 行）。
@@ -1118,9 +1117,8 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	}
 
 	// 4. 空工程参数按契约拒绝。
-	if _, err := svc.List(ctx, "", "", "1", "20"); err == nil || !strings.Contains(err.Error(), __NAME__enums.ErrProjRequired) {
+	if _, err := svc.List(ctx, &__NAME__dto.ListReq{}); err == nil || !strings.Contains(err.Error(), __NAME__enums.ErrProjRequired) {
 		t.Fatalf("空 projectId 应返回 %s，实际 err=%v", __NAME__enums.ErrProjRequired, err)
 	}
-	_ = fmt.Sprint(created.ID)
 }
 `
