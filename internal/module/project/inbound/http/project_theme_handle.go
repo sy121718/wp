@@ -18,9 +18,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// ThemeManagePageTemplate 是主题管理页的模板。
-const ThemeManagePageTemplate = "admin/project/theme.html"
-
 // PageThemePort 是工程主题管理对页面模块的最小端口。
 type PageThemePort interface {
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
@@ -38,11 +35,6 @@ type themeAdminHandle struct {
 	pages         PageThemePort
 	presentations PresentationThemePort
 	blocks        blockcontract.BlockService
-}
-
-func (h *themeAdminHandle) renderThemeManage(c *web.Ctx, data *projectdto.ThemeManagePageResp) web.Result {
-	data.NoProjectEmpty = len(data.Projects) == 0 && data.Err.Empty()
-	return c.View(ThemeManagePageTemplate, data)
 }
 
 func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThemePort,

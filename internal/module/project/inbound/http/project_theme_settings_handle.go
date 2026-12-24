@@ -34,9 +34,6 @@ func propString(obj map[string]any, path string) string {
 	return s
 }
 
-// ThemeSettingsPageTemplate 是主题设置页的模板。
-const ThemeSettingsPageTemplate = "admin/project/theme_settings.html"
-
 const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。"
 
 type themeSettingsJSON struct {

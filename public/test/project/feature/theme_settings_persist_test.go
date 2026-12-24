@@ -130,7 +130,7 @@ func TestThemeRejectsUnsafeWritesAndCorruptEdit(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
 	h := projecthttp.NewThemeAdminHandle(svc, &themePagesStub{}, themeBlocksStub{})
-	engine.GET("/admin/themes/settings", h.ThemeSettings).Page(projecthttp.ThemeSettingsPageTemplate)
+	engine.GET("/admin/themes/settings", h.ThemeSettings)
 	if err := engine.Group("/admin/themes/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

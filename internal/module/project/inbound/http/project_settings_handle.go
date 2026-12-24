@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	SiteSettingsPageTemplate = "admin/project/settings.html"
+	// 站点设置页无额外模板常量。
 
 	LocaleRowsFragmentTemplate = "admin/partials/locale_rows"
 )

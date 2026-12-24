@@ -15,7 +15,6 @@ import (
 	"golang.org/x/net/html/atom"
 
 	projectdto "go_wp/internal/module/project/dto"
-	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/components/form"
 	"go_wp/pkg/builder/core"
@@ -90,7 +89,7 @@ func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
 		c.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/settings", nil))
 		viewjet.AttachScope(c)
-		view.RenderPage(c, projecthttp.SiteSettingsPageTemplate, &projectdto.SiteSettingsPageResp{Selected: "p1", Projects: []projectdto.ProjectResp{{ID: "p1"}}, SiteDesc: value})
+		view.RenderPage(c, "admin/project/settings.html", &projectdto.SiteSettingsPageResp{Selected: "p1", Projects: []projectdto.ProjectResp{{ID: "p1"}}, SiteDesc: value})
 		if len(c.Errors()) != 0 || rec.Code != http.StatusOK {
 			t.Fatalf("站点设置页渲染失败：%d %v", rec.Code, c.Errors())
 		}

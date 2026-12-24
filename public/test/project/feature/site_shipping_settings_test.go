@@ -36,7 +36,7 @@ func newSiteShippingEnv(t *testing.T) (*web.Router, *projectservice.Service, str
 	pageview.InstallOnRouter(router)
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/settings", handle.SiteSettings).Page(projecthttp.SiteSettingsPageTemplate)
+	router.GET("/admin/settings", handle.SiteSettings)
 	// 与生产注册一致：写入口声明 HTML 片段协议，失败走共享失败出口而不是 JSON。
 	router.Group("").Fragment().POST("/admin/settings/save", handle.SaveSiteSettings)
 	if err := router.Group("/admin/settings").BindViews(); err != nil {

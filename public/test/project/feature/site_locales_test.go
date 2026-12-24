@@ -35,9 +35,9 @@ func newSiteLocalesEnv(t *testing.T) (*web.Router, *projectservice.Service, stri
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/settings", handle.SiteSettings).Page(projecthttp.SiteSettingsPageTemplate)
+	router.GET("/admin/settings", handle.SiteSettings)
 	router.Fragment().POST("/admin/settings/locales/rows", pageview.Slot(projecthttp.LocaleRowsFragmentTemplate, pageview.RenderBare), handle.LocaleRowsFragment)
-	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
+	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot("admin/project/settings.html", pageview.RenderPage), handle.SaveSiteLocales)
 	if err := router.Group("/admin/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

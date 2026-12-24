@@ -1,3 +1,4 @@
+{* @route GET /admin/sites/domains *}
 {* admin/project/drawers/site_domains.html — 站点域名与证书管理抽屉（绑定 / DNS 解析检测 / 验证 / 解绑）。 *}
 {{s := .Site}}
 {{canBindDomain := canAccess("/api/sites/domains", "POST")}}

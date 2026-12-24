@@ -1,3 +1,4 @@
+{* @route GET /admin/sites/edit *}
 {* admin/project/drawers/site_edit.html — 编辑站点抽屉（名称、简介、默认语言、启用语言）。 *}
 {{s := .Site}}
 <form x-drawer method="post" id="site-edit-form" action="/admin/sites/update" reload close="[data-drawer]" :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">

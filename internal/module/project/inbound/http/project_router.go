@@ -156,9 +156,9 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 	adminPages = adminPages.Scene(projectErrScene)
 	sa := &siteAdminHandle{projects: svc, sites: sites}
 	adminPages.Page().GET("/sites", mw.PageAuthz("/api/sites/list"), sa.SiteListPage).Name("admin.project.sites")
-	adminPages.GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Fragment(siteNewDrawerTemplate).Name("admin.project.sitesNew")
-	adminPages.GET("/sites/edit", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.EditSiteDrawer).Fragment(siteEditDrawerTemplate).Name("admin.project.sitesEdit")
-	adminPages.GET("/sites/domains", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.SiteDomainsDrawer).Fragment(siteDomainsDrawerTemplate).Name("admin.project.sitesDomains")
+	adminPages.GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Fragment().Name("admin.project.sitesNew")
+	adminPages.GET("/sites/edit", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.EditSiteDrawer).Fragment().Name("admin.project.sitesEdit")
+	adminPages.GET("/sites/domains", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.SiteDomainsDrawer).Fragment().Name("admin.project.sitesDomains")
 	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPathAs("/api/sites/create", "POST"), sa.CreateSite).Name("admin.project.sitesCreate")
 	// 更新站点基本信息与工程更新共用授权目标。
 	adminPages.POST("/sites/update", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UpdateSite).Name("admin.project.sitesUpdate")
@@ -183,7 +183,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations, blocks: blocks}
 		adminPages.GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
-			themes.ThemeManage).Page(ThemeManagePageTemplate).Name("admin.project.themes")
+			themes.ThemeManage).Name("admin.project.themes")
 
 		adminPages.Fragment().POST("/themes/create", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
 
@@ -191,7 +191,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 
 		adminPages.GET("/themes/settings",
 			mw.PageAuthz("/api/theme/list"),
-			themes.ThemeSettings).Page(ThemeSettingsPageTemplate).Name("admin.project.themesSettings")
+			themes.ThemeSettings).Name("admin.project.themesSettings")
 
 		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
@@ -205,7 +205,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
 		adminPages.GET("/settings",
 			mw.PageAuthz("/api/project/detail"),
-			settings.SiteSettings).Page(SiteSettingsPageTemplate).Name("admin.project.settings")
+			settings.SiteSettings).Name("admin.project.settings")
 
 		adminPages.Fragment().POST("/settings/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
 

@@ -17,9 +17,6 @@ import (
 const SiteManagePageTemplate = "admin/project/sites"
 
 const siteManagePanelTemplate = "admin/project/components/sites_panel"
-const siteNewDrawerTemplate = "admin/project/drawers/site_new.html"
-const siteEditDrawerTemplate = "admin/project/drawers/site_edit.html"
-const siteDomainsDrawerTemplate = "admin/project/drawers/site_domains.html"
 const siteDomainCheckTemplate = "admin/project/components/site_domain_check"
 
 type siteAdminHandle struct {
