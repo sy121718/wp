@@ -84,7 +84,7 @@ func mdPagRender(t *testing.T, changes *mdPagChanges, query string) string {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	engine.Scene(masterDataErrScene).GET("/admin/masterdata/changes",
-		handle.MasterDataChangesPage).Page(MasterDataChangesTemplate)
+		handle.MasterDataChangesPage)
 	if err := engine.Group("/admin/masterdata/changes").BindViews(); err != nil {
 		t.Fatal(err)
 	}

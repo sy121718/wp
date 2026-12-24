@@ -30,8 +30,8 @@ func newMasterDataPageEngine(t *testing.T) (*web.Router, *mdFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := masterdatahttp.NewHandle(f.changes, f.projects)
 	engine.Scene("masterdata").GET("/admin/masterdata/changes",
-		pageview.Slot(masterdatahttp.MasterDataChangesTemplate, pageview.RenderPage),
-		handle.MasterDataChangesPage).Page(masterdatahttp.MasterDataChangesTemplate)
+		pageview.Slot("admin/masterdata/masterdata_changes.html", pageview.RenderPage),
+		handle.MasterDataChangesPage)
 	if err := engine.Group("/admin/masterdata/changes").BindViews(); err != nil {
 		t.Fatal(err)
 	}

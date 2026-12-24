@@ -22,9 +22,6 @@ import (
 )
 
 const (
-	// MasterDataChangesTemplate 是主数据变更记录页的模板。
-	MasterDataChangesTemplate = "admin/masterdata/masterdata_changes.html"
-
 	masterDataEntityPageSize = 50
 
 	masterDataErrScene = "masterdata"

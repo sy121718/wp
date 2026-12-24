@@ -76,7 +76,7 @@ func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Scene(masterDataErrScene).GET("/admin/masterdata/changes",
-		handle.MasterDataChangesPage).Page(MasterDataChangesTemplate)
+		handle.MasterDataChangesPage)
 	if err := engine.Group("/admin/masterdata/changes").BindViews(); err != nil {
 		t.Fatal(err)
 	}
