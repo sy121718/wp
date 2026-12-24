@@ -72,6 +72,7 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 	svc := aiservice.NewSessionService(nil, nil, nil, nil, nil, stub)
 
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		t.Errorf("模板失败：%v", err)

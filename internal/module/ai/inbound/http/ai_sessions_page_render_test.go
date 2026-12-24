@@ -179,6 +179,7 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Errorf("模板失败：%v", err) }))
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
@@ -207,8 +208,9 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 	})
 	handle := NewHandle(nil, AIPagePorts{SessionPort: svc, Providers: providers})
 
-	router.GET("/admin/ai/sessions", handle.SessionsPage)
-	router.GET("/admin/ai/providers", handle.ProvidersPage)
+	aiRoutes := router.Scene(aiErrScene)
+	aiRoutes.GET("/admin/ai/sessions", handle.SessionsPage)
+	aiRoutes.GET("/admin/ai/providers", handle.ProvidersPage)
 	return router, httptest.NewRecorder()
 }
 

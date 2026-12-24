@@ -6,8 +6,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/binding"
-
-	r "go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -16,37 +14,33 @@ import (
 const AuditPageTemplate = "admin/ai/audit"
 
 // AuditPage 渲染工具调用审计页（/admin/ai/audit）。
-func (h *Handle) AuditPage(c *web.Ctx) {
-	ownerID, ok := sessionOwnerID(c, false)
-	if !ok {
-		return
+func (h *Handle) AuditPage(c *web.Ctx) (web.Result, error) {
+	ownerID, err := sessionOwnerID(c, false)
+	if err != nil {
+		return nil, aiErrFact(err)
 	}
-
-	h.renderAudit(c, ownerID, "/admin/ai/audit", false)
+	return h.renderAudit(c, ownerID, "/admin/ai/audit", false)
 }
 
-// MyPage 渲染当前登录人的工具调用流水。
-func (h *Handle) MyAuditPage(c *web.Ctx) {
+// MyAuditPage 渲染当前登录人的工具调用流水。
+func (h *Handle) MyAuditPage(c *web.Ctx) (web.Result, error) {
 	uid := userID(c)
 	if uid <= 0 {
-		auditPageFail(c, aienums.Err(aienums.ErrUserRequired))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrUserRequired))
 	}
-	h.renderAudit(c, uid, "/admin/my/ai-audit", true)
+	return h.renderAudit(c, uid, "/admin/my/ai-audit", true)
 }
 
-func (h *Handle) renderAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) {
-	req, err := binding.ParseQuery[aidto.ToolCallListReq](c)
+func (h *Handle) renderAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) (web.Result, error) {
+	req, err := binding.Query[aidto.ToolCallListReq](c)
 	if err != nil {
-		auditPageFail(c, aienums.Err(aienums.ErrInvalidParam))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
 	view, err := h.auditViewOf(c, req, ownerID, basePath, mineOnly)
 	if err != nil {
-		auditPageFail(c, err)
-		return
+		return nil, aiErrFact(err)
 	}
-	pageview.RenderPage(c, AuditPageTemplate, view)
+	return c.View(AuditPageTemplate, view), nil
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。
@@ -72,9 +66,4 @@ func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 		PageSize:  result.Limit,
 	}
 	return view, nil
-}
-
-func auditPageFail(c *web.Ctx, err error) {
-	fact := aiErrFact(err)
-	pageview.FailStatus(c, r.ErrorStatus(fact), aiErrScene, fact)
 }

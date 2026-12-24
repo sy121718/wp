@@ -9,7 +9,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -17,44 +16,41 @@ import (
 const TokensPageTemplate = "admin/ai/mcp"
 
 // TokensPage 渲染开放 API 令牌管理页（全站视图）。
-func (h *Handle) TokensPage(c *web.Ctx) {
-	h.renderTokens(c, false)
+func (h *Handle) TokensPage(c *web.Ctx) (web.Result, error) {
+	return h.renderTokens(c, false)
 }
 
 // MyTokensPage 渲染当前登录人的令牌。
-func (h *Handle) MyTokensPage(c *web.Ctx) {
-	h.renderTokens(c, true)
+func (h *Handle) MyTokensPage(c *web.Ctx) (web.Result, error) {
+	return h.renderTokens(c, true)
 }
 
-func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) {
-	data := h.tokenPageData(c, mineOnly)
-	if data == nil {
-		return
+func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) (web.Result, error) {
+	data, err := h.tokenPageData(c, mineOnly)
+	if err != nil {
+		return nil, aiErrFact(err)
 	}
 	if c.QueryValue("panel") == "1" {
-		pageview.RenderFragment(c, aiTokenPanelTemplate, map[string]any{
+		return c.Fragment(aiTokenPanelTemplate, map[string]any{
 			"Tokens":      data.Tokens,
 			"HasRevoked":  data.HasRevoked,
 			"HideRevoked": data.HideRevoked,
 			"MineOnly":    data.MineOnly,
 			"PanelURL":    data.PanelURL,
 			"csrf_token":  c.GetString("csrf_token"),
-		})
-		return
+		}), nil
 	}
-	pageview.RenderPage(c, TokensPageTemplate, data)
+	return c.View(TokensPageTemplate, data), nil
 }
 
-func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) *aidto.McpPageResp {
+func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) (*aidto.McpPageResp, error) {
 	ctx := c.Request().Context()
 	if h.tokens == nil {
-		aiPageFail(c, aienums.Err(aienums.ErrInternal))
-		return nil
+		return nil, aienums.Err(aienums.ErrInternal)
 	}
 	tokens, err := h.tokens.List(ctx, &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
 	if err != nil {
-		aiPageFail(c, err)
-		return nil
+		return nil, err
 	}
 	opts := h.scopeOptions(ctx)
 	hideRevoked := c.QueryValue("hideRevoked") == "1"
@@ -75,7 +71,7 @@ func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) *aidto.McpPageResp {
 		ScopeOptions: utils.AnySlice(opts),
 		ScopeGroups:  utils.AnySlice(scopeGroupsOf(opts)),
 		MineOnly:     mineOnly,
-	}
+	}, nil
 }
 
 func scopeGroupsOf(opts []aidto.ScopeOption) []aidto.ScopeGroup {

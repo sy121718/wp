@@ -9,8 +9,6 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 )
 
 const (
@@ -41,15 +39,13 @@ func (h *TokenHandle) isSuperAdmin(c *web.Ctx) bool {
 }
 
 // List 返回当前登录人可读的令牌列表。
-func (h *TokenHandle) List(c *web.Ctx) {
+func (h *TokenHandle) List(c *web.Ctx) (web.Result, error) {
 	if h.svc == nil {
-		aiErrExit(c, aienums.Err(aienums.ErrInternal))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
-	req, err := binding.ParseQuery[aidto.TokenListReq](c)
+	req, err := binding.Query[aidto.TokenListReq](c)
 	if err != nil {
-		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
 	req.UserID = userID(c)
 	if !h.isSuperAdmin(c) {
@@ -57,31 +53,27 @@ func (h *TokenHandle) List(c *web.Ctx) {
 	}
 	rows, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		aiErrExit(c, err)
-		return
+		return nil, aiErrFact(err)
 	}
-	response.Success(c, map[string]any{"list": rows})
+	return web.OK(map[string]any{"list": rows}), nil
 }
 
 // Create 签发一把令牌，并把一次性明文连同最新令牌列表回成片段。
-func (h *TokenHandle) Create(c *web.Ctx) {
+func (h *TokenHandle) Create(c *web.Ctx) (web.Result, error) {
 	if h.svc == nil {
-		aiErrExit(c, aienums.Err(aienums.ErrInternal))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
 	c.SetHeader("Cache-Control", "no-store")
-	body, err := binding.ParseForm[aidto.TokenCreateReq](c)
+	body, err := binding.Form[aidto.TokenCreateReq](c)
 	if err != nil {
-		aiWriteBadInput(c)
-		return
+		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
 	}
 	body.UserID = userID(c)
 	data, err := h.createFragmentData(c, body)
 	if err != nil {
-		aiWriteFail(c, err)
-		return
+		return nil, aiWriteErr(err)
 	}
-	pageview.RenderFragment(c, aiTokenCreatedTemplate, data)
+	return c.Fragment(aiTokenCreatedTemplate, data), nil
 }
 
 // createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
@@ -123,54 +115,48 @@ func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, min
 //
 // 普通管理员只能撤销自己的令牌；超管可撤销任意令牌。共享页能看到全站令牌，
 // 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
-func (h *TokenHandle) Revoke(c *web.Ctx) {
+func (h *TokenHandle) Revoke(c *web.Ctx) (web.Result, error) {
 	ownerID := int64(userID(c))
 	if h.isSuperAdmin(c) {
 		ownerID = 0
 	}
-	h.revokeWithOwner(c, ownerID)
+	return h.revokeWithOwner(c, ownerID)
 }
 
-func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) {
+func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (web.Result, error) {
 	if h.svc == nil {
-		aiErrExit(c, aienums.Err(aienums.ErrInternal))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
 	c.SetHeader("Cache-Control", "no-store")
-	body, err := binding.ParseForm[aidto.TokenRevokeReq](c)
+	body, err := binding.Form[aidto.TokenRevokeReq](c)
 	if err != nil {
-		aiWriteBadInput(c)
-		return
+		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
 	}
 	item, err := h.svc.RevokeWithFact(c.Request().Context(), body.ID, ownerID)
 	if err != nil {
-		aiWriteFail(c, err)
-		return
+		return nil, aiWriteErr(err)
 	}
-	pageview.RenderFragment(c, aiTokenRowTemplate, map[string]any{
+	return c.Fragment(aiTokenRowTemplate, map[string]any{
 		"Token": tokenRows([]aidto.TokenItem{item})[0],
-	})
+	}), nil
 }
 
 // PurgeRevoked 物理清理已撤销令牌并把整块令牌面板换回来。
 // 权限复用 revoke 策略：能撤销就能清理自己撤销出来的垃圾行，不需要新权限码。
-func (h *TokenHandle) PurgeRevoked(c *web.Ctx) {
+func (h *TokenHandle) PurgeRevoked(c *web.Ctx) (web.Result, error) {
 	if h.svc == nil {
-		aiErrExit(c, aienums.Err(aienums.ErrInternal))
-		return
+		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
 	c.SetHeader("Cache-Control", "no-store")
-	body, err := binding.ParseForm[aidto.TokenPurgeReq](c)
+	body, err := binding.Form[aidto.TokenPurgeReq](c)
 	if err != nil {
-		aiWriteBadInput(c)
-		return
+		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
 	}
 	data, err := h.purgeFragmentData(c, body)
 	if err != nil {
-		aiWriteFail(c, err)
-		return
+		return nil, aiWriteErr(err)
 	}
-	pageview.RenderFragment(c, aiTokenPanelTemplate, data)
+	return c.Fragment(aiTokenPanelTemplate, data), nil
 }
 
 // purgeFragmentData 清理已撤销令牌并回读整块面板所需的事实。

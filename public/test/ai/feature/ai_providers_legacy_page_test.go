@@ -35,6 +35,7 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 	sessionPage := aihttp.NewHandle(svc, aihttp.AIPagePorts{Sessions: sess, SessionPort: sess, Providers: svc})
 
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 页面渲染要语言与取词函数；生产上由 assembly 的 AttachScope 中间件提供。
 	engine.Use(func(c *web.Ctx) {
@@ -43,8 +44,8 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 
 		c.Next()
 	})
-	engine.GET("/admin/ai/providers", pageview.Slot(aihttp.SessionsPageTemplate, pageview.RenderPage), sessionPage.ProvidersPage)
-	engine.GET("/admin/ai/sessions", pageview.Slot(aihttp.SessionsPageTemplate, pageview.RenderPage), sessionPage.SessionsPage)
+	engine.Page().GET("/admin/ai/providers", sessionPage.ProvidersPage)
+	engine.Page().GET("/admin/ai/sessions", sessionPage.SessionsPage)
 	return engine
 }
 
