@@ -17,9 +17,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// WarehouseOverviewPageTemplate 是仓库概览页模板。
-const WarehouseOverviewPageTemplate = "admin/overview/warehouse_overview.html"
-
 type overviewHandle struct {
 	stats    inventorycontract.OverviewStatsReader
 	purchase purchasecontract.OverviewStatsReader
@@ -58,11 +55,11 @@ func (m *OverviewModule) Setup() {
 	}
 	adminPages := p.AdminPages.Scene("overview")
 	adminPages.GET("/inventory/overview",
-		mw.PageAuthz("/api/inventory/overview"), m.handle.WarehouseOverviewPage).Page(WarehouseOverviewPageTemplate).Name("admin.overview.inventoryOverview")
+		mw.PageAuthz("/api/inventory/overview"), m.handle.WarehouseOverviewPage).Name("admin.overview.inventoryOverview")
 	adminPages.GET("/inventory/purchases/overview",
-		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewPage).Page(PurchaseOverviewPageTemplate).Name("admin.overview.inventoryPurchasesOverview")
+		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewPage).Name("admin.overview.inventoryPurchasesOverview")
 	adminPages.GET("/inventory/purchases/overview/bills",
-		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewBillsFragment).Fragment(PurchaseOverviewBillsTemplate).Name("admin.overview.inventoryPurchasesOverviewBills")
+		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewBillsFragment).Fragment().Name("admin.overview.inventoryPurchasesOverviewBills")
 }
 
 func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) (any, error) {
@@ -106,12 +103,6 @@ func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *over
 	}
 	return stats, nil
 }
-
-// PurchaseOverviewPageTemplate 是采购概览页模板。
-const (
-	PurchaseOverviewPageTemplate  = "admin/overview/purchase_overview.html"
-	PurchaseOverviewBillsTemplate = "admin/overview/components/purchase_overview_bills.html"
-)
 
 // PurchaseOverviewPage 渲染采购概览。
 func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) (any, error) {

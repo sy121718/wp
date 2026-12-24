@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/purchases/overview/bills *}
 {* admin/overview/components/purchase_overview_bills.html — 采购概览「未结与逾期账单」按需懒加载区块。 *}
 {{selectedProject := .SelectedProject}}
 {{canRecordPayment := canAccess("/api/inventory/purchase/update", "POST")}}
