@@ -54,10 +54,10 @@ func TestPresentationServiceUsesInjectedPathLocker(t *testing.T) {
 	var sawNew, sawOld bool
 	for _, paths := range calls {
 		for _, p := range paths {
-			if p == "/path-lock-inject" {
+			if p == f.siteID+":/path-lock-inject" {
 				sawNew = true
 			}
-			if p == "/menu-fence" {
+			if p == f.siteID+":/menu-fence" {
 				sawOld = true
 			}
 		}
@@ -84,7 +84,7 @@ func TestNilPathLockerFailsClosedAndKeepsReceiptPending(t *testing.T) {
 		t.Fatalf("没有路径锁时不应完成激活（应 fail closed）")
 	}
 
-	store := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	store := sitePublicationStore(t, f.siteID)
 	state, serr := store.Inspect("/path-lock-closed")
 	if serr != nil {
 		t.Fatalf("检查访问面失败: %v", serr)

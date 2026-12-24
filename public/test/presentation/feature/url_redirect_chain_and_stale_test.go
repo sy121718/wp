@@ -67,8 +67,9 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建文章失败: %v", err)
 	}
+	siteID := defaultSiteIDForProject(t, db, project.ID)
 	inst, err := presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: project.ID, EntityType: "article", EntityID: article.ID, URLPath: "/p-a",
+		ProjectID: project.ID, SiteID: siteID, EntityType: "article", EntityID: article.ID, URLPath: "/p-a",
 	})
 	if err != nil {
 		t.Fatalf("创建详情实例失败: %v", err)
@@ -77,7 +78,7 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 	// 创建一个含 article collectionLoop 的页面并构建发布，用于验证改 URL 会触发列表页 stale。
 	listDoc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"loop1","type":"core.collectionLoop","props":{"source":"content:article","columns":2,"limit":4},"children":[{"id":"card-h","type":"core.heading","props":{"text":"篇","tag":"h3"},"bindings":{"text":{"field":"article.title"}}}]}]}`
 	listPage, err := pageSvc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: project.ID, Kind: "archive", ContentTargetType: "none", DraftPath: "/articles-hub", DraftDocument: []byte(listDoc),
+		ProjectID: project.ID, SiteID: siteID, Kind: "archive", ContentTargetType: "none", DraftPath: "/articles-hub", DraftDocument: []byte(listDoc),
 	})
 	if err != nil {
 		t.Fatalf("创建列表页失败: %v", err)
@@ -96,7 +97,7 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 		t.Fatalf("第一次改 URL (/p-a -> /p-b) 失败: %v", err)
 	}
 
-	pubStore := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	pubStore := sitePublicationStore(t, siteID)
 	assertRedirect := func(from, wantTarget string) {
 		t.Helper()
 		st, ierr := pubStore.Inspect(from)

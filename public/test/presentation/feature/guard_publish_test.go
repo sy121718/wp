@@ -10,7 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
+	pagedto "go_wp/internal/module/page/dto"
+	pageservice "go_wp/internal/module/page/service"
+	projectservice "go_wp/internal/module/project/service"
 	"golang.org/x/crypto/bcrypt"
 
 	"go_wp/internal/middleware/builtin"
@@ -41,7 +43,7 @@ func TestPresentationPublishPackagesGuardFiles(t *testing.T) {
 	}
 
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	var firstPath string
 	for _, p := range inst.Publications {
 		artifact, _, aerr := fs.ActiveArtifact(store, p.ActivePath)
@@ -71,6 +73,12 @@ func TestPresentationPublishPackagesGuardFiles(t *testing.T) {
 	}
 
 	router := web.New(nil)
+	router.Use(func(c *web.Ctx) {
+		c.Set(builtin.SiteSpaceRootKey, fs.ActiveRoot)
+		c.Set(builtin.SiteIDKey, f.siteID)
+		c.Set(builtin.SiteProjectIDKey, f.projectID)
+		c.Next()
+	})
 	router.Use(builtin.AccessGuardMiddleware(""))
 	router.NoRoute(func(c *web.Ctx) { c.String(http.StatusOK, "CONTENT") })
 	rec := httptest.NewRecorder()
@@ -104,7 +112,7 @@ func TestPublishRouteConflictDoesNotSwitchFirstLang(t *testing.T) {
 		t.Fatalf("需要双语发布记录，实际 %v (%v)", pubs, err)
 	}
 
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	oldHash := map[string]string{}
 	var enPath string
 	for _, p := range pubs {
@@ -118,9 +126,13 @@ func TestPublishRouteConflictDoesNotSwitchFirstLang(t *testing.T) {
 	}
 
 	// 模拟第二语种路径被其它页面接管：改归属为外来 page，保留同一条路由行。
+	other, err := pageservice.NewService(f.db, nil, nil, projectservice.NewService(f.db), nil, nil, nil, nil).Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, SiteID: f.siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/conflict", DraftDocument: []byte(baseDoc)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if uerr := f.db.Exec(
-		"UPDATE page_routes SET page_id = ?, presentation_id = NULL WHERE project_id = ? AND path = ?",
-		uuid.NewString(), f.projectID, enPath,
+		"UPDATE page_routes SET page_id = ?, presentation_id = NULL WHERE project_id = ? AND site_id = ? AND path = ?",
+		other.ID, f.projectID, f.siteID, enPath,
 	).Error; uerr != nil {
 		t.Fatalf("改写第二语种路由归属失败: %v", uerr)
 	}

@@ -102,8 +102,9 @@ func newLocalizedSlugFixture(t *testing.T) *localizedSlugFixture {
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)
 	}
+	siteID := defaultSiteIDForProject(t, db, project.ID)
 	inst, err := presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: project.ID, EntityType: "article", EntityID: entity.ID, URLPath: "/menu-fence",
+		ProjectID: project.ID, SiteID: siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/menu-fence",
 	})
 	if err != nil {
 		t.Fatalf("创建实例失败: %v", err)
@@ -111,5 +112,5 @@ func newLocalizedSlugFixture(t *testing.T) *localizedSlugFixture {
 	_ = buildservice.NewService
 	_ = uuid.NewString
 	_ = pageservice.NewService
-	return &localizedSlugFixture{db: db, pres: presSvc, l10n: l10nSvc, projectID: project.ID, instance: inst.ID}
+	return &localizedSlugFixture{db: db, pres: presSvc, l10n: l10nSvc, projectID: project.ID, siteID: siteID, instance: inst.ID}
 }

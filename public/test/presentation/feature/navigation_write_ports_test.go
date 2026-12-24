@@ -33,6 +33,7 @@ const byItemDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"nav1","
 type navWriteFixture struct {
 	db         *gorm.DB
 	projectID  string
+	siteID     string
 	navSvc     *navigationservice.Service
 	presSvc    *presentationservice.Service
 	pageSvc    *pageservice.Service
@@ -76,7 +77,7 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	pageSvc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 
 	fixture := &navWriteFixture{
-		db: db, projectID: project.ID, navSvc: navSvc, presSvc: presSvc, pageSvc: pageSvc,
+		db: db, projectID: project.ID, siteID: defaultSiteIDForProject(t, db, project.ID), navSvc: navSvc, presSvc: presSvc, pageSvc: pageSvc,
 		tplSvc: tplSvc, contentSvc: contentSvc,
 	}
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
@@ -85,7 +86,7 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	}})
 
 	created, err := navSvc.Create(ctx, &navigationdto.CreateReq{
-		ProjectID: project.ID, Title: "写端口菜单", Path: "/wp-menu", Kind: "header",
+		ProjectID: project.ID, SiteID: fixture.siteID, Title: "写端口菜单", Path: "/wp-menu", Kind: "header",
 	})
 	if err != nil {
 		t.Fatalf("创建导航项失败: %v", err)
@@ -133,7 +134,7 @@ func TestNavigationWritePortsAreAllReal(t *testing.T) {
 		t.Fatalf("创建位置实体失败: %v", err)
 	}
 	byPos, err := f.presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: positionEntity.ID, URLPath: "/nav-wp-position",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: positionEntity.ID, URLPath: "/nav-wp-position",
 	})
 	if err != nil {
 		t.Fatalf("创建位置实例失败: %v", err)
@@ -154,7 +155,7 @@ func TestNavigationWritePortsAreAllReal(t *testing.T) {
 		t.Fatalf("创建按项实体失败: %v", err)
 	}
 	byItem, err := f.presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: itemEntity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: itemEntity.ID,
 		URLPath: "/nav-wp-item", TemplateID: itemTpl.ID,
 	})
 	if err != nil {
@@ -250,7 +251,7 @@ func TestNavigationItemStaleDoesNotTouchUnrelatedInstances(t *testing.T) {
 		t.Fatalf("创建无关实体失败: %v", err)
 	}
 	plain, err := f.presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: "/nav-wp-plain",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/nav-wp-plain",
 	})
 	if err != nil {
 		t.Fatalf("创建无关实例失败: %v", err)

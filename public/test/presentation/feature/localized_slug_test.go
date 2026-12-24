@@ -106,13 +106,14 @@ type localizedSlugFixture struct {
 	pres      *presentationservice.Service
 	l10n      *l10nservice.Service
 	projectID string
+	siteID    string
 	instance  string
 }
 
 func (f *localizedSlugFixture) readPublishedHTML(t *testing.T, path string) string {
 	t.Helper()
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
-	publication := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	publication := sitePublicationStore(t, f.siteID)
 	artifact, _, err := publication.ActiveArtifact(store, path)
 	if err != nil || artifact == nil {
 		t.Fatalf("读取激活产物 %s 失败：%v", path, err)

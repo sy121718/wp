@@ -42,6 +42,15 @@ type menuFenceFixture struct {
 	entity    string
 }
 
+func sitePublicationStore(t *testing.T, siteID string) *publish.LocalPublicationStore {
+	t.Helper()
+	store, err := publish.PublicationStoreForSpace(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
+}
+
 func defaultSiteIDForProject(t *testing.T, db *gorm.DB, projectID string) string {
 	t.Helper()
 	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(context.Background(), projectID)

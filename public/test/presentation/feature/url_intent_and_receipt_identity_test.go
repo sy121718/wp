@@ -65,7 +65,7 @@ func TestUpdateURLPersistsInputIntentBeforeCompile(t *testing.T) {
 	}
 }
 
-func TestUpdateURLInputIntentSurvivesCompileFailure(t *testing.T) {
+func TestUpdateURLCompileFailurePreservesPathVersionAndArtifact(t *testing.T) {
 	f := newMenuFenceFixture(t)
 	if f == nil {
 		return
@@ -75,7 +75,7 @@ func TestUpdateURLInputIntentSurvivesCompileFailure(t *testing.T) {
 	if activeBefore == "" {
 		t.Fatalf("前置不成立：实例应已有一份在线产物")
 	}
-	_, versionBefore := readInstancePathVersion(t, f.db, f.instance)
+	pathBefore, versionBefore := readInstancePathVersion(t, f.db, f.instance)
 
 	const brokenDocument = `{"settings":{"structure":{"blocks":[{"type":"hero"}]}}}`
 	if err := f.db.Exec(`UPDATE content_template_versions v SET document = ?::jsonb
@@ -92,11 +92,11 @@ func TestUpdateURLInputIntentSurvivesCompileFailure(t *testing.T) {
 	}
 
 	pathAfter, versionAfter := readInstancePathVersion(t, f.db, f.instance)
-	if pathAfter != "/menu-fence-broken" {
-		t.Fatalf("意图已持久化，路径不得回滚：%q", pathAfter)
+	if pathAfter != pathBefore {
+		t.Fatalf("编译失败不得改变路径：%q", pathAfter)
 	}
-	if versionAfter != versionBefore+1 {
-		t.Fatalf("意图持久化必须留下一次版本推进：before=%d after=%d", versionBefore, versionAfter)
+	if versionAfter != versionBefore {
+		t.Fatalf("编译失败不得推进版本：before=%d after=%d", versionBefore, versionAfter)
 	}
 	if activeAfter := readActiveArtifact(t, f.db, f.instance); activeAfter != activeBefore {
 		t.Fatalf("旧产物必须仍在线（指针不动）：before=%q after=%q", activeBefore, activeAfter)
@@ -665,7 +665,7 @@ func TestOldPathDisposalRefusesForeignFSTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	foreign := publish.ArtifactLocator(entry.ArtifactHash)
-	store := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	store := sitePublicationStore(t, f.siteID)
 	if err := store.Activate(row.OldPath, foreign); err != nil {
 		t.Fatalf("无法构造外来链接现场：%v", err)
 	}
