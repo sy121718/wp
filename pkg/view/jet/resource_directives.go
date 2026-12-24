@@ -123,3 +123,29 @@ func compileAccess(tag string, d engine.ElementAttribute, attrs []engine.Element
 	}
 	return g, nil
 }
+
+// 自定义正文在调用方作用域执行，守卫包住整个组件，拒绝时也不执行正文。
+// 资源包含经过权限检查的完整 URL，开块与简写都复用同一份查询结果。
+func bindResourceControl(def *engine.SugarComponent, attr, method string, leafOnly ...string) {
+	def.DualMode = true
+	def.OpenBlock, def.CloseBlock = def.Block+"Open", def.Block+"Close"
+	def.LeafOnlyProps = leafOnly
+	def.BindProps = []string{attr}
+	def.Forbidden = map[string]string{"t:" + attr: "请求地址不能取词"}
+	def.InScope = func(_ string, props map[string]string) (string, error) {
+		url := props[attr]
+		if url == "" || isInvalidResourceAttr(url) {
+			return "", fmt.Errorf("%s 需要请求地址，动态表达式请用 :%s", attr, attr)
+		}
+		props[attr] = "__resource"
+		return fmt.Sprintf("__resource := resource(%s, %q); __resource", url, method), nil
+	}
+}
+
+func isInvalidResourceAttr(expr string) bool {
+	expr = strings.TrimSpace(expr)
+	if literal, err := strconv.Unquote(expr); err == nil {
+		return strings.TrimSpace(literal) == "" || strings.Contains(literal, "{{")
+	}
+	return expr == "true"
+}

@@ -122,6 +122,8 @@ type SugarComponent struct {
 	OptionProps []string
 	// DualMode 为 true 时：自闭合/空白正文/带 t= 走 Block（叶子），否则走 OpenBlock + 正文 + CloseBlock。
 	DualMode bool
+	// LeafOnlyProps 只能在空白正文或正文取词时设置，防止容器态吞掉简写参数。
+	LeafOnlyProps []string
 	// RequireLabelIfLeaf 为 true 时，DualMode 处于叶子态必须提供 label（含 t:label 或标签体 t=）。
 	RequireLabelIfLeaf bool
 	// DefaultEmptyLabel 为 true 时，DualMode 或 SugarPair 未传 label 时默认补 ""。
@@ -268,6 +270,11 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			}
 			cc.intPropSet[p] = struct{}{}
 		}
+		for _, key := range d.LeafOnlyProps {
+			if _, ok := cc.openProps[key]; !ok || !d.DualMode {
+				return nil, fmt.Errorf("组件 %s 的叶子专用属性 %s 未声明或组件非双态", d.Tag, key)
+			}
+		}
 		for _, req := range d.Required {
 			if _, ok := cc.allowed[req]; !ok {
 				return nil, fmt.Errorf("sugar: 组件 <%s> Required 包含未声明属性 %q", d.Tag, req)
@@ -361,6 +368,7 @@ func cloneSugarComponent(d SugarComponent) SugarComponent {
 	d.WrapElements = append([]string(nil), d.WrapElements...)
 	d.WrappedAttrs = append([]WrappedAttr(nil), d.WrappedAttrs...)
 	d.Props = append([]string(nil), d.Props...)
+	d.LeafOnlyProps = append([]string(nil), d.LeafOnlyProps...)
 	d.CloseProps = append([]string(nil), d.CloseProps...)
 	d.BindProps = append([]string(nil), d.BindProps...)
 	d.SharedProps = append([]string(nil), d.SharedProps...)

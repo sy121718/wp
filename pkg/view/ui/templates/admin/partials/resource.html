@@ -1,21 +1,29 @@
 {* 默认采用资源名称和图标。显式文案由调用模板取词。 *}
 {{block resourceLabel(item, label="", iconName="")}}{{if iconName}}{{icon(iconName)}}{{else if item.Icon}}{{icon(item.Icon)}}{{end}}{{if label}}{{label}}{{else if item.TitleKey}}{{t(item.TitleKey,item.Title)}}{{else}}{{item.Title}}{{end}}{{end}}
 
+{* src 与 action 在执行组件前解析为授权资源，包含原请求的完整 URL。 *}
 {* @component x-drawer-trigger drawerTrigger +attrs +on:button +type:button *}
 {{block drawerTrigger(src, label="", title="", iconName="", className="btn btn-sm", size="")}}
-{{if item := resource(src,"GET"); item}}
-<button type="button" class="{{className}}" data-drawer-open{{if size}} data-drawer-size="{{size}}"{{end}} data-drawer-title="{{if title}}{{title}}{{else if label}}{{label}}{{else if item.TitleKey}}{{t(item.TitleKey,item.Title)}}{{else}}{{item.Title}}{{end}}" data-drawer-src="{{safeURL((src))}}"{{yield content}}>{{yield resourceLabel(item=item,label=label,iconName=iconName)}}</button>
+{{yield drawerTriggerOpen(src=src,label=label,title=title,className=className,size=size) content}}{{yield content}}{{end}}{{yield resourceLabel(item=src,label=label,iconName=iconName)}}{{yield drawerTriggerClose()}}
 {{end}}
-{{end}}
+
+{{block drawerTriggerOpen(src, label="", title="", className="btn btn-sm", size="")}}
+<button type="button" class="{{className}}" data-drawer-open{{if size}} data-drawer-size="{{size}}"{{end}} data-drawer-title="{{if title}}{{title}}{{else if label}}{{label}}{{else if src.TitleKey}}{{t(src.TitleKey,src.Title)}}{{else}}{{src.Title}}{{end}}" data-drawer-src="{{safeURL((src.URL))}}"{{yield content}}>{{end}}
+{{block drawerTriggerClose()}}</button>{{end}}
 
 {* @component x-action resourceAction +on:form +method:post *}
 {{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", reload=false, target="result")}}
-{{if item := resource(action,"POST"); item}}
-<form data-write method="post" action="{{safeURL((action))}}" data-write-target="{{target}}" data-write-swap="innerHTML"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
-    {{csrfField()}}
+{{yield resourceActionOpen(action=action,confirm=confirm,reload=reload,target=target)}}
     {{if params}}{{range key, value := params}}<input type="hidden" name="{{key}}" value="{{value}}">{{end}}{{end}}
-    <button type="submit" class="{{className}}">{{yield resourceLabel(item=item,label=label,iconName=iconName)}}</button>
+    <button type="submit" class="{{className}}">{{yield resourceLabel(item=action,label=label,iconName=iconName)}}</button>
+{{yield resourceActionClose()}}
+{{end}}
+
+{{block resourceActionOpen(action, confirm="", reload=false, target="result")}}
+<form data-write method="post" action="{{safeURL((action.URL))}}" data-write-target="{{target}}" data-write-swap="innerHTML"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
+    {{csrfField()}}{{end}}
+
+{{block resourceActionClose()}}
     <span data-write-result></span><span data-write-status role="status" hidden></span>
 </form>
-{{end}}
 {{end}}

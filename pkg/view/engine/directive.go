@@ -158,6 +158,9 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 			keep = append(keep, a)
 			continue
 		}
+		if msg, forbidden := cc.spec.Forbidden[name]; forbidden {
+			return nil, "", p.lineErr(a.line, "%s 属性 %s 已禁用：%s", cc.spec.Tag, name, msg)
+		}
 		if strings.HasPrefix(name, "data-hx-") || strings.HasPrefix(name, "data-on:") {
 			return nil, "", p.lineErr(a.line, "不允许透传 %s", name)
 		}

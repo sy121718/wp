@@ -310,3 +310,83 @@ func TestNativeActionBooleanProps(t *testing.T) {
 		t.Fatal("原生布尔属性不应接受翻译文本")
 	}
 }
+
+func TestResourceNativeBodies(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("native.html", `
+<form x-action x-for="row in .Rows" x-if='row != "skip"' method="post" :action="endpoint(row)" t:confirm="discDelAsk|确认删除" reload>
+    <input type="hidden" name="id" :value="row">
+    <button type="submit" class="danger" t="discDel">删除</button>
+    <span>{{detail(row)}}</span>
+</form>
+<button x-drawer-trigger type="button" :src='endpoint("edit")' t:title="discEditTitle|编辑规则" class="btn" size="wide" data-key="k"><strong>{{detail("edit")}}</strong></button>
+<button x-drawer-trigger type="button" src="/denied">{{detail("denied")}}</button>
+<button x-drawer-trigger type="button" src="/new?x=1&amp;y=2" t="discNew" data-key="new">新建</button>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls, urls, bodies []string
+	vars := engine.VarMap{}
+	vars.Set("resource", func(u, m string) *view.Resource {
+		calls = append(calls, m+" "+u)
+		if strings.HasPrefix(u, "/denied") {
+			return nil
+		}
+		return &view.Resource{URL: u, Title: "默认"}
+	})
+	vars.Set("endpoint", func(key string) string { urls = append(urls, key); return "/" + key + "?a=1&b=2" })
+	vars.Set("detail", func(key string) string { bodies = append(bodies, key); return "<" + key + ">" })
+	vars.Set("t", func(key, fallback string) string { return fallback })
+	vars.Set("csrf_token", "csrf")
+	var out strings.Builder
+	if err = tpl.Execute(&out, vars, map[string]any{"Rows": []string{"remove", "denied", "skip"}}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(calls, "|") != "POST /remove?a=1&b=2|POST /denied?a=1&b=2|GET /edit?a=1&b=2|GET /denied|GET /new?x=1&y=2" || strings.Join(urls, "|") != "remove|denied|edit" || strings.Join(bodies, "|") != "remove|edit" {
+		t.Fatalf("权限 %v 地址 %v 正文 %v", calls, urls, bodies)
+	}
+	got := out.String()
+	for _, want := range []string{`action="/remove?a=1&amp;b=2"`, `data-confirm="确认删除"`, `data-write-reload`, `name="csrf_token" value="csrf"`, `name="id" value="remove"`, `<button type="submit" class="danger">删除</button>`, `&lt;remove&gt;`, `data-write-result`, `data-write-status`, `data-drawer-src="/edit?a=1&amp;b=2"`, `data-drawer-title="编辑规则"`, `data-key="k"`, `data-drawer-size="wide"`, `<strong>&lt;edit&gt;</strong>`, `data-key="new"`, `data-drawer-title="新建"`, `>新建</button>`} {
+		if strings.Count(got, want) != 1 {
+			t.Errorf("应当仅有一个 %q，结果 %s", want, got)
+		}
+	}
+	if strings.Count(got, "<button ") != 3 || strings.Count(got, "<form ") != 1 || strings.Contains(got, "denied") {
+		t.Error(got)
+	}
+}
+
+func TestRejectConflictingResourceBody(t *testing.T) {
+	for _, attr := range []string{`label="确认"`, `t:label="uiSave|保存"`, `icon-name="save"`, `:params=".Params"`, `class="x"`, `t:action="u|url"`} {
+		if _, err := ExpandAdminSugar("bad.html", `<form x-action method="post" action="/save" `+attr+`><button>确认</button></form>`); err == nil {
+			t.Errorf("未拒绝冲突 %s", attr)
+		}
+	}
+	for _, attr := range []string{`label="确认"`, `icon-name="edit"`, `data-drawer-title="标题"`, `data-drawer-src="/other"`} {
+		if _, err := ExpandAdminSugar("bad.html", `<button x-drawer-trigger type="button" src="/edit" `+attr+`>打开</button>`); err == nil {
+			t.Errorf("未拒绝冲突 %s", attr)
+		}
+	}
+}
+
+func TestResourceNativeURL(t *testing.T) {
+	for _, attr := range []string{`action`, `action=""`, `action="{{.Path}}"`, `t:action="discAct|/act"`} {
+		if _, err := ExpandAdminSugar("bad.html", `<form x-action method="post" `+attr+`><button>保存</button></form>`); err == nil {
+			t.Errorf("未拒绝非法地址 %s", attr)
+		}
+	}
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("unsafe.html", `<form x-action method="post" :action=".URL"><button>保存</button></form><button x-drawer-trigger type="button" :src=".URL">打开</button>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("resource", func(url, method string) *view.Resource { return &view.Resource{URL: url, Title: "默认"} })
+	var out strings.Builder
+	if err = tpl.Execute(&out, vars, map[string]any{"URL": "javascript:alert(1)"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); strings.Contains(got, "javascript:") || !strings.Contains(got, `action="#"`) || !strings.Contains(got, `data-drawer-src="#"`) || !strings.Contains(got, `data-drawer-title="默认"`) {
+		t.Error(got)
+	}
+}

@@ -25,6 +25,13 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 		}
 		for i := range defs {
 			switch defs[i].Tag {
+			case "x-action":
+				bindResourceControl(&defs[i], "action", "POST", "label", "iconName", "params", "className")
+			case "x-drawer-trigger":
+				bindResourceControl(&defs[i], "src", "GET", "label", "iconName")
+				for _, name := range []string{"data-drawer-open", "data-drawer-title", "data-drawer-size", "data-drawer-src"} {
+					defs[i].Forbidden[name] = "抽屉属性由组件统一生成"
+				}
 			case "x-tabs":
 				defs[i].Props = append(defs[i].Props, "active")
 				defs[i].BindScope = bindTabs

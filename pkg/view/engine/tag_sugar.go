@@ -985,6 +985,11 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
 		}
+		for _, key := range spec.LeafOnlyProps {
+			if _, exists := props[key]; exists {
+				return "", 0, p.syntaxErr(tagStart, "%s 不能同时声明 %s 与正文", tagLabel, key)
+			}
+		}
 		if _, hasLabel := props["label"]; hasLabel && spec.RequireLabelIfLeaf {
 			return "", 0, p.syntaxErr(tagStart, "%s 不能同时声明 label 与正文", tagLabel)
 		}
