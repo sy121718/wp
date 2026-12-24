@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/facing"
 
 	"go_wp/pkg/utils/export"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -52,18 +51,17 @@ func commentExportColumns() []export.Column[commentdto.AdminItem] {
 }
 
 // CommentsExport 按当前筛选条件或勾选 ID 导出评论数据（xlsx / csv / json），用于数据分析与用户画像。
-func (h *Handle) CommentsExport(c *web.Ctx) {
+func (h *Handle) CommentsExport(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "comment", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	format, cols, selected, rows, err := h.prepareCommentsExport(c.Request().Context(), c.Request().URL.Query(), query)
 	if err != nil {
-		pageview.FailScene(c, "comment", err)
-		return
+		return nil, err
 	}
 	writeCommentsExport(c.Writer(), selected, format, cols, rows)
+	return nil, nil
 }
 
 func (h *Handle) prepareCommentsExport(

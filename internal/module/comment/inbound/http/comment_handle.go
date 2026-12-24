@@ -7,13 +7,11 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/facing"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	"go_wp/pkg/response"
 )
 
 type Handle struct {
@@ -34,41 +32,37 @@ func NewHandle(svc commentcontract.CommentService, projects commentProjectLister
 	return &Handle{svc: svc, projects: projects, lookup: lookup}
 }
 
-func (h *Handle) AdminList(c *web.Ctx) {
-	req, err := binding.ParseQuery[commentdto.AdminListReq](c)
+func (h *Handle) AdminList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[commentdto.AdminListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "comment")
-		return
+		return nil, err
 	}
 	res, err := h.svc.AdminList(c.Request().Context(), req)
 	if err != nil {
-		commentFail(c, err)
-		return
+		return nil, commentErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。
 //
-// 绑定走 binding.ParseForm（只读 body）；失败进入本端点声明的 HTML 失败片段，
+// 绑定走 binding.Form（只读 body）；失败进入本端点声明的 HTML 失败片段，
 // 不写 JSON —— 路由声明的是 `.Fragment()`。
-func (h *Handle) Review(c *web.Ctx) {
+func (h *Handle) Review(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[commentdto.ReviewReq](c)
+	req, err := binding.Form[commentdto.ReviewReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "comment", facing.New(commentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req.ReviewerID = builtin.CurrentUserID(c)
 	res, err := h.svc.Review(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "comment", err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, "admin/comment/components/comment_review_result.html", web.Data{
+	return c.Fragment("admin/comment/components/comment_review_result.html", web.Data{
 		"Affected": reviewAffected(res),
 		"Status":   reviewStatus(res),
-	})
+	}), nil
 }
 
 // reviewStatus 只交落定后的状态枚举，是否「通过」由模板判断。
@@ -79,17 +73,16 @@ func reviewStatus(res *commentdto.ReviewResp) string {
 	return res.Status
 }
 
-func commentFail(c *web.Ctx, err error) {
+func commentErr(err error) error {
 	status := http.StatusInternalServerError
 	fact, business := facing.FactOf(err)
 	switch {
 	case business && fact.Key == commentenums.ErrUnavailable:
-
 		status = http.StatusServiceUnavailable
 	case business:
 		status = http.StatusBadRequest
 	}
-	pageview.FailStatus(c, status, "comment", err)
+	return facing.WithStatus(err, status)
 }
 
 func reviewAffected(res *commentdto.ReviewResp) int64 {

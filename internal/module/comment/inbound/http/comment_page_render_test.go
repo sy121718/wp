@@ -77,14 +77,7 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, projects, nil)
-	engine.Group("/admin").Scene("comment").Page().GET("/comments", func(c *web.Ctx) {
-		perm := map[string]bool{"comment:list": true}
-		if withReviewPerm {
-			perm["comment:review"] = true
-		}
-
-		h.CommentsPage(c)
-	})
+	engine.Group("/admin").Scene("comment").Page().GET("/comments", h.CommentsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/comments"+query, nil))
 	if rec.Code != http.StatusOK {

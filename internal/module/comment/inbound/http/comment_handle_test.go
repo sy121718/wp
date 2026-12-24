@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -53,8 +52,9 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 			stub := &reviewHTTPStub{result: &commentdto.ReviewResp{Affected: tc.affected, Status: tc.status}}
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+			pageview.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(17)); c.Next() })
-			r.POST("/api/comment/review", NewHandle(stub, nil, nil).Review)
+			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(stub, nil, nil).Review)
 			form := url.Values{"projectId": {"p-1"}, "ids": {"12", "13"}, "status": {tc.status}}
 			req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -88,11 +88,15 @@ func TestCommentReviewRejectsInvalidForm(t *testing.T) {
 		{"非法状态", url.Values{"ids": {"1"}, "status": {"pending"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			r := web.New(nil)
+			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+			pageview.InstallOnRouter(r)
+			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(svc, nil, nil).Review)
 			rec := httptest.NewRecorder()
-			c := webtest.Context(nil, rec)
-			c.SetRequest(httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(tc.form.Encode())))
-			c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			NewHandle(svc, nil, nil).Review(c)
+			req := httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(tc.form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			r.ServeHTTP(rec, req)
 			if rec.Code != 400 {
 				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 			}
@@ -103,10 +107,11 @@ func TestCommentReviewRejectsInvalidForm(t *testing.T) {
 func TestCommentReviewHidesInternalError(t *testing.T) {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(r)
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Group("").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}, nil, nil).Review)
+	r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}, nil, nil).Review)
 	form := url.Values{"ids": {"1"}, "status": {"approved"}}
 	req := httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

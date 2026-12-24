@@ -3,7 +3,6 @@ package commentfeature
 import (
 	"context"
 	"fmt"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,6 +15,7 @@ import (
 	commentmodel "go_wp/internal/module/comment/model"
 	commentservice "go_wp/internal/module/comment/service"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
@@ -27,8 +27,9 @@ func reviewViaAPI(t *testing.T, svc *commentservice.Service, id int64, status st
 	rec := httptest.NewRecorder()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", reviewer); c.Next() })
-	engine.POST("/api/comment/review", commenthttp.NewHandle(svc, nil, nil).Review)
+	engine.Group("").Scene("comment").Fragment().POST("/api/comment/review", commenthttp.NewHandle(svc, nil, nil).Review)
 	form := url.Values{"projectId": {testProjectID}, "ids": {fmt.Sprint(id)}, "status": {status}}
 	req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -49,9 +50,10 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 	}
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
-	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	pageview.InstallOnRouter(router)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(19)); c.Next() })
 	handler := commenthttp.NewHandle(svc, nil, nil)
-	router.POST("/api/comment/review", func(c *web.Ctx) { c.Set("user_id", int64(19)); handler.Review(c) })
+	router.Group("").Scene("comment").Fragment().POST("/api/comment/review", handler.Review)
 	for _, status := range []string{"approved", "rejected"} {
 		t.Run(status, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -80,11 +82,15 @@ func TestCommentReviewAPIRejectsEmptyAndOversizedBatches(t *testing.T) {
 		many.Add("ids", "1")
 	}
 	for _, body := range []string{url.Values{"status": {"approved"}}.Encode(), many.Encode()} {
+		router := web.New(nil)
+		router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+		pageview.InstallOnRouter(router)
+		router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+		router.Group("").Scene("comment").Fragment().POST("/api/comment/review", handler.Review)
 		rec := httptest.NewRecorder()
-		c := webtest.Context(nil, rec)
-		c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(body)))
-		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		handler.Review(c)
+		req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		router.ServeHTTP(rec, req)
 		if rec.Code != 400 {
 			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 		}

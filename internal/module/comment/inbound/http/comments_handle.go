@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -42,19 +41,17 @@ type commentsPageData struct {
 	Pagination pagination.Page
 }
 
-func (h *Handle) CommentsPage(c *web.Ctx) {
+func (h *Handle) CommentsPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "comment")
-		return
+		return nil, err
 	}
 	data := newCommentsPageData(req)
 
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
-		pageview.FailScene(c, "comment", loadErr)
-		return
+		return nil, loadErr
 	}
 	data.Projects = projects
 	data.SelectedProject = pickCommentProject(req.ProjectID, projects)
@@ -62,16 +59,14 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 		data.NoProject = true
 		data.Rows = []commentRow{}
 		h.fillCommentPageOptions(data)
-		pageview.RenderPage(c, CommentsPageTemplate, data)
-		return
+		return c.View(CommentsPageTemplate, data), nil
 	}
 
 	h.fillCommentPageOptions(data)
 	if err := h.fillCommentPageRows(ctx, data, req); err != nil {
-		pageview.FailScene(c, "comment", err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, CommentsPageTemplate, data)
+	return c.View(CommentsPageTemplate, data), nil
 }
 
 func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {
