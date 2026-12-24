@@ -12,6 +12,8 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	"go_wp/internal/templates"
+	"go_wp/pkg/view"
 
 	"go_wp/pkg/web"
 )
@@ -37,8 +39,10 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 
 	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := web.New(nil)
-	router.GET("/workbench/preview", handle.Preview)
-	router.POST("/workbench/preview", handle.PreviewDraft)
+	view.InstallOnRouter(router)
+	pages := router.Scene("workbench").Page()
+	pages.GET("/workbench/preview", handle.Preview)
+	pages.POST("/workbench/preview", handle.PreviewDraft)
 
 	getRecorder := httptest.NewRecorder()
 	router.ServeHTTP(getRecorder, httptest.NewRequest(http.MethodGet, "/workbench/preview?id="+created.ID+"&editor=1", nil))
@@ -89,7 +93,9 @@ func TestWorkbenchPreviewDraftRejectsStaleVersion(t *testing.T) {
 
 	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := web.New(nil)
-	router.POST("/workbench/preview", handle.PreviewDraft)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	view.InstallOnRouter(router)
+	router.Scene("workbench").Page().POST("/workbench/preview", handle.PreviewDraft)
 	body := url.Values{
 		"id":              {created.ID},
 		"expectedVersion": {"2"},

@@ -71,7 +71,7 @@ func TestInspectorHandleInternalErrorExitsAreControlled(t *testing.T) {
 		code.WriteString("\n")
 	}
 	src2 := code.String()
-	re := regexp.MustCompile(`pageview\.FailStatus\(c,\s*http\.StatusInternalServerError,\s*([^)]*)\)`)
+	re := regexp.MustCompile(`facing\.WithStatus\(facing\.New\(([^)]*)\),\s*http\.StatusInternalServerError\)`)
 	exits := re.FindAllStringSubmatch(src2, -1)
 	if len(exits) == 0 {
 		t.Fatal("未扫到任何 500 出口（写法变了？这条守卫已失效）")

@@ -18,140 +18,121 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {
+func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (*contenttemplatedto.TemplateResp, error) {
 	if !h.svc.ContentTemplatesReady() {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))
-		return nil, false
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)
 	}
 	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, projectID)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
-		return nil, false
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)
 	}
-	return tpl, true
+	return tpl, nil
 }
 
 // TemplatePreview 按查询串预览模板或呈现实例。
-func (h *Handle) TemplatePreview(c *web.Ctx) {
-	req, err := binding.ParseQuery[workbenchdto.TemplatePreviewQueryReq](c)
+func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[workbenchdto.TemplatePreviewQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, err
 	}
 	withEditorBridge := req.Editor == "1"
 	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
-		h.renderInstancePreview(c, instanceID, req.ProjectID, "", nil, withEditorBridge)
-		return
+		return nil, h.renderInstancePreview(c, instanceID, req.ProjectID, "", nil, withEditorBridge)
 	}
 	templateID := strings.TrimSpace(req.Template)
 	if templateID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrTemplateParamRequired))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateParamRequired), http.StatusBadRequest)
 	}
 	projectID := req.ProjectID
-	tpl, ok := h.previewTemplateTarget(c, templateID, projectID)
-	if !ok {
-		return
+	tpl, err := h.previewTemplateTarget(c, templateID, projectID)
+	if err != nil {
+		return nil, err
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-
-		h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, "", withEditorBridge)
-		return
+		return nil, h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, "", withEditorBridge)
 	}
 	if h.templatePreview == nil {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled), http.StatusServiceUnavailable)
 	}
 	entityType := strings.TrimSpace(req.EntityType)
 	entityID := strings.TrimSpace(req.EntityID)
 	if entityType == "" || entityID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsRequired))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsRequired), http.StatusBadRequest)
 	}
-	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, "", nil, withEditorBridge)
+	return nil, h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, "", nil, withEditorBridge)
 }
 
 // TemplatePreviewDraft 用表单提交的草稿预览模板或实例。
-func (h *Handle) TemplatePreviewDraft(c *web.Ctx) {
-	req, err := binding.ParseForm[workbenchdto.TemplatePreviewDraftReq](c)
+func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[workbenchdto.TemplatePreviewDraftReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, err
 	}
 	templateID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	if req.InstanceID != "" && len(document) > 0 {
-		h.renderInstancePreview(c, req.InstanceID, req.ProjectID, req.Lang, document, true)
-		return
+		return nil, h.renderInstancePreview(c, req.InstanceID, req.ProjectID, req.Lang, document, true)
 	}
 	if templateID == "" || len(document) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
 	projectID := req.ProjectID
-	tpl, ok := h.previewTemplateTarget(c, templateID, projectID)
-	if !ok {
-		return
+	tpl, err := h.previewTemplateTarget(c, templateID, projectID)
+	if err != nil {
+		return nil, err
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-		h.renderStructureTemplatePreview(c, document, projectID, req.Lang, true)
-		return
+		return nil, h.renderStructureTemplatePreview(c, document, projectID, req.Lang, true)
 	}
 	if h.templatePreview == nil {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled), http.StatusServiceUnavailable)
 	}
 	entityType := strings.TrimSpace(req.EntityType)
 	entityID := strings.TrimSpace(req.EntityID)
 	if entityType == "" || entityID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
-	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, req.Lang, document, true)
+	return nil, h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, req.Lang, document, true)
 }
 
 func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMessage,
-	projectID, rawLang string, withEditorBridge bool) {
+	projectID, rawLang string, withEditorBridge bool) error {
 	if h.pages == nil {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))
-		return
+		return facing.WithStatus(facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled), http.StatusServiceUnavailable)
 	}
 	if len(document) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrTemplateDocumentEmpty))
-		return
+		return facing.WithStatus(facing.New(workbenchenums.ErrTemplateDocumentEmpty), http.StatusBadRequest)
 	}
 	lang := strings.TrimSpace(rawLang)
 	if lang == "" {
 		lang = previewQueryLang(c)
 	}
-	h.renderPreview(c, document, projectID, "", withEditorBridge, lang, workbenchservice.PreviewDocStructureTemplate)
+	return h.renderPreview(c, document, projectID, "", withEditorBridge, lang, workbenchservice.PreviewDocStructureTemplate)
 }
 
 func (h *Handle) renderTemplatePreview(c *web.Ctx, templateID, entityType, entityID, projectID, lang string,
-	draftDocument json.RawMessage, withEditorBridge bool) {
-	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+	draftDocument json.RawMessage, withEditorBridge bool) error {
+	return h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
 		ProjectID: projectID, Lang: strings.TrimSpace(lang), DraftDocument: draftDocument,
 	}, withEditorBridge)
 }
 
-func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID, lang string, document json.RawMessage, withEditorBridge bool) {
-	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID, lang string, document json.RawMessage, withEditorBridge bool) error {
+	return h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
 		InstanceID: instanceID, ProjectID: projectID, Lang: strings.TrimSpace(lang), DraftDocument: document,
 	}, withEditorBridge)
 }
 
-func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) {
+func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) error {
 	if req != nil && strings.TrimSpace(req.Lang) == "" {
 		req.Lang = previewQueryLang(c)
 	}
 	if h.templatePreview == nil {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
-		return
+		return facing.WithStatus(facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled), http.StatusServiceUnavailable)
 	}
 	res, err := h.templatePreview.PreviewInstance(c.Request().Context(), req)
 	if err != nil {
@@ -164,18 +145,17 @@ func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewIns
 				message = text
 			}
 		}
-		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(message))
-		return
+		return facing.WithStatus(facing.NewText(message), http.StatusUnprocessableEntity)
 	}
 	html := res.HTML
 	if withEditorBridge {
 		html, err = renderEditorBridge(html, canvasBridgeTr(c))
 		if err != nil {
-			pageview.FailScene(c, "workbench", err)
-			return
+			return err
 		}
 	}
 	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(html))
+	return nil
 }
 
 // SetInstanceOverrideDeps 注入呈现实例服务；由模块构造期接齐。

@@ -7,25 +7,21 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // ProductSearch 是检查器「指定商品」绑定与模板预览切换器的商品搜索端点。
-func (h *Handle) ProductSearch(c *web.Ctx) {
+func (h *Handle) ProductSearch(c *web.Ctx) (web.Result, error) {
 	if h == nil || h.svc == nil || !h.svc.ProductsReady() {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, workbenchErrScene, facing.New(response.InternalKey))
-		return
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
-	req, err := binding.ParseJSON[workbenchdto.ProductSearchReq](c)
+	req, err := binding.JSON[workbenchdto.ProductSearchReq](c)
 	if err != nil {
-		pageview.FailParam(c, workbenchErrScene)
-		return
+		return nil, err
 	}
 	items, err := h.svc.ProductSearchItems(c.Request().Context(), req.ProjectID, req.Q, req.IDs, req.Limit)
 	if err != nil {
-		pageview.FailScene(c, workbenchErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, items)
+	return web.OK(items), nil
 }

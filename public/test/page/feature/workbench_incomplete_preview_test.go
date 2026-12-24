@@ -12,6 +12,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -33,7 +34,8 @@ func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
 	}
 	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := web.New(nil)
-	router.POST("/workbench/preview", handle.PreviewDraft)
+	view.InstallOnRouter(router)
+	router.Scene("workbench").Page().POST("/workbench/preview", handle.PreviewDraft)
 	body := url.Values{"id": {created.ID}, "expectedVersion": {"1"}, "draftDocument": {document}, "editor": {"1"}}.Encode()
 	request := httptest.NewRequest(http.MethodPost, "/workbench/preview?editor=1", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")

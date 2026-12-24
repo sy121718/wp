@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -20,18 +19,16 @@ const DiagnosticsTemplate = "fragments/diagnostics_list"
 //
 // 输入是与保存 / 预览同一形状的编辑器文档；诊断在 builder 的工作副本上进行，
 // 不写库、不改页面版本，也不改变编译与发布的校验出口 —— 它只是成功响应的一部分。
-func (h *Handle) Diagnostics(c *web.Ctx) {
-	req, err := binding.ParseJSON[workbenchdto.DiagnosticsReq](c)
+func (h *Handle) Diagnostics(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[workbenchdto.DiagnosticsReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, facing.New(workbenchenums.ErrDraftDecodeFailed))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
 	}
 	page, err := diagnosticsPageOf(req.Document)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	pageview.RenderBare(c, DiagnosticsTemplate, diagnosticsViewOf(builder.DiagnosePage(page)))
+	return c.BareView(DiagnosticsTemplate, diagnosticsViewOf(builder.DiagnosePage(page))), nil
 }
 
 // diagnosticsPageOf 解析编辑器文档：缺文档与坏 JSON 都是可对外说明的参数错误。

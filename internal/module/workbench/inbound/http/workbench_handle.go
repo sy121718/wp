@@ -10,41 +10,38 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) InspectorNavigationCreate(c *web.Ctx) {
+func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (web.Result, error) {
 	if h == nil || h.svc == nil || h.svc.NavigationPicker() == nil {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, workbenchErrScene, facing.New(response.InternalKey))
-		return
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
 	// 检查器发起的是 urlencoded 表单（editor-app/host.js），只读 body、不合并 query。
 	createReq, ok := parseInspectorNavCreate(c)
 	if !ok {
-		pageview.FailParam(c, workbenchErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	created, err := h.svc.NavigationPicker().Create(c.Request().Context(), createReq)
 	if err != nil || created == nil {
 		logger.Scene("workbench").With("user_id", builtin.CurrentUserID(c)).
 			With("project_id", createReq.ProjectID).Error(err, "检查器新建菜单项失败")
-		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, workbenchdto.NavigationCreateResp{
+	return web.OK(workbenchdto.NavigationCreateResp{
 		ID: created.ID, Title: created.Title, Path: created.Path, Kind: created.Kind,
 		Label: navigationCreateLabel(c, created.Kind, created.Title),
-	})
+	}), nil
 }
 
 func parseInspectorNavCreate(c *web.Ctx) (*navigationdto.CreateReq, bool) {
-	req, err := binding.ParseForm[workbenchdto.NavigationCreateReq](c)
+	req, err := binding.Form[workbenchdto.NavigationCreateReq](c)
 	if err != nil {
 		return nil, false
 	}
@@ -64,23 +61,21 @@ func navigationCreateLabel(c *web.Ctx, kind, title string) string {
 	return kindLabel + " · " + title
 }
 
-func (h *Handle) SEOScore(c *web.Ctx) {
-	req, err := binding.ParseForm[workbenchdto.SEOScoreReq](c)
+func (h *Handle) SEOScore(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[workbenchdto.SEOScoreReq](c)
 	if err != nil {
-		pageview.FailParam(c, workbenchErrScene)
-		return
+		return nil, err
 	}
 	document := json.RawMessage(req.DraftDocument)
 	if len(document) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, workbenchShortError(workbenchenums.ErrDraftDocumentEmpty))
-		return
+		return nil, facing.WithStatus(workbenchShortError(workbenchenums.ErrDraftDocumentEmpty), http.StatusBadRequest)
 	}
 	res, err := seoscore.ScoreDocument(document, req.URL, requestScoreLang(c))
 	if err != nil {
 		response.BadRequestForPage(c, "seo_score", err)
-		return
+		return nil, nil
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 func requestScoreLang(c *web.Ctx) string {

@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -24,24 +23,20 @@ const OutlineTreeTemplate = "fragments/outline_tree"
 const InspectorPanelTemplate = "fragments/inspector_panel"
 
 // InspectorPanel 渲染选中节点的检查器面板片段。
-func (h *Handle) InspectorPanel(c *web.Ctx) {
-	req, err := binding.ParseForm[workbenchdto.InspectorPanelReq](c)
+func (h *Handle) InspectorPanel(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
 	nodeID := strings.TrimSpace(req.NodeID)
 	node, err := workbenchservice.FindDocNode(json.RawMessage(req.Document), nodeID)
 	if err != nil || node == nil {
-
-		pageview.RenderBare(c, InspectorPanelTemplate, &workbenchdto.InspectorPanelResp{NodeID: ""})
-		return
+		return c.BareView(InspectorPanelTemplate, &workbenchdto.InspectorPanelResp{NodeID: ""}), nil
 	}
 
 	sections, err := h.svc.InspectorSections(c.Request().Context(), node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), req.Device)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(response.InternalKey))
-		return
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
 
 	resp := &workbenchdto.InspectorPanelResp{
@@ -51,18 +46,17 @@ func (h *Handle) InspectorPanel(c *web.Ctx) {
 	// 非主语言时检查器只解锁可本地化槽位：事实由 l10n 读口给（含归属与白名单校验），
 	// 模板按 FieldKind 渲染控件与保存/清空动作，不再输出整份组件字段。
 	h.fillL10nSlots(c.Request().Context(), resp, strings.TrimSpace(req.ProjectID), *req)
-	pageview.RenderBare(c, InspectorPanelTemplate, resp)
+	return c.BareView(InspectorPanelTemplate, resp), nil
 }
 
 // OutlineTree 渲染草稿文档的结构树片段。
-func (h *Handle) OutlineTree(c *web.Ctx) {
+func (h *Handle) OutlineTree(c *web.Ctx) (web.Result, error) {
 	var page struct {
 		Root []workbenchservice.OutlineNode `json:"root"`
 	}
-	req, err := binding.ParseForm[workbenchdto.OutlineTreeReq](c)
+	req, err := binding.Form[workbenchdto.OutlineTreeReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, err
 	}
 	if doc := req.Document; doc != "" {
 		_ = json.Unmarshal([]byte(doc), &page)
@@ -70,9 +64,9 @@ func (h *Handle) OutlineTree(c *web.Ctx) {
 	selectedID := strings.TrimSpace(req.SelectedID)
 	filter := strings.ToLower(strings.TrimSpace(req.Filter))
 
-	pageview.RenderBare(c, OutlineTreeTemplate, &workbenchdto.OutlineTreeResp{
+	return c.BareView(OutlineTreeTemplate, &workbenchdto.OutlineTreeResp{
 		Nodes: workbenchservice.OutlineView(page.Root, selectedID, filter),
-	})
+	}), nil
 }
 
 // fillL10nSlots 在主语言下保持原面板；非主语言时把槽位事实填进回执。

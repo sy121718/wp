@@ -9,23 +9,19 @@ import (
 	workbenchrender "go_wp/internal/module/workbench/render"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // NodePreview 编译单个目标节点子树，返回 HTML 片段与该节点增量样式。
-func (h *Handle) NodePreview(c *web.Ctx) {
-	req, err := binding.ParseJSON[workbenchdto.NodePreviewReq](c)
+func (h *Handle) NodePreview(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[workbenchdto.NodePreviewReq](c)
 	if err != nil || len(req.Node) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, facing.New(workbenchenums.ErrPreviewParamsIncomplete))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
 	html, css, cerr := workbenchrender.CompileNodePreview(c.Request().Context(), req.Node,
 		strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.CurrentPath), strings.TrimSpace(req.Lang))
 	if cerr != nil {
-		pageview.FailStatus(c, http.StatusUnprocessableEntity, workbenchErrScene, workbenchShortError(workbenchenums.ErrPreviewDocumentInvalid))
-		return
+		return nil, facing.WithStatus(workbenchShortError(workbenchenums.ErrPreviewDocumentInvalid), http.StatusUnprocessableEntity)
 	}
-	response.Success(c, &workbenchdto.NodePreviewResp{HTML: html, CSS: css})
+	return web.OK(&workbenchdto.NodePreviewResp{HTML: html, CSS: css}), nil
 }

@@ -460,11 +460,12 @@ func TestComponentSchemasReturnsIndependentCopy(t *testing.T) {
 	}
 }
 
-func newWorkbenchErrorProbeRouter(t *testing.T, handler web.Middleware) *web.Router {
+func newWorkbenchErrorProbeRouter(t *testing.T, handler any) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	router.GET("/probe", handler)
+	view.InstallOnRouter(router)
+	router.Scene(workbenchErrScene).JSON().GET("/probe", handler)
 	return router
 }
 
@@ -575,7 +576,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 	}
 
 	for _, sig := range []string{
-		"func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {",
+		"func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (*contenttemplatedto.TemplateResp, error) {",
 	} {
 		body := goFuncBodyForShape(t, code, sig)
 		for _, banned := range []string{"c.String(", "c.HTML("} {

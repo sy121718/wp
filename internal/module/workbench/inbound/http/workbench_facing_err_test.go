@@ -301,8 +301,8 @@ func TestWritePreviewCompileRejectedFacingText(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			const path = "/workbench/template/preview"
-			router := newWorkbenchDocumentRouter(t, path, func(c *web.Ctx) {
-				writePreviewCompileRejected(c, []byte(tc.doc), tc.kind, tc.err)
+			router := newWorkbenchDocumentRouter(t, path, func(c *web.Ctx) (web.Result, error) {
+				return nil, previewCompileRejectedErr(c, []byte(tc.doc), tc.kind, tc.err)
 			})
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))

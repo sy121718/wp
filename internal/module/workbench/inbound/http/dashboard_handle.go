@@ -7,6 +7,7 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -23,11 +24,10 @@ func (d dashboardResult) PageStatus() int {
 }
 func (dashboardResult) PageNoStore() bool { return true }
 
-func (h *Handle) Dashboard(c *web.Ctx) {
+func (h *Handle) Dashboard(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[workbenchdto.DashboardQueryReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	data, err := h.dashboard.Overview(c.Request().Context(), q, workbenchservice.DashboardAccess{
 		Orders:    pageview.CanAccess(c, "/admin/orders/overview"),
@@ -35,8 +35,7 @@ func (h *Handle) Dashboard(c *web.Ctx) {
 		Analytics: pageview.CanAccess(c, "/api/analytics/summary"),
 	})
 	if err != nil {
-		pageview.FailScene(c, workbenchErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, DashboardPageTemplate, &dashboardResult{Title: workbenchenums.MsgDashboardTitle, Overview: data})
+	return c.View(DashboardPageTemplate, &dashboardResult{Title: workbenchenums.MsgDashboardTitle, Overview: data}), nil
 }

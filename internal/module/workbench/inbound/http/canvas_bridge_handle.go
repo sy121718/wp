@@ -33,70 +33,60 @@ func PreviewContext(c *web.Ctx) {
 }
 
 // Preview 预览页面草稿。
-func (h *Handle) Preview(c *web.Ctx) {
-	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
+func (h *Handle) Preview(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[workbenchdto.PreviewQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, err
 	}
 	pageID := strings.TrimSpace(req.ID)
 	if pageID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrMissingPageID))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrMissingPageID), http.StatusBadRequest)
 	}
 	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPageNotFound), http.StatusNotFound)
 	}
-	h.renderPreviewPage(c, page.ID, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
+	return nil, h.renderPreviewPage(c, page.ID, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
 }
 
 // BlockPreview 预览全局块。
-func (h *Handle) BlockPreview(c *web.Ctx) {
-	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
+func (h *Handle) BlockPreview(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[workbenchdto.PreviewQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, err
 	}
 	blockID := strings.TrimSpace(req.ID)
 	if blockID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrMissingBlockID))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrMissingBlockID), http.StatusBadRequest)
 	}
 	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
 	if err != nil || block == nil {
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrBlockNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)
 	}
-	h.renderBlockPreview(c, block.ID, block.ProjectID, block.Document,
+	return nil, h.renderBlockPreview(c, block.ID, block.ProjectID, block.Document,
 		req.EntityType, req.EntityID, req.ProjectID, req.Lang, req.Editor == "1")
 }
 
 // PreviewDraft 用表单提交的草稿预览页面。
-func (h *Handle) PreviewDraft(c *web.Ctx) {
-	req, bindErr := binding.ParseForm[workbenchdto.PreviewDraftReq](c)
+func (h *Handle) PreviewDraft(c *web.Ctx) (web.Result, error) {
+	req, bindErr := binding.Form[workbenchdto.PreviewDraftReq](c)
 	if bindErr != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, bindErr
 	}
 	pageID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	version, err := strconv.ParseInt(strings.TrimSpace(req.ExpectedVersion), 10, 64)
 	if pageID == "" || err != nil || len(document) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrDraftDecodeFailed))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
 	}
 	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPageNotFound), http.StatusNotFound)
 	}
 	if version != page.DraftVersion {
-		pageview.FailStatus(c, http.StatusConflict, "workbench", facing.New(workbenchenums.ErrDraftVersionStale))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftVersionStale), http.StatusConflict)
 	}
-	h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
+	return nil, h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
 }
 
 // previewLang 取本次预览的语种：表单字段优先（草稿预览），其次查询串（GET 预览）。
@@ -118,13 +108,13 @@ func previewQueryLang(c *web.Ctx) string {
 
 // renderPreviewPage 在页面预览前把真实页面 ID 写入请求上下文，供译审快照加载使用。
 func (h *Handle) renderPreviewPage(c *web.Ctx, pageID string, document json.RawMessage, projectID, currentPath string,
-	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) {
+	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) error {
 	c.SetRequest(c.Request().WithContext(pagecontract.WithPreviewPageID(c.Request().Context(), pageID)))
-	h.renderPreview(c, document, projectID, currentPath, withEditorBridge, lang, kind)
+	return h.renderPreview(c, document, projectID, currentPath, withEditorBridge, lang, kind)
 }
 
 func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, currentPath string,
-	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) {
+	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) error {
 
 	html, outcome, err := h.svc.RenderPreview(c.Request().Context(), document, projectID, currentPath,
 		lang, withEditorBridge)
@@ -133,19 +123,18 @@ func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, 
 		if withEditorBridge {
 			markup, err := renderEditorBridge(string(html), canvasBridgeTr(c))
 			if err != nil {
-				pageview.FailScene(c, "workbench", err)
-				return
+				return err
 			}
 			html = []byte(markup)
 		}
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", html)
+		return nil
 	case workbenchservice.PreviewInvalidDocument:
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrDraftDecodeFailed))
+		return facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
 	case workbenchservice.PreviewCompileRejected:
-		writePreviewCompileRejected(c, document, kind, err)
+		return previewCompileRejectedErr(c, document, kind, err)
 	default:
-
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(response.InternalKey))
+		return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
 }
 
@@ -234,7 +223,7 @@ func workbenchCompileFallbackText(c *web.Ctx) string {
 	return response.MsgText(c, facing.Msg{Key: workbenchenums.MsgCompileFailed, Fallback: workbenchCompileFallback})
 }
 
-func writePreviewCompileRejected(c *web.Ctx, document json.RawMessage, kind workbenchservice.PreviewDocKind, err error) {
+func previewCompileRejectedErr(c *web.Ctx, document json.RawMessage, kind workbenchservice.PreviewDocKind, err error) error {
 
 	logger.Scene(workbenchErrScene).
 		With("path", c.Request().URL.Path).
@@ -246,13 +235,11 @@ func writePreviewCompileRejected(c *web.Ctx, document json.RawMessage, kind work
 		// TODO(编码明细出口)：这里把「前缀 + problem」拼成一句，违反「编码明细只在出口
 		// 逐段取词」。等 MsgCompileFailed 词条改成带 %s 的形态后，改成 key+"|"+problem，
 		// 由 pkg/response 的 translate 逐段取词。
-		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(workbenchCompileFallbackText(c)+"："+problem))
-		return
+		return facing.WithStatus(facing.NewText(workbenchCompileFallbackText(c)+"："+problem), http.StatusUnprocessableEntity)
 	}
 	if key != "" {
-		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.New(key))
-		return
+		return facing.WithStatus(facing.New(key), http.StatusUnprocessableEntity)
 	}
 
-	pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewMessage(workbenchenums.MsgCompileFailed, workbenchCompileFallback))
+	return facing.WithStatus(facing.NewMessage(workbenchenums.MsgCompileFailed, workbenchCompileFallback), http.StatusUnprocessableEntity)
 }

@@ -25,6 +25,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 
@@ -85,8 +86,9 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	group := engine.Group("")
+	group := engine.Group("").Scene("workbench").Page()
 	group.Use(func(c *web.Ctx) {
 		id, _ := strconv.ParseInt(c.GetHeader("X-Test-User"), 10, 64)
 		c.Set("user_id", id)

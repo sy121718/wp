@@ -59,49 +59,46 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 	registerWorkbenchShellPages(g, h)
 
 	// 预览在新标签或画布 iframe 中打开；成功直接写编译文档，失败也是独立文档。
-	g.Group("").Page().GET("/workbench/preview", mw.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
+	pages := g.Group("").Scene(workbenchErrScene).Page()
+	pages.GET("/workbench/preview", mw.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
+	pages.POST("/workbench/preview", mw.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
 
-	g.Group("").Page().POST("/workbench/preview", mw.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
-
-	g.Group("").Fragment().POST("/workbench/inspector", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
+	fragments := g.Group("").Scene(workbenchErrScene).Fragment()
+	fragments.POST("/workbench/inspector", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.InspectorPanel)
-
-	g.Group("").Fragment().POST("/workbench/outline", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
+	fragments.POST("/workbench/outline", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.OutlineTree)
-
 	// 只读诊断清单：读的是编辑器当前文档，守卫与保存同权；不写库、不建第二套文档格式。
-	g.Group("").Fragment().POST("/workbench/diagnostics", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
+	fragments.POST("/workbench/diagnostics", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.Diagnostics)
 
-	g.POST("/workbench/preview/node", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.NodePreview)
+	apis := g.Group("").Scene(workbenchErrScene).JSON()
+	apis.POST("/workbench/preview/node", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.NodePreview)
+	apis.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
-	g.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
+	pages.GET("/workbench/block/preview", mw.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
+	pages.POST("/workbench/block/preview", mw.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
 
-	g.Group("").Page().GET("/workbench/block/preview", mw.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
-
-	g.Group("").Page().POST("/workbench/block/preview", mw.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
-
-	g.Group("").Page().GET("/workbench/template/preview", mw.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
-
-	g.Group("").Page().POST("/workbench/template/preview", mw.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
+	pages.GET("/workbench/template/preview", mw.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
+	pages.POST("/workbench/template/preview", mw.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
 
 	instances := g.Scene(workbenchErrScene).JSON()
 	instances.POST("/workbench/instance/save", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
 	instances.POST("/workbench/instance/reapply", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceReapply)
 
-	g.POST("/workbench/navigation/create", mw.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
+	apis.POST("/workbench/navigation/create", mw.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
 
 	// 检查器「指定文章」选择器的标题搜索：只读文章标题，守卫与保存同权。
-	g.POST("/workbench/article-search", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.ArticleSearch)
+	apis.POST("/workbench/article-search", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.ArticleSearch)
 
 	// 检查器动态绑定与预览切换器的商品搜索：只读商品基础信息，守卫与保存同权。
-	g.POST("/workbench/product-search", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.ProductSearch)
+	apis.POST("/workbench/product-search", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.ProductSearch)
 }
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
 // 鉴权对象取页面列表：这是后台入口的最小读取权限，概览按各统计入口进一步收窄。
 func registerWorkbenchShellPages(g *web.Router, h *Handle) {
-	g.Group("").Page().GET("/admin", mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
+	g.Group("").Scene(workbenchErrScene).Page().GET("/admin", mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
 	g.Group("").Scene(workbenchErrScene).Page().GET("/workbench", mw.CasbinMiddlewareForPath("/api/page/list"), h.Workbench)
 
 }

@@ -65,7 +65,8 @@ func TestDashboardScopeAndFailure(t *testing.T) {
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	e.GET("/admin", h.Dashboard)
+	pageview.InstallOnRouter(e)
+	e.Scene(workbenchErrScene).Page().GET("/admin", h.Dashboard)
 	get := func(project string, status int) string {
 		v.requests = nil
 		r := httptest.NewRecorder()

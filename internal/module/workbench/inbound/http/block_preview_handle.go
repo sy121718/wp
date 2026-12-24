@@ -12,28 +12,24 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
-
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) BlockPreviewDraft(c *web.Ctx) {
-	req, err := binding.ParseForm[workbenchdto.BlockPreviewDraftReq](c)
+func (h *Handle) BlockPreviewDraft(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[workbenchdto.BlockPreviewDraftReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrDraftDecodeFailed))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
 	}
 	block, err := h.svc.BlockDraftForPreview(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), "workbench", err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	h.renderBlockPreview(c, block.ID, block.ProjectID, json.RawMessage(req.DraftDocument),
+	return nil, h.renderBlockPreview(c, block.ID, block.ProjectID, json.RawMessage(req.DraftDocument),
 		req.EntityType, req.EntityID, req.ProjectID, previewLang(c, req.Lang), true)
 }
 
 func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, doc json.RawMessage,
-	rawEntityType, rawEntityID, rawProjectID, lang string, withEditorBridge bool) {
+	rawEntityType, rawEntityID, rawProjectID, lang string, withEditorBridge bool) error {
 	entityType := strings.TrimSpace(rawEntityType)
 	entityID := strings.TrimSpace(rawEntityID)
 	if entityType != "" && entityID != "" && h.templatePreview != nil {
@@ -41,7 +37,7 @@ func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, 
 		if projectID == "" {
 			projectID = blockProjectID
 		}
-		h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		return h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
 			EntityType:    entityType,
 			EntityID:      entityID,
 			ProjectID:     projectID,
@@ -49,7 +45,6 @@ func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, 
 			BlockID:       blockID,
 			BlockDocument: doc,
 		}, withEditorBridge)
-		return
 	}
-	h.renderPreview(c, doc, blockProjectID, "", withEditorBridge, lang, workbenchservice.PreviewDocBlock)
+	return h.renderPreview(c, doc, blockProjectID, "", withEditorBridge, lang, workbenchservice.PreviewDocBlock)
 }
