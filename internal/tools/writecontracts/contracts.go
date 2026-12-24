@@ -134,12 +134,16 @@ type paramDecl struct {
 
 // Run 根据运行时路由表与源码扫描生成或校验写端点契约。
 func Run(check bool) error {
-	routes, err := runtimeWriteRoutes()
+	audit := make(map[string]auditRoute)
+	routes, err := runtimeWriteRoutes(audit)
 	if err != nil {
 		return err
 	}
 	index, err := scanSources("internal", "go_wp/internal")
 	if err != nil {
+		return err
+	}
+	if err := checkBrowserEndpoints(BrowserEndpoints(), audit, index); err != nil {
 		return err
 	}
 	contracts := buildContracts(routes, index)
@@ -166,7 +170,7 @@ func Run(check bool) error {
 	return os.WriteFile(OutPath, data, 0o644)
 }
 
-func runtimeWriteRoutes() ([]route, error) {
+func runtimeWriteRoutes(audit map[string]auditRoute) ([]route, error) {
 	cmd := exec.Command("go", "test", "./internal/routers/", "-run", "^TestDumpRoutesForAudit$", "-count=1", "-v")
 	// 只读路由表，不需要在审计库上重放 seed 或结构变更。
 	cmd.Env = append(os.Environ(), "WP_DUMP_ROUTES=1", "WP_AUDIT_NO_SEED=1")
@@ -174,30 +178,39 @@ func runtimeWriteRoutes() ([]route, error) {
 	if err != nil {
 		return nil, fmt.Errorf("导出运行时路由表失败（需要数据库；使用根目录 config.yaml 或显式 GOWP_AUDIT_CONFIG）：%w", err)
 	}
-	return parseRoutes(string(raw))
+	return parseRoutes(string(raw), audit)
 }
 
-func parseRoutes(raw string) ([]route, error) {
+func parseRoutes(raw string, audit map[string]auditRoute) ([]route, error) {
 	var out []route
-	seen := map[string]bool{}
 	for _, line := range strings.Split(raw, "\n") {
 		parts := strings.Fields(line)
-		if len(parts) == 0 || parts[0] != "HANDLER" {
+		if len(parts) == 0 || parts[0] != "HANDLER" && parts[0] != "PROTOCOL" {
 			continue
 		}
 		if len(parts) != 4 {
 			return nil, fmt.Errorf("处理器审计行格式错误：%s", line)
 		}
+		key := parts[1] + " " + parts[2]
+		entry := audit[key]
+		if parts[0] == "PROTOCOL" {
+			if entry.protocol != "" {
+				return nil, fmt.Errorf("重复协议：%s", key)
+			}
+			entry.protocol = parts[3]
+			audit[key] = entry
+			continue
+		}
+		if entry.handler != "" {
+			return nil, fmt.Errorf("重复路由：%s", key)
+		}
+		entry.handler = parts[3]
+		audit[key] = entry
 		switch parts[1] {
 		case "POST", "PUT", "PATCH", "DELETE":
 		default:
 			continue
 		}
-		key := parts[1] + " " + parts[2]
-		if seen[key] {
-			return nil, fmt.Errorf("重复路由：%s", key)
-		}
-		seen[key] = true
 		out = append(out, route{Method: parts[1], Path: parts[2], Handler: parts[3]})
 	}
 	if len(out) == 0 {
@@ -363,16 +376,7 @@ func buildContracts(routes []route, index sourceIndex) map[string]endpointSchema
 	out := map[string]endpointSchema{}
 	for _, r := range routes {
 		identity := handlerIdentity(r.Handler)
-		binding, ok := index.Bindings[identity]
-		if !ok {
-			binding = genericSkeletonBinding(identity, index)
-		}
-		if !resolvedBinding(binding) && binding.Reason == "" {
-			binding = directGenericBinder(identity, index)
-		}
-		if !resolvedBinding(binding) && binding.Reason == "" {
-			binding = delegateBinding(identity, index)
-		}
+		binding := bindingForIdentity(identity, index)
 		if !resolvedBinding(binding) && binding.Reason == "" {
 			// 没有任何 binder 的入口先做**正向证明**：处理器（含可解析的委托链）
 			// 完全不读 body → nobody；只读原始字节 → raw。两者都是可证伪的

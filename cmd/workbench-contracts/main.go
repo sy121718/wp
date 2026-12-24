@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	actionDeclarationsPath  = "pkg/view/ui/src/js/ui/action.generated.d.ts"
 	wireDeclarationsPath    = "pkg/builder/editor/src/js/editor/contracts.generated.d.ts"
 	catalogDeclarationsPath = "internal/templates/src/js/editor-app/generated-contracts.d.ts"
 	catalogJSPath           = "internal/templates/static/js/editor-app/generated-contracts.js"
@@ -45,6 +46,10 @@ func run(check bool) error {
 	if err != nil {
 		return err
 	}
+	action, err := actionDeclarations()
+	if err != nil {
+		return err
+	}
 	browser, err := browserJSONDeclarations()
 	if err != nil {
 		return err
@@ -68,6 +73,7 @@ export declare const alignedRepeaters: Record<string, AlignedRepeaterSpec>;
 		{wireDeclarationsPath, ts},
 		{catalogDeclarationsPath, catalog},
 		{browserDeclarationsPath, browser},
+		{actionDeclarationsPath, action},
 		{appJSONDeclarationsPath, application},
 	} {
 		if !check {

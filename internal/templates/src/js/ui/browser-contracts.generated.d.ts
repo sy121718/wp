@@ -366,6 +366,23 @@ export interface FabHistoryResp {
     items: Array<DialogueTurn> | null;
 }
 
+export interface AttachmentResp {
+    id: number;
+    category_id: number | null;
+    file_name: string;
+    file_size: number;
+    file_type: string;
+    mime_type: string;
+    storage_type: string;
+    url: string;
+    md5: string;
+    extra_info: string;
+    create_time: string;
+    generation: number;
+    duplicate?: boolean;
+    variants?: Array<MediaVariantResp>;
+}
+
 export interface CartItem {
     variantId: string;
     productId: string;
@@ -501,23 +518,6 @@ export interface PublicProductHit {
     name: string;
     subtitle: string;
     url: string;
-}
-
-export interface AttachmentResp {
-    id: number;
-    category_id: number | null;
-    file_name: string;
-    file_size: number;
-    file_type: string;
-    mime_type: string;
-    storage_type: string;
-    url: string;
-    md5: string;
-    extra_info: string;
-    create_time: string;
-    generation: number;
-    duplicate?: boolean;
-    variants?: Array<MediaVariantResp>;
 }
 
 export interface RatingResp {
@@ -725,4 +725,16 @@ export interface CollectionFilter {
     key: string;
     enum?: Array<string>;
     prefix?: boolean;
+}
+
+declare global {
+    interface WPBrowserEndpoints {
+        "GET /api/inventory/transfer/stock-options": { method: "GET"; path: "/api/inventory/transfer/stock-options"; encoding: "query"; input: { projectId?: string; warehouseId: string; keyword?: string; limit?: `${bigint}`; }; data: Array<TransferStockOptionResp | null> | null };
+        "GET /api/media/category/tree": { method: "GET"; path: "/api/media/category/tree"; encoding: "none"; input: never; data: Array<CategoryTreeNode> | null };
+        "GET /api/media/list": { method: "GET"; path: "/api/media/list"; encoding: "query"; input: { page?: `${bigint}`; limit?: `${bigint}`; file_type?: string; category_id?: `${bigint}`; search?: string; uncategorized?: "true" | "false"; cursor?: string; }; data: MediaListResp | null };
+        "GET /api/product/category/parents": { method: "GET"; path: "/api/product/category/parents"; encoding: "query"; input: { project?: string; keyword?: string; variation?: string; edit?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: Array<CategoryResp | null> | null };
+        "GET /api/product/tag/products": { method: "GET"; path: "/api/product/tag/products"; encoding: "query"; input: { id: string; projectId?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: TagProductsListResp | null };
+        "POST /api/block/clone": { method: "POST"; path: "/api/block/clone"; encoding: "json"; input: import('./application-json.generated.d.ts').CloneReq; data: CloneResp | null };
+        "POST /api/media/upload": { method: "POST"; path: "/api/media/upload"; encoding: "multipart"; input: { file: File; category_id?: string; }; data: AttachmentResp | null };
+    }
 }

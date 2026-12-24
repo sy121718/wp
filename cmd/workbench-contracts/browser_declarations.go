@@ -20,12 +20,13 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	userdto "go_wp/internal/module/user/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
+	"go_wp/internal/tools/writecontracts"
 	"go_wp/pkg/response"
 )
 
 // browserJSONDeclarations 从第一方浏览器实际读取的 HTTP 出口登记类型。
 func browserJSONDeclarations() ([]byte, error) {
-	return jsonDeclarations(wireHTTP,
+	return generateDeclarations(wireHTTP, writecontracts.BrowserEndpoints(),
 		typeSource{typ: reflect.TypeFor[response.Response](), name: "JSONResponse"},
 		// 访客读取：购物车、订单、账号、商品与搜索。
 		typeSource{typ: reflect.TypeFor[cartdto.CartSnapshot]()},

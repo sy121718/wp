@@ -68,6 +68,7 @@ func assembleRouteDump() ([]string, []string, error) {
 			handlers = append(handlers, fmt.Sprintf("NAMED %s %s %s", r.Method, r.Path, r.Name))
 		}
 		handlers = append(handlers, fmt.Sprintf("HANDLER %s %s %v", r.Method, r.Path, r.Handler))
+		handlers = append(handlers, fmt.Sprintf("PROTOCOL %s %s %s", r.Method, r.Path, r.Protocol))
 		if rawMeta, ok := router.RouteMeta(r.Method, r.Path, mw.RouteAuthzMetaKey); ok {
 			if target, ok := rawMeta.(mw.AuthzTarget); ok && target.Obj != "" {
 				handlers = append(handlers, fmt.Sprintf("AUTHZ %s %s %s %s", r.Method, r.Path, target.Obj, target.Act))

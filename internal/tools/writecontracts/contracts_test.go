@@ -31,7 +31,7 @@ HANDLER POST /admin/items example.(*Handle).Save-fm
 HANDLER DELETE /admin/items example.(*Handle).Delete-fm
 HANDLER POST /analytics/collect example.Collect
 `
-	routes, err := parseRoutes(raw)
+	routes, err := parseRoutes(raw, map[string]auditRoute{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ HANDLER POST /analytics/collect example.Collect
 		t.Fatalf("方法、非 API 路径或处理器丢失：%+v", routes)
 	}
 	for _, invalid := range []string{"DECLARED POST /api/ignored permission", "HANDLER POST /x", raw + "HANDLER POST /admin/items other.Handler\n"} {
-		if _, err := parseRoutes(invalid); err == nil {
+		if _, err := parseRoutes(invalid, map[string]auditRoute{}); err == nil {
 			t.Fatalf("缺失、损坏或重复处理器表必须报错：%s", invalid)
 		}
 	}

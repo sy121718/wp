@@ -7,11 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/internal/tools/writecontracts"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
 )
 
-// 同一 Go 字段在 Gin 的 HTTP 响应与 jsonx 数据岛中可能有不同的缺省规则。
+// 同一 Go 字段在 HTTP 响应与 jsonx 数据岛中可能有不同的缺省规则。
 type wireCodec uint8
 
 const (
@@ -35,9 +36,16 @@ type declarations struct {
 
 // jsonDeclarations 只遍历显式登记的契约及其字段，不扫描 Go 包或猜测自定义编码。
 func jsonDeclarations(codec wireCodec, roots ...typeSource) ([]byte, error) {
+	return generateDeclarations(codec, nil, roots...)
+}
+
+func generateDeclarations(codec wireCodec, endpoints []writecontracts.BrowserEndpoint, roots ...typeSource) ([]byte, error) {
 	d := declarations{codec: codec, names: map[reflect.Type]string{}, used: map[string]reflect.Type{}}
 	for _, root := range roots {
 		if root.name != "" {
+			if prev := d.names[root.typ]; prev != "" && prev != root.name {
+				return nil, fmt.Errorf("%s 的 TS 名称冲突：%s 和 %s", root.typ, prev, root.name)
+			}
 			d.names[root.typ] = root.name
 		}
 	}
@@ -49,6 +57,10 @@ func jsonDeclarations(codec wireCodec, roots ...typeSource) ([]byte, error) {
 			return nil, err
 		}
 	}
+	ep, err := d.endpoints(endpoints)
+	if err != nil {
+		return nil, err
+	}
 	var out strings.Builder
 	out.WriteString("// 由 go run ./cmd/workbench-contracts 生成；请修改实际 Go JSON 契约。\n")
 	for i := 0; i < len(d.queue); i++ {
@@ -59,6 +71,7 @@ func jsonDeclarations(codec wireCodec, roots ...typeSource) ([]byte, error) {
 		}
 		fmt.Fprintf(&out, "\nexport interface %s %s\n", d.names[typ], body)
 	}
+	out.WriteString(ep)
 	return []byte(out.String()), nil
 }
 
@@ -83,31 +96,59 @@ func (d *declarations) fields(typ reflect.Type, indent string) (string, error) {
 	var out strings.Builder
 	out.WriteString("{\n")
 	keys := map[string]bool{}
-	for i := range typ.NumField() {
-		field := typ.Field(i)
-		tag := field.Tag.Get("json")
-		if tag == "-" {
-			continue
+	var flatten func(reflect.Type, bool) error
+	visiting := map[reflect.Type]bool{}
+	flatten = func(typ reflect.Type, optional bool) error {
+		if visiting[typ] {
+			return fmt.Errorf("递归嵌入 %s", typ)
 		}
-		if field.Anonymous {
-			return "", fmt.Errorf("%s.%s：不支持嵌入字段", typ, field.Name)
+		visiting[typ] = true
+		defer delete(visiting, typ)
+		for i := range typ.NumField() {
+			field := typ.Field(i)
+			tag := field.Tag.Get("json")
+			if tag == "-" {
+				continue
+			}
+			if field.Anonymous && tag == "" {
+				base := field.Type
+				if base.Kind() == reflect.Pointer {
+					base = base.Elem()
+				}
+				if base.Kind() == reflect.Struct {
+					if hasCustomJSON(base) {
+						return fmt.Errorf("%s.%s 嵌入字段自定义编码", typ, field.Name)
+					}
+					if err := flatten(base, optional || field.Type.Kind() == reflect.Pointer); err != nil {
+						return fmt.Errorf("%s.%s：%w", typ, field.Name, err)
+					}
+					continue
+				}
+			}
+			if !field.IsExported() {
+				continue
+			}
+			if field.Anonymous && strings.HasPrefix(tag, ",") {
+				return fmt.Errorf("%s.%s 嵌入字段的标签缺少名称", typ, field.Name)
+			}
+			key, opts, err := jsonTag(field)
+			if err != nil || keys[key] {
+				return fmt.Errorf("%s.%s：不支持或重复的 JSON 标签 %q", typ, field.Name, tag)
+			}
+			keys[key] = true
+			shape, err := d.fieldShape(field.Type, indent+"    ", opts)
+			if err != nil {
+				return fmt.Errorf("%s.%s：%w", typ, field.Name, err)
+			}
+			if optional || opts.omitZero || (opts.omitEmpty && d.canEncodeEmpty(field.Type)) {
+				key += "?"
+			}
+			fmt.Fprintf(&out, "%s%s: %s;\n", indent, key, shape.String())
 		}
-		if !field.IsExported() {
-			continue
-		}
-		key, opts, err := jsonTag(field)
-		if err != nil || keys[key] {
-			return "", fmt.Errorf("%s.%s：不支持或重复的 JSON 标签 %q", typ, field.Name, tag)
-		}
-		keys[key] = true
-		shape, err := d.fieldShape(field.Type, indent+"    ", opts)
-		if err != nil {
-			return "", fmt.Errorf("%s.%s：%w", typ, field.Name, err)
-		}
-		if opts.omitZero || (opts.omitEmpty && d.canEncodeEmpty(field.Type)) {
-			key += "?"
-		}
-		fmt.Fprintf(&out, "%s%s: %s;\n", indent, key, shape.String())
+		return nil
+	}
+	if err := flatten(typ, false); err != nil {
+		return "", err
 	}
 	out.WriteString(indent[:len(indent)-4] + "}")
 	return out.String(), nil
@@ -234,7 +275,7 @@ func (d *declarations) shape(typ reflect.Type, indent string) (tsShape, error) {
 
 func (d *declarations) canEncodeEmpty(typ reflect.Type) bool {
 	if d.codec == wireHTTP {
-		// Gin 默认编码器按 Go 值判空；非 nil 指针、struct 本身不会被省略。
+		// HTTP 编码器按 Go 值判空；非 nil 指针、struct 本身不会被省略。
 		switch typ.Kind() {
 		case reflect.Array:
 			return typ.Len() == 0

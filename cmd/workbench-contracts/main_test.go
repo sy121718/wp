@@ -13,7 +13,7 @@ import (
 )
 
 func TestWorkbenchContractCheckIsReadOnly(t *testing.T) {
-	paths := []string{catalogJSPath, wireDeclarationsPath, catalogDeclarationsPath, browserDeclarationsPath, appJSONDeclarationsPath}
+	paths := []string{catalogJSPath, wireDeclarationsPath, catalogDeclarationsPath, browserDeclarationsPath, appJSONDeclarationsPath, actionDeclarationsPath}
 	t.Chdir(t.TempDir())
 	for _, path := range paths {
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/facing"
+	"go_wp/pkg/jsonx"
 )
 
 type directCatalog struct {
@@ -239,5 +240,28 @@ func TestResultHandlerBlockRequiresFragment(t *testing.T) {
 	r.Page().GET("/rows", func(c *Ctx) (Result, error) { return c.Respond(nil, nil) })
 	if err := r.BindViews(); err == nil {
 		t.Fatal("显式结果不能自动覆盖整页协议")
+	}
+}
+
+// 未装配视图端口时也必须给浏览器可验证的操作回执。
+func TestFallbackActionEnvelope(t *testing.T) {
+	for _, code := range []int{200, 409} {
+		r := New(nil)
+		r.POST("/save", func(c *Ctx) error {
+			if code != 200 {
+				return facing.WithStatus(errors.New("private"), code)
+			}
+			return nil
+		})
+		rec := serve(r, "POST", "/save", nil, "")
+		var body map[string]any
+		if err := jsonx.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		msg, ok := body["message"].(string)
+		if rec.Code != code || rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") ||
+			len(body) != 2 || body["code"] != float64(code) || !ok || strings.TrimSpace(msg) == "" || strings.Contains(msg, "private") {
+			t.Fatalf("%d 回执不符合协议: %v %s", code, rec.Header(), rec.Body)
+		}
 	}
 }

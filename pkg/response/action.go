@@ -110,13 +110,20 @@ func ResolveFailure(c *web.Ctx, status int, scene string, err error) UIMessage {
 	return out
 }
 
+// ActionResponse 是操作回执实际写出的信封。没有明细时省略 data。
+type ActionResponse struct {
+	Code    int        `json:"code"`
+	Message string     `json:"message"`
+	Data    *UIMessage `json:"data,omitempty"`
+}
+
 // Action 只接受 UIMessage，不能把业务数据、导航或未解析的消息键写入回执。
 func Action(c *web.Ctx, status int, msg UIMessage) {
 	c.SetHeader("X-UI-Action", "1")
 	c.SetHeader("Cache-Control", "no-store")
-	body := Response{Code: status, Message: msg.Message}
+	body := ActionResponse{Code: status, Message: msg.Message}
 	if len(msg.Fields) > 0 || len(msg.Items) > 0 {
-		body.Data = msg
+		body.Data = &msg
 	}
 	c.JSON(status, body)
 }

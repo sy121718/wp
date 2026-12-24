@@ -50,7 +50,6 @@ export interface SaveAutomationReq {
     triggerParams: Record<string, unknown> | null;
     triggerFrequency: string;
     definition: unknown;
-    operatorId: number;
 }
 
 export interface SaveAutomationLayoutReq {
@@ -67,7 +66,6 @@ export interface SaveTemplateReq {
     bodyText: string;
     bodyJson: unknown;
     variables: Array<string> | null;
-    operatorId: number;
     baseVersion: number;
 }
 
