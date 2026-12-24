@@ -14,10 +14,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	ProductDetailTemplatePageTemplate = "admin/product/product_detail_template.html"
-)
-
 var (
 	_ productservice.ProductReadPort            = (productcontract.ProductService)(nil)
 	_ productservice.DetailTemplateInstancePort = (ProductDetailTemplatePort)(nil)
@@ -133,13 +129,13 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) error {
 }
 
 // ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
-func (h *ProductHandle) ProductDetailTemplatePageWithSites(sites projectcontract.SiteReader) web.ResultHandler {
-	return func(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductDetailTemplatePageWithSites(sites projectcontract.SiteReader) func(*web.Ctx) (any, error) {
+	return func(c *web.Ctx) (any, error) {
 		return h.renderProductDetailTemplatePage(c, sites)
 	}
 }
 
-func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projectcontract.SiteReader) (web.Result, error) {
+func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projectcontract.SiteReader) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailTemplatePageReq](c)
 	if err != nil {
@@ -163,14 +159,14 @@ func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projec
 	}
 	path := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
 	siteList, selectedSiteID := resolveTemplatePageSites(ctx, sites, scope.ProjectID, c.QueryValue("siteId"))
-	return c.View(ProductDetailTemplatePageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Product": product,
 		"Templates": candidates, "DefaultTemplateID": defaultID,
 		"Bound": bound, "DetailPath": path,
 		"Available":      h.templates != nil && h.instances != nil,
 		"Sites":          siteList,
 		"SelectedSiteID": selectedSiteID,
-	}), nil
+	}, nil
 }
 
 // resolveTemplatePageSites 读取当前工程的真实站点列表并校验 ?siteId= 归属；绝不自动回退默认站。

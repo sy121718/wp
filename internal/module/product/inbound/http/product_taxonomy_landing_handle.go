@@ -11,8 +11,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const taxonomyVisualLinkTemplate = "admin/product/components/taxonomy_visual_link.html"
-
 func (h *ProductHandle) taxonomyEditCategory(ctx context.Context, projectID, editID string) *productdto.CategoryResp {
 	if editID == "" {
 		return nil
@@ -121,16 +119,17 @@ func (h *ProductHandle) TaxonomyLandingPublish(c *web.Ctx) error {
 }
 
 // TaxonomyLandingVisualOpen 打开分类/品牌/标签的可视化画布工作台链接。
-func (h *ProductHandle) TaxonomyLandingVisualOpen(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) TaxonomyLandingVisualOpen(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.TaxonomyLandingActionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	url, err := productservice.OpenTaxonomyLandingVisual(c.Request().Context(), h.templateDeps, req)
+	ctx := c.Request().Context()
+	url, err := productservice.OpenTaxonomyLandingVisual(ctx, h.templateDeps, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(taxonomyVisualLinkTemplate, productdto.TaxonomyVisualResp{WorkbenchURL: url}), nil
+	return productdto.TaxonomyVisualResp{WorkbenchURL: url}, nil
 }
 
 // TaxonomyLandingReset 将自定义可视化落地页恢复为模板归档模式。

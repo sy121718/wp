@@ -486,7 +486,10 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: f.templates, Instances: f.pres, Products: f.products, Projects: f.projects,
 	}})
-	engine.GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(f.db, nil)))
+	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(f.db, nil)))
+	if err := engine.Group("/admin/products/template").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.JSON().POST("/admin/products/template/preview", handle.ProductDetailTemplatePreview)
 	engine.GET("/admin/products/preview-frame", handle.ProductPreviewFrame)
 	engine.Group("").Scene("product").POST("/api/product/detail-template/create", api.CreateDetailTemplate)
@@ -630,8 +633,8 @@ func TestProductDetailTemplatePageTemplateListFailureStopsDerivedQueries(t *test
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("模板清单读不到应 500，实际 %d，body=%s", rec.Code, headOfBody(rec.Body.String()))
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
-		t.Fatalf("失败出口必须是 JSON，Content-Type=%q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Fatalf("页面失败出口必须是 HTML，Content-Type=%q", ct)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "内部错误") {
