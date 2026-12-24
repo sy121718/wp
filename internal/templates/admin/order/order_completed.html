@@ -49,7 +49,7 @@
                 <td data-label="{{t("owProducts", "商品")}}">{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>
                 <td data-label="{{t("owNetSales", "净销售额")}}">{{money(row.Revenue, cur)}}</td><td data-label="{{t("owNetCost", "净出库成本")}}">{{money(row.OutboundCost, cur)}}</td><td data-label="{{t("owShipCost", "实际运费")}}">{{money(row.ShippingCost, cur)}}</td><td data-label="{{t("owProfit", "订单利润")}}">{{money(row.Profit, cur)}}</td><td data-label="{{t("owMargin", "毛利率")}}">{{percent(row.Margin, 2)}}</td>
                 <td class="row-actions" data-label="{{t("owActions", "当前操作")}}"><a href="{{ safeURL(sprintf("/admin/orders/detail?from=completed&project=%s&orderId=%s", (p), (row.ID))) }}">{{t("owViewDetail", "查看详情")}}</a>
-                {{if .CanAftersale}}{{include "components/order_drawer_button.html" map("url", "/admin/returns/new", "action", "", "project", p, "id", row.ID, "label", t("owPostAs", "发起完结后售后"))}}{{end}}
+                {{if .CanAftersale}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/returns/new?project={{p}}&amp;orderId={{row.ID}}" :data-drawer-title='t("owPostAs", "发起完结后售后")' t="owPostAs">发起完结后售后</button>{{end}}
                 {{if .CanCorrect}}<a href="{{ safeURL(sprintf("/admin/orders/detail?from=completed&project=%s&orderId=%s#order-correction", (p), (row.ID))) }}">{{t("corrTitle", "更正")}}</a>{{end}}</td></tr>
             {{else}}<tr><td colspan="10">{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}</tbody>
         </table></div>
