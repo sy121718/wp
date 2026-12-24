@@ -43,9 +43,9 @@ func setupCustomerAdminRoutes(rg *web.Router, svc usercontract.CustomerAdminPort
 		return
 	}
 	h := NewCustomerHandle(svc)
-	g := rg.Group("/customer")
-	g.GET("/list", h.ListCustomers)
-	g.GET("/get", h.GetCustomer)
+	g := rg.Group("/customer").Scene(userCustomerErrScene)
+	g.JSON().GET("/list", h.ListCustomers)
+	g.JSON().GET("/get", h.GetCustomer)
 	g.Fragment().POST("/create", h.CreateCustomer)
 	g.Fragment().POST("/status", h.SetCustomerStatus)
 	g.Fragment().POST("/unlock", h.UnlockCustomer)
@@ -65,10 +65,11 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle, publicMW []web.Middlewar
 	mwChain := make([]web.Middleware, 0, len(publicMW)+2)
 	mwChain = append(mwChain, publicMW...)
 	mwChain = append(mwChain, attachUserSession(h.svc), VisitorCSRFMiddleware())
-	api := engine.Group("/api/site/user", mwChain...)
+	api := engine.Group("/api/site/user", mwChain...).Scene(userErrScene)
 	api.Fragment().GET("/session", h.SiteSession)
 	ui := api.Group("/ui").Fragment()
-	own := api.Group("", requireSiteUser())
+	jsonAPI := api.JSON()
+	own := jsonAPI.Group("", requireSiteUser())
 	ownUI := ui.Group("", requireSiteUser())
 	own.GET("/account", h.SiteAccount)
 	own.GET("/sessions", h.SiteDevices)
@@ -81,19 +82,19 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle, publicMW []web.Middlewar
 	forgotLimit, activateLimit := limitFor(), limitFor()
 	resendLimit, resetLimit := limitFor(), limitFor()
 	passwordLimit := limitFor()
-	api.POST("/login", loginLimit, h.SiteLogin)
+	jsonAPI.POST("/login", loginLimit, h.SiteLogin)
 	ui.POST("/login", loginLimit, h.SiteLogin)
-	api.POST("/register", registerLimit, h.SiteRegister)
+	jsonAPI.POST("/register", registerLimit, h.SiteRegister)
 	ui.POST("/register", registerLimit, h.SiteRegister)
-	api.POST("/forgot", forgotLimit, h.SiteForgot)
+	jsonAPI.POST("/forgot", forgotLimit, h.SiteForgot)
 	ui.POST("/forgot", forgotLimit, h.SiteForgot)
-	api.POST("/activate", activateLimit, h.SiteActivate)
+	jsonAPI.POST("/activate", activateLimit, h.SiteActivate)
 	ui.POST("/activate", activateLimit, h.SiteActivate)
-	api.POST("/resend", resendLimit, h.SiteResendActivation)
+	jsonAPI.POST("/resend", resendLimit, h.SiteResendActivation)
 	ui.POST("/resend", resendLimit, h.SiteResendActivation)
-	api.POST("/reset", resetLimit, h.SiteReset)
+	jsonAPI.POST("/reset", resetLimit, h.SiteReset)
 	ui.POST("/reset", resetLimit, h.SiteReset)
-	api.POST("/logout", h.SiteLogout)
+	jsonAPI.POST("/logout", h.SiteLogout)
 	ui.POST("/logout", h.SiteLogout)
 	own.POST("/account/profile", h.SiteUpdateProfile)
 	ownUI.POST("/account/profile", h.SiteUpdateProfile)
@@ -288,6 +289,7 @@ func setupCustomerPages(pages *web.Router,
 	if pages == nil {
 		return
 	}
+	pages = pages.Scene(userErrScene)
 
 	h := NewCustomerHandle(users, CustomerPageWiring{
 		Orders: orders, Projects: projects,

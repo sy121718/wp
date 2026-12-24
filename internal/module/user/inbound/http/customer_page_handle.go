@@ -95,17 +95,15 @@ type CustomerPagePorts struct {
 }
 
 // CustomersPage 渲染客户列表；工程只约束依赖订单或会员的筛选事实。
-func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[userdto.CustomersPageQuery](c)
+func (h *CustomerHandle) CustomersPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[userdto.CustomersPageQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	ctx := c.Request().Context()
 	selection, err := h.search.Prepare(ctx, query)
 	if err != nil {
-		pageview.FailScene(c, userErrScene, err)
-		return
+		return nil, err
 	}
 	list, issue := selection.List, selection.Issue
 	view := customerListPageData(list, selection.Filter, selection.Request.Page, selection.Request.Limit, issue, h.svc == nil)
@@ -114,40 +112,35 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 	if list != nil {
 		view.Pagination = list.Pagination
 	}
-	pageview.RenderPage(c, CustomersListPageTemplate, view)
+	return c.View(CustomersListPageTemplate, view), nil
 }
 
-func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
-	query, err := binding.ParseQuery[userdto.CustomerDetailPageQuery](c)
+	query, err := binding.Query[userdto.CustomerDetailPageQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	id := customerQueryID(query.ID)
 	if id == 0 {
-		pageview.FailMessage(c, userCustomerErrScene, customerInvalidIDLabel.key, customerInvalidIDLabel.fallback)
-		return
+		c.SetScene(userCustomerErrScene)
+		return nil, facing.WithStatus(facing.NewMessage(customerInvalidIDLabel.key, customerInvalidIDLabel.fallback), http.StatusBadRequest)
 	}
 
 	if h.svc == nil {
-		pageview.RenderPage(c, CustomerDetailPageTemplate, customerDetailPageData(
+		return c.View(CustomerDetailPageTemplate, customerDetailPageData(
 			customerListURL(query),
-			nil, nil, "", nil, false, false, customerUnavailableLabel.msg()))
-		return
+			nil, nil, "", nil, false, false, customerUnavailableLabel.msg())), nil
 	}
 
 	detail, err := h.svc.GetCustomer(ctx, id)
-
 	if err != nil || detail == nil {
-
 		msg := customerErrMsg(c, err)
 		if msg.Empty() {
-
 			msg = facing.Msg{Key: userenums.MsgUserMissing, Fallback: "用户不存在"}
 		}
-		pageview.FailMessage(c, userCustomerErrScene, msg.Key, msg.Fallback, msg.Args...)
-		return
+		c.SetScene(userCustomerErrScene)
+		return nil, facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
 	}
 
 	var projects []projectcontract.ProjectResp
@@ -187,7 +180,7 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
 		detail, projects, selected, summary, !projectsErr.Empty(), !summaryErr.Empty(),
 		customerMsgFirst(projectsErr, summaryErr))
 	applyCustomerMembership(memberData, h.membershipView(ctx, c, selected, id))
-	pageview.RenderPage(c, CustomerDetailPageTemplate, memberData)
+	return c.View(CustomerDetailPageTemplate, memberData), nil
 }
 
 func customerListPageData(list *userdto.CustomerListResp, filter userdto.CustomerFilter,
@@ -611,7 +604,7 @@ func customerQueryID(raw string) uint64 {
 }
 
 // customerWriteResult 是单条客户动作的成功提示：走统一提示组件，按词条取词。
-func customerWriteResult(c *web.Ctx, key string) {
+func customerWriteResult(key string) web.Result {
 	var fallback string
 	switch key {
 	case userenums.MsgCustomerEnabled:
@@ -625,57 +618,45 @@ func customerWriteResult(c *web.Ctx, key string) {
 	case userenums.MsgCustomerNotLocked:
 		fallback = "该账号没有处于锁定状态，无需解除"
 	}
-	pageview.SuccessMessage(c, key, fallback)
+	return web.SuccessMessage(key, fallback)
 }
 
-func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) {
+func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[userdto.CustomerBulkForm](c)
+	form, err := binding.Form[userdto.CustomerBulkForm](c)
 	if err != nil {
-		customerBulkFail(c, userenums.Err(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
-		customerBulkFail(c, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	status, err := form.CustomerBulkStatusValue()
 	if err != nil {
-		customerBulkFail(c, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if err := h.svc.BulkSetCustomerStatus(c.Request().Context(), &userdto.CustomerBulkStatusReq{
 		IDs: ids, Status: &status,
 	}); err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) {
+func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[userdto.CustomerBulkForm](c)
+	form, err := binding.Form[userdto.CustomerBulkForm](c)
 	if err != nil {
-		customerBulkFail(c, userenums.Err(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
-		customerBulkFail(c, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if err := h.svc.BulkUnlockCustomers(c.Request().Context(), &userdto.CustomerBulkUnlockReq{IDs: ids}); err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
-}
-
-// customerBulkFail 把批量请求的失败事实交给共享 HTML 出口。
-func customerBulkFail(c *web.Ctx, err error) {
-	pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
+	return web.Success(), nil
 }
 
 // customerPageFilterOf 把列表查询参数归一成筛选条件（含多选等级的主等级）。

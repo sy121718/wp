@@ -211,6 +211,7 @@ func customerListSample() *userdto.CustomerListResp {
 
 func newCustomerTestEngine(h *CustomerHandle) *web.Router {
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

@@ -16,10 +16,8 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/sitetz"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -72,11 +70,10 @@ func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPage
 	return h
 }
 
-func (h *CustomerHandle) ListCustomers(c *web.Ctx) {
-	query, err := binding.ParseQuery[userdto.CustomerListQuery](c)
+func (h *CustomerHandle) ListCustomers(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[userdto.CustomerListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, userCustomerErrScene)
-		return
+		return nil, err
 	}
 	req := &userdto.CustomerListReq{
 		Keyword:       strings.TrimSpace(query.Keyword),
@@ -87,55 +84,48 @@ func (h *CustomerHandle) ListCustomers(c *web.Ctx) {
 	}
 	from, ferr := customerDayStart(query.RegisteredFrom)
 	if ferr != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	to, terr := customerDayEnd(query.RegisteredTo)
 	if terr != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req.RegisteredFrom, req.RegisteredTo = utils.NewJSONTimePtr(from), utils.NewJSONTimePtr(to)
 
 	res, err := h.svc.ListCustomers(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *CustomerHandle) GetCustomer(c *web.Ctx) {
-	query, qerr := binding.ParseQuery[userdto.CustomerIDQuery](c)
+func (h *CustomerHandle) GetCustomer(c *web.Ctx) (web.Result, error) {
+	query, qerr := binding.Query[userdto.CustomerIDQuery](c)
 	if qerr != nil {
-		pageview.FailParam(c, userCustomerErrScene)
-		return
+		return nil, qerr
 	}
 	id, err := strconv.ParseUint(strings.TrimSpace(query.CustomerID), 10, 64)
 	if err != nil || id == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	res, err := h.svc.GetCustomer(c.Request().Context(), id)
 	if err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // CustomerNewDrawer 渲染「新建客户」右抽屉：只有表单字段，不带整页壳。
-func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) {
-	pageview.RenderFragment(c, userCustomerCreateDrawerTemplate, web.Data{})
+func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) (web.Result, error) {
+	return c.Fragment(userCustomerCreateDrawerTemplate, web.Data{}), nil
 }
 
 // CreateCustomer 接收抽屉的标准表单；成功回执里带一次性口令（仅生成时）。
-func (h *CustomerHandle) CreateCustomer(c *web.Ctx) {
+func (h *CustomerHandle) CreateCustomer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[userdto.CustomerCreateForm](c)
+	form, err := binding.Form[userdto.CustomerCreateForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, userenums.Err(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	form.Normalize()
 	res, err := h.svc.CreateCustomer(c.Request().Context(), &userdto.CustomerCreateReq{
@@ -143,64 +133,57 @@ func (h *CustomerHandle) CreateCustomer(c *web.Ctx) {
 		Phone: form.Phone, Password: form.Password, Remark: form.Remark,
 	})
 	if err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	customerCreateReceipt(c, res)
+	return customerCreateReceipt(c, res), nil
 }
 
 // customerCreateReceipt 渲染创建回执。
 // 口令只回传到界面一次，且只在「服务端生成」时才回显：
 // 运营自填的口令他自己知道，回显等于把它再抄进 HTML 与日志里。
-func customerCreateReceipt(c *web.Ctx, res *userdto.CustomerCreateResp) {
+func customerCreateReceipt(c *web.Ctx, res *userdto.CustomerCreateResp) web.Result {
 	password := ""
 	if res.Generated {
 		password = res.Password
 	}
-	pageview.RenderFragment(c, userCustomerCreateResultTemplate, web.Data{
+	return c.Fragment(userCustomerCreateResultTemplate, web.Data{
 		"Username": res.Username, "Email": res.Email, "Password": password,
 	})
 }
 
 // SetCustomerStatus 接收标准表单：客户与目标状态都来自页面控件，结果由 Jet 返回。
-func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) {
+func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[userdto.CustomerStatusForm](c)
+	form, err := binding.Form[userdto.CustomerStatusForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, userenums.Err(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	id, status, err := form.CustomerStatusValues()
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	res, err := h.svc.SetCustomerStatus(c.Request().Context(), &userdto.CustomerStatusReq{CustomerID: id, Status: status})
 	if err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	customerWriteResult(c, res.MsgKey)
+	return customerWriteResult(res.MsgKey), nil
 }
 
-func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) {
+func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[userdto.CustomerUnlockForm](c)
+	form, err := binding.Form[userdto.CustomerUnlockForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, userenums.Err(userenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	id, err := form.CustomerUnlockValue()
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	res, err := h.svc.UnlockCustomer(c.Request().Context(), &userdto.CustomerUnlockReq{CustomerID: id})
 	if err != nil {
-		pageview.FailScene(c, userCustomerErrScene, err)
-		return
+		return nil, err
 	}
-	customerWriteResult(c, res.MsgKey)
+	return customerWriteResult(res.MsgKey), nil
 }
 
 func customerQueryStatus(raw string) int {

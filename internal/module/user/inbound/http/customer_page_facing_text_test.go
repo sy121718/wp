@@ -91,12 +91,13 @@ func TestCustomerErrMsgFallsBackToInternalFact(t *testing.T) {
 func TestCustomerNoticeResolvesEnumKeyByLanguage(t *testing.T) {
 	renderWrite := func(lang, key string) string {
 		e := web.New(nil)
+		pageview.InstallOnRouter(e)
 		e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 		e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 		e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 		e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		e.Group("").Fragment().POST("/write", func(c *web.Ctx) {
-			customerWriteResult(c, key)
+		e.Group("").Fragment().POST("/write", func(c *web.Ctx) (web.Result, error) {
+			return customerWriteResult(key), nil
 		})
 		req := httptest.NewRequest(http.MethodPost, "/write", nil)
 		if lang != "" {

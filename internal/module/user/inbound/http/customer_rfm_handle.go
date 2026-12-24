@@ -5,7 +5,6 @@ import (
 	membershipdto "go_wp/internal/module/membership/dto"
 	userdto "go_wp/internal/module/user/dto"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"strconv"
 )
@@ -26,16 +25,14 @@ func (h *CustomerHandle) membershipTierOptions(ctx context.Context, projectID st
 	return out
 }
 
-func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[userdto.CustomerRfmPageQuery](c)
 	if err != nil {
-		pageview.FailScene(c, userErrScene, err)
-		return
+		return nil, err
 	}
 	report, err := h.search.CustomerRFM(c.Request().Context(), query)
 	if err != nil {
-		pageview.FailScene(c, userErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, CustomerRfmPageTemplate, report)
+	return c.View(CustomerRfmPageTemplate, report), nil
 }

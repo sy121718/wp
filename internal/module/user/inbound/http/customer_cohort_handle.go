@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"net/http"
 	"strconv"
@@ -25,12 +24,11 @@ var customerCohortUnavailableLabel = userLabel{
 	"群组留存暂时不可用（数据没接上）。",
 }
 
-func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
-	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
+	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
 
@@ -84,7 +82,7 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
 	} else {
 		view.Rows = []any{}
 	}
-	pageview.RenderPage(c, CustomerCohortPageTemplate, view)
+	return c.View(CustomerCohortPageTemplate, view), nil
 }
 
 const (
@@ -187,13 +185,12 @@ func customerOverviewFillGrowth(view *userdto.CustomerCohortPageResp, growth *or
 	}
 }
 
-func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
+func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	pageview.RenderPage(c, CustomerOverviewPageTemplate, h.customerOverviewView(c, query))
+	return c.View(CustomerOverviewPageTemplate, h.customerOverviewView(c, query)), nil
 }
 
 func (h *CustomerHandle) customerOverviewView(c *web.Ctx, query *userdto.CustomerRangePageQuery) *userdto.CustomerCohortPageResp {
@@ -215,18 +212,16 @@ func (h *CustomerHandle) customerOverviewView(c *web.Ctx, query *userdto.Custome
 
 // CustomerRfmPanelFragment 渲染客户概览「RFM 分层」按需片段（非默认页签首次激活时请求）。
 // 明确区分无数据与查询失败：失败返回真实状态码供组件内联错误与重试。
-func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) {
-	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
+func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	view, ferr := h.customerRfmPanelData(c, query)
 	if ferr != nil {
-		pageview.FailScene(c, userErrScene, ferr)
-		return
+		return nil, ferr
 	}
-	pageview.RenderFragment(c, CustomerRfmFragmentTemplate, view)
+	return c.Fragment(CustomerRfmFragmentTemplate, view), nil
 }
 
 func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.CustomerRangePageQuery) (*userdto.CustomerCohortPageResp, error) {

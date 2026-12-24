@@ -16,7 +16,6 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/crypto"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -253,202 +252,175 @@ func (userCSRFStore) Save(c *web.Ctx, token string) error {
 	return sess.Save(c.Request(), c.Writer())
 }
 
-func (h *Handle) SiteSession(c *web.Ctx) {
-	response.Success(c, h.svc.SiteSession(siteUserID(c)))
+func (h *Handle) SiteSession(c *web.Ctx) (web.Result, error) {
+	return web.OK(h.svc.SiteSession(siteUserID(c))), nil
 }
 
-func (h *Handle) SiteAccount(c *web.Ctx) {
+func (h *Handle) SiteAccount(c *web.Ctx) (web.Result, error) {
 	data, err := h.svc.GetAccount(c.Request().Context(), siteUserID(c))
 	if err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
 
-func (h *Handle) SiteDevices(c *web.Ctx) {
+func (h *Handle) SiteDevices(c *web.Ctx) (web.Result, error) {
 	data, err := h.svc.SiteDevices(c.Request().Context(), siteUserID(c), currentToken(c))
 	if err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
 
-// siteWriteSuccess 只把注册邮件的入队事实交给片段；身份、账号和设备数据留在数据协议。
-func siteWriteSuccess(c *web.Ctx, data any) {
+// siteWriteResult 只把注册邮件的入队事实交给片段；身份、账号和设备数据留在数据协议。
+func siteWriteResult(c *web.Ctx, data any) web.Result {
 	if !pageview.IsFragment(c) {
-		response.Success(c, data)
-		return
+		return web.OK(data)
 	}
 	var facts map[string]any
 	if registered, ok := data.(*userdto.RegisterResp); ok {
 		facts = map[string]any{"MailQueued": registered.MailQueued}
 	}
-	pageview.RenderBare(c, "fragments/site_user_receipt.html", facts)
+	return c.BareView("fragments/site_user_receipt.html", facts)
 }
 
-func (h *Handle) SiteRegister(c *web.Ctx) {
+func (h *Handle) SiteRegister(c *web.Ctx) (web.Result, error) {
 	// 两种响应都接受标准表单，只从 body 绑定。
-	req, err := binding.ParseForm[userdto.RegisterReq](c)
+	req, err := binding.Form[userdto.RegisterReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.RegisterIP, req.Locale = clientIP(c), locale(c)
 	data, err := h.svc.Register(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, data)
+	return siteWriteResult(c, data), nil
 }
 
-func (h *Handle) SiteLogin(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.LoginReq](c)
+func (h *Handle) SiteLogin(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.LoginReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	data, err := h.svc.Login(c.Request().Context(), req, userservice.SessionMeta{IP: clientIP(c), UserAgent: c.Request().UserAgent()})
 	if err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
 	if err := h.saveSiteLogin(c, data.Token, req.RememberMe); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, h.svc.SiteSession(data.UserID))
+	return siteWriteResult(c, h.svc.SiteSession(data.UserID)), nil
 }
 
-func (h *Handle) SiteLogout(c *web.Ctx) {
+func (h *Handle) SiteLogout(c *web.Ctx) (web.Result, error) {
 	if err := h.svc.Logout(c.Request().Context(), currentToken(c)); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
 	if err := clearUserSession(c); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, h.svc.SiteSession(0))
+	return siteWriteResult(c, h.svc.SiteSession(0)), nil
 }
 
-func (h *Handle) SiteActivate(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.ActivateEmailReq](c)
+func (h *Handle) SiteActivate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.ActivateEmailReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.Locale = locale(c)
 	data, err := h.svc.ActivateEmail(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, data)
+	return siteWriteResult(c, data), nil
 }
 
-func (h *Handle) SiteResendActivation(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.ResendActivationReq](c)
+func (h *Handle) SiteResendActivation(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.ResendActivationReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.Locale = locale(c)
 	if err := h.svc.ResendActivation(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }
 
-func (h *Handle) SiteForgot(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.PasswordResetReqRequest](c)
+func (h *Handle) SiteForgot(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.PasswordResetReqRequest](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.Locale = locale(c)
 	if err := h.svc.RequestPasswordReset(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }
 
-func (h *Handle) SiteReset(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.ResetPasswordReq](c)
+func (h *Handle) SiteReset(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.ResetPasswordReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	if err := h.svc.ResetPassword(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }
 
-func (h *Handle) SiteUpdateProfile(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.UpdateProfileReq](c)
+func (h *Handle) SiteUpdateProfile(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.UpdateProfileReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.UserID = siteUserID(c)
 	if err := h.svc.UpdateProfile(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }
 
-func (h *Handle) SiteUpdatePreference(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.UpdatePreferenceReq](c)
+func (h *Handle) SiteUpdatePreference(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.UpdatePreferenceReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.UserID = siteUserID(c)
 	if err := h.svc.UpdatePreference(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }
 
-func (h *Handle) SiteChangePassword(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.ChangePasswordReq](c)
+func (h *Handle) SiteChangePassword(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.ChangePasswordReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	req.UserID = siteUserID(c)
 	if err := h.changeSitePasswordSession(c, req); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, h.svc.SiteSession(0))
+	return siteWriteResult(c, h.svc.SiteSession(0)), nil
 }
 
-func (h *Handle) SiteRevokeDevice(c *web.Ctx) {
-	req, err := binding.ParseForm[userdto.SiteRevokeReq](c)
+func (h *Handle) SiteRevokeDevice(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[userdto.SiteRevokeReq](c)
 	if err != nil {
-		pageview.FailParam(c, "user")
-		return
+		return nil, err
 	}
 	if err := h.svc.RevokeSiteDevice(c.Request().Context(), siteUserID(c), currentToken(c), req.ID); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }
 
-func (h *Handle) SiteRevokeOtherDevices(c *web.Ctx) {
+func (h *Handle) SiteRevokeOtherDevices(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.RevokeOtherSessions(c.Request().Context(), siteUserID(c), currentToken(c)); err != nil {
-		pageview.FailScene(c, "user", err)
-		return
+		return nil, err
 	}
-	siteWriteSuccess(c, nil)
+	return siteWriteResult(c, nil), nil
 }

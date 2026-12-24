@@ -10,8 +10,8 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -20,13 +20,12 @@ const customerActivityPath = "/admin/customers/activity"
 var customerActivityTitleLabel = userLabel{userenums.KeyCustomerActivityTitle, "活跃流失"}
 
 // CustomerActivityPage 渲染客户活跃流失分析页：活跃 / 非活跃 + 生命周期 + 流失分层。
-func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
+func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	pageview.RenderPage(c, CustomerActivityPageTemplate, h.customerActivityData(c, query))
+	return c.View(CustomerActivityPageTemplate, h.customerActivityData(c, query)), nil
 }
 
 // customerActivityData 取区间、工程与订单侧的活跃事实，组装成页面结构。

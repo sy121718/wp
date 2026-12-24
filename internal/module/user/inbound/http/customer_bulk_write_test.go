@@ -18,6 +18,7 @@ import (
 // customerWriteEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
 func customerWriteEngine(fake *fakeCustomerAdmin) *web.Router {
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
