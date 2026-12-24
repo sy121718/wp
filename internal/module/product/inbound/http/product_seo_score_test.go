@@ -157,7 +157,7 @@ func TestTaxonomyFormsUseMediaField(t *testing.T) {
 		path  string
 		field string
 	}{
-		{"分类图", "../../../../../internal/templates/admin/product/components/product_category_form.html", "image"},
+		{"分类图", "../../../../../internal/templates/admin/product/drawers/product_category_form.html", "image"},
 
 		{"品牌 logo", "../../../../../internal/templates/admin/product/components/product_brand_form.html", "logo"},
 	}

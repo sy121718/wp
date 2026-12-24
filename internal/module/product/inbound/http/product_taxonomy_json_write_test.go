@@ -137,13 +137,13 @@ func TestCategoryPageUsesNativeHTMLWrites(t *testing.T) {
 		"data-write-status",
 		"data-write-host",
 	})
-	form, err := os.ReadFile("../../../../templates/admin/product/components/product_category_form.html")
+	form, err := os.ReadFile("../../../../templates/admin/product/drawers/product_category_form.html")
 	if err != nil {
 		t.Fatalf("读分类表单失败: %v", err)
 	}
 	assertContainsAll(t, string(form), []string{
 		`data-write-builder="product-category"`,
-		`method="post" action='{{safeURL(cfCreate ? "/api/product/category/create" : "/api/product/category/update")}}'`,
+		`action='{{safeURL(create ? "/api/product/category/create" : "/api/product/category/update")}}'`,
 		"data-write-status",
 	})
 	assertContainsNone(t, html, []string{
@@ -203,13 +203,13 @@ func TestTagPageUsesNativeHTMLWrites(t *testing.T) {
 		`id="tag-recalc-t2"`,
 		"data-write-status",
 	})
-	form, err := os.ReadFile("../../../../templates/admin/product/components/product_tag_form.html")
+	form, err := os.ReadFile("../../../../templates/admin/product/drawers/product_tag_form.html")
 	if err != nil {
 		t.Fatalf("读标签表单失败: %v", err)
 	}
 	assertContainsAll(t, string(form), []string{
 		`data-write-builder="product-tag"`,
-		`method="post" action='{{safeURL(tfCreate ? "/api/product/tag/create" : "/api/product/tag/update")}}'`,
+		`action='{{safeURL(create ? "/api/product/tag/create" : "/api/product/tag/update")}}'`,
 	})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-tags/bulk-delete"`,

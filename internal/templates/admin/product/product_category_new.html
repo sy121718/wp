@@ -1,6 +1,6 @@
 {* admin/product/product_category_new.html — 新建分类页（独立路由）。 *}
 {{extends "../layout.html"}}
-{{import "components/product_category_form.html"}}
+{{import "drawers/product_category_form.html"}}
 {{block pageTitle()}}{{ t("catNewTitle", "新建分类") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
@@ -15,11 +15,7 @@
     </header>
 
     <section class="card card-body">
-        {{yield productCategoryForm(
-            project=selectedProject,
-            categories=.Categories,
-            cancelHref=cancel,
-            allowed=canAccess("/api/product/category/create", "POST"))}}
+        {{yield productCategoryForm(drawer=false, cancelHref=cancel)}}
     </section>
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>

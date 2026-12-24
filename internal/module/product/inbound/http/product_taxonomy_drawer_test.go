@@ -127,7 +127,10 @@ func taxonomyDrawerBody(t *testing.T, stub *taxonomyDrawerStub, target string) (
 // assertTaxonomyDrawerFragment 断言片段根、表单与保存按钮文案都在。
 func assertTaxonomyDrawerFragment(t *testing.T, body, saveLabel string) {
 	t.Helper()
-	for _, want := range []string{"data-drawer-fragment", "<form", saveLabel} {
+	if strings.Count(body, "data-drawer-fragment") != 1 || strings.Count(body, "<form") != 1 {
+		t.Fatalf("抽屉根和表单必须各出现一次：%s", body)
+	}
+	for _, want := range []string{`name="projectId" value="p1"`, "data-write-close", saveLabel} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("抽屉片段缺少 %q，完整响应 = %s", want, body)
 		}
@@ -153,6 +156,9 @@ func TestProductTaxonomyDrawersNewShape(t *testing.T) {
 				t.Fatalf("模板 = %q，期望 %q", probe.template, tc.tpl)
 			}
 			assertTaxonomyDrawerFragment(t, body, tc.save)
+			if tc.name == "tag" && !strings.Contains(body, "new_arrival") {
+				t.Fatal("标签新建缺少规则候选")
+			}
 			// 新建表单不能带 id：带上就是被当成编辑了。
 			if strings.Contains(body, `name="id"`) {
 				t.Fatal("新建抽屉仍渲染了编辑用的 id 字段")
@@ -249,5 +255,47 @@ func TestProductTagDrawerRuleShapeShowsRuleFields(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("规则下拉缺少候选 %q", want)
 		}
+	}
+}
+
+func TestTaxonomyFormPageAndDrawerPermissions(t *testing.T) {
+	for _, kind := range []string{"attribute", "category", "tag"} {
+		t.Run(kind, func(t *testing.T) {
+			engine, _ := taxonomyDrawerEngine(t, &taxonomyDrawerStub{
+				tag:       &productdto.TagResp{ID: "id1", Name: "标签", Kind: "manual"},
+				category:  &productdto.CategoryResp{ID: "id1", Name: "分类"},
+				attribute: &productdto.AttributeResp{ID: "id1", Name: "属性"},
+			})
+			pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+				return method == http.MethodPost && path == "/api/product/"+kind+"/create"
+			}})
+			collection := map[string]string{"tag": "tags", "attribute": "attributes", "category": "categories"}[kind]
+			for _, action := range []string{"new", "edit"} {
+				for _, drawer := range []bool{false, true} {
+					target := "/admin/product-" + collection + "/" + action + "?project=p1"
+					if action == "edit" {
+						target += "&id=id1"
+					}
+					if drawer {
+						target += "&drawer=1"
+					}
+					rec := httptest.NewRecorder()
+					engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+					body := rec.Body.String()
+					endpoint := "/api/product/" + kind + "/create"
+					if action == "edit" {
+						endpoint = "/api/product/" + kind + "/update"
+					}
+					if rec.Code != http.StatusOK || strings.Count(body, "action='"+endpoint+"'") != 1 || strings.Contains(body, "data-drawer-fragment") != drawer {
+						t.Fatalf("%s 应只含一个目标表单并匹配抽屉模式：状态码 %d，%s", target, rec.Code, headOf(body))
+					}
+					_, tail, _ := strings.Cut(body, "action='"+endpoint+"'")
+					form, _, _ := strings.Cut(tail, "</form>")
+					if strings.Contains(form, `type="submit"`) != (action == "new") || strings.Contains(form, "data-write-close") != drawer || strings.Contains(form, "取消") == drawer {
+						t.Fatalf("%s 保存权限、关闭或取消链接不符合预期：%s", target, form)
+					}
+				}
+			}
+		})
 	}
 }

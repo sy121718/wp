@@ -524,13 +524,11 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	data := web.Data{"Scope": scope, "Categories": categories}
 	if c.QueryValue("drawer") == "1" {
-		return c.Fragment(ProductCategoryFormDrawer, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID, "Categories": categories}), nil
+		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
-	return c.View(ProductCategoryNewPageTemplate, web.Data{
-		"Scope":      scope,
-		"Categories": categories}), nil
+	return c.View(ProductCategoryNewPageTemplate, data), nil
 }
 
 // ProductCategoryEditPage 渲染独立的分类编辑页：分类事实与父级候选都由 service 读取。
@@ -552,19 +550,14 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
+	data := web.Data{"Scope": scope, "Category": category, "Categories": categories}
 	if c.QueryValue("drawer") == "1" {
-		return c.Fragment(ProductCategoryFormDrawer, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID,
-			"Category": category, "Categories": categories}), nil
+		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
 	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
-	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
-	return c.View(ProductCategoryEditPageTemplate, web.Data{
-		"Scope":      scope,
-		"Category":   category,
-		"Categories": categories,
-		"Sites":      sites,
-		"Landing":    landing}), nil
+	data["Sites"] = sites
+	data["Landing"] = h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
+	return c.View(ProductCategoryEditPageTemplate, data), nil
 }
 
 // ---- 品牌页面 ----
@@ -671,12 +664,11 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
+	data := web.Data{"Scope": scope}
 	if c.QueryValue("drawer") == "1" {
-		// 列表页「新建」走右抽屉：同一路由按 drawer 参数给片段，页面形态保持可用。
-		return c.Fragment(ProductAttributeFormDrawerTemplate, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID}), nil
+		return c.Fragment(ProductAttributeFormDrawerTemplate, data), nil
 	}
-	return c.View(ProductAttributeNewPageTemplate, web.Data{"Scope": scope}), nil
+	return c.View(ProductAttributeNewPageTemplate, data), nil
 }
 
 // ProductAttributeEditPage 渲染独立的属性组编辑页：属性组事实由 service 读取。
@@ -694,15 +686,11 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 	if err != nil {
 		return nil, err
 	}
+	data := web.Data{"Scope": scope, "Attribute": attr}
 	if c.QueryValue("drawer") == "1" {
-		return c.Fragment(ProductAttributeFormDrawerTemplate, web.Data{
-			"Scope":     scope,
-			"ProjectID": scope.ProjectID,
-			"Attribute": attr}), nil
+		return c.Fragment(ProductAttributeFormDrawerTemplate, data), nil
 	}
-	return c.View(ProductAttributeEditPageTemplate, web.Data{
-		"Scope":     scope,
-		"Attribute": attr}), nil
+	return c.View(ProductAttributeEditPageTemplate, data), nil
 }
 
 // ---- 标签页面 ----
@@ -740,14 +728,11 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	data := web.Data{"Scope": scope, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
 	if c.QueryValue("drawer") == "1" {
-		return c.Fragment(ProductTagFormDrawer, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID,
-			"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
+		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
-	return c.View(ProductTagNewPageTemplate, web.Data{
-		"Scope":     scope,
-		"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
+	return c.View(ProductTagNewPageTemplate, data), nil
 }
 
 // ProductTagEditPage 渲染独立的标签编辑页：标签事实由 service 读取。
@@ -765,19 +750,14 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	data := web.Data{"Scope": scope, "Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
 	if c.QueryValue("drawer") == "1" {
-		return c.Fragment(ProductTagFormDrawer, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID,
-			"Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
+		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
 	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
-	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
-	return c.View(ProductTagEditPageTemplate, web.Data{
-		"Scope":     scope,
-		"Tag":       tag,
-		"RuleTypes": h.svc.ListTagRuleTypes(ctx),
-		"Sites":     sites,
-		"Landing":   landing}), nil
+	data["Sites"] = sites
+	data["Landing"] = h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
+	return c.View(ProductTagEditPageTemplate, data), nil
 }
 
 // ---- 定价页面 ----

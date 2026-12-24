@@ -1,7 +1,7 @@
 {* admin/product/product_category_edit.html — 编辑分类页：主表单 + SEO 评分（独立只读区域）。 *}
 {{extends "../layout.html"}}
 {{import "components/taxonomy_landing_card.html"}}
-{{import "components/product_category_form.html"}}
+{{import "drawers/product_category_form.html"}}
 {{import "components/product_seo_form.html"}}
 {{block pageTitle()}}{{ .Category.Name }}{{end}}
 {{block topbarTitle()}}{{if .Category && .Category.Name != ""}}{{ .Category.Name }}{{else}}{{ t("catTitle", "商品分类") }}{{end}}{{end}}
@@ -29,12 +29,7 @@
     </header>
 
     <section class="card card-body">
-        {{yield productCategoryForm(
-            entity=cat,
-            project=selectedProject,
-            categories=.Categories,
-            cancelHref=cancel,
-            allowed=canAccess("/api/product/category/update", "POST"))}}
+        {{yield productCategoryForm(drawer=false, cancelHref=cancel)}}
     </section>
 
     {{if canSEO}}

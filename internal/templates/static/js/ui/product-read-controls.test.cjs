@@ -210,7 +210,7 @@ test('标签分页展示区间按实际行数，非零总数的空页也是0-0',
 });
 
 test('分类和品牌编辑表单的默认提交仍是保存，SEO为显式次要操作',()=>{
-    for (const name of ['components/product_category_form','product_brand_edit']) {
+    for (const name of ['drawers/product_category_form','product_brand_edit']) {
         const raw=fs.readFileSync(__dirname+'/../../../admin/product/'+name+'.html','utf8');
         const form=raw.match(/<form\b[^>]*method="post"[\s\S]*?<\/form>/)?.[0];
         assert.ok(form, name);
