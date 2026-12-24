@@ -66,21 +66,25 @@ func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(buildenums.MsgQueueFound, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[builddto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok {
 		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req.ProjectID = projectID
-	list, err := h.svc.List(c.Request().Context(), req)
+	ctx := c.Request().Context()
+
+	list, err := h.svc.List(ctx, req)
 	if err != nil {
 		return nil, buildErr(err)
 	}
-	return web.OK(list), nil
+
+	return list, nil
 }
 
 func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {

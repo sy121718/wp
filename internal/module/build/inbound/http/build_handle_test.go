@@ -39,9 +39,10 @@ func TestBuildEndpointsRequireValidProjectUUID(t *testing.T) {
 	stub := &buildStubSvc{}
 	h := NewHandle(stub)
 	r := web.New(nil)
-	r.GET("/api/build/queue", h.Queue)
-	r.GET("/api/build/jobs", h.List)
-	r.POST("/api/build/retry", h.Retry)
+	g := r.Group("/api/build").Scene("build").JSON()
+	g.GET("/queue", h.Queue)
+	g.GET("/jobs", h.List)
+	g.POST("/retry", h.Retry)
 
 	for _, tc := range []struct {
 		method string
@@ -86,7 +87,7 @@ func TestBuildRetryMapsStatusCodes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &buildStubSvc{retryErr: tc.err}
 			r := web.New(nil)
-			r.POST("/api/build/retry", NewHandle(stub).Retry)
+			r.Group("/api/build").Scene("build").JSON().POST("/retry", NewHandle(stub).Retry)
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/api/build/retry",
 				strings.NewReader(`{"id":"1","projectId":"`+pid+`"}`))
