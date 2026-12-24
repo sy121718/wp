@@ -9,9 +9,6 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-
-	"go_wp/pkg/response"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -21,152 +18,130 @@ const (
 	RolePermissionsDrawerTemplate = "admin/system/drawers/role_permissions_drawer.html"
 )
 
-func (h *Handle) RoleList(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.RoleListReq](c)
+func (h *Handle) RoleList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.RoleListReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	res, err := h.role.RoleList(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) RoleDetail(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.RoleDetailReq](c)
+func (h *Handle) RoleDetail(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.RoleDetailReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	res, err := h.role.RoleDetail(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) RoleCreate(c *web.Ctx) {
-	req, err := binding.ParseJSON[admindto.RoleCreateReq](c)
+func (h *Handle) RoleCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[admindto.RoleCreateReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	if err := h.role.RoleCreate(c.Request().Context(), req); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
+	return web.OKMsg(adminenums.MsgSuccess, nil), nil
 }
 
-func (h *Handle) RoleUpdate(c *web.Ctx) {
-	req, err := binding.ParseJSON[admindto.RoleUpdateReq](c)
+func (h *Handle) RoleUpdate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[admindto.RoleUpdateReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	if err := h.role.RoleUpdate(c.Request().Context(), req); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
+	return web.OKMsg(adminenums.MsgSuccess, nil), nil
 }
 
-func (h *Handle) RoleDelete(c *web.Ctx) {
-	req, err := binding.ParseJSON[admindto.RoleDeleteReq](c)
+func (h *Handle) RoleDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[admindto.RoleDeleteReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	if err := h.role.RoleDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
+	return web.OKMsg(adminenums.MsgSuccess, nil), nil
 }
 
-func (h *Handle) RoleMenuList(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.RoleMenuListReq](c)
+func (h *Handle) RoleMenuList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.RoleMenuListReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	res, err := h.role.RoleMenuList(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // RoleMenuSave 保存角色菜单授权，返回 Jet 成功或错误片段。
-func (h *Handle) RoleMenuSave(c *web.Ctx) {
+func (h *Handle) RoleMenuSave(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[admindto.RoleMenuSaveReq](c)
+	req, err := binding.Form[admindto.RoleMenuSaveReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
-		return
+		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		view.FailStatus(c, http.StatusUnauthorized, adminErrScene, adminenums.Err(adminenums.MsgUnauthorized))
-		return
+		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
 	if _, err := h.role.RoleMenuSave(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) RoleUserList(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.RoleUserListReq](c)
+func (h *Handle) RoleUserList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.RoleUserListReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	res, err := h.role.RoleUserList(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) RoleUserSave(c *web.Ctx) {
-	req, err := binding.ParseJSON[admindto.RoleUserSaveReq](c)
+func (h *Handle) RoleUserSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[admindto.RoleUserSaveReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
-		return
+		return nil, facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
 	req.OperatorID = uid
 	res, err := h.role.RoleUserSave(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
+	return web.OKMsg(adminenums.MsgSuccess, res), nil
 }
 
-func (h *Handle) RolesPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.RoleListReq](c)
+func (h *Handle) RolesPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.RoleListReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	res, err := h.role.RoleList(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
 
 	keyword := strings.TrimSpace(req.Keyword)
@@ -176,33 +151,30 @@ func (h *Handle) RolesPage(c *web.Ctx) {
 		FilterKeyword: keyword,
 	}
 	data.Pagination = res.Pagination
-	view.RenderPage(c, RolesPageTemplate, data)
+	return c.View(RolesPageTemplate, data), nil
 }
 
-// RolesNewPage 渲染角色新建页：单实体表单，不读列表。
-func (h *Handle) RolesNewDrawer(c *web.Ctx) {
-	view.RenderFragment(c, RoleFormDrawerTemplate, &admindto.RoleFormPageResp{})
+// RolesNewDrawer 渲染角色新建页：单实体表单，不读列表。
+func (h *Handle) RolesNewDrawer(c *web.Ctx) (web.Result, error) {
+	return c.Fragment(RoleFormDrawerTemplate, &admindto.RoleFormPageResp{}), nil
 }
 
-// RolesEditPage 渲染角色编辑页：角色事实由 service 读取。
-func (h *Handle) RolesEditDrawer(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.RoleDetailReq](c)
+// RolesEditDrawer 渲染角色编辑页：角色事实由 service 读取。
+func (h *Handle) RolesEditDrawer(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.RoleDetailReq](c)
 	if err != nil {
-		view.FailParam(c, adminErrScene)
-		return
+		return nil, err
 	}
 	role, err := h.role.RoleDetail(c.Request().Context(), req)
 	if err != nil {
-		view.FailScene(c, "admin.roleEdit", err)
-		return
+		return nil, err
 	}
 	if role == nil || role.ID != req.ID {
-		view.FailScene(c, "admin.roleEdit", adminenums.Err(adminenums.ErrRoleNotFound))
-		return
+		return nil, adminenums.Err(adminenums.ErrRoleNotFound)
 	}
-	view.RenderFragment(c, RoleFormDrawerTemplate, &admindto.RoleFormPageResp{
+	return c.Fragment(RoleFormDrawerTemplate, &admindto.RoleFormPageResp{
 		Role: role,
-	})
+	}), nil
 }
 
 func (h *Handle) RolesCreate(c *web.Ctx) (web.Result, error) {
@@ -245,8 +217,8 @@ func (h *Handle) RolesDelete(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return nil, nil
+	if err := checkBulkDeleteOverLimit(req.IDList()); err != nil {
+		return nil, err
 	}
 	if err := h.role.RoleDelete(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -259,8 +231,8 @@ func (h *Handle) RolesBulkDelete(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return nil, nil
+	if err := checkBulkDeleteOverLimit(req.IDList()); err != nil {
+		return nil, err
 	}
 	if err := h.role.RoleDelete(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -299,17 +271,15 @@ func (h *Handle) rolePermissionsDrawerData(c *web.Ctx, roleID uint64) (*admindto
 }
 
 // RolePermissionsDrawer 返回角色权限树的 Jet 表单。
-func (h *Handle) RolePermissionsDrawer(c *web.Ctx) {
+func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseQuery[admindto.RoleMenuListReq](c)
+	req, err := binding.Query[admindto.RoleMenuListReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
-		return
+		return nil, err
 	}
 	data, err := h.rolePermissionsDrawerData(c, req.RoleID)
 	if err != nil {
-		view.FailScene(c, "admin.rolePermissions", err)
-		return
+		return nil, err
 	}
-	view.RenderFragment(c, RolePermissionsDrawerTemplate, data)
+	return c.Fragment(RolePermissionsDrawerTemplate, data), nil
 }

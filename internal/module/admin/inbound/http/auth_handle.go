@@ -23,71 +23,63 @@ import (
 
 const LoginPageTemplate = "admin/login"
 
-func (h *Handle) AdminLogin(c *web.Ctx) {
+func (h *Handle) AdminLogin(c *web.Ctx) (web.Result, error) {
 	// 登录端点的真实消费者只有登录页 fetch 与自动化脚本，两者都发 application/json。
 	// 输入与输出协议分开：输入是原生 JSON body 绑定（失败按 400 参数事实返回），
 	// 输出仍是既有 JSON 响应；不再按 Content-Type 在 JSON/表单之间自动选择。
-	req, err := binding.ParseJSON[admindto.AdminLoginReq](c)
+	req, err := binding.JSON[admindto.AdminLoginReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 
 	res, err := h.admin.AdminLogin(c.Request().Context(), req, c.ClientIP())
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
 
 	if err := auth.SaveCookieSession(c, &auth.CookieSession{
 		SessionID: res.SessionID,
 		UserID:    res.UserID,
 	}, res.RememberMe); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
 
 	csrfToken, err := builtin.RotateCSRFToken(c)
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
 
-	response.SuccessWithMessage(c, adminenums.MsgSuccess, map[string]any{"csrf_token": csrfToken})
+	return web.OKMsg(adminenums.MsgSuccess, map[string]any{"csrf_token": csrfToken}), nil
 }
 
-func (h *Handle) AdminLogout(c *web.Ctx) {
-	if !h.performAdminLogout(c) {
-		return
+func (h *Handle) AdminLogout(c *web.Ctx) (web.Result, error) {
+	if err := h.performAdminLogout(c); err != nil {
+		return nil, err
 	}
-	response.SuccessWithMessage(c, adminenums.MsgLogoutSuccess, nil)
+	return web.OKMsg(adminenums.MsgLogoutSuccess, nil), nil
 }
 
 // AdminLogoutFragment 是后台顶栏用户菜单的登出入口：与 JSON 出口同一套清理，
 // 成功交 HTML 成功片段，由发起表单声明回到登录页。
-func (h *Handle) AdminLogoutFragment(c *web.Ctx) {
-	if !h.performAdminLogout(c) {
-		return
+func (h *Handle) AdminLogoutFragment(c *web.Ctx) (web.Result, error) {
+	if err := h.performAdminLogout(c); err != nil {
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // performAdminLogout 清理服务端会话、句柄索引与 Cookie。
-// 失败时已写出响应，调用方直接返回。
-func (h *Handle) performAdminLogout(c *web.Ctx) bool {
+func (h *Handle) performAdminLogout(c *web.Ctx) error {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		view.FailStatus(c, http.StatusUnauthorized, "admin", facing.New(adminenums.MsgUnauthorized))
-		return false
+		return facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
 	uid, ok := userID.(int64)
 	if !ok {
-		view.FailStatus(c, http.StatusInternalServerError, "admin", facing.New(adminenums.MsgWrongUserType))
-		return false
+		return facing.WithStatus(facing.New(adminenums.MsgWrongUserType), http.StatusInternalServerError)
 	}
 	if err := h.admin.AdminLogout(c.Request().Context(), uint64(uid)); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return false
+		return err
 	}
 
 	if cs, err := auth.GetCookieSession(c); err == nil && cs != nil {
@@ -97,54 +89,49 @@ func (h *Handle) performAdminLogout(c *web.Ctx) bool {
 	}
 
 	if err := auth.ClearSession(c); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return false
+		return err
 	}
 
 	c.Set(auth.ContextSessionRevokedKey, true)
-	return true
+	return nil
 }
 
-func (h *Handle) AdminProfile(c *web.Ctx) {
+func (h *Handle) AdminProfile(c *web.Ctx) (web.Result, error) {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
-		return
+		return nil, facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
 
 	uid, ok := userID.(int64)
 	if !ok {
-		view.FailStatus(c, 500, "admin", facing.New(adminenums.MsgWrongUserType))
-		return
+		return nil, facing.WithStatus(facing.New(adminenums.MsgWrongUserType), http.StatusInternalServerError)
 	}
 
 	res, err := h.admin.AdminProfile(c.Request().Context(), uint64(uid))
 	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
 
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // DevLogin 是本机一键登录入口：只接受回环直连地址。
 // 必须 debug 模式且显式设置 GOWP_ENABLE_DEV_LOGIN=1 才开放；任何反代转发头一律拒绝。
-func (h *Handle) DevLogin(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.DevLoginReq](c)
+func (h *Handle) DevLogin(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.DevLoginReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	if ok, deny := devLoginGuard(c); !ok {
 		c.String(http.StatusForbidden, response.MsgText(c, deny))
-		return
+		return nil, nil
 	}
 
 	res, err := h.admin.DevLogin(c.Request().Context(), strings.TrimSpace(req.User))
 	if err != nil {
 		logger.Scene("admin").Error(err, "开发登录失败")
 		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginFailed, Fallback: "开发登录失败，详情见服务端日志"}))
-		return
+		return nil, nil
 	}
 
 	if err := auth.SaveCookieSession(c, &auth.CookieSession{
@@ -153,18 +140,18 @@ func (h *Handle) DevLogin(c *web.Ctx) {
 	}, false); err != nil {
 		logger.Scene("admin").Error(err, "开发登录写会话失败")
 		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginSessionFailed, Fallback: "写会话失败，详情见服务端日志"}))
-		return
+		return nil, nil
 	}
 	if _, err := builtin.RotateCSRFToken(c); err != nil {
 		logger.Scene("admin").Error(err, "开发登录轮换 CSRF token 失败")
 		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginCSRFFailed, Fallback: "轮换 CSRF token 失败，详情见服务端日志"}))
-		return
+		return nil, nil
 	}
 
 	to := safeRedirect(req.To)
 	logger.Scene("admin").With("username", res.Username).With("to", to).
 		Info("开发阶段一键登录（仅 debug 模式可用）")
-	c.Redirect(http.StatusFound, to)
+	return web.Redirect(http.StatusFound, to), nil
 }
 
 func isLoopbackRemote(remoteAddr string) bool {
@@ -193,16 +180,15 @@ func safeRedirect(to string) string {
 }
 
 // AdminLangSwitch 只改语言 cookie 并回到原页；它不读业务数据，但仍是后台入口。
-func AdminLangSwitch(c *web.Ctx) {
-	req, err := binding.ParseQuery[admindto.LangSwitchReq](c)
+func AdminLangSwitch(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[admindto.LangSwitchReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
 	lang, _ := response.NormalizeLang(req.Lang)
 	response.SetLangCookie(c, lang)
 
-	c.Redirect(http.StatusFound, adminSafeLangRedirect(req.Redirect))
+	return web.Redirect(http.StatusFound, adminSafeLangRedirect(req.Redirect)), nil
 }
 
 const adminHomePath = "/admin"
@@ -216,25 +202,24 @@ func adminSafeLangRedirect(raw string) string {
 }
 
 // AdminLoginPage 渲染后台登录页；模板由控制器选择，路由只声明 HTML 协议。
-func AdminLoginPage(c *web.Ctx) {
+func AdminLoginPage(c *web.Ctx) (web.Result, error) {
 	// 登录前点击语言链接带 ?lang= 进来时先同步 Cookie 并重定向到无参路径，
 	// 避免已存在的 lang Cookie（优先级高于 query）把语言切回旧值。
 	if rawLang := strings.TrimSpace(c.QueryValue("lang")); rawLang != "" {
 		if lang, ok := response.NormalizeLang(rawLang); ok {
 			response.SetLangCookie(c, lang)
-			c.Redirect(http.StatusFound, "/admin/login")
-			return
+			return web.Redirect(http.StatusFound, "/admin/login"), nil
 		}
 	}
 	id, image := captcha.Get().GenerateImage()
 
-	view.RenderPage(c, LoginPageTemplate, &admindto.LoginPageResp{
+	return c.View(LoginPageTemplate, &admindto.LoginPageResp{
 		CaptchaID:    id,
 		CaptchaImage: image,
 		JSVer:        view.AssetVersion(),
 
 		DevLogin: AdminDevLoginEnabled(),
-	})
+	}), nil
 }
 
 // AdminDevLoginEnabled 报告本机一键登录入口是否开放：

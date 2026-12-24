@@ -48,6 +48,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
@@ -56,7 +57,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		}
 	})
 	// 表单已迁入右抽屉：渲染的是片段，走 Fragment 出口（仍是同一份模板与同一套字段）。
-	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleFormDrawerTemplate, pageview.RenderFragment), h.DatarulesEditDrawer)
+	engine.Fragment().Scene("admin.datarule").GET("/admin/datarules/edit", h.DatarulesEditDrawer)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/datarules/edit?id="+strconv.FormatUint(rule.ID, 10), nil))
 	if rec.Code != 200 {

@@ -14,6 +14,7 @@ import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
@@ -114,7 +115,8 @@ func newRoleErrEngine(t *testing.T, svcErr error) *web.Router {
 	t.Helper()
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
 	engine := web.New(nil)
-	engine.POST("/api/admin/role/create", handle.RoleCreate)
+	view.InstallOnRouter(engine)
+	engine.JSON().Scene("admin").POST("/api/admin/role/create", handle.RoleCreate)
 	return engine
 }
 

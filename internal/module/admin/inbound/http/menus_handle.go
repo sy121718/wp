@@ -113,8 +113,8 @@ func (h *Handle) MenusDelete(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return nil, nil
+	if err := checkBulkDeleteOverLimit(req.IDList()); err != nil {
+		return nil, err
 	}
 	if err := h.menu.MenuDelete(c.Request().Context(), req); err != nil {
 		return nil, err

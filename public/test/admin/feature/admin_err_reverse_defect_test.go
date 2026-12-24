@@ -13,6 +13,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	pkgvalidate "go_wp/pkg/validate"
+	"go_wp/pkg/view"
 	"go_wp/public/test/support"
 
 	"go_wp/pkg/web"
@@ -95,10 +96,12 @@ func newAdminErrEngine(t *testing.T, svcErr error) *web.Router {
 	}
 	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil)
 	engine := web.New(nil)
-	engine.POST("/api/admin/create", handle.AdminCreate)
-	engine.GET("/api/admin/list", handle.AdminList)
-	engine.GET("/api/admin/detail", handle.AdminDetail)
-	engine.GET("/api/admin/profile", withStubSession(), handle.AdminProfile)
+	view.InstallOnRouter(engine)
+	api := engine.JSON().Scene("admin")
+	api.POST("/api/admin/create", handle.AdminCreate)
+	api.GET("/api/admin/list", handle.AdminList)
+	api.GET("/api/admin/detail", handle.AdminDetail)
+	api.GET("/api/admin/profile", withStubSession(), handle.AdminProfile)
 	return engine
 }
 

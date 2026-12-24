@@ -16,6 +16,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
+	"go_wp/pkg/view"
 	bulkids "go_wp/pkg/web/bulkids"
 
 	"go_wp/pkg/web"
@@ -47,11 +48,13 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	view.InstallOnRouter(engine)
+	api := engine.JSON().Scene("admin")
 	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil)
-	engine.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
-	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
-	engine.POST("/admin/menus/bulk-delete", h.MenusDelete)
-	engine.POST("/admin/datarules/bulk-delete", h.DatarulesBulkDelete)
+	api.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
+	api.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
+	api.POST("/admin/menus/bulk-delete", h.MenusDelete)
+	api.POST("/admin/datarules/bulk-delete", h.DatarulesBulkDelete)
 
 	rawErr := adminBulkProbeRawError(t)
 	if !errors.Is(rawErr, bulkids.ErrTooMany) {

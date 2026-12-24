@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/bulkids"
 )
@@ -64,7 +63,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	h := NewHandle(svc)
 	g := p.NewRouteGroup()
 
-	admin := g.Group("/admin")
+	admin := g.Group("/admin").JSON().Scene(adminErrScene)
 
 	admin.POST("/login",
 		AuditMiddleware(svc),
@@ -98,12 +97,12 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		authorized.POST("/edit", h.AdminEdit)
 		authorized.POST("/delete", h.AdminDelete)
 		authorized.GET("/role/list", h.AdminRoleList)
-		authorized.Group("").Fragment().POST("/role/save", h.AdminRoleSave)
+		authorized.Group("").Fragment().Scene("admin.write").POST("/role/save", h.AdminRoleSave)
 		authorized.GET("/menu/list", h.AdminMenuList)
-		authorized.Group("").Fragment().POST("/menu/save", h.AdminMenuSave)
+		authorized.Group("").Fragment().Scene("admin.write").POST("/menu/save", h.AdminMenuSave)
 	}
 
-	role := g.Group("/role").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	role := g.Group("/role").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	role.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -117,12 +116,12 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		role.POST("/update", h.RoleUpdate)
 		role.POST("/delete", h.RoleDelete)
 		role.GET("/menu/list", h.RoleMenuList)
-		role.Group("").Fragment().POST("/menu/save", h.RoleMenuSave)
+		role.Group("").Fragment().Scene("admin.write").POST("/menu/save", h.RoleMenuSave)
 		role.GET("/user/list", h.RoleUserList)
 		role.POST("/user/save", h.RoleUserSave)
 	}
 
-	menu := g.Group("/menu").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	menu := g.Group("/menu").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	menu.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -137,7 +136,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		menu.POST("/delete", h.MenuDelete)
 	}
 
-	datarule := g.Group("/datarule").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	datarule := g.Group("/datarule").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	datarule.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -157,9 +156,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	}
 
 	setupAdminPages(p.AdminPages, h)
-	p.Router.Group("").Page().GET("/admin/login", AdminLoginPage)
+	p.Router.Group("").Page().Scene(adminErrScene).GET("/admin/login", AdminLoginPage)
 	if AdminDevLoginEnabled() {
-		p.Router.GET("/admin/dev-login", h.DevLogin)
+		p.Router.Group("").Scene(adminErrScene).GET("/admin/dev-login", h.DevLogin)
 	}
 }
 
@@ -168,12 +167,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	if adminPages == nil || h == nil {
 		return
 	}
+	adminPages = adminPages.Scene(adminErrScene)
 
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Name("admin.system.myProfile")
-	adminPages.Group("").Fragment().POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
+	adminPages.Group("").Fragment().Scene("admin.write").POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
 
 	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Name("admin.system.myPassword")
-	adminPages.Group("").Fragment().POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
+	adminPages.Group("").Fragment().Scene("admin.write").POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
 
 	// 登出只认会话与 CSRF，不挂后台权限：任何已登录管理员都能退出。
 	adminPages.Group("").Fragment().POST("/logout", h.AdminLogoutFragment).Name("admin.system.logout")
@@ -198,10 +198,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.Group("").Fragment().POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), builtin.DataRuleContextMiddleware(), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
 
-	adminPages.Group("").Fragment().GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
+	adminPages.Group("").Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
 
-	adminPages.Group("").Fragment().GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
+	adminPages.Group("").Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
 
 	adminPages.GET("/roles",
@@ -212,7 +212,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/role/create", "POST"),
 		h.RolesNewDrawer).Name("admin.system.rolesNew")
 
-	adminPages.Group("").Fragment().GET("/roles/edit",
+	adminPages.Group("").Fragment().Scene("admin.roleEdit").GET("/roles/edit",
 		mw.PageAuthzAs("/api/role/update", "POST"),
 		h.RolesEditDrawer).Name("admin.system.rolesEdit")
 
@@ -224,7 +224,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.Group("").Fragment().POST("/roles/bulk-delete", mw.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete).Name("admin.system.rolesBulkDelete")
 
-	adminPages.Group("").Fragment().GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
+	adminPages.Group("").Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
 	mw.GuardPage(adminPages.GET("/menus", h.MenusPage).Page().Name("admin.system.menus"), "/api/menu/tree")
@@ -240,11 +240,11 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthz("/api/datarule/list"),
 		h.DatarulesPage).Name("admin.system.datarules")
 
-	adminPages.Group("").Fragment().GET("/datarules/new",
+	adminPages.Group("").Fragment().Scene("admin.datarule").GET("/datarules/new",
 		mw.PageAuthzAs("/api/datarule/create", "POST"),
 		h.DatarulesNewDrawer).Name("admin.system.datarulesNew")
 
-	adminPages.Group("").Fragment().GET("/datarules/edit",
+	adminPages.Group("").Fragment().Scene("admin.datarule").GET("/datarules/edit",
 		mw.PageAuthzAs("/api/datarule/update", "POST"),
 		h.DatarulesEditDrawer).Name("admin.system.datarulesEdit")
 
@@ -306,18 +306,15 @@ func (m *AdminModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
 }
 
-// rejectBulkDeleteOverLimit 在绑定之后、调用业务之前拦下超限的批量删除。
+// checkBulkDeleteOverLimit 在绑定之后、调用业务之前拦下超限的批量删除。
 //
 // 上限是**请求形状**而不是业务规则：超限整批拒绝、只回一句受控提示，
 // 不返回逐条明细。service 侧的 checkBulkDeleteLimit 是同一判据的第二道。
-func rejectBulkDeleteOverLimit(c *web.Ctx, ids []uint64) bool {
+func checkBulkDeleteOverLimit(ids []uint64) error {
 	raw := make([]string, 0, len(ids))
 	for _, id := range ids {
 		raw = append(raw, strconv.FormatUint(id, 10))
 	}
-	if _, err := bulkids.Normalize(raw); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return true
-	}
-	return false
+	_, err := bulkids.Normalize(raw)
+	return err
 }

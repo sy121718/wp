@@ -38,13 +38,15 @@ func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, u
 		InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			view.InstallOnRouter(e)
 			e.Use(view.FailureMiddleware(view.RenderFailure))
 			e.Use(view.UseSuccess(view.NewSuccessWriter()))
 			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			e.Group("").Fragment().GET("/admin/roles/permissions/drawer", handle.RolePermissionsDrawer)
-			e.Group("").Fragment().POST("/api/role/menu/save", func(c *web.Ctx) {
+			e.Group("").Fragment().Scene("admin.rolePermissions").GET("/admin/roles/permissions/drawer", handle.RolePermissionsDrawer)
+			e.Group("").Fragment().Scene("admin.write").POST("/api/role/menu/save", func(c *web.Ctx) {
 				c.Set("user_id", int64(userID))
+				c.Next()
 			}, api.RoleMenuSave)
 		},
 	})

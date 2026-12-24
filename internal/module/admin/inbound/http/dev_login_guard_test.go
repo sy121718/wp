@@ -62,9 +62,10 @@ func TestAdminLoginPageLangQueryUpdatesCookieAndRedirects(t *testing.T) {
 
 func TestAdminLoginPageInvalidLangQueryDoesNotRedirectLoop(t *testing.T) {
 	router := web.New(nil)
+	view.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	router.GET("/admin/login", AdminLoginPage)
+	router.Page().GET("/admin/login", AdminLoginPage)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/login?lang=xx-NOPE", nil)

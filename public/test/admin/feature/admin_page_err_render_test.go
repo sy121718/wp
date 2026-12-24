@@ -5,7 +5,6 @@ import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
-	jsonx "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -32,6 +31,7 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 		InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			pageview.InstallOnRouter(e)
 			// 模板标题归模板本地取词（{{block pageTitle()}}），取词函数由请求级
 			// 作用域注入 —— 与生产 assembly 的接线一致。缺这一步模板会在执行期
 			// 拿不到 t，页面直接失败成空 body。
@@ -40,8 +40,8 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 				c.Set("user_id", int64(99124))
 				c.Next()
 			})
-			e.GET("/admin/roles", pageview.Slot(adminhttp.RolesPageTemplate, pageview.RenderPage), handle.RolesPage).Name("admin.system.roles")
-			e.Group("").Fragment().GET("/admin/roles/new", handle.RolesNewDrawer).Name("admin.system.rolesNew")
+			e.Page().Scene("admin").GET("/admin/roles", handle.RolesPage).Name("admin.system.roles")
+			e.Group("").Fragment().Scene("admin").GET("/admin/roles/new", handle.RolesNewDrawer).Name("admin.system.rolesNew")
 			text.SetRoutePort(e.URL, false)
 		},
 	})
@@ -113,12 +113,11 @@ func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 	}
 }
 
-// TestAdminRolesPageListLoadFailureIsJSON 覆盖「页面 GET 失败」的真实协议。
+// TestAdminRolesPageListLoadFailureIsHTML 覆盖「页面 GET 失败」的真实 HTML 协议。
 //
-// 旧断言期望「降级渲染 200 的页面骨架 + 提示条」，那是失败页形状，已退役：
-// 页面 GET 失败与其它失败一样只回 JSON {code,message,data} + 真实状态码，
-// 不渲染半截页面（AGENTS.md「响应协议」）。
-func TestAdminRolesPageListLoadFailureIsJSON(t *testing.T) {
+// 生产 /admin/roles 挂在 .Page() 协议组上：装载失败按统一出口返回 500 HTML 错误页，
+// 不渲染半截业务表单（如 name="keyword"），不回退 JSON 信封，也不泄漏内部错误。
+func TestAdminRolesPageListLoadFailureIsHTML(t *testing.T) {
 	engine := newAdminRolesPageEngineWith(t, &fakeRoleService{err: errors.New(dbErrText)})
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/roles", nil))
@@ -126,29 +125,21 @@ func TestAdminRolesPageListLoadFailureIsJSON(t *testing.T) {
 	if recorder.Code < http.StatusInternalServerError {
 		t.Fatalf("装载失败应至少 500，got %d body=%s", recorder.Code, recorder.Body.String())
 	}
-	if ct := recorder.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Fatalf("页面 GET 失败也必须回 JSON，got Content-Type=%q body=%s", ct, recorder.Body.String())
+	if ct := recorder.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("页面 GET 失败应回 HTML 错误页，got Content-Type=%q body=%s", ct, recorder.Body.String())
 	}
 	body := recorder.Body.String()
-	if strings.Contains(body, "<html") || strings.Contains(body, `name="keyword"`) {
-		t.Fatalf("失败响应不得渲染页面骨架：%s", body)
+	if strings.Contains(body, `name="keyword"`) {
+		t.Fatalf("失败响应不得渲染角色列表业务骨架：%s", body)
 	}
-
-	var payload struct {
-		Code    int    `json:"code"`
-		Message string `json:"message"`
-	}
-	if err := jsonx.Unmarshal([]byte(body), &payload); err != nil {
-		t.Fatalf("不是合法 JSON：%v %s", err, body)
-	}
-	if payload.Code == 0 || payload.Message == "" {
-		t.Fatalf("失败响应缺 code/message：%s", body)
+	if strings.Contains(body, `"code"`) && strings.Contains(body, `"message"`) {
+		t.Fatalf("页面 GET 失败不得回退 JSON 信封：%s", body)
 	}
 	assertPageNoLeak(t, "角色列表装载失败", body)
 }
 
 // TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery 守两件事：
-// 装载失败时不再有页面提示条（没有失败页），且旧的 ?err= 回显通道依然关着。
+// 装载失败时渲染受控 HTML 错误页（不渲染业务表单），且旧的 ?err= 回显通道依然关着。
 func TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery(t *testing.T) {
 	engine := newAdminRolesPageEngineWith(t, &fakeRoleService{err: errors.New(dbErrText)})
 
@@ -159,12 +150,15 @@ func TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery(t *testing.T) {
 	if recorder.Code < http.StatusInternalServerError {
 		t.Fatalf("装载失败应至少 500，got %d body=%s", recorder.Code, recorder.Body.String())
 	}
+	if ct := recorder.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("页面 GET 失败应回 HTML 错误页，got Content-Type=%q body=%s", ct, recorder.Body.String())
+	}
 	body := recorder.Body.String()
 	if strings.Contains(body, stale) {
 		t.Fatalf("旧 ?err= 的文案不得出现在响应里：%s", body)
 	}
-	if strings.Contains(body, `role="alert"`) {
-		t.Fatalf("失败响应不再有页面提示条：%s", body)
+	if strings.Contains(body, `name="keyword"`) {
+		t.Fatalf("失败响应不得渲染业务表单：%s", body)
 	}
 	assertPageNoLeak(t, "角色列表装载失败（带旧 ?err=）", body)
 }

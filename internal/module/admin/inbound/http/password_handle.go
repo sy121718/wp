@@ -7,7 +7,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/view"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -15,36 +15,28 @@ import (
 const MyPasswordPageTemplate = "admin/my/password.html"
 
 // MyPasswordPage 渲染当前登录人的改密页；成功提交后回到本页并带提示标记。
-func (h *Handle) MyPasswordPage(c *web.Ctx) {
+func (h *Handle) MyPasswordPage(c *web.Ctx) (web.Result, error) {
 	if builtin.CurrentUserID(c) == 0 {
-		view.FailStatus(c, http.StatusUnauthorized, adminErrScene, adminenums.Err(adminenums.MsgUnauthorized))
-		return
+		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
-	req, err := binding.ParseQuery[admindto.MyPasswordPageReq](c)
+	req, err := binding.Query[admindto.MyPasswordPageReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
-	view.RenderPage(c, MyPasswordPageTemplate, &admindto.MyPasswordPageResp{
+	return c.View(MyPasswordPageTemplate, &admindto.MyPasswordPageResp{
 		PasswordChanged: req.Changed == "1",
-	})
+	}), nil
 }
 
 // MyPasswordUpdate 校验旧密码后更新当前登录人的密码，成功交 HTML 成功片段。
-func (h *Handle) MyPasswordUpdate(c *web.Ctx) {
+func (h *Handle) MyPasswordUpdate(c *web.Ctx) (web.Result, error) {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		view.FailStatus(c, http.StatusUnauthorized, adminErrScene, adminenums.Err(adminenums.MsgUnauthorized))
-		return
+		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
 	}
-	req, err := binding.ParseForm[admindto.AdminPasswordUpdateReq](c)
+	req, err := binding.Form[admindto.AdminPasswordUpdateReq](c)
 	if err != nil {
-		view.FailParam(c, "admin")
-		return
+		return nil, err
 	}
-	if err := h.admin.UpdateAdminPassword(c.Request().Context(), uid, req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
-	}
-	view.Success(c)
+	return web.Done(h.admin.UpdateAdminPassword(c.Request().Context(), uid, req))
 }

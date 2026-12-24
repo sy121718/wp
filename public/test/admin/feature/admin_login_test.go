@@ -10,15 +10,16 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/captcha"
-	"go_wp/public/test/support"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/public/test/support"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -28,7 +29,8 @@ func newLoginEngine(t *testing.T, db *gorm.DB) (*web.Router, *adminmodel.AdminMo
 
 	handle := adminhttp.NewHandle(adminservice.NewService(db))
 	engine := web.New(nil)
-	engine.POST("/api/admin/login", handle.AdminLogin)
+	view.InstallOnRouter(engine)
+	engine.JSON().Scene("admin").POST("/api/admin/login", handle.AdminLogin)
 	return engine, adminmodel.NewAdminModel(db)
 }
 
@@ -168,9 +170,10 @@ func TestAdminLoginSuccessReturnsCSRFToken(t *testing.T) {
 
 	handle := adminhttp.NewHandle(adminservice.NewService(db))
 	engine := web.New(nil)
-	engine.POST("/api/admin/login", handle.AdminLogin)
+	view.InstallOnRouter(engine)
+	engine.JSON().Scene("admin").POST("/api/admin/login", handle.AdminLogin)
 
-	engine.POST("/api/admin/logout",
+	engine.JSON().Scene("admin").POST("/api/admin/logout",
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		handle.AdminLogout,
