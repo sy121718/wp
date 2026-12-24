@@ -42,8 +42,10 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 | 语法 | 编译期行为与示例 |
 |---|---|
-| `<x-list-filter>...</x-list-filter>` | 自动引入 `list_shell.html` 并展开为筛选卡外壳 |
-| `<x-list-card>` + `<x-slot:actions>...</x-slot:actions>` | 自动展开 `listCardOpen/Tools/HeadClose/Close`；支持 `actions` / `toolbar` / `footer` 块级 HTML 插槽（插槽内动态变量自动 HTML 转义，无需 `sprintf`） |
+| `<section x-list-filter>` / `<section x-list-card>` | 筛选卡和列表卡复用 `list_shell.html`，列表卡自带视图切换、列设置和刷新 |
+| `<template x-slot="actions">…</template>` | 将内容放进宿主的具名位置，见 [插槽](#71-具名插槽) |
+| `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
+| `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，与表格共用多选设置 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
 | `<x-card>` / `<x-modal>` / `<x-bulk-bar>` | 卡片、对话框与批量操作栏 |
 | `<form x-write method="post">` / `<form x-drawer method="post">` | 提供 id 与 action，自动加入 CSRF、局部反馈、保存操作和提交权限判断 |
@@ -116,31 +118,25 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 1.2 列表骨架 `list_shell.html`
 
-成对块（import 后 yield），一个列表页 = 筛选卡 + 列表卡。
-
-| 块 | 参数 | 职责 |
-|---|---|---|
-| `listFilterOpen()` / `listFilterClose()` | — | 筛选卡外壳；无筛选整块省略 |
-| `listCardOpen(title="")` | `title` 可选（已取词） | 列表卡 + 标题行；**单列表页不传 `title`**（避免与顶栏重复），多卡/分区页传分段子标题 |
-| `listCardTools()` | — | 视图切换 / 字段显示 / 刷新（脚本接管） |
-| `listCardHeadClose()` | — | 关闭标题行 |
-| `listCardClose()` | — | 关闭列表卡 |
+有筛选条件时用 `section x-list-filter` 包裹筛选表单。单列表页省略列表卡标题，多卡片页面用 `:title` 传入各区域已取词的标题。Jet 自动引入公共骨架。页面把动作写进 `actions` 插槽，额外工具放进 `toolbar`，卡片底部按钮放进 `footer`。这些插槽均可省略。
 
 ```jet
-{{import "../partials/list_shell.html"}}
-{{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/masterdata/changes">
-        <input class="form-input" name="keyword" value="{{.FilterKeyword}}">
-        <button class="btn" type="submit">{{ t("admin.admins.action.filter", "筛选") }}</button>
+<section x-list-filter>
+    <form class="filter-fields" method="get" action="/admin/inventory/warehouses">
+        <input class="form-input" name="keyword" :value=".FilterKeyword">
+        <button class="btn" type="submit">{{t("uiFilterOpen", "筛选")}}</button>
     </form>
-{{yield listFilterClose()}}
-{{yield listCardOpen()}}
-    <a class="btn btn-sm btn-primary" href="/admin/x/new">＋ {{ t("admin.common.action.create", "新建") }}</a>
-    {{yield listCardTools()}}
-{{yield listCardHeadClose()}}
-    {{yield tableOpen(cls="data-table")}}…{{yield tableClose()}}
-    {{pagerBar(.Pagination, .["req_path"])}}
-{{yield listCardClose()}}
+</section>
+<section x-list-card>
+    <template x-slot="actions">
+        <a class="btn" x-can href="/admin/inventory/warehouses">{{t("navWarehouses", "仓库管理")}}</a>
+    </template>
+    <table x-table class="data-table">
+        <template x-slot="head"><th>{{t("invLabelName", "仓库名称")}}</th></template>
+        {{range _, row := .Rows}}<tr><td>{{row.Name}}</td></tr>{{end}}
+    </table>
+    <nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>
+</section>
 ```
 
 ### 1.3 批量条 `bulk_bar.html`
@@ -166,31 +162,41 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `tableHeadClose` | — | 闭合 `</tr></thead>` 并进入 `<tbody>` |
 | `tableRowCheck` | `value`, `selectable=false` | `selectable=true` 时输出 `<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" data-check-item></td>` |
 | `tableRowCheckFor` | `value`, `form`, `selectable=true` | 勾选框位于表单外部时，显式绑定 `form="<form-id>"` |
-| `tableEmptyOpen` / `tableEmptyClose` | `cols`, `selectable=false` | 自定义空态单元格外壳，`cols` 只传**业务列数**，开启 `selectable` 时自动 `colspan+1` |
+| `tableEmptyOpen` / `tableEmptyClose` | `cols`, `selectable=false` | 只输出一个 `td`，由调用方包上 `tr`。`cols` 只传**业务列数**，开启 `selectable` 时自动 `colspan+1` |
 | `tableEmptyRow` | `cols`, `title`, `selectable=false` | 单行标准空态快捷块（内置 `empty_state.html`，`cols` 只传业务列数） |
 | `tableClose` | — | 闭合 `</tbody></table></div>` |
 | `tableThumb` | `src`, `alt=""`, `size="md"` | 列表通用缩略图 + 悬浮四向自适应大图预览（`size="sm"` 为 28px、`size="md"` 为 36px，卡片态自动放大为 44px；无图时输出等宽占位图标）；配合 `.list-row-media` 与标题左对齐混排 |
 
+表头写在 `template x-slot="head"` 内。标准空态用 `tr x-empty-row` 输出整行。表格和空态传入同一个 `:selectable` 条件，`:cols` 只算业务列。
+
 ```jet
-{{import "../partials/table_shell.html"}}
-{{yield tableOpen(cls="data-table", selectable=canDelete, ariaLabel=t("mailSegHead", "联系人分群"))}}
-    <th>{{ t("mailSegName", "名称") }}</th>
-    <th>{{ t("mailSegCount", "人数") }}</th>
-    <th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>
-{{yield tableHeadClose()}}
-{{if len(.Segments) == 0}}
-{{yield tableEmptyRow(cols=3, title=t("mailSegEmpty", "还没有分群"), selectable=canSegDelete)}}
-{{else}}
-{{range _, sg := .Segments}}
+<table x-table class="data-table" :selectable="canDelete">
+    <template x-slot="head">
+        <th>{{t("mailSegName", "名称")}}</th>
+        <th>{{t("mailSegCount", "人数")}}</th>
+    </template>
+    {{if len(.Segments) == 0}}
+    <tr x-empty-row :cols="2" :title='t("mailSegEmpty", "还没有分群")' :selectable="canDelete"></tr>
+    {{else}}
+    {{range _, sg := .Segments}}
+    <tr>
+        <x-row-check :value="sg.ID" :selectable="canDelete" />
+        <td>{{sg.Name}}</td>
+        <td>{{sg.MemberCount}}</td>
+    </tr>
+    {{end}}
+    {{end}}
+</table>
+```
+
+空态里需要自定义内容时，把上面的空态行替换为下例。外层 `tr` 由页面提供，`td x-empty-cell` 负责跨列。`div x-empty` 也可单独用于表格外的空态，展开后带 `role="status"`。
+
+```jet
 <tr>
-    {{yield tableRowCheck(value=sg.ID, selectable=canSegDelete)}}
-    <td><div class="list-row-media">{{yield tableThumb(src=sg.Thumb, alt=sg.Name)}}<div class="list-row-media-body">{{sg.Name}}</div></div></td>
-    <td>{{sg.MemberCount}}</td>
-    <td class="col-actions">…</td>
+    <td x-empty-cell :cols="2" :selectable="canDelete">
+        <div x-empty><p class="empty-title">{{t("mailSegEmpty", "还没有分群")}}</p></div>
+    </td>
 </tr>
-{{end}}
-{{end}}
-{{yield tableClose()}}
 ```
 
 ### 1.4 空态 / 分页（全局短标签）
@@ -209,8 +215,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 自定义参数名时直接传给同一片段。下例分别使用商品目录的 `size` 和独立页码键 `setPage`，后者不附带页大小。
 
 ```jet
-<x-pagination :page=".Result.Pagination" :path='.["req_path"]' limit-param="size" />
-<x-pagination :page=".SetsPagination.Paging()" :path='.["req_path"]' page-param="setPage" limit-param="" />
+<nav x-pagination :page=".Result.Pagination" :path='.["req_path"]' limit-param="size"></nav>
+<nav x-pagination :page=".SetsPagination.Paging()" :path='.["req_path"]' page-param="setPage" limit-param=""></nav>
 ```
 
 ### 1.5 内联提示 / 指标卡 / 详情键值（`alert_shell` / `stat_shell` / `data_list_shell`）
@@ -537,22 +543,25 @@ pageview.FailScene(c, "inventory", err)
 
 `pkg/view/engine` 的四组纯展示能力已是全局模板函数（`cmd/jetcheck` 已登记 7 个，静态扫描不再报未注册）。下面是可复制的最小用法与**实测边界**。
 
-### 7.1 多具名插槽 `slot` / `slotRaw` / `yieldSlot` / `hasSlot`
+### 7.1 具名插槽
 
-```html
-{{* 部件侧（消费口）：pkg/view/ui/templates/admin/partials/card_shell.html *}}
-{{block cardOpen(title="", hint="")}}<section class="card">{{if title != "" || hasSlot("header")}}
-        <div class="action-row">{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>{{end}}
+调用方把 `template x-slot="名称"` 放在部件内部。Jet 编译时将内容送到对应位置，浏览器只收到展开后的 HTML。插槽中的动态文本沿用 Jet 转义。用普通 `template` 定义浏览器模板时省略 `x-slot`。
+
+- 列表卡接受 `actions`、`toolbar` 和 `footer`。表格用 `head` 放表头单元格。
+- 对话框的 `header` 放标题旁的内容，`footer` 放底栏说明，`foot` 放底栏按钮。
+
+```jet
+<x-modal id="details" :title='t("uiKitParts", "插槽部件")'>
+    <template x-slot="header">{{.Heading}}</template>
+    <p>{{.Content}}</p>
+    <template x-slot="footer">{{.Hint}}</template>
+    <template x-slot="foot">
+        <button type="button" class="btn" data-modal-close>{{t("wbActionClose", "关闭")}}</button>
+    </template>
+</x-modal>
 ```
 
-```html
-{{* 调用侧（生产口）：插槽紧贴 yield 之前 *}}
-{{slot("header", t("uiKitHint", "开发环境专用示例"))}}
-{{yield cardOpen(title="部件演示")}}
-```
-
-- `slot(name, text)` 按字符串写入并做 HTML 转义；**只有受信任的本站 HTML 才用 `slotRaw(name, html)`**。`yieldSlot(name, fallback?)` 的第二个参数是缺失时的兜底文本（同样转义）。`hasSlot(name)` 决定整块区块是否输出。
-- **硬边界：插槽必须写在消费它的 `yield` 紧邻之前。** 引擎在「进入 block」这一帧原子地把待认领表认领为当前帧并清空（`pkg/view/engine/eval.go:456-465`），中间夹任何别的 block（哪怕只是个空壳）都会把插槽认领走，消费方拿到空串。嵌套与递归（如 `nav-nodes`）靠退出 block 时恢复父级快照隔离，不会串槽。
+公共块内部用 `hasSlot(name)` 控制可选容器，用 `yieldSlot(name)` 输出内容。直接调用块时，`slot(name, text)` 紧贴消费它的 `yield` 之前，插入其他块会让插槽被提前取走。只有受信任的本站 HTML 才能传给 `slotRaw(name, html)`。
 
 ### 7.2 `classList`：条件 class 拼接
 

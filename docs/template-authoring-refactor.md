@@ -278,17 +278,27 @@
 
 ### 5.1 已交付的独立工具与固定基线
 
-[Go 统计器](../scripts/template-audit/main.go)、[正反例测试](../scripts/template-audit/main_test.go) 和 [委托方快照](../scripts/template-audit/testdata/before.json) 随任务书一并交付，无外部草稿依赖。只用 Go 标准库和本地 Git；从仓库根运行。以下命令中前两条开工时执行，最后一条在整改完成后执行，保留同一个 `audit` 目录；换终端时恢复打印出的路径。
+**当前使用 `template-audit-v2`。** [Go 统计器](../scripts/template-audit/main.go) 已按原生 `section x-list-card` 和 `section x-list-filter` 识别多余的列表骨架导入。先在仓库根运行[正反例测试](../scripts/template-audit/main_test.go)，然后记录本轮起点。保留打印出的目录路径，换终端时用它恢复 `audit` 变量。
 
 ```bash
 go test ./scripts/template-audit -count=1
-audit=$(mktemp -d) && printf '%s\n' "$audit" && go run ./scripts/template-audit -before scripts/template-audit/testdata/before.json -out "$audit/start.json"
-# 完成整改后，对照接手快照；再对照委托方快照，分开说明交接前漂移与本轮修改。
+audit=$(mktemp -d) && printf '%s\n' "$audit" && go run ./scripts/template-audit -out "$audit/start.json"
+```
+
+完成整改后，用同一版统计器对照本轮起点并保存终点。
+
+```bash
 go run ./scripts/template-audit -before "$audit/start.json" -out "$audit/end.json"
-go run ./scripts/template-audit -before scripts/template-audit/testdata/before.json
 ```
 
 只看表格用 `go run ./scripts/template-audit`。`-out` 只新建不覆盖；`-before` 校验版本和明细摘要，打印指标前后值和新增、删除、变更路径。发现变化本身不会返回失败；无差异也不代表业务验收通过。JSON 的 `Files` 按相对路径列出分类、模块、文件 SHA-256、前置声明数 Pre、单行峰值 Max、候选行号 Hits 和单次出现变量 Names；无命中的可选字段省略。命中位置按 1 起算，混用权限以两种写法的首次出现定位。非继承模板只有清单与摘要，不套用页面指标。
+
+**以下为 v1 历史命令与数据。** [委托方快照](../scripts/template-audit/testdata/before.json) 使用 `template-audit-v1`。下面两条命令仅用于在原 v1 环境中复核交接前漂移与原批次结果。v2 会拒绝这份快照。跨版本复核时，用同一版统计器重新扫描前后两份模板源码，保留原始快照和历史数据。
+
+```bash
+audit=$(mktemp -d) && printf '%s\n' "$audit" && go run ./scripts/template-audit -before scripts/template-audit/testdata/before.json -out "$audit/start.json"
+go run ./scripts/template-audit -before scripts/template-audit/testdata/before.json
+```
 
 2026-12-20 固定版本 `template-audit-v1`，HEAD `2257499c9dad9cb647177101364a76159a468ec7`，采集时 `git status --porcelain=v1 --untracked-files=all` 有 413 条，快照含该输出的摘要，不含无关路径。模板明细 Digest 为 `1c0dd585b6e9e208d6fea3a7c66cb336f32f4f172d1a08130fbb4403347a9026`。Digest 覆盖路径、原文件指纹与统计结果，不含 Git 状态；它标识模板集合，不是整个工作区的备份。交接时核对基线与此值，禁止覆盖。并发编辑期间若两次扫描摘要不稳定，先协调并重取接手快照。
 
