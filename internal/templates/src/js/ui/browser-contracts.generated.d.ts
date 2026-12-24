@@ -268,6 +268,18 @@ export interface ArticleSearchItem {
     updatedAt: number | null;
 }
 
+export interface ProductSearchItem {
+    id: string;
+    name: string;
+    slug: string;
+    defaultImage: string;
+}
+
+export interface NodePreviewResp {
+    html: string;
+    css: string;
+}
+
 export interface CollectionSchemasResp {
     collections: Array<CollectionSchema> | null;
 }
@@ -364,6 +376,18 @@ export interface TemplateItem {
 
 export interface FabHistoryResp {
     items: Array<DialogueTurn> | null;
+}
+
+export interface AvailableChannel {
+    code: string;
+    driver: string;
+    title: string;
+    description: string;
+    icon_url: string;
+    action_mode: string;
+    iframe_js_url?: string;
+    client_token?: string;
+    sdk_params?: Record<string, string>;
 }
 
 export interface AttachmentResp {
@@ -729,12 +753,22 @@ export interface CollectionFilter {
 
 declare global {
     interface WPBrowserEndpoints {
+        "GET /api/content/collections": { method: "GET"; path: "/api/content/collections"; encoding: "none"; input: never; data: CollectionSchemasResp };
         "GET /api/inventory/transfer/stock-options": { method: "GET"; path: "/api/inventory/transfer/stock-options"; encoding: "query"; input: { projectId?: string; warehouseId: string; keyword?: string; limit?: `${bigint}`; }; data: Array<TransferStockOptionResp | null> | null };
         "GET /api/media/category/tree": { method: "GET"; path: "/api/media/category/tree"; encoding: "none"; input: never; data: Array<CategoryTreeNode> | null };
         "GET /api/media/list": { method: "GET"; path: "/api/media/list"; encoding: "query"; input: { page?: `${bigint}`; limit?: `${bigint}`; file_type?: string; category_id?: `${bigint}`; search?: string; uncategorized?: "true" | "false"; cursor?: string; }; data: MediaListResp | null };
+        "GET /api/page/detail": { method: "GET"; path: "/api/page/detail"; encoding: "query"; input: { projectId: string; id: string; }; data: PageResp | null };
+        "GET /api/presentation/get": { method: "GET"; path: "/api/presentation/get"; encoding: "query"; input: { id: string; projectId?: string; }; data: InstanceResp | null };
+        "GET /api/presentation/list": { method: "GET"; path: "/api/presentation/list"; encoding: "query"; input: { lang?: string; actionTargetsOnly?: "true" | "false"; entityType?: string; projectId?: string; siteId?: string; }; data: Array<InstanceResp | null> | null };
         "GET /api/product/category/parents": { method: "GET"; path: "/api/product/category/parents"; encoding: "query"; input: { project?: string; keyword?: string; variation?: string; edit?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: Array<CategoryResp | null> | null };
         "GET /api/product/tag/products": { method: "GET"; path: "/api/product/tag/products"; encoding: "query"; input: { id: string; projectId?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: TagProductsListResp | null };
+        "GET /api/site/checkout/payment-methods": { method: "GET"; path: "/api/site/checkout/payment-methods"; encoding: "query"; input: { project: string; currency: string; amount?: `${bigint}`; country?: string; }; data: Array<AvailableChannel> | null };
+        "GET /api/site/product/catalog": { method: "GET"; path: "/api/site/product/catalog"; encoding: "query"; input: { q?: string; lang?: string; filter?: string; sort?: string; page?: `${bigint}`; pageSize?: `${bigint}`; }; data: PublicCatalogResp | null };
+        "GET /api/site/product/options": { method: "GET"; path: "/api/site/product/options"; encoding: "query"; input: { productId: string; lang?: string; }; data: PublicProductOptionsResp | null };
         "POST /api/block/clone": { method: "POST"; path: "/api/block/clone"; encoding: "json"; input: import('./application-json.generated.d.ts').CloneReq; data: CloneResp | null };
         "POST /api/media/upload": { method: "POST"; path: "/api/media/upload"; encoding: "multipart"; input: { file: File; category_id?: string; }; data: AttachmentResp | null };
+        "POST /workbench/article-search": { method: "POST"; path: "/workbench/article-search"; encoding: "json"; input: import('./application-json.generated.d.ts').ArticleSearchReq; data: Array<ArticleSearchItem> | null };
+        "POST /workbench/preview/node": { method: "POST"; path: "/workbench/preview/node"; encoding: "json"; input: import('./application-json.generated.d.ts').NodePreviewReq; data: NodePreviewResp | null };
+        "POST /workbench/product-search": { method: "POST"; path: "/workbench/product-search"; encoding: "json"; input: import('./application-json.generated.d.ts').ProductSearchReq; data: Array<ProductSearchItem> | null };
     }
 }

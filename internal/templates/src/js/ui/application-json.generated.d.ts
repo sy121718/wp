@@ -109,6 +109,27 @@ export interface DiagnosticsReq {
     document: unknown;
 }
 
+export interface ArticleSearchReq {
+    projectId: string;
+    q: string;
+    limit: number;
+    ids: Array<string> | null;
+}
+
+export interface ProductSearchReq {
+    projectId: string;
+    q: string;
+    limit: number;
+    ids: Array<string> | null;
+}
+
+export interface NodePreviewReq {
+    node: unknown;
+    projectId: string;
+    currentPath: string;
+    lang: string;
+}
+
 export interface CreateTransferReq {
     projectId: string;
     fromWarehouseId: string;

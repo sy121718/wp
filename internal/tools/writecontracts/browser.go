@@ -9,10 +9,18 @@ import (
 	"strings"
 
 	block "go_wp/internal/module/block/contract"
+	contentdto "go_wp/internal/module/content/dto"
 	inventory "go_wp/internal/module/inventory/contract"
 	media "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
+	page "go_wp/internal/module/page/contract"
+	payment "go_wp/internal/module/payment/contract"
+	presentation "go_wp/internal/module/presentation/contract"
 	product "go_wp/internal/module/product/contract"
+	workbenchdto "go_wp/internal/module/workbench/dto"
+	workbenchrender "go_wp/internal/module/workbench/render"
+	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/builder/core"
 )
 
 // BrowserEndpoint 只关联浏览器实际调用的结构化端点，普通 Jet 表单不生成客户端声明。
@@ -36,13 +44,23 @@ func methodName(method any) string {
 // BrowserEndpoints 的排序同时决定声明顺序和审计顺序。上传在绑定后拆分参数，显式关联其表单 DTO。
 func BrowserEndpoints() []BrowserEndpoint {
 	return []BrowserEndpoint{
+		{"GET /api/content/collections", "none", nil, reflect.TypeFor[contentdto.CollectionSchemasResp](), methodName(core.CollectionSchemaProvider.CollectionSchemas)},
 		endpoint("GET /api/inventory/transfer/stock-options", "query", inventory.TransferService.ListTransferStockOptions),
 		{"GET /api/media/category/tree", "none", nil, reflect.TypeOf(media.MediaService.CategoryTree).Out(0), methodName(media.MediaService.CategoryTree)},
 		endpoint("GET /api/media/list", "query", media.MediaService.List),
+		endpoint("GET /api/page/detail", "query", page.PageService.Detail),
+		endpoint("GET /api/presentation/get", "query", presentation.PresentationService.Get),
+		endpoint("GET /api/presentation/list", "query", presentation.PresentationService.List),
 		endpoint("GET /api/product/category/parents", "query", product.ProductService.SearchCategoryParents),
 		endpoint("GET /api/product/tag/products", "query", product.ProductService.ListTagProducts),
+		endpoint("GET /api/site/checkout/payment-methods", "query", payment.PaymentService.ListAvailableChannels),
+		endpoint("GET /api/site/product/catalog", "query", product.PublicCatalogReader.PublicCatalog),
+		endpoint("GET /api/site/product/options", "query", product.PublicProductOptionsReader.PublicProductOptions),
 		endpoint("POST /api/block/clone", "json", block.BlockService.CloneAST),
 		{"POST /api/media/upload", "multipart", reflect.TypeFor[mediadto.UploadReq](), reflect.TypeOf(media.MediaService.Upload).Out(0), methodName(media.MediaService.Upload)},
+		{"POST /workbench/article-search", "json", reflect.TypeFor[workbenchdto.ArticleSearchReq](), reflect.TypeFor[[]workbenchdto.ArticleSearchItem](), methodName((*workbenchservice.Service).ArticleSearchItems)},
+		{"POST /workbench/preview/node", "json", reflect.TypeFor[workbenchdto.NodePreviewReq](), reflect.TypeFor[*workbenchdto.NodePreviewResp](), methodName(workbenchrender.CompileNodePreview)},
+		{"POST /workbench/product-search", "json", reflect.TypeFor[workbenchdto.ProductSearchReq](), reflect.TypeFor[[]workbenchdto.ProductSearchItem](), methodName((*workbenchservice.Service).ProductSearchItems)},
 	}
 }
 
