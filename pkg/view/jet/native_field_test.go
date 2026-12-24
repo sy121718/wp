@@ -79,6 +79,12 @@ func TestNativeFieldContract(t *testing.T) {
 		`<input x-field id="f" label="名称" :required=".Need" required>`,
 		`<input x-field id label="名称">`, `<select x-field id="f" label></select>`,
 		`<textarea x-field id="f" label="名称">`,
+		`<input x-field id="a" label="名称" data-show-if-field="mode">`,
+		`<input x-field id="a" label="名称" data-show-if-value="">`,
+		`<input x-field id="a" label="名称" data-show-if-field=" " data-show-if-value="">`,
+		`<input x-field id="a" label="名称" data-show-if-field="mode" data-show-if-value="a" :data-show-if-value=".ID">`,
+		`<input x-field id="a" label="名称" field-hidden="maybe">`,
+		`<input x-field id="a" label="名称" field-hidden :field-hidden=".Hide">`,
 	} {
 		if _, err := ExpandAdminSugar("bad.html", bad); err == nil {
 			t.Errorf("应拒绝 %s", bad)
@@ -168,5 +174,31 @@ func TestNativeFieldDescriptions(t *testing.T) {
 	}
 	if calls != 4 {
 		t.Fatalf("重复求值 %d", calls)
+	}
+}
+
+func TestNativeFieldConditionalContainer(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("field.html", `<input x-field id="a" label="名称" name="name" data-show-if-field="mode" data-show-if-value="" data-show-if-key="alias" field-hidden>
+<select x-field id="b" label="类型" :data-show-if-field=".Source" :data-show-if-value=".Modes" :field-hidden=".Hide" wide disabled></select>
+<textarea x-field id="c" label="备注" hidden></textarea>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]any{"Source": "mode", "Modes": `a,b"&`, "Hide": false}); err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(strings.Fields(out.String()), " ")
+	for _, want := range []string{
+		`<div class="form-field" data-show-if-field="mode" data-show-if-value="" hidden>`,
+		`<input id="a" name="name" data-show-if-key="alias">`,
+		`<div class="form-field form-field--wide" data-show-if-field="mode" data-show-if-value="a,b&#34;&amp;">`,
+		`<select id="b" disabled></select>`,
+		`<div class="form-field"> <label class="form-label" for="c">备注</label><textarea id="c" hidden></textarea>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
 	}
 }

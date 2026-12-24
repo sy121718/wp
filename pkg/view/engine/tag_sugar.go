@@ -702,7 +702,8 @@ func (p *sugarParser) splitWrapperAttrs(cc *compiledSugarComponent, attrs []pars
 			continue
 		}
 		key := strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:")
-		if _, ok := cc.allowed[kebabToCamel(key)]; !ok && a.rawName != "x-if" {
+		canon := kebabToCamel(key)
+		if _, ok := cc.allowed[canon]; !ok && a.rawName != "x-if" {
 			inner = append(inner, a)
 			continue
 		}
@@ -716,7 +717,7 @@ func (p *sugarParser) splitWrapperAttrs(cc *compiledSugarComponent, attrs []pars
 				a.hasValue = false
 			}
 		}
-		if !a.hasValue && !htmlBoolAttrs[key] && !slices.Contains(cc.spec.BoolProps, key) {
+		if !a.hasValue && !htmlBoolAttrs[key] && !slices.Contains(cc.spec.BoolProps, canon) {
 			return nil, nil, p.lineErr(a.line, "%s 的 %s 缺少值", cc.spec.Tag, key)
 		}
 		if key == a.rawName && strings.Contains(a.rawValue, "{{") {

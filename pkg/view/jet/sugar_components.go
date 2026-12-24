@@ -2,6 +2,8 @@ package jet
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"sync"
 
 	engine "go_wp/pkg/view/engine"
@@ -248,12 +250,13 @@ func adminSugarComponents() []engine.SugarComponent {
 				{Name: "aria-invalid", Value: fieldInvalidExpr},
 			},
 			BindProps:   []string{"required"},
-			BoolProps:   []string{"wide"},
+			BoolProps:   []string{"wide", "fieldHidden"},
+			InScope:     validateFieldCondition,
 			Import:      "/admin/partials/form_field.html",
 			Kind:        engine.SugarPair,
 			Block:       "fieldOpen",
 			CloseBlock:  "fieldClose",
-			Props:       []string{"label", "required", "wide"},
+			Props:       []string{"label", "required", "wide", "dataShowIfField", "dataShowIfValue", "fieldHidden"},
 			CloseProps:  []string{"help", "error"},
 			SharedProps: []string{"id"},
 			Required:    []string{"id", "label"},
@@ -435,6 +438,21 @@ func adminSugarComponents() []engine.SugarComponent {
 			},
 		},
 	}
+}
+
+// 空值是有效的匹配条件，调用方需要显式声明，以免漏写条件值后误匹配。
+func validateFieldCondition(_ string, props map[string]string) (string, error) {
+	field, hasField := props["dataShowIfField"]
+	_, hasValue := props["dataShowIfValue"]
+	if hasField != hasValue {
+		return "", fmt.Errorf("data-show-if-field 与 data-show-if-value 必须同时声明")
+	}
+	if hasField {
+		if name, err := strconv.Unquote(field); err == nil && strings.TrimSpace(name) == "" {
+			return "", fmt.Errorf("data-show-if-field 不能为空")
+		}
+	}
+	return "", nil
 }
 
 func fieldDescriptionExpr(props map[string]string, current string) string {

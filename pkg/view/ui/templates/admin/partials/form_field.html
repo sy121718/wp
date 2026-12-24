@@ -2,11 +2,13 @@
    控件的 id 用于标签、提示和错误区，required 保留浏览器校验并显示必填号。
    x-field 合并已有 aria-describedby 和实际显示的提示、错误 ID，初始报错时标记 aria-invalid。
    label、help、error 接收已取词的文本，wide 让字段在网格中占满一行。
+   条件显示与 field-hidden 作用于容器，原生 hidden 仍只作用于控件。
    多元素字段可显式调用 fieldOpen 和 fieldClose，把相同的控件 id 传给两个块。
    用法见 docs/ui-components.md 第 2.2 节。 *}
 
 {* fieldOpen：字段容器 + label（可选必填号）。 *}
-{{block fieldOpen(id, label, required=false, wide=false)}}<div class="form-field{{if wide}} form-field--wide{{end}}">
+{{block fieldOpen(id, label, required=false, wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}<div class="form-field{{if wide}} form-field--wide{{end}}"{{if dataShowIfField != nil}}
+    data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}}{{if fieldHidden}} hidden{{end}}>
     <label class="form-label" for="{{id}}">{{label}}{{if required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>{{end}}
 
 {* fieldClose：可选 help 提示 + 错误区（唯一 id，供 aria-describedby 绑定）+ 关闭字段容器。 *}

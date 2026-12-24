@@ -265,7 +265,7 @@
         },
         {
           "name": "x-field",
-          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、help、error。自动将帮助与错误 ID 并入 aria-describedby",
+          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、data-show-if-field、data-show-if-value、field-hidden、help、error。自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件",
           "valueSet": "v"
         },
         {
@@ -325,7 +325,7 @@
       "attributes": [
         {
           "name": "x-field",
-          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、help、error。自动将帮助与错误 ID 并入 aria-describedby",
+          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、data-show-if-field、data-show-if-value、field-hidden、help、error。自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件",
           "valueSet": "v"
         },
         {
@@ -487,7 +487,7 @@
         },
         {
           "name": "x-field",
-          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、help、error。自动将帮助与错误 ID 并入 aria-describedby",
+          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、data-show-if-field、data-show-if-value、field-hidden、help、error。自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件",
           "valueSet": "v"
         }
       ]
