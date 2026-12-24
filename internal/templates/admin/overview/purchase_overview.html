@@ -101,12 +101,16 @@
     </section>
     <section class="card card-body">
         <h2 class="card-title">{{ t("poOvSpread", "同 SKU 近期采购价波动") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr><th>{{ t("skuColCode", "SKU 编码") }}</th><th>{{ t("poOvMin", "最低价") }}</th><th>{{ t("poOvMax", "最高价") }}</th><th>{{ t("poOvLast", "最近价") }}</th></tr></thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th t="skuColCode">SKU 编码</th>
+    <th t="poOvMin">最低价</th>
+    <th t="poOvMax">最高价</th>
+    <th t="poOvLast">最近价</th>
+</template>
+
                 {{if len(st.SKUPriceSpread) == 0}}
-                <tr><td colspan="4" class="cell-wrap">{{ t("poOvNoSpread", "本周期还没有可比的采购价。") }}</td></tr>
+                <tr><td x-empty-cell>{{ t("poOvNoSpread", "本周期还没有可比的采购价。") }}</td></tr>
                 {{else}}
                 {{range _, r := st.SKUPriceSpread}}
                 <tr>
@@ -117,9 +121,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
     </div>
 
