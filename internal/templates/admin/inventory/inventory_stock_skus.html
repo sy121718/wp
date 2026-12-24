@@ -42,12 +42,11 @@
             {{end}}
     </section>
 
-        {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
+    {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
     {{canStockChange := canAccess("/api/inventory/stock/change", "POST")}}
     {{canTransferCreate := canAccess("/api/inventory/transfer/create", "POST")}}
-    {{canStockUpdate := canAccess("/api/inventory/stock/change", "POST")}}
-    {{canBulk := canStockUpdate}}
-    {{hasActions := canStockUpdate}}
+    {{canBulk := canStockChange}}
+    {{hasActions := canStockChange}}
     {{dataCols := 7 + (hasActions ? 1 : 0)}}
     <section x-list-card>
             <template x-slot="actions">
@@ -161,7 +160,7 @@
                 </td>
                 {{if hasActions}}
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    {{if canStockUpdate}}
+                    {{if canStockChange}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
                             data-drawer-src="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}"
@@ -187,7 +186,7 @@
         {{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
 
-        {{if canStockUpdate}}
+        {{if canStockChange}}
         {{range _, r := rows}}
         <form data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>

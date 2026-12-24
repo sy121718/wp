@@ -11,7 +11,7 @@
 {{canUpdate := canAccess("/api/inventory/reason/update", "POST")}}
 {{canDelete := canAccess("/api/inventory/reason/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
-{{hasActions := canUpdate || canDelete}}
+{{hasActions := canBulk}}
 {{dataCols := 6 + (hasActions ? 1 : 0)}}
 {{emptyLabel := ""}}
 {{if canCreate}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
