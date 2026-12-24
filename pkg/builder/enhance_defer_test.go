@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/templates"
 	_ "go_wp/pkg/builder/components/cookiebanner"
 	_ "go_wp/pkg/builder/components/timeline"
-	"go_wp/internal/templates"
 )
 
 func TestEnhanceDeferViewportOutputAndRuntime(t *testing.T) {
@@ -16,7 +16,7 @@ func TestEnhanceDeferViewportOutputAndRuntime(t *testing.T) {
 		t.Fatalf("读取 enhance.js 失败: %v", err)
 	}
 
-	out := enhanceScriptFor(htmlFeatures{
+	out := mustEnhanceScript(t, htmlFeatures{
 		"data-timeline":      {},
 		"data-cookie-banner": {},
 	}, src)

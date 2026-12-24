@@ -68,8 +68,8 @@ func assertFeatureCrosscheck(t *testing.T, cp *CompiledPage) {
 	}
 
 	if cp.EnhanceSource != "" {
-		regEnh := enhanceScriptFor(reg.attrs, cp.EnhanceSource)
-		tokEnh := enhanceScriptFor(tok.attrs, cp.EnhanceSource)
+		regEnh := mustEnhanceScript(t, reg.attrs, cp.EnhanceSource)
+		tokEnh := mustEnhanceScript(t, tok.attrs, cp.EnhanceSource)
 		if regEnh != tokEnh {
 			t.Errorf("增强块选择不一致\n登记:     %q\ntokenize: %q\n登记集合: %v\ntokenize 集合: %v",
 				regEnh, tokEnh, sortedFeatureKeys(reg.attrs), sortedFeatureKeys(tok.attrs))
@@ -343,7 +343,7 @@ func crosscheckScenarios() []crosscheckScenario {
 			opts:  []CompileOption{WithProjectID("proj-crosscheck"), WithContentResolver(variantFixtureResolver{}), WithArchiveEntity("product", "current-product")},
 		},
 		{
-			name: "移动底栏-购物车",
+			name:  "移动底栏-购物车",
 			nodes: []*core.Node{probeNode("mb-h1", "core.heading", `{"text":"首页"}`)},
 			opts: []CompileOption{WithProjectID("proj-crosscheck"), WithThemeSettings(func() *ThemeSettings {
 				th := DefaultThemeSettings()

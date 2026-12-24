@@ -880,7 +880,11 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		// 仅使用静态兜底，不在 RenderDocument 阶段回查全局词库以保持确定性构建。
 		skipLink = "跳到主要内容"
 	}
-	script := tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript
+	enhance, err := enhanceScriptFor(scan.attrs, c.EnhanceSource, publishRuntime != nil && !c.PreviewReadOnly)
+	if err != nil {
+		return "", err
+	}
+	script := tracking + enhance + c.MobileToolbarScript + uiScript
 	runtimeURL := ""
 	if publishRuntime != nil && !c.PreviewReadOnly && script != "" {
 		runtimeURL, err = publishRuntime(script)

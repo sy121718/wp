@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/publish"
 )
 
@@ -73,5 +74,70 @@ func BenchmarkPublishRuntime(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+func TestPublishedRuntimeGalleryOptions(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	set := crosscheckSet(t)
+	for _, row := range []struct {
+		mode, action       string
+		carousel, lightbox int
+	}{{"grid", "none", 0, 0}, {"carousel", "none", 1, 0}, {"grid", "lightbox", 0, 1}, {"carousel", "lightbox", 1, 1}} {
+		t.Run(row.mode+row.action, func(t *testing.T) {
+			props := `{"items":[{"url":"/storage/a.jpg","alt":"甲"},{"url":"/storage/b.jpg","alt":"乙"}],"mode":"` + row.mode + `","clickAction":"` + row.action + `"}`
+			var previous string
+			for i := 0; i < 3; i++ {
+				nodes := []*core.Node{probeNode("first", "core.gallery", props)}
+				if i != 0 {
+					nodes = append(nodes, probeNode("second", "core.gallery", props), probeNode("title", "core.heading", `{"text":"标题"}`))
+				}
+				cp := crosscheckCompile(t, set, nodes, WithCompileMode(CompileModePublish))
+				var script string
+				doc, err := RenderDocumentWithRuntime(cp, func(src string) (string, error) { script = src; return publish.EnsureRuntimeAsset(src) })
+				if err != nil {
+					t.Fatal(err)
+				}
+				if strings.Count(script, "function initCarousels(") != row.carousel || strings.Count(script, "function initLightboxes(") != row.lightbox {
+					t.Fatalf("图集增强选择错误: %d 字节", len(script))
+				}
+				if row.carousel+row.lightbox == 0 {
+					if strings.Contains(doc, "<script") {
+						t.Fatal("静态图集不应带脚本")
+					}
+				} else {
+					if script == "" || strings.Count(doc, publish.RuntimeScriptURL(script)) != 1 {
+						t.Fatal("增强脚本必须仅引用一次")
+					}
+					cp.EnhanceSource = ""
+					if html, err := RenderDocumentWithRuntime(cp, publish.EnsureRuntimeAsset); err == nil || html != "" {
+						t.Fatal("缺失增强入口仍可发布")
+					}
+				}
+				if i == 2 && doc != previous {
+					t.Fatal("相同输入发布字节变化")
+				}
+				previous = doc
+			}
+		})
+	}
+}
+
+func TestPublishedRuntimeFeaturesAreIsolated(t *testing.T) {
+	blocks := core.OwnedEnhanceBlocks()
+	if len(blocks) == 0 {
+		t.Fatal("缺少真实增强登记")
+	}
+	blocks[0].Fns[0], blocks[0].Feats[0] = "modified", "data-other"
+	if current := core.OwnedEnhanceBlocks()[0]; current.Fns[0] == "modified" || current.Feats[0] == "data-other" {
+		t.Fatal("外部快照可改写全局登记")
+	}
+	files, _ := usedUIFiles(htmlFeatures{"data-wb-sparkline": {}, "data-wb-gauge": {}}, false)
+	if strings.Count(strings.Join(files, " "), "micro_charts.js") != 1 {
+		t.Fatalf("图表资源选择异常：%v", files)
+	}
+	files, _ = usedUIFiles(htmlFeatures{"data-wb-sparkline": {}}, false)
+	if !strings.Contains(strings.Join(files, " "), "micro_charts.js") {
+		t.Fatal("单独的迷你折线图缺少增强")
 	}
 }

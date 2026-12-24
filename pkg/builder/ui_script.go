@@ -76,7 +76,7 @@ var uiBlocks = []uiBlock{
 	{file: "priority_toolbar.js", attrs: []string{"data-wb-priority-bar"}, scanControl: true},
 	{file: "token_search.js", attrs: []string{"data-wb-token-search", "data-wb-ghost-complete"}, scanControl: true},
 	{file: "privacy_mask.js", attrs: []string{"data-wb-private", "data-wb-dropzone"}, scanControl: true},
-	{file: "micro_charts.js", attrs: []string{"data-wb-gauge", "data-wb-donut", "data-wb-dot-bars", "data-wb-forecast", "data-wb-scan-ring", "data-wb-live-tasks"}, scanControl: true},
+	{file: "micro_charts.js", attrs: []string{"data-wb-sparkline", "data-wb-gauge", "data-wb-donut", "data-wb-dot-bars", "data-wb-forecast", "data-wb-scan-ring", "data-wb-live-tasks"}, scanControl: true},
 	{file: "select.js", attrs: []string{"data-ui-select"}},
 	{file: "showif.js", attrs: []string{"data-show-if-field"}, noStyle: true, scanControl: true},
 	{file: "modal.js", attrs: []string{"data-modal", "data-modal-open", "data-modal-close"}},
@@ -167,14 +167,7 @@ func relevantAttr(single htmlFeatures) bool {
 			return true
 		}
 	}
-	for _, block := range core.OwnedEnhanceBlocks() {
-		for _, feat := range block.Feats {
-			if _, ok := single[feat]; ok {
-				return true
-			}
-		}
-	}
-	return false
+	return len(core.MatchingEnhanceBlocks(single)) > 0
 }
 
 func hasUIBaseClass(classes htmlFeatures) bool {

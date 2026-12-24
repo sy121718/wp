@@ -20,7 +20,7 @@ func enhanceSrcForTest(t *testing.T) string {
 
 func TestEnhanceScriptForPlainPage(t *testing.T) {
 	src := enhanceSrcForTest(t)
-	got := enhanceScriptFor(collectHTMLFeatures(`<section><h1>纯内容</h1></section>`), src)
+	got := mustEnhanceScript(t, collectHTMLFeatures(`<section><h1>纯内容</h1></section>`), src)
 	if got != "" {
 		t.Errorf("纯内容页不应输出增强，got %d 字节", len(got))
 	}
@@ -29,7 +29,7 @@ func TestEnhanceScriptForPlainPage(t *testing.T) {
 func TestEnhanceScriptForSlidePage(t *testing.T) {
 	src := enhanceSrcForTest(t)
 	html := "<div class=\"sky-cardstack\" data-cardstack-slide=\"\"><div data-cardstack-track></div></div>"
-	got := enhanceScriptFor(collectHTMLFeatures(html), src)
+	got := mustEnhanceScript(t, collectHTMLFeatures(html), src)
 	if !strings.Contains(got, "function initSlideStacks") {
 		t.Errorf("slide 页缺少 initSlideStacks")
 	}
@@ -50,7 +50,7 @@ func TestEnhanceScriptForSlidePage(t *testing.T) {
 func TestEnhanceScriptIgnoresSelfReference(t *testing.T) {
 	src := enhanceSrcForTest(t)
 	html := "<h1>纯内容</h1><script>" + src + "</script>"
-	got := enhanceScriptFor(collectHTMLFeatures(html), src)
+	got := mustEnhanceScript(t, collectHTMLFeatures(html), src)
 	if strings.Contains(got, "function initSliders") {
 		t.Errorf("script 块内的源码把自己检测出来了，裁剪失效")
 	}
@@ -59,7 +59,7 @@ func TestEnhanceScriptIgnoresSelfReference(t *testing.T) {
 func TestEnhanceScriptMulti(t *testing.T) {
 	src := enhanceSrcForTest(t)
 	html := "<div data-slider data-cardstack-deck data-counter></div>"
-	got := enhanceScriptFor(collectHTMLFeatures(html), src)
+	got := mustEnhanceScript(t, collectHTMLFeatures(html), src)
 	for _, fn := range []string{"initSliders", "initCardDecks", "initCounters"} {
 		if !strings.Contains(got, fn) {
 			t.Errorf("多组件页缺少 %s", fn)
@@ -72,7 +72,7 @@ func TestEnhanceScriptMulti(t *testing.T) {
 
 func TestEnhanceOwnedBlockFromComponent(t *testing.T) {
 	src := enhanceSrcForTest(t)
-	out := enhanceScriptFor(collectHTMLFeatures(`<div data-counter></div>`), src)
+	out := mustEnhanceScript(t, collectHTMLFeatures(`<div data-counter></div>`), src)
 	if !strings.Contains(out, "function initCounters") {
 		t.Errorf("命中 data-counter 应内联组件自带的 initCounters")
 	}
@@ -90,7 +90,7 @@ func TestEnhanceStartupRunsOnlySelectedFeatures(t *testing.T) {
 		t.Skip("缺少 Node，未执行增强产物")
 	}
 	// 执行真实转译产物：首个增强故意失败，其余仍启动，未出现的轮播不启动。
-	script := enhanceScriptFor(collectHTMLFeatures(`<div data-counter></div><div data-countdown></div>`), enhanceSrcForTest(t))
+	script := mustEnhanceScript(t, collectHTMLFeatures(`<div data-counter></div><div data-countdown></div>`), enhanceSrcForTest(t))
 	const probe = `
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -155,7 +155,7 @@ func TestRenderDocumentSkipsEmptyAndExampleEnhancements(t *testing.T) {
 
 func TestEnhanceAttributesIgnoreEmbeddedMarkupAndMatchCase(t *testing.T) {
 	src := enhanceSrcForTest(t)
-	out := enhanceScriptFor(collectHTMLFeatures(`<SCRIPT>const sample='<div data-slider></div>'</SCRIPT><textarea><div data-lightbox></div></textarea><DIV DATA-COUNTER></DIV>`), src)
+	out := mustEnhanceScript(t, collectHTMLFeatures(`<SCRIPT>const sample='<div data-slider></div>'</SCRIPT><textarea><div data-lightbox></div></textarea><DIV DATA-COUNTER></DIV>`), src)
 	if !strings.Contains(out, "function initCounters") {
 		t.Fatal("应识别 HTML 大写属性名")
 	}
@@ -164,4 +164,13 @@ func TestEnhanceAttributesIgnoreEmbeddedMarkupAndMatchCase(t *testing.T) {
 			t.Errorf("脚本和原始文本示例不能触发 %s", unwanted)
 		}
 	}
+}
+
+func mustEnhanceScript(t testing.TB, attrs htmlFeatures, src string) string {
+	t.Helper()
+	script, err := enhanceScriptFor(attrs, src, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return script
 }

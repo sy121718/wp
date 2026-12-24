@@ -1,6 +1,8 @@
 package core
 
 import (
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -22,39 +24,70 @@ var (
 	ownEnhanceList  []EnhanceBlock
 )
 
+var (
+	enhanceFunction = regexp.MustCompile(`^[a-zA-Z_$][a-zA-Z0-9_$]*$`)
+	enhanceFeature  = regexp.MustCompile(`^data-[a-z0-9_-]+$`)
+)
+
+func (b EnhanceBlock) clone() EnhanceBlock {
+	b.Fns = slices.Clone(b.Fns)
+	b.Feats = slices.Clone(b.Feats)
+	return b
+}
+
 func RegisterEnhanceBlock(b EnhanceBlock) {
-	if len(b.Fns) == 0 {
-		panic("core.RegisterEnhanceBlock: 没有声明任何函数名")
-	}
-	for _, fn := range b.Fns {
-		if strings.TrimSpace(fn) == "" {
-			panic("core.RegisterEnhanceBlock: 函数名为空")
-		}
-	}
-	if len(b.Feats) == 0 {
-		panic("core.RegisterEnhanceBlock: " + b.Fns[0] + " 没有登记触发特征")
-	}
-	if strings.TrimSpace(b.Source) == "" {
-		panic("core.RegisterEnhanceBlock: " + b.Fns[0] + " 源码为空")
-	}
 	enhanceBlocksMu.Lock()
 	defer enhanceBlocksMu.Unlock()
-	for _, ex := range ownEnhanceList {
-		for _, prev := range ex.Fns {
-			for _, fn := range b.Fns {
-				if prev == fn {
-					panic("core.RegisterEnhanceBlock: 重复注册 " + fn)
-				}
+	ownEnhanceList = appendEnhanceBlock(ownEnhanceList, b)
+}
+
+func appendEnhanceBlock(blocks []EnhanceBlock, b EnhanceBlock) []EnhanceBlock {
+	if len(b.Fns) == 0 || len(b.Feats) == 0 || strings.TrimSpace(b.Source) == "" {
+		panic("core.RegisterEnhanceBlock: 必须声明函数、触发特征和增强源码")
+	}
+	for i, fn := range b.Fns {
+		if !enhanceFunction.MatchString(fn) || slices.Contains(b.Fns[:i], fn) {
+			panic("core.RegisterEnhanceBlock: 无效或重复的函数 " + fn)
+		}
+		for _, ex := range blocks {
+			if slices.Contains(ex.Fns, fn) {
+				panic("core.RegisterEnhanceBlock: 重复注册 " + fn)
 			}
 		}
 	}
-	ownEnhanceList = append(ownEnhanceList, b)
+	for i, feat := range b.Feats {
+		if !enhanceFeature.MatchString(feat) || slices.Contains(b.Feats[:i], feat) {
+			panic("core.RegisterEnhanceBlock: 无效或重复的特征 " + feat)
+		}
+	}
+	return append(blocks, b.clone())
 }
 
 func OwnedEnhanceBlocks() []EnhanceBlock {
 	enhanceBlocksMu.RLock()
 	defer enhanceBlocksMu.RUnlock()
 	out := make([]EnhanceBlock, len(ownEnhanceList))
-	copy(out, ownEnhanceList)
+	for i, b := range ownEnhanceList {
+		out[i] = b.clone()
+	}
+	return out
+}
+
+// MatchingEnhanceBlocks 按登记顺序选取命中任一属性的块；同块多次命中也只复制一份。
+func MatchingEnhanceBlocks(attrs map[string]struct{}) []EnhanceBlock {
+	if len(attrs) == 0 {
+		return nil
+	}
+	enhanceBlocksMu.RLock()
+	defer enhanceBlocksMu.RUnlock()
+	var out []EnhanceBlock
+	for _, b := range ownEnhanceList {
+		for _, name := range b.Feats {
+			if _, hit := attrs[name]; hit {
+				out = append(out, b.clone())
+				break
+			}
+		}
+	}
 	return out
 }

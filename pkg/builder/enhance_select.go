@@ -1,28 +1,23 @@
 package builder
 
 import (
-	"slices"
+	"fmt"
 	"strings"
 
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/logger"
 )
 
-func enhanceScriptFor(attrs htmlFeatures, src string) string {
+func enhanceScriptFor(attrs htmlFeatures, src string, publish bool) (string, error) {
 	var out strings.Builder
 	var initializers []string
-	for _, block := range core.OwnedEnhanceBlocks() {
-		if !slices.ContainsFunc(block.Feats, func(attr string) bool {
-			_, ok := attrs[attr]
-			return ok
-		}) {
-			continue
-		}
+	for _, block := range core.MatchingEnhanceBlocks(attrs) {
 		if len(initializers) == 0 {
 			if strings.TrimSpace(src) == "" {
-				logger.Scene("build").Warn("未注入客户端增强源码（WithEnhanceSource），产物将不含交互脚本")
-				return ""
+				if publish {
+					return "", fmt.Errorf("缺少客户端增强入口，无法启动 %s", block.Fns[0])
+				}
+				return "", nil
 			}
 			out.WriteString("(function(){'use strict';\n")
 			out.WriteString(src)
@@ -43,11 +38,11 @@ func enhanceScriptFor(attrs htmlFeatures, src string) string {
 		}
 	}
 	if len(initializers) == 0 {
-		return ""
+		return "", nil
 	}
 	// 只拼接完整编译单元与登记的函数名，不定位或改写生成源码。
 	out.WriteString("\n;\nrunSiteEnhancements([")
 	out.WriteString(strings.Join(initializers, ","))
 	out.WriteString("]);\n})();\n")
-	return out.String()
+	return out.String(), nil
 }

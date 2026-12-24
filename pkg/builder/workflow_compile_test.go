@@ -226,7 +226,7 @@ func TestWorkflowRegistersRuntimeEnhancement(t *testing.T) {
 	if _, ok := compiled.Features.Attrs()["data-wb-wf"]; !ok {
 		t.Fatalf("带工作流的页面没有登记 data-wb-wf 特征: %v", compiled.Features.Attrs())
 	}
-	script := enhanceScriptFor(compiled.Features.Attrs(), "/* site enhance source */")
+	script := mustEnhanceScript(t, compiled.Features.Attrs(), "/* site enhance source */")
 	if !strings.Contains(script, "function initWorkflows(") {
 		t.Fatalf("增强脚本没有拼进工作流运行时:\n%s", script)
 	}
@@ -238,7 +238,7 @@ func TestWorkflowRegistersRuntimeEnhancement(t *testing.T) {
 	if _, ok := plain.Features.Attrs()["data-wb-wf"]; ok {
 		t.Fatal("没有工作流的页面不该带 data-wb-wf 特征")
 	}
-	if got := enhanceScriptFor(plain.Features.Attrs(), "/* site enhance source */"); strings.Contains(got, "initWorkflows") {
+	if got := mustEnhanceScript(t, plain.Features.Attrs(), "/* site enhance source */"); strings.Contains(got, "initWorkflows") {
 		t.Fatalf("没有工作流的页面不该拼进工作流运行时:\n%s", got)
 	}
 }
