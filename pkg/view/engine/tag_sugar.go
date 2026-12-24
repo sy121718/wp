@@ -1040,7 +1040,14 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	var beforeOpenNL, afterOpenNL, beforeCloseNL int
 	var bodyStr string
 
-	if spec.OptionKind != "" {
+	if innerTKey != "" {
+		raw := p.src[bodyRawStart:bodyRawEnd]
+		expr, err := bodyTranslation(innerTKey, raw)
+		if err != nil {
+			return "", 0, p.lineErr(innerTLine, "%s t=%q %v", tagLabel, innerTKey, err)
+		}
+		bodyStr = "{{ " + expr + " }}" + preserveNewlinesOnly(raw)
+	} else if spec.OptionKind != "" {
 		nameExpr := propOrDefault(props, "name", `""`)
 		valExpr := props["value"]
 		optHelper := func() string {

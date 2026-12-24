@@ -102,7 +102,7 @@ type SugarComponent struct {
 	Forbidden map[string]string
 	// Slots 为允许的具名插槽声明列表。
 	Slots []SugarSlotSpec
-	// AllowBodyT 为 true 时允许叶子组件通过 t="key">默认文案< 写入 label 属性。
+	// AllowBodyT 允许 t="key" 取词，叶子组件写入 label，配对组件直接输出纯文本正文。
 	AllowBodyT bool
 	// RequireLabel 为 true 时要求 label 通过 label / :label / t:label / t=... 之一提供。
 	RequireLabel bool

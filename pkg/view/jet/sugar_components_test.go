@@ -225,3 +225,29 @@ func TestNativeHoldButtonAndInputs(t *testing.T) {
 		}
 	}
 }
+
+func TestBadgeTranslatedBody(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}), false, []string{"", ".html"})
+	calls := 0
+	set.AddGlobal("t", func(key, fallback string) string { calls++; return "<" + key + ":" + fallback + ">" })
+	src := `<span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
+<span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
+<span x-badge tone="info"><strong>{{r.Status}}</strong></span>`
+	tpl, err := set.Parse("badge.html", "{{r := .Row}}"+src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err = tpl.Execute(&out, nil, map[string]any{"Row": map[string]int{"Status": 1}}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	if calls != 1 || !strings.Contains(got, `<span class="badge badge-success">&lt;discOn:启用&gt;</span>`) || strings.Contains(got, "discOff") || !strings.Contains(got, "<strong>1</strong>") {
+		t.Errorf("取词 %d 次：%s", calls, got)
+	}
+	for _, body := range []string{"", "{{.Name}}", "<strong>启用</strong>"} {
+		if _, err := ExpandAdminSugar("bad.html", `<span x-badge tone="success" t="discOn">`+body+`</span>`); err == nil {
+			t.Errorf("未拒绝非法取词兜底 %q", body)
+		}
+	}
+}

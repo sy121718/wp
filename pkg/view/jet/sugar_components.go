@@ -32,6 +32,8 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 				for _, name := range []string{"data-drawer-open", "data-drawer-title", "data-drawer-size", "data-drawer-src"} {
 					defs[i].Forbidden[name] = "抽屉属性由组件统一生成"
 				}
+			case "x-badge":
+				defs[i].AllowBodyT = true
 			case "x-tabs":
 				defs[i].Props = append(defs[i].Props, "active")
 				defs[i].BindScope = bindTabs
