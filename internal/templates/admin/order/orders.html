@@ -32,7 +32,6 @@
 {{canBulkFinish := canAccess("/admin/orders/bulk-finish", "POST")}}
 {{canBulk := canBulkStatus || canBulkCancel || canBulkFinish}}
 {{hasActions := canDetailWrite}}
-{{emptyCols := 7 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack orders-page">
     {{if .LoadErr != ""}}
     <p class="badge badge-warning" role="alert">{{t("ordErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
@@ -175,14 +174,19 @@
             <div data-write-status role="alert" hidden></div>
             <noscript><p class="form-hint">{{t("ordWriteNoJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             {{end}}
-            <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide orders-page-table"{{if canBulk}} data-selectable{{end}}>
-            <thead>
-            <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("ordColOrderNo", "订单号")}}</th><th>{{t("ordColStatus", "状态")}}</th><th>{{t("ordCreatedVia", "来源")}}</th><th>{{t("ordColCustomer", "客户")}}</th><th>{{t("ordColAmount", "金额")}}</th><th>{{t("ordColPayment", "支付方式")}}</th><th>{{t("ordColCreatedAt", "下单时间")}}</th>{{if hasActions}}<th class="col-actions">{{t("ordColActions", "操作")}}</th>{{end}}</tr>
-            </thead>
-            <tbody>
+            <table x-table class="data-table data-table-wide orders-page-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("ordColActions", "操作")'>
+<template x-slot="head">
+    <th t="ordColOrderNo">订单号</th>
+    <th t="ordColStatus">状态</th>
+    <th t="ordCreatedVia">来源</th>
+    <th t="ordColCustomer">客户</th>
+    <th t="ordColAmount">金额</th>
+    <th t="ordColPayment">支付方式</th>
+    <th t="ordColCreatedAt">下单时间</th>
+</template>
+
             {{if len(orders) == 0}}
-            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+            <tr><td x-empty-cell>
                 {{if .LoadErr != ""}}
                 <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
                 {{else if len(.Projects) == 0}}
@@ -209,7 +213,7 @@
             {{else}}
             {{range _, o := orders}}
             <tr>
-                {{if canBulk}}<td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
+                <td x-row-check :value='o.ID'></td>
                 <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", listQuery, o.ID)) }}"><code>{{o.OrderNo}}</code></a></td>
                 <td data-label="{{t("ordColStatus", "状态")}}">
                     {{sl := statusLabels[o.Status]}}
@@ -233,17 +237,13 @@
                 <td data-label="{{t("ordColAmount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
                 <td data-label="{{t("ordColPayment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
                 <td data-label="{{t("ordColCreatedAt", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{t("ordColActions", "操作")}}">
+                <td x-row-actions>
                     <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", listQuery, o.ID)) }}">{{t("ordActionView", "查看详情")}}</a>
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{end}}
-            </tbody>
-        </table>
-        </div>
+            </table>
         </form>
         {{if canBulkStatus}}
         <form id="ord-bulk-status-form" data-write method="post" action="/api/order/status" data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids ord-bulk-remark-form:remark" hidden>{{csrfField()}}</form>

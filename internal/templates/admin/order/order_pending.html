@@ -41,10 +41,18 @@
         {{end}}
         <div id="pending-finish-result" data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
-                <thead><tr><th>{{if .CanBulkFinish}}<input type="checkbox" data-check-all aria-label="{{t("owSelectAll", "全选")}}">{{end}}</th><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owPlacedAt", "下单时间")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owProducts", "商品")}}</th><th>{{t("owPaid", "实付金额")}}</th><th>{{t("owStatus", "状态")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide">
+<template x-slot="head">
+    <th>{{if .CanBulkFinish}}<input type="checkbox" data-check-all aria-label="{{t("owSelectAll", "全选")}}">{{end}}</th>
+    <th t="owOrderNo">订单号</th>
+    <th t="owPlacedAt">下单时间</th>
+    <th t="owCustomer">客户 / 收件人</th>
+    <th t="owProducts">商品</th>
+    <th t="owPaid">实付金额</th>
+    <th t="owStatus">状态</th>
+    <th t="owActions">当前操作</th>
+</template>
+
                 {{range _, row := .Orders}}
                     {{label := .StatusLabels[row.Status]}}
                     <tr>
@@ -118,10 +126,8 @@
                             {{if .CanAftersale && row.AftersaleActive}}<a href="{{ route("admin.order.returns", "project", project, "orderId", row.ID) }}">{{t("owAftersale", "售后单")}}</a>{{end}}
                         </td>
                     </tr>
-                {{else}}<tr><td colspan="8">{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}
-                </tbody>
-            </table>
-        </div>
+                {{else}}<tr><td x-empty-cell>{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}
+                </table>
     </form>
     {{pagerBar(.Pagination, .["req_path"])}}
     </section>
