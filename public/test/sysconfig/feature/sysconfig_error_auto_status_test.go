@@ -74,7 +74,7 @@ func TestSysConfigErrorAutoStatusCode(t *testing.T) {
 			router := web.New(nil)
 			pageview.InstallOnRouter(router)
 			handle := sysconfighttp.NewAdminHandle(errAutoFakeSvc{err: tc.err})
-			router.GET("/api/sysconfig/get", handle.APIList)
+			router.Group("/api/sysconfig").Scene("sysconfig").JSON().GET("/get", handle.APIList)
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/sysconfig/get", nil))
 

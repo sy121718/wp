@@ -66,7 +66,7 @@ func TestSystemJSONAggregate(t *testing.T) {
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			pageview.InstallOnRouter(engine)
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", uint64(42)); c.Next() })
-			engine.Group("").Fragment().POST("/api/sysconfig/system/save", h.APISystemSave)
+			engine.POST("/api/sysconfig/system/save", h.APISystemSave)
 			req := httptest.NewRequest(http.MethodPost, "/api/sysconfig/system/save", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rec := httptest.NewRecorder()

@@ -94,7 +94,7 @@ func newAPISecurityRouter(h *sysconfighttp.AdminHandle) *web.Router {
 	})
 	engine.JSON().GET("/api/sysconfig/get", h.APIList)
 	engine.JSON().POST("/api/sysconfig/save", h.APISave)
-	engine.Group("").Fragment().POST("/api/sysconfig/system/save", h.APISystemSave)
+	engine.POST("/api/sysconfig/system/save", h.APISystemSave)
 	engine.JSON().POST("/admin/system/diagnostics/capture", h.DiagnosticsCapture)
 	return engine
 }

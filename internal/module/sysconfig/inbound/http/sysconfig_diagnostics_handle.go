@@ -16,31 +16,34 @@ import (
 )
 
 // DiagnosticsPageTemplate 是只读诊断页模板。
-const DiagnosticsPageTemplate = "admin/system/diagnostics"
+const DiagnosticsPageTemplate = "admin/system/diagnostics.html"
 
 // DiagnosticsPage 渲染运行期指标快照；未接线的组件显示 not_enabled。
-func (h *AdminHandle) DiagnosticsPage(c *web.Ctx) (web.Result, error) {
+func (h *AdminHandle) DiagnosticsPage(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
 	resp := (*sysconfigdto.DiagnosticsPageResp)(nil)
 	if h.diag != nil {
-		resp = h.diag.Snapshot(c.Request().Context())
+		resp = h.diag.Snapshot(ctx)
 	}
 	if resp == nil {
 		resp = &sysconfigdto.DiagnosticsPageResp{}
 	}
-	return c.View(DiagnosticsPageTemplate, resp), nil
+
+	return resp, nil
 }
 
 // DiagnosticsCapture 供超管手动触发一次受冷却保护的 FlightRecorder trace 抓拍。
 //
 // 只返回抓拍文件名（不回传绝对路径或二进制 trace 内容），冷却窗口内返回 429。
-func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) (web.Result, error) {
+func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) (any, error) {
 	snapshot, err := h.runDiagnosticsCapture(c)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]any{
+
+	return map[string]any{
 		"snapshot": snapshot,
-	}), nil
+	}, nil
 }
 
 func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (string, error) {

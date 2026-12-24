@@ -44,8 +44,15 @@ func serve(t *testing.T, handle *sysconfighttp.AdminHandle, method, target, body
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/system", handle.SystemPage)
-	engine.Group("").Fragment().POST("/api/sysconfig/system/save", handle.APISystemSave)
+	// /admin/system 前缀下含其他模块的 @route 声明（如 fx_settings.html），单测使用独立叶子路径做 BindViews。
+	engine.GET("/test/sysconfig/system", handle.SystemPage).Page(sysconfighttp.SystemSettingsPageTemplate)
+	engine.POST("/api/sysconfig/system/save", handle.APISystemSave)
+	if err := engine.Group("/test/sysconfig/system").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	if target == "/admin/system" {
+		target = "/test/sysconfig/system"
+	}
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	if body != "" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -146,8 +153,8 @@ func TestSystemSettingsSavePreservesUnexposedKeys(t *testing.T) {
 	form := url.Values{"i18nVersion": {fmt.Sprint(group.Version)}, "tradeVersion": {fmt.Sprint(tradeVersion(t, svc))},
 		"defaultLang": {"en-US"}, "siteLangURLMode": {"default_plain"}, "defaultCountry": {"CN"}, "defaultCurrency": {"CNY"}}
 	rec := serve(t, handle, http.MethodPost, "/api/sysconfig/system/save", form.Encode())
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("保存回执应为 HTML 200: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("保存回执应为 Action JSON 200: %d hdr=%q ct=%q body=%s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"), rec.Body.String())
 	}
 	after, err := svc.GetGroup(ctx, "i18n")
 	if err != nil {
@@ -176,8 +183,8 @@ func TestSystemSettingsSaveRejectsStaleVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec := serve(t, handle, http.MethodPost, "/api/sysconfig/system/save", form.Encode())
-	if rec.Code != http.StatusConflict || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("旧版本应返回 HTML 409: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusConflict || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("旧版本应返回 Action JSON 409: %d hdr=%q ct=%q body=%s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"), rec.Body.String())
 	}
 	after, _ := svc.GetGroup(ctx, "i18n")
 	if after.Version != group.Version+1 {

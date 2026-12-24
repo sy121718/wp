@@ -82,7 +82,10 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			handle := sysconfighttp.NewAdminHandle(svc, runstat.New(runstat.Deps{
 				DB: func() (*gorm.DB, error) { return db, nil },
 			}))
-			adminPages.Scene("sysconfig").Page().GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), handle.DiagnosticsPage)
+			adminPages.Scene("sysconfig").GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), handle.DiagnosticsPage).Page(sysconfighttp.DiagnosticsPageTemplate)
+			if err := adminPages.Group("/system/diagnostics").BindViews(); err != nil {
+				t.Fatalf("BindViews 失败: %v", err)
+			}
 		},
 	})
 	if err != nil {

@@ -36,7 +36,10 @@ func serveDiagnostics(t *testing.T, handle *sysconfighttp.AdminHandle) *httptest
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene("sysconfig").Page().GET("/admin/system/diagnostics", handle.DiagnosticsPage)
+	engine.Scene("sysconfig").GET("/admin/system/diagnostics", handle.DiagnosticsPage).Page(sysconfighttp.DiagnosticsPageTemplate)
+	if err := engine.Group("/admin/system/diagnostics").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/system/diagnostics", nil))

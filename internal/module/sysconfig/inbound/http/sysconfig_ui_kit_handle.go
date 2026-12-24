@@ -10,7 +10,7 @@ import (
 )
 
 // UIKitPageTemplate 是开发用组件陈列页模板（T54-B）。
-const UIKitPageTemplate = "admin/system/ui_kit"
+const UIKitPageTemplate = "admin/system/ui_kit.html"
 
 // UIKitStreamPath 是陈列页的 SSE 演示端点（同页演示 sse-zone 控件）。
 const UIKitStreamPath = "/admin/dev/ui-kit/stream"
@@ -25,8 +25,8 @@ const (
 // UIKitPage 渲染组件陈列页：部件骨架、声明式微控件与 SSE 实时区各一组。
 //
 // 页面本身不做任何写操作，只演示模板契约与前端行为，因此不需要 service。
-func (h *AdminHandle) UIKitPage(c *web.Ctx) (web.Result, error) {
-	return c.View(UIKitPageTemplate, &sysconfigdto.UIKitPageResp{StreamURL: UIKitStreamPath}), nil
+func (h *AdminHandle) UIKitPage(c *web.Ctx) (any, error) {
+	return &sysconfigdto.UIKitPageResp{StreamURL: UIKitStreamPath}, nil
 }
 
 // UIKitStream 是演示用 SSE：推 5 帧进度后关闭连接。

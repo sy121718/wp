@@ -18,7 +18,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-const SystemSettingsPageTemplate = "admin/system/settings"
+const SystemSettingsPageTemplate = "admin/system/settings.html"
 
 type appearanceEnsurer interface {
 	EnsureAppearanceGroup(ctx context.Context) error
@@ -92,16 +92,20 @@ func sanitizeGroupForAPI(g sysconfigdto.Group) sysconfigdto.Group {
 	return out
 }
 
-func (h *AdminHandle) APIList(c *web.Ctx) (web.Result, error) {
-	groups, err := h.svc.ListGroups(c.Request().Context())
+func (h *AdminHandle) APIList(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	groups, err := h.svc.ListGroups(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	safe := make([]sysconfigdto.Group, len(groups))
 	for i := range groups {
 		safe[i] = sanitizeGroupForAPI(groups[i])
 	}
-	return web.OK(map[string]any{"groups": safe}), nil
+
+	return map[string]any{"groups": safe}, nil
 }
 
 func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
@@ -144,29 +148,35 @@ func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(sysconfigenums.MsgGroupSaved, sanitizeGroupForAPI(*res)), nil
 }
 
-func (h *AdminHandle) SystemPage(c *web.Ctx) (web.Result, error) {
+func (h *AdminHandle) SystemPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
+
 	i18nGroup, err := h.loadGroup(c, sysconfigcontract.GroupI18n)
 	if err != nil {
 		return nil, err
 	}
+
 	tradeGroup, err := h.loadGroup(c, sysconfigcontract.GroupTrade)
 	if err != nil {
 		return nil, err
 	}
+
 	langs, err := h.dict.ListDictOptions(ctx, "language")
 	if err != nil {
 		return nil, err
 	}
+
 	currencies, err := h.dict.ListDictOptions(ctx, "currency")
 	if err != nil {
 		return nil, err
 	}
+
 	countries, err := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
-	return c.View(SystemSettingsPageTemplate, &sysconfigdto.SystemSettingsPageResp{
+
+	return &sysconfigdto.SystemSettingsPageResp{
 		I18N:            i18nGroup,
 		Trade:           tradeGroup,
 		Appearance:      h.loadAppearanceGroup(ctx),
@@ -175,30 +185,35 @@ func (h *AdminHandle) SystemPage(c *web.Ctx) (web.Result, error) {
 		CurrencyOptions: utils.AnySlice(currencies),
 		CountryOptions:  utils.AnySlice(countries),
 		ModeOptions:     utils.AnySlice(sysconfigservice.SiteLangURLModes()),
-	}), nil
+	}, nil
 }
 
-// APISystemSave 接收标准表单，成功后由 Jet 返回统一成功片段。
-func (h *AdminHandle) APISystemSave(c *web.Ctx) (web.Result, error) {
+// APISystemSave 接收标准表单，成功后由 Action 协议返回统一成功消息。
+func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 	req, err := binding.Form[sysconfigdto.SystemSaveReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	ctx := c.Request().Context()
+
 	groups, err := sysconfigservice.PrepareSystemSettings(ctx, h.svc, h.dict, response.RequestLanguage(c), req)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.SetGroups(ctx, &sysconfigdto.SetGroupsReq{
+
+	_, err = h.svc.SetGroups(ctx, &sysconfigdto.SetGroupsReq{
 		Groups:   groups,
 		UpdateBy: int64(builtin.CurrentUserID(c)),
-	}); err != nil {
+	})
+	if err != nil {
 		if response.IsBusinessError(err) {
-			return nil, facing.WithStatus(err, http.StatusConflict)
+			return facing.WithStatus(err, http.StatusConflict)
 		}
-		return nil, err
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) sysconfigdto.GroupViewResp {
