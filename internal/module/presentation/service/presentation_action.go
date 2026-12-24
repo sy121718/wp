@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	publish "go_wp/pkg/publish"
 	"strings"
 
@@ -13,6 +14,32 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/pkg/builder"
 )
+
+// ActiveInstancePaths 核验本次实例查询已取得的各语种激活记录，避免逐语种重新查询实例及发布表。
+func (s *Service) ActiveInstancePaths(siteID string, publications []presentationdto.InstancePublicationResp) ([]presentationdto.ActiveInstancePath, error) {
+	var store publish.PublicationStore
+	var paths []presentationdto.ActiveInstancePath
+	for _, row := range publications {
+		if row.ArtifactID == nil || *row.ArtifactID == "" || row.ArtifactHash == "" || row.ActivePath == "" || strings.TrimSpace(row.Lang) == "" {
+			continue
+		}
+		if store == nil {
+			var err error
+			store, err = s.publicationForSite(siteID)
+			if err != nil {
+				return nil, err
+			}
+		}
+		path, err := publish.ActivePublishedPath(store, s.store, row.ActivePath, row.ArtifactHash)
+		if err != nil {
+			return nil, err
+		}
+		if path != "" {
+			paths = append(paths, presentationdto.ActiveInstancePath{Lang: row.Lang, Path: path})
+		}
+	}
+	return paths, nil
+}
 
 func (s *Service) PublishedInstancePath(ctx context.Context, projectID, instanceID, lang string) (string, error) {
 	if uuid.Validate(projectID) != nil || uuid.Validate(instanceID) != nil || strings.TrimSpace(lang) == "" {
@@ -51,4 +78,39 @@ func (s *Service) publishedActionOptions(ctx context.Context, projectID, lang st
 	}, func(id string) (string, error) {
 		return s.PublishedInstancePath(ctx, projectID, id, lang)
 	})
+}
+
+// ArchiveStates 在站点内批量读取归档。任一语言存在有效发布路径才算已发布。
+func (s *Service) ArchiveStates(ctx context.Context, projectID, siteID, entityType string, entityIDs []string) (map[string]presentationdto.ArchiveState, error) {
+	if uuid.Validate(projectID) != nil || uuid.Validate(siteID) != nil || entityType == "" {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	rows, err := s.m.ListArchiveStates(ctx, projectID, siteID, entityType, entityIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]presentationdto.ArchiveState, len(rows))
+	var pub publish.PublicationStore
+	for _, row := range rows {
+		state := out[row.EntityID]
+		state.InstanceID = row.InstanceID
+		state.URLPath, state.TemplateID = row.URLPath, row.TemplateID
+		state.HasCustomLanding = row.RenderMode == presentationdto.RenderModeDocument
+		if !state.Published && row.ActivePath != "" && row.ArtifactHash != "" {
+			if pub == nil {
+				pub, err = s.publicationForSite(siteID)
+				if err != nil {
+					return nil, err
+				}
+			}
+			path, err := publish.ActivePublishedPath(pub, s.store, row.ActivePath, row.ArtifactHash)
+			if err != nil {
+				return nil, err
+			}
+			state.Published = path != ""
+			state.ActivePath = path
+		}
+		out[row.EntityID] = state
+	}
+	return out, nil
 }

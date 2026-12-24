@@ -36,6 +36,11 @@ type PreviewInstanceResp struct {
 	TemplateVersion   int64  `json:"templateVersion"`
 }
 
+type ActiveInstancePath struct {
+	Lang string
+	Path string
+}
+
 type InstancePublicationResp struct {
 	Lang         string  `json:"lang"`
 	ActivePath   string  `json:"activePath"`
@@ -66,4 +71,10 @@ type InstanceResp struct {
 	SnapshotID              string          `json:"snapshotId,omitempty"`
 	Document                json.RawMessage `json:"document,omitempty"`
 	UpdatedAt               string          `json:"updatedAt"`
+}
+
+// ArchiveState 描述本站归档配置与有效发布状态。
+type ArchiveState struct {
+	InstanceID, URLPath, TemplateID, ActivePath string
+	Published, HasCustomLanding                 bool
 }

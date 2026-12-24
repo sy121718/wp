@@ -36,3 +36,20 @@ func (m *Model) ListPublicEntityPaths(ctx context.Context, projectID, entityType
 	})
 	return out, err
 }
+
+// ArchiveStateRow 同一归档实例可对应多种语言的发布记录。
+type ArchiveStateRow struct{ InstanceID, EntityID, RenderMode, URLPath, TemplateID, ActivePath, ArtifactHash string }
+
+func (m *Model) ListArchiveStates(ctx context.Context, projectID, siteID, entityType string, entityIDs []string) ([]ArchiveStateRow, error) {
+	var rows []ArchiveStateRow
+	if len(entityIDs) == 0 {
+		return rows, nil
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Table(tableNamePresentationInstances+" AS i").
+			Select("i.id AS instance_id, i.entity_id, i.render_mode, i.url_path, i.template_id, pp.active_path, pp.artifact_hash").
+			Joins("LEFT JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = i.id AND pp.artifact_id IS NOT NULL AND NOT pp.path_pending").
+			Where("i.project_id = ? AND i.site_id = ? AND i.entity_type = ? AND i.instance_role = ? AND i.entity_id IN ? AND i.deleted_at IS NULL", projectID, siteID, entityType, InstanceRoleArchive, entityIDs).Order("i.entity_id, pp.lang").Find(&rows).Error
+	})
+	return rows, err
+}
