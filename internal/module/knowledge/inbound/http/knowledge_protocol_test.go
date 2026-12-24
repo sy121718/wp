@@ -85,6 +85,7 @@ func TestBuildSpaceHTTPFragmentAndStatusJSON(t *testing.T) {
 	handle := knowledgehttp.NewKnowledgeHandle(svc)
 
 	router := web.New(templates.NewJetHTMLRender("../../../../templates", true))
+	view.InstallOnRouter(router)
 	router.Use(view.FailureMiddleware(view.RenderFailure))
 	router.Use(view.UseSuccess(view.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) {
@@ -92,8 +93,8 @@ func TestBuildSpaceHTTPFragmentAndStatusJSON(t *testing.T) {
 		c.Set("user_id", int64(1))
 		c.Next()
 	})
-	api := router.Group("/admin").Page()
-	api.Fragment().POST("/knowledge/spaces/build", handle.BuildSpace)
+	api := router.Group("/admin").Scene("knowledge").Page()
+	api.Scene("knowledge.write").Fragment().POST("/knowledge/spaces/build", handle.BuildSpace)
 	api.JSON().GET("/knowledge/spaces/build/status", handle.BuildSpaceStatus)
 
 	post := httptest.NewRequest(http.MethodPost, "/admin/knowledge/spaces/build",
