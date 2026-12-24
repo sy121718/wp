@@ -19,7 +19,10 @@ func TestHistoryPanelEmptyState(t *testing.T) {
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.POST("/workbench/history", handle.HistoryPanel)
+	router.Group("").Fragment().POST("/workbench/history", handle.HistoryPanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	form := url.Values{"pageId": {"page-1"}}
 	recorder := httptest.NewRecorder()

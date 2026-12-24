@@ -30,12 +30,6 @@ import (
 	bulkids "go_wp/pkg/web/bulkids"
 )
 
-const (
-
-	// PageHistoryListTemplate 是工作台修订历史片段模板。
-	PageHistoryListTemplate = "fragments/history_list"
-)
-
 // pageMsg 是页面侧的归口消息事实：key + 兜底文案，由模板或共享出口取词。
 type pageMsg = facing.Msg
 
@@ -953,7 +947,7 @@ func (h *Handle) ListRevisions(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(pageenums.MsgRevisionsListed, res), nil
 }
 
-func (h *pagesAdminHandle) HistoryPanel(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) HistoryPanel(c *web.Ctx) (any, error) {
 	// 工作台面板发的是 urlencoded 表单（app-panels/history.js），只读 body、不合并 query。
 	req, err := binding.Form[pagedto.PageHistoryRestoreFormReq](c)
 	if err != nil {
@@ -963,7 +957,8 @@ func (h *pagesAdminHandle) HistoryPanel(c *web.Ctx) (web.Result, error) {
 
 	view := &pagedto.PageHistoryListResp{Revisions: []pagedto.HistoryRowResp{}, Error: pageMsg{}}
 	if pageID != "" && h.pages != nil {
-		revs, err := h.pages.ListRevisions(c.Request().Context(), &pagecontract.RevisionReq{PageID: pageID})
+		ctx := c.Request().Context()
+		revs, err := h.pages.ListRevisions(ctx, &pagecontract.RevisionReq{PageID: pageID})
 		if err != nil {
 			view.Error = pageMsg{Key: pageenums.HistoryLoadFailed, Fallback: "加载失败"}
 		} else {
@@ -977,7 +972,7 @@ func (h *pagesAdminHandle) HistoryPanel(c *web.Ctx) (web.Result, error) {
 			view.Revisions = views
 		}
 	}
-	return c.BareView(PageHistoryListTemplate, view), nil
+	return view, nil
 }
 
 func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (web.Result, error) {
