@@ -116,16 +116,15 @@
             </div>
 
             <div class="tab-panel" role="tabpanel" id="trf-panel-paths" aria-labelledby="trf-tab-paths" {{if !isPaths}}hidden{{end}}>
-                <div class="table-wrap table-scroll" tabindex="0">
-                    <table class="data-table">
-                        <thead><tr>
-                            <th>{{t("trfColPath", "页面路径")}}</th>
-                            <th>{{t("trfSitePV", "总浏览数")}}</th>
-                            <th>{{t("trfSiteUV", "独立访客")}}</th>
-                        </tr></thead>
-                        <tbody>
+                <table x-table class="data-table">
+<template x-slot="head">
+    <th t="trfColPath">页面路径</th>
+    <th t="trfSitePV">总浏览数</th>
+    <th t="trfSiteUV">独立访客</th>
+</template>
+
                             {{if len(paths) == 0}}
-                            <tr><td colspan="3" class="cell-wrap">
+                            <tr><td x-empty-cell>
                                 <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
                             </td></tr>
                             {{else}}
@@ -133,9 +132,7 @@
                             <tr><td data-label="{{t("trfColPath", "页面路径")}}"><code>{{p.Path}}</code></td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{p.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{p.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                        </table>
                 {{if isset(.Pagination)}}
                 {{trfPg := .Pagination}}
                 {{pgPath := "/admin/traffic"}}{{if isset(.["req_path"])}}{{pgPath = .["req_path"]}}{{end}}

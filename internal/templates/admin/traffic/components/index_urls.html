@@ -1,15 +1,14 @@
 {* @route GET /admin/traffic/index/urls *}
 {{if .HasSnapshot}}
 <h2>{{t("trfIdxURLs", "URL 证据")}}{{if .Reason}} · {{.Reason}}{{end}}</h2>
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfIdxURLs", "URL 证据")}}">
-    <table class="data-table">
-        <thead><tr>
-            <th>URL</th>
-            <th>{{t("trfIdxState", "状态")}}</th>
-            <th>{{t("trfIdxReason", "原因")}}</th>
-            <th>{{t("trfIdxLastCrawl", "最近抓取")}}</th>
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :ariaLabel='t("trfIdxURLs", "URL 证据")'>
+<template x-slot="head">
+    <th>URL</th>
+    <th t="trfIdxState">状态</th>
+    <th t="trfIdxReason">原因</th>
+    <th t="trfIdxLastCrawl">最近抓取</th>
+</template>
+
             {{range _, r := .Rows}}
             <tr>
                 <td data-label="URL"><code>{{r.URL}}</code></td>
@@ -18,11 +17,9 @@
                 <td data-label="{{t("trfIdxLastCrawl", "最近抓取")}}">{{if r.LastCrawled}}{{r.LastCrawled}}{{else}}—{{end}}</td>
             </tr>
             {{else}}
-            <tr><td colspan="4"><div x-empty><p class="empty-title" t="trfIdxNoURLs">没有导入 URL 证据</p></div></td></tr>
+            <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfIdxNoURLs">没有导入 URL 证据</p></div></td></tr>
             {{end}}
-        </tbody>
-    </table>
-</div>
+        </table>
 {{if .Total}}<p class="form-hint">{{len(.Rows)}} / {{.Total}}</p>{{end}}
 {{else}}
 <div x-empty><p class="empty-title" t="trfIdxNoSnap">暂无收录快照</p></div>

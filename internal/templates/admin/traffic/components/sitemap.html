@@ -26,21 +26,18 @@
     · {{.URLCount}}
     {{if .Error}} · {{.Error}}{{end}}
 </p>
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfIdxSitemap", "Sitemap")}}">
-    <table class="data-table">
-        <thead><tr>
-            <th>URL</th>
-            <th>{{t("trfSitemapDate", "最后修改")}}</th>
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :ariaLabel='t("trfIdxSitemap", "Sitemap")'>
+<template x-slot="head">
+    <th>URL</th>
+    <th t="trfSitemapDate">最后修改</th>
+</template>
+
             {{range _, r := .URLs}}
             <tr><td data-label="URL"><code>{{r.URL}}</code></td><td data-label="{{t("trfSitemapDate", "最后修改")}}">{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
             {{else}}
-            <tr><td colspan="2"><div x-empty><p class="empty-title" t="trfSitemapEmpty">Sitemap 为空</p></div></td></tr>
+            <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfSitemapEmpty">Sitemap 为空</p></div></td></tr>
             {{end}}
-        </tbody>
-    </table>
-</div>
+        </table>
 {{if .URLCount > .Shown}}<p class="form-hint">{{.Shown}} / {{.URLCount}}</p>{{end}}
 {{else}}
 <div x-empty><p class="empty-title" t="trfSitemapNone">尚未同步 Sitemap</p></div>

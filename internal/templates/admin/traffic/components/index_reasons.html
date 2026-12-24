@@ -2,15 +2,14 @@
 <h2>{{t("trfIdxReasons", "未收录原因")}}</h2>
 {{pid := .ProjectID}}
 {{if .HasSnapshot}}
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfIdxReasons", "未收录原因")}}">
-    <table class="data-table">
-        <thead><tr>
-            <th>{{t("trfIdxReason", "原因")}}</th>
-            <th>{{t("trfIdxCount", "数量")}}</th>
-            <th>{{t("trfIdxShare", "占比")}}</th>
-            <th></th>
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :ariaLabel='t("trfIdxReasons", "未收录原因")'>
+<template x-slot="head">
+    <th t="trfIdxReason">原因</th>
+    <th t="trfIdxCount">数量</th>
+    <th t="trfIdxShare">占比</th>
+    <th></th>
+</template>
+
             {{range _, r := .Rows}}
             <tr>
                 <td data-label="{{t("trfIdxReason", "原因")}}">{{r.Reason}}</td>
@@ -25,11 +24,9 @@
                 </td>
             </tr>
             {{else}}
-            <tr><td colspan="4"><div x-empty><p class="empty-title" t="trfIdxNoReason">没有未收录原因</p></div></td></tr>
+            <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfIdxNoReason">没有未收录原因</p></div></td></tr>
             {{end}}
-        </tbody>
-    </table>
-</div>
+        </table>
 {{else}}
 <div x-empty><p class="empty-title" t="trfIdxNoSnap">暂无收录快照</p></div>
 {{end}}

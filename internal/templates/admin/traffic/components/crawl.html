@@ -7,17 +7,15 @@
          data-read-trigger="poll" data-read-interval="2000" data-read-target="this" data-read-swap="outerHTML"{{end}}>
     <h2>{{t("trfCrawlRuns", "抓取批次")}}</h2>
     {{if .Runs}}
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfCrawlRuns", "抓取批次")}}">
-        <table class="data-table">
-            <thead><tr>
-                <th>{{t("trfCrawlStarted", "开始")}}</th>
-                <th>{{t("trfCrawlStatus", "状态")}}</th>
-                <th>URL</th>
-                <th>{{t("trfCrawlPages", "页面")}}</th>
-                <th>{{t("trfCrawlFind", "规则命中")}}</th>
-                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
-            </tr></thead>
-            <tbody>
+    <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("trfCrawlRuns", "抓取批次")'>
+<template x-slot="head">
+    <th t="trfCrawlStarted">开始</th>
+    <th t="trfCrawlStatus">状态</th>
+    <th>URL</th>
+    <th t="trfCrawlPages">页面</th>
+    <th t="trfCrawlFind">规则命中</th>
+</template>
+
                 {{range _, r := .Runs}}
                 <tr>
                     <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
@@ -27,8 +25,7 @@
                            data-read-target="#crawl-panel" data-read-swap="outerHTML"><code>{{r.StartURL}}</code></a></td>
                     <td data-label="{{t("trfCrawlPages", "页面")}}">{{r.PagesFetched}}</td>
                     <td data-label="{{t("trfCrawlFind", "规则命中")}}">{{r.FindingsCount}}</td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if r.Status == "queued" || r.Status == "running"}}
                         <form data-write method="post" action="/admin/traffic/index/crawl/cancel"
                               data-write-target="result" data-write-swap="innerHTML" data-write-reload
@@ -42,12 +39,9 @@
                         </form>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
-            </tbody>
-        </table>
-    </div>
+            </table>
     {{else}}
     <div x-empty><p class="empty-title" t="trfCrawlNone">还没有抓取批次</p></div>
     {{end}}
