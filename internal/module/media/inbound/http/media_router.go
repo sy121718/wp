@@ -77,13 +77,13 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 	}
 	handle := NewHandle(svc)
 	group := g.Group("/media", mw.SessionAuthMiddleware())
-	group.POST("/upload", mw.AllowUploadBody, handle.Upload)
+	group.Scene("media").JSON().POST("/upload", mw.AllowUploadBody, handle.Upload)
 	group.GET("/list", handle.List)
 	group.GET("/detail", handle.Detail)
 	group.POST("/delete", handle.Delete)
 	group.POST("/update", handle.UpdateAttachment)
 
-	group.POST("/replace", mw.AllowUploadBody, handle.Replace)
+	group.Scene("media").JSON().POST("/replace", mw.AllowUploadBody, handle.Replace)
 	group.GET("/references", handle.References)
 	group.GET("/category/tree", handle.CategoryTree)
 	group.POST("/category/create", handle.CategoryCreate)

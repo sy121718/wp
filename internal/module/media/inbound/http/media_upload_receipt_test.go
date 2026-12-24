@@ -14,6 +14,7 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -53,7 +54,8 @@ func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bo
 		t.Fatal(err)
 	}
 	router := web.New(nil)
-	router.POST("/api/media/upload", NewHandle(svc).Upload)
+	view.InstallOnRouter(router)
+	router.Scene("media").JSON().POST("/api/media/upload", NewHandle(svc).Upload)
 	req := httptest.NewRequest(http.MethodPost, "/api/media/upload", &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()

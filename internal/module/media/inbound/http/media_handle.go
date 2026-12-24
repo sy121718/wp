@@ -172,27 +172,28 @@ func mediaLibJsVer() string {
 	return "0"
 }
 
-func (h *Handle) Upload(c *web.Ctx) {
+// 上传与替换共用请求体上限，其他绑定错误沿用各端点的参数错误。
+func multipartError(err error, invalidKey string) error {
+	var limit *http.MaxBytesError
+	if errors.As(err, &limit) {
+		return mediaenums.Err(mediaenums.ErrUploadTooLarge)
+	}
+	return mediaenums.Err(invalidKey)
+}
+
+func (h *Handle) Upload(c *web.Ctx) (web.Result, error) {
 	var form mediadto.UploadReq
 	if err := c.FormMultipart(&form); err != nil {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
-			pageview.FailStatus(c, http.StatusRequestEntityTooLarge, "media", mediaenums.Err(mediaenums.ErrUploadTooLarge))
-			return
-		}
-		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
-		return
+		return nil, multipartError(err, mediaenums.ErrUploadEmpty)
 	}
 	if form.File == nil {
-		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
-		return
+		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
 	att, err := h.svc.Upload(c.Request().Context(), form.File, form.CategoryIDValue())
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, mediaenums.MsgSuccess, att)
+	return web.OKMsg(mediaenums.MsgSuccess, att), nil
 }
 
 func (h *Handle) List(c *web.Ctx) {
@@ -239,34 +240,22 @@ func (h *Handle) Delete(c *web.Ctx) {
 	response.SuccessWithMessage(c, mediaenums.MsgSuccess, nil)
 }
 
-func (h *Handle) Replace(c *web.Ctx) {
-	// 替换是明确的 multipart 上传：文件头与 id 一起绑定，只解析一次请求体。
+func (h *Handle) Replace(c *web.Ctx) (web.Result, error) {
 	var form mediadto.ReplaceReq
 	if err := c.FormMultipart(&form); err != nil {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
-			pageview.FailStatus(c, http.StatusRequestEntityTooLarge, "media", mediaenums.Err(mediaenums.ErrUploadTooLarge))
-			return
-		}
-		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
-		return
+		return nil, multipartError(err, mediaenums.MsgBadRequest)
 	}
 	if form.ID == 0 {
-		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
-		return
+		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 	if form.File == nil {
-		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
-		return
+		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	id := form.ID
-	file := form.File
-	att, err := h.svc.Replace(c.Request().Context(), id, file)
+	att, err := h.svc.Replace(c.Request().Context(), form.ID, form.File)
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, mediaenums.MsgSuccess, att)
+	return web.OKMsg(mediaenums.MsgSuccess, att), nil
 }
 
 func (h *Handle) References(c *web.Ctx) {

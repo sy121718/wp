@@ -14,6 +14,7 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
 
@@ -77,7 +78,7 @@ func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
 			_ = w.Close()
 
 			r := web.New(nil)
-			r.POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace)
+			r.JSON().POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace)
 			req := httptest.NewRequest(http.MethodPost, "/api/media/replace", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()
@@ -107,9 +108,9 @@ func TestMediaUploadAndReplaceReturn413OnMaxBytesError(t *testing.T) {
 				c.Next()
 			})
 			if path == "/api/media/upload" {
-				r.POST(path, h.Upload)
+				r.JSON().POST(path, h.Upload)
 			} else {
-				r.POST(path, h.Replace)
+				r.JSON().POST(path, h.Replace)
 			}
 			req := httptest.NewRequest(http.MethodPost, path, &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
@@ -117,6 +118,46 @@ func TestMediaUploadAndReplaceReturn413OnMaxBytesError(t *testing.T) {
 			r.ServeHTTP(rec, req)
 			if rec.Code != http.StatusRequestEntityTooLarge {
 				t.Fatalf("%s 超限应返回 413，实际 %d body=%s", path, rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+// 非法替换请求必须在调用存储服务之前拒绝，查询参数不能替代 multipart 正文。
+func TestMediaReplaceInvalidMultipart(t *testing.T) {
+	for _, tc := range []struct {
+		id       string
+		withFile bool
+	}{{"", true}, {"0", true}, {"abc", true}, {"42", false}} {
+		t.Run("id="+tc.id, func(t *testing.T) {
+			var body bytes.Buffer
+			w := multipart.NewWriter(&body)
+			if tc.id != "" {
+				if err := w.WriteField("id", tc.id); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.withFile {
+				part, err := w.CreateFormFile("file", "replace.png")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := io.WriteString(part, "png"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := w.Close(); err != nil {
+				t.Fatal(err)
+			}
+			r := web.New(nil)
+			r.JSON().POST("/replace", NewHandle(&statusContractMediaStub{}).Replace)
+			req := httptest.NewRequest(http.MethodPost, "/replace?id=42", &body)
+			req.Header.Set("Content-Type", w.FormDataContentType())
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			var receipt uploadReceipt
+			if err := jsonx.Unmarshal(rec.Body.Bytes(), &receipt); err != nil || rec.Code != http.StatusBadRequest || receipt.Code != rec.Code || receipt.Data != nil {
+				t.Fatalf("错误替换回执 status=%d body=%s err=%v", rec.Code, rec.Body.String(), err)
 			}
 		})
 	}
