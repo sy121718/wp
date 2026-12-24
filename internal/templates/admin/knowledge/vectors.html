@@ -33,26 +33,14 @@
             <form x-write method="post" id="kb-space-form" action="/admin/knowledge/spaces/save" reload bare :saveLabel='t("kbSave", "保存")' :allowed='canSaveSpace'>
                 <input type="hidden" name="project" value="{{sel}}">
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label req" for="kb-space-key">{{t("kbSpaceKey", "空间键")}}</label>
-                        <input class="form-input" id="kb-space-key" name="space_key" maxlength="80" required>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label req" for="kb-space-name">{{t("kbSpaceName", "名称")}}</label>
-                        <input class="form-input" id="kb-space-name" name="name" maxlength="200" required>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label req" for="kb-provider">{{t("kbProvider", "供应商")}}</label>
-                        <select class="form-select" id="kb-provider" name="provider_id">
+                    <input x-field :label='t("kbSpaceKey", "空间键")' class="form-input" id="kb-space-key" name="space_key" maxlength="80" required>
+                    <input x-field :label='t("kbSpaceName", "名称")' class="form-input" id="kb-space-name" name="name" maxlength="200" required>
+                    <select x-field :label='t("kbProvider", "供应商")' class="form-select" id="kb-provider" name="provider_id" required>
                             {{range _, p := .Providers}}
                             <option value="{{p.ID}}">{{p.Name}}</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label req" for="kb-model">{{t("kbModel", "Embedding 模型")}}</label>
-                        <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
-                    </div>
+                    <input x-field :label='t("kbModel", "Embedding 模型")' class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
                 </div>
                 </form>
         </div>

@@ -85,23 +85,11 @@
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="kb-doc-key">{{t("kbDocKey", "文档键")}}</label>
-                    <input class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" placeholder="{{t("kbDocKeyPh", "留空自动生成；相同键追加版本")}}">
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-title">{{t("kbDocTitle", "标题")}}</label>
-                    <input class="form-input" id="kb-title" name="title" maxlength="200" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="kb-source">{{t("kbSource", "来源 URI")}}</label>
-                    <input class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
-                </div>
+                <input x-field :label='t("kbDocKey", "文档键")' class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" placeholder="{{t("kbDocKeyPh", "留空自动生成；相同键追加版本")}}">
+                <input x-field :label='t("kbDocTitle", "标题")' class="form-input" id="kb-title" name="title" maxlength="200" required>
+                <input x-field :label='t("kbSource", "来源 URI")' class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
             </div>
-            <div class="form-field">
-                <label class="form-label req" for="kb-content">{{t("kbContent", "正文")}}</label>
-                <textarea class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
-            </div>
+            <textarea x-field :label='t("kbContent", "正文")' class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
                 <button type="submit" class="btn btn-primary">{{t("kbImport", "导入文档")}}</button>
