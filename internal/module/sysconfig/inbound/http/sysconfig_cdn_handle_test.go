@@ -41,7 +41,7 @@ func TestSystemPageRendersCDNTabAndSavesWithoutLeakingToken(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()

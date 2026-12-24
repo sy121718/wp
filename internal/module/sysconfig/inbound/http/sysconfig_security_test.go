@@ -86,7 +86,7 @@ func newAPISecurityRouter(h *sysconfighttp.AdminHandle) *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("user_id", uint64(1))

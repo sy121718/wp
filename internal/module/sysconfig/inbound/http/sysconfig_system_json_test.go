@@ -64,7 +64,7 @@ func TestSystemJSONAggregate(t *testing.T) {
 			engine := web.New(nil)
 			engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+			pageview.InstallOnRouter(engine)
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", uint64(42)); c.Next() })
 			engine.Group("").Fragment().POST("/api/sysconfig/system/save", h.APISystemSave)
 			req := httptest.NewRequest(http.MethodPost, "/api/sysconfig/system/save", strings.NewReader(tc.body))

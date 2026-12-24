@@ -58,8 +58,8 @@ func (m *SysConfigModule) Setup() {
 
 	if p.API != nil {
 		group := p.API.Group("/sysconfig")
-		group.GET("/get", h.APIList)
-		group.POST("/save", h.APISave)
+		group.JSON().GET("/get", h.APIList)
+		group.JSON().POST("/save", h.APISave)
 		group.Fragment().POST("/system/save", h.APISystemSave)
 	}
 	if p.AdminPages != nil {

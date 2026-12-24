@@ -42,7 +42,7 @@ func serve(t *testing.T, handle *sysconfighttp.AdminHandle, method, target, body
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/system", handle.SystemPage)
 	engine.Group("").Fragment().POST("/api/sysconfig/system/save", handle.APISystemSave)

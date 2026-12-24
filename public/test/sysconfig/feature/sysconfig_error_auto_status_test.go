@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -71,6 +72,7 @@ func TestSysConfigErrorAutoStatusCode(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			router := web.New(nil)
+			pageview.InstallOnRouter(router)
 			handle := sysconfighttp.NewAdminHandle(errAutoFakeSvc{err: tc.err})
 			router.GET("/api/sysconfig/get", handle.APIList)
 			recorder := httptest.NewRecorder()
