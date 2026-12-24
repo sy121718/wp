@@ -26,7 +26,12 @@
     ].join('');
 
     // 源仓可选的货品行（接口原样返回的字段）。
-    type StockOption = import('./browser-contracts.generated.d.ts').TransferStockOptionResp;
+    type Endpoint = WPBrowserEndpoints['GET /api/inventory/transfer/stock-options'];
+    type StockOption = Pick<NonNullable<NonNullable<Endpoint['data']>[number]>, 'stockId' | 'name' | 'skuCode' | 'availableQuantity'>;
+    function validOptions(v: unknown): v is StockOption[] {
+        return Array.isArray(v) && v.every(row => row && typeof row.stockId === 'string' &&
+            typeof row.name === 'string' && typeof row.skuCode === 'string' && Number.isSafeInteger(row.availableQuantity));
+    }
 
     // 控件根：候选缓存在根节点上，删行重绘时直接复用；_loadSeq 防止快切源仓时旧响应覆写。
     type TransferRoot = Element & { _options?: StockOption[]; _loadSeq?: number };
@@ -90,16 +95,14 @@
         var projectInput = form ? form.querySelector<HTMLInputElement>('input[name="projectId"]') : null;
         var projectID = projectInput ? projectInput.value : '';
         var sep = url.indexOf('?') >= 0 ? '&' : '?';
-        var query = 'warehouseId=' + encodeURIComponent(warehouseId);
-        if (projectID) { query += '&projectId=' + encodeURIComponent(projectID); }
-        fetch(url + sep + query, { credentials: 'same-origin' })
-            .then(function (r) {
-                if (!r.ok) { throw new Error('HTTP ' + r.status); }
-                return r.json();
-            })
-            .then(function (j: WPHTTP<StockOption[]> | null) {
+        const params: Endpoint['input'] = {warehouseId};
+        if (projectID) params.projectId = projectID;
+        fetch(url + sep + new URLSearchParams(params), { credentials: 'same-origin', redirect: 'error' })
+            .then(WBUI.writeBase!.readJSON)
+            .then(function (j) {
                 if (seq !== root._loadSeq) { return; }
-                var data = Array.isArray(j?.data) ? j.data : [];
+                const data = j.data === null ? [] : j.data;
+                if (j.code !== 200 || !validOptions(data)) throw new Error();
                 fillOptions(root, data);
                 if (!data.length) {
                     var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');

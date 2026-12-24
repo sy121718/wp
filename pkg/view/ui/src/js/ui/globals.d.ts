@@ -124,6 +124,7 @@ type WBHTMLRequest = {action: string; target: Element} & (
 );
 
 interface WBWriteBaseApi {
+    readJSON(response: Response): Promise<{code: number; message: string; data: unknown}>;
     request(options: WBHTMLRequest): Promise<boolean>;
     registerPayloadBuilder(name: string, build: (form: HTMLFormElement, submitter: Element | null) => unknown): void;
 }

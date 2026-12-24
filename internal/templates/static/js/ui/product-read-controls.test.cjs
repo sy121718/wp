@@ -6,7 +6,10 @@ const vm = require('node:vm');
 // 属主按真实位置显式定位：商品控件在 pkg 公共资产，site-commerce 仍是应用专用脚本。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 const APP_ONLY = new Set(['site-commerce']);
-const source = name => fs.readFileSync(path.join(APP_ONLY.has(name) ? __dirname : UI_SRC, name + '.js'), 'utf8');
+const script = name => fs.readFileSync(path.join(APP_ONLY.has(name) ? __dirname : UI_SRC, name + '.js'), 'utf8');
+const source = name => ['product-category-tree','product-tag-hits'].includes(name)
+    ? 'window.addEventListener=()=>{};'+script('request')+';'+script(name)
+    : script(name);
 // 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄事件目标
 // （浏览器里恒存在），桩必须挂在同名构造链上，且每个沙箱都要注入这些构造函数，
 // 否则合法桩会被当成「不是元素」而整段跳过。
@@ -37,7 +40,7 @@ function tagFixture(words = {}) {
     vm.runInNewContext(source('product-tag-hits'),{...domGlobals,window:{WBUI:ui},document:{querySelector:()=>panel,getElementById:()=>trigger,addEventListener(name,handler){listeners[name]=handler;}},AbortController,URLSearchParams,fetch(url,options){const work=deferred();pending.push({url,options,...work});return work.promise;}});
     return {panel,entries,made,trigger,listeners,pending,render:ui.productTagHits.render};
 }
-const emptyPage = {Total:0,Page:1,Limit:20,Start:0,End:0,HasPrev:false,HasNext:false};
+const emptyPage = {PrevPage:0,NextPage:0,Total:0,Page:1,Limit:20,Start:0,End:0,HasPrev:false,HasNext:false};
 test('标签总数、页码和行来自同一 JSON 结果，展示服务端给出的分页范围',()=>{
     const s=tagFixture(),state={};
     s.render(s.panel,{tagId:'t',tagName:'测试标签',total:21,pagination:{Total:21,Page:2,Limit:20,Start:21,End:21,HasPrev:true,HasNext:false,PrevPage:1},items:[{name:'<b>商品</b>',slug:'x',status:1}]},state);
@@ -165,7 +168,7 @@ test('新窗口只接收已验证文档，并保留iframe沙箱',()=>{
 
 function deferred() { let resolve, reject; const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject}; }
 const flush = () => new Promise(resolve => setImmediate(resolve));
-const jsonResponse = (data, status=200, message='') => ({ok:status<400,headers:{get:()=> 'application/json'},json:async()=>({code:status,data,message})});
+const jsonResponse = (data, status=200, message='') => ({status,ok:status<400,headers:{get:k=> k.toLowerCase()==='content-type'?'application/json':null},json:async()=>({code:status,data,message})});
 test('标签快速切换忽略迟到响应，错误停留在当前列表面板',async()=>{
     const s=tagFixture();
     function click(id){const trigger={getAttribute:name=>name==='data-product-tag-hits'?id:'project'};s.listeners.click({target:{closest:selector=>selector==='[data-product-tag-hits]'?trigger:null}});}
@@ -275,4 +278,35 @@ test('opaque srcdoc加载真实预览基座和购物车模拟控件，不执行�
     assert.equal(window.WPSitePreview.active,true);
     assert.equal(root.textContent,'2');assert.equal(root.getAttribute('data-site-simulated'),'true');
     assert.equal(root.getAttribute('data-site-error'),null);assert.equal(fetches,0);
+});
+
+test('标签列表拒绝操作回执、HTTP 码冲突、非法分页及错误条目',async()=>{
+    const data={tagId:'tag',tagName:'标签',total:0,pagination:emptyPage,items:[]};
+    for(const res of [
+        {...jsonResponse(data),headers:{get:k=>k==='X-UI-Action'?'1':'application/json'}},
+        {...jsonResponse(data),status:201},
+        jsonResponse({...data,pagination:{...emptyPage,Limit:'20'}}),
+        jsonResponse({...data,total:Number.MAX_SAFE_INTEGER+1}),
+        jsonResponse({...data,tagId:'other'}),
+        jsonResponse({...data,items:[{name:42}]})
+    ]) {
+        const s=tagFixture(),trigger={getAttribute:name=>name==='data-product-tag-hits'?'tag':'project'};
+        s.listeners.click({target:{closest:selector=>selector==='[data-product-tag-hits]'?trigger:null}});
+        s.pending[0].resolve(res);await flush();
+        assert.equal(s.entries['[data-tag-status]'].textContent,'读取失败');
+        assert.equal(s.entries['[data-tag-result]'].hidden,true);
+    }
+});
+
+test('标签空列表接受 nil 切片，查询字符串保留原始 ID 和分页参数',async()=>{
+    const id='9007199254740993';
+    const s=tagFixture(),trigger={getAttribute:name=>name==='data-product-tag-hits'?id:'project'};
+    s.listeners.click({target:{closest:selector=>selector==='[data-product-tag-hits]'?trigger:null}});
+    const request=new URL(s.pending[0].url,'https://example.org');
+    assert.equal(request.pathname,'/api/product/tag/products');
+    assert.deepEqual(Object.fromEntries(request.searchParams),{id,projectId:'project',page:'1',size:'20'});
+    s.pending[0].resolve(jsonResponse({tagId:id,tagName:'标签',total:0,pagination:emptyPage,items:null}));
+    await flush();
+    assert.equal(s.entries['[data-tag-result]'].hidden,false);
+    assert.equal(s.entries['[data-tag-status]'].hidden,true);
 });

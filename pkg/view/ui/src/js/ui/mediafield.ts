@@ -43,9 +43,41 @@
     // 两个调用方各自按约定使用自己的那一支。
     type MediaPickFn = (first: string | string[], second?: WBMediaItem | WBMediaItem[] | null) => void;
 
-    // 分类树节点（只读用到的字段）。
-    type MediaCategoryNode = import('./browser-contracts.generated.d.ts').CategoryTreeNode;
-    type MediaListResult = import('./browser-contracts.generated.d.ts').MediaListResp;
+    const treePath = '/api/media/category/tree';
+    type Categories = WPBrowserEndpoints[`GET ${typeof treePath}`];
+    const listPath = '/api/media/list';
+    type MediaList = WPBrowserEndpoints[`GET ${typeof listPath}`];
+    const uploadPath = '/api/media/upload';
+    type Upload = WPBrowserEndpoints[`POST ${typeof uploadPath}`];
+    type MediaCategoryNode = Pick<NonNullable<Categories['data']>[number], 'id' | 'category_name'> & {children?: MediaCategoryNode[]};
+    type Attachment = Pick<NonNullable<Upload['data']>, 'id' | 'file_name' | 'url' | 'file_size' | 'mime_type' | 'extra_info'>;
+    type ListResult = NonNullable<MediaList['data']>;
+    type MediaListResult = {
+        list: Pick<NonNullable<ListResult['list']>[number], keyof Attachment>[] | null;
+        pagination: Pick<ListResult['pagination'], 'Page' | 'Pages' | 'Total' | 'Limit' | 'HasPrev' | 'HasNext' | 'PrevPage' | 'NextPage'>;
+    };
+
+    function validTree(v: unknown): v is MediaCategoryNode[] {
+        return Array.isArray(v) && v.every(node => node && Number.isSafeInteger(node.id) &&
+            typeof node.category_name === 'string' && (node.children === undefined || validTree(node.children)));
+    }
+
+    function validItem(v: unknown): v is Attachment {
+        return !!v && typeof v === 'object' && 'id' in v && Number.isSafeInteger(v.id) &&
+            'url' in v && typeof v.url === 'string' && !!v.url && 'file_name' in v && typeof v.file_name === 'string' &&
+            'file_size' in v && Number.isSafeInteger(v.file_size) && 'mime_type' in v && typeof v.mime_type === 'string' &&
+            'extra_info' in v && typeof v.extra_info === 'string';
+    }
+
+    function validList(v: unknown): v is MediaListResult {
+        if (!v || typeof v !== 'object' || !('list' in v) || (v.list !== null &&
+            (!Array.isArray(v.list) || !v.list.every(validItem))) || !('pagination' in v)) return false;
+        const pg = v.pagination;
+        return !!pg && typeof pg === 'object' && 'Total' in pg && 'Page' in pg && 'Limit' in pg &&
+            'Pages' in pg && 'PrevPage' in pg && 'NextPage' in pg &&
+            [pg.Total, pg.Page, pg.Limit, pg.Pages, pg.PrevPage, pg.NextPage].every(Number.isSafeInteger) &&
+            'HasPrev' in pg && typeof pg.HasPrev === 'boolean' && 'HasNext' in pg && typeof pg.HasNext === 'boolean';
+    }
 
     // 弹窗共享状态（字段在 openModal 里按需填写）。
     interface MediaPickerState {
@@ -281,24 +313,24 @@
         var chain: Promise<void> = Promise.resolve();
         list.forEach(function (file) {
             chain = chain.then(function () {
+                const method: Upload['method'] = 'POST';
+                const fields: Upload['input'] = {file};
+                if (state.categoryId) fields.category_id = String(state.categoryId);
                 var form = new FormData();
-                form.append('file', file);
-                if (state.categoryId) {
-                    form.append('category_id', String(state.categoryId));
-                }
+                for (const [key, value] of Object.entries(fields)) form.append(key, value);
                 var headers: Record<string, string> = {};
                 if (token) { headers['X-CSRF-Token'] = token; }
-                return fetch('/api/media/upload', {
-                    method: 'POST',
+                return fetch(uploadPath, {
+                    method, redirect: 'error',
                     credentials: 'same-origin',
                     headers: headers,
                     body: form
                 })
                     .then(function (r) {
-                        return r.json().then(function (body: WPHTTP<WBMediaItem> | null) {
-                            if (!r.ok || !body || body.code >= 400 || !body.data || !body.data.url) {
+                        return WBUI.writeBase!.readJSON(r).then(function (body) {
+                            if (!r.ok || !validItem(body.data)) {
                                 failed += 1;
-                                var msg = (body && body.message) || '上传失败';
+                                var msg = (!r.ok && body.message) || '上传失败';
                                 if (typeof WBUI.toast === 'function') {
                                     WBUI.toast(file.name + '：' + msg, { type: 'error' });
                                 }
@@ -376,25 +408,20 @@
         prev.disabled = next.disabled = true;
         var seq = ++gridReqSeq;
         grid.innerHTML = '<p class="media-pick-empty">…</p>';
-        var qs = 'page=' + state.page + '&limit=' + state.limit;
-        // 'all' 表示「不加类型过滤」而不是「类型等于 all」（与列表页 MediaLib.list 同一口径）——
-        // 传字面量 all 会被后端当成一种不存在的类型，返回 0 条，看起来像「媒体库是空的」。
-        if (state.fileType && state.fileType !== 'all') {
-            qs += '&file_type=' + encodeURIComponent(state.fileType);
-        }
-        if (state.search) { qs += '&search=' + encodeURIComponent(state.search); }
-        // 分类过滤：417 张的库只靠搜索等于没有导航（与列表页同一个 category_id 参数）。
-        if (state.categoryId) { qs += '&category_id=' + state.categoryId; }
-        fetch('/api/media/list?' + qs, { credentials: 'same-origin' })
-            .then(function (r) {
-                if (!r.ok) { throw new Error('HTTP ' + r.status); }
-                return r.json();
-            })
-            .then(function (j: WPHTTP<MediaListResult> | null) {
+        if (!Number.isSafeInteger(state.page) || !Number.isSafeInteger(state.limit) ||
+            (state.categoryId !== undefined && !Number.isSafeInteger(state.categoryId))) return;
+        const params: MediaList['input'] = {page: `${BigInt(state.page)}`, limit: `${BigInt(state.limit)}`};
+        // all 表示不加类型过滤。
+        if (state.fileType && state.fileType !== 'all') params.file_type = state.fileType;
+        if (state.search) params.search = state.search;
+        if (state.categoryId) params.category_id = `${BigInt(state.categoryId)}`;
+        fetch(listPath + '?' + new URLSearchParams(params), { credentials: 'same-origin', redirect: 'error' })
+            .then(WBUI.writeBase!.readJSON)
+            .then(function (j) {
                 if (seq !== gridReqSeq) { return; }
-                var list = Array.isArray(j?.data?.list) ? j.data.list : [];
-                var paging = j?.data?.pagination;
-                if (!paging) throw new Error('Missing pagination');
+                if (j.code !== 200 || !validList(j.data)) throw new Error();
+                var list = j.data.list || [];
+                var paging = j.data.pagination;
                 state.paging = paging;
                 state.page = paging.Page;
                 state.limit = paging.Limit;
@@ -486,13 +513,11 @@
         if (!modal) { return; }
         var box = modal.querySelector<HTMLElement>('[data-pick-tree]');
         if (!box) { return; }
-        fetch('/api/media/category/tree', { credentials: 'same-origin' })
-            .then(function (r) {
-                if (!r.ok) { throw new Error('tree ' + r.status); }
-                return r.json();
-            })
-            .then(function (j: WPHTTP<MediaCategoryNode[]> | null) {
-                var nodes = Array.isArray(j?.data) ? j.data : [];
+        fetch(treePath, { credentials: 'same-origin', redirect: 'error' })
+            .then(WBUI.writeBase!.readJSON)
+            .then(function (j) {
+                const nodes = j.data === null ? [] : j.data;
+                if (j.code !== 200 || !validTree(nodes)) throw new Error();
                 tree = nodes;
                 showTreePanel();
                 try {

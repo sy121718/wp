@@ -115,7 +115,7 @@
         }
         // 服务端已回填 aria-invalid 的字段优先获得焦点，键盘用户可直接修正。
         focusFirstInvalid(state.owner);
-        if (fragment) focusFirstInvalid(fragment as unknown as ParentNode);
+        if (fragment) focusFirstInvalid(fragment);
         // 业务错误已有 Jet 错误区；传输/协议异常或缺失错误区才使用通用提示。
         // 没有错误区但拿到了 Jet 错误片段时，片段里的文案才是真实业务错误
         // （如「该分类下还有子分类」），优先于通用的「请求失败，请重试」。
@@ -250,35 +250,35 @@
     }
 
     // 只有明确标记的操作响应进入此分支。字段名只与表单控件的实际 name 比较。
-    interface ActionResult {
-        code: number;
-        message: string;
-        data?: {
-            fields?: Record<string, string>;
-            items?: {id?: string; name?: string; message: string}[];
-        } | null;
+    type ActionResult = import('./action.generated.d.ts').ActionResponse;
+
+    function record(v: unknown): v is Record<string, unknown> {
+        return !!v && typeof v === 'object' && !Array.isArray(v);
     }
 
     function actionOf(response: Response, text: string): ActionResult | null {
         if (response.headers.get('X-UI-Action') !== '1' ||
             !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '')) return null;
-        const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-        const message = (v: unknown) => typeof v === 'string' && !!v.trim();
         let body: unknown;
         try { body = JSON.parse(text); } catch { return null; }
+        return isAction(body, response) ? body : null;
+    }
+
+    function isAction(body: unknown, response: Response): body is ActionResult {
+        const message = (v: unknown) => typeof v === 'string' && !!v.trim();
         if (!record(body) || body.code !== response.status || !message(body.message) ||
-            Object.keys(body).some(k => !['code', 'message', 'data'].includes(k))) return null;
+            Object.keys(body).some(k => !['code', 'message', 'data'].includes(k))) return false;
         const data = body.data;
-        if (data != null) {
-            if (!record(data) || Object.keys(data).some(k => k !== 'fields' && k !== 'items')) return null;
+        if (data !== undefined) {
+            if (!record(data) || Object.keys(data).some(k => k !== 'fields' && k !== 'items')) return false;
             const {fields, items} = data;
             if (fields !== undefined && (!record(fields) || (response.ok && Object.keys(fields).length) ||
-                Object.entries(fields).some(([k,v]) => !k.trim() || !message(v)))) return null;
+                Object.entries(fields).some(([k,v]) => !k.trim() || !message(v)))) return false;
             if (items !== undefined && (!Array.isArray(items) || items.some(item =>
                 !record(item) || !message(item.message) || Object.keys(item).some(k =>
-                    !['id','name','message'].includes(k) || typeof item[k] !== 'string')))) return null;
+                    !['id','name','message'].includes(k) || typeof item[k] !== 'string')))) return false;
         }
-        return body as unknown as ActionResult;
+        return true;
     }
 
     let fieldSequence = 0;
@@ -581,6 +581,14 @@
     }
 
     ui.writeBase = {
+        // 只解码第一方 JSON 信封。载荷仍是 unknown，各调用端核验自己消费的字段。
+        async readJSON(response: Response) {
+            if (response.redirected || response.headers.get('X-UI-Action') !== null ||
+                !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '')) throw new Error();
+            const body: unknown = await response.json();
+            if (!record(body) || body.code !== response.status || typeof body.message !== 'string') throw new Error();
+            return {code: body.code, message: body.message, data: body.data};
+        },
         async request(options) {
             const {target, method, action} = options;
             const source = options.method === 'POST' ? options.form : options.source || target;

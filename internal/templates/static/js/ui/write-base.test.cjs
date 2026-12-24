@@ -4,7 +4,7 @@ const { env } = require('./write-base-test-env.cjs');
 
 test('请求基座公开原生请求与复杂请求对象注册，不提供结果解释器或兼容别名', async () => {
     const e = env();
-    assert.deepEqual(Object.keys(e.base).sort(), ['registerPayloadBuilder', 'request'].sort());
+    assert.deepEqual(Object.keys(e.base).sort(), ['readJSON', 'registerPayloadBuilder', 'request'].sort());
     assert.equal(e.window.WPJsonWrite, undefined);
     assert.equal(e.window.WBFormBody, undefined);
 });

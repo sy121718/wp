@@ -14,13 +14,11 @@ import type {
   ProductSearchQuery,
 } from "../../../../../pkg/builder/editor/src/js/editor/core.ts";
 import type {
-  CloneReq,
   BuildReq,
   PublishReq,
 } from "../ui/application-json.generated.d.ts";
 import type {
   ArticleSearchItem,
-  CloneResp,
   CollectionSchemasResp,
   InstanceResp,
   NavigationCreateResp,
@@ -455,10 +453,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       return openBusinessPreset(wb, preset);
     },
     cloneBlock: function (block: BlockSummary) {
-      return request("/api/block/clone", {
+      const path = "/api/block/clone";
+      type Clone = WPBrowserEndpoints[`POST ${typeof path}`];
+      return request(path, {
         id: block.id,
-      } satisfies CloneReq).then(function (data: Record<string, unknown>) {
-        var doc: CloneResp["document"] = data?.document;
+      } satisfies Clone["input"]).then(function (data: Record<string, unknown>) {
+        var doc: NonNullable<Clone["data"]>["document"] = data?.document;
         return doc &&
           typeof doc === "object" &&
           "root" in doc &&

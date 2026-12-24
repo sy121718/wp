@@ -3,7 +3,29 @@
     'use strict';
 
     // 接口返回的分页数据（计数与行数据同一口径）。
-    type TagData = import('./browser-contracts.generated.d.ts').TagProductsListResp;
+    const path = '/api/product/tag/products';
+    type Endpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+
+
+    type Result = NonNullable<Endpoint['data']>;
+    type Row = Pick<NonNullable<NonNullable<Result['items']>[number]>, 'name' | 'slug' | 'status'>;
+    type TagData = Pick<Result, 'tagId' | 'tagName' | 'total'> & {
+        items: (Row | null)[] | null;
+        pagination: Pick<Result['pagination'], 'Start' | 'End' | 'Total' | 'Limit' | 'HasPrev' | 'HasNext' | 'PrevPage' | 'NextPage'>;
+    };
+    function validTag(v: unknown, id: string): v is TagData {
+        if (!v || typeof v !== 'object' || !('tagId' in v) || v.tagId !== id ||
+            !('tagName' in v) || typeof v.tagName !== 'string' || !('total' in v) || !Number.isSafeInteger(v.total) ||
+            !('items' in v) || (v.items !== null && (!Array.isArray(v.items) || !v.items.every(row => row === null ||
+                (row && typeof row.name === 'string' && typeof row.slug === 'string' && typeof row.status === 'string')))) ||
+            !('pagination' in v) || !v.pagination || typeof v.pagination !== 'object') return false;
+        const pg = v.pagination;
+        return 'Start' in pg && 'End' in pg && 'Total' in pg && 'Limit' in pg &&
+            [pg.Start, pg.End, pg.Total, pg.Limit].every(Number.isSafeInteger) &&
+            'HasPrev' in pg && typeof pg.HasPrev === 'boolean' && 'HasNext' in pg && typeof pg.HasNext === 'boolean' &&
+            'PrevPage' in pg && Number.isSafeInteger(pg.PrevPage) &&
+            'NextPage' in pg && Number.isSafeInteger(pg.NextPage);
+    }
 
     // 当前请求状态：分页参数、请求代数与中止器。
     interface TagState {
@@ -21,9 +43,7 @@
 
     var active: TagState | null = null;
     function text(root: ParentNode, selector: string, value: unknown) { (root.querySelector(selector) as HTMLElement).textContent = value == null ? '' : String(value); }
-    function render(panel: HTMLElement, rawData: unknown, rawState: unknown) {
-        var data = rawData as TagData;
-        var state = rawState as TagState;
+    function render(panel: HTMLElement, data: TagData, state: TagState) {
         text(panel, '[data-tag-name]', data.tagName);
         text(panel, '[data-tag-total]', (panel.getAttribute('data-hit-text') as string).replace(/\{count\}/g, String(data.total)));
         var rows = panel.querySelector('[data-tag-rows]') as HTMLElement;
@@ -51,7 +71,7 @@
     }
     function load(id: string, project: string, page: number, size?: number) {
         const panel = document.querySelector<HTMLElement>('[data-product-tag-panel]');
-        if (!panel) return;
+        if (!panel || !Number.isSafeInteger(page) || (size !== undefined && !Number.isSafeInteger(size))) return;
         if (active) active.abort.abort();
         var state: TagState = {id: id, project: project, size: size || 20, abort: new AbortController()};
         active = state;
@@ -60,18 +80,16 @@
         (panel.querySelector('[data-tag-result]') as HTMLElement).hidden = true;
         var status = panel.querySelector<HTMLElement>('[data-tag-status]')!;
         status.hidden = true;
-        var query = new URLSearchParams({id: id, projectId: project, page: String(page), size: String(state.size)});
-        fetch('/api/product/tag/products?' + query.toString(), {credentials: 'same-origin', redirect: 'error', signal: state.abort.signal, headers: {'Accept': 'application/json'}})
+        var query = new URLSearchParams({id: id, projectId: project, page: `${BigInt(page)}`, size: `${BigInt(state.size)}`} satisfies Endpoint['input']);
+        fetch(path + '?' + query.toString(), {credentials: 'same-origin', redirect: 'error', signal: state.abort.signal, headers: {'Accept': 'application/json'}})
             .then(function (response) {
-                if (!(response.headers.get('content-type') || '').includes('application/json')) throw new Error(panel.getAttribute('data-failed') as string);
-                return response.json().then(function (payload: WPHTTP<TagData> | null) {
-                    if (!payload || typeof payload !== 'object' || typeof payload.code !== 'number') throw new Error();
+                return global.WBUI!.writeBase!.readJSON(response).then(function (payload) {
                     if (!response.ok || payload.code >= 400) {
                         var error = new Error(typeof payload.message === 'string' ? payload.message : '') as TagError;
                         error.productReadMessage = true;
                         throw error;
                     }
-                    if (!payload.data || !Array.isArray(payload.data.items)) throw new Error();
+                    if (!validTag(payload.data, id)) throw new Error();
                     return payload.data;
                 });
             }).then(function (data) {

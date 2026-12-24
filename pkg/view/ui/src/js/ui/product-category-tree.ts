@@ -2,7 +2,15 @@
 (function () {
     'use strict';
 
-    type Category = import('./browser-contracts.generated.d.ts').CategoryResp;
+    const path = '/api/product/category/parents';
+    type Endpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+
+
+    type Category = Pick<NonNullable<NonNullable<Endpoint['data']>[number]>, 'id' | 'name' | 'depth'>;
+    function category(v: unknown): v is Category | null {
+        return v === null || (typeof v === 'object' && 'id' in v && typeof v.id === 'string' &&
+            'name' in v && typeof v.name === 'string' && 'depth' in v && Number.isSafeInteger(v.depth));
+    }
 
     // 一次搜索的在途状态：定时器与中止控制器。
     interface SearchState {
@@ -28,19 +36,17 @@
         results.replaceChildren();
         state.timer = setTimeout(function () {
             state.abort = new AbortController();
-            // 属性缺失时原样传入 null（URLSearchParams 会转成 "null"），断言只为通过类型检查。
-            var query = new URLSearchParams({projectId: picker.getAttribute('data-category-project') as string, keyword: input.value, page: '1', size: '50'});
-            fetch('/api/product/category/parents?' + query.toString(), {credentials: 'same-origin', redirect: 'error', signal: state.abort.signal, headers: {'Accept': 'application/json'}})
+            var query = new URLSearchParams({project: picker.getAttribute('data-category-project') || '', keyword: input.value, page: '1', size: '50'} satisfies Endpoint['input']);
+            fetch(path + '?' + query.toString(), {credentials: 'same-origin', redirect: 'error', signal: state.abort.signal, headers: {'Accept': 'application/json'}})
                 .then(function (response) {
-                    if (!(response.headers.get('content-type') || '').includes('application/json')) throw new Error(picker.getAttribute('data-category-failed') as string);
-                    return response.json().then(function (payload: WPHTTP<Array<Category | null>> | null) {
-                        if (!payload || typeof payload !== 'object' || typeof payload.code !== 'number') throw new Error();
+                    return (window as WBUIGlobalHost).WBUI!.writeBase!.readJSON(response).then(function (payload) {
                         if (!response.ok || payload.code >= 400) {
                             var error = new Error(typeof payload.message === 'string' ? payload.message : '') as Error & { productReadMessage?: boolean };
                             error.productReadMessage = true;
                             throw error;
                         }
-                        if (!Array.isArray(payload.data)) throw new Error();
+                        if (payload.data === null) return [];
+                        if (!Array.isArray(payload.data) || !payload.data.every(category)) throw new Error();
                         return payload.data;
                     });
                 }).then(function (categories) {
