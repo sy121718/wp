@@ -180,17 +180,30 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         setGenerateStatus('');
         fetch(box.getAttribute('data-preview-url') || '', {
             method: 'POST',
-            headers: { 'X-CSRF-Token': box.getAttribute('data-csrf') || '' },
+            redirect: 'error',
+            headers: { Accept: 'application/json', 'X-CSRF-Token': box.getAttribute('data-csrf') || '' },
             body: fd
-        }).then(function (res) {
-            return res.json().catch(function () { return null; }) as Promise<VariantPreviewBody | null>;
-        }).then(function (data) {
-            if (!data || data.code !== 200) {
-                var reason = data && data.message ? data.message : '';
+        }).then(function (res): Promise<{ ok: boolean; raw: unknown }> {
+            var ct = (res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-type') : '') || '';
+            if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) {
+                return Promise.resolve({ ok: false, raw: null });
+            }
+            return res.json()
+                .then(function (raw: unknown) { return { ok: res.ok, raw: raw }; })
+                .catch(function () { return { ok: false, raw: null }; });
+        }).then(function (result) {
+            var env = result.raw && typeof result.raw === 'object' && !Array.isArray(result.raw)
+                ? (result.raw as Record<string, unknown>)
+                : null;
+            var payload = env && env['data'] && typeof env['data'] === 'object' && !Array.isArray(env['data'])
+                ? (env['data'] as Record<string, unknown>)
+                : null;
+            if (!result.ok || !env || env['code'] !== 200 || !payload || (payload['rows'] !== null && payload['rows'] !== undefined && !Array.isArray(payload['rows']))) {
+                var reason = env && typeof env['message'] === 'string' ? env['message'] : '';
                 setGenerateStatus((box.getAttribute('data-msg-failed') || '') + reason, 'error');
                 return;
             }
-            var rows = data.data && data.data.rows || [];
+            var rows = Array.isArray(payload['rows']) ? (payload['rows'] as VariantPreviewRow[]) : [];
             if (mode === 'reset') {
                 variantRowEls().forEach(function (tr) { tr.remove(); });
                 appendVariantRows(rows);
