@@ -18,6 +18,16 @@ def judge(kind, tag):
 
 
 class AttributeTest(unittest.TestCase):
+    def test_action_keeps_explicit_post_and_supplies_feedback(self):
+        form = '<form x-action method="post" action="/save">'
+        self.assert_ok('form', form)
+        self.assert_ok('form', """<form x-action method="post" :action='sprintf("/save?%s", .ListQuery)'>""")
+        self.assert_bad('form', form.replace('method="post"', ''), 'E2')
+        self.assert_bad('form', form.replace('post', 'get'), 'E2')
+        self.assert_bad('form', form.replace('action="/save"', ''), 'E2')
+        self.assert_bad('form', form.replace('/save', '//external'), 'E3b')
+        self.assert_bad('form', form.replace('>', ' target="bad">'), 'E2')
+
     def assert_ok(self, kind, tag):
         result = judge(kind, tag)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

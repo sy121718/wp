@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class EndpointTest(unittest.TestCase):
+    def test_action_checks_static_and_bound_paths_in_same_template(self):
+        src = ("""<form x-action method="post" :action='sprintf("/admin/place?%s", .ListQuery)'></form>"""
+               '<form x-action method="post" action="/admin/delete"><button>删除</button></form>')
+        routes = ['POST /admin/place', 'POST /admin/delete']
+        self.assertEqual(self.scan(src, routes).returncode, 0)
+        self.assertIn('POST /admin/place 没有注册', self.scan(src, routes[1:]).stderr)
+        self.assertIn('POST /admin/delete 没有注册', self.scan(src, routes[:1]).stderr)
+        self.assertIn('未检查动态', self.scan(src.replace('place?%s', '%s'), routes).stderr)
+
     def scan(self, source, routes, exit_code=0, directory='internal/templates/site'):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

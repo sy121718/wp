@@ -156,11 +156,14 @@ def judge(kind, tag, admin=False):
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
         if name == 'data-json-type' or (name == 'hx-ext' and 'form-json' in re.split(r'[,\s]+', value or '')):
             errors.append(('E7', name, '旧 form-json 字段整形已退役；复杂对象使用明确 JSON 输入'))
-    if kind == 'form' and ('x-write' in own or 'x-drawer' in own):
-        # 与 formOpen / drawerOpen 一致，只有这两个组件固定 POST 并提供默认交换区域。
+    if kind == 'form' and {'x-write', 'x-drawer', 'x-action'} & own.keys():
+        # x-action 要求显式 POST，其余两个公共表单允许省略方法。
         if ':method' in own:
             errors.append(('E2', 'method', '公共写表单的方法固定为 POST'))
-        own.setdefault('method', 'post')
+        if 'x-action' not in own:
+            own.setdefault('method', 'post')
+        if 'action' in own and ':action' in own:
+            errors.append(('E2', 'action', '公共写表单只声明一个地址'))
         own['data-write'] = None
         for prop, default in (('action', ''), ('target', 'result'), ('swap', 'innerHTML')):
             key = prop if prop == 'action' else 'data-write-' + prop

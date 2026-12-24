@@ -97,7 +97,7 @@ class EndpointParser(HTMLParser):
                 self.record(method, attrs[key])
         if tag in ('button', 'input') and 'formaction' in attrs:
             self.record((attrs.get('formmethod') or 'post').upper(), attrs['formaction'])
-        if tag == 'form' and ('x-write' in attrs or 'x-drawer' in attrs):
+        if tag == 'form' and {'x-write', 'x-drawer', 'x-action'} & attrs.keys():
             self.record('POST', attrs.get('action'))
         elif tag == 'form' and 'data-write' in attrs and (attrs.get('method') or '').lower() == 'post':
             if ':action' in attrs:
