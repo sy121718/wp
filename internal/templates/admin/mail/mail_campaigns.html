@@ -22,7 +22,6 @@
 {{canDeleteCampaign := canAccess("/api/mail/campaign/delete", "POST")}}
 {{canBulk := canDeleteCampaign}}
 {{hasActions := canStartCampaign || canDeleteCampaign}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
   <section x-list-filter>
     <form method="get" action="{{ safeURL(campaignPath) }}" class="filter-fields" data-auto-filter>
@@ -59,13 +58,18 @@
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" :confirm='t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")' t="uiBulkDelete">批量删除</button>
       </div>
       {{end}}{{end}}
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampsHeading", "群发活动") }}">
-      <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-      <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlCampsColName", "名称") }}</th><th>{{ t("mlCampsColSt", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("mlCampsColProg", "进度") }}</th><th>{{t("mailCampAt", "定时发送（留空立即发送）")}}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</tr></thead>
-      <tbody>
+      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("mlCampsColActs", "操作")' :ariaLabel='t("mlCampsHeading", "群发活动")'>
+<template x-slot="head">
+    <th t="mlCampsColName">名称</th>
+    <th t="mlCampsColSt">状态</th>
+    <th t="mailCampSegCol">目标分群</th>
+    <th t="mlCampsColProg">进度</th>
+    <th t="mailCampAt">定时发送（留空立即发送）</th>
+</template>
+
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Campaigns) == 0}}
-      <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+      <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title">{{ t("mlCampsEmpty", "还没有活动") }}</p>
       {{if canSaveCampaign}}
@@ -78,7 +82,7 @@
       {{else}}
       {{range _, cp := .Campaigns}}
       <tr>
-        {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+        <td x-row-check :value='cp.ID'></td>
         <td data-label="{{ t("mlCampsColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
         <td data-label="{{ t("mlCampsColSt", "状态") }}">
           {{if cp.Status == "draft"}}{{badge("mute", t("mlCampStDraft", "草稿"))}}
@@ -96,8 +100,7 @@
                   data-drawer-title="{{ t("mlCampPlanTtl", "启动活动：") }}{{cp.Name}}"
                   data-drawer-src="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}">{{ t("mailCampPlanSet", "设定时间 / 立即发送") }}</button>
           {{else}}<span class="text-mute">—</span>{{end}}</td>
-        {{if hasActions}}
-        <td class="col-actions">
+        <td x-row-actions>
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{t("mlCampsReport", "报表")}}</a>
           {{if canStartCampaign && cp.Status == "scheduled"}}
           <button data-requires-js hidden type="submit" form="campaign-cancel-{{cp.ID}}" class="btn btn-sm">{{t("mailCampCancel", "取消定时")}}</button>
@@ -106,13 +109,10 @@
           <button data-requires-js hidden type="submit" form="campaign-del-{{cp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
           {{end}}
         </td>
-        {{end}}
       </tr>
       {{end}}
       {{end}}
-      </tbody>
       </table>
-      </div>
     </form>
     {* 分页条：活动列表此前硬编码 Page:1（永远只看得到前 50 个活动）。 *}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>

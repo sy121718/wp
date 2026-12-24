@@ -15,7 +15,6 @@
 {{block body()}}
 {{canTick := canAccess("/api/mail/automation/tick", "POST")}}
 {{canViewRun := canAccess("/api/mail/automation/list")}}
-{{emptyCols := 6}}
 
 
 <div class="stack">
@@ -54,14 +53,20 @@
       </span>
     </div>
 
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAutoRunsHead", "运行实例（排障）") }}">
-      <table class="data-table">
-      <thead><tr><th>{{ t("mlAutoColEmail", "邮箱") }}</th><th>{{ t("mlAutoColStatus", "状态") }}</th><th>{{ t("mlAutoColNode", "当前 / 下一节点") }}</th><th>{{ t("mlAutoNextRun", "下次继续") }}</th><th>{{ t("mlAutoTrigEvent", "触发") }}</th><th>{{ t("mlAutoColDetail", "说明") }}</th></tr></thead>
-      <tbody>
+    <table x-table class="data-table" :ariaLabel='t("mlAutoRunsHead", "运行实例（排障）")'>
+<template x-slot="head">
+    <th t="mlAutoColEmail">邮箱</th>
+    <th t="mlAutoColStatus">状态</th>
+    <th t="mlAutoColNode">当前 / 下一节点</th>
+    <th t="mlAutoNextRun">下次继续</th>
+    <th t="mlAutoTrigEvent">触发</th>
+    <th t="mlAutoColDetail">说明</th>
+</template>
+
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
          邮箱 / 状态 / 当前 · 下一节点 / 下次继续 / 触发 / 说明；详情入口置于邮箱列）。 *}
       {{if len(.Items) == 0}}
-      <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+      <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title">{{ t("mlAutoRunsEmpty", "还没有实例") }}</p>
       {{if .FilterID != "" || (isset(.FilterRuns) && len(.FilterRuns) > 0)}}
@@ -87,9 +92,7 @@
       </tr>
       {{end}}
       {{end}}
-      </tbody>
       </table>
-    </div>
     <div class="card-header"><span class="text-mute text-sm">{{ t("mlRunNumLead", "共 ") }}{{.Total}}{{ t("mlRunNumTail", " 个实例。") }}</span></div>
     {* 实例表的分页条（基地址带上筛选：翻页时不能丢掉「在看哪个流程 / 哪个状态」）。 *}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>

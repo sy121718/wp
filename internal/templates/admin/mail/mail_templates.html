@@ -18,7 +18,6 @@
 {{canDeleteTemplate := canAccess("/api/mail/template/delete", "POST")}}
 {{canBulk := canDeleteTemplate}}
 {{hasActions := canSaveTemplate || canDeleteTemplate}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
 
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
@@ -65,13 +64,18 @@
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" :confirm='t("mlTplBulkDelAsk", "删除选中的邮件模板？用到它们的邮件会发不出去。")' t="uiBulkDelete">批量删除</button>
       </div>
       {{end}}{{end}}
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlTplHeading", "邮件模板") }}">
-      <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-      <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlTplColKey", "标识") }}</th><th>{{ t("mlTplColLocale", "语言") }}</th><th>{{ t("mlTplColName", "名称") }}</th><th>{{ t("mlTplColSubject", "主题") }}</th><th>{{ t("mlTplVariables", "变量") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlTplColActions", "操作") }}</th>{{end}}</tr></thead>
-      <tbody>
+      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("mlTplColActions", "操作")' :ariaLabel='t("mlTplHeading", "邮件模板")'>
+<template x-slot="head">
+    <th t="mlTplColKey">标识</th>
+    <th t="mlTplColLocale">语言</th>
+    <th t="mlTplColName">名称</th>
+    <th t="mlTplColSubject">主题</th>
+    <th t="mlTplVariables">变量</th>
+</template>
+
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Templates) == 0}}
-      <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+      <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title">{{ t("mlTplEmptyTitle", "还没有邮件模板") }}</p>
       {{if canSaveTemplate}}
@@ -84,14 +88,13 @@
       {{else}}
       {{range _, tp := .Templates}}
       <tr>
-        {{if canBulk}}<td class="col-check">{{if tp.IsSystem}}<span class="text-mute" title="{{ t("mlTplSysLocked", "系统预置模板不可删除") }}">—</span>{{else}}<input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
+        <td x-row-check :value='tp.ID'></td>
         <td data-label="{{ t("mlTplColKey", "标识") }}"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} {{badge("info", t("mlTplSysBadge", "系统内置"))}}{{end}}</td>
         <td data-label="{{ t("mlTplColLocale", "语言") }}">{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td data-label="{{ t("mlTplColName", "名称") }}">{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
         <td data-label="{{ t("mlTplColSubject", "主题") }}">{{tp.Subject}}</td>
         <td data-label="{{ t("mlTplVariables", "变量") }}">{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}<span class="text-mute" title="{{range _, v := tp.Variables}}{{v}} {{end}}">{{ t("mlTplVarCount", "{n} 个变量", map("n", len(tp.Variables))) }}{{end}}</td>
-        {{if hasActions}}
-        <td class="col-actions">
+        <td x-row-actions>
           {{if canSaveTemplate}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
@@ -99,13 +102,10 @@
           <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
           {{end}}
         </td>
-        {{end}}
       </tr>
       {{end}}
       {{end}}
-      </tbody>
       </table>
-      </div>
     </form>
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param=""></nav>

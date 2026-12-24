@@ -19,7 +19,6 @@
 {{canDeleteAutomation := canAccess("/api/mail/automation/delete", "POST")}}
 {{canBulk := canDeleteAutomation}}
 {{hasActions := canSaveAutomation || canStatusAutomation || canDeleteAutomation}}
-{{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
 
   <section x-list-card>
@@ -42,13 +41,17 @@
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" :confirm='t("mlAutoBulkDelQ", "删除选中的流程？进行中的实例会先停止。")' t="uiBulkDelete">批量删除</button>
       </div>
       {{end}}{{end}}
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAutoListHead", "流程") }}">
-        <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-        <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlAutoColName", "名称") }}</th><th>{{ t("mlAutoColTrig", "触发方式") }}</th><th>{{ t("mlAutoColStatus", "状态") }}</th><th>{{ t("mlAutoVersion", "版本") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlAutoColActs", "操作") }}</th>{{end}}</tr></thead>
-        <tbody>
+      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("mlAutoColActs", "操作")' :ariaLabel='t("mlAutoListHead", "流程")'>
+<template x-slot="head">
+    <th t="mlAutoColName">名称</th>
+    <th t="mlAutoColTrig">触发方式</th>
+    <th t="mlAutoColStatus">状态</th>
+    <th t="mlAutoVersion">版本</th>
+</template>
+
         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
         {{if len(.Items) == 0}}
-        <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+        <tr><td x-empty-cell>
       <div x-empty>
         <p class="empty-title">{{ t("mlAutoEmptyHead", "还没有流程") }}</p>
         {{if canSaveAutomation}}
@@ -61,7 +64,7 @@
         {{else}}
         {{range _, a := .Items}}
         <tr>
-          {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+          <td x-row-check :value='a.ID'></td>
           <td data-label="{{ t("mlAutoColName", "名称") }}">
             {{a.Name}}
             {{if a.Description != ""}}<br><span class="text-mute text-sm">{{a.Description}}</span>{{end}}
@@ -73,8 +76,7 @@
             {{else}}{{badge("mute", t("mlAutoStDraft", "草稿"))}}{{end}}
           </td>
           <td data-label="{{ t("mlAutoVersion", "版本") }}">v{{a.Version}}</td>
-          {{if hasActions}}
-          <td class="col-actions">
+          <td x-row-actions>
             {{if canSaveAutomation}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationCanvas", "id", a.ID) }}">{{t("uiActionEdit", "编辑")}}</a>
             {{end}}
@@ -89,13 +91,10 @@
             <button data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("mlAutoDelete", "删除")}}</button>
             {{end}}
           </td>
-          {{end}}
         </tr>
         {{end}}
         {{end}}
-        </tbody>
         </table>
-      </div>
     </form>
   </section>
 

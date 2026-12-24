@@ -32,10 +32,13 @@
      撑满视口的滚动区留给下面两张真正的列表。 *}
   <section class="card card-body">
     <h2>{{ t("mlCampDlvHead", "投递与互动") }}</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t("mlCampDlvHead", "投递与互动") }}">
-      <table class="data-table">
-      <thead><tr><th>{{ t("mlCampColMetric", "指标") }}</th><th>{{ t("mlCampColValue", "数值") }}</th><th>{{ t("mlCampColRate", "比率") }}</th></tr></thead>
-      <tbody>
+    <table x-table class="data-table" :ariaLabel='t("mlCampDlvHead", "投递与互动")'>
+<template x-slot="head">
+    <th t="mlCampColMetric">指标</th>
+    <th t="mlCampColValue">数值</th>
+    <th t="mlCampColRate">比率</th>
+</template>
+
         <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetTarget", "目标人数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Target}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
         <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetSent", "已送达") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Sent}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
         <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetFailed", "失败") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Failed}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
@@ -46,9 +49,7 @@
         <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampBounced", "退信") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Bounced}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
         <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampOpenEvts", "打开次数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.OpenEvents}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
         <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampClickEvts", "点击次数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.ClickEvents}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
-      </tbody>
       </table>
-    </div>
   </section>
 
   <section x-list-card :title='t("mlCampLinksHead", "链接点击排行")'>
