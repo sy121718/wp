@@ -45,17 +45,14 @@
         <div class="card-header">
             <span class="card-title">{{ t("invTrLines", "调拨明细") }}</span>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
-                <thead>
-                <tr>
-                    <th>SKU</th>
-                    <th>{{t("invTrColSumQty", "总数量")}}</th>
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide">
+<template x-slot="head">
+    <th>SKU</th>
+    <th t="invTrColSumQty">总数量</th>
+</template>
+
                 {{if len(tr.Items) == 0}}
-                <tr><td colspan="2" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty><p class="empty-title" t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p></div>
                 </td></tr>
                 {{else}}
@@ -66,9 +63,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     {{if len(.ShipAttachments) > 0 || len(.ReceiveAttachments) > 0}}
