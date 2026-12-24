@@ -15,18 +15,9 @@
     {{if !create}}<input type="hidden" name="id" value="{{.Category.ID}}">{{end}}
 
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="category-name">{{t("catNameLabel", "分类名称")}}</label>
-            <input class="form-input" id="category-name" type="text" name="name" :value='create ? "" : .Category.Name' :placeholder='t("catNameLabel", "分类名称")' required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="category-slug">{{t("catSlugLabel", "URL 段")}}</label>
-            <input class="form-input" id="category-slug" type="text" name="slug" :value='create ? "" : .Category.Slug' :placeholder='t("catSlugLabel", "URL 段")' autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="category-sort">{{t("catSortPh", "排序")}}</label>
-            <input class="form-input" id="category-sort" type="number" name="sort" :value='create ? 0 : .Category.Sort' inputmode="numeric" step="1">
-        </div>
+        <input x-field :label='t("catNameLabel", "分类名称")' class="form-input" id="category-name" type="text" name="name" :value='create ? "" : .Category.Name' :placeholder='t("catNameLabel", "分类名称")' required>
+        <input x-field :label='t("catSlugLabel", "URL 段")' class="form-input" id="category-slug" type="text" name="slug" :value='create ? "" : .Category.Slug' :placeholder='t("catSlugLabel", "URL 段")' autocomplete="off">
+        <input x-field :label='t("catSortPh", "排序")' class="form-input" id="category-sort" type="number" name="sort" :value='create ? 0 : .Category.Sort' inputmode="numeric" step="1">
     </div>
 
     {{parent := create ? "" : .Category.ParentID}}

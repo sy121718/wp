@@ -20,18 +20,9 @@
     <input type="hidden" name="projectId" value="{{.Scope.ProjectID}}">
     {{if !create}}<input type="hidden" name="id" value="{{.Attribute.ID}}">{{end}}
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="attr-group-name">{{t("attrGroupName", "属性组名称")}}</label>
-            <input class="form-input" type="text" id="attr-group-name" name="name" :value='create ? "" : .Attribute.Name' :placeholder='gfNamePh' required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="attr-group-key">{{t("attrKeyPh", "标识")}}</label>
-            <input class="form-input" type="text" id="attr-group-key" name="key" :value='create ? "" : .Attribute.Key' :placeholder='gfKeyPh' autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="attr-group-sort">{{t("attrSort", "排序")}}</label>
-            <input class="form-input" type="number" id="attr-group-sort" name="sort" :value='create ? 0 : .Attribute.Sort' inputmode="numeric" step="1">
-        </div>
+        <input x-field :label='t("attrGroupName", "属性组名称")' class="form-input" type="text" id="attr-group-name" name="name" :value='create ? "" : .Attribute.Name' :placeholder='gfNamePh' required>
+        <input x-field :label='t("attrKeyPh", "标识")' class="form-input" type="text" id="attr-group-key" name="key" :value='create ? "" : .Attribute.Key' :placeholder='gfKeyPh' autocomplete="off">
+        <input x-field :label='t("attrSort", "排序")' class="form-input" type="number" id="attr-group-sort" name="sort" :value='create ? 0 : .Attribute.Sort' inputmode="numeric" step="1">
         <div class="form-field">
             <label class="checkbox"><input type="checkbox" name="isVariation" value="1" :checked="create || .Attribute.IsVariation"> {{t("attrIsVar", "参与变体")}}</label>
         </div>

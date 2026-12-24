@@ -14,34 +14,20 @@
     {{if !create}}<input type="hidden" name="id" value="{{.Tag.ID}}">{{end}}
 
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="tag-name">{{t("tagNameLabel", "标签名称")}}</label>
-            <input class="form-input" id="tag-name" type="text" name="name" :value='create ? "" : .Tag.Name' :placeholder='t("tagNameLabel", "标签名称")' required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tag-slug">{{t("tagSlugLabel", "URL 段")}}</label>
-            <input class="form-input" id="tag-slug" type="text" name="slug" :value='create ? "" : .Tag.Slug' :placeholder='t("tagSlugLabel", "URL 段")' autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tag-kind">{{t("tagKindLabel", "类型")}}</label>
-            <select class="form-select" id="tag-kind" name="kind">
+        <input x-field :label='t("tagNameLabel", "标签名称")' class="form-input" id="tag-name" type="text" name="name" :value='create ? "" : .Tag.Name' :placeholder='t("tagNameLabel", "标签名称")' required>
+        <input x-field :label='t("tagSlugLabel", "URL 段")' class="form-input" id="tag-slug" type="text" name="slug" :value='create ? "" : .Tag.Slug' :placeholder='t("tagSlugLabel", "URL 段")' autocomplete="off">
+        <select x-field :label='t("tagKindLabel", "类型")' class="form-select" id="tag-kind" name="kind">
                 <option value="manual" {{if kind == "manual"}}selected{{end}}>{{t("tagManualLabel", "手工标签")}}</option>
                 <option value="rule" {{if kind == "rule"}}selected{{end}}>{{t("tagRuleKindText", "自动标签（按规则）")}}</option>
             </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tag-sort">{{t("tagSort", "排序")}}</label>
-            <input class="form-input" id="tag-sort" type="number" name="sort" :value='create ? 0 : .Tag.Sort' inputmode="numeric" step="1">
-        </div>
+        <input x-field :label='t("tagSort", "排序")' class="form-input" id="tag-sort" type="number" name="sort" :value='create ? 0 : .Tag.Sort' inputmode="numeric" step="1">
     </div>
 
     {* 规则字段始终渲染：手工标签时由 showif 控件按 kind 收起（hidden + disabled），
        服务端不裁 DOM —— 否则抽屉里切到「自动」会拿不到规则输入。 *}
     {{ruleHidden := kind == "manual"}}
     <div class="form-grid tag-rule-fields" data-show-if-field="kind" data-show-if-value="rule"{{if ruleHidden}} hidden{{end}}>
-        <div class="form-field">
-            <label class="form-label" for="tag-rule-type">{{t("tagRuleLabel", "规则")}}</label>
-            <select class="form-select" id="tag-rule-type" name="ruleType">
+        <select x-field :label='t("tagRuleLabel", "规则")' class="form-select" id="tag-rule-type" name="ruleType">
                 <option value="" {{if ruleType == ""}}selected{{end}}>{{t("tagRuleEmpty", "（手工标签留空）")}}</option>
                 <option x-for="r in .RuleTypes" :value="r.Type" :selected="r.Type == ruleType"
                         data-rule-keys="{{range j, k := r.ParamKeys}}{{if j}},{{end}}{{k}}{{end}}">
@@ -53,22 +39,12 @@
                     </template>
                 </option>
             </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tag-days">{{t("tagDaysShort", "days（1~365）")}}</label>
-            <input class="form-input" id="tag-days" type="number" name="days"
+        <input x-field :label='t("tagDaysShort", "days（1~365）")' class="form-input" id="tag-days" type="number" name="days"
                    :value='!create && .Tag.RuleValues.HasDays ? .Tag.RuleValues.Days : ""' inputmode="numeric" min="1" max="365" step="1">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tag-min-price">{{t("tagMinPrice", "最低价")}}</label>
-            <input class="form-input" id="tag-min-price" type="text" name="minPrice"
+        <input x-field :label='t("tagMinPrice", "最低价")' class="form-input" id="tag-min-price" type="text" name="minPrice"
                    :value='!create && .Tag.RuleValues.HasMinPrice ? .Tag.RuleValues.MinPrice : ""' inputmode="decimal" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tag-max-price">{{t("tagMaxPrice", "最高价")}}</label>
-            <input class="form-input" id="tag-max-price" type="text" name="maxPrice"
+        <input x-field :label='t("tagMaxPrice", "最高价")' class="form-input" id="tag-max-price" type="text" name="maxPrice"
                    :value='!create && .Tag.RuleValues.HasMaxPrice ? .Tag.RuleValues.MaxPrice : ""' inputmode="decimal" autocomplete="off">
-        </div>
     </div>
 
     <div x-form-actions form="tag-form"

@@ -56,28 +56,16 @@
                     <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" {{if st.WarnBelowCost}}checked{{end}}> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
                     <p class="hint">{{ t("pSetWarnHint", "开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。") }}</p>
                 </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-bundle-layout">{{ t("pSetBdlLayout", "套装默认样式") }}</label>
-                    <select class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
+                <select x-field :label='t("pSetBdlLayout", "套装默认样式")' :help='t("pSetLayoutHint", "新建套装时的默认展示样式，套装详情页仍可单独改。")' class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
                         <option value="list"{{if st.DefaultBundleLayout == "list"}} selected{{end}}>{{ t("pSetLayoutList", "列表") }}</option>
                         <option value="table"{{if st.DefaultBundleLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
                         <option value="grid"{{if st.DefaultBundleLayout == "grid"}} selected{{end}}>{{ t("pSetLayoutGrid", "网格") }}</option>
                     </select>
-                    <p class="hint">{{ t("pSetLayoutHint", "新建套装时的默认展示样式，套装详情页仍可单独改。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-def-status">{{ t("pSetDefStatus", "新建商品默认状态") }}</label>
-                    <select class="form-select" id="set-def-status" name="defaultProductStatus">
+                <select x-field :label='t("pSetDefStatus", "新建商品默认状态")' :help='t("setDefPubHint", "直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。")' class="form-select" id="set-def-status" name="defaultProductStatus">
                         <option value="draft"{{if st.DefaultProductStatus == "draft"}} selected{{end}}>{{ t("setDefDraft", "草稿") }}</option>
                         <option value="published"{{if st.DefaultProductStatus == "published"}} selected{{end}}>{{ t("setDefPub", "直接发布") }}</option>
                     </select>
-                    <p class="hint">{{ t("setDefPubHint", "直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-new-badge">{{ t("pSetNewBadge", "新品标天数（0 关闭）") }}</label>
-                    <input class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
-                    <p class="hint">{{ t("setBadgeHint", "上架 N 天内前台显示新品标。") }}</p>
-                </div>
+                <input x-field :label='t("pSetNewBadge", "新品标天数（0 关闭）")' :help='t("setBadgeHint", "上架 N 天内前台显示新品标。")' class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="allowComments" value="1" {{if st.AllowComments}}checked{{end}}> {{ t("pSetAllowCmt", "允许商品评论") }}</label>
                     <p class="hint">{{ t("pSetAllowCmtH", "关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。") }}</p>
@@ -104,11 +92,7 @@
             <h2 class="card-title">{{ t("pSetTabCat", "前台目录") }}</h2>
             <p class="page-sub">{{ t("pSetCatalogSub", "前台商品列表的展示与分页口径；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="set-page-size">{{ t("pSetPageSize", "每页条数（1–60）") }}</label>
-                    <input class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize'>
-                    <p class="hint">{{ t("setPageHint", "前台商品目录未显式指定每页条数时使用。") }}</p>
-                </div>
+                <input x-field :label='t("pSetPageSize", "每页条数（1–60）")' :help='t("setPageHint", "前台商品目录未显式指定每页条数时使用。")' class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize'>
             </div>
             {{if canAccess("/api/product/update", "POST")}}
             <div class="form-actions">

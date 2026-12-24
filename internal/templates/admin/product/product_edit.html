@@ -90,49 +90,28 @@
         <h2 class="card-title" id="pd-basic">{{ t("pdBasicTitle", "基本信息") }}</h2>
 
         <div class="form-grid">
-            <div class="form-field">
-                <label class="form-label" for="product-edit-name">{{ t("pNameCol", "商品") }}</label>
-                <input type="text" class="form-input" id="product-edit-name" name="name" value="{{p.Name}}" required>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="product-edit-subtitle">{{ t("pSub", "副标题") }}</label>
-                <input type="text" class="form-input" id="product-edit-subtitle" name="subtitle" value="{{p.Subtitle}}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="product-edit-slug">{{ t("pSlugCol", "URL 段") }}</label>
-                <input type="text" class="form-input" id="product-edit-slug" name="slug" value="{{p.Slug}}"
+            <input x-field :label='t("pNameCol", "商品")' type="text" class="form-input" id="product-edit-name" name="name" value="{{p.Name}}" required>
+            <input x-field :label='t("pSub", "副标题")' type="text" class="form-input" id="product-edit-subtitle" name="subtitle" value="{{p.Subtitle}}" autocomplete="off">
+            <input x-field :label='t("pSlugCol", "URL 段")' type="text" class="form-input" id="product-edit-slug" name="slug" value="{{p.Slug}}"
                        placeholder="{{ t("pEditSlug", "留空即不改（清空路径会让旧链接失效）") }}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="product-edit-sku">{{ t("pSkuLabel", "SKU 编码") }}</label>
-                <input type="text" class="form-input" id="product-edit-sku" name="sku" value="{{p.SKUCode}}"
+            <input x-field :label='t("pSkuLabel", "SKU 编码")' type="text" class="form-input" id="product-edit-sku" name="sku" value="{{p.SKUCode}}"
                        placeholder="{{ t("pEditSku", "留空即不改") }}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="product-edit-status">{{ t("pStatus", "状态") }}</label>
-                <select class="form-select" id="product-edit-status" name="status">
+            <select x-field :label='t("pStatus", "状态")' class="form-select" id="product-edit-status" name="status">
                     <option value="draft" {{if p.Status == "draft"}}selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
                     <option value="published" {{if p.Status == "published"}}selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
                     <option value="archived" {{if p.Status == "archived"}}selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
                 </select>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="product-edit-price">{{ t("pEditDefPrice", "默认价格") }}</label>
-                <input type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" value="{{if isset(p.DefaultPrice)}}{{p.DefaultPrice}}{{end}}"
+            <input x-field :label='t("pEditDefPrice", "默认价格")' type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" value="{{if isset(p.DefaultPrice)}}{{p.DefaultPrice}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditPrice", "留空即不设置") }}" autocomplete="off">
-            </div>
         </div>
 
         <div class="pd-tax-media-grid" id="pd-media">
             <div class="pd-tax-media-left" id="pd-tax">
                 <h2 class="card-title">{{ t("pTaxTitle", "分类与品牌") }}</h2>
-                <div class="form-field">
-                    <label class="form-label" for="product-edit-brand">{{ t("pTaxBrand", "品牌") }}</label>
-                    <select class="form-select" id="product-edit-brand" name="brandId">
+                <select x-field :label='t("pTaxBrand", "品牌")' class="form-select" id="product-edit-brand" name="brandId">
                         <option value="" {{if p.BrandID == ""}}selected{{end}}>{{t("pOptNoBrand", "（不指定品牌）")}}</option>
                         {{range _, b := .Brands}}<option value="{{b.ID}}" {{if b.ID == p.BrandID}}selected{{end}}>{{b.Name}}</option>{{end}}
                     </select>
-                </div>
                 {{if len(.Categories) > 0}}
                 <fieldset class="var-group">
                     <legend>{{ t("pTaxCats", "挂载分类（可多选，一个都不勾即解绑全部）") }}</legend>
@@ -145,13 +124,10 @@
                 {{else}}
                 <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("pCatLink", "商品分类") }}</a></p>
                 {{end}}
-                <div class="form-field">
-                    <label class="form-label" for="product-edit-primary-category">{{ t("pTaxPrimaryCat", "主分类") }}</label>
-                    <select class="form-select" id="product-edit-primary-category" name="primaryCategoryId">
+                <select x-field :label='t("pTaxPrimaryCat", "主分类")' class="form-select" id="product-edit-primary-category" name="primaryCategoryId">
                         <option value="" {{if p.PrimaryCategoryID == ""}}selected{{end}}>{{t("pOptNoPrimary", "（不指定主分类）")}}</option>
                         {{range _, c := .Categories}}<option value="{{c.ID}}" {{if c.ID == p.PrimaryCategoryID}}selected{{end}}>{{repeat("　", c.Depth)}}{{c.Name}}</option>{{end}}
                     </select>
-                </div>
                 <input type="hidden" name="extraBlockId" value="{{if isset(p.ExtraBlockID)}}{{p.ExtraBlockID}}{{end}}">
                 {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
                     heading=t("pImages", "图集"),
@@ -201,15 +177,9 @@
 
         <h2 class="card-title" id="pd-attrs">{{ t("pSpecOnlyTitle", "规格参数") }}</h2>
         <div class="form-grid">
-            <div class="form-field">
-                <label class="form-label" for="product-edit-unit">{{ t("pUnit", "单位") }}</label>
-                <input type="text" class="form-input" id="product-edit-unit" name="unit" value="{{p.Unit}}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="product-edit-weight">{{ t("pWeight", "重量") }}</label>
-                <input type="number" step="any" class="form-input" id="product-edit-weight" name="weight" value="{{if isset(p.Weight)}}{{p.Weight}}{{end}}"
+            <input x-field :label='t("pUnit", "单位")' type="text" class="form-input" id="product-edit-unit" name="unit" value="{{p.Unit}}" autocomplete="off">
+            <input x-field :label='t("pWeight", "重量")' type="number" step="any" class="form-input" id="product-edit-weight" name="weight" value="{{if isset(p.Weight)}}{{p.Weight}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
-            </div>
         </div>
         <div class="custom-specs" data-custom-specs>
             <div class="custom-specs-head">
@@ -443,25 +413,13 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <h3 class="card-title">{{ t("pBdlConfigTitle", "整套配置") }}</h3>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="bdl-pricing">{{ t("pBdlPricing", "定价方式") }}</label>
-                    <select class="form-select" id="bdl-pricing" name="pricingMode">
+                <select x-field :label='t("pBdlPricing", "定价方式")' class="form-select" id="bdl-pricing" name="pricingMode">
                         <option value="fixed">{{ t("pBdlPriceFix", "固定价") }}</option>
                         <option value="discount">{{ t("pBdlPriceDisc", "按所选合计折扣") }}</option>
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="bdl-discount">{{ t("pBdlDiscount", "折扣率（%）") }}</label>
-                    <input class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="bdl-min">{{ t("pBdlMinTotal", "整套最少件数") }}</label>
-                    <input class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="bdl-max">{{ t("pBdlMaxTotal", "整套最多件数") }}</label>
-                    <input class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
-                </div>
+                <input x-field :label='t("pBdlDiscount", "折扣率（%）")' class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
+                <input x-field :label='t("pBdlMinTotal", "整套最少件数")' class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
+                <input x-field :label='t("pBdlMaxTotal", "整套最多件数")' class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
                 <div class="form-field">
                     <label class="form-label" for="bdl-layout">{{ t("pSetBdlLayout", "展示样式") }}</label>
                     {{defLayout := "list"}}{{if isset(.BundleLayout) && .BundleLayout != ""}}{{defLayout = .BundleLayout}}{{end}}
@@ -565,11 +523,8 @@
             </div>
             <div class="form-stack sku-picker" data-sku-picker data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label" for="vb-sku-search-{{v.ID}}">{{ t("pPickSkuSearch", "搜索仓库 SKU") }}</label>
-                        <input class="form-input" id="vb-sku-search-{{v.ID}}" type="search" data-sku-picker-search
+                    <input x-field :label='t("pPickSkuSearch", "搜索仓库 SKU")' class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-sku-picker-search
                                placeholder="{{ t("pPickSkuSrchPh", "输入 SKU 编码或名称筛选…") }}" autocomplete="off">
-                    </div>
                     <input x-field :label='t("pSkuDeductQty", "每件扣减数量")' class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
                 </div>
                 {{if len(.SKUCatalog) == 0}}
