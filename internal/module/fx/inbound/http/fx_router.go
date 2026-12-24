@@ -59,9 +59,9 @@ func (m *FxModule) Setup() {
 	pages.GET("/system/fx/rate-form",
 		mw.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),
 		h.FxRateForm).Fragment()
-	pages.Fragment().POST("/system/fx/settings", mw.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
-	pages.Fragment().POST("/system/fx/rate", mw.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
-	pages.Fragment().POST("/system/fx/pending", mw.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
+	pages.POST("/system/fx/settings", mw.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
+	pages.POST("/system/fx/rate", mw.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
+	pages.POST("/system/fx/pending", mw.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
 }
 
 // Tasks 交出汇率同步后台循环。

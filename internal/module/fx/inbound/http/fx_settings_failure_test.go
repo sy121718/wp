@@ -14,6 +14,7 @@ import (
 	fxservice "go_wp/internal/module/fx/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -40,8 +41,8 @@ func TestFxViewBindings(t *testing.T) {
 					t.Errorf("dev=%t 未正确绑定 %+v", dev, route)
 				}
 				delete(want, route.Path)
-			} else if route.Protocol != web.ProtocolHTMLFragment || route.View.Template != "" {
-				t.Errorf("写入应使用统一回执：%+v", route)
+			} else if route.Protocol != web.ProtocolAction || route.View.Template != "" {
+				t.Errorf("写入应使用 Action 回执：%+v", route)
 			}
 		}
 		if len(want) > 0 {
@@ -85,8 +86,8 @@ func TestFxSettingsHTTP(t *testing.T) {
 	pageview.InstallOnRouter(r)
 	var key string
 	// 真实出口接管渲染；控制器只交出结果或错误，不能抢先写入。
-	checked := func(fn web.ResultHandler) web.ResultHandler {
-		return func(c *web.Ctx) (web.Result, error) {
+	checkView := func(fn func(*web.Ctx) (any, error)) func(*web.Ctx) (any, error) {
+		return func(c *web.Ctx) (any, error) {
 			result, err := fn(c)
 			if c.Written() || (result == nil) == (err == nil) {
 				t.Fatalf("%s 返回值或响应时机错误：%T, %v", c.Request().URL.Path, result, err)
@@ -97,20 +98,32 @@ func TestFxSettingsHTTP(t *testing.T) {
 			return result, err
 		}
 	}
+	checkAction := func(fn func(*web.Ctx) error) func(*web.Ctx) error {
+		return func(c *web.Ctx) error {
+			err := fn(c)
+			if c.Written() {
+				t.Fatalf("%s 提前写响应", c.Request().URL.Path)
+			}
+			if fact, ok := facing.FactOf(err); ok {
+				key = fact.Key
+			}
+			return err
+		}
+	}
 	g := r.Group(fxPath, func(c *web.Ctx) {
 		c.Set("user_id", int64(7))
 		c.Set("username", "tester")
 		c.Next()
 	}).Scene("fx")
-	g.GET("", checked(h.FxSettingsPage)).Page()
-	g.GET("/rate-form", checked(h.FxRateForm)).Fragment()
-	g.Fragment().POST("/settings", checked(h.SaveSettings))
-	g.Fragment().POST("/rate", checked(h.AddRate))
-	g.Fragment().POST("/pending", checked(h.ResolvePending))
+	g.GET("", checkView(h.FxSettingsPage)).Page()
+	g.GET("/rate-form", checkView(h.FxRateForm)).Fragment()
+	g.POST("/settings", checkAction(h.SaveSettings))
+	g.POST("/rate", checkAction(h.AddRate))
+	g.POST("/pending", checkAction(h.ResolvePending))
 	if err := g.BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	check := func(method, path, body, contentType string, status int, want string) string {
+	checkHTML := func(method, path, body, contentType string, status int, want string) string {
 		t.Helper()
 		svc.saved, key = nil, ""
 		req := httptest.NewRequest(method, fxPath+path, strings.NewReader(body))
@@ -125,18 +138,38 @@ func TestFxSettingsHTTP(t *testing.T) {
 		}
 		return got
 	}
-	page := check("GET", "?base=EUR&quote=GBP", "", "", 200, "EUR → GBP")
+	checkActionResp := func(path, body, contentType string, status int) {
+		t.Helper()
+		svc.saved, key = nil, ""
+		req := httptest.NewRequest("POST", fxPath+path, strings.NewReader(body))
+		if contentType != "" {
+			req.Header.Set("Content-Type", contentType)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != status || w.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
+			t.Fatalf("POST %s 响应 %d ct=%q action=%q body=%s", path, w.Code, w.Header().Get("Content-Type"), w.Header().Get("X-UI-Action"), w.Body.String())
+		}
+		var env struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil || env.Code != status || env.Message == "" {
+			t.Fatalf("POST %s Action 信封异常：%v %s", path, err, w.Body.String())
+		}
+	}
+	page := checkHTML("GET", "?base=EUR&quote=GBP", "", "", 200, "EUR → GBP")
 	if !strings.Contains(page, `id="fx-pair-base"`) || strings.Contains(page, `id="fx-rate-form"`) {
 		t.Fatal("汇率设置页标记错误")
 	}
-	drawer := check("GET", "/rate-form?project=p1&base=EUR&quote=GBP", "", "", 200, `id="fx-rate-form"`)
+	drawer := checkHTML("GET", "/rate-form?project=p1&base=EUR&quote=GBP", "", "", 200, `id="fx-rate-form"`)
 	for _, want := range []string{`name="projectId" value="p1"`, `name="baseCode" value="EUR"`, `name="quoteCode" value="GBP"`} {
 		if !strings.Contains(drawer, want) {
 			t.Errorf("抽屉缺少 %s", want)
 		}
 	}
 	svc.err = errors.New("fx aggregate failed")
-	if got := check("GET", "", "", "", 500, `data-ui-error`); strings.Contains(got, svc.err.Error()) {
+	if got := checkHTML("GET", "", "", "", 500, `data-ui-error`); strings.Contains(got, svc.err.Error()) {
 		t.Error("泄露服务错误")
 	}
 	const form = "application/x-www-form-urlencoded"
@@ -149,16 +182,16 @@ func TestFxSettingsHTTP(t *testing.T) {
 		{"/pending", "projectId=p1&logId=01234567-89ab-4def-8401-234567890123&approve=1", fxcontract.ResolvePendingReq{ProjectID: "p1", LogID: "01234567-89ab-4def-8401-234567890123", Approve: true, OperatorID: "7", OperatorName: "tester"}},
 	} {
 		svc.err = nil
-		check("POST", tc.path, tc.body, form, 200, `role="status"`)
+		checkActionResp(tc.path, tc.body, form, 200)
 		if svc.saved != tc.want {
 			t.Errorf("%s 写入 %+v，应为 %+v", tc.path, svc.saved, tc.want)
 		}
-		check("POST", tc.path, "{}", "application/json", 400, `data-ui-error`)
+		checkActionResp(tc.path, "{}", "application/json", 400)
 		if svc.saved != nil || key != fxenums.ErrCodeInvalid {
 			t.Fatalf("%s 非法请求写入 %+v，错误键 %s", tc.path, svc.saved, key)
 		}
 		svc.err = fxenums.Err(fxenums.ErrRateStale)
-		check("POST", tc.path, tc.body, form, 422, `data-ui-error`)
+		checkActionResp(tc.path, tc.body, form, 422)
 		if key != fxenums.ErrRateStale {
 			t.Fatalf("%s 错误键 %s", tc.path, key)
 		}
