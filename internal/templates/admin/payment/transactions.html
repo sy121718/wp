@@ -30,20 +30,18 @@
 </section>
 
 <section x-list-card :title='t("payTx", "支付流水")'>
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payTx", "支付流水")}}">
-    <table class="data-table">
-        <thead><tr>
-            <th>{{t("payTime", "时间")}}</th>
-            <th>{{t("payOrder", "订单号")}}</th>
-            <th>{{t("payChannel", "通道")}}</th>
-            <th>{{t("payKind", "类型")}}</th>
-            <th>{{t("payStatus", "状态")}}</th>
-            <th>{{t("payAmount", "金额")}}</th>
-            <th class="col-actions">{{t("payDetail", "详情")}}</th>
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :actions="true" :actionsLabel='t("payDetail", "详情")' :ariaLabel='t("payTx", "支付流水")'>
+<template x-slot="head">
+    <th t="payTime">时间</th>
+    <th t="payOrder">订单号</th>
+    <th t="payChannel">通道</th>
+    <th t="payKind">类型</th>
+    <th t="payStatus">状态</th>
+    <th t="payAmount">金额</th>
+</template>
+
             {{if len(.Transactions) == 0}}
-            <tr><td colspan="7" class="cell-wrap">{{emptyState(t("payNoTx", "这个工程还没有支付流水"))}}</td></tr>
+            <tr><td x-empty-cell>{{emptyState(t("payNoTx", "这个工程还没有支付流水"))}}</td></tr>
             {{end}}
             {{range _, row := .Transactions}}
             <tr>
@@ -53,16 +51,14 @@
                 <td data-label="{{t("payKind", "类型")}}">{{if row.Kind == "charge"}}{{t("payKindCharge", "支付")}}{{else if row.Kind == "refund"}}{{t("payKindRefund", "退款")}}{{else}}{{row.Kind}}{{end}}</td>
                 <td data-label="{{t("payStatus", "状态")}}">{{if row.Status == "succeeded"}}{{badge("success", t("payStOk", "成功"))}}{{else if row.Status == "pending"}}{{badge("info", t("payStPending", "处理中"))}}{{else if row.Status == "requires_action"}}{{badge("warning", t("payStAction", "待操作"))}}{{else if row.Status == "failed"}}{{badge("danger", t("payStFail", "失败"))}}{{else if row.Status == "cancelled"}}{{badge("mute", t("payStCancel", "已取消"))}}{{else}}{{row.Status}}{{end}}{{if row.ErrorCode}} <span class="hint">{{row.ErrorCode}}</span>{{end}}</td>
                 <td data-label="{{t("payAmount", "金额")}}">{{row.Currency}} {{row.AmountText}}</td>
-                <td class="col-actions">
+                <td x-row-actions>
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
                             data-drawer-src="{{ safeURL(sprintf("/admin/payments/transactions/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
                             data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
                 </td>
             </tr>
             {{end}}
-        </tbody>
-    </table>
-</div>
+        </table>
 {{pagerBar(.Pagination, queryURL("/admin/payments/transactions", "project", .Query.ProjectID, "order", .Query.OrderNo, "code", .Query.Code, "status", .Query.Status))}}
 </section>
 </div>

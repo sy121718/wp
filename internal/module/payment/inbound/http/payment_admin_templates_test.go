@@ -29,7 +29,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		{
 			file: "transactions.html",
 			contains: []string{
-				`<th class="col-actions">`, `colspan="7"`,
+				`<table x-table`, `x-row-actions`, `x-empty-cell`,
 				`{{row.Currency}} {{row.AmountText}}`,
 				`{{formatTime(row.CreateTime)}}`,
 				`/admin/payments/transactions/detail?project=`,
@@ -39,7 +39,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		{
 			file: "webhooks.html",
 			contains: []string{
-				`colspan="7"`, `{{formatTime(row.CreateTime)}}`,
+				`<table x-table`, `x-empty-cell`, `{{formatTime(row.CreateTime)}}`,
 				`/admin/payments/webhooks/detail?project=`,
 			},
 			// 列表页不再铺报文原文：原文只在详情抽屉里展示。

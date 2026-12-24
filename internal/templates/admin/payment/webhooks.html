@@ -21,20 +21,18 @@
 </section>
 
 <section x-list-card :title='t("payLogs", "回调日志")'>
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payLogs", "回调日志")}}">
-    <table class="data-table">
-        <thead><tr>
-            <th>{{t("payTime", "时间")}}</th>
-            <th>{{t("payOrder", "订单号")}}</th>
-            <th>{{t("payChannel", "通道")}}</th>
-            <th>{{t("payDirection", "方向")}}</th>
-            <th>{{t("payStatus", "状态")}}</th>
-            <th>{{t("payLatency", "耗时（毫秒）")}}</th>
-            <th class="col-actions">{{t("payDetail", "详情")}}</th>
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :actions="true" :actionsLabel='t("payDetail", "详情")' :ariaLabel='t("payLogs", "回调日志")'>
+<template x-slot="head">
+    <th t="payTime">时间</th>
+    <th t="payOrder">订单号</th>
+    <th t="payChannel">通道</th>
+    <th t="payDirection">方向</th>
+    <th t="payStatus">状态</th>
+    <th t="payLatency">耗时（毫秒）</th>
+</template>
+
             {{if len(.Logs) == 0}}
-            <tr><td colspan="7" class="cell-wrap">{{emptyState(t("payNoLogs", "这个工程还没有回调日志"))}}</td></tr>
+            <tr><td x-empty-cell>{{emptyState(t("payNoLogs", "这个工程还没有回调日志"))}}</td></tr>
             {{end}}
             {{range _, row := .Logs}}
             <tr>
@@ -54,16 +52,14 @@
                     <span class="hint">HTTP {{row.HTTPStatus}}</span>
                 </td>
                 <td data-label="{{t("payLatency", "耗时（毫秒）")}}">{{row.LatencyMS}}</td>
-                <td class="col-actions">
+                <td x-row-actions>
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
                             data-drawer-src="{{ safeURL(sprintf("/admin/payments/webhooks/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
                             data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
                 </td>
             </tr>
             {{end}}
-        </tbody>
-    </table>
-</div>
+        </table>
 {{pagerBar(.Pagination, queryURL("/admin/payments/webhooks", "project", .Query.ProjectID, "order", .Query.OrderNo, "driver", .Query.Driver))}}
 </section>
 </div>
