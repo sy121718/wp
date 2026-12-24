@@ -18,7 +18,7 @@ function element(attrs = {}) {
     isConnected: true,
     dataset: {},
     style: {},
-    appended: [],
+    childNodes: [],
     classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
     getAttribute(name) { return name in attrs ? String(attrs[name]) : null; },
     setAttribute(name, value) { attrs[name] = String(value); },
@@ -26,7 +26,8 @@ function element(attrs = {}) {
     hasAttribute(name) { return name in attrs; },
     addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
     fire(type) { (listeners[type] || []).forEach(fn => fn({})); },
-    insertAdjacentHTML(position, html) { this.appended.push({ position, html }); },
+    appendChild(fragment) { this.childNodes.push(...fragment.childNodes); },
+    get attributes() { return Object.entries(attrs).map(([name, value]) => ({ name, value })); },
     querySelector(sel) { return (this._queries && this._queries[sel]) || null; },
     querySelectorAll(sel) { return (this._queries && this._queries[sel]) || []; },
   };
@@ -34,7 +35,7 @@ function element(attrs = {}) {
   return node;
 }
 
-function sandbox(zones, registry = {}) {
+function sandbox(zones, registry = {}, parseFrame) {
   const made = [];
   class FakeEventSource {
     constructor(url) {
@@ -68,6 +69,25 @@ function sandbox(zones, registry = {}) {
   };
   const documentStub = {
     hidden: false,
+    createElement(tag) {
+      assert.equal(tag, 'template');
+      return {
+        set innerHTML(raw) {
+          // 夹具只给出浏览器解析该帧的节点。选择器、过滤和插入都由真实控件执行。
+          const childNodes = parseFrame(raw);
+          for (const node of childNodes) {
+            node.remove = () => childNodes.splice(childNodes.indexOf(node), 1);
+          }
+          this.content = {
+            childNodes,
+            querySelectorAll(selector) {
+              const tags = selector.split(',').map(s => s.trim());
+              return childNodes.filter(node => selector === '*' || tags.includes(node.localName));
+            },
+          };
+        },
+      };
+    },
     querySelector(sel) { return registry[sel] || null; },
     querySelectorAll() { return zones; },
     addEventListener(type, fn) { documentStub['on' + type] = fn; },
@@ -105,12 +125,26 @@ test('html + append 只追加片段，不重排已有内容', () => {
     'data-sse-insert': 'append',
     'data-sse-target': '#log',
   });
-  const s = sandbox([zone], { '#log': target });
+  const first = { localName: 'p', textContent: '第一行' };
+  target.childNodes.push(first);
+  const frame = '<p>第二行</p>';
+  const unsafe = '<script>bad()</script><a href="javascript:bad()" onclick="bad()" title="链接">详情</a>';
+  const s = sandbox([zone], { '#log': target }, raw => {
+    if (raw === frame) return [{ localName: 'p', textContent: '第二行', attributes: [] }];
+    assert.equal(raw, unsafe);
+    return [{ localName: 'script' }, Object.assign(element({ href: 'javascript:bad()', onclick: 'bad()', title: '链接' }),
+      { localName: 'a', textContent: '详情' })];
+  });
   s.run({ querySelectorAll: () => [zone] });
 
-  s.made[0].emit('message', '<p>第二行</p>');
-  assert.deepEqual(target.appended, [{ position: 'beforeend', html: '<p>第二行</p>' }]);
+  s.made[0].emit('message', frame);
+  assert.equal(target.childNodes[0], first);
+  assert.deepEqual(target.childNodes.map(n => [n.localName, n.textContent]), [['p', '第一行'], ['p', '第二行']]);
   assert.equal(target.textContent, '', 'html 模式不应写 textContent');
+
+  s.made[0].emit('message', unsafe);
+  assert.deepEqual(target.childNodes.map(n => n.localName), ['p', 'p', 'a']);
+  assert.deepEqual(target.childNodes[2].attributes, [{ name: 'title', value: '链接' }]);
 });
 
 test('进度帧更新 aria-valuenow 与填充宽度，不再写入目标', () => {

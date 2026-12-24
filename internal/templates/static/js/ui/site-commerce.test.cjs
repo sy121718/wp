@@ -14,30 +14,43 @@ function node(attrs={}) {
  getAttribute:k=>values[k]??null,setAttribute:(k,v)=>{values[k]=String(v);},hasAttribute:k=>k in values,removeAttribute:k=>{delete values[k];},
  classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k)}};
 }
-function row() {
+function row(root) {
  const r=node(),parts=new Map();
- for(const s of ['[data-cart-name]','[data-cart-variant]','[data-cart-unit]','[data-cart-line]','[data-cart-stock]','.sky-cart-qty-input','[data-cart-update]'])parts.set(s,node());
- r.ids=[node(),node()];r.querySelectorAll=s=>s==='[name="variantId"]'?r.ids:[];
+ for(const s of ['[data-cart-name]','[data-cart-variant]','[data-cart-unit]','[data-cart-line]','[data-cart-stock]','.sky-cart-qty-input'])parts.set(s,node());
+ // site_cart.jet 的两份表单共用数量端点，移除表单独立提交隐藏值 0。
+ r.forms=[true,false].map(update=>{
+  const form=formNode({'data-cart-operation':'quantity',...(update?{'data-cart-update':''}:{})});
+  form.variant=node();form.quantity=update?parts.get('.sky-cart-qty-input'):node();
+  if(!update)form.quantity.value='0';
+  form.result={childElementCount:0};
+  form.button=Object.assign(node(),{form,disabled:true});
+  form.closest=s=>s==='[data-site-cart]'?root:null;
+  form.matches=s=>s==='form[data-cart-operation]'||(update&&s==='form[data-cart-update]');
+  form.querySelector=s=>s==='[data-cart-result]'?form.result:update&&s==='.sky-cart-qty-input'?form.quantity:null;
+  return form;
+ });
+ parts.set('[data-cart-update]',r.forms[0]);
+ r.querySelectorAll=s=>s==='[name="variantId"]'?r.forms.map(f=>f.variant):[];
  r.querySelector=s=>parts.get(s)||null;r.parts=parts;return r;
 }
 function env() {
- const views={},previews={},events={},actions=[],refreshed=[],scans=[];
- const document={activeElement:null,addEventListener:(name,fn)=>{events[name]=fn;},querySelectorAll:()=>[],dispatchEvent:e=>scans.push(e)};
+ const views={},previews={},events={},actions=[],refreshed=[];
+ const document={activeElement:null,addEventListener:(name,fn)=>{events[name]=fn;},querySelectorAll:()=>[]};
  const window={document,WPSiteSession:{csrfToken:'ready'},WPSiteActions:{run:(form,key)=>actions.push({form,key})},crypto:{randomUUID:()=> 'generated-request'},WPSiteData:{register:(name,fn)=>{views[name]=fn;},registerPreview:(name,fn)=>{previews[name]=fn;},refresh:r=>refreshed.push(r)}};
  vm.runInNewContext(fs.readFileSync(__dirname+'/site-commerce.js','utf8'),{window,Element,HTMLFormElement,CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}}});
- return {window,views,previews,events,actions,document,refreshed,scans};
+ return {window,views,previews,events,actions,document,refreshed};
 }
 function cartRoot() {
- const rows=[],host={querySelectorAll:()=>rows.slice(),appendChild(r){rows.push(r);r.remove=()=>rows.splice(rows.indexOf(r),1);}},parts=new Map();
+ const rows=[],insertions=[],host={querySelectorAll:()=>rows.slice(),appendChild(r){insertions.push(r);rows.push(r);r.remove=()=>rows.splice(rows.indexOf(r),1);}},parts=new Map();
  for(const s of ['[data-cart-empty]','[data-cart-discount-wrap]','[data-cart-discount]','[data-cart-freeship]','[data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]','[data-cart-total]','[data-site-status]'])parts.set(s,node());
- parts.set('[data-cart-items]',host);parts.set('template[data-cart-row]',{content:{firstElementChild:{cloneNode:()=>row()}}});
- const root=node({'data-label-off-shelf':'已下架','data-label-out':'缺货','data-label-low':'仅剩 %d 件','data-label-in':'充足','data-label-unknown':'结算时确认'});
- root.querySelector=s=>parts.get(s)||null;root.querySelectorAll=s=>parts.has(s)?[parts.get(s)]:[];
- return {root,rows,parts};
+ parts.set('[data-cart-items]',host);parts.set('template[data-cart-row]',{content:{firstElementChild:{cloneNode:()=>row(root)}}});
+ const root=node({'data-project-id':'p1','data-label-off-shelf':'已下架','data-label-out':'缺货','data-label-low':'仅剩 %d 件','data-label-in':'充足','data-label-unknown':'结算时确认'});
+ root.querySelector=s=>parts.get(s)||null;root.querySelectorAll=s=>s==='[data-cart-submit]'?rows.flatMap(r=>r.forms.map(f=>f.button)):parts.has(s)?[parts.get(s)]:[];
+ return {root,rows,parts,insertions};
 }
 function item(extra={}){return {variantId:'v1',productId:'p1',sku:'SKU',productName:'茶 <春>',variantLabel:'红色',unitPrice:1234,lineTotal:2468,quantity:2,available:null,maxQuantity:99,missing:false,...extra};}
 function snapshot(items=[], total=0, extra={}) {return {items,total,currency:'CNY',lineCount:items.length,itemCount:items.reduce((n,row)=>row.missing?n:n+row.quantity,0),empty:items.length===0,...extra};}
-test('快照只展示服务端金额库存；每行两份独立表单仅在新行插入时认领',()=>{
+test('快照只展示服务端金额库存；连续刷新只插入一次新行',()=>{
  const e=env(),c=cartRoot();
  e.views.cart(c.root,snapshot([item()],987));
  assert.equal(c.parts.get('[data-cart-total]').textContent,'CNY 9.87');
@@ -52,10 +65,31 @@ test('快照只展示服务端金额库存；每行两份独立表单仅在新�
  assert.equal(c.rows[0].parts.get('[data-cart-line]').textContent,'CNY 24.68');
  assert.equal(c.rows[0].parts.get('[data-cart-name]').textContent,'茶 <春>');
  assert.equal(c.rows[0].parts.get('[data-cart-stock]').textContent,'结算时确认');
- assert.deepEqual(c.rows[0].ids.map(i=>i.value),['v1','v1']);
+ assert.deepEqual(c.rows[0].forms.map(f=>f.variant.value),['v1','v1']);
  e.views.cart(c.root,snapshot([item({available:0,maxQuantity:0})],987));
  assert.equal(c.rows.length,1);assert.equal(c.rows[0].parts.get('[data-cart-stock]').textContent,'缺货');
- assert.equal(c.rows[0].parts.get('.sky-cart-qty-input').max,'0');assert.equal(e.scans.length,1);assert.equal(e.scans[0].detail.el,c.rows[0]);
+ assert.equal(c.rows[0].parts.get('.sky-cart-qty-input').max,'0');assert.equal(c.insertions.length,1);assert.equal(c.insertions[0],c.rows[0]);
+});
+test('新行的更新与移除表单分别响应委托提交和自己的回执',async()=>{
+ const e=env(),c=cartRoot();
+ e.document.querySelectorAll=s=>s==='[data-site-cart][data-site-read]'?[c.root]:[];
+ e.views.cart(c.root,snapshot([item()],2468));
+ const [update,remove]=c.rows[0].forms;
+ assert.notEqual(update,remove);
+ assert.deepEqual([update.quantity.value,remove.quantity.value],['2','0']);
+ update.quantity.setAttribute('data-cart-dirty','');
+ for(const form of [remove,update]){
+  assert.equal(form.button.disabled,false);
+  e.events.submit({target:form});
+  const receipt=node({'data-cart-receipt':'quantity'});
+  receipt.matches=s=>s==='[role="status"][data-cart-receipt]';
+  Object.assign(form.result,{childElementCount:1,firstElementChild:receipt});
+  e.events['write:success']({target:form});
+  await new Promise(setImmediate);
+  assert.equal(update.quantity.hasAttribute('data-cart-dirty'),form===remove);
+  assert.equal(e.refreshed.length,form===remove?1:2);
+  assert.equal(e.refreshed.at(-1),c.root);
+ }
 });
 test('刷新保留正在编辑的数量，下架商品还能移除，空车移除对应行',()=>{
  const e=env(),c=cartRoot();e.views.cart(c.root,snapshot([item()],2468));

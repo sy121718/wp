@@ -73,11 +73,18 @@ test('单选分类能从其它分类切回作者默认分类，旧单值地址�
 
 for (const paged of [false,true]) test(paged?'每页四件：筛选由单页变多页后，可点击下一页读取第五件':'禁用分页：筛选放宽后仍只取前四件，不产生下一页',async()=>{
     const goods=['一','二','三','四','五'].map(name=>({name})),requests=[],links=[];
+    // 对应 PublicCatalogResp.pagination，直接提供筛选前后及末页的服务端事实。
+    const single={Total:2,Page:1,Limit:4,Pages:1,Start:1,End:2,HasPagination:false,HasPrev:false,HasNext:false,PrevPage:0,NextPage:0,window:null};
+    const first={Total:5,Page:1,Limit:4,Pages:2,Start:1,End:4,HasPagination:true,HasPrev:false,HasNext:true,PrevPage:0,NextPage:2,
+        window:[{Page:1,Current:true,Gap:false},{Page:2,Current:false,Gap:false}]};
+    const last={Total:5,Page:2,Limit:4,Pages:2,Start:5,End:5,HasPagination:true,HasPrev:true,HasNext:false,PrevPage:1,NextPage:0,
+        window:[{Page:1,Current:false,Gap:false},{Page:2,Current:true,Gap:false}]};
     const env=setup('https://shop.test/catalog?onSale=true'+(paged?'':'&page=2&pageSize=20'),async raw=>{
         const q=new URL(raw,'https://shop.test').searchParams,page=Number(q.get('page')),size=Number(q.get('pageSize'));
-        const selected=JSON.parse(q.get('filter')).onSale?goods.slice(0,2):goods;
-        requests.push([page,size,selected.length,q.get('sort')]);
-        return {ok:true,json:async()=>({code:200,data:{items:selected.slice((page-1)*size,page*size),page,pageSize:size,total:selected.length}})};
+        const pagination=JSON.parse(q.get('filter')).onSale?single:page===2?last:first;
+        requests.push([page,size,pagination.Total,q.get('sort')]);
+        return {ok:true,json:async()=>({code:200,data:{items:goods.slice(pagination.Start-1,pagination.End),
+            page:pagination.Page,pageSize:pagination.Limit,total:pagination.Total,pagination}})};
     });
     function node() {
         return {...element(),children:[],appendChild(child){this.children.push(child);},replaceChildren(...children){this.children=children;}};
@@ -105,11 +112,15 @@ for (const paged of [false,true]) test(paged?'每页四件：筛选由单页变�
     assert.deepEqual(requests,[[1,4,2,'newest'],[1,4,5,'newest']]);
     if(!paged) {assert.equal(links.length,0);return;}
     assert.equal(pager.hidden,false);
+    assert.equal(pager.children[0].textContent,'1 / 2');
     const next=pager.children.find(el=>el.getAttribute('data-catalog-page')==='2');
     assert.ok(next);
     await click(next);
     assert.deepEqual(requests.at(-1),[2,4,5,'newest']);
     assert.deepEqual(names(),['五']);
+    assert.equal(pager.children[0].getAttribute('data-catalog-page'),'1');
+    assert.equal(pager.children[1].textContent,'2 / 2');
+    assert.equal(pager.children.length,2);
 });
 
 test('目录刷新依作者的链接字段和前缀，绝不退到接口的默认网址',()=>{
