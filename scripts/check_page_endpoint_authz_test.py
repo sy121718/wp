@@ -70,6 +70,15 @@ class RouteGroupShapeTest(unittest.TestCase):
  guarded.POST("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save).Fragment()
 }'''), [False, True])
 
+    def test_action_groups_preserve_authorization_source(self):
+        self.assertEqual(self.protected('''func setup(m *Module) {
+ api := m.platform.API.Action()
+ api.POST("/ok", h.Save)
+ admin := m.platform.AdminPages.Action()
+ admin.POST("/escape", h.Escape).Action()
+ admin.POST("/allowed", CasbinMiddlewareForPath("/api/x/save"), h.Save).Action()
+}'''), [True, False, True])
+
     def test_chained_scene_and_protocol_on_api_group_stay_protected(self):
         self.assertEqual(self.protected('''func setup(m *Module) {
  g := m.platform.API.Group("/product").Scene("product").JSON()
@@ -327,6 +336,73 @@ func setup(pages *web.Router, mw *fake.Guard) {
  api.POST("/write", h.Save)
 }''')
                 self.assertEqual(hits, [('/write','site-csrf')])
+
+
+class NestedGroupInheritanceTest(unittest.TestCase):
+    """嵌套 Group 与链式协议/场景修饰：覆盖有保护、缺保护、重赋值、遮蔽与条件 Use。"""
+
+    REL = 'internal/module/demo/inbound/http/demo_router.go'
+
+    def scan(self, source):
+        clean, mask = authz.strip_comments(source)
+        names = authz.visitor_csrf_names([(self.REL, clean)])
+        return authz.scan_source(self.REL, clean, mask, {}, names)
+
+    def test_chained_scene_and_json_nested_group_inherits_csrf(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router, middleware []web.Middleware) {
+ middleware = []web.Middleware{VisitorCSRFMiddleware()}
+ publicAPI := router.Scene("order").Group("/api/site/orders", middleware...)
+ returns := publicAPI.JSON().Group("", rateLimit(), requireVisitor())
+ returns.POST("/returns", h.RequestReturn)
+ returns.Fragment().POST("/ui/returns", h.RequestReturn)
+}''')
+        self.assertEqual(hits, [])
+        self.assertEqual(stats['site_api'], 2)
+
+    def test_chained_scene_and_json_nested_group_without_csrf_fails(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
+ publicAPI := router.Scene("order").Group("/api/site/orders")
+ returns := publicAPI.JSON().Group("", requireVisitor())
+ returns.POST("/returns", h.RequestReturn)
+ returns.Fragment().POST("/ui/returns", h.RequestReturn)
+}''')
+        self.assertEqual([(h[2], h[3], h[4]) for h in hits], [
+            ('POST', '/returns', 'site-csrf'),
+            ('POST', '/ui/returns', 'site-csrf'),
+        ])
+        self.assertEqual(stats['site_api'], 0)
+
+    def test_shadowed_and_reassigned_group_do_not_inherit_wrong_csrf(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
+ g := router.Group("/api/site/orders", VisitorCSRFMiddleware())
+ {
+  g := router.Group("/api/site/orders")
+  g.POST("/shadow-bad", h.Bad)
+ }
+ g.POST("/outer-ok", h.Ok)
+
+ unguarded := router.Group("/api/site/cart")
+ child := unguarded.JSON().Group("")
+ unguarded = router.Group("/api/site/cart", VisitorCSRFMiddleware())
+ child.POST("/stale-child-bad", h.Bad)
+ unguarded.POST("/reassigned-ok", h.Ok)
+}''')
+        self.assertEqual([(h[3], h[4]) for h in hits], [
+            ('/shadow-bad', 'site-csrf'),
+            ('/stale-child-bad', 'site-csrf'),
+        ])
+        self.assertEqual(stats['site_api'], 2)
+
+    def test_conditional_use_does_not_protect_site_group(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router, enabled bool) {
+ g := router.Group("/api/site/orders")
+ if enabled {
+  g.Use(VisitorCSRFMiddleware())
+ }
+ g.POST("/bad", h.Bad)
+}''')
+        self.assertEqual([(h[3], h[4]) for h in hits], [('/bad', 'site-csrf')])
+        self.assertEqual(stats['site_api'], 0)
 
 
 if __name__ == '__main__':

@@ -234,7 +234,7 @@ def receiver_of(clean, index):
 def chained_group_receiver(clean, index):
     """链式注册（`rg.Group("/x").Scene("s").POST(...)`）里那个派生组的来源变量。"""
     scope = clean[max(0, index - 240):index]
-    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", scope))
+    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", scope))
     return found[-1].group(1) if found else ""
 
 
@@ -243,18 +243,18 @@ def route_group_vars(clean):
 
     起点是 `*mw.RouteGroup`（装配函数参数、mw.NewRouteGroup* 的返回值）以及平台 `*web.Router`
     的已鉴权组（`p.API` / `m.platform.API`）；从它们 `.Group(...)` / `.Scene(...)` / `.Page()` /
-    `.Fragment()` / `.JSON()` / `.Stream()` 派生的子组同样继承组链，所以按赋值关系传递到不动点。
+    `.Fragment()` / `.Action()` / `.JSON()` / `.Stream()` 派生的子组同样继承组链，所以按赋值关系传递到不动点。
     """
     names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
     names |= set(AUTHORIZED_ROUTER_PARAM_RE.findall(clean))
     names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
-    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.(?:Group|Scene|Page|Fragment|JSON|Stream)\([^)]*\)|(?:\s*$))", clean, re.M))
+    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\([^)]*\)|(?:\s*$))", clean, re.M))
     names |= set(re.findall(r"(\w+)\s*:?=\s*\w+\.NewRouteGroup\(\s*\)", clean))
-    if re.search(r"\w+\.API\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", clean):
+    if re.search(r"\w+\.API\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", clean):
         names.add("API")
-    if re.search(r"\w+\.NewRouteGroup\(\s*\)\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", clean):
+    if re.search(r"\w+\.NewRouteGroup\(\s*\)\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", clean):
         names.add("NewRouteGroup")
-    derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", clean)
+    derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", clean)
     changed = True
     while changed:
         changed = False
@@ -404,8 +404,8 @@ def fragment_guards(clean, mask):
             for method, pos, text in iter_write_calls(handle, quoted):
                 prefix = handle[:pos]
                 suffix = handle[pos + len(method) + len(text) + 3:]
-                if (re.fullmatch(r"[\w.]+(?:\.(?:Group|Scene|Page|Fragment|With)\([^()]*\))*", prefix)
-                        and re.fullmatch(r"(?:\.(?:Name|Scene|Page|Fragment)\([^()]*\))*", suffix)):
+                if (re.fullmatch(r"[\w.]+(?:\.(?:Group|Scene|Page|Fragment|Action|With)\([^()]*\))*", prefix)
+                        and re.fullmatch(r"(?:\.(?:Name|Scene|Page|Fragment|Action)\([^()]*\))*", suffix)):
                     guarded.add(start + len(name) + body.index(handle) + pos)
     return guarded
 
@@ -450,70 +450,174 @@ def group_has_csrf(args, scope, scope_mask, signature, csrf_names):
     return False
 
 
-def site_chain(clean, mask, start, route, csrf_names):
-    """解析当前函数内的 gin.Engine → Group 路径，返回 (是否 /api/site 写端点, 是否挂访客 CSRF)。
+def strip_chained_modifiers(expr):
+    """剥离表达式末尾连续的 .Scene(...)/.Page()/.Fragment()/.Action()/.JSON()/.Stream()/.WithMeta(...)。"""
+    s = expr.strip()
+    mod_names = ("Scene", "Page", "Fragment", "Action", "JSON", "Stream", "WithMeta")
+    while s.endswith(")"):
+        depth = 0
+        i = len(s) - 1
+        quote = None
+        while i >= 0:
+            ch = s[i]
+            if quote:
+                if ch == quote and (i == 0 or s[i - 1] != "\\"):
+                    quote = None
+                i -= 1
+                continue
+            if ch in "\"'`":
+                quote = ch
+            elif ch == ")":
+                depth += 1
+            elif ch == "(":
+                depth -= 1
+                if depth == 0:
+                    break
+            i -= 1
+        if i <= 0 or depth != 0:
+            break
+        m = re.search(r"\.([A-Za-z_]\w*)$", s[:i])
+        if not m or m.group(1) not in mod_names:
+            break
+        s = s[:m.start()].rstrip()
+    return s
 
-    /api/site/** 属访客认证/CSRF 链，不是后台页面权限面；只按已解析完整路径
-    分类，不能因文件名、相同变量名或任意 /api 前缀放行。访客 CSRF 可来自组创建
-    实参、派生子组的继承、`.Use(...)` 或组合根注入的访客中间件字段。
+
+def site_chain(clean, mask, start, route, csrf_names):
+    """按语句顺序与块作用域解析当前函数内的 *gin.Engine / *web.Router → Group 路径。
+
+    返回 (是否 /api/site/ 写端点, 是否挂访客 CSRF)。
+    支持连续链式修饰（如 `router.Scene(s).Group("/api/site/x", mw...)` 与
+    `parent.JSON().Group("", ...)`），并避免后置同名遮蔽/重赋值污染先前派生的子组。
     """
     functions = list(re.finditer(r"^func\s+(?:\([^\n]*?\)\s+)?\w+\s*\([^\n]*", clean[:start], re.M))
     if not functions:
         return False, False
     fn = functions[-1]
     signature = fn.group(0)
-    paths = {name: "" for name in re.findall(r"(\w+)\s+\*(?:gin\.Engine|web\.Router)", signature)}
-    carries = {name: False for name in paths}
+    base_paths = {name: "" for name in re.findall(r"(\w+)\s+\*(?:gin\.Engine|web\.Router)", signature)}
+    base_carries = {name: False for name in base_paths}
     scope = clean[fn.end():start]
     scope_mask = mask[fn.end():start]
-    derived = []
+    code_chars = [ch if not quoted else " " for ch, quoted in zip(scope, scope_mask)]
+    code = "".join(code_chars)
+
+    # 跟踪花括号块深度：用于隔离 `:=` 同名遮蔽与避免把 `if { g.Use(...) }` 当成无条件守卫。
+    scopes = [(dict(base_paths), dict(base_carries))]
+    brace_offsets = []
+    for idx, ch in enumerate(code):
+        if ch in "{}":
+            brace_offsets.append((idx, ch))
+
+    def lookup(name):
+        for pmap, cmap in reversed(scopes):
+            if name in pmap:
+                return pmap[name], cmap.get(name, False)
+        return None, False
+
+    def assign(name, op, path, has_csrf):
+        if op == ":=":
+            scopes[-1][0][name] = path
+            scopes[-1][1][name] = has_csrf
+            return
+        for pmap, cmap in reversed(scopes):
+            if name in pmap:
+                pmap[name] = path
+                cmap[name] = has_csrf
+                return
+        scopes[-1][0][name] = path
+        scopes[-1][1][name] = has_csrf
+
+    def resolve_base(expr):
+        base = strip_chained_modifiers(expr)
+        if not base:
+            return None, False
+        path, ok = lookup(base)
+        if path is not None:
+            return path, ok
+        if base.endswith(".Router") and re.fullmatch(r"[\w.]+", base):
+            return "", False
+        return None, False
+
+    events = []
+    for idx, ch in brace_offsets:
+        events.append((idx, 0, "brace", ch))
     for offset, args_text in iter_calls(scope, scope_mask, ".Group("):
-        args = split_args(args_text)
-        if not args or not args[0].startswith(('"', '`')):
-            continue
-        before = scope[max(0, scope.rfind("\n", 0, offset) + 1):offset]
-        assignment = re.search(r"(\w+)\s*(?::=|=)\s*([\w.]+)$", before)
-        if not assignment:
-            continue
-        lhs, rhs = assignment[1], assignment[2]
-        if rhs in paths:
-            base = paths[rhs]
-        elif rhs.endswith(".Router"):
-            base = ""
-        else:
-            continue
-        part = first_string_literal(args[0])
-        paths[lhs] = base.rstrip("/") + "/" + part.lstrip("/") if part else base
-        carries[lhs] = carries.get(rhs, False) or group_has_csrf(
-            args[1:], scope[:offset], scope_mask[:offset], signature, csrf_names)
-        derived.append((lhs, rhs))
+        events.append((offset, 1, "group", args_text))
     for offset, args_text in iter_calls(scope, scope_mask, ".Use("):
-        if mentions_csrf(args_text, csrf_names):
+        events.append((offset, 1, "use", args_text))
+    for m in re.finditer(r"(?m)^[ \t]*(\w+)\s*(:?=)\s*([^;\n]+)$", scope):
+        # 含 `.Group(` 的赋值已由 group 事件处理；这里处理纯协议/场景派生 `sub := parent.JSON()`。
+        rhs = m.group(3).strip()
+        if ".Group(" in rhs or not re.search(r"\.(?:Scene|Page|Fragment|Action|JSON|Stream)\(", rhs):
+            continue
+        events.append((m.start(), 2, "alias", (m.group(1), m.group(2), rhs)))
+
+    events.sort(key=lambda item: (item[0], item[1]))
+    top_scope = True
+    for offset, _, kind, payload in events:
+        if kind == "brace":
+            if payload == "{":
+                scopes.append(({}, {}))
+                top_scope = False
+            elif len(scopes) > 1:
+                scopes.pop()
+                top_scope = len(scopes) == 1
+            continue
+        if kind == "group":
+            args = split_args(payload)
+            if not args or not args[0].startswith(('"', '`')):
+                continue
+            line_start = scope.rfind("\n", 0, offset) + 1
+            before = scope[line_start:offset]
+            assignment = re.search(r"(\w+)\s*(:?=)\s*(.+)$", before)
+            if not assignment:
+                continue
+            lhs, op, rhs = assignment[1], assignment[2], assignment[3]
+            base, parent_csrf = resolve_base(rhs)
+            if base is None:
+                # 遮蔽或重赋值为非 Router 表达式时，清除本作用域内同名旧记录。
+                if op == ":=" or lookup(lhs)[0] is not None:
+                    assign(lhs, op, None, False)
+                continue
+            part = first_string_literal(args[0])
+            full_path = base.rstrip("/") + "/" + part.lstrip("/") if part else base
+            has_csrf = parent_csrf or group_has_csrf(
+                args[1:], scope[:offset], scope_mask[:offset], signature, csrf_names)
+            assign(lhs, op, full_path, has_csrf)
+            continue
+        if kind == "use":
+            # 只有函数顶层无条件 `.Use(...)` 才能证明整组受保护。
+            if not top_scope or not mentions_csrf(payload, csrf_names):
+                continue
             owner = receiver_of(scope, offset)
-            if owner in carries:
-                carries[owner] = True
-    for lhs, rhs in re.findall(r"(\w+)\s*(?::=|=)\s*(\w+)\.(?:Scene|Page|Fragment|JSON|Stream)\(", scope):
-        if rhs in paths:
-            paths[lhs] = paths[rhs]
-            carries[lhs] = carries.get(rhs, False)
-            derived.append((lhs, rhs))
-    changed = True
-    while changed:
-        changed = False
-        for child, parent in derived:
-            if carries.get(parent) and not carries.get(child):
-                carries[child] = True
-                changed = True
-    before = clean[max(0, clean.rfind("\n", 0, start) + 1):start]
-    recv = re.search(r"(\w+)$", before)
-    # 链式协议声明（`g.Fragment().POST(...)`）的接收者是派生组的来源变量。
-    owner = recv[1] if recv else chained_group_receiver(clean, start)
-    if not owner or owner not in paths:
+            path, _ = lookup(owner)
+            if path is not None:
+                for pmap, cmap in reversed(scopes):
+                    if owner in pmap:
+                        cmap[owner] = True
+                        break
+            continue
+        if kind == "alias":
+            lhs, op, rhs = payload
+            base, parent_csrf = resolve_base(rhs)
+            if base is not None:
+                assign(lhs, op, base, parent_csrf)
+
+    # 解析注册点接收者：先剥离末尾链式修饰（如 `returns.Fragment().POST(...)`）。
+    line_start = clean.rfind("\n", 0, start) + 1
+    before = clean[line_start:start]
+    owner_expr = strip_chained_modifiers(before)
+    owner = owner_expr.split(".")[-1] if re.fullmatch(r"[\w.]+", owner_expr) else ""
+    if not owner:
+        owner = chained_group_receiver(clean, start)
+    path, ok = lookup(owner) if owner else (None, False)
+    if path is None:
         return False, False
-    full = paths[owner].rstrip("/") + "/" + route.lstrip("/")
+    full = path.rstrip("/") + "/" + route.lstrip("/")
     if not full.startswith("/api/site/"):
         return False, False
-    return True, carries.get(owner, False)
+    return True, ok
 
 
 def site_api_route(clean, mask, start, route):
