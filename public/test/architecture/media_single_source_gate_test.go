@@ -72,7 +72,7 @@ var mediaWhitelist = []mediaWhitelistEntry{
 	mediaAllow(`^internal/templates/partials/ai_fab\.html$`, "聊天会话的临时附件，不是媒体资源：图片在前端读成 data URI 随提问直发模型，不产生可复用的媒体 id 或存储地址，按设计不入库（用户在 2026-11-27 明确这条边界）"),
 	mediaAllow(`^internal/templates/admin/dashboard\.html$`, "概览页内联的同一个 AI 悬浮层宿主：同一份聊天临时附件，按设计不入库"),
 	mediaAllow(`^pkg/view/ui/src/js/ui/ai-fab\.ts$`, "聊天临时附件的 data URI 读取实现（配 FileReader，不落库）：附件只存在于对话上下文，按设计不入库"),
-	mediaAllow(`^public/schema/tables/sys_(permission|casbin_rule)\.sql$`, "权限/策略数据行：声明该入口的权限码，不是上传实现"),
+	mediaAllow(`^public/schema/tables/sys_(resource|casbin_rule)\.sql$`, "资源与策略种子登记上传路由及授权"),
 	mediaAllow(`^scripts/wp-import/`, "WordPress 迁移 CLI：运维工具，直接灌媒体库"),
 	mediaAllow(`^scripts/tests/`, "门禁脚本自己的测试夹具"),
 	mediaAllow(`^internal/templates/static/js/ui/write-contracts\.json$`, "路由契约生成物：由 Go 路由反射生成，非实现"),
