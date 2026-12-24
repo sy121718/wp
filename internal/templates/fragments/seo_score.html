@@ -10,12 +10,15 @@
    文案只在这里：维度名、检查项名、基准、建议、档位名、空态、SERP 占位都按 key 取词，
    后端只给 key 与数值（「哪些检查项算未达标」的判据也在后端，一处）。
    取词：本片段不经整份 shell.Prepare，但模板要 t / tn —— 调用点一律经 text.Inject 注入。 *}
-
+{{import "seo_grade.html"}}
+{{import "seo_section_name.html"}}
+{{import "seo_issue_line.html"}}
+{{import "seo_dup_kind.html"}}
 
 {{if .Score.OK}}
 <div class="wb-seo-head">
     <span class="wb-seo-total">{{.Score.Total}}</span>
-    <span class="wb-seo-grade">{{include "seo_grade.html" map("color", .Score.Grade)}}</span>
+    <span class="wb-seo-grade">{{yield seoGrade(color=.Score.Grade)}}</span>
     <span class="wb-seo-tip">{{t("seoTotalTip", "SEO 评分（0-100）")}}</span>
 </div>
 {{if .Score.ProfileReason != ""}}
@@ -26,7 +29,7 @@
     <p class="badge badge-warning">{{t("seoDupLine", "重复的 title（{title}）出现在 {count} 个页面", map("title", .Score.Title, "count", len(.Score.Duplicates)))}}</p>
     <ul class="wb-seo-issues">
         {{range _, d := .Score.Duplicates}}
-        <li>{{include "seo_dup_kind.html" map("kind", d.Kind)}}{{d.Page}}</li>
+        <li>{{yield seoDupKind(kind=d.Kind)}}{{d.Page}}</li>
         {{end}}
     </ul>
 </div>
@@ -34,13 +37,13 @@
 {{range _, sec := .Score.Sections}}
 <div class="wb-seo-sec">
     <span class="wb-seo-dot is-{{sec.Color}}"></span>
-    <span class="wb-seo-sec-name">{{include "seo_section_name.html" map("key", sec.Key)}}</span>
-    <span class="wb-seo-sec-val">{{sec.Score}}/{{sec.Max}} · {{include "seo_grade.html" map("color", sec.Color)}}</span>
+    <span class="wb-seo-sec-name">{{yield seoSectionName(key=sec.Key)}}</span>
+    <span class="wb-seo-sec-val">{{sec.Score}}/{{sec.Max}} · {{yield seoGrade(color=sec.Color)}}</span>
 </div>
 {{if len(sec.Issues) > 0}}
 <ul class="wb-seo-issues">
     {{range _, issue := sec.Issues}}
-    <li{{if issue.Target != ""}} class="is-jump" data-wb-jump="{{issue.Target}}" title="{{t("seoJumpHint", "点击定位到需要修改的位置")}}"{{end}}>{{include "seo_issue_line.html" map("key", issue.Key, "actual", issue.Actual)}}</li>
+    <li{{if issue.Target != ""}} class="is-jump" data-wb-jump="{{issue.Target}}" title="{{t("seoJumpHint", "点击定位到需要修改的位置")}}"{{end}}>{{yield seoIssueLine(key=issue.Key, actual=issue.Actual)}}</li>
     {{end}}
 </ul>
 {{end}}
