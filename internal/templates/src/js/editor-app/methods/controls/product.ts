@@ -3,15 +3,13 @@ import { meta } from '../../../editor/core.js';
 import { set, commit } from '../../../editor/methods/controls/base.js';
 import type { InspectorContext } from '../../../editor/actions.ts';
 
-/** 已发布商品目录的一行：只读 id 与名称。 */
-interface CatalogProduct {
-    id: string;
-    name: string;
-}
-
-/** 商品规格接口的回执：商品名与规格行数（只用到这两项）。 */
-type ProductOptions = import('../../../ui/browser-contracts.generated.d.ts').PublicProductOptionsResp;
-type PublicCatalog = import('../../../ui/browser-contracts.generated.d.ts').PublicCatalogResp;
+const catalogPath = '/api/site/product/catalog';
+type CatalogEndpoint = WPBrowserEndpoints[`GET ${typeof catalogPath}`];
+const optionsPath = '/api/site/product/options';
+type OptionsEndpoint = WPBrowserEndpoints[`GET ${typeof optionsPath}`];
+type CatalogItem = NonNullable<NonNullable<NonNullable<CatalogEndpoint['data']>['items']>[number]>;
+type CatalogProduct = Pick<CatalogItem, 'id' | 'name'>;
+type ProductOptions = NonNullable<OptionsEndpoint['data']>;
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -105,21 +103,22 @@ export function productBindingPanel(ctx: InspectorContext) {
         product.value = configured;
     }
     // 选品读取只取协议里的 data 对象；非 200 用 message（缺省给固定句）。
-    async function read<T>(path: string, params: Record<string, string>): Promise<Partial<T>> {
+    async function read(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
         var query = new URLSearchParams(Object.assign({
             projectId: meta.projectId || '',
             lang: metaLang()
         }, params));
         var response = await fetch(path + '?' + query.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-        var raw: unknown = await response.json();
+        var raw: unknown = await response.json().catch(function () { return null; });
         var body = recordOf(raw);
         if (!response.ok || !body || body['code'] !== 200) throw new Error((body && typeof body['message'] === 'string' && body['message']) || '读取失败，请重试');
-        return (recordOf(body['data']) || {}) as Partial<T>;
+        return recordOf(body['data']) || {};
     }
     async function searchProducts() {
         var seq = ++searchSeq; status.textContent = '正在搜索商品…';
         try {
-            var data = await read<PublicCatalog>('/api/site/product/catalog', { q: search.value.trim(), page: '1', pageSize: '20' });
+            var input = { q: search.value.trim(), lang: metaLang(), page: `${BigInt(1)}`, pageSize: `${BigInt(20)}` } satisfies CatalogEndpoint['input'];
+            var data = await read(catalogPath, input);
             if (!active() || seq !== searchSeq) return;
             var items = catalogOf(data['items']); replaceProducts(items);
             status.textContent = items.length ? '选择商品后可继续配置规格。' : '没有找到已发布商品，请换个关键词。';
@@ -132,7 +131,8 @@ export function productBindingPanel(ctx: InspectorContext) {
         if (!id) return;
         status.textContent = '正在读取商品规格…';
         try {
-            var data = await read<ProductOptions>('/api/site/product/options', { productId: id });
+            var input = { productId: id, lang: metaLang() } satisfies OptionsEndpoint['input'];
+            var data = await read(optionsPath, input);
             if (!active() || seq !== optionSeq || configured !== id) return;
             var options: Pick<ProductOptions, 'name' | 'variants'> = {
                 name: typeof data['name'] === 'string' ? data['name'] : '',

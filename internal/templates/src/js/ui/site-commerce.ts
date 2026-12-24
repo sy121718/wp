@@ -63,12 +63,18 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             if (form && !form.hasAttribute('aria-busy')) button.disabled = false;
         });
     }
-    interface CheckoutChannel {
-        code: string;
-        title: string;
-        iframe_js_url?: string;
-        client_token?: string;
-        sdk_params?: {shield_script_url?: string};
+    const paymentMethodsPath = '/api/site/checkout/payment-methods';
+    type PaymentMethodsEndpoint = WPBrowserEndpoints[`GET ${typeof paymentMethodsPath}`];
+    type CheckoutChannel = NonNullable<PaymentMethodsEndpoint['data']>[number];
+    function isCheckoutChannel(value: unknown): value is CheckoutChannel {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+        const row = value as Record<string, unknown>;
+        return typeof row['code'] === 'string' && typeof row['driver'] === 'string' &&
+            typeof row['title'] === 'string' && typeof row['description'] === 'string' &&
+            typeof row['icon_url'] === 'string' && typeof row['action_mode'] === 'string' &&
+            (row['iframe_js_url'] === undefined || typeof row['iframe_js_url'] === 'string') &&
+            (row['client_token'] === undefined || typeof row['client_token'] === 'string') &&
+            (row['sdk_params'] === undefined || (row['sdk_params'] !== null && typeof row['sdk_params'] === 'object' && !Array.isArray(row['sdk_params'])));
     }
     interface CardSDK {
         elements(): { create(kind: string, options: { token: string }): { mount(host: HTMLElement): void } };
@@ -157,16 +163,37 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             const current = ++version;
             if (inflight) inflight.abort();
             inflight = typeof AbortController === 'function' ? new AbortController() : null;
-            const query = new URLSearchParams({project: root.getAttribute('data-project-id') || '', currency: data.currency, amount: String(data.total), country: country?.value || ''});
+            if (!Number.isSafeInteger(data.total)) {
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
+                return;
+            }
+            const query = new URLSearchParams({
+                project: root.getAttribute('data-project-id') || '',
+                currency: data.currency,
+                amount: `${BigInt(data.total)}`,
+                country: country?.value || '',
+            } satisfies PaymentMethodsEndpoint['input']);
             const init: RequestInit = inflight ? { cache: 'no-store', signal: inflight.signal } : { cache: 'no-store' };
-            const response = await global.fetch('/api/site/checkout/payment-methods?' + query, init);
+            const response = await global.fetch(paymentMethodsPath + '?' + query, init);
             if (current !== version) return;
             if (!response.ok) {
                 showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
                 return;
             }
-            const {data: channels} = await response.json() as {data: CheckoutChannel[]};
-            if (current !== version || !Array.isArray(channels)) return;
+            const payload: unknown = await response.json().catch(() => null);
+            if (current !== version) return;
+            if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
+                return;
+            }
+            const envelope = payload as Record<string, unknown>;
+            if (typeof envelope['code'] === 'number' && envelope['code'] >= 400) {
+                showCheckoutError(typeof envelope['message'] === 'string' && envelope['message'] ? envelope['message'] : (global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.'));
+                return;
+            }
+            const rawChannels = envelope['data'];
+            if (!Array.isArray(rawChannels) || !rawChannels.every(isCheckoutChannel)) return;
+            const channels: CheckoutChannel[] = rawChannels;
             checkoutChannels.set(form!, channels);
             if (channels.length === 0) {
                 select.replaceChildren();

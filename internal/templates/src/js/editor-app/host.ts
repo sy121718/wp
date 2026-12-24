@@ -18,12 +18,48 @@ import type {
   PublishReq,
 } from "../ui/application-json.generated.d.ts";
 import type {
-  ArticleSearchItem,
-  CollectionSchemasResp,
-  InstanceResp,
   NavigationCreateResp,
   PageResp,
 } from "../ui/browser-contracts.generated.d.ts";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function readEnvelope(
+  res: Response,
+  fallbackMessage: string,
+  parseErrorMessage?: string,
+  requireStrictCode?: boolean,
+): Promise<Record<string, unknown>> {
+  return res
+    .json()
+    .catch(function (): never {
+      throw new Error(parseErrorMessage || fallbackMessage);
+    })
+    .then(function (raw: unknown) {
+      if (!isRecord(raw)) {
+        throw new Error(fallbackMessage);
+      }
+      var code = raw["code"];
+      var msg = typeof raw["message"] === "string" && raw["message"] ? raw["message"] : fallbackMessage;
+      if (requireStrictCode) {
+        if (!res.ok || (code !== 0 && code !== 200)) {
+          throw new Error(msg);
+        }
+      } else if (!res.ok || (code !== undefined && (typeof code !== "number" || code >= 400))) {
+        throw new Error(msg);
+      }
+      return raw;
+    });
+}
+
+function isStringRecord(value: unknown, keys: string[]): value is Record<string, unknown> {
+  if (!isRecord(value)) return false;
+  return keys.every(function (k) {
+    return typeof value[k] === "string";
+  });
+}
 
 /** 冲突重放用的文档基线：按节点保存浅属性与 children 顺序快照（深拷贝，不与后续编辑共享引用）。 */
 type ConflictBaseCapture = Map<string, { shallow: Record<string, unknown>; children: string[] }>;
@@ -323,21 +359,36 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     var targetType = (meta.target && meta.target.type) || meta.saveBase || "page";
     var url: string;
     if (targetType === "instance") {
-      url = "/api/presentation/get?id=" + encodeURIComponent(meta.pageId) +
-        "&projectId=" + encodeURIComponent(meta.projectId || "");
+      const path = "/api/presentation/get";
+      type Endpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+      var instQuery = new URLSearchParams({
+        id: meta.pageId,
+        projectId: meta.projectId || "",
+      } satisfies Endpoint["input"]);
+      url = path + "?" + instQuery.toString();
     } else {
-      url = "/api/page/detail?id=" + encodeURIComponent(meta.pageId) +
-        "&projectId=" + encodeURIComponent(meta.projectId || "");
+      const path = "/api/page/detail";
+      type Endpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+      var pageQuery = new URLSearchParams({
+        id: meta.pageId,
+        projectId: meta.projectId || "",
+      } satisfies Endpoint["input"]);
+      url = path + "?" + pageQuery.toString();
     }
     return fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
-      .then(function (res) { return res.json().catch(function () { return null; }); })
-      .then(function (body: WPHTTP<Record<string, unknown>> | null) {
-        var data = (body && body.data) || {};
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json().catch(function () { return null; });
+      })
+      .then(function (body: unknown) {
+        var envelope = isRecord(body) ? body : null;
+        var data = envelope && isRecord(envelope["data"]) ? envelope["data"] : {};
         var rawDoc = targetType === "instance" ? data["document"] : data["draftDocument"];
         var doc = rawDoc && typeof rawDoc === "object" ? rawDoc as EditorDocument : null;
+        var ver = data["draftVersion"];
         return {
-          version: Number(data["draftVersion"] || 0),
-          updatedAt: String(data["updatedAt"] || ""),
+          version: typeof ver === "number" && isFinite(ver) ? ver : 0,
+          updatedAt: typeof data["updatedAt"] === "string" ? data["updatedAt"] : "",
           document: doc,
         };
       })
@@ -613,11 +664,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     createNavigation: function (
       _wb: EditorInstance,
       item: { title: string; path: string; kind: string },
-    ) {
+    ): Promise<NavigationCreateResp> {
       if (!meta.projectId)
         return Promise.reject(
           new Error("当前文档没有站点工程上下文，无法新建菜单项。"),
         );
+      // cmd/workbench-contracts 暂不支持 encoding: "form"，响应复用已生成的 NavigationCreateResp。
       var body = new URLSearchParams();
       body.set("projectId", meta.projectId);
       body.set("title", item.title);
@@ -632,113 +684,184 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         body: body.toString(),
       })
         .then(function (r: Response) {
-          return r.json();
+          return readEnvelope(r, "新建失败，请稍后重试。");
         })
-        .then(function (j: WPHTTP<NavigationCreateResp> | null) {
-          if (!j || (j.code && j.code >= 400) || !j.data)
-            throw new Error((j && j.message) || "新建失败，请稍后重试。");
-          return j.data;
+        .then(function (j) {
+          var d = j["data"];
+          if (!isStringRecord(d, ["id", "title", "path", "kind", "label"]))
+            throw new Error("新建失败，请稍后重试。");
+          return {
+            id: String(d["id"]),
+            title: String(d["title"]),
+            path: String(d["path"]),
+            kind: String(d["kind"]),
+            label: String(d["label"]),
+          } satisfies NavigationCreateResp;
         });
     },
     // 文章选择器：搜标题 / 按 id 回填标题。端点归应用，编辑器只认事实。
     searchArticles: function (
       query: ArticleSearchQuery,
     ): Promise<ArticleOption[]> {
-      return fetch("/workbench/article-search", {
+      const path = "/workbench/article-search";
+      type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
+      var payload = {
+        projectId: meta.projectId || "",
+        q: query.q || "",
+        limit: query.limit || 0,
+        ids: query.ids || [],
+      } satisfies Endpoint["input"];
+      return fetch(path, {
         method: "POST",
         credentials: "same-origin",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({
-          projectId: meta.projectId || "",
-          q: query.q || "",
-          limit: query.limit || 0,
-          ids: query.ids || [],
-        }),
+        body: JSON.stringify(payload),
       })
         .then(function (r: Response) {
-          return r.json();
+          return readEnvelope(r, "文章搜索失败，请稍后重试。");
         })
-        .then(function (j: WPHTTP<ArticleSearchItem[]> | null) {
-          if (!j || (j.code && j.code >= 400))
-            throw new Error((j && j.message) || "文章搜索失败，请稍后重试。");
-          return (j.data || []).map(function (
-            item: ArticleSearchItem,
-          ): ArticleOption {
-            return {
-              id: item.id,
-              title: item.title,
-              slug: item.slug,
-              updatedAt: Number(item.updatedAt || 0),
+        .then(function (j) {
+          type Item = NonNullable<Endpoint["data"]>[number];
+          var raw = j["data"];
+          if (raw === null) return [];
+          if (!Array.isArray(raw))
+            throw new Error("文章搜索返回格式异常，请稍后重试。");
+          var items: ArticleOption[] = [];
+          for (var i = 0; i < raw.length; i++) {
+            var row: unknown = raw[i];
+            if (!isStringRecord(row, ["id", "title", "slug"]))
+              throw new Error("文章搜索返回格式异常，请稍后重试。");
+            var ts = row["updatedAt"];
+            if (ts !== null && ts !== undefined && typeof ts !== "number")
+              throw new Error("文章搜索返回格式异常，请稍后重试。");
+            var typed: Item = {
+              id: String(row["id"]),
+              title: String(row["title"]),
+              slug: String(row["slug"]),
+              updatedAt: typeof ts === "number" ? ts : null,
             };
-          });
+            items.push({
+              id: typed.id,
+              title: typed.title,
+              slug: typed.slug,
+              updatedAt: typed.updatedAt === null ? 0 : typed.updatedAt,
+            });
+          }
+          return items;
         });
     },
     searchProducts: function (
       query: ProductSearchQuery,
     ): Promise<ProductOption[]> {
-      return fetch("/workbench/product-search", {
+      const path = "/workbench/product-search";
+      type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
+      var payload = {
+        projectId: query.projectId || meta.projectId || "",
+        q: query.q || "",
+        limit: query.limit || 20,
+        ids: query.ids || [],
+      } satisfies Endpoint["input"];
+      return fetch(path, {
         method: "POST",
         credentials: "same-origin",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({
-          projectId: query.projectId || meta.projectId || "",
-          q: query.q || "",
-          limit: query.limit || 20,
-          ids: query.ids || [],
-        }),
+        body: JSON.stringify(payload),
       })
         .then(function (r: Response) {
-          return r.json();
+          return readEnvelope(r, "商品搜索失败，请稍后重试。");
         })
-        .then(function (j: WPHTTP<ProductOption[]> | null) {
-          if (!j || (j.code && j.code >= 400))
-            throw new Error((j && j.message) || "商品搜索失败，请稍后重试。");
-          return (j.data || []).map(function (item: ProductOption): ProductOption {
-            return {
-              id: item.id,
-              name: item.name,
-              slug: item.slug,
-              defaultImage: item.defaultImage || "",
+        .then(function (j) {
+          type Item = NonNullable<Endpoint["data"]>[number];
+          var raw = j["data"];
+          if (raw === null) return [];
+          if (!Array.isArray(raw))
+            throw new Error("商品搜索返回格式异常，请稍后重试。");
+          var items: ProductOption[] = [];
+          for (var i = 0; i < raw.length; i++) {
+            var row: unknown = raw[i];
+            if (!isStringRecord(row, ["id", "name", "slug", "defaultImage"]))
+              throw new Error("商品搜索返回格式异常，请稍后重试。");
+            var typed: Item = {
+              id: String(row["id"]),
+              name: String(row["name"]),
+              slug: String(row["slug"]),
+              defaultImage: String(row["defaultImage"]),
             };
-          });
+            items.push({
+              id: typed.id,
+              name: typed.name,
+              slug: typed.slug,
+              defaultImage: typed.defaultImage,
+            });
+          }
+          return items;
         });
     },
     uploadURL: "/api/media/upload",
     collections: function (): Promise<unknown[]> {
-      return fetch("/api/content/collections", {
+      const path = "/api/content/collections";
+      type Endpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+      return fetch(path, {
         credentials: "same-origin",
         headers: { Accept: "application/json" },
       })
         .then(function (r: Response) {
-          return r.json();
+          return readEnvelope(r, "内容集合读取失败，请稍后重试。");
         })
-        .then(function (j: WPHTTP<CollectionSchemasResp> | null) {
-          return (j && j.data && j.data.collections) || [];
+        .then(function (j) {
+          var data = j["data"];
+          if (!isRecord(data)) return [];
+          var collections: Endpoint["data"]["collections"] =
+            data["collections"] === null
+              ? null
+              : Array.isArray(data["collections"])
+                ? data["collections"]
+                : null;
+          return collections || [];
         });
     },
     loadActionTargets: function (_wb: EditorInstance, lang: string) {
-      var query = new URLSearchParams({
+      const presentationPath = "/api/presentation/list";
+      type PresentationListEndpoint =
+        WPBrowserEndpoints[`GET ${typeof presentationPath}`];
+      type PresentationItem = NonNullable<
+        NonNullable<PresentationListEndpoint["data"]>[number]
+      >;
+      // GET /api/page/list 的 ListReq 含 []string 字段，cmd/workbench-contracts 暂不支持 slice query，复用 PageResp。
+      var pageQuery = new URLSearchParams({
         projectId: meta.projectId || "",
         lang: lang,
         actionTargetsOnly: "true",
       });
-      type Target = PageResp | InstanceResp;
-      function read(path: string): Promise<Target[]> {
+      var presentationQuery = new URLSearchParams({
+        projectId: meta.projectId || "",
+        lang: lang,
+        actionTargetsOnly: "true",
+      } satisfies PresentationListEndpoint["input"]);
+      type Target = PageResp | PresentationItem;
+      function read(path: string, query: URLSearchParams): Promise<Target[]> {
         return fetch(path + "?" + query.toString(), {
           credentials: "same-origin",
           redirect: "error",
           headers: { Accept: "application/json" },
         }).then(function (response: Response) {
-          return response.json().then(function (body: WPHTTP<Target[]> | null) {
-            if (!response.ok || !body || (body.code !== 0 && body.code !== 200))
-              throw new Error((body && body.message) || "目标读取失败，请重试");
-            return body.data || [];
+          return readEnvelope(
+            response,
+            "目标读取失败，请重试",
+            "目标读取失败，请重试",
+            true,
+          ).then(function (body) {
+            var rows = body["data"];
+            if (rows === null) return [];
+            if (!Array.isArray(rows))
+              throw new Error("目标读取失败，请重试");
+            return rows as Target[];
           });
         });
       }
       return Promise.allSettled([
-        read("/api/page/list"),
-        read("/api/presentation/list"),
+        read("/api/page/list", pageQuery),
+        read(presentationPath, presentationQuery),
       ]).then(function (results) {
         var failures = results.filter(function (r) {
           return r.status === "rejected";
@@ -1022,22 +1145,34 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     fetchNodePreview: function (wb: EditorInstance, nodeId: string): Promise<{ html: string; css: string }> {
       var node = wb.findNode(nodeId);
       if (!node) return Promise.reject(new Error("找不到待刷新节点"));
-      return fetch("/workbench/preview/node", {
+      const path = "/workbench/preview/node";
+      type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
+      var payload = {
+        node: node,
+        projectId: meta.projectId || "",
+        currentPath: meta.draftPath || "",
+        lang: meta.lang || "",
+      } satisfies Endpoint["input"];
+      return fetch(path, {
         method: "POST",
         credentials: "same-origin",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({
-          node: node,
-          projectId: meta.projectId || "",
-          currentPath: meta.draftPath || "",
-          lang: meta.lang || "",
-        }),
+        body: JSON.stringify(payload),
       }).then(function (res) {
-        return res.json().catch(function (): never { throw new Error("节点预览返回无法解析"); }).then(function (result: { code?: number; message?: string; data?: { html?: string; css?: string } } | null) {
-          if (!res.ok || !result || (result.code ?? 0) >= 400 || !result.data) {
-            throw new Error((result && result.message) || "节点片段编译失败");
+        return readEnvelope(
+          res,
+          "节点片段编译失败",
+          "节点预览返回无法解析",
+        ).then(function (result) {
+          var data = result["data"];
+          if (!isStringRecord(data, ["html", "css"])) {
+            throw new Error("节点片段编译失败");
           }
-          return { html: String(result.data.html || ""), css: String(result.data.css || "") };
+          var typed: NonNullable<Endpoint["data"]> = {
+            html: String(data["html"]),
+            css: String(data["css"]),
+          };
+          return { html: typed.html, css: typed.css };
         });
       });
     },
