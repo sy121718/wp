@@ -93,6 +93,7 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 	router.POST("/workbench/article-search", func(c *web.Ctx) {
@@ -131,16 +132,16 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 				if id == articlePickerLatest {
 					title, slug = "最新搜索文章标题", "latest"
 				}
-				rows = append(rows, map[string]any{"id": id, "title": title, "slug": slug})
+				rows = append(rows, map[string]any{"id": id, "title": title, "updatedAt": nil, "slug": slug})
 			}
 		} else if q.Q == "long" {
-			rows = append(rows, map[string]any{"id": "44444444-4444-4444-8444-444444444444", "title": strings.Repeat("长标题边界", 30), "slug": "long-title"})
+			rows = append(rows, map[string]any{"id": "44444444-4444-4444-8444-444444444444", "title": strings.Repeat("长标题边界", 30), "updatedAt": nil, "slug": "long-title"})
 		} else if q.Q == "latest" {
-			rows = append(rows, map[string]any{"id": articlePickerLatest, "title": "最新搜索文章标题", "slug": "latest"})
+			rows = append(rows, map[string]any{"id": articlePickerLatest, "title": "最新搜索文章标题", "updatedAt": nil, "slug": "latest"})
 		} else if q.Q != "empty" {
-			rows = append(rows, map[string]any{"id": "33333333-3333-4333-8333-333333333333", "title": "默认候选文章", "slug": "default"})
+			rows = append(rows, map[string]any{"id": "33333333-3333-4333-8333-333333333333", "title": "默认候选文章", "updatedAt": nil, "slug": "default"})
 		}
-		c.JSON(200, map[string]any{"code": 200, "data": rows})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": rows})
 		mu.Lock()
 		r.Done = true
 		mu.Unlock()

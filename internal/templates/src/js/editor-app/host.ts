@@ -17,41 +17,22 @@ import type {
   BuildReq,
   PublishReq,
 } from "../ui/application-json.generated.d.ts";
-import type {
-  NavigationCreateResp,
-  PageResp,
-} from "../ui/browser-contracts.generated.d.ts";
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function readEnvelope(
+async function readEnvelope(
   res: Response,
   fallbackMessage: string,
-  parseErrorMessage?: string,
-  requireStrictCode?: boolean,
-): Promise<Record<string, unknown>> {
-  return res
-    .json()
-    .catch(function (): never {
-      throw new Error(parseErrorMessage || fallbackMessage);
-    })
-    .then(function (raw: unknown) {
-      if (!isRecord(raw)) {
-        throw new Error(fallbackMessage);
-      }
-      var code = raw["code"];
-      var msg = typeof raw["message"] === "string" && raw["message"] ? raw["message"] : fallbackMessage;
-      if (requireStrictCode) {
-        if (!res.ok || (code !== 0 && code !== 200)) {
-          throw new Error(msg);
-        }
-      } else if (!res.ok || (code !== undefined && (typeof code !== "number" || code >= 400))) {
-        throw new Error(msg);
-      }
-      return raw;
-    });
+  parseErrorMessage = fallbackMessage,
+) {
+  const reader = window.WBUI.writeBase;
+  if (!reader) throw new Error(fallbackMessage);
+  const body = await reader.readJSON(res).catch(() => {
+    throw new Error(parseErrorMessage);
+  });
+  if (!res.ok || body.code !== 200) throw new Error(body.message || fallbackMessage);
+  return body;
 }
 
 function isStringRecord(value: unknown, keys: string[]): value is Record<string, unknown> {
@@ -664,18 +645,20 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     createNavigation: function (
       _wb: EditorInstance,
       item: { title: string; path: string; kind: string },
-    ): Promise<NavigationCreateResp> {
+    ) {
       if (!meta.projectId)
         return Promise.reject(
           new Error("当前文档没有站点工程上下文，无法新建菜单项。"),
         );
-      // cmd/workbench-contracts 暂不支持 encoding: "form"，响应复用已生成的 NavigationCreateResp。
-      var body = new URLSearchParams();
-      body.set("projectId", meta.projectId);
-      body.set("title", item.title);
-      body.set("path", item.path);
-      body.set("kind", item.kind);
-      return fetch("/workbench/navigation/create", {
+      const path = "/workbench/navigation/create";
+      type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
+      const body = new URLSearchParams({
+        projectId: meta.projectId,
+        title: item.title,
+        path: item.path,
+        kind: item.kind,
+      } satisfies Endpoint["input"]);
+      return fetch(path, {
         method: "POST",
         credentials: "same-origin",
         headers: csrfHeaders({
@@ -696,7 +679,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             path: String(d["path"]),
             kind: String(d["kind"]),
             label: String(d["label"]),
-          } satisfies NavigationCreateResp;
+          } satisfies Endpoint["data"];
         });
     },
     // 文章选择器：搜标题 / 按 id 回填标题。端点归应用，编辑器只认事实。
@@ -732,7 +715,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             if (!isStringRecord(row, ["id", "title", "slug"]))
               throw new Error("文章搜索返回格式异常，请稍后重试。");
             var ts = row["updatedAt"];
-            if (ts !== null && ts !== undefined && typeof ts !== "number")
+            if (ts !== null && typeof ts !== "number")
               throw new Error("文章搜索返回格式异常，请稍后重试。");
             var typed: Item = {
               id: String(row["id"]),
@@ -809,37 +792,43 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           return readEnvelope(r, "内容集合读取失败，请稍后重试。");
         })
         .then(function (j) {
-          var data = j["data"];
-          if (!isRecord(data)) return [];
-          var collections: Endpoint["data"]["collections"] =
-            data["collections"] === null
-              ? null
-              : Array.isArray(data["collections"])
-                ? data["collections"]
-                : null;
-          return collections || [];
+          type Schema = NonNullable<Endpoint["data"]["collections"]>[number];
+          type Choice = Pick<Schema, "Source" | "Label" | "Fields">;
+          const data = j.data;
+          const rows: unknown = isRecord(data) ? data.collections : undefined;
+          if (rows === null) return [];
+          function valid(row: unknown): row is Choice {
+            return isRecord(row) && typeof row.Source === "string" && typeof row.Label === "string" &&
+              (row.Fields === null || Array.isArray(row.Fields) && row.Fields.every(field => typeof field === "string"));
+          }
+          if (!Array.isArray(rows) || !rows.every(valid))
+            throw new Error("内容集合读取失败，请稍后重试。");
+          return rows;
         });
     },
     loadActionTargets: function (_wb: EditorInstance, lang: string) {
+      const pagePath = "/api/page/list";
       const presentationPath = "/api/presentation/list";
-      type PresentationListEndpoint =
-        WPBrowserEndpoints[`GET ${typeof presentationPath}`];
-      type PresentationItem = NonNullable<
-        NonNullable<PresentationListEndpoint["data"]>[number]
-      >;
-      // GET /api/page/list 的 ListReq 含 []string 字段，cmd/workbench-contracts 暂不支持 slice query，复用 PageResp。
-      var pageQuery = new URLSearchParams({
+      type Pages = WPBrowserEndpoints[`GET ${typeof pagePath}`];
+      type Presentations = WPBrowserEndpoints[`GET ${typeof presentationPath}`];
+      const query = new URLSearchParams({
         projectId: meta.projectId || "",
-        lang: lang,
+        lang,
         actionTargetsOnly: "true",
-      });
-      var presentationQuery = new URLSearchParams({
-        projectId: meta.projectId || "",
-        lang: lang,
-        actionTargetsOnly: "true",
-      } satisfies PresentationListEndpoint["input"]);
-      type Target = PageResp | PresentationItem;
-      function read(path: string, query: URLSearchParams): Promise<Target[]> {
+      } satisfies Pages["input"] & Presentations["input"]);
+      type Row = NonNullable<NonNullable<Pages["data"] | Presentations["data"]>[number]>;
+      type Publication = Pick<NonNullable<Row["publications"]>[number], "lang" | "activePath" | "artifactId" | "artifactHash">;
+      type Target = Pick<Row, "id" | "projectId"> & { publications?: Publication[] };
+      function validPublication(value: unknown): value is Publication {
+        return isRecord(value) && typeof value.lang === "string" && typeof value.activePath === "string" &&
+          (value.artifactId === undefined || typeof value.artifactId === "string") &&
+          (value.artifactHash === undefined || typeof value.artifactHash === "string");
+      }
+      function validTarget(value: unknown): value is Target {
+        return isRecord(value) && typeof value.id === "string" && typeof value.projectId === "string" &&
+          (value.publications === undefined || Array.isArray(value.publications) && value.publications.every(validPublication));
+      }
+      function read(path: typeof pagePath | typeof presentationPath): Promise<Target[]> {
         return fetch(path + "?" + query.toString(), {
           credentials: "same-origin",
           redirect: "error",
@@ -848,20 +837,18 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           return readEnvelope(
             response,
             "目标读取失败，请重试",
-            "目标读取失败，请重试",
-            true,
           ).then(function (body) {
             var rows = body["data"];
             if (rows === null) return [];
-            if (!Array.isArray(rows))
+            if (!Array.isArray(rows) || !rows.every(validTarget))
               throw new Error("目标读取失败，请重试");
-            return rows as Target[];
+            return rows;
           });
         });
       }
       return Promise.allSettled([
-        read("/api/page/list", pageQuery),
-        read(presentationPath, presentationQuery),
+        read(pagePath),
+        read(presentationPath),
       ]).then(function (results) {
         var failures = results.filter(function (r) {
           return r.status === "rejected";

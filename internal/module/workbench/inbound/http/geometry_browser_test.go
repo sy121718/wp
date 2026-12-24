@@ -44,7 +44,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/api/content/collections", func(c *web.Ctx) {
 		c.SetHeader("Content-Type", "application/json")
-		c.String(200, `{"code":0,"data":{"collections":[]}}`)
+		c.String(200, `{"code":200,"message":"","data":{"collections":[]}}`)
 	})
 	router.GET("/api/media/list", func(c *web.Ctx) {
 		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
@@ -247,7 +247,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 			c.String(422, `{"code":422,"message":"invalid node"}`)
 			return
 		}
-		payload, _ := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"html": nodeHTML, "css": nodeCSS}})
+		payload, _ := json.Marshal(map[string]any{"code": 200, "message": "", "data": map[string]any{"html": nodeHTML, "css": nodeCSS}})
 		c.SetHeader("Content-Type", "application/json")
 		c.Bytes(200, "application/json", payload)
 	})

@@ -50,6 +50,10 @@ function loadHost(meta, options = {}) {
     },
     WBUI: { confirm(_message, accept, opts) { if (confirmAnswer) accept(); else opts.onCancel(); } },
   };
+  window.addEventListener = document.addEventListener = () => {};
+  new Function("window", "document", require("node:fs").readFileSync(
+    __dirname + "/../../../../../pkg/view/ui/assets/js/ui/request.js", "utf8",
+  ))(window, document);
   const request = async (url, body) => {
     requests.push({ url, body });
     const handler =
@@ -500,21 +504,11 @@ test("已发布目标按工程与语言过滤，单侧失败仍保留另一侧",
   });
   const fetchImpl = async (url) => {
     if (url.startsWith("/api/page/list"))
-      return {
-        ok: true,
-        json: async () => ({
-          code: 200,
-          data: [
-            published("ok", "proj", "zh-CN"),
-            published("other", "x", "zh-CN"),
-          ],
-        }),
-      };
-    return {
-      ok: false,
-      status: 403,
-      json: async () => ({ code: 403, message: "无权限" }),
-    };
+      return Response.json({ code: 200, message: "成功", data: [
+        published("ok", "proj", "zh-CN"),
+        published("other", "x", "zh-CN"),
+      ] });
+    return Response.json({ code: 403, message: "无权限" }, {status: 403});
   };
   const { host } = loadHost(meta, { fetch: fetchImpl });
   const result = await host.loadActionTargets({}, "zh-CN");
@@ -758,6 +752,7 @@ test("商品独立文档缺少交易组件时仅轻提示不阻断保存，补�
 
 test("浏览器契约读口拒绝非 2xx、坏信封、错误字段类型与缺失字段，空数组和 null 按约定处理", async () => {
   const mkRes = (status, body, badJSON = false) => ({
+    headers: new Headers({"Content-Type": "application/json"}),
     ok: status >= 200 && status < 300,
     status,
     json: badJSON ? async () => { throw new SyntaxError("bad json"); } : async () => body,
@@ -769,45 +764,54 @@ test("浏览器契约读口拒绝非 2xx、坏信封、错误字段类型与缺�
   await assert.rejects(host.searchArticles({ q: "tea" }), /服务不可用/);
   resp = mkRes(200, null, true);
   await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索失败/);
+  for (const data of [{message:"缺状态", data:[]}, {code:301, message:"错误状态", data:[]}, {code:200, data:[]}]) {
+    resp = mkRes(200, data);
+    await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索失败/);
+  }
+  for (const headers of [{"Content-Type":"text/html"}, {"Content-Type":"application/json", "X-UI-Action":"1"}]) {
+    resp = mkRes(200, { code:200, message:"成功", data:[] });
+    resp.headers = new Headers(headers);
+    await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索失败/);
+  }
   resp = mkRes(200, "not-an-object");
   await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索失败/);
   resp = mkRes(200, { code: "200", data: [] });
   await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索失败/);
-  resp = mkRes(200, { code: 200, data: "not-array" });
+  resp = mkRes(200, { code: 200, message: "成功", data: "not-array" });
   await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索返回格式异常/);
-  resp = mkRes(200, { code: 200, data: [{ id: 123, title: "t", slug: "s", updatedAt: null }] });
+  resp = mkRes(200, { code: 200, message: "成功", data: [{ id: 123, title: "t", slug: "s", updatedAt: null }] });
   await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索返回格式异常/);
-  resp = mkRes(200, { code: 200, data: [{ id: "a1", title: "T", slug: "s", updatedAt: "bad" }] });
+  resp = mkRes(200, { code: 200, message: "成功", data: [{ id: "a1", title: "T", slug: "s", updatedAt: "bad" }] });
   await assert.rejects(host.searchArticles({ q: "tea" }), /文章搜索返回格式异常/);
-  resp = mkRes(200, { code: 200, data: null });
+  resp = mkRes(200, { code: 200, message: "成功", data: null });
   assert.deepEqual(await host.searchArticles({ q: "tea" }), []);
-  resp = mkRes(200, { code: 200, data: [{ id: "a1", title: "T", slug: "s", updatedAt: null }] });
+  resp = mkRes(200, { code: 200, message: "成功", data: [{ id: "a1", title: "T", slug: "s", updatedAt: null }] });
   assert.deepEqual(await host.searchArticles({ q: "tea" }), [{ id: "a1", title: "T", slug: "s", updatedAt: 0 }]);
 
   // searchProducts
   resp = mkRes(403, { code: 403, message: "无权限" });
   ({ host } = loadHost({ projectId: "p1" }, { fetch: async () => resp }));
   await assert.rejects(host.searchProducts({ q: "cup" }), /无权限/);
-  resp = mkRes(200, { code: 200, data: [{ id: "p1", name: "Cup", slug: "cup" }] });
+  resp = mkRes(200, { code: 200, message: "成功", data: [{ id: "p1", name: "Cup", slug: "cup" }] });
   await assert.rejects(host.searchProducts({ q: "cup" }), /商品搜索返回格式异常/);
-  resp = mkRes(200, { code: 200, data: null });
+  resp = mkRes(200, { code: 200, message: "成功", data: null });
   assert.deepEqual(await host.searchProducts({ q: "cup" }), []);
 
   // fetchNodePreview
   const wb = { findNode: (id) => (id === "n1" ? { id: "n1", type: "core.text" } : null) };
-  resp = mkRes(200, { code: 200, data: { html: "<p>ok</p>" } });
+  resp = mkRes(200, { code: 200, message: "成功", data: { html: "<p>ok</p>" } });
   ({ host } = loadHost({ projectId: "p1", draftPath: "/p", lang: "zh-CN" }, { fetch: async () => resp }));
   await assert.rejects(host.fetchNodePreview(wb, "n1"), /节点片段编译失败/);
-  resp = mkRes(200, { code: 200, data: null });
+  resp = mkRes(200, { code: 200, message: "成功", data: null });
   await assert.rejects(host.fetchNodePreview(wb, "n1"), /节点片段编译失败/);
-  resp = mkRes(200, { code: 200, data: { html: "<p>ok</p>", css: ".a{}" } });
+  resp = mkRes(200, { code: 200, message: "成功", data: { html: "<p>ok</p>", css: ".a{}" } });
   assert.deepEqual(await host.fetchNodePreview(wb, "n1"), { html: "<p>ok</p>", css: ".a{}" });
 
   // createNavigation
-  resp = mkRes(200, { code: 200, data: { id: "m1", title: "Home", path: "/", kind: "page" } });
+  resp = mkRes(200, { code: 200, message: "成功", data: { id: "m1", title: "Home", path: "/", kind: "page" } });
   ({ host } = loadHost({ projectId: "p1" }, { fetch: async () => resp }));
   await assert.rejects(host.createNavigation({}, { title: "Home", path: "/", kind: "page" }), /新建失败/);
-  resp = mkRes(200, { code: 200, data: { id: "m1", title: "Home", path: "/", kind: "page", label: "页面：Home" } });
+  resp = mkRes(200, { code: 200, message: "成功", data: { id: "m1", title: "Home", path: "/", kind: "page", label: "页面：Home" } });
   assert.deepEqual(await host.createNavigation({}, { title: "Home", path: "/", kind: "page" }), {
     id: "m1", title: "Home", path: "/", kind: "page", label: "页面：Home",
   });
@@ -816,6 +820,15 @@ test("浏览器契约读口拒绝非 2xx、坏信封、错误字段类型与缺�
   resp = mkRes(503, { code: 503, message: "集合不可用" });
   ({ host } = loadHost({ projectId: "p1" }, { fetch: async () => resp }));
   await assert.rejects(host.collections(), /集合不可用/);
-  resp = mkRes(200, { code: 200, data: { collections: "bad" } });
+  resp = mkRes(200, { code: 200, message: "成功", data: { collections: "bad" } });
+  await assert.rejects(host.collections(), /内容集合读取失败/);
+  resp = mkRes(200, {code:200,message:"成功",data:{collections:[{Source:"page",Label:"页面",Fields:[5]}]}});
+  await assert.rejects(host.collections(), /内容集合读取失败/);
+  resp = mkRes(200, {code:200,message:"成功",data:{collections:null}});
   assert.deepEqual(await host.collections(), []);
+  for (const row of [{id:5,projectId:"p1"}, {id:"id",projectId:"p1",publications:{}},
+    {id:"id",projectId:"p1",publications:[{activePath:42,lang:"zh-CN",artifactId:"a",artifactHash:"h"}]}]) {
+    resp = mkRes(200, {code:200,message:"成功",data:[row]});
+    await assert.rejects(host.loadActionTargets({}, "zh-CN"), /目标读取失败/);
+  }
 });

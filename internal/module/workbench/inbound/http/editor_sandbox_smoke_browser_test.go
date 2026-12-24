@@ -151,7 +151,7 @@ func TestEditorSandboxSmokeBrowser(t *testing.T) {
 		if m := regexp.MustCompile(`(?s)<style data-node-style="` + regexp.QuoteMeta(nodeID) + `">(.*?)</style>`).FindStringSubmatch(full); m != nil {
 			css = m[1]
 		}
-		payload, _ := json.Marshal(map[string]any{"code": 200, "data": map[string]any{"html": nodeHTML, "css": css}})
+		payload, _ := json.Marshal(map[string]any{"code": 200, "message": "", "data": map[string]any{"html": nodeHTML, "css": css}})
 		c.SetHeader("Content-Type", "application/json")
 		c.Bytes(http.StatusOK, "application/json", payload)
 	})
