@@ -32,16 +32,16 @@ import (
 
 const (
 	// PagesListPageTemplate 是页面管理列表整页模板。
-	PagesListPageTemplate = "admin/page/pages"
+	PagesListPageTemplate = "admin/page/pages.html"
 
 	// PageDetailPageTemplate 是页面详情（只读）整页模板。
-	PageDetailPageTemplate = "admin/page/page_detail"
+	PageDetailPageTemplate = "admin/page/page_detail.html"
 
 	// ProjectsNewPageTemplate 是新建站点工程整页模板。
-	ProjectsNewPageTemplate = "admin/page/project_new"
+	ProjectsNewPageTemplate = "admin/page/project_new.html"
 
 	// PagesStalePageTemplate 是全站待重建清单整页模板。
-	PagesStalePageTemplate = "admin/page/pages_stale"
+	PagesStalePageTemplate = "admin/page/pages_stale.html"
 
 	// PageHistoryListTemplate 是工作台修订历史片段模板。
 	PageHistoryListTemplate = "fragments/history_list"
@@ -159,66 +159,77 @@ func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.Bluep
 	return out
 }
 
-func (h *pagesAdminHandle) PagesList(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) PagesList(c *web.Ctx) (any, error) {
 	data, err := h.buildPagesData(c)
 	if err != nil {
 		data = &pagedto.PagesPageResp{
 			Title: pageenums.MsgPagesTitle, Err: pageErrMsg(c, err),
 		}
 	}
-	return c.View(PagesListPageTemplate, data), nil
+
+	return data, nil
 }
 
 // PageNew 为整页和抽屉提供同一份新建表单数据。
-func (h *pagesAdminHandle) PageNew(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) PageNew(c *web.Ctx) (any, error) {
 	query, err := binding.Query[pagedto.PageListQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	ctx := c.Request().Context()
+
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		c.SetScene("project")
 		return nil, err
 	}
+
 	selected := projectcontract.PickSelected(query.Project, projects)
 	sites, selectedSiteID := h.resolveSelectedSiteOrDefault(ctx, selected, query)
-	return c.Respond(&pagedto.PageNewPageResp{
+
+	return &pagedto.PageNewPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
 		Sites: sites, SelectedSiteID: selectedSiteID,
 		Blueprints: h.blueprintOptions(ctx),
-	}, nil)
+	}, nil
 }
 
 // ProjectNewPage 渲染新建站点工程整页。
-func (h *pagesAdminHandle) ProjectNewPage(c *web.Ctx) (web.Result, error) {
-	return c.View(ProjectsNewPageTemplate, &pagedto.ProjectNewPageResp{
-		Title: pageenums.MsgPagesTitle}), nil
+func (h *pagesAdminHandle) ProjectNewPage(c *web.Ctx) (any, error) {
+	return &pagedto.ProjectNewPageResp{
+		Title: pageenums.MsgPagesTitle,
+	}, nil
 }
 
 // PageDetailPage 渲染页面只读详情：事实与关联只读列表，编辑走独立入口。
-func (h *pagesAdminHandle) PageDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) PageDetailPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[pagedto.PageDetailPageQueryReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
 	}
+
 	ctx := c.Request().Context()
+
 	projectID, err := h.resolvePageDetailProjectID(ctx, req)
 	if err != nil {
 		c.SetScene("project")
 		return nil, err
 	}
+
 	page, err := h.pages.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: req.ID})
 	if err != nil {
 		return nil, err
 	}
+
 	view := &pagedto.PageDetailPageResp{
 		Title: pageenums.MsgPagesTitle, ID: page.ID, ProjectID: page.ProjectID, Kind: page.Kind,
 		DraftPath: page.DraftPath, Active: page.ActiveArtifactID != nil, Staged: page.StagedArtifactID != nil,
 		Stale: page.Stale, Version: page.DraftVersion, UpdatedAt: page.UpdatedAt, Publications: page.Publications,
 	}
 	h.fillPageDetailMeta(ctx, page, view)
-	return c.View(PageDetailPageTemplate, view), nil
+
+	return view, nil
 }
 
 func (h *pagesAdminHandle) resolvePageDetailProjectID(ctx context.Context, req *pagedto.PageDetailPageQueryReq) (string, error) {
@@ -274,13 +285,16 @@ func pageDetailLangRow(st pagedto.PageLangStateResp) pagedto.PageLangResp {
 const staleFullListLimit = 500
 
 // PagesStalePage 渲染全站待重建清单整页：支持按工程与路径关键字筛选、勾选或一键重建。
-func (h *pagesAdminHandle) PagesStalePage(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) PagesStalePage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[pagedto.PagesStaleQueryReq](c)
 	if err != nil {
 		query = &pagedto.PagesStaleQueryReq{}
 	}
-	view := h.buildPagesStaleData(c.Request().Context(), query)
-	return c.View(PagesStalePageTemplate, view), nil
+
+	ctx := c.Request().Context()
+	view := h.buildPagesStaleData(ctx, query)
+
+	return view, nil
 }
 
 func (h *pagesAdminHandle) buildPagesStaleData(ctx context.Context, query *pagedto.PagesStaleQueryReq) *pagedto.PagesStalePageResp {
@@ -783,16 +797,20 @@ func (h *Handle) Detail(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(pageenums.MsgPageDetail, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[pagedto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.List(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.List(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) SaveDraft(c *web.Ctx) (web.Result, error) {
@@ -838,48 +856,63 @@ func (h *Handle) Publish(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(pageenums.MsgPublished, res), nil
 }
 
-func (h *Handle) RebuildArtifact(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RebuildArtifact(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[pagedto.RebuildArtifactReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.RebuildArtifact(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.RebuildArtifact(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) GarbageCollectArtifacts(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GarbageCollectArtifacts(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[pagedto.GCArtifactsReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.GarbageCollectArtifacts(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.GarbageCollectArtifacts(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) SEOPatrol(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SEOPatrol(c *web.Ctx) (any, error) {
 	req, err := binding.Query[pagedto.SEOPatrolReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.SEOPatrol(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.SEOPatrol(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) AuditPublication(c *web.Ctx) (web.Result, error) {
-	res, err := h.svc.AuditPublication(c.Request().Context())
+func (h *Handle) AuditPublication(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	res, err := h.svc.AuditPublication(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) Rollback(c *web.Ctx) (web.Result, error) {

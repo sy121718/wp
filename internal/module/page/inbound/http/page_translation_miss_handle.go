@@ -44,13 +44,16 @@ func (h *pagesAdminHandle) enabledLangsOf(ctx context.Context, projectID string)
 	return []string{i18n.GetDefaultLang()}
 }
 
-func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) (any, error) {
 	filter, err := binding.Query[pagedto.TranslationMissQueryReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
 	}
+
 	projectID, rows, errFact := h.translationMissFacts(c, filter.Project)
-	return c.View(PageTranslationMissesTemplate, h.translationMissPageData(c, projectID, rows, errFact)), nil
+	view := h.translationMissPageData(c, projectID, rows, errFact)
+
+	return view, nil
 }
 
 // translationMissFacts 解析工程并取出缺译行；工程缺失时给界面事实，不报错。

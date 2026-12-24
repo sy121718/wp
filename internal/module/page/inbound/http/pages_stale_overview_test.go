@@ -30,7 +30,10 @@ func renderStalePage(t *testing.T, h *pagesAdminHandle) *httptest.ResponseRecord
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/pages/stale", h.PagesStalePage)
+	router.GET("/admin/pages/stale", h.PagesStalePage).Page(PagesStalePageTemplate)
+	if err := router.Group("/admin/pages/stale").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages/stale", nil))
 	if rec.Code != http.StatusOK {

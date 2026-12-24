@@ -66,23 +66,23 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 		adminPages = adminPages.Scene(pageErrScene)
 		adminHandle.sites = sites
 		handle.sites = sites
-		adminPages.Page().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
+		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Page(PagesListPageTemplate).Name("admin.page.index")
 
-		adminPages.Page().GET("/pages/new",
+		adminPages.GET("/pages/new",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
-			adminHandle.PageNew).Name("admin.page.new")
+			adminHandle.PageNew).Page().Name("admin.page.new")
 
-		adminPages.Fragment().GET("/pages/new-drawer",
+		adminPages.GET("/pages/new-drawer",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
-			adminHandle.PageNew).Name("admin.page.newDrawer")
+			adminHandle.PageNew).Fragment().Name("admin.page.newDrawer")
 
-		adminPages.Page().GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
+		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Page(PageDetailPageTemplate).Name("admin.page.detail")
 
-		adminPages.Page().GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
+		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Page(PagesStalePageTemplate).Name("admin.page.stale")
 
-		adminPages.Page().GET("/projects/new",
+		adminPages.GET("/projects/new",
 			mw.CasbinMiddlewareForPathAs("/api/project/create", http.MethodPost),
-			adminHandle.ProjectNewPage).Name("admin.page.projectNew")
+			adminHandle.ProjectNewPage).Page(ProjectsNewPageTemplate).Name("admin.page.projectNew")
 
 		adminPages.Fragment().POST("/pages/create", mw.CasbinMiddlewareForPath("/api/page/create"), adminHandle.CreatePage).Name("admin.page.create")
 
@@ -110,22 +110,22 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 		adminPages.Fragment().POST("/page-langs/republish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
 
-		adminPages.Page().GET("/page-translation-misses", mw.CasbinMiddlewareForPath("/api/page/list"),
-			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
+		adminPages.GET("/page-translation-misses", mw.CasbinMiddlewareForPath("/api/page/list"),
+			adminHandle.TranslationMissesPage).Page(PageTranslationMissesTemplate).Name("admin.page.translationMisses")
 
 		adminPages.Fragment().POST("/page-translation-misses/cancel", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
 
-		adminPages.Page().GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
+		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Page(RedirectPageTemplate).Name("admin.page.redirects")
 
-		adminPages.Page().GET("/page-redirects/new",
+		adminPages.GET("/page-redirects/new",
 			mw.PageAuthzAs("/api/page/redirect/create", "POST"),
-			handle.RedirectNewPage).Name("admin.page.redirectsNew")
+			handle.RedirectNewPage).Page(RedirectFormPageTemplate).Name("admin.page.redirectsNew")
 
-		adminPages.Fragment().GET("/page-redirects/form",
+		adminPages.GET("/page-redirects/form",
 			mw.CasbinMiddlewareForPathAs("/api/page/redirect/create", "POST"),
-			handle.RedirectFormDrawer).Name("admin.page.redirectsForm")
+			handle.RedirectFormDrawer).Fragment(RedirectFormDrawerTemplate).Name("admin.page.redirectsForm")
 
-		adminPages.Fragment().POST("/page-redirects/create",
+		adminPages.POST("/page-redirects/create",
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),
 			handle.RedirectCreatePage).Name("admin.page.redirectsCreate")
 
@@ -133,7 +133,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),
 			handle.RedirectUpdate).Name("admin.page.redirectsUpdate")
 
-		adminPages.Fragment().POST("/page-redirects/toggle",
+		adminPages.POST("/page-redirects/toggle",
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),
 			handle.RedirectToggle).Name("admin.page.redirectsToggle")
 

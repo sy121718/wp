@@ -170,11 +170,14 @@ func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: filterProjectList{list: twoProjects()}, pages: &filterPageList{}}
-	router.GET("/admin/pages", h.PagesList)
+	router.GET("/test/pages", h.PagesList).Page(PagesListPageTemplate)
+	if err := router.Group("/test/pages").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/pages?err="+url.QueryEscape("<script>alert(1)</script>")+
+		"/test/pages?err="+url.QueryEscape("<script>alert(1)</script>")+
 			"&done="+url.QueryEscape("伪造的批量摘要")+
 			"&ok="+url.QueryEscape("伪造的成功提示"), nil))
 
@@ -234,10 +237,13 @@ func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: failingProjectList{err: errors.New(`pq: relation "projects" does not exist (SQLSTATE 42P01)`)}}
-	router.GET("/admin/pages", h.PagesList)
+	router.GET("/test/pages", h.PagesList).Page(PagesListPageTemplate)
+	if err := router.Group("/test/pages").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test/pages", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("装载失败应降级渲染（HTTP 200 + 页壳），实际 %d，body=%s", rec.Code, rec.Body.String())

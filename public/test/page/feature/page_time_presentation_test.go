@@ -89,7 +89,10 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	projects := projectservice.NewService(db)
 	handle := pagehttp.NewPagesAdminHandle(svc, projects, nil, nil)
-	router.GET("/admin/pages", pageview.Slot(pagehttp.PagesListPageTemplate, pageview.RenderPage), handle.PagesList)
+	router.GET("/test/pages", handle.PagesList).Page(pagehttp.PagesListPageTemplate)
+	if err := router.Group("/test/pages").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name string
 		at   time.Time
@@ -103,7 +106,7 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 				t.Fatal(err)
 			}
 			rec := httptest.NewRecorder()
-			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages?projectId="+projectID, nil))
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test/pages?projectId="+projectID, nil))
 			body := rec.Body.String()
 			if rec.Code != http.StatusOK || !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 				t.Fatalf("list response incomplete: status=%d", rec.Code)

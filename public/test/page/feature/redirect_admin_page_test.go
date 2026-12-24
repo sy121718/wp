@@ -49,7 +49,10 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/page-redirects", pageview.Slot(pagehttp.RedirectPageTemplate, pageview.RenderPage), pagehttp.NewHandle(svc).RedirectPage)
+	engine.GET("/admin/page-redirects", pagehttp.NewHandle(svc).RedirectPage).Page(pagehttp.RedirectPageTemplate)
+	if err := engine.Group("/admin/page-redirects").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-redirects?project="+projectID, nil))

@@ -24,19 +24,24 @@ const (
 	RedirectFormDrawerTemplate = "admin/page/drawers/page_redirect_form.html"
 )
 
-func (h *Handle) RedirectPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 	filter, err := binding.Query[pagedto.RedirectListReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
 	}
-	res, err := h.svc.ListRedirects(c.Request().Context(), filter)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListRedirects(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
+
 	view := redirectPageDataWithFilter(c, res, filter, "")
-	view.Sites, _ = h.redirectSitesAndSelected(c.Request().Context(), view.SelectedProject, filter.SiteID)
+	view.Sites, _ = h.redirectSitesAndSelected(ctx, view.SelectedProject, filter.SiteID)
 	view.SelectedSiteID = strings.TrimSpace(filter.SiteID)
-	return c.View(RedirectPageTemplate, view), nil
+
+	return view, nil
 }
 
 func (h *Handle) redirectSitesAndSelected(ctx context.Context, projectID, want string) ([]projectcontract.SiteResp, string) {
@@ -59,18 +64,23 @@ func (h *Handle) redirectSitesAndSelected(ctx context.Context, projectID, want s
 }
 
 // RedirectNewPage 渲染重定向新建页：工程上下文来自列表筛选。
-func (h *Handle) RedirectNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectNewPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[pagedto.RedirectListReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
 	}
-	res, err := h.svc.ListRedirects(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListRedirects(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+
 	out := redirectNewResp(res)
-	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(c.Request().Context(), out.SelectedProject, req.SiteID)
-	return c.View(RedirectFormPageTemplate, out), nil
+	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(ctx, out.SelectedProject, req.SiteID)
+
+	return out, nil
 }
 
 func redirectNewResp(res *pagedto.RedirectListResp) *pagedto.RedirectNewPageResp {
@@ -84,18 +94,23 @@ func redirectNewResp(res *pagedto.RedirectListResp) *pagedto.RedirectNewPageResp
 }
 
 // RedirectFormDrawer 渲染重定向新建/编辑右侧抽屉表单。
-func (h *Handle) RedirectFormDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectFormDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[pagedto.RedirectFormQueryReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
 	}
-	res, err := h.svc.ListRedirects(c.Request().Context(), &pagedto.RedirectListReq{ProjectID: q.ProjectID})
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: q.ProjectID})
 	if err != nil {
 		return nil, err
 	}
+
 	out := buildRedirectFormDrawer(res, q.Path)
-	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(c.Request().Context(), out.SelectedProject, q.SiteID)
-	return c.Fragment(RedirectFormDrawerTemplate, out), nil
+	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(ctx, out.SelectedProject, q.SiteID)
+
+	return out, nil
 }
 
 func buildRedirectFormDrawer(res *pagedto.RedirectListResp, rawPath string) *pagedto.RedirectFormDrawerResp {
@@ -125,16 +140,21 @@ func buildRedirectFormDrawer(res *pagedto.RedirectListResp, rawPath string) *pag
 	return out
 }
 
-// RedirectCreatePage 是重定向新建页/抽屉的写入口：返回共享成功或失败片段。
-func (h *Handle) RedirectCreatePage(c *web.Ctx) (web.Result, error) {
+// RedirectCreatePage 是重定向新建页/抽屉的写入口：走统一 Action 成功/失败出口。
+func (h *Handle) RedirectCreatePage(c *web.Ctx) error {
 	req, err := binding.Form[pagedto.RedirectCreateReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return pageInvalidParamErr()
 	}
-	if _, err := h.svc.CreateRedirect(c.Request().Context(), req); err != nil {
-		return nil, pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+
+	ctx := c.Request().Context()
+
+	_, err = h.svc.CreateRedirect(ctx, req)
+	if err != nil {
+		return pageMsgErr(redirectErrMsg(redirectErrKey(err)))
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *Handle) RedirectCreate(c *web.Ctx) (web.Result, error) {
@@ -163,15 +183,20 @@ func (h *Handle) RedirectUpdate(c *web.Ctx) (web.Result, error) {
 }
 
 // RedirectToggle 切换单条重定向启用或停用状态。
-func (h *Handle) RedirectToggle(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectToggle(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectToggleReq](c)
 	if bindErr != nil {
-		return nil, pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
 	}
-	if _, err := h.svc.ToggleRedirect(c.Request().Context(), req); err != nil {
-		return nil, pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+
+	ctx := c.Request().Context()
+
+	_, err := h.svc.ToggleRedirect(ctx, req)
+	if err != nil {
+		return pageMsgErr(redirectErrMsg(redirectErrKey(err)))
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *Handle) RedirectDelete(c *web.Ctx) (web.Result, error) {
