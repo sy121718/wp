@@ -178,10 +178,13 @@
             <div class="source-stat"><span class="source-stat-num">{{summary.SettlePriced}}</span><span class="source-stat-label">{{ t("srcHasSettle", "已设结算价") }}</span></div>
         </div>
         {{if len(summary.Groups) > 0}}
-        <div class="table-wrap" tabindex="0">
-        <table class="data-table data-table-wide source-page-table">
-            <thead><tr><th>{{ t("srcStatsColType", "类型") }}</th><th>{{ t("srcStatsRelated", "关联方") }}</th><th>{{ t("srcStatsColNum", "数量") }}</th></tr></thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide source-page-table">
+<template x-slot="head">
+    <th t="srcStatsColType">类型</th>
+    <th t="srcStatsRelated">关联方</th>
+    <th t="srcStatsColNum">数量</th>
+</template>
+
             {{range _, g := summary.Groups}}
             <tr>
                 <td data-label="{{ t("srcStatsColType", "类型") }}">{{if g.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if g.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{g.Type}}{{end}} <span class="source-meta">{{g.Type}}</span></td>
@@ -189,9 +192,7 @@
                 <td data-label="{{ t("srcStatsColNum", "数量") }}">{{g.Count}}</td>
             </tr>
             {{end}}
-            </tbody>
-        </table>
-        </div>
+            </table>
         {{end}}
         </div>
     </details>
