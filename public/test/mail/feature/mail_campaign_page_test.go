@@ -36,7 +36,7 @@ func TestMailCampaignPageRenders(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
-	router.GET("/admin/mail/campaign", mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage).Page(mailhttp.CampaignPageTemplate)
+	router.GET("/admin/mail/campaign", mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage).Page("admin/mail/mail_campaign.html")
 	if err := router.Group("/admin/mail/campaign").BindViews(); err != nil {
 		t.Fatal(err)
 	}

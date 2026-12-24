@@ -10,15 +10,6 @@ import (
 )
 
 const (
-	// CampaignsPageTemplate 是群发活动列表页模板。
-	CampaignsPageTemplate = "admin/mail/mail_campaigns.html"
-	// CampaignPageTemplate 是活动报表页模板。
-	CampaignPageTemplate = "admin/mail/mail_campaign.html"
-	// CampaignFormPageTemplate 是邮件活动新建页模板。
-	CampaignFormPageTemplate = "admin/mail/mail_campaign_form.html"
-	// CampaignPlanDrawerTemplate 是启动 / 定时抽屉片段。
-	CampaignPlanDrawerTemplate = "admin/mail/drawers/mail_campaign_plan.html"
-
 	mailCampaignsPageSize = 50
 )
 

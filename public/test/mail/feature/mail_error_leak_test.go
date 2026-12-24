@@ -71,11 +71,11 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	engine.GET("/admin/mail", h.MailPage).Page(mailhttp.AccountsPageTemplate)
-	engine.GET("/admin/mail/accounts/edit", h.MailAccountEditPage).Page(mailhttp.MailAccountFormPageTemplate)
-	engine.GET("/admin/mail/templates/editor", h.MailTemplateEditor).Page(mailhttp.TemplateEditorPageTemplate)
-	engine.GET("/admin/mail/contacts", h.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
-	engine.GET("/admin/mail/automation", h.MailAutomationPage).Page(mailhttp.AutomationPageTemplate)
+	engine.GET("/admin/mail", h.MailPage)
+	engine.GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
+	engine.GET("/admin/mail/templates/editor", h.MailTemplateEditor)
+	engine.GET("/admin/mail/contacts", h.MailContactsPage)
+	engine.GET("/admin/mail/automation", h.MailAutomationPage)
 	if err := engine.Group("/admin/mail").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func (*mailTemplateReader) TemplateLocales(context.Context) ([]string, error) {
 func TestMailTemplateLocaleFailureAndFilter(t *testing.T) {
 	svc := &mailTemplateReader{}
 	r := mailSplitEngine(t)
-	r.GET("/admin/mail/templates", mailhttp.NewHandle(svc, nil, nil).MailTemplatesPage).Page(mailhttp.TemplatesPageTemplate)
+	r.GET("/admin/mail/templates", mailhttp.NewHandle(svc, nil, nil).MailTemplatesPage).Page("admin/mail/mail_templates.html")
 	if err := r.Group("/admin/mail/templates").BindViews(); err != nil {
 		t.Fatal(err)
 	}

@@ -131,9 +131,9 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := mailhttp.NewHandle(svc, nil, nil)
-	router.GET("/admin/mail", h.MailPage).Page(mailhttp.AccountsPageTemplate)
-	router.GET("/admin/mail/accounts/new", h.MailAccountNewPage).Page(mailhttp.MailAccountFormPageTemplate)
-	router.GET("/admin/mail/accounts/edit", h.MailAccountEditPage).Page(mailhttp.MailAccountFormPageTemplate)
+	router.GET("/admin/mail", h.MailPage)
+	router.GET("/admin/mail/accounts/new", h.MailAccountNewPage)
+	router.GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
 	if err := router.Group("/admin/mail").BindViews(); err != nil {
 		t.Fatal(err)
 	}

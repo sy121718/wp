@@ -35,9 +35,9 @@ func newAutomationRouter(t *testing.T, f *mailFixture) *web.Router {
 	h := mailhttp.NewHandle(f.svc, nil, nil)
 	api := mailhttp.NewHandle(f.svc, nil, nil)
 
-	router.GET("/admin/mail/automation", h.MailAutomationPage).Page(mailhttp.AutomationPageTemplate)
-	router.GET("/admin/mail/automation/canvas", h.MailAutomationCanvas).Page(mailhttp.AutomationCanvasTemplate)
-	router.GET("/admin/mail/automation/run", h.MailAutomationRunDetail).Page(mailhttp.AutomationRunPageTemplate)
+	router.GET("/admin/mail/automation", h.MailAutomationPage)
+	router.GET("/admin/mail/automation/canvas", h.MailAutomationCanvas)
+	router.GET("/admin/mail/automation/run", h.MailAutomationRunDetail)
 	if err := router.Group("/admin/mail/automation").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	router.GET("/admin/mail/automation/canvas", h.MailAutomationCanvas).Page(mailhttp.AutomationCanvasTemplate)
+	router.GET("/admin/mail/automation/canvas", h.MailAutomationCanvas)
 	if err := router.Group("/admin/mail/automation/canvas").BindViews(); err != nil {
 		t.Fatal(err)
 	}

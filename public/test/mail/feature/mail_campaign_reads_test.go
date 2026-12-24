@@ -30,7 +30,7 @@ func TestMailCanvasSavedDataAndAssetVersion(t *testing.T) {
 	r := mailSplitEngine(t)
 	view.SetAdminPort(view.AdminPort{AssetVersion: func() string { return "assets-test" }, CanAccess: func(*web.Ctx, string, string) bool { return true }})
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	r.GET("/canvas", h.MailAutomationCanvas).Page(mailhttp.AutomationCanvasTemplate)
+	r.GET("/canvas", h.MailAutomationCanvas).Page("admin/mail/mail_automation_canvas.html")
 	if err := r.Group("/canvas").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -67,9 +67,9 @@ func TestMailCampaignAssignmentScope(t *testing.T) {
 	r := mailSplitEngine(t)
 	r.Use(func(c *web.Ctx) { c.Set("user_id", int64(81)); c.Next() })
 	h := mailhttp.NewHandle(f.svc, store, campaignDirectory{})
-	r.GET("/admin/my/mail-campaigns", h.MyMailCampaignsPage).Page(mailhttp.CampaignsPageTemplate)
-	r.GET("/admin/mail/campaigns", h.MailCampaignsPage).Page(mailhttp.CampaignsPageTemplate)
-	r.GET("/assign", h.MailCampaignAssignForm).Fragment(mailhttp.MailCampaignAssignFormTemplate)
+	r.GET("/admin/my/mail-campaigns", h.MyMailCampaignsPage)
+	r.GET("/admin/mail/campaigns", h.MailCampaignsPage)
+	r.GET("/assign", h.MailCampaignAssignForm).Fragment("admin/mail/drawers/mail_campaign_assign_form.html")
 	for _, prefix := range []string{"/admin/my/mail-campaigns", "/admin/mail/campaigns", "/assign"} {
 		if err := r.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
@@ -116,13 +116,13 @@ func TestMailCampaignAndAutomationReadFailures(t *testing.T) {
 	}
 	r := mailSplitEngine(t)
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	r.GET("/campaign", h.MailCampaignPage).Page(mailhttp.CampaignPageTemplate)
-	r.GET("/new", h.MailCampaignNewPage).Page(mailhttp.CampaignFormPageTemplate)
-	r.GET("/canvas", h.MailAutomationCanvas).Page(mailhttp.AutomationCanvasTemplate)
-	r.GET("/run", h.MailAutomationRunDetail).Page(mailhttp.AutomationRunPageTemplate)
-	r.GET("/runs", h.MailAutomationRunsPage).Page(mailhttp.AutomationRunsPageTemplate)
-	r.GET("/plan", h.MailCampaignPlanDrawer).Fragment(mailhttp.CampaignPlanDrawerTemplate)
-	r.GET("/assign", h.MailCampaignAssignForm).Fragment(mailhttp.MailCampaignAssignFormTemplate)
+	r.GET("/campaign", h.MailCampaignPage).Page("admin/mail/mail_campaign.html")
+	r.GET("/new", h.MailCampaignNewPage).Page("admin/mail/mail_campaign_form.html")
+	r.GET("/canvas", h.MailAutomationCanvas).Page("admin/mail/mail_automation_canvas.html")
+	r.GET("/run", h.MailAutomationRunDetail).Page("admin/mail/mail_automation_run.html")
+	r.GET("/runs", h.MailAutomationRunsPage).Page("admin/mail/mail_automation_runs.html")
+	r.GET("/plan", h.MailCampaignPlanDrawer).Fragment("admin/mail/drawers/mail_campaign_plan.html")
+	r.GET("/assign", h.MailCampaignAssignForm).Fragment("admin/mail/drawers/mail_campaign_assign_form.html")
 	for _, prefix := range []string{"/campaign", "/new", "/canvas", "/run", "/runs", "/plan", "/assign"} {
 		if err := r.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)

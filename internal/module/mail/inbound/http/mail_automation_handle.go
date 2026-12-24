@@ -12,15 +12,6 @@ import (
 )
 
 const (
-	// AutomationPageTemplate 是自动化流程列表页模板。
-	AutomationPageTemplate = "admin/mail/mail_automation.html"
-	// AutomationRunsPageTemplate 是自动化运行列表页模板。
-	AutomationRunsPageTemplate = "admin/mail/mail_automation_runs.html"
-	// AutomationRunPageTemplate 是自动化运行详情页模板。
-	AutomationRunPageTemplate = "admin/mail/mail_automation_run.html"
-	// AutomationCanvasTemplate 是流程画布页模板。
-	AutomationCanvasTemplate = "admin/mail/mail_automation_canvas.html"
-
 	mailAutomationPageSize     = 50
 	mailAutomationRunsPageSize = 50
 )

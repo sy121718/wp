@@ -17,15 +17,6 @@ import (
 )
 
 const (
-	// ContactsPageTemplate 是联系人列表页模板。
-	ContactsPageTemplate = "admin/mail/mail_contacts.html"
-	// ContactNewPageTemplate 是联系人新建页模板。
-	ContactNewPageTemplate = "admin/mail/mail_contact_new.html"
-	// ContactEditPageTemplate 是联系人编辑页模板。
-	ContactEditPageTemplate = "admin/mail/mail_contact_edit.html"
-	// ContactImportPageTemplate 是联系人导入页模板。
-	ContactImportPageTemplate = "admin/mail/mail_contact_import.html"
-
 	mailContactsPath = "/admin/mail/contacts"
 )
 

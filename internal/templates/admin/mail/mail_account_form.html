@@ -1,3 +1,5 @@
+{* @route GET /admin/mail/accounts/new *}
+{* @route GET /admin/mail/accounts/edit *}
 {* admin/mail/mail_account_form.html — 发信账号新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}

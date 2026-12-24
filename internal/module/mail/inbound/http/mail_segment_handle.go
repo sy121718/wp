@@ -10,12 +10,8 @@ import (
 )
 
 const (
-	// SegmentsPageTemplate 是分群管理页。
-	SegmentsPageTemplate = "admin/mail/mail_segments.html"
 	// mailSegmentsPageSize 是分群列表每页条数。
 	mailSegmentsPageSize = 50
-	// SegmentFormDrawerTemplate 是分群新建 / 编辑抽屉片段。
-	SegmentFormDrawerTemplate = "admin/mail/drawers/mail_segment_form.html"
 )
 
 // MailSegmentsPage 渲染分群管理页（列表 + 条件构建器入口）。

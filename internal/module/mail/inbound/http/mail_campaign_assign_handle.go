@@ -13,8 +13,6 @@ import (
 )
 
 const (
-	// MailCampaignAssignFormTemplate 是邮件活动分配抽屉：模块表单外壳 + 公共字段片段。
-	MailCampaignAssignFormTemplate = "admin/mail/drawers/mail_campaign_assign_form.html"
 )
 
 // MailCampaignAssignForm 渲染邮件活动分配抽屉。

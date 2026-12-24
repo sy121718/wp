@@ -38,7 +38,7 @@ func TestMailAutomationRunNestedLanguageOutlets(t *testing.T) {
 	h := NewHandle(mailRunStub{}, nil, nil)
 	r := web.New(templates.NewJetHTMLRender("", false))
 	pageview.InstallOnRouter(r)
-	r.GET("/admin/run", h.MailAutomationRunDetail).Page(AutomationRunPageTemplate)
+	r.GET("/admin/run", h.MailAutomationRunDetail).Page("admin/mail/mail_automation_run.html")
 	if err := r.Group("/admin/run").BindViews(); err != nil {
 		t.Fatal(err)
 	}

@@ -10,12 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	// TemplatesPageTemplate 是邮件模板列表页模板。
-	TemplatesPageTemplate = "admin/mail/mail_templates.html"
-	// TemplateEditorPageTemplate 是模板编辑器页模板。
-	TemplateEditorPageTemplate = "admin/mail/mail_template_editor.html"
-)
 
 // MailTemplatesPage 渲染邮件模板列表页。
 func (h *Handle) MailTemplatesPage(c *web.Ctx) (any, error) {

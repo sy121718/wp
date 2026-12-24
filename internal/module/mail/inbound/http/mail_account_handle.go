@@ -13,11 +13,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// AccountsPageTemplate 是发信账号页模板。
-const AccountsPageTemplate = "admin/mail/mail.html"
-
-// MailAccountFormPageTemplate 是发信账号新建 / 编辑页模板。
-const MailAccountFormPageTemplate = "admin/mail/mail_account_form.html"
 
 // MailPage 渲染发信账号页。
 func (h *Handle) MailPage(c *web.Ctx) (any, error) {
