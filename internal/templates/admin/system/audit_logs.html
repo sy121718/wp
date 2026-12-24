@@ -5,11 +5,16 @@
 {{block body()}}
 {{sum := .Summary}}
 {{f := .OpsFilter}}
-{{isSetTab := isset(.ActiveTab) && .ActiveTab == "settings"}}
+{{sf := .SetsFilter}}
+{{opsFiltered := f.Keyword != "" || f.Module != "" || f.Method != "" || f.ActionType != "" || f.Operator != "" || f.Status != "" || f.DateFrom != "" || f.DateTo != ""}}
+{{setsFiltered := sf.Keyword != "" || sf.Module != "" || sf.Operator != "" || sf.DateFrom != "" || sf.DateTo != ""}}
+{{tab := lower(trimSpace(.RequestedTab))}}
+{{isSetTab := tab != "ops" && (tab == "settings" || setsFiltered || sf.Page != "")}}
 <div class="stack">
 
     {{include "components/audit_tabs.html" map("active", (isSetTab ? "settings" : "ops"))}}
 
+    {{if !.InvalidProject}}
     <div class="settings-summary-grid" role="region" aria-label="{{ t("auditSumRegion", "审计统计概览") }}">
         <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=ops">
             <span class="settings-summary-kicker">{{ t("auditSumTotal", "操作记录总数") }}</span>
@@ -33,8 +38,11 @@
         </a>
     </div>
 
-    {{if isset(.LoadErrKey) && .LoadErrKey}}
-    <p class="badge badge-warning" role="alert">{{ t(.LoadErrKey, "操作日志加载失败，请检查筛选条件") }}</p>
+    {{end}}
+    {{if .InvalidIDs || .InvalidProject}}
+    <p class="badge badge-warning" role="alert">{{ t("sysErrBadParam", "请检查筛选条件") }}</p>
+    {{else if .OpsFailed || .SetsFailed}}
+    <p class="badge badge-warning" role="alert">{{ t("ErrInternal", "操作日志加载失败，请稍后重试") }}</p>
     {{end}}
 
     {{if !isSetTab}}
@@ -47,7 +55,7 @@
                 <label for="audit-ops-operator">{{ t("auditColOp", "操作人") }}</label>
                 <select class="form-select" id="audit-ops-operator" name="operator">
                     <option value="">{{ t("auditAllOp", "全部操作人") }}</option>
-                    {{range _, op := .OpsOperators}}
+                    {{range _, op := .Ops.Operators}}
                     <option value="{{op}}"{{if op == f.Operator}} selected{{end}}>{{op}}</option>
                     {{end}}
                 </select>
@@ -56,7 +64,7 @@
                 <label for="audit-ops-module">{{ t("auditColMod", "模块") }}</label>
                 <select class="form-select" id="audit-ops-module" name="module">
                     <option value="">{{ t("auditAllMod", "全部模块") }}</option>
-                    {{range _, m := .OpsModules}}
+                    {{range _, m := .Ops.Modules}}
                     {{yield auditModOption(mod=m, selected=f.Module)}}
                     {{end}}
                 </select>
@@ -98,13 +106,14 @@
                     "hint", "",
                     "showActions", "0")}}
             </div>
-            <a x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active=".OpsHasFilter"></a>
+            <a x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active="opsFiltered"></a>
         </form>
         </section>
 
+        {{if !.InvalidIDs && !.OpsFailed}}
         <section x-list-card>
             <template x-slot="actions">
-                {{badge("mute", t("auditTotal", "共") + " " + .OpsTotalText)}}
+                {{badge("mute", t("auditTotal", "共") + " " + sprintf("%v", .Ops.Page.Total))}}
             </template>
             <span hidden data-export-url="/admin/system/audit-logs/export" data-export-fields='[{"key":"time","label":"时间"},{"key":"operator","label":"操作人"},{"key":"operatorId","label":"操作人ID"},{"key":"method","label":"HTTP方法"},{"key":"module","label":"模块"},{"key":"action","label":"动作"},{"key":"path","label":"请求路径"},{"key":"status","label":"状态码"},{"key":"latencyMs","label":"耗时(ms)"},{"key":"ip","label":"客户端IP"},{"key":"query","label":"脱敏参数"},{"key":"userAgent","label":"User-Agent"}]'></span>
             <div class="table-wrap table-scroll" tabindex="0">
@@ -122,12 +131,12 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {{if len(.Ops) == 0}}
+                        {{if len(.Ops.Rows) == 0}}
                         <tr><td colspan="8" class="cell-wrap">
                             {{include "../partials/empty_state.html" map("title", t("auditOpsEmpty", "没有匹配的操作记录"))}}
                         </td></tr>
                         {{else}}
-                        {{range _, row := .Ops}}
+                        {{range _, row := .Ops.Rows}}
                         {{actTone := "mute"}}{{actLabel := row.ActionKind}}
                         {{if row.ActionKind == "login"}}{{actTone = "info"}}{{actLabel = t("auditActLogin", "登录")}}
                         {{else if row.ActionKind == "logout"}}{{actTone = "mute"}}{{actLabel = t("auditActLogout", "退出")}}
@@ -186,24 +195,25 @@
                     </tbody>
                 </table>
             </div>
-            {{if len(.Ops) > 0}}
-            <nav x-pagination :page='.OpsPagination.Paging()' :path='.["req_path"]'></nav>
+            {{if len(.Ops.Rows) > 0}}
+            <nav x-pagination :page='.Ops.Page' :path='.["req_path"]'></nav>
             {{end}}
         </section>
+        {{end}}
     </div>
     {{else}}
     <div class="stack">
         <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
             <input type="hidden" name="tab" value="settings">
-            {{if .SetProjectID}}<input type="hidden" name="project" value="{{.SetProjectID}}">{{end}}
-            <input x-search type="search" class="form-input" id="audit-set-kw" name="setKeyword" :value=".SetKeyword" :placeholder='t("auditSetPh", "设置键 / 旧值 / 新值")' :label='t("auditKwLabel", "关键词")'>
+            {{if sf.ProjectID}}<input type="hidden" name="project" value="{{sf.ProjectID}}">{{end}}
+            <input x-search type="search" class="form-input" id="audit-set-kw" name="setKeyword" :value="sf.Keyword" :placeholder='t("auditSetPh", "设置键 / 旧值 / 新值")' :label='t("auditKwLabel", "关键词")'>
             <div class="filter-field">
                 <label for="audit-set-operator">{{ t("auditColOp", "操作人") }}</label>
                 <select class="form-select" id="audit-set-operator" name="setOperator">
                     <option value="">{{ t("auditAllOp", "全部操作人") }}</option>
-                    {{range _, op := .SetsOperators}}
-                    <option value="{{op}}"{{if op == .SetOperator}} selected{{end}}>{{op}}</option>
+                    {{range _, op := .Sets.Operators}}
+                    <option value="{{op}}"{{if op == sf.Operator}} selected{{end}}>{{op}}</option>
                     {{end}}
                 </select>
             </div>
@@ -211,8 +221,8 @@
                 <label for="audit-set-module">{{ t("auditColMod", "模块") }}</label>
                 <select class="form-select" id="audit-set-module" name="setModule">
                     <option value="">{{ t("auditAllMod", "全部模块") }}</option>
-                    {{range _, m := .SetsModules}}
-                    {{yield auditModOption(mod=m, selected=.SetModule)}}
+                    {{range _, m := .Sets.Modules}}
+                    {{yield auditModOption(mod=m, selected=sf.Module)}}
                     {{end}}
                 </select>
             </div>
@@ -222,19 +232,20 @@
                     "idPrefix", "audit-set",
                     "formAction", "",
                     "fromName", "setDateFrom", "toName", "setDateTo",
-                    "from", .SetDateFrom, "to", .SetDateTo,
+                    "from", sf.DateFrom, "to", sf.DateTo,
                     "presetName", "setPreset",
                     "resetHref", "",
                     "hint", "",
                     "showActions", "0")}}
             </div>
-            <a x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active=".SetsHasFilter"></a>
+            <a x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active="setsFiltered"></a>
         </form>
         </section>
 
+        {{if !.InvalidProject && !.SetsFailed}}
         <section x-list-card>
             <template x-slot="actions">
-                {{badge("mute", t("auditTotal", "共") + " " + .SetsTotalText)}}
+                {{badge("mute", t("auditTotal", "共") + " " + sprintf("%v", .Sets.Page.Total))}}
             </template>
             <div class="table-wrap table-scroll" tabindex="0">
                 <table class="data-table">
@@ -248,12 +259,12 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {{if len(.Sets) == 0}}
+                        {{if len(.Sets.Rows) == 0}}
                         <tr><td colspan="5" class="cell-wrap">
                             {{include "../partials/empty_state.html" map("title", t("auditSetEmpty", "没有匹配的设置变更记录"))}}
                         </td></tr>
                         {{else}}
-                        {{range _, row := .Sets}}
+                        {{range _, row := .Sets.Rows}}
                         <tr>
                             <td class="text-mute text-sm tabular-nums" data-label="{{ t("auditColTime", "时间") }}">{{dateTimeSecond(row.CreateTime)}}</td>
                             <td data-label="{{ t("auditColOp", "操作人") }}">{{if row.OperatorName}}{{row.OperatorName}}{{else if row.OperatorID}}#{{row.OperatorID}}{{else}}-{{end}}</td>
@@ -271,10 +282,11 @@
                     </tbody>
                 </table>
             </div>
-            {{if len(.Sets) > 0}}
-            <nav x-pagination :page='.SetsPagination.Paging()' :path='.["req_path"]' page-param="setPage" limit-param=""></nav>
+            {{if len(.Sets.Rows) > 0}}
+            <nav x-pagination :page='.Sets.Page' :path='.["req_path"]' page-param="setPage" limit-param=""></nav>
             {{end}}
         </section>
+        {{end}}
     </div>
     {{end}}
 </div>

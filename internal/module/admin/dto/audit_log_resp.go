@@ -29,20 +29,6 @@ type AuditSummaryResp struct {
 	SettingTotal    int64
 }
 
-type AuditLogFilter struct {
-	IDs        []string
-	Keyword    string `form:"keyword"`
-	Module     string `form:"module"`
-	Method     string `form:"method"`
-	ActionType string `form:"actionType"`
-	Operator   string `form:"operator"`
-	Status     string `form:"status"`
-	DateFrom   string `form:"dateFrom"`
-	DateTo     string `form:"dateTo"`
-	Page       int    `form:"page"`
-	Limit      int    `form:"limit"`
-}
-
 type AuditLogItem struct {
 	ID           string
 	ProjectID    string
@@ -73,27 +59,20 @@ type SettingAuditItem struct {
 	CreateTime   utils.JSONTime
 }
 
-type AuditLogsPageResp struct {
-	ActiveTab      string
-	Summary        AuditSummaryResp
-	Ops            []AuditLogItem
-	OpsPagination  pagination.Result[AuditLogItem]
-	OpsModules     []string
-	OpsOperators   []string
-	OpsFilter      AuditLogFilter
-	OpsHasFilter   bool
-	OpsTotalText   string
-	Sets           []SettingAuditItem
-	SetsPagination pagination.Result[SettingAuditItem]
-	SetsModules    []string
-	SetsOperators  []string
-	SetsTotalText  string
-	SetProjectID   string
-	SetKeyword     string
-	SetModule      string
-	SetOperator    string
-	SetDateFrom    string
-	SetDateTo      string
-	SetsHasFilter  bool
-	LoadErrKey     string
+type AuditEntries[T any] struct {
+	Rows               []T
+	Page               pagination.Page
+	Modules, Operators []string
+}
+
+// AuditReport 保留两个独立分页结果；一侧查询失败时另一侧仍可使用。
+type AuditReport struct {
+	RequestedTab               string
+	Summary                    AuditSummaryResp
+	Ops                        AuditEntries[AuditLogItem]
+	OpsFilter                  AuditLogQuery
+	Sets                       AuditEntries[SettingAuditItem]
+	SetsFilter                 SettingAuditQuery
+	InvalidIDs, InvalidProject bool
+	OpsFailed, SetsFailed      bool
 }

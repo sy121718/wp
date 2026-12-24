@@ -3,157 +3,28 @@ package adminhttp
 import (
 	"context"
 	"net/http"
-	"strconv"
-	"strings"
 
 	admindto "go_wp/internal/module/admin/dto"
-	adminenums "go_wp/internal/module/admin/enums"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
+	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 const auditLogsPageTemplate = "admin/system/audit_logs"
 
 type auditReader interface {
-	GetAuditSummary(ctx context.Context, projectID string) admindto.AuditSummaryResp
-	ListAuditLogs(ctx context.Context, f admindto.AuditLogFilter) (pagination.Result[admindto.AuditLogItem], []string, []string, error)
-	ExportAuditLogs(ctx context.Context, f admindto.AuditLogFilter, maxRows int) ([]admindto.AuditLogItem, error)
-	ListSettingAuditLogs(ctx context.Context, projectID, keyword, module, operator, dateFrom, dateTo string, page, limit int) (pagination.Result[admindto.SettingAuditItem], []string, []string, error)
+	AuditReport(context.Context, *admindto.AuditReportQuery) *admindto.AuditReport
+	ExportAuditLogs(context.Context, admindto.AuditLogQuery, int) ([]admindto.AuditLogItem, error)
 }
 
-func auditFilterFromQuery(q map[string][]string) (admindto.AuditLogFilter, error) {
-	get := func(k string) string {
-		if vals := q[k]; len(vals) > 0 {
-			return strings.TrimSpace(vals[0])
-		}
-		return ""
+func (h *Handle) AuditLogsPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[admindto.AuditReportQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	page, _ := strconv.Atoi(get("page"))
-	limit, _ := strconv.Atoi(get("limit"))
-	var ids []string
-	for _, raw := range q["ids"] {
-		for _, part := range strings.Split(raw, ",") {
-			if id := strings.TrimSpace(part); id != "" {
-				if !auditUUIDRe.MatchString(id) {
-					return admindto.AuditLogFilter{}, adminenums.BadRequest()
-				}
-				ids = append(ids, id)
-			}
-		}
-	}
-	return admindto.AuditLogFilter{
-		IDs:        ids,
-		Keyword:    get("keyword"),
-		Module:     get("module"),
-		Method:     strings.ToUpper(get("method")),
-		ActionType: get("actionType"),
-		Operator:   get("operator"),
-		Status:     get("status"),
-		DateFrom:   get("dateFrom"),
-		DateTo:     get("dateTo"),
-		Page:       page,
-		Limit:      limit,
-	}, nil
-}
-
-func auditProjectIDFromQuery(q map[string][]string) (string, error) {
-	raw := ""
-	if vals := q["project"]; len(vals) > 0 {
-		raw = strings.TrimSpace(vals[0])
-	}
-	if raw == "" {
-		if vals := q["projectId"]; len(vals) > 0 {
-			raw = strings.TrimSpace(vals[0])
-		}
-	}
-	if raw == "" {
-		return "", nil
-	}
-	if !auditUUIDRe.MatchString(raw) {
-		return "", adminenums.BadRequest()
-	}
-	return raw, nil
-}
-
-func (h *Handle) AuditLogsPage(c *web.Ctx) {
-	resp := h.buildAuditLogsPage(c.Request().Context(), c.Request().URL.Query())
-	pageview.RenderPage(c, auditLogsPageTemplate, resp)
-}
-
-func (h *Handle) buildAuditLogsPage(ctx context.Context, q map[string][]string) *admindto.AuditLogsPageResp {
-	get := func(k string) string {
-		if vals := q[k]; len(vals) > 0 {
-			return strings.TrimSpace(vals[0])
-		}
-		return ""
-	}
-	setPage, _ := strconv.Atoi(get("setPage"))
-	filter, filterErr := auditFilterFromQuery(q)
-	projectID, projErr := auditProjectIDFromQuery(q)
-
-	setKeyword, setModule, setOperator := get("setKeyword"), get("setModule"), get("setOperator")
-	setDateFrom, setDateTo := get("setDateFrom"), get("setDateTo")
-
-	opsHasFilter := filter.Keyword != "" || filter.Module != "" || filter.Method != "" ||
-		filter.ActionType != "" || filter.Operator != "" || filter.Status != "" ||
-		filter.DateFrom != "" || filter.DateTo != ""
-	setsHasFilter := setKeyword != "" || setModule != "" || setOperator != "" ||
-		setDateFrom != "" || setDateTo != ""
-
-	activeTab := "ops"
-	if strings.EqualFold(get("tab"), "settings") || setsHasFilter || setPage > 0 {
-		if !strings.EqualFold(get("tab"), "ops") {
-			activeTab = "settings"
-		}
-	}
-
-	resp := &admindto.AuditLogsPageResp{
-		ActiveTab:     activeTab,
-		OpsFilter:     filter,
-		OpsHasFilter:  opsHasFilter,
-		SetProjectID:  projectID,
-		SetKeyword:    setKeyword,
-		SetModule:     setModule,
-		SetOperator:   setOperator,
-		SetDateFrom:   setDateFrom,
-		SetDateTo:     setDateTo,
-		SetsHasFilter: setsHasFilter,
-	}
-	if filterErr != nil || projErr != nil {
-		resp.LoadErrKey = adminenums.MsgBadRequest
-	}
-	if h.audit != nil {
-		resp.Summary = h.audit.GetAuditSummary(ctx, projectID)
-		if filterErr == nil {
-			if opsRes, opsMods, opsOperators, err := h.audit.ListAuditLogs(ctx, filter); err != nil {
-				logger.Scene("audit").Error(err, "加载操作审计日志失败")
-				if resp.LoadErrKey == "" {
-					resp.LoadErrKey = adminenums.ErrInternal
-				}
-			} else {
-				resp.Ops, resp.OpsPagination = opsRes.Items, opsRes
-				resp.OpsModules, resp.OpsOperators = opsMods, opsOperators
-				resp.OpsTotalText = strconv.FormatInt(opsRes.Total, 10)
-			}
-		}
-		if projErr == nil {
-			if setsRes, setsMods, setsOperators, serr := h.audit.ListSettingAuditLogs(ctx, projectID, setKeyword, setModule, setOperator, setDateFrom, setDateTo, setPage, 20); serr != nil {
-				logger.Scene("audit").Error(serr, "加载设置变更审计日志失败")
-				if resp.LoadErrKey == "" {
-					resp.LoadErrKey = adminenums.ErrInternal
-				}
-			} else {
-				resp.Sets, resp.SetsPagination = setsRes.Items, setsRes
-				resp.SetsModules, resp.SetsOperators = setsMods, setsOperators
-				resp.SetsTotalText = strconv.FormatInt(setsRes.Total, 10)
-			}
-		}
-	}
-	return resp
+	return c.View(auditLogsPageTemplate, h.audit.AuditReport(c.Request().Context(), q)), nil
 }
 
 func auditExportColumns() []export.Column[admindto.AuditLogItem] {
@@ -173,34 +44,25 @@ func auditExportColumns() []export.Column[admindto.AuditLogItem] {
 	}
 }
 
-func (h *Handle) AuditLogsExport(c *web.Ctx) {
-	format, cols, items, err := h.prepareAuditExport(c.Request().Context(), c.Request().URL.Query())
+func (h *Handle) AuditLogsExport(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[admindto.AuditExportQuery](c)
 	if err != nil {
-		pageview.FailScene(c, "audit_export", err)
-		return
+		return nil, err
+	}
+	format, err := export.ParseFormat(q.Format)
+	if err != nil {
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
+	}
+	cols, err := export.ResolveColumns(auditExportColumns(), q.Fields)
+	if err != nil {
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
+	}
+	items, err := h.audit.ExportAuditLogs(c.Request().Context(), q.AuditLogQuery, export.MaxRows)
+	if err != nil {
+		return nil, err
 	}
 	writeAuditExport(c.Writer(), format, cols, items)
-}
-
-func (h *Handle) prepareAuditExport(ctx context.Context, qs map[string][]string) (string, []export.Column[admindto.AuditLogItem], []admindto.AuditLogItem, error) {
-	rawFmt := ""
-	if vals := qs["format"]; len(vals) > 0 {
-		rawFmt = vals[0]
-	}
-	format, err := export.ParseFormat(rawFmt)
-	if err != nil {
-		return "", nil, nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	cols, err := export.ResolveColumns(auditExportColumns(), qs["fields"])
-	if err != nil {
-		return "", nil, nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	filter, err := auditFilterFromQuery(qs)
-	if err != nil {
-		return "", nil, nil, err
-	}
-	items, err := h.audit.ExportAuditLogs(ctx, filter, export.MaxRows)
-	return format, cols, items, err
+	return nil, response.ErrHandled
 }
 
 func writeAuditExport(w http.ResponseWriter, format string, cols []export.Column[admindto.AuditLogItem], items []admindto.AuditLogItem) {

@@ -2,10 +2,14 @@ package adminservice
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	admindto "go_wp/internal/module/admin/dto"
+	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -69,62 +73,116 @@ func (s *Service) GetAuditSummary(ctx context.Context, projectID string) admindt
 	}
 }
 
-func (s *Service) ListAuditLogs(ctx context.Context, f admindto.AuditLogFilter) (pagination.Result[admindto.AuditLogItem], []string, []string, error) {
-	page, limit := clampPageLimit(f.Page, f.Limit, 20, 100)
-	rows, total, err := s.audit.List(ctx, adminmodel.AuditQueryFilter{
-		IDs:        f.IDs,
-		Keyword:    f.Keyword,
-		Module:     f.Module,
-		Method:     f.Method,
-		ActionType: f.ActionType,
-		Operator:   f.Operator,
-		Status:     f.Status,
-		DateFrom:   f.DateFrom,
-		DateTo:     f.DateTo,
-		Page:       page,
-		Limit:      limit,
-	})
+func auditOperations(q admindto.AuditLogQuery) (admindto.AuditLogQuery, error) {
+	var ids []string
+	for _, raw := range q.IDs {
+		for _, part := range strings.Split(raw, ",") {
+			id := strings.TrimSpace(part)
+			if id == "" {
+				continue
+			}
+			if len(id) != 36 || uuid.Validate(id) != nil {
+				return admindto.AuditLogQuery{}, adminenums.BadRequest()
+			}
+			ids = append(ids, id)
+		}
+	}
+	q.IDs = ids
+	q.Keyword = strings.TrimSpace(q.Keyword)
+	q.Module = strings.TrimSpace(q.Module)
+	q.Method = strings.ToUpper(strings.TrimSpace(q.Method))
+	q.ActionType = strings.TrimSpace(q.ActionType)
+	q.Operator = strings.TrimSpace(q.Operator)
+	q.Status = strings.TrimSpace(q.Status)
+	q.DateFrom = strings.TrimSpace(q.DateFrom)
+	q.DateTo = strings.TrimSpace(q.DateTo)
+	return q, nil
+}
+
+func auditQueryFilter(f admindto.AuditLogQuery) adminmodel.AuditQueryFilter {
+	page, _ := strconv.Atoi(strings.TrimSpace(f.Page))
+	limit, _ := strconv.Atoi(strings.TrimSpace(f.Limit))
+	page, limit = clampPageLimit(page, limit, 20, 100)
+	return adminmodel.AuditQueryFilter{
+		IDs: f.IDs, Keyword: f.Keyword, Module: f.Module, Method: f.Method, ActionType: f.ActionType,
+		Operator: f.Operator, Status: f.Status, DateFrom: f.DateFrom, DateTo: f.DateTo, Page: page, Limit: limit,
+	}
+}
+
+// AuditReport 操作流水属于平台，设置变更按工程隔离，两侧独立校验和加载。
+func (s *Service) AuditReport(ctx context.Context, q *admindto.AuditReportQuery) *admindto.AuditReport {
+	f := q.SettingAuditQuery
+	f.ProjectID = strings.TrimSpace(f.ProjectID)
+	if f.ProjectID == "" {
+		f.ProjectID = strings.TrimSpace(q.ProjectID)
+	}
+	f.Keyword = strings.TrimSpace(f.Keyword)
+	f.Module = strings.TrimSpace(f.Module)
+	f.Operator = strings.TrimSpace(f.Operator)
+	f.DateFrom = strings.TrimSpace(f.DateFrom)
+	f.DateTo = strings.TrimSpace(f.DateTo)
+	page, _ := strconv.Atoi(strings.TrimSpace(f.Page))
+	if page <= 0 {
+		f.Page = ""
+	}
+	ops, err := auditOperations(q.AuditLogQuery)
+	report := &admindto.AuditReport{
+		RequestedTab: q.Tab,
+		OpsFilter:    ops, SetsFilter: f,
+		InvalidIDs:     err != nil,
+		InvalidProject: f.ProjectID != "" && (len(f.ProjectID) != 36 || uuid.Validate(f.ProjectID) != nil),
+	}
+	if !report.InvalidIDs {
+		report.Ops, err = s.listAuditLogs(ctx, auditQueryFilter(ops))
+		if err != nil {
+			logger.Scene("audit").Error(err, "加载操作审计日志失败")
+			report.OpsFailed = true
+		}
+	}
+	if !report.InvalidProject {
+		report.Summary = s.GetAuditSummary(ctx, f.ProjectID)
+		report.Sets, err = s.listSettingAuditLogs(ctx, f, page)
+		if err != nil {
+			logger.Scene("audit").Error(err, "加载设置变更审计日志失败")
+			report.SetsFailed = true
+		}
+	}
+	return report
+}
+
+func (s *Service) listAuditLogs(ctx context.Context, f adminmodel.AuditQueryFilter) (admindto.AuditEntries[admindto.AuditLogItem], error) {
+	rows, total, err := s.audit.List(ctx, f)
 	if err != nil {
-		return pagination.Result[admindto.AuditLogItem]{}, nil, nil, err
+		return admindto.AuditEntries[admindto.AuditLogItem]{}, err
 	}
 	items := mapAuditItems(rows)
 	dbMods, _ := s.audit.ListModules(ctx)
 	ops, _ := s.audit.ListOperators(ctx)
-	return pagination.NewResult(items, total, page, limit), mergeAuditModuleCodes(dbMods), ops, nil
+	return admindto.AuditEntries[admindto.AuditLogItem]{
+		Rows: items, Page: pagination.NewPage(total, f.Page, f.Limit),
+		Modules: mergeAuditModuleCodes(dbMods), Operators: ops,
+	}, nil
 }
 
-func (s *Service) ExportAuditLogs(ctx context.Context, f admindto.AuditLogFilter, maxRows int) ([]admindto.AuditLogItem, error) {
-	rows, err := s.audit.ListForExport(ctx, adminmodel.AuditQueryFilter{
-		IDs:        f.IDs,
-		Keyword:    f.Keyword,
-		Module:     f.Module,
-		Method:     f.Method,
-		ActionType: f.ActionType,
-		Operator:   f.Operator,
-		Status:     f.Status,
-		DateFrom:   f.DateFrom,
-		DateTo:     f.DateTo,
-	}, maxRows)
+func (s *Service) ExportAuditLogs(ctx context.Context, q admindto.AuditLogQuery, maxRows int) ([]admindto.AuditLogItem, error) {
+	f, err := auditOperations(q)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.audit.ListForExport(ctx, auditQueryFilter(f), maxRows)
 	if err != nil {
 		return nil, err
 	}
 	return mapAuditItems(rows), nil
 }
 
-func (s *Service) ListSettingAuditLogs(ctx context.Context, projectID, keyword, module, operator, dateFrom, dateTo string, page, limit int) (pagination.Result[admindto.SettingAuditItem], []string, []string, error) {
-	page, limit = clampPageLimit(page, limit, 20, 100)
+func (s *Service) listSettingAuditLogs(ctx context.Context, f admindto.SettingAuditQuery, page int) (admindto.AuditEntries[admindto.SettingAuditItem], error) {
+	page, limit := clampPageLimit(page, 20, 20, 100)
 	rows, total, err := s.audit.ListSettingAudits(ctx, adminmodel.SettingAuditQueryFilter{
-		ProjectID: projectID,
-		Keyword:   keyword,
-		Module:    module,
-		Operator:  operator,
-		DateFrom:  dateFrom,
-		DateTo:    dateTo,
-		Page:      page,
-		Limit:     limit,
+		ProjectID: f.ProjectID, Keyword: f.Keyword, Module: f.Module, Operator: f.Operator, DateFrom: f.DateFrom, DateTo: f.DateTo, Page: page, Limit: limit,
 	})
 	if err != nil {
-		return pagination.Result[admindto.SettingAuditItem]{}, nil, nil, err
+		return admindto.AuditEntries[admindto.SettingAuditItem]{}, err
 	}
 	items := make([]admindto.SettingAuditItem, 0, len(rows))
 	for _, r := range rows {
@@ -144,9 +202,12 @@ func (s *Service) ListSettingAuditLogs(ctx context.Context, projectID, keyword, 
 			CreateTime:   utils.NewJSONTime(r.CreateTime),
 		})
 	}
-	dbMods, _ := s.audit.ListSettingModules(ctx, projectID)
-	ops, _ := s.audit.ListSettingOperators(ctx, projectID)
-	return pagination.NewResult(items, total, page, limit), mergeAuditModuleCodes(dbMods), ops, nil
+	dbMods, _ := s.audit.ListSettingModules(ctx, f.ProjectID)
+	ops, _ := s.audit.ListSettingOperators(ctx, f.ProjectID)
+	return admindto.AuditEntries[admindto.SettingAuditItem]{
+		Rows: items, Page: pagination.NewPage(total, page, limit),
+		Modules: mergeAuditModuleCodes(dbMods), Operators: ops,
+	}, nil
 }
 
 func mapAuditItems(rows []adminmodel.AuditLogEntity) []admindto.AuditLogItem {

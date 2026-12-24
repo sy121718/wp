@@ -24,11 +24,12 @@ func TestAdminPageOverflowUsesReturnedRows(t *testing.T) {
 	for range 3 {
 		svc.RecordAudit(ctx, admindto.AuditLogRecord{Method: "GET", Path: "/admin/test-pagination", Module: "pager-regression", StatusCode: 200})
 	}
-	rows, _, _, err := svc.ListAuditLogs(ctx, admindto.AuditLogFilter{Module: "pager-regression", Page: 99, Limit: 2})
-	if err != nil {
-		t.Fatal(err)
+	audit := svc.AuditReport(ctx, &admindto.AuditReportQuery{AuditLogQuery: admindto.AuditLogQuery{Module: "pager-regression", Page: "99", Limit: "2"}})
+	if audit.OpsFailed || audit.InvalidIDs {
+		t.Fatalf("审计日志加载失败：%+v", audit)
 	}
-	if len(rows.Items) != 1 || rows.Total != 3 || rows.Page != 2 || rows.Start != 3 || rows.End != 3 || rows.PrevPage != 1 || rows.HasNext {
+	rows := audit.Ops.Page
+	if len(audit.Ops.Rows) != 1 || rows.Total != 3 || rows.Page != 2 || rows.Start != 3 || rows.End != 3 || rows.PrevPage != 1 || rows.HasNext {
 		t.Fatalf("审计行和窗口不一致 %+v", rows)
 	}
 }
