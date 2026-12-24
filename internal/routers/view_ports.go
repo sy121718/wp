@@ -29,7 +29,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 	enforce := reqscope.OnceFor(func(_ context.Context, k decision) (bool, error) { return mw.EnforceForUser(k.uid, k.path, k.method) })
 	pageview.SetAdminPort(pageview.AdminPort{
 		Resource: func(c *web.Ctx, path, method string) *pageview.Resource {
-			pattern, _, ok := router.MatchRouteMeta(method, path, mw.RouteAuthzMetaKey)
+			pattern, ok := router.MatchRoute(method, path)
 			if !ok {
 				return nil
 			}
@@ -66,18 +66,22 @@ func wireViewPorts(router *web.Router, debug bool) {
 			}
 			// 单一来源：按当前 Router 实例的路由索引归一化到模式（覆盖动态参数路径），
 			// 并直接读取该路由挂载期由 mw.Guard* 写入的授权目标元数据（无全局别名表）。
-			if pattern, rawMeta, ok := router.MatchRouteMeta(method, path, mw.RouteAuthzMetaKey); ok {
-				if _, raw, _ := router.MatchRouteMeta(method, path, mw.AdditionalAuthzKey); raw != nil {
-					for _, extra := range *raw.(*[]mw.AuthzTarget) {
+			if route, ok := router.LookupRoute(method, path); ok {
+				if raw := route.Meta(mw.AdditionalAuthzKey); raw != nil {
+					extras, valid := raw.(*[]mw.AuthzTarget)
+					if !valid || extras == nil {
+						return false
+					}
+					for _, extra := range *extras {
 						if allowed, err := enforce(c.Request().Context(), decision{uid, extra.Obj, extra.Act}); err != nil || !allowed {
 							return false
 						}
 					}
 				}
-				if target, has := rawMeta.(mw.AuthzTarget); has && target.Obj != "" {
+				if target, has := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); has && target.Obj != "" {
 					path, method = target.Obj, target.Act
 				} else {
-					path = pattern
+					path = route.Pattern
 				}
 			}
 			ok, err := enforce(c.Request().Context(), decision{uid, path, method})

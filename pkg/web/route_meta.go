@@ -56,11 +56,19 @@ func (h *RouteHandle) SetMeta(key string, val any) *RouteHandle {
 	return h
 }
 
-// MatchRouteMeta 使用与 ServeHTTP 完全相同的静态表 + 前缀树索引反查命中的路由模式与元数据，
-// 不执行任何中间件或处理器，也不跨 Router 实例共享任何全局状态。
-func (r *Router) MatchRouteMeta(method, rawPath, key string) (pattern string, val any, matched bool) {
+// RouteMatch 提供路由模式和元数据的只读查询，不暴露装配期句柄或元数据表。
+type RouteMatch struct {
+	Pattern string
+	meta    map[string]any
+}
+
+// Meta 返回注册时声明的值，未声明时返回 nil。调用方不得修改共享的值。
+func (m RouteMatch) Meta(key string) any { return m.meta[key] }
+
+// LookupRoute 按当前实例的静态表和前缀树查询一次，可读取多个键，不执行中间件或处理器。
+func (r *Router) LookupRoute(method, rawPath string) (RouteMatch, bool) {
 	if r == nil || r.index == nil {
-		return "", nil, false
+		return RouteMatch{}, false
 	}
 	cleaned := rawPath
 	if !isCleanPath(rawPath) {
@@ -73,12 +81,15 @@ func (r *Router) MatchRouteMeta(method, rawPath, key string) (pattern string, va
 		rt = res.headRoute
 	}
 	if rt == nil {
-		return "", nil, false
+		return RouteMatch{}, false
 	}
-	if rt.meta != nil {
-		val = rt.meta[key]
-	}
-	return rt.pattern, val, true
+	return RouteMatch{Pattern: rt.pattern, meta: rt.meta}, true
+}
+
+// MatchRouteMeta 查询命中路由的模式与指定元数据。matched 只表示命中路由。
+func (r *Router) MatchRouteMeta(method, rawPath, key string) (pattern string, val any, matched bool) {
+	m, ok := r.LookupRoute(method, rawPath)
+	return m.Pattern, m.Meta(key), ok
 }
 
 // RouteMeta 按注册的 (method, pattern) 读取元数据，供运行时审计导出结构化授权声明使用。

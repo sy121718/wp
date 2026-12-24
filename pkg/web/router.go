@@ -577,22 +577,8 @@ func wildcardName(seg string) string {
 // MatchRoute 使用与 ServeHTTP 完全相同的静态表 + 前缀树索引反查命中的路由模式，
 // 供权限判定与诊断复用，不执行任何中间件或处理器。
 func (r *Router) MatchRoute(method, rawPath string) (string, bool) {
-	if r == nil || r.index == nil {
-		return "", false
-	}
-	cleaned := rawPath
-	if !isCleanPath(rawPath) {
-		cleaned = cleanPath(rawPath)
-	}
-	var res matchResult
-	r.index.lookup(strings.ToUpper(strings.TrimSpace(method)), cleaned, &res)
-	if res.rt != nil {
-		return res.rt.pattern, true
-	}
-	if res.headRoute != nil {
-		return res.headRoute.pattern, true
-	}
-	return "", false
+	m, ok := r.LookupRoute(method, rawPath)
+	return m.Pattern, ok
 }
 
 // Routes 返回已注册路由（按注册顺序），供权限审计与诊断页使用。

@@ -9,6 +9,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqscope"
 )
 
 func TestViewPortsAuthzSingleSourceIsolationConflictAndRealMiddleware(t *testing.T) {
@@ -43,6 +44,9 @@ func TestViewPortsAuthzSingleSourceIsolationConflictAndRealMiddleware(t *testing
 	mw.GuardPageAs(admin.GET("/inventory/adjust", okHandler), "/api/inventory/stock/change", http.MethodPost)
 	admin.GET("/products/{id}", okHandler)
 	mw.GuardFragment(admin.GET("/items/{id}/summary", okHandler), "/api/items/summary")
+
+	admin.GET("/items/{id}/audit", mw.CasbinMiddlewareForPath("/api/items/summary"),
+		mw.CasbinMiddlewareForPathAs("/api/items/audit", "POST"), mw.CasbinMiddlewareForPath("/api/analytics/summary"), okHandler)
 
 	// 冲突声明必须 panic，禁止静默覆盖。
 	t.Run("冲突声明 panic", func(t *testing.T) {
@@ -137,6 +141,40 @@ func TestViewPortsAuthzSingleSourceIsolationConflictAndRealMiddleware(t *testing
 	}
 	if serveStatus(http.MethodGet, "/admin/items/99/summary?uid=101") != http.StatusOK {
 		t.Fatal("动态路径真实中间件放行失败")
+	}
+
+	// 附加守卫必须全部满足。请求内只复用同一身份、同一授权目标的判断。
+	const audit = "/admin/items/42/audit"
+	if probe(101, audit) || serveStatus(http.MethodGet, audit+"?uid=101") != http.StatusForbidden {
+		t.Fatal("缺少其中一项附加权限应拒绝")
+	}
+	if _, err := enforcer.AddPolicy("role_reader", "/api/items/audit", "POST", "audit"); err != nil {
+		t.Fatal(err)
+	}
+	if serveStatus(http.MethodGet, audit+"?uid=101") != http.StatusOK {
+		t.Fatal("附加权限齐全时应放行")
+	}
+	cached := web.New(nil)
+	cached.Use(reqscope.Middleware())
+	cached.GET("/probe", func(c *web.Ctx) {
+		c.Set("user_id", int64(101))
+		if !pageview.CanAccess(c, audit) {
+			t.Fatal("附加授权齐全时模板应放行")
+		}
+		if _, err := enforcer.RemovePolicy("role_reader", "/api/items/audit", "POST", "audit"); err != nil {
+			t.Fatal(err)
+		}
+		if !pageview.CanAccess(c, "/admin/items/99/audit") {
+			t.Fatal("同请求同授权目标应复用首次决策")
+		}
+		c.Set("user_id", int64(102))
+		if pageview.CanAccess(c, audit) {
+			t.Fatal("不可复用其他身份的授权")
+		}
+	})
+	cached.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/probe", nil))
+	if probe(101, audit) || serveStatus("GET", audit+"?uid=101") != http.StatusForbidden {
+		t.Fatal("新请求不得复用撤销前的授权")
 	}
 
 	// 4. 两套 Router 实例完全隔离，互不污染。
