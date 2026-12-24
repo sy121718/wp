@@ -104,12 +104,7 @@
                 </div>
             </template>
 
-            {{include "../partials/form_actions.html" map(
-                "form", "purchase-new-form",
-                "cancelHref", cancel,
-                "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("purCreateSubmit", "新建采购单"),
-                "allowed", canAccess("/api/inventory/purchase/create", "POST"))}}
+            <div x-form-actions form="purchase-new-form" :cancel-href="cancel" :allowed='canAccess("/api/inventory/purchase/create", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="purCreateSubmit|新建采购单"></div>
         </form>
     </section>
 </div>

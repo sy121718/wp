@@ -39,10 +39,5 @@
     </div>
     {{end}}
 
-    {{include "../../partials/form_actions.html" map(
-        "form", "attribute-group-form",
-        "cancelHref", isset(.CancelHref) ? .CancelHref : "",
-        "cancelLabel", t("uiActCancel", "取消"),
-        "saveLabel", gfCreate ? t("attrNewSubmit", "新建属性组") : t("attrListSave", "保存属性组"),
-        "allowed", isset(.Allowed) ? .Allowed : false)}}
+    <div x-form-actions form="attribute-group-form" :cancel-href='isset(.CancelHref) ? .CancelHref : ""' :save-label='gfCreate ? t("attrNewSubmit", "新建属性组") : t("attrListSave", "保存属性组")' :allowed="isset(.Allowed) ? .Allowed : false" t:cancel-label="uiActCancel|取消"></div>
 </form>

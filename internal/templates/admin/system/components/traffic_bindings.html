@@ -48,7 +48,7 @@
         </div>
     </div>
 
-    {{include "../../partials/form_actions.html" map("form", tbFormID, "saveLabel", t("uiActSave", "保存"), "allowed", canSave)}}
+    <div x-form-actions :form="tbFormID" :allowed="canSave" t:save-label="uiActSave|保存"></div>
 </form>
 {{else}}
 <div class="form-stack">

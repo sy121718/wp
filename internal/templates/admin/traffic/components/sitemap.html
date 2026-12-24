@@ -19,7 +19,7 @@
         <label class="form-label req" for="sitemap-source">{{t("trfSitemapURL", "Sitemap 地址")}}</label>
         <input class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required{{if !hasSite}} disabled{{end}}>
     </div>
-    {{include "../../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", canSync && hasSite)}}
+    <div x-form-actions form="sitemap-sync-form" :allowed="canSync && hasSite" t:save-label="trfSyncSitemap|同步 Sitemap"></div>
 </form>
 {{end}}
 {{if .HasSync}}

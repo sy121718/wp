@@ -130,12 +130,7 @@
             {{if .Account}}{{if a.PauseReason != ""}}
             <p class="badge badge-warning" role="alert">{{t("mailAccPaused", "账号已暂停：")}}{{t(a.PauseReason, a.PauseReason)}}</p>
             {{end}}{{end}}
-            {{include "../partials/form_actions.html" map(
-                "form", "mail-account-form",
-                "cancelHref", cancel,
-                "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("mlAccFormSave", "保存账号"),
-                "allowed", true)}}
+            <div x-form-actions form="mail-account-form" :cancel-href="cancel" :allowed="true" t:cancel-label="uiActionCancel|取消" t:save-label="mlAccFormSave|保存账号"></div>
         </form>
     </section>
 </div>

@@ -43,12 +43,7 @@
                     <input id="redirect-target" name="targetPath" class="form-input" placeholder="/products" required autocomplete="off">
                 </div>
             </div>
-            {{include "../partials/form_actions.html" map(
-                "form", "redirect-form",
-                "cancelHref", cancel,
-                "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("redirCreateSend", "新增重定向"),
-                "allowed", true)}}
+            <div x-form-actions form="redirect-form" :cancel-href="cancel" :allowed="true" t:cancel-label="uiActionCancel|取消" t:save-label="redirCreateSend|新增重定向"></div>
         </form>
     </section>
 </div>

@@ -46,12 +46,7 @@
           <input class="form-input" id="cn-consent" type="text" name="consent_source" :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
         </div>
       </div>
-      {{include "../partials/form_actions.html" map(
-          "form", "contact-new-form",
-          "cancelHref", cancel,
-          "cancelLabel", t("uiActionCancel", "取消"),
-          "saveLabel", t("mlCtFormSave", "保存"),
-          "allowed", canAccess("/api/mail/contact/save", "POST"))}}
+      <div x-form-actions form="contact-new-form" :cancel-href="cancel" :allowed='canAccess("/api/mail/contact/save", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="mlCtFormSave|保存"></div>
     </form>
   </section>
 </div>

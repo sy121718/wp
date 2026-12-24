@@ -38,12 +38,7 @@
         <label class="form-label" for="mk-import-content">{{ t("mlImportContent", "内容") }}</label>
         <textarea class="form-textarea" id="mk-import-content" name="content" rows="10" placeholder="{{ t("mlImportCntPh", "a@example.com&#10;b@example.com&#10;或 CSV：email,name,tags") }}"></textarea>
       </div>
-      {{include "../partials/form_actions.html" map(
-          "form", "contact-import-form",
-          "cancelHref", cancel,
-          "cancelLabel", t("uiActionCancel", "取消"),
-          "saveLabel", t("mlImportSubmit", "导入"),
-          "allowed", canAccess("/api/mail/contact/import", "POST"))}}
+      <div x-form-actions form="contact-import-form" :cancel-href="cancel" :allowed='canAccess("/api/mail/contact/import", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="mlImportSubmit|导入"></div>
     </form>
   </section>
 </div>

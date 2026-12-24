@@ -53,12 +53,7 @@
                     <input class="form-input" id="cp-subject" type="text" name="subject" required autocomplete="off">
                 </div>
             </div>
-            {{include "../partials/form_actions.html" map(
-                "form", "mail-campaign-form",
-                "cancelHref", cancel,
-                "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("mlCampFormSave", "保存活动"),
-                "allowed", true)}}
+            <div x-form-actions form="mail-campaign-form" :cancel-href="cancel" :allowed="true" t:cancel-label="uiActionCancel|取消" t:save-label="mlCampFormSave|保存活动"></div>
         </form>
     </section>
 </div>

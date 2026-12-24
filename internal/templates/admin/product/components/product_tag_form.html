@@ -56,10 +56,5 @@
         </div>
     </div>
 
-    {{include "../../partials/form_actions.html" map(
-        "form", "tag-form",
-        "cancelHref", isset(.CancelHref) ? .CancelHref : "",
-        "cancelLabel", t("uiActCancel", "取消"),
-        "saveLabel", tfCreate ? t("tagNewSubmit", "新建标签") : t("tagListSave", "保存标签"),
-        "allowed", isset(.Allowed) ? .Allowed : false)}}
+    <div x-form-actions form="tag-form" :cancel-href='isset(.CancelHref) ? .CancelHref : ""' :save-label='tfCreate ? t("tagNewSubmit", "新建标签") : t("tagListSave", "保存标签")' :allowed="isset(.Allowed) ? .Allowed : false" t:cancel-label="uiActCancel|取消"></div>
 </form>

@@ -253,7 +253,7 @@
         {{include "../partials/publish_targets.html" .}}
         {{end}}
 
-        {{include "../partials/form_actions.html" map("form", "product-edit-main", "cancelHref", queryURL("/admin/products", "project", selectedProject), "cancelLabel", t("uiActCancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", canUpdate)}}
+        <div x-form-actions form="product-edit-main" :cancel-href='queryURL("/admin/products", "project", selectedProject)' :allowed="canUpdate" t:cancel-label="uiActCancel|取消" t:save-label="uiActSave|保存"></div>
     </form>
 
     <section class="card list-card" id="pd-variants" data-no-viewport-fit

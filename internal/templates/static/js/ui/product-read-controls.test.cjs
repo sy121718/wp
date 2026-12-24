@@ -218,7 +218,7 @@ test('分类和品牌编辑表单的默认提交仍是保存，SEO为显式次�
             assert.match(form, /<form x-write\b[^>]*action="\/api\/product\/brand\/update"[^>]*:saveLabel=/);
         } else {
             assert.match(form, /data-write-target="result"/);
-            assert.ok(form.includes('include "../../partials/form_actions.html"'));
+            assert.match(form, /<div x-form-actions\b[^>]*form="category-form"/);
         }
         assert.doesNotMatch(form,/data-write-handler|seo-score|hx-post=/);
         assert.doesNotMatch(raw,/data-write-handler="product\.seo"/);
