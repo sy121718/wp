@@ -19,10 +19,6 @@ import (
 )
 
 const (
-	TranslationsListTemplate   = "admin/l10n/translations.html"
-	TranslationsEditorTemplate = "admin/l10n/translation_editor.html"
-	TranslationsSlotsTemplate  = "admin/l10n/components/slot_list.html"
-
 	translationErrScene = "l10n"
 )
 
@@ -143,7 +139,7 @@ func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) (web.Result, e
 	if err != nil {
 		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	return c.Fragment(TranslationsSlotsTemplate, data), nil
+	return c.Fragment("admin/l10n/components/slot_list.html", data), nil
 }
 
 // writeSlot 落一次槽位写入并回刷整块槽位区。
@@ -155,7 +151,7 @@ func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) (web.Result, error) 
 	if err != nil {
 		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	return c.Fragment(TranslationsSlotsTemplate, data), nil
+	return c.Fragment("admin/l10n/components/slot_list.html", data), nil
 }
 
 // applySlot 按 action（或 mode）选择写入语义：清空、套用记忆、保存并审核、存草稿。

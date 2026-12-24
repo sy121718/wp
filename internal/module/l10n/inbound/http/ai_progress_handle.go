@@ -15,8 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// AIProgressTemplate 是 AI 预译进度片段：按状态计数 + 失败原因 + 最早开始时刻。
-const AIProgressTemplate = "admin/l10n/components/ai_progress.html"
 
 // errNoProgressIdentity 表示请求上下文里没有可信的实时身份（会话或工程）。
 // 文本只进 SSE 的 401 响应体，不进任何界面（realtime 的 SSE handler 有自己固定的提示语）。
