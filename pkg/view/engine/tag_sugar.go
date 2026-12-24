@@ -16,7 +16,7 @@ import (
 //  2. `:attr="expr"` 动态属性绑定：URL 属性（`:href` / `:src` / `:action` / `:formaction`）自动包裹 `safeURL((expr))`，
 //     布尔属性按条件输出属性名，其余属性输出 `attr="{{ expr }}"`；
 //  3. `t="key"` 与 `t:attr="key|兜底"` 原生取词糖；
-//  4. `x-if="cond"` 标签级条件指令。
+//  4. `x-for`、`x-if` 与注册的守卫指令按顺序包裹元素。
 //
 // reg 可为 nil：此时仍处理通用 HTML 属性语法糖，任何 `<x-*>` 组件标签都会报错。
 // 展开严格保持与原模板 1:1 的换行数（`\n`），保证后续词法/语法报错与 `Diagnose` 源码定位行号完全精准。
@@ -48,7 +48,8 @@ func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string
 // mightContainSugar 快速短路不含任何语法糖特征的存量模板，保持零额外分配。
 func mightContainSugar(src string) bool {
 	return strings.Contains(src, "<x-") ||
-		strings.Contains(src, "x-") ||
+		strings.Contains(src, " x-") || strings.Contains(src, "\nx-") ||
+		strings.Contains(src, "\tx-") || strings.Contains(src, "\rx-") ||
 		strings.Contains(src, "t:") ||
 		strings.Contains(src, `t="`) ||
 		strings.Contains(src, `t='`) ||
@@ -71,6 +72,7 @@ var htmlBoolAttrs = map[string]bool{
 
 var htmlSafeURLAttrs = map[string]bool{
 	"href": true, "src": true, "action": true, "formaction": true,
+	"data-drawer-src": true, "data-read-src": true, "hx-get": true, "hx-post": true, "hx-put": true, "hx-patch": true, "hx-delete": true,
 }
 
 type parsedAttr struct {
@@ -207,12 +209,37 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 
+		// 只接管显式标记的原生元素。未标记的表单和控件保留浏览器行为。
+		var native *compiledSugarComponent
+		for _, a := range attrs {
+			if !strings.HasPrefix(a.rawName, "x-") {
+				continue
+			}
+			c, ok := p.reg.lookupCompiled(a.rawName)
+			if !ok || c.spec.Element == "" {
+				continue
+			}
+			if native != nil || a.hasValue || c.spec.Element != lowerTag {
+				return "", p.lineErr(a.line, "<%s> 不能使用 %s，需要唯一的 <%s %s> 布尔指令", tagName, a.rawName, c.spec.Element, a.rawName)
+			}
+			native = c
+		}
+		if native != nil {
+			rendered, nextPos, err := p.expandComponentElement(i, openEnd, end, tagName, attrs, selfClosing || htmlVoidElements[lowerTag], native)
+			if err != nil {
+				return "", err
+			}
+			out.WriteString(rendered)
+			i = nextPos
+			continue
+		}
+
 		// 处理 <x-...> 组件与 <x-slot:...>
 		if strings.HasPrefix(tagName, "x-") {
 			if strings.HasPrefix(tagName, "x-slot:") {
 				return "", p.syntaxErr(i, "<%s> 只能作为 <x-...> 组件的直接子插槽使用", tagName)
 			}
-			rendered, nextPos, err := p.expandComponentElement(i, openEnd, end, tagName, attrs, selfClosing)
+			rendered, nextPos, err := p.expandComponentElement(i, openEnd, end, tagName, attrs, selfClosing, nil)
 			if err != nil {
 				return "", err
 			}
@@ -585,28 +612,63 @@ func (p *sugarParser) extractStrictProps(
 }
 
 // expandComponentElement 严格按 SugarRegistry 中的声明式组件定义展开 `<x-...>`。
-func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagName string, attrs []parsedAttr, selfClosing bool) (string, int, error) {
+func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagName string, attrs []parsedAttr, selfClosing bool, cc *compiledSugarComponent) (string, int, error) {
+	if cc == nil {
+		var ok bool
+		cc, ok = p.reg.lookupCompiled(tagName)
+		if !ok || cc.spec.Element != "" {
+			return "", 0, p.syntaxErr(tagStart, "未知或未注册的组件标签 <%s>", tagName)
+		}
+	}
+	spec := cc.spec
+	// 守卫先读取真实的 method、action 与 hx-*，然后再剥离由公共块固定输出的属性。
 	sc, attrs, scopeErr := p.elementScope(tagName, attrs)
 	if scopeErr != nil {
 		return "", 0, scopeErr
 	}
-	cc, ok := p.reg.lookupCompiled(tagName)
-	if !ok {
-		return "", 0, p.syntaxErr(tagStart, "未知或未注册的组件标签 <%s>", tagName)
+	if spec.Element != "" {
+		if sc.guard.BodyBlock != "" {
+			return "", 0, p.syntaxErr(tagStart, "%s 已负责生成正文，不能重复声明", spec.Tag)
+		}
+		keep := attrs[:0]
+		fixed := false
+		for _, a := range attrs {
+			if a.rawName == spec.Tag {
+				continue
+			}
+			if spec.FixedAttr != "" && strings.EqualFold(strings.TrimPrefix(a.rawName, ":"), spec.FixedAttr) {
+				if fixed || !strings.EqualFold(a.rawName, spec.FixedAttr) || !strings.EqualFold(a.rawValue, spec.FixedValue) {
+					return "", 0, p.lineErr(a.line, "%s 要求 %s=%q", spec.Tag, spec.FixedAttr, spec.FixedValue)
+				}
+				fixed = true
+				continue
+			}
+			keep = append(keep, a)
+		}
+		if spec.FixedAttr != "" && !fixed {
+			return "", 0, p.syntaxErr(tagStart, "%s 需要 %s=%q", spec.Tag, spec.FixedAttr, spec.FixedValue)
+		}
+		attrs = keep
 	}
-	spec := cc.spec
-	attrs, forwarded, ferr := p.forwardAttrs(attrs, cc)
+	var attrBindings []string
+	attrs, forwarded, ferr := p.forwardAttrs(attrs, cc, &attrBindings)
 	if ferr != nil {
 		return "", 0, ferr
 	}
 	callOpen := func(props map[string]string, names []string) string {
 		call := buildYieldCall(spec.Block, props, names)
 		if spec.ForwardAttrs {
-			return strings.TrimSuffix(call, "}}") + " content}}" + forwarded + "{{end}}"
+			call = strings.TrimSuffix(call, "}}") + " content}}" + forwarded + "{{end}}"
+			for i := len(attrBindings) - 1; i >= 0; i-- {
+				call = attrBindings[i] + call + "{{end}}"
+			}
 		}
 		return call
 	}
 	tagLabel := "<" + tagName + ">"
+	if spec.Element != "" {
+		tagLabel = "<" + tagName + " " + spec.Tag + ">"
+	}
 
 	props, xIfExpr, innerTKey, innerTLine, err := p.extractStrictProps(
 		tagLabel,
@@ -758,6 +820,17 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
 	}
 
+	if spec.Content {
+		if selfClosing {
+			return "", 0, p.syntaxErr(tagStart, "%s 需要闭合标签", tagLabel)
+		}
+		inner, err := p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
+		if err != nil {
+			return "", 0, err
+		}
+		open := strings.TrimSuffix(buildYieldCall(spec.Block, props, spec.Props), "}}") + " content}}"
+		return wrapXIf(alignJetActionNewlines(open, openNL) + inner + alignJetActionNewlines("{{end}}", closeNL)), closeEnd, nil
+	}
 	// 叶子组件
 	if spec.Kind == SugarLeaf {
 		if innerTKey == "" && !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
@@ -862,9 +935,27 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	if len(spec.SharedProps) > 0 {
 		closeProps = append(append([]string(nil), spec.CloseProps...), spec.SharedProps...)
 	}
-	openSeq := beforeOpen.String() + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
+	// 开闭块共享的动态参数只求值一次。嵌套标签通过 if 的局部作用域隔离。
+	var bindings, ends string
+	for _, name := range cc.bindProps {
+		expr, ok := props[name]
+		if !ok || expr == "true" || expr == "false" {
+			continue
+		}
+		if _, err := strconv.Unquote(strings.TrimSpace(expr)); err == nil {
+			continue
+		}
+		local := "__shared_" + name
+		bindings += "{{if " + local + " := " + expr + "; true}}"
+		props[name] = local
+		ends += "{{end}}"
+	}
+	openSeq := bindings + beforeOpen.String() + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
-	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps)
+	if spec.CloseDefaults != nil {
+		spec.CloseDefaults(props)
+	}
+	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps) + ends
 	closeCall := alignJetActionNewlines(closeSeq, closeNL+beforeCloseNL)
 	return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
 }

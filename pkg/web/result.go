@@ -199,6 +199,14 @@ type successResult struct {
 // Success 输出写操作默认“操作成功”提示组件。
 func Success() Result { return successResult{} }
 
+// Done 仅在写入无错误时输出默认成功提示，失败交给路由的错误出口。
+func Done(err error) (Result, error) {
+	if err != nil {
+		return nil, err
+	}
+	return Success(), nil
+}
+
 // SuccessMessage 输出带明确消息键与兜底文案的写操作成功提示组件。
 func SuccessMessage(key, fallback string, args ...string) Result {
 	return successResult{key: key, fallback: fallback, args: args}

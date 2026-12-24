@@ -27,7 +27,7 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-	if _, err := ExpandAdminSugar("/admin/product/products.html", `<x-search placehoder="oops" />`); err == nil {
+	if _, err := ExpandAdminSugar("/admin/product/products.html", `<input x-search type="search" placehoder="oops">`); err == nil {
 		t.Fatal("expected typo placehoder to fail strict validation")
 	}
 
@@ -41,12 +41,12 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<x-field id="" label="名称"></x-field>`, "id"},
 		{`<x-modal></x-modal>`, "id"},
 		{`<x-modal id="   "></x-modal>`, "id"},
-		{`<x-form></x-form>`, "id"},
-		{`<x-form id="f1"></x-form>`, "action"},
-		{`<x-form id="f1" action=""></x-form>`, "action"},
-		{`<x-drawer id="d1"></x-drawer>`, "action"},
-		{`<x-bulk-btn />`, "label"},
-		{`<x-select />`, "name"},
+		{`<form x-write method="post"></form>`, "id"},
+		{`<form x-write method="post" id="f1"></form>`, "action"},
+		{`<form x-write method="post" id="f1" action=""></form>`, "action"},
+		{`<form x-drawer method="post" id="d1"></form>`, "action"},
+		{`<button x-bulk-btn type="submit"></button>`, "label"},
+		{`<select x-select></select>`, "name"},
 		{`<x-multiselect />`, "name"},
 		{`<x-hold-btn />`, "label"},
 	}
@@ -60,11 +60,38 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		t.Errorf("容器态 <x-hold-btn> 不应要求 label，实际 err=%v", err)
 	}
 	// 动态表达式与 bare 共享属性应通过
-	gotForm, err := ExpandAdminSugar("admin/probe.html", `<x-form id="f1" :action=".SaveURL" bare></x-form>`)
+	gotForm, err := ExpandAdminSugar("admin/probe.html", `<form x-write method="post" id="f1" :action=".SaveURL" bare></form>`)
 	if err != nil {
-		t.Fatalf("合法 <x-form> 失败: %v", err)
+		t.Fatalf("合法 <form x-write> 失败: %v", err)
 	}
 	if strings.Count(gotForm, "bare=true") != 2 {
 		t.Errorf("bare 应同时传给 formOpen 与 formClose，实际:\n%s", gotForm)
+	}
+}
+
+func TestNativeElementEnhancements(t *testing.T) {
+	const ordinary = `<form method="get" action="/search"><input name="q" list="terms"><button>查询</button></form>`
+	src := ordinary + `<form x-drawer method="post" id="upload" action="/files" enctype="multipart/form-data" :inert=".Locked" data-test="file"><input type="file" name="file"></form>`
+	expanded, err := ExpandAdminSugar("native.html", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{ordinary, "drawerOpen(", "drawerClose(", `canAccess("/files", "POST")`, "multipart/form-data", ".Locked", " inert", "data-test"} {
+		if !strings.Contains(expanded, want) {
+			t.Errorf("缺少 %s，展开结果 %s", want, expanded)
+		}
+	}
+	for _, invalid := range []string{
+		`<x-form id="f" action="/save"></x-form>`, `<x-input />`, `<x-button></x-button>`,
+		`<form x-write x-drawer method="post" action="/save" id="f"></form>`,
+		`<form x-write :method=".Method" id="f" action="/save"></form>`,
+		`<form x-write method="post" method="post" id="f" action="/save"></form>`,
+		`<form x-write method="post" id="f" action="/save" :attrs=".Arbitrary"></form>`,
+		`<a x-filter-reset x-resource href="/items"></a>`, `<input x-search type="password">`,
+		`<x-search />`, `<x-tab panel="p" label="详情" />`,
+	} {
+		if _, err := ExpandAdminSugar("invalid.html", invalid); err == nil {
+			t.Errorf("应拒绝 %s", invalid)
+		}
 	}
 }

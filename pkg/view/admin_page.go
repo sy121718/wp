@@ -78,7 +78,8 @@ func defaultConsoleAppearance() ConsoleAppearance {
 // 每个字段只回答一件事；缺失时页面照常渲染，只是对应的事实为空
 // （权限按钮不可见、菜单为空），不会编造或回落到放行。
 type AdminPort struct {
-	Resource func(*web.Ctx, string, string) *Resource
+	InteractionDebug bool
+	Resource         func(*web.Ctx, string, string) *Resource
 	// CSRFToken 返回本请求可用的 CSRF token；失败返回空串。
 	CSRFToken func(c *web.Ctx) string
 	// NavTree 返回本次请求已授权的菜单原始树。
@@ -286,6 +287,7 @@ func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 // PreparePage 把请求级公共事实注入整页渲染数据（在片段公共事实基础上追加侧栏与用户信息）。
 func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 	data = PrepareFragment(c, data)
+	data["interactionDebug"] = currentAdminPort().InteractionDebug
 
 	// 导航事实的类型属于引擎适配层：根包只把投影结果原样交给模板。
 	tree := adminNavTree(c)

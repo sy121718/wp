@@ -2,6 +2,7 @@ package jet
 
 import (
 	"fmt"
+	"html"
 	"strconv"
 	"strings"
 
@@ -11,7 +12,8 @@ import (
 const resourcePartial = "/admin/partials/resource.html"
 
 var requestMethods = map[string]string{
-	"href": "GET", "action": "GET", "hx-get": "GET", "hx-post": "POST", "hx-put": "PUT", "hx-patch": "PATCH", "hx-delete": "DELETE",
+	"href": "GET", "action": "GET", "formaction": "POST", "data-drawer-src": "GET", "data-read-src": "GET",
+	"hx-post": "POST", "hx-put": "PUT", "hx-patch": "PATCH", "hx-delete": "DELETE",
 }
 
 func validRequestMethod(s string) bool {
@@ -39,8 +41,15 @@ func compileAccess(tag string, d engine.ElementAttribute, attrs []engine.Element
 		return g, nil
 	}
 	var url, method, formMethod, key string
+	var submit, postOverride bool
 	for _, a := range attrs {
 		name := strings.ToLower(strings.TrimPrefix(a.Name, ":"))
+		if name == "type" {
+			submit = !strings.HasPrefix(a.Name, ":") && strings.EqualFold(a.Value, "submit")
+		}
+		if name == "formmethod" {
+			postOverride = !strings.HasPrefix(a.Name, ":") && strings.EqualFold(a.Value, "post")
+		}
 		if name == "method" {
 			if strings.HasPrefix(a.Name, ":") || !a.HasValue {
 				return g, fmt.Errorf("表单需要静态方法")
@@ -50,28 +59,38 @@ func compileAccess(tag string, d engine.ElementAttribute, attrs []engine.Element
 				return g, fmt.Errorf("无效的方法 %q", a.Value)
 			}
 		}
-		if _, ok := requestMethods[name]; !ok {
+		if strings.HasPrefix(name, "data-hx-") {
+			return g, fmt.Errorf("自动权限判断不支持 data-hx- 属性")
+		}
+		nextMethod, ok := requestMethods[name]
+		if !ok {
 			continue
 		}
 		if key != "" || !a.HasValue || strings.TrimSpace(a.Value) == "" || strings.Contains(a.Value, "{{") {
 			return g, fmt.Errorf("需要唯一的请求地址，动态地址使用 :属性 绑定")
 		}
-		method = requestMethods[name]
+		method = nextMethod
 		key = name
 		if strings.HasPrefix(a.Name, ":") {
 			url = "(" + a.Value + ")"
 			g.BindAttr = a.Name
 			g.BoundValue = "__requestURL"
 		} else {
-			url = strconv.Quote(a.Value)
+			url = strconv.Quote(html.UnescapeString(a.Value))
 		}
 	}
 	if key == "" {
 		return g, fmt.Errorf("找不到请求地址")
 	}
+
 	if key == "action" && formMethod != "" {
 		method = formMethod
 	}
+	// 编译单个元素时看不到宿主表单，不能猜测继承的请求方法。
+	if key == "formaction" && ((tag != "button" && tag != "input") || !submit || !postOverride || formMethod != "") {
+		return g, fmt.Errorf("自动判断 formaction 权限需要 type=submit 和 formmethod=post")
+	}
+
 	if resource {
 		if tag != "a" || key != "href" {
 			return g, fmt.Errorf("仅用于带 href 的链接")

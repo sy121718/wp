@@ -63,7 +63,8 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) *HTMLRender {
 	// t 不能装在这里 —— Jet 的 Set 在进程内被所有请求共用，
 	// 挂上去的取词函数会绑死一种语言，跨请求必然串。
 	injectGlobals(set)
-	return &HTMLRender{set: set, stats: pageRenderStats}
+	files, _ := loader.(*FSLoader)
+	return &HTMLRender{set: set, stats: pageRenderStats, files: files}
 }
 
 // NewJetSetFromLoader 用调用方提供的 loader 构造 Set（含纯显示全局函数）。
@@ -79,7 +80,8 @@ func NewJetSetFromLoader(loader Loader, isDev bool, exts []string) *jet.Set {
 }
 
 type HTMLRender struct {
-	set *jet.Set
+	files *FSLoader
+	set   *jet.Set
 	// stats 与 Set 上注册的 AfterRender 钩子是同一份统计数据；
 	// 仅用于补记入口自己 recover 到的异常。用现成 Set 构造的渲染器为 nil。
 	stats *RenderStats

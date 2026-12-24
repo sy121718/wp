@@ -10,27 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-func TestIsHXRequestHeaderMatrix(t *testing.T) {
-	if IsHXRequest(nil) {
-		t.Fatal("nil context matched")
-	}
-	for _, tc := range []struct {
-		header string
-		want   bool
-	}{
-		{"", false}, {"true", true}, {" TRUE \t", true},
-		{"false", false}, {"1", false}, {"true,false", false},
-	} {
-		t.Run(tc.header, func(t *testing.T) {
-			c := reqCtx(t, http.MethodGet, "/probe", "")
-			c.Request().Header.Set("HX-Request", tc.header)
-			if got := IsHXRequest(c); got != tc.want {
-				t.Fatalf("got %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
 func reqCtx(t *testing.T, method, target, body string) *web.Ctx {
 	t.Helper()
 	c := webtest.Context(nil, httptest.NewRecorder())

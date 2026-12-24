@@ -62,9 +62,29 @@ func TestResourceNavigationHTTP(t *testing.T) {
 	})
 	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin", builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
 	adminhttp.SetupRoutes(p, svc, false)
+	if err := r.Group("/admin/menus").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	p.AdminPages.GET("/probe", mw.PageAuthz("/api/probe"), func(c *web.Ctx) { c.WriteHeader(204) })
+	p.AdminPages.GET("/probe-label", mw.PageAuthz("/api/menu/tree"), func(c *web.Ctx) {
+		lookup := view.PrepareFragment(c, nil)["resource"].(func(string, string) *view.Resource)
+		item := lookup("/admin/menus/new?id=1", "GET")
+		c.WriteHeader(http.StatusOK)
+		if item != nil {
+			c.Writer().Write([]byte(item.Title))
+		}
+	})
 	svc.SetResourceRoutes(routers.ResourceRoutesForTest(r))
 	for _, reader := range []bool{false, true} {
+		probe := httptest.NewRequest("GET", "/admin/probe-label", nil)
+		if reader {
+			probe.Header.Set("X-Test-Reader", "1")
+		}
+		labels := httptest.NewRecorder()
+		r.ServeHTTP(labels, probe)
+		if labels.Code != 200 || (reader && labels.Body.Len() != 0) || (!reader && labels.Body.String() != "新建资源") {
+			t.Fatalf("资源标签与路由授权不符 %v %d %q", reader, labels.Code, labels.Body.String())
+		}
 		req := httptest.NewRequest(http.MethodGet, "/admin/menus", nil)
 		if reader {
 			req.Header.Set("X-Test-Reader", "1")
@@ -72,7 +92,7 @@ func TestResourceNavigationHTTP(t *testing.T) {
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
 		body := rec.Body.String()
-		if rec.Code != 200 || strings.Contains(body, `hx-get="/admin/menus/new"`) == reader {
+		if rec.Code != 200 || strings.Contains(body, `data-drawer-src="/admin/menus/new"`) == reader {
 			t.Fatalf("资源页授权异常 %v %d %s", reader, rec.Code, body[:min(len(body), 380)])
 		}
 		nav, _, ok := strings.Cut(body, "</nav>")

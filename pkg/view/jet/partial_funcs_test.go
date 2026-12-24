@@ -219,3 +219,42 @@ func TestStatSparkShortTag(t *testing.T) {
 		}
 	}
 }
+
+func TestCSRFFieldNestedContext(t *testing.T) {
+	for _, tag := range []string{`{{import "/admin/partials/csrf_field.html"}}{{yield csrfField()}}`, `{{csrfField()}}`} {
+		set := memSet(t, map[string]string{
+			csrfFieldPartialPath: realPartialSource(t, csrfFieldPartialPath),
+			"page.html":          `{{include "./form.html" .Selected}}`,
+			"form.html":          tag,
+		})
+		tpl, err := set.GetTemplate("page.html")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			name     string
+			token    any
+			selected any
+			escaped  string
+		}{
+			{"嵌套结构体", `a"b<c&`, struct{}{}, `a&#34;b&lt;c&amp;`},
+			{"缺少令牌", nil, struct{}{}, ""},
+			{"空请求令牌优先", "", map[string]any{"csrf_token": "nested"}, ""},
+			{"请求令牌优先", "second", map[string]any{"csrf_token": "nested"}, "second"},
+		} {
+			data := map[string]any{"Selected": tc.selected}
+			if tc.token != nil {
+				data["csrf_token"] = tc.token
+			}
+			var buf strings.Builder
+			if err := tpl.Execute(&buf, attachRequestVars(nil, data), data); err != nil {
+				t.Errorf("%s %s: %v", tag, tc.name, err)
+				continue
+			}
+			want := `<input type="hidden" name="csrf_token" value="` + tc.escaped + `">`
+			if got := strings.TrimSpace(buf.String()); got != want {
+				t.Errorf("%s %s: 得到 %q，期望 %q", tag, tc.name, got, want)
+			}
+		}
+	}
+}

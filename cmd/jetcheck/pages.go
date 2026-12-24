@@ -53,6 +53,7 @@ func defaultRenderShapes() map[string]renderShape {
 		"go_wp/pkg/view.RenderBare":           {TplArg: 1, DataArg: 2},
 		"go_wp/pkg/view.RenderFragmentStatus": {TplArg: 2, DataArg: 3},
 		"go_wp/pkg/web.(*Ctx).HTML":           {TplArg: 1, DataArg: 2},
+		"go_wp/pkg/web.(*Ctx).Respond":        {TplArg: -1, DataArg: 0},
 		"go_wp/pkg/web.(*Ctx).View":           {TplArg: 0, DataArg: 1},
 		"go_wp/pkg/web.(*Ctx).Fragment":       {TplArg: 0, DataArg: 1},
 		"go_wp/pkg/web.(*Ctx).BareView":       {TplArg: 0, DataArg: 1},
@@ -143,13 +144,21 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	// unreliable 记录「同一模板还有出口传了 map/any」的模板：静态看不到那些键，
 	// 只按结构体判会整页误报，因此这些模板整体跳过。
 	unreliable := map[string]bool{}
+	bound, err := boundPageTemplates(pkgs, opt.Roots)
+	if err != nil {
+		return nil, err
+	}
 
 	for _, pkg := range pkgs {
 		if pkg.TypesInfo == nil {
 			continue
 		}
 		for _, file := range pkg.Syntax {
+			var handler *types.Func
 			ast.Inspect(file, func(node ast.Node) bool {
+				if d, ok := node.(*ast.FuncDecl); ok {
+					handler, _ = pkg.TypesInfo.Defs[d.Name].(*types.Func)
+				}
 				call, ok := node.(*ast.CallExpr)
 				if !ok {
 					return true
@@ -158,15 +167,28 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 				if !matched {
 					return true
 				}
-				report.CallSites++
-
 				tpl, ok := constStringValue(pkg.TypesInfo, shape.TplArg, call)
+				if shape.TplArg < 0 {
+					view := bound[handler]
+					if view.jsonOnly {
+						return true
+					}
+					tpl = view.template
+					ok = tpl != ""
+					if !ok {
+						report.Skipped = append(report.Skipped, fmt.Sprintf("%s：Respond 无法确定唯一整页模板（动态路由、多模板、局部块或非 HTML 协议）", pkg.Fset.Position(call.Pos())))
+					}
+				}
+				report.CallSites++
 				if !ok {
 					report.UncoveredCalls++
 					return true
 				}
 				path, templateName, ok := resolveTemplatePath(opt.Roots, tpl)
 				if !ok {
+					if shape.TplArg < 0 {
+						report.Skipped = append(report.Skipped, fmt.Sprintf("%s：Respond 未找到绑定模板 %s", pkg.Fset.Position(call.Pos()), tpl))
+					}
 					report.UncoveredCalls++
 					return true
 				}
@@ -351,6 +373,9 @@ func dataStructType(info *types.Info, index int, call *ast.CallExpr) (*types.Nam
 	tv, ok := info.Types[call.Args[index]]
 	if !ok || tv.Type == nil {
 		return nil, false
+	}
+	if tuple, ok := tv.Type.(*types.Tuple); ok && tuple.Len() == 2 && len(call.Args) == 1 {
+		return asNamedStruct(tuple.At(0).Type())
 	}
 	return asNamedStruct(tv.Type)
 }

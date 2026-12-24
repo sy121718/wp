@@ -152,7 +152,7 @@ func urlAttributeSpans(tag string) []urlAttributeSpan {
 			}
 			i++
 		}
-		if name == "href" || name == "src" || name == "action" {
+		if name == "href" || name == "src" || name == "action" || name == "data-read-src" {
 			spans = append(spans, urlAttributeSpan{name, start, i})
 		}
 		if quote != 0 && i < len(tag) {

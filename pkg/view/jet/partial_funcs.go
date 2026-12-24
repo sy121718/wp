@@ -137,46 +137,15 @@ func createdLinkGlobal(set *jet.Set) jet.Func {
 	}
 }
 
-// csrfFieldGlobal 是 {{ csrfField() }} 的入口：把当前页面顶层数据（含 csrf_token）
-// 作为上下文交给 admin/partials/csrf_field.html，转义仍由 Jet 完成。
-//
-// 只认 map 上下文（后台页面与片段经 prepareView 注入 csrf_token 的形态）：
-// struct 上下文下传空 map，片段渲染成空 value，渲染失败会由失败出口处理，
-// 不会让缺键把整页打崩（与直接 include 该片段时的边界一致）。
-func csrfFieldGlobal(set *jet.Set) func() jet.Renderer {
-	return func() jet.Renderer {
-		return jet.RendererFunc(func(r *jet.Runtime) {
-			if set == nil || r == nil || r.Writer == nil {
-				return
-			}
-			tpl, err := set.GetTemplate(csrfFieldPartialPath)
-			if err != nil {
-				panic(fmt.Errorf("jet partial %s: %w", csrfFieldPartialPath, err))
-			}
-			data := any(map[string]any{})
-			hasMapToken := false
-			if ctx := r.Context(); ctx.IsValid() && ctx.CanInterface() {
-				v := ctx
-				for v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer {
-					if v.IsNil() {
-						break
-					}
-					v = v.Elem()
-				}
-				if v.IsValid() && v.Kind() == reflect.Map && v.Type().Key().Kind() == reflect.String {
-					data = ctx.Interface()
-					hasMapToken = v.MapIndex(reflect.ValueOf("csrf_token")).IsValid()
-				}
-			}
-			if !hasMapToken {
-				if cv := r.Resolve("csrf_token"); cv.IsValid() && cv.CanInterface() {
-					data = map[string]any{"csrf_token": cv.Interface()}
-				}
-			}
-			if err := tpl.Execute(r.Writer, partialVars(r), data); err != nil {
-				panic(fmt.Errorf("jet partial %s execute: %w", csrfFieldPartialPath, err))
-			}
-		})
+// csrfFieldGlobal 与 x-csrf 共用同一模板，partialVars 传递请求级令牌。
+func csrfFieldGlobal(set *jet.Set) jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		a.RequireNumOfArguments("csrfField", 0, 0)
+		var data any
+		if ctx := a.Runtime().Context(); ctx.IsValid() && ctx.CanInterface() {
+			data = ctx.Interface()
+		}
+		return reflect.ValueOf(renderPartial(set, csrfFieldPartialPath, data))
 	}
 }
 

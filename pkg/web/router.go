@@ -30,6 +30,7 @@ type Middleware func(c *Ctx)
 
 // RouteInfo 是路由元信息：权限审计与诊断页读它，不参与鉴权判定。
 type RouteInfo struct {
+	View     ViewBinding
 	Method   string
 	Path     string
 	Protocol Protocol
@@ -45,11 +46,14 @@ type RouteInfo struct {
 
 // route 是编译后的路由条目：段级模式，`{name}` 捕获单段。
 type route struct {
-	method   string
-	pattern  string
-	segments []string
-	handler  Handler
-	protocol Protocol
+	bindView     bool
+	explicitView string
+	view         ViewBinding
+	method       string
+	pattern      string
+	segments     []string
+	handler      Handler
+	protocol     Protocol
 	// handlerName 是注册时刻处理器函数的 runtime 名字。
 	// handler 字段可能是包装闭包（web.H 适配器），闭包名不指向源码方法，
 	// 静态对账工具（cmd/write-contracts）要靠这个名字回映射到真实处理器。
@@ -599,7 +603,7 @@ func (r *Router) Routes() []RouteInfo {
 		if name == "" {
 			name = handlerName(rt.handler)
 		}
-		out = append(out, RouteInfo{Method: rt.method, Path: rt.pattern, Protocol: rt.protocol, Handler: name, Name: rt.name})
+		out = append(out, RouteInfo{View: rt.view, Method: rt.method, Path: rt.pattern, Protocol: rt.protocol, Handler: name, Name: rt.name})
 	}
 	return out
 }
@@ -845,6 +849,7 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 	defer releaseCtx(pc)
 	c := &pc.ctx
 	c.protocolDeclared = rt.declared
+	c.route = rt
 	c.scene = rt.scene
 	c.hooks = r.hooks
 	if len(rt.paramNames) > 0 {
@@ -854,7 +859,6 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 		res.fillParams(rt, useHead, pc.paramBuf)
 		c.Params = pc.paramBuf
 	}
-	c.pattern = rt.pattern
 	if rt.apiMeta != nil {
 		c.Set(apiMetaCtxKey, *rt.apiMeta)
 	}

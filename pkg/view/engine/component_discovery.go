@@ -42,15 +42,29 @@ func DiscoverComponents(source fs.FS) ([]SugarComponent, error) {
 		for _, decl := range decls {
 			fields := strings.Fields(string(decl[1]))
 			var slots []SugarSlotSpec
-			forward := false
+			forward, content := false, false
+			var element, fixedAttr, fixedValue string
 			for len(fields) > 0 && strings.HasPrefix(fields[len(fields)-1], "+") {
 				option := fields[len(fields)-1]
 				fields = fields[:len(fields)-1]
+				if option == "+content" {
+					content = true
+					continue
+				}
 				if option == "+attrs" {
 					forward = true
 					continue
 				}
 				phase, slot, ok := strings.Cut(option, ":")
+				if ok && slot != "" && phase == "+on" {
+					element = slot
+					continue
+				}
+				if ok && slot != "" && (phase == "+type" || phase == "+method") {
+					fixedAttr = phase[1:]
+					fixedValue = slot
+					continue
+				}
 				if !ok || slot == "" || (phase != "+open" && phase != "+close") {
 					return fmt.Errorf("%s: 无效组件选项 %q", name, option)
 				}
@@ -63,7 +77,7 @@ func DiscoverComponents(source fs.FS) ([]SugarComponent, error) {
 			if len(fields) < 2 || len(fields) > 3 {
 				return fmt.Errorf("%s: 组件声明格式错误 %s", name, decl[0])
 			}
-			def := SugarComponent{Slots: slots, ForwardAttrs: forward, Tag: fields[0], Import: "/" + name, Block: fields[1]}
+			def := SugarComponent{Content: content, Element: element, FixedAttr: fixedAttr, FixedValue: fixedValue, Slots: slots, ForwardAttrs: forward, Tag: fields[0], Import: "/" + name, Block: fields[1]}
 			var signatures strings.Builder
 			for _, id := range fields[1:] {
 				if blocks[id] == "" {

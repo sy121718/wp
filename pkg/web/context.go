@@ -77,8 +77,8 @@ type Ctx struct {
 	scene    string
 	hooks    *routerHooks
 
-	// pattern 是命中的路由模式，供日志与权限审计回填（不含真实路径参数）。
-	pattern string
+	// route 指向注册期绑定的只读路由，避免逐请求复制模板及路径。
+	route *route
 
 	// handlers / result / errs 保持连续指针前缀，减小 GC 扫描跨度。
 	mwNames  []string
@@ -159,7 +159,7 @@ func releaseCtx(pc *pooledCtx) {
 	}
 	c.scene = ""
 	c.hooks = nil
-	c.pattern = ""
+	c.route = nil
 	c.mwNames = nil
 	c.handlers = nil
 	c.result = nil
@@ -172,6 +172,7 @@ func releaseCtx(pc *pooledCtx) {
 	c.sameSite = 0
 	c.aborted = false
 	c.protocolDeclared = false
+
 	ctxPool.Put(pc)
 }
 

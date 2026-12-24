@@ -44,7 +44,7 @@ func assembleRouteDump() ([]string, []string, error) {
 		return nil, nil, fmt.Errorf("server 配置解析失败: %w", err)
 	}
 	// 路由审计使用真实发布模板；go test 的包工作目录不是开发模板根。
-	// 审计装配跳过 seed：seed 会把被删掉的权限码补回来，
+	// 审计装配跳过 seed：seed 会把被删掉的授权资源补回来，
 	// 「目录里根本没有这条权限点」就会被自动修复掩盖，漂移永远看不见。
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("WP_AUDIT_NO_SEED")), "1") {
 		config.DisableMigrations()
@@ -64,6 +64,9 @@ func assembleRouteDump() ([]string, []string, error) {
 	handlers := make([]string, 0, 512)
 	for _, r := range router.Routes() {
 		lines = append(lines, r.Method+" "+r.Path)
+		if r.Name != "" {
+			handlers = append(handlers, fmt.Sprintf("NAMED %s %s %s", r.Method, r.Path, r.Name))
+		}
 		handlers = append(handlers, fmt.Sprintf("HANDLER %s %s %v", r.Method, r.Path, r.Handler))
 		if rawMeta, ok := router.RouteMeta(r.Method, r.Path, mw.RouteAuthzMetaKey); ok {
 			if target, ok := rawMeta.(mw.AuthzTarget); ok && target.Obj != "" {

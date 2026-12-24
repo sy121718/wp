@@ -437,6 +437,8 @@ func (st *Runtime) executeLetList(set *SetNode) {
 
 func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *BlockParameterList, expression Expression, content *ListNode) {
 
+	// 调用方提供的参数在调用位置求值，避免被同名组件参数遮蔽。
+	caller := st.scope
 	needNewScope := len(blockParam.List) > 0 || len(yieldParam.List) > 0
 	if needNewScope {
 		st.newScope()
@@ -447,7 +449,13 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 				block.errorf("missing name for block parameter '%s'", blockParam.List[i].Identifier)
 			}
 
-			st.variables[p.Identifier] = st.evalPrimaryExpressionGroup(p.Expression)
+			local := st.scope
+			if blockParam != yieldParam {
+				st.scope = caller
+			}
+			value := st.evalPrimaryExpressionGroup(p.Expression)
+			st.scope = local
+			st.variables[p.Identifier] = value
 		}
 		for i := 0; i < len(blockParam.List); i++ {
 			p := &blockParam.List[i]
@@ -817,10 +825,7 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 		return st.evalPrimaryExpressionGroup(node.Right)
 	case NodeCallExpr:
 		node := node.(*CallExprNode)
-		baseExpr := st.evalPrimaryExpressionGroup(node.BaseExpr)
-		if baseExpr.Kind() == reflect.Interface && !baseExpr.IsNil() {
-			baseExpr = baseExpr.Elem()
-		}
+		baseExpr := st.evalBaseExpressionGroup(node.BaseExpr)
 		if baseExpr.Kind() != reflect.Func {
 			node.errorf("node %q is not func kind %q", node.BaseExpr, getTypeString(baseExpr))
 		}

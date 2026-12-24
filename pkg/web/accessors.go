@@ -247,7 +247,12 @@ func (c *Ctx) Value(key any) any {
 }
 
 // FullPath 返回命中的路由模式（`/admin/products/{id}`），供日志与审计使用。
-func (c *Ctx) FullPath() string { return c.pattern }
+func (c *Ctx) FullPath() string {
+	if c.route == nil {
+		return ""
+	}
+	return c.route.pattern
+}
 
 // RemoteIP 返回连接对端地址（直接解析 RemoteAddr，不信任任何代理头）。
 func (c *Ctx) RemoteIP() string {

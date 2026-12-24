@@ -11,6 +11,8 @@ func TestURLAttributes(t *testing.T) {
 		issues       int
 	}{
 		{"裸插值", `<a href="{{ .URL }}">`, 1},
+		{"局部读取裸地址", `<button data-read-src="{{ .URL }}">`, 1},
+		{"局部读取安全地址", `<button data-read-src="{{ safeURL(.URL) }}">`, 0},
 		{"单引号", `<img src='{{ .Image }}'>`, 1},
 		{"无引号", `<form action={{ .URL }}>`, 1},
 		{"大小写", `<a HREF="{{ .URL }}">`, 1},

@@ -47,6 +47,9 @@ func runAssembly(a *assembly, ready func() error, startTasks bool) error {
 	if err := a.installModules(); err != nil {
 		return err
 	}
+	if err := a.router.BindViews(); err != nil {
+		return err
+	}
 	if err := a.fanout.RequireSources(publish.SourceTypePage, publish.SourceTypePresentation); err != nil {
 		return err
 	}

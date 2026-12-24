@@ -44,6 +44,12 @@ type SugarSlotSpec struct {
 // 不包含具体业务/UI 组件名或模板路径。
 type SugarComponent struct {
 	ForwardAttrs bool
+	// Content 将子元素作为 Jet 的 content 传入块。
+	Content bool
+	// Element 非空时，Tag 只作为此原生元素上的布尔指令，不能再作为独立标签。
+	Element string
+	// FixedAttr 和 FixedValue 声明增强器固定输出的原生属性，例如 method="post"。
+	FixedAttr, FixedValue string
 	// Tag 为组件标签名（必须以 "x-" 开头，且在同一个 Registry 内唯一）。
 	Tag string
 	// Import 为展开后自动补齐的模板路径（按加载器路径语义去重）。
@@ -62,8 +68,11 @@ type SugarComponent struct {
 	Props []string
 	// CloseProps 为 Close 块允许的规范属性名列表（按输出顺序）。
 	CloseProps []string
-	// SharedProps 为同时传递给 Open 块与 Close 块的规范属性名列表（如 x-form 的 bare）。
+	// SharedProps 为同时传递给开闭块的属性列表。
 	SharedProps []string
+	// BindProps 中的动态属性在开块前求值一次，可供结束块派生缺省参数。
+	BindProps     []string
+	CloseDefaults func(map[string]string)
 	// Required 为必填的规范属性名列表（缺失或静态空白字符串字面量均报错）。
 	Required []string
 	// Aliases 将受支持的属性别名（归一化为 camelCase 后）映射到规范属性名；
@@ -89,7 +98,7 @@ type SugarComponent struct {
 	OptionKind string
 	// OptionSelfEmpty 当 OptionKind == "multiselect" 时空选中态用 nil，其余用 ""。
 	OptionNilEmpty bool
-	// OptionChildAfter 为 true 时先展开子 <option> 再展开 :options（如 x-select）。
+	// OptionChildAfter 为 true 时先展开子 <option> 再展开 :options（如 select x-select）。
 	OptionChildAfter bool
 	// OptionProps 列出 OptionKind 组件允许的额外属性（如 name / value / options）。
 	OptionProps []string
@@ -108,6 +117,7 @@ type SugarRegistry struct {
 }
 
 type compiledSugarComponent struct {
+	bindProps  []string
 	spec       SugarComponent
 	allowed    map[string]struct{}
 	aliasMap   map[string]string // camelCase alias -> canonical prop
@@ -127,6 +137,12 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 		d := defs[i]
 		if !strings.HasPrefix(d.Tag, "x-") || len(d.Tag) <= 2 || strings.HasPrefix(d.Tag, "x-slot:") {
 			return nil, fmt.Errorf("sugar: 第 %d 项标签名 %q 非法（必须以 x- 开头且不能为 x-slot:*）", i, d.Tag)
+		}
+		if d.Content && (d.ForwardAttrs || d.Kind != SugarLeaf || d.DualMode) {
+			return nil, fmt.Errorf("组件 %s 的正文插槽有冲突", d.Tag)
+		}
+		if (d.FixedAttr == "") != (d.FixedValue == "") || (d.Element == "" && d.FixedAttr != "") || (htmlVoidElements[d.Element] && d.Kind == SugarPair) {
+			return nil, fmt.Errorf("无效的原生增强声明 %s", d.Tag)
 		}
 		if _, exists := byTag[d.Tag]; exists {
 			return nil, fmt.Errorf("sugar: 重复注册组件标签 <%s>", d.Tag)
@@ -241,6 +257,12 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			cc.slotMap[sl.Name] = sl
 			cc.slotOrder = append(cc.slotOrder, sl.Name)
 		}
+		cc.bindProps = append(append([]string(nil), d.SharedProps...), d.BindProps...)
+		for _, key := range d.BindProps {
+			if _, ok := cc.openProps[key]; !ok {
+				return nil, fmt.Errorf("%s 绑定的属性 %s 未声明", d.Tag, key)
+			}
+		}
 		byTag[d.Tag] = cc
 	}
 	ds, err := compileDirectives(directives)
@@ -298,6 +320,7 @@ func sortStrings(ss []string) {
 func cloneSugarComponent(d SugarComponent) SugarComponent {
 	d.Props = append([]string(nil), d.Props...)
 	d.CloseProps = append([]string(nil), d.CloseProps...)
+	d.BindProps = append([]string(nil), d.BindProps...)
 	d.SharedProps = append([]string(nil), d.SharedProps...)
 	d.Required = append([]string(nil), d.Required...)
 	d.BoolProps = append([]string(nil), d.BoolProps...)

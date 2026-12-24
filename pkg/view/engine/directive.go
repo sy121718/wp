@@ -118,7 +118,17 @@ func compileDirectives(ds []ElementDirective) (map[string]ElementDirective, erro
 // 透传限定为模板作者声明的非执行属性。值仍由 Jet 正常转义，禁止拼接任意属性串。
 var forwardedName = regexp.MustCompile(`^(?:(?:aria|data)-[a-z0-9][a-z0-9_.-]*|role|tabindex|title|autocomplete|autofocus|inputmode|pattern|readonly|min|max|step|minlength|maxlength|accept|multiple|rows|cols|form|for)$`)
 
-func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponent) ([]parsedAttr, string, error) {
+func canForwardAttribute(tag, name string) bool {
+	if tag == "form" {
+		switch name {
+		case "inert", "novalidate", "name", "enctype", "accept-charset":
+			return true
+		}
+	}
+	return forwardedName.MatchString(name)
+}
+
+func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponent, bindings *[]string) ([]parsedAttr, string, error) {
 	if !cc.spec.ForwardAttrs {
 		return attrs, "", nil
 	}
@@ -127,9 +137,15 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 	var out strings.Builder
 	for _, a := range attrs {
 		name := strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:")
-		if _, declared := cc.allowed[kebabToCamel(name)]; declared || !forwardedName.MatchString(name) {
+		if _, declared := cc.allowed[kebabToCamel(name)]; declared || !canForwardAttribute(cc.spec.Element, name) {
 			keep = append(keep, a)
 			continue
+		}
+		if strings.HasPrefix(name, "data-hx-") || strings.HasPrefix(name, "data-on:") {
+			return nil, "", p.lineErr(a.line, "不允许透传 %s", name)
+		}
+		if !a.hasValue && name != a.rawName {
+			return nil, "", p.lineErr(a.line, "属性 %s 缺少值", name)
 		}
 		if seen[name] {
 			return nil, "", p.lineErr(a.line, "重复透传属性 %s", name)
@@ -138,15 +154,31 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 		if strings.Contains(a.rawValue, "{{") {
 			return nil, "", p.lineErr(a.line, "透传属性 %s 的动态值应使用 : 绑定", name)
 		}
+		// yield content 可以读取块参数，先绑定调用处的值，防止同名参数遮蔽。
+		if strings.HasPrefix(a.rawName, ":") {
+			if strings.TrimSpace(a.rawValue) == "" {
+				return nil, "", p.lineErr(a.line, "透传属性 %s 缺少表达式", name)
+			}
+			local := fmt.Sprintf("__attr%d", len(*bindings))
+			*bindings = append(*bindings, "{{if "+local+" := ("+a.rawValue+"); true}}")
+			a.rawValue = local
+		}
+		if name == "inert" || name == "novalidate" || name == "autofocus" || name == "multiple" || name == "readonly" {
+			if strings.HasPrefix(a.rawName, ":") && strings.TrimSpace(a.rawValue) != "" {
+				fmt.Fprintf(&out, "{{if (%s)}} %s{{end}}", a.rawValue, name)
+			} else if name == a.rawName && (!a.hasValue || a.rawValue == "true" || a.rawValue == name || a.rawValue == "") {
+				out.WriteString(" " + name)
+			} else if name != a.rawName || a.rawValue != "false" {
+				return nil, "", p.lineErr(a.line, "%s 需要布尔值", name)
+			}
+			continue
+		}
 		out.WriteString(" " + name)
 		if !a.hasValue {
 			continue
 		}
 		switch {
 		case strings.HasPrefix(a.rawName, ":"):
-			if strings.TrimSpace(a.rawValue) == "" {
-				return nil, "", p.lineErr(a.line, "透传属性 %s 缺少表达式", name)
-			}
 			fmt.Fprintf(&out, `="{{ (%s) }}"`, a.rawValue)
 		case strings.HasPrefix(a.rawName, "t:"):
 			k, f, err := splitTranslationSpec(a.rawValue)

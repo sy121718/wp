@@ -8,13 +8,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-func IsHXRequest(c *web.Ctx) bool {
-	if c == nil {
-		return false
-	}
-	return strings.EqualFold(strings.TrimSpace(c.GetHeader("HX-Request")), "true")
-}
-
 func FieldValue(c *web.Ctx, key string) string {
 	return strings.TrimSpace(c.PostFormValue(key))
 }

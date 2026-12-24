@@ -15,7 +15,7 @@ func TestElementAccessAndIteration(t *testing.T) {
 	set.AddGlobal("canAccess", func(url, method string) bool { calls++; return url == "/edit" && method == "POST" })
 	set.AddGlobal("endpoint", func(path string) string { urls++; return path })
 	set.AddGlobal("detail", func() string { body++; return "编辑" })
-	tpl, err := set.Parse("test.html", `<button x-for="path in .Rows" x-if='path != ""' x-can :hx-post="endpoint(path)">{{detail()}}</button><section x-can="GET /denied">{{detail()}}</section>`)
+	tpl, err := set.Parse("test.html", `<button x-for="path in .Rows" x-if='path != ""' x-can type="submit" formmethod="post" :formaction="endpoint(path)">{{detail()}}</button><section x-can="GET /denied">{{detail()}}</section>`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,12 +23,52 @@ func TestElementAccessAndIteration(t *testing.T) {
 	if err = tpl.Execute(&out, nil, map[string]any{"Rows": []string{"/edit", "", "/denied"}}); err != nil {
 		t.Fatal(err)
 	}
-	if out.String() != `<button hx-post="/edit">编辑</button>` || calls != 3 || urls != 2 || body != 1 {
+	if out.String() != `<button type="submit" formmethod="post" formaction="/edit">编辑</button>` || calls != 3 || urls != 2 || body != 1 {
 		t.Fatalf("%q 检查 %d 地址 %d 正文 %d", out.String(), calls, urls, body)
 	}
 }
+func TestDrawerAccessUsesSingleURL(t *testing.T) {
+	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	calls := 0
+	set.AddGlobal("canAccess", func(url, method string) bool {
+		return url == "/edit?x=1&y=2" && method == "GET"
+	})
+	set.AddGlobal("endpoint", func() string { calls++; return "/edit?x=1&y=2" })
+	tpl, err := set.Parse("test.html", `<button x-can data-drawer-open :data-drawer-src="endpoint()">打开</button><button x-can data-drawer-open data-drawer-src="/denied">隐藏</button>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err = tpl.Execute(&out, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || out.String() != `<button data-drawer-open data-drawer-src="/edit?x=1&amp;y=2">打开</button>` {
+		t.Fatalf("抽屉地址计算 %d 次，输出 %q", calls, out.String())
+	}
+}
+
+func TestReadAccessUsesBoundURL(t *testing.T) {
+	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	calls := 0
+	set.AddGlobal("canAccess", func(url, method string) bool {
+		return url == "/list?q=1&sort=2" && method == "GET"
+	})
+	set.AddGlobal("readURL", func() string { calls++; return "/list?q=1&sort=2" })
+	tpl, err := set.Parse("test.html", `<button x-can :data-read-src="readURL()" data-read-target="#list" data-read-swap="innerHTML">查询</button><button x-can data-read-src="/denied">隐藏</button>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err = tpl.Execute(&out, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || out.String() != `<button data-read-src="/list?q=1&amp;sort=2" data-read-target="#list" data-read-swap="innerHTML">查询</button>` {
+		t.Fatalf("读取地址计算 %d 次，输出 %q", calls, out.String())
+	}
+}
+
 func TestRejectInvalidElementDirectives(t *testing.T) {
-	for _, src := range []string{`<a x-can></a>`, `<a x-can href="/a" hx-post="/b"></a>`, `<form x-can action="/a" method="bad"></form>`, `<a x-can href="{{url}}"></a>`, `<a x-can x-can href="/x"></a>`, `<div x-for="a .Items"></div>`, `<x-card x-for="a in "></x-card>`, `<a x-resource href="/a">重复</a>`} {
+	for _, src := range []string{`<a x-can></a>`, `<a x-can href="/a" hx-post="/b"></a>`, `<button x-can type="submit" formaction="/save"></button>`, `<button x-can type="submit" formaction="/save" formmethod="get"></button>`, `<button x-can type="submit" :formaction="path" :formmethod="verb"></button>`, `<a x-can formaction="/save"></a>`, `<button x-can formaction="/save" formmethod="post" type="button"></button>`, `<form x-can action="/a" method="bad"></form>`, `<a x-can href="{{url}}"></a>`, `<a x-can x-can href="/x"></a>`, `<div x-for="a .Items"></div>`, `<x-card x-for="a in "></x-card>`, `<a x-resource href="/a">重复</a>`} {
 		if _, err := ExpandAdminSugar("bad.html", src); err == nil {
 			t.Errorf("应拒绝 %s", src)
 		}
@@ -36,16 +76,16 @@ func TestRejectInvalidElementDirectives(t *testing.T) {
 }
 
 func TestResourceControlsRender(t *testing.T) {
-	l := NewFSLoader(ui.TemplatesFS(), []string{"ui/controls.jet", "admin/partials/resource.html", "admin/partials/csrf_field.html"})
+	l := NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"})
 	set := NewJetSetFromLoader(l, false, []string{"", ".html", ".jet"})
 	tpl, err := set.Parse("controls.html", `
- <x-button x-for="n in .Rows" class="tool" :data-key="n" aria-controls="list">{{n}}</x-button>
- <x-input type="search" id="filter" required :value=".Value" autocomplete="off" />
- <x-link href="/items" data-item="open" />
+ <button type="button" x-for="n in .Rows" class="tool" :data-key="n" aria-controls="list">{{n}}</button>
+ <input class="form-input" type="search" id="filter" required :value=".Value" autocomplete="off">
+ <a x-resource href="/items" data-item="open"></a>
  <a x-resource :href=".URL"></a>
- <x-link href="/hidden" label="保密" />
- <x-drawer-trigger src="/items/new" label="新建" size="wide"/>
- <x-action action="/items/delete" :params='map("id",7)' confirm="确认" reload />
+ <a x-resource href="/hidden"></a>
+ <button x-drawer-trigger type="button" src="/items/new" label="新建" size="wide"></button>
+ <form x-action method="post" action="/items/delete" :params='map("id",7)' confirm="确认" reload></form>
  `)
 	if err != nil {
 		t.Fatal(err)
@@ -64,12 +104,84 @@ func TestResourceControlsRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := out.String()
-	for _, s := range []string{`data-key="a"`, `data-key="b"`, `aria-controls="list"`, `autocomplete="off"`, "required", "Warehouses", "<svg", `href="/items?q=1&amp;x=2"`, `data-item="open"`, `hx-get="/items/new"`, `hx-post="/items/delete"`, `name="id" value="7"`, `value="abc"`} {
+	if strings.Count(html, `name="csrf_token"`) != 1 {
+		t.Fatalf("操作表单应只带一个令牌 %s", html)
+	}
+	for _, s := range []string{`data-key="a"`, `data-key="b"`, `aria-controls="list"`, `autocomplete="off"`, "required", "Warehouses", "<svg", `href="/items?q=1&amp;x=2"`, `data-item="open"`, `data-drawer-src="/items/new"`, `action="/items/delete"`, `data-write-target="result"`, `name="id" value="7"`, `value="abc"`} {
 		if !strings.Contains(html, s) {
 			t.Errorf("缺少 %s: %.620s", s, html)
 		}
 	}
-	if strings.Contains(html, "保密") || strings.Contains(html, "<script>") {
+	if strings.Contains(html, "hx-") || strings.Contains(html, "/hidden") || strings.Contains(html, "<script>") {
 		t.Fatal(html)
+	}
+}
+
+func TestControlAttributeContracts(t *testing.T) {
+	for _, s := range []string{`<input type="text" class="form-input" :data-key>`, `<form x-write method="post" id="f" action="/safe" data-hx-post="/unsafe"></form>`, `<button x-write method="post"></button>`, `<form x-write method="get" id="f" action="/"></form>`, `<form x-can method="post" action="/same" data-read-src="/same"></form>`} {
+		if _, err := ExpandAdminSugar("bad.html", s); err == nil {
+			t.Errorf("应拒绝 %s", s)
+		}
+	}
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), nil), false, []string{"", ".html", ".jet"})
+	tpl, err := set.Parse("test.html", `<form x-can method="post" action="/same" data-write data-write-target="result" data-write-swap="innerHTML"><input type="text" class="form-input" :readonly="false" :autofocus="true" :value="0" :data-id=".Key"></form>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("canAccess", func(s, m string) bool { return s == "/same" && m == "POST" })
+	var out strings.Builder
+	if err := tpl.Execute(&out, vars, map[string]string{"Key": `x"y`}); err != nil {
+		t.Fatal(err)
+	}
+	s := out.String()
+	if strings.Contains(s, "readonly") || !strings.Contains(s, " autofocus") || !strings.Contains(s, `value="0"`) || !strings.Contains(s, `data-id="x&#34;y"`) {
+		t.Fatal(s)
+	}
+}
+
+func TestSharedActionAndCallerScope(t *testing.T) {
+	l := NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/form_actions.html", "admin/partials/csrf_field.html"})
+	set := NewJetSetFromLoader(l, false, []string{"", ".html", ".jet"})
+	tpl, err := set.Parse("form.html", `{{id := "outer"}}<form x-write method="post" id="form" :action="endpoint()" save-label="提交" cancel-label="返回"><input type="text" class="form-input" id="inner" :value="id" :data-id="id"></form>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, allow := range []bool{true, false} {
+		calls := 0
+		vars := engine.VarMap{}
+		vars.Set("csrf_token", "token")
+		vars.Set("endpoint", func() string { calls++; return "/save" })
+		vars.Set("canAccess", func(u, m string) bool { return allow && u == "/save" && m == "POST" })
+		var out strings.Builder
+		if err := tpl.Execute(&out, vars, map[string]any{"csrf_token": "token"}); err != nil {
+			t.Fatal(err)
+		}
+		s := out.String()
+		if calls != 1 || strings.Contains(s, "提交") != allow || !strings.Contains(s, `value="outer" data-id="outer"`) {
+			t.Fatalf("地址求值 %d 次，输出 %s", calls, s)
+		}
+	}
+}
+
+func TestSubmitAccessChecksSameBoundActionOnce(t *testing.T) {
+	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	calls := 0
+	set.AddGlobal("endpoint", func() string { calls++; return "/apply?x=1&y=2" })
+	set.AddGlobal("canAccess", func(path, method string) bool { return path == "/apply?x=1&y=2" && method == "POST" })
+	tpl, err := set.Parse("submit.html", `<button type="submit" formmethod="post" x-can :formaction="endpoint()">应用</button><button type="submit" formmethod="post" x-can formaction="/denied">无权</button>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err = tpl.Execute(&out, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || out.String() != `<button type="submit" formmethod="post" formaction="/apply?x=1&amp;y=2">应用</button>` {
+		t.Fatalf("按钮地址求值 %d 次，输出 %s", calls, out.String())
+	}
+	expanded, err := ExpandAdminSugar("submit.html", `<button type="submit" formmethod="post" x-can :formaction=".Action">应用</button>`)
+	if err != nil || !strings.Contains(expanded, "safeURL(") {
+		t.Fatalf("动态提交地址缺少 URL 安全处理：%s %v", expanded, err)
 	}
 }

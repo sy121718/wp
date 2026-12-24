@@ -39,7 +39,8 @@ func wireViewPorts(router *web.Router, debug bool) {
 			}
 			return &pageview.Resource{Title: item.Title, TitleKey: item.TitleKey, Icon: item.Icon}
 		},
-		AssetVersion: templates.StaticJSVersion,
+		AssetVersion:     templates.StaticJSVersion,
+		InteractionDebug: debug,
 		CSRFToken: func(c *web.Ctx) string {
 			tok, err := builtin.EnsureCSRFToken(c)
 			if err != nil {

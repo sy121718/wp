@@ -42,10 +42,14 @@ func (h *RouteHandle) withProtocol(p Protocol) *RouteHandle {
 }
 
 // Page 显式声明此路由响应完整 HTML 页面。
-func (h *RouteHandle) Page() *RouteHandle { return h.withProtocol(ProtocolHTMLPage) }
+func (h *RouteHandle) Page(template ...string) *RouteHandle {
+	return h.bindView(ProtocolHTMLPage, template)
+}
 
 // Fragment 显式声明此路由响应局部 HTML 片段。
-func (h *RouteHandle) Fragment() *RouteHandle { return h.withProtocol(ProtocolHTMLFragment) }
+func (h *RouteHandle) Fragment(template ...string) *RouteHandle {
+	return h.bindView(ProtocolHTMLFragment, template)
+}
 
 // JSON 显式声明此路由响应 JSON 数据。
 func (h *RouteHandle) JSON() *RouteHandle { return h.withProtocol(ProtocolJSON) }

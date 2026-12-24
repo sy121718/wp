@@ -42,18 +42,26 @@ func WithAdminSugar() engine.Option {
 	return engine.WithSugarRegistry(AdminSugarRegistry())
 }
 
+// 复用开块实际提交的地址。显式 allowed 可声明复合动作资格。
+func defaultWriteAccess(props map[string]string) {
+	if _, ok := props["allowed"]; !ok {
+		props["allowed"] = `canAccess(` + props["action"] + `, "POST")`
+	}
+}
+
 func adminSugarComponents() []engine.SugarComponent {
 	return []engine.SugarComponent{
 		// ---- 筛选与列表控件 ----
 		{
-			Tag:    "x-search",
-			Import: "/admin/partials/filter_controls.html",
-			Kind:   engine.SugarLeaf,
-			Block:  "searchField",
-			Props:  []string{"id", "name", "value", "placeholder", "ariaLabel", "label", "btnMode", "debounce"},
+			Tag: "x-search", Element: "input", FixedAttr: "type", FixedValue: "search", ForwardAttrs: true,
+			Import:  "/admin/partials/filter_controls.html",
+			Kind:    engine.SugarLeaf,
+			Block:   "searchField",
+			Props:   []string{"id", "name", "value", "placeholder", "ariaLabel", "label", "btnMode", "debounce", "className"},
+			Aliases: map[string]string{"class": "className"},
 		},
 		{
-			Tag:      "x-filter-reset",
+			Tag: "x-filter-reset", Element: "a",
 			Import:   "/admin/partials/filter_controls.html",
 			Kind:     engine.SugarLeaf,
 			Block:    "filterReset",
@@ -85,7 +93,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			OptionProps:    []string{"name", "value", "options"},
 		},
 		{
-			Tag:              "x-select",
+			Tag: "x-select", Element: "select", ForwardAttrs: true,
 			Import:           "/admin/partials/filter_controls.html",
 			Kind:             engine.SugarPair,
 			Block:            "selectFilterOpen",
@@ -121,7 +129,7 @@ func adminSugarComponents() []engine.SugarComponent {
 		},
 		// 特殊语义组件：head 插槽需解包直接放入 <table> 内，避免字符串捕获破坏表格结构
 		{
-			Tag:        "x-table",
+			Tag: "x-table", Element: "table", ForwardAttrs: true, Aliases: map[string]string{"class": "cls"},
 			Import:     "/admin/partials/table_shell.html",
 			Kind:       engine.SugarPair,
 			Block:      "tableOpen",
@@ -144,7 +152,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			},
 		},
 		{
-			Tag:      "x-bulk-btn",
+			Tag: "x-bulk-btn", Element: "button", FixedAttr: "type", FixedValue: "submit", Aliases: map[string]string{"class": "cls"},
 			Import:   "/admin/partials/bulk_bar.html",
 			Kind:     engine.SugarLeaf,
 			Block:    "bulkBtn",
@@ -152,27 +160,31 @@ func adminSugarComponents() []engine.SugarComponent {
 			Required: []string{"label"},
 		},
 		{
-			Tag:         "x-form",
+			Tag: "x-write", Element: "form", FixedAttr: "method", FixedValue: "post", ForwardAttrs: true,
 			Import:      "/admin/partials/form_shell.html",
 			Kind:        engine.SugarPair,
 			Block:       "formOpen",
 			CloseBlock:  "formClose",
-			Props:       []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "attrs"},
+			Props:       []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "className"},
+			Aliases:     map[string]string{"class": "className"},
 			CloseProps:  []string{"cancelHref", "cancelLabel", "saveLabel", "allowed"},
 			SharedProps: []string{"bare"},
-			Required:    []string{"id", "action"},
+			BindProps:   []string{"action"}, CloseDefaults: defaultWriteAccess,
+			Required: []string{"id", "action"},
 			Defaults: map[string]string{
 				"cancelLabel": `t("uiActionCancel", "取消")`,
 				"saveLabel":   `t("uiActionSave", "保存")`,
 			},
 		},
 		{
-			Tag:        "x-drawer",
+			Tag: "x-drawer", Element: "form", FixedAttr: "method", FixedValue: "post", ForwardAttrs: true,
 			Import:     "/admin/partials/drawer_shell.html",
 			Kind:       engine.SugarPair,
 			Block:      "drawerOpen",
 			CloseBlock: "drawerClose",
-			Props:      []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "attrs"},
+			BindProps:  []string{"action"}, CloseDefaults: defaultWriteAccess,
+			Props:      []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "className"},
+			Aliases:    map[string]string{"class": "className"},
 			CloseProps: []string{"saveLabel", "cancelLabel", "allowed"},
 			Required:   []string{"id", "action"},
 			Defaults: map[string]string{

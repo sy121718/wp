@@ -120,3 +120,6 @@ func (t *Template) ExecuteBlocksContext(ctx context.Context, w io.Writer, blockN
 	}
 	return
 }
+
+// HasBlock 按 ExecuteBlocksContext 使用的已编译块表检查入口。
+func (t *Template) HasBlock(name string) bool { return t.processedBlocks[name] != nil }
