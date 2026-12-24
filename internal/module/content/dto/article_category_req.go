@@ -1,7 +1,6 @@
 package contentdto
 
 import (
-	"strconv"
 	"strings"
 
 	contentenums "go_wp/internal/module/content/enums"
@@ -9,40 +8,37 @@ import (
 
 // ArticleCategoryListQuery 是文章分类列表筛选查询。
 type ArticleCategoryListQuery struct {
-	ProjectID string `form:"projectId"`
+	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
+	ProjectID string `form:"projectId" binding:"omitempty,uuid"`
 	Keyword   string `form:"keyword"`
 }
 
-func (q *ArticleCategoryListQuery) Normalize() {
-	if q == nil {
-		return
-	}
+func (q *ArticleCategoryListQuery) Validate() error {
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
+	q.SiteID = strings.TrimSpace(q.SiteID)
 	q.Keyword = strings.TrimSpace(q.Keyword)
+	return nil
 }
 
 // ArticleCategoryIDQuery 是打开分类编辑抽屉时的定位查询。
 type ArticleCategoryIDQuery struct {
-	ProjectID string `form:"projectId"`
-	SiteID    string `form:"siteId"`
-	ID        string `form:"id"`
+	ProjectID string `form:"projectId" binding:"omitempty,uuid"`
+	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
+	ID        string `form:"id" binding:"omitempty,uuid"`
 	Mode      string `form:"mode"`
 }
 
-func (q *ArticleCategoryIDQuery) Normalize() {
-	if q == nil {
-		return
-	}
+func (q *ArticleCategoryIDQuery) Validate() error {
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.SiteID = strings.TrimSpace(q.SiteID)
 	q.ID = strings.TrimSpace(q.ID)
 	q.Mode = strings.TrimSpace(q.Mode)
+	return nil
 }
 
 // ArticleCategoryFormReq 是文章分类新建 / 更新表单。
 type ArticleCategoryFormReq struct {
 	ProjectID        string `form:"projectId"`
-	SiteID           string `form:"siteId"`
 	ID               string `form:"id"`
 	Mode             string `form:"mode"`
 	Title            string `form:"title" binding:"max=100"`
@@ -62,7 +58,6 @@ type ArticleCategoryFormReq struct {
 
 func (r *ArticleCategoryFormReq) Normalize() {
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
-	r.SiteID = strings.TrimSpace(r.SiteID)
 	r.ID = strings.TrimSpace(r.ID)
 	r.Mode = strings.TrimSpace(r.Mode)
 	r.Title = strings.TrimSpace(r.Title)
@@ -88,30 +83,10 @@ func (r *ArticleCategoryFormReq) Validate() error {
 	return nil
 }
 
-// Data 将分类表单字段投影为内容实体数据字典。
-func (r *ArticleCategoryFormReq) Data() map[string]any {
-	order := 0
-	if r.SortOrder != "" {
-		if n, err := strconv.Atoi(r.SortOrder); err == nil {
-			order = n
-		}
-	}
-	return map[string]any{
-		"title":            r.Title,
-		"description":      r.Description,
-		"featuredImage":    r.FeaturedImage,
-		"featuredImageAlt": r.FeaturedImageAlt,
-		"sortOrder":        order,
-		"parentId":         r.ParentID,
-		"seoTitle":         firstNonEmpty(r.SEOTitle, r.Title),
-		"seoDescription":   firstNonEmpty(r.SEODescription, r.Description),
-	}
-}
-
 // ArticleCategoryActionReq 是文章分类单条动作表单（删除 / 发布归档 / 可视化设计 / 应用模板 / 重置）。
 type ArticleCategoryActionReq struct {
 	ProjectID  string `form:"projectId"`
-	SiteID     string `form:"siteId"`
+	SiteID     string `form:"siteId" binding:"omitempty,uuid"`
 	ID         string `form:"id"`
 	TemplateID string `form:"templateId"`
 }

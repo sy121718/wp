@@ -345,7 +345,7 @@ func (s *Service) Get(ctx context.Context, req *contentdto.GetReq) (res *content
 	e, err := s.m.Get(ctx, req.ProjectID, req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, contentenums.Err(contentenums.ErrNotFound)
+			return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), 404)
 		}
 		return nil, err
 	}
@@ -584,22 +584,25 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 		return nil, err
 	}
 	type node struct {
-		id, parent, title string
-		order             int
+		id, parent, title, description string
+		order                          int
 	}
 	items := make([]node, 0, len(rows))
 	byParent := map[string][]int{}
-	exists := map[string]bool{}
+	titles := map[string]string{}
+	exists := func(id string) bool { _, ok := titles[id]; return ok }
 	for _, r := range rows {
 		data := map[string]any{}
-		_ = json.Unmarshal(r.Data, &data)
+		if err := json.Unmarshal(r.Data, &data); err != nil {
+			return nil, err
+		}
 		title, _ := data["title"].(string)
 		order, _ := data["sortOrder"].(float64)
-		items = append(items, node{id: r.ID, parent: categoryParentOfData(data), title: title, order: int(order)})
-		exists[r.ID] = true
+		items = append(items, node{id: r.ID, parent: categoryParentOfData(data), title: title, description: articleStr(data, "description"), order: int(order)})
+		titles[r.ID] = title
 	}
 	for i := range items {
-		if items[i].parent != "" && exists[items[i].parent] {
+		if items[i].parent != "" && exists(items[i].parent) {
 			byParent[items[i].parent] = append(byParent[items[i].parent], i)
 		}
 	}
@@ -616,6 +619,10 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 			return ia.title < ib.title
 		})
 	}
+	nodeAt := func(i, depth int) contentdto.ArticleCategoryNode {
+		n := items[i]
+		return contentdto.ArticleCategoryNode{ID: n.id, ParentID: n.parent, Depth: depth, Title: n.title, ParentTitle: titles[n.parent], Description: n.description}
+	}
 	out := make([]contentdto.ArticleCategoryNode, 0, len(items))
 	visited := make(map[int]bool, len(items))
 	var walk func(parent string, depth int)
@@ -625,7 +632,7 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 			// 顶级：没有父、或父已不存在的断链节点。
 			idx = idx[:0]
 			for i := range items {
-				if items[i].parent == "" || !exists[items[i].parent] {
+				if items[i].parent == "" || !exists(items[i].parent) {
 					idx = append(idx, i)
 				}
 			}
@@ -637,7 +644,7 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 			}
 			visited[i] = true
 			if matches(items[i]) {
-				out = append(out, contentdto.ArticleCategoryNode{ID: items[i].id, ParentID: items[i].parent, Depth: depth})
+				out = append(out, nodeAt(i, depth))
 			}
 			walk(items[i].id, depth+1)
 		}
@@ -646,7 +653,7 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 	// 环里的节点不会被 walk 走到：按顶级补出来，至少不丢数据。
 	for i := range items {
 		if !visited[i] && matches(items[i]) {
-			out = append(out, contentdto.ArticleCategoryNode{ID: items[i].id, Depth: 0})
+			out = append(out, nodeAt(i, 0))
 		}
 	}
 	return out, nil
@@ -665,35 +672,25 @@ func (s *Service) ArticleCategoryCounts(ctx context.Context, projectID string) (
 // 排除后代是防环的前置条件：下拉里根本不该出现会成环的选项，
 // 但 service 侧仍然保留一次校验（validateCategoryParent），因为表单可以被直接构造。
 func (s *Service) ArticleCategoryParentOptions(ctx context.Context, projectID, excludeID string) ([]contentdto.ArticleCategoryParentOption, error) {
-	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
-	if err != nil {
-		return nil, err
-	}
-	parentOf := make(map[string]string, len(rows))
-	titles := make(map[string]string, len(rows))
-	for _, r := range rows {
-		data := map[string]any{}
-		_ = json.Unmarshal(r.Data, &data)
-		parentOf[r.ID] = categoryParentOfData(data)
-		title, _ := data["title"].(string)
-		titles[r.ID] = title
-	}
-	banned := map[string]bool{}
-	if excludeID != "" {
-		banned[excludeID] = true
-		for changed := true; changed; {
-			changed = false
-			for id, parent := range parentOf {
-				if parent != "" && banned[parent] && !banned[id] {
-					banned[id] = true
-					changed = true
-				}
-			}
-		}
-	}
 	tree, err := s.ArticleCategoryTreeOrder(ctx, projectID, "")
 	if err != nil {
 		return nil, err
+	}
+	banned := map[string]bool{}
+	if excludeID != "" {
+		children := make(map[string][]string, len(tree))
+		for _, node := range tree {
+			children[node.ParentID] = append(children[node.ParentID], node.ID)
+		}
+		queue := []string{excludeID}
+		for len(queue) > 0 {
+			id := queue[0]
+			queue = queue[1:]
+			if !banned[id] {
+				banned[id] = true
+				queue = append(queue, children[id]...)
+			}
+		}
 	}
 	out := make([]contentdto.ArticleCategoryParentOption, 0, len(tree))
 	for _, n := range tree {
@@ -701,8 +698,7 @@ func (s *Service) ArticleCategoryParentOptions(ctx context.Context, projectID, e
 			continue
 		}
 		out = append(out, contentdto.ArticleCategoryParentOption{
-			ID: n.ID, Title: titles[n.ID], Depth: n.Depth,
-			Prefix: strings.Repeat("　", n.Depth),
+			ID: n.ID, Title: n.Title, Depth: n.Depth,
 		})
 	}
 	return out, nil

@@ -1,7 +1,6 @@
 package contenthttp
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -9,7 +8,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	contentservice "go_wp/internal/module/content/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
@@ -23,18 +22,28 @@ const ArticleSettingsPageTemplate = "admin/content/article_settings.html"
 const articleSettingsErrScene = "article-settings"
 
 // ArticleSettingsPage 渲染文章设置页。
-func (h *Handle) ArticleSettingsPage(c *web.Ctx) {
-	ctx := c.Request().Context()
-	q, err := binding.ParseQuery[contentdto.ArticleSettingsQuery](c)
+func (h *Handle) ArticleSettingsPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[contentdto.ArticleSettingsQuery](c)
 	if err != nil {
-		q = &contentdto.ArticleSettingsQuery{}
+		return nil, err
 	}
-	data, derr := h.articleSettingsPageData(ctx, q.ProjectID)
-	if derr != nil {
-		pageview.FailScene(c, articleSettingsErrScene, derr)
-		return
+	ctx := c.Request().Context()
+	selected, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, ArticleSettingsPageTemplate, data)
+	settings, err := h.svc.GetContentSettings(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	var list []*contenttemplatedto.TemplateResp
+	if h.tpl != nil {
+		list, err = h.tpl.List(ctx, &contenttemplatedto.ListReq{ProjectID: selected, EntityType: articleEntityType})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return c.View(ArticleSettingsPageTemplate, &contentdto.ArticleSettingsPageResp{Projects: projects, SelectedProject: selected, Settings: settings, Binding: contentservice.ArticleTemplateBinding(list)}), nil
 }
 
 // ArticleSettingsTemplateBind 把选中的文章类云模板设为该角色的默认模板。
@@ -77,57 +86,4 @@ func (h *Handle) ArticleSettingsSave(c *web.Ctx) {
 		return
 	}
 	pageview.Success(c)
-}
-
-// articleSettingsPageData 组装文章设置页事实：工程选择 + 按角色分组的云模板。
-func (h *Handle) articleSettingsPageData(ctx context.Context, rawProject string) (*contentdto.ArticleSettingsPageResp, error) {
-	projects := articleProjectOptions(ctx, h)
-	selected := articleProjectOrDefault(rawProject, projects)
-	out := &contentdto.ArticleSettingsPageResp{
-		Projects:        projects,
-		SelectedProject: selected,
-		Binding:         &contentdto.ArticleTemplateBindingResp{},
-	}
-	if h.svc != nil {
-		if settings, serr := h.svc.GetContentSettings(ctx, selected); serr == nil {
-			out.Settings = settings
-		}
-	}
-	if h.tpl == nil {
-		return out, nil
-	}
-	list, err := h.tpl.List(ctx, &contenttemplatedto.ListReq{
-		ProjectID: selected, EntityType: articleEntityType,
-	})
-	if err != nil {
-		return nil, err
-	}
-	out.Binding = buildArticleTemplateBindingResp(list)
-	return out, nil
-}
-
-// buildArticleTemplateBindingResp 按角色拆分文章类模板并标出默认项。
-func buildArticleTemplateBindingResp(list []*contenttemplatedto.TemplateResp) *contentdto.ArticleTemplateBindingResp {
-	out := &contentdto.ArticleTemplateBindingResp{
-		DetailOptions:  []*contenttemplatedto.TemplateResp{},
-		ArchiveOptions: []*contenttemplatedto.TemplateResp{},
-	}
-	for _, tpl := range list {
-		if tpl == nil {
-			continue
-		}
-		switch tpl.TemplateRole {
-		case contenttemplatecontract.TemplateRoleDetail:
-			out.DetailOptions = append(out.DetailOptions, tpl)
-			if tpl.IsDefault {
-				out.DetailDefault = tpl
-			}
-		case contenttemplatecontract.TemplateRoleArchive:
-			out.ArchiveOptions = append(out.ArchiveOptions, tpl)
-			if tpl.IsDefault {
-				out.ArchiveDefault = tpl
-			}
-		}
-	}
-	return out
 }

@@ -8,7 +8,7 @@
 <section class="card card-body">
     <h2 class="card-title mb-md">{{ t("taxLanding", "落地页模板与可视化画布") }}</h2>
     <div class="taxonomy-landing-meta">
-        <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{l.ArchivePath}}</code></span>
+        <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{if l.ArchivePath != ""}}{{l.ArchivePath}}{{else}}—{{end}}</code></span>
         {{if l.HasCustomLanding}}
         {{badge("info", t("artCatModeVis", "可视化落地页"))}}
         {{else}}
@@ -42,7 +42,9 @@
     {{end}}
 
     <div class="taxonomy-landing-actions">
-        <a class="btn btn-sm" href="{{if sid != ""}}{{ queryURL("/admin/article-categories/preview", "projectId", pid, "siteId", sid, "id", l.EntityID) }}{{else}}{{ queryURL("/admin/article-categories/preview", "projectId", pid, "id", l.EntityID) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+        {{if l.InstanceID != "" && canAccess("/api/content/list", "GET")}}
+        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/preview", "projectId", pid, "siteId", sid, "id", l.EntityID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+        {{end}}
         {{if canCreatePres}}
         <form data-write method="post" action="/admin/article-categories/visual" data-write-target="result"
               data-write-swap="innerHTML" data-write-nav="[data-article-category-visual-link]" class="form-inline">

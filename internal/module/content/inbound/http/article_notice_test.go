@@ -17,6 +17,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -38,7 +39,7 @@ func (s *articleBulkDeleteStub) Get(_ context.Context, req *contentdto.GetReq) (
 	if s.failIDs[req.ID] {
 		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
-	return &contentdto.ContentResp{ID: req.ID, Slug: "post-" + req.ID}, nil
+	return &contentdto.ContentResp{ID: req.ID, Slug: "post-" + req.ID, Data: map[string]any{"categorySlug": "news"}}, nil
 }
 
 func (s *articleBulkDeleteStub) ArticlePublishInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
@@ -195,7 +196,8 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage)
+	pageview.InstallOnRouter(e)
+	e.Page().GET("/admin/articles", (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
@@ -239,6 +241,7 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 }
 
 type articleBulkPublishStub struct {
+	ArticleInstances
 	instances   map[string]*presentationdto.InstanceResp
 	rebuilt     []presentationdto.RebuildReq
 	changedURLs []presentationdto.UpdateURLReq
@@ -304,11 +307,12 @@ func (p *articleBulkPublishStub) UnpublishDetails(_ context.Context, _, typ stri
 
 func articleBulkPublishTestEngine(svc *articleBulkDeleteStub, pub *articleBulkPublishStub) *web.Router {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := &Handle{svc: svc, publishInstances: pub}
+	h := &Handle{svc: svc, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
 	e.Group("").Fragment().POST("/admin/articles/rebuild", h.ArticleRebuild)
 	e.Group("").Fragment().POST("/admin/articles/url", h.ArticleUpdateURL)
 	e.Group("").Fragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
@@ -356,6 +360,7 @@ func TestArticlesBulkPublishNeverDeletesOnBatchFailure(t *testing.T) {
 
 func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
@@ -367,7 +372,7 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 			"a1": {ID: "inst-a1", ProjectID: "11111111-1111-1111-1111-111111111111"},
 		},
 	}
-	h := &Handle{svc: svc, publishInstances: pub}
+	h := &Handle{svc: svc, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
 	g := e.Group("").Fragment()
 	g.POST("/admin/articles/bulk-category", h.ArticlesBulkCategory)
 	g.POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
@@ -389,7 +394,7 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	}
 
 	recPub := post("/admin/articles/bulk-publish", url.Values{"projectId": {proj}, "ids": {"a1", "a2"}})
-	if recPub.Code != http.StatusOK || len(pub.batches) != 1 || len(pub.batches[0]) != 2 || pub.batches[0][0].EntityID != "a1" || pub.batches[0][1].EntityID != "a2" || !strings.HasSuffix(pub.batches[0][1].DefaultPath, "/post-a2") {
+	if recPub.Code != http.StatusOK || len(pub.batches) != 1 || len(pub.batches[0]) != 2 || pub.batches[0][0].EntityID != "a1" || pub.batches[0][1].EntityID != "a2" || pub.batches[0][0].SiteID != "site-main" || pub.batches[0][1].SiteID != "site-main" || pub.batches[0][1].DefaultPath != "/article-news/post-a2" {
 		t.Fatalf("批量发布行为不对: code=%d rebuilt=%v created=%v body=%s", recPub.Code, pub.rebuilt, pub.created, recPub.Body.String())
 	}
 

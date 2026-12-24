@@ -23,22 +23,6 @@ const (
 	ImportErrNoPageCapability = "ErrArtImpNoPg"
 	ImportErrDepsMissing      = "ErrDepsMissing"
 
-	ImportResultCount = "artImpResultNum"
-
-	ImportNodeHeading   = "artNodeHeading"
-	ImportNodeText      = "artNodeText"
-	ImportNodeList      = "artNodeList"
-	ImportNodeQuote     = "artNodeQuote"
-	ImportNodeImage     = "artNodeImage"
-	ImportNodeDivider   = "artNodeDivider"
-	ImportNodeTable     = "artNodeTable"
-	ImportNodeContainer = "artImpContainer"
-
-	ImportActionUnwrap      = "artImpActUnwrap"
-	ImportActionDrop        = "artImpActDrop"
-	ImportActionTrim        = "artImpActTrim"
-	ImportActionPlaceholder = "artImpActionPh"
-
 	TranslationsHeading   = "artTrHeading"
 	TranslationsSaved     = "artTrSaved"
 	TranslationsSavedNone = "artTrSavedNone"

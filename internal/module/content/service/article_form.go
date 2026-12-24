@@ -144,3 +144,12 @@ func OpenArticleVisualBody(ctx context.Context, svc contentcontract.ContentServi
 	}
 	return blockID, nil
 }
+
+// SwitchArticleBodyMode 只切换正文展示模式，保留富文本和已关联的区块。
+func SwitchArticleBodyMode(ctx context.Context, svc contentcontract.ContentService, req *contentdto.ArticleBodyModeReq) error {
+	_, err := svc.Update(ctx, &contentdto.UpdateReq{
+		PatchArticle: true, ProjectID: req.ProjectID, ID: req.ID,
+		Data: map[string]any{"bodyMode": req.BodyMode},
+	})
+	return err
+}

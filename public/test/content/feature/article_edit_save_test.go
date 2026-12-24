@@ -31,10 +31,11 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 		t.Fatalf("插入旧文章失败: %v", err)
 	}
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := contenthttp.NewHandle(svc, nil)
 	e.POST("/admin/articles/update", h.ArticleUpdate)
-	e.GET("/admin/articles/edit", h.ArticleEditPage)
+	e.Page().GET("/admin/articles/edit", h.ArticleEditPage)
 
 	posted := url.Values{
 		"id": {id}, "projectId": {projectID}, "title": {"草稿 & <特别> \"引号\""},
@@ -90,6 +91,7 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 		t.Fatalf("插入文章失败: %v", err)
 	}
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产路由一致：统一失败/成功出口由装配方注册，路由声明 `.Fragment()`。
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
@@ -97,7 +99,7 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewHandle(svc, nil)
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
-	e.GET("/admin/articles/edit", h.ArticleEditPage)
+	e.Page().GET("/admin/articles/edit", h.ArticleEditPage)
 
 	posted := url.Values{
 		"id": {id}, "projectId": {projectID}, "title": {"原标题"}, "body": {"<p>正文</p>"},

@@ -8,6 +8,8 @@ import (
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -114,4 +116,30 @@ func (s *Service) AllowComment(ctx context.Context, req *commentcontract.PolicyR
 		}, nil
 	}
 	return nil, nil
+}
+
+// ArticleTemplateBinding 按角色拆分文章类模板并标出默认项。
+func ArticleTemplateBinding(list []*contenttemplatedto.TemplateResp) *contentdto.ArticleTemplateBindingResp {
+	out := &contentdto.ArticleTemplateBindingResp{
+		DetailOptions:  []*contenttemplatedto.TemplateResp{},
+		ArchiveOptions: []*contenttemplatedto.TemplateResp{},
+	}
+	for _, tpl := range list {
+		if tpl == nil {
+			continue
+		}
+		switch tpl.TemplateRole {
+		case contenttemplatecontract.TemplateRoleDetail:
+			out.DetailOptions = append(out.DetailOptions, tpl)
+			if tpl.IsDefault {
+				out.DetailDefault = tpl
+			}
+		case contenttemplatecontract.TemplateRoleArchive:
+			out.ArchiveOptions = append(out.ArchiveOptions, tpl)
+			if tpl.IsDefault {
+				out.ArchiveDefault = tpl
+			}
+		}
+	}
+	return out
 }

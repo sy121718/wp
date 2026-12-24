@@ -1,7 +1,9 @@
 package contentdto
 
 import (
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 )
@@ -13,11 +15,7 @@ type OptionResp struct {
 }
 
 // TemplateOptionResp 是内容模板下拉项。
-type TemplateOptionResp struct {
-	ID      string
-	Name    string
-	Version int64
-}
+type TemplateOptionResp = contenttemplatecontract.DetailVersion
 
 // StalePageRowResp 是待重建页面行的渲染数据。
 type StalePageRowResp struct {
@@ -111,21 +109,22 @@ type ArticleListRowResp struct {
 	Published bool
 	URLPath   string
 	PublicURL string
-	EditURL   string
 
 	// CategoryName 是本文所属分类的显示名（多分类用顿号连接）；空表示未分类。
 	CategoryName string
-
-	StateKey      string
-	StateFallback string
 }
 
 // ArticleListPageResp 是文章列表页的渲染数据。
 type ArticleListPageResp struct {
+	ArticleListResult
+	Projects    []OptionResp
+	StaleImpact *StaleImpactResp
+}
+
+type ArticleListResult struct {
 	Rows  []ArticleListRowResp
 	Total int
 	Empty bool
-	Err   any
 
 	Keyword string
 
@@ -139,17 +138,13 @@ type ArticleListPageResp struct {
 	// CategoryOptions 是分类筛选下拉的候选。
 	CategoryOptions []ArticleCategoryOptionResp
 
-	ClearFilterURL string
-	Limit          int
+	Limit int
 
 	FilterQuery string
-
-	StaleImpact *StaleImpactResp
 
 	// ProjectID / Projects 是工程上下文：文章按工程隔离，
 	// 筛选卡与所有行内链接、删除表单都带这个值。
 	ProjectID string
-	Projects  []OptionResp
 
 	Pagination pagination.Page
 }
@@ -189,7 +184,7 @@ type ArticleDetailPageResp struct {
 	EditUnavailable bool
 	ListURL         string
 
-	TemplateEditURL string
+	TemplateID string
 
 	// SelectedSiteID / SiteID 供文章详情页发布、重建、切换模板与改 URL 表单透传当前站点。
 	SelectedSiteID string
@@ -252,9 +247,6 @@ type ArticleCopyRowResp struct {
 	ProjectName string
 	DraftPath   string
 
-	// WorkbenchURL 是打开该副本的可视化编辑入口。
-	WorkbenchURL string
-
 	Published bool
 
 	// Publications 是各语言已激活的公开路径，多语言逐条列出。
@@ -292,55 +284,31 @@ type ArticlePublishBlockResp struct {
 }
 
 // ArticlePublicPath 表示已激活且可从访问面定位的一种语言产物。
-type ArticlePublicPath struct {
-	Lang string
-	Path string
-}
+type ArticlePublicPath = presentationdto.ActiveInstancePath
 
-// ArticleImportBlockResp 是正文导入画布区块的渲染数据。
+// ArticleImportBlockResp 记录导入所需的文章和页面能力事实。
 type ArticleImportBlockResp struct {
 	ImportAvailable    bool
-	ImportHint         any
-	ImportProjects     []OptionResp
 	ImportDefaultPath  string
 	ImportHasPublished bool
 }
 
-// ArticleImportPreviewView 是正文导入预览的渲染数据。
+// ArticleImportPreviewView 是已保存的正文转换结果。
 type ArticleImportPreviewView struct {
-	OK        bool
 	NodeCount int
-
-	CountText string
 	Types     []ArticleImportTypeView
 	Warnings  []ArticleImportWarningView
 	Lossless  bool
 }
 
-// ArticleImportTypeView 是导入预览里的组件类型计数。
 type ArticleImportTypeView struct {
-	Type string
-
-	LabelKey      string
-	LabelFallback string
-	Count         int
+	Type  string
+	Count int
 }
-
-// ArticleImportWarningView 是导入预览里的降级动作说明。
 type ArticleImportWarningView struct {
-	Tag string
-
-	ActionKey      string
-	ActionFallback string
-
+	Tag    string
+	Action string
 	Detail string
-}
-
-// ArticleImportFragmentView 是正文导入预览片段的渲染数据。
-type ArticleImportFragmentView struct {
-	Preview any
-
-	Err any
 }
 
 // SeoScoreFragmentView 是 SEO 评分片段的渲染数据。

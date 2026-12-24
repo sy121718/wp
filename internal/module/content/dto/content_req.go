@@ -64,6 +64,7 @@ func NormalizeArticleStatus(v string) string {
 
 // ArticleIDQuery 是文章页面按 id 读取单条内容的查询串参数。
 type ArticleIDQuery struct {
+	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
 	ID        string `form:"id"`
 	ProjectID string `form:"projectId"`
 
@@ -73,6 +74,7 @@ type ArticleIDQuery struct {
 
 // Normalize 去掉 id 的首尾空白。
 func (q *ArticleIDQuery) Normalize() {
+	q.SiteID = strings.TrimSpace(q.SiteID)
 	q.ID = strings.TrimSpace(q.ID)
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Lang = strings.TrimSpace(q.Lang)

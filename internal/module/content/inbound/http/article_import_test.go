@@ -3,9 +3,6 @@ package contenthttp
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,17 +10,19 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/i18n"
-	"go_wp/pkg/web"
-
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
+	contentservice "go_wp/internal/module/content/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/richdoc"
+	"go_wp/pkg/facing"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type stubProjectService struct {
@@ -57,14 +56,11 @@ func TestArticleImportDocumentCompiles(t *testing.T) {
 		"seoTitle":       "SEO 标题优先于文章标题",
 		"seoDescription": "SEO 描述",
 	}
-	res, err := richdoc.HTMLToNodes(articleStr(data, "body"))
+	draft, err := contentservice.ArticlePageDraft(context.Background(), importSites{}, &contentdto.ContentResp{ID: importArticleID, Data: data}, &contentdto.ArticleImportReq{ProjectID: importProjectID, SiteID: importSiteID})
 	if err != nil {
-		t.Fatalf("转换失败：%v", err)
+		t.Fatal(err)
 	}
-	doc, err := articleImportDocument(data, res.Nodes)
-	if err != nil {
-		t.Fatalf("文档组装失败：%v", err)
-	}
+	doc := draft.DraftDocument
 
 	page, err := builder.ParsePage(doc)
 	if err != nil {
@@ -104,14 +100,11 @@ func TestArticleImportDocumentCompiles(t *testing.T) {
 func TestArticleImportDocumentFallsBackToArticleFields(t *testing.T) {
 
 	data := map[string]any{"title": "标题", "body": "<p>正文</p>", "excerpt": "摘要"}
-	res, err := richdoc.HTMLToNodes(articleStr(data, "body"))
+	draft, err := contentservice.ArticlePageDraft(context.Background(), importSites{}, &contentdto.ContentResp{ID: importArticleID, Data: data}, &contentdto.ArticleImportReq{ProjectID: importProjectID, SiteID: importSiteID})
 	if err != nil {
-		t.Fatalf("转换失败：%v", err)
+		t.Fatal(err)
 	}
-	doc, err := articleImportDocument(data, res.Nodes)
-	if err != nil {
-		t.Fatalf("文档组装失败：%v", err)
-	}
+	doc := draft.DraftDocument
 	page, err := builder.ParsePage(doc)
 	if err != nil {
 		t.Fatalf("解析失败：%v", err)
@@ -124,28 +117,30 @@ func TestArticleImportDocumentFallsBackToArticleFields(t *testing.T) {
 	}
 }
 
-// importPreviewCtx 给视图构造器一个最小请求上下文：CountText 的取词走 response 出口。
-func importPreviewCtx(t *testing.T) *web.Ctx {
-	t.Helper()
-	w := httptest.NewRecorder()
-	c := webtest.Context(nil, w)
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/articles/import-preview", nil))
-	i18n.InjectForTest(nil, nil)
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	return c
+const (
+	importProjectID = "00000000-0000-4000-8000-000000000001"
+	importSiteID    = "00000000-0000-4000-8000-000000000002"
+	importArticleID = "00000000-0000-4000-8000-000000000003"
+	importOtherID   = "00000000-0000-4000-8000-000000000004"
+)
+
+type importSites struct{ projectcontract.SiteReader }
+
+func (importSites) GetSite(_ context.Context, projectID, siteID string) (*projectcontract.SiteResp, error) {
+	if projectID != importProjectID {
+		return nil, facing.WithStatus(errors.New("other project"), 404)
+	}
+	if siteID != importSiteID {
+		return &projectcontract.SiteResp{ID: siteID, ProjectID: importOtherID}, nil
+	}
+	return &projectcontract.SiteResp{ID: siteID, ProjectID: projectID}, nil
 }
 
 func TestArticleImportPreviewView(t *testing.T) {
-
-	res, err := richdoc.HTMLToNodes("<h2>一</h2><h2>二</h2><p>段落</p><div>壳里的字</div>")
+	view, err := contentservice.ArticleImportPreview(map[string]any{"body": "<h2>一</h2><h2>二</h2><p>段落</p><div>壳里的字</div>"})
 	if err != nil {
-		t.Fatalf("转换失败：%v", err)
+		t.Fatal(err)
 	}
-	view := articleImportPreviewViewOf(importPreviewCtx(t), res)
-	if !view.OK {
-		t.Fatal("预览视图应为可用状态")
-	}
-
 	if view.NodeCount != 4 {
 		t.Errorf("节点数应为 4（两个标题 + 段落 + 剥壳后的文字），实际 %d", view.NodeCount)
 	}
@@ -155,18 +150,18 @@ func TestArticleImportPreviewView(t *testing.T) {
 	if len(view.Types) != 2 {
 		t.Fatalf("应出现两种组件，实际 %d 种", len(view.Types))
 	}
-	if view.Types[0].LabelFallback != "标题" || view.Types[0].Count != 2 {
+	if view.Types[0].Type != "core.heading" || view.Types[0].Count != 2 {
 		t.Errorf("标题计数错误：%+v", view.Types[0])
 	}
-	if len(view.Warnings) != 1 || view.Warnings[0].ActionFallback != "去壳保留内容" {
-		t.Errorf("降级动作应给出中文兜底（取词在模板里）：%+v", view.Warnings)
+	if len(view.Warnings) != 1 || view.Warnings[0].Action != "unwrap" {
+		t.Errorf("降级动作应保留去壳事实：%+v", view.Warnings)
 	}
 
-	clean, err := richdoc.HTMLToNodes("<h2>标题</h2><p>段落</p>")
+	clean, err := contentservice.ArticleImportPreview(map[string]any{"body": "<h2>标题</h2><p>段落</p>"})
 	if err != nil {
 		t.Fatalf("转换失败：%v", err)
 	}
-	if v := articleImportPreviewViewOf(importPreviewCtx(t), clean); !v.Lossless {
+	if v := clean; !v.Lossless {
 		t.Errorf("无损输入被标成有损：%+v", v.Warnings)
 	}
 }
@@ -174,48 +169,59 @@ func TestArticleImportPreviewView(t *testing.T) {
 func TestArticleImportBlockViewStates(t *testing.T) {
 	h := &Handle{pages: stubPageService{}}
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello", Data: map[string]any{"title": "标题", "body": "<p>x</p>"}}
-	projects := []contentdto.OptionResp{{ID: "p1", Name: "官网"}}
+	sites := []projectcontract.SiteResp{{ID: "p1", Name: "官网"}}
 
-	v := articleImportBlockView(h, item, "a1", projects)
+	v := contentservice.ArticleImportBlock(h.pages, item, "a1", sites)
 	if !v.ImportAvailable {
 		t.Errorf("具备全部前置时应可用：%+v", v)
 	} else if v.ImportDefaultPath != "/article-hello" {
 		t.Errorf("默认路径应为 /article-<slug>，实际 %q", v.ImportDefaultPath)
 	}
-	if v := articleImportBlockView(h, item, "", projects); v.ImportAvailable {
+	if v := contentservice.ArticleImportBlock(h.pages, item, "", sites); v.ImportAvailable {
 		t.Error("新建中（无 id）时不应给导入入口")
 	}
-	if v := articleImportBlockView(h, item, "a1", nil); v.ImportAvailable {
+	if v := contentservice.ArticleImportBlock(h.pages, item, "a1", nil); v.ImportAvailable {
 		t.Error("没有站点工程时不应给导入入口")
 	}
-	if v := articleImportBlockView(&Handle{}, item, "a1", projects); v.ImportAvailable {
+	if v := contentservice.ArticleImportBlock(nil, item, "a1", sites); v.ImportAvailable {
 		t.Error("页面能力未装配时不应给导入入口")
 	}
 }
 
-func TestArticleImportPreviewFragmentRenders(t *testing.T) {
-	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+func importTestRouter(h *Handle) *web.Router {
+	engine := web.New(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	g := engine.Group("/admin/articles").Fragment()
+	g.POST("/import-preview", h.ArticleImportPreview)
+	g.POST("/import-page", h.ArticleImportCreate)
+	g.POST("/score", h.ArticleScorePanel)
+	g.GET("/seo/drawer", h.ArticleSeoDrawer)
+	engine.Group("/admin/articles").Stream().GET("/preview-frame", h.ArticlePreviewFrame)
+	return engine
+}
 
-	h := &Handle{svc: failingContentService{}}
-	engine.POST("/admin/articles/import-preview", pageview.Slot(ArticleImportFragmentTemplate, pageview.RenderBare), h.ArticleImportPreview)
-
-	form := url.Values{"id": {"whatever"}}
-	req := httptest.NewRequest(http.MethodPost, "/admin/articles/import-preview", strings.NewReader(form.Encode()))
+func postImport(h *Handle, path string, form url.Values) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/admin/articles/"+path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, req)
+	importTestRouter(h).ServeHTTP(rec, req)
+	return rec
+}
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("预览片段渲染失败，状态 %d", rec.Code)
-	}
+func TestArticleImportPreviewFragmentRenders(t *testing.T) {
+	form := url.Values{"id": {importArticleID}, "projectId": {importProjectID}}
+	h := &Handle{svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{"body": "<h2>标题</h2><div>内容</div>"}}}}
+	rec := postImport(h, "import-preview", form)
 	body := rec.Body.String()
-	if strings.TrimSpace(body) == "" {
-		t.Fatal("预览片段响应体为空 —— handler 里的模板名很可能与模板文件对不上")
+	if rec.Code != 200 || !strings.Contains(body, "转换结果：2 个组件") || !strings.Contains(body, "去壳保留内容") || !strings.Contains(body, "标题") {
+		t.Fatalf("预览片段 %d %s", rec.Code, body)
 	}
-	if !strings.Contains(body, "badge") {
-		t.Errorf("错误分支应渲染出提示：%q", body)
+	h.svc = failingContentService{}
+	rec = postImport(h, "import-preview", form)
+	body = rec.Body.String()
+	if rec.Code != 500 || !strings.Contains(body, "role=\"alert\"") || strings.Contains(body, "boom") || strings.Contains(body, "<html") {
+		t.Fatalf("错误片段 %d %s", rec.Code, body)
 	}
 }
 
@@ -234,34 +240,26 @@ type importCreateContentService struct {
 	item *contentdto.ContentResp
 }
 
-func (s importCreateContentService) Get(context.Context, *contentdto.GetReq) (*contentdto.ContentResp, error) {
+func (s importCreateContentService) Get(_ context.Context, req *contentdto.GetReq) (*contentdto.ContentResp, error) {
+	if req.ProjectID != importProjectID {
+		return nil, facing.WithStatus(errors.New("other project"), 404)
+	}
 	return s.item, nil
 }
 
 // 导入创建成功必须返回带导航链接的 HTML 结论片段，不再由后端发 302：
 // 界面导航只由发起模板的 data-write-nav 声明。
 func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T) {
-	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-
 	pages := &importCreatePageService{}
 	h := &Handle{
-		svc: importCreateContentService{item: &contentdto.ContentResp{ID: "a1", Data: map[string]any{
+		svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{
 			"title": "标题", "body": "<p>正文段落</p>",
 		}}},
-		pages: pages,
+		pages: pages, sites: importSites{},
 	}
-	engine.Group("").Fragment().POST("/admin/articles/import-page", h.ArticleImportCreate)
 
-	form := url.Values{"id": {"a1"}, "projectId": {"p1"}, "draftPath": {"/from-article"}}
-	req := httptest.NewRequest(http.MethodPost, "/admin/articles/import-page", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, req)
-
+	form := url.Values{"id": {importArticleID}, "projectId": {importProjectID}, "siteId": {importSiteID}, "draftPath": {"/from-article"}}
+	rec := postImport(h, "import-page", form)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("成功应回 200 片段，实际 %d：%s", rec.Code, rec.Body.String())
 	}
@@ -281,7 +279,79 @@ func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T)
 	if pages.created == nil {
 		t.Fatal("未调用页面创建")
 	}
-	if pages.created.SourceArticleID == nil || *pages.created.SourceArticleID != "a1" {
+	if pages.created.SourceArticleID == nil || *pages.created.SourceArticleID != importArticleID || pages.created.ProjectID != importProjectID || pages.created.SiteID != importSiteID {
 		t.Fatalf("导入创建必须带上只读出处（来源文章 id）: %+v", pages.created.SourceArticleID)
+	}
+
+	for _, tc := range []struct {
+		field, value string
+		status       int
+	}{{"siteId", "", 400}, {"siteId", importOtherID, 404}, {"projectId", importOtherID, 404}, {"draftPath", " ", 400}, {"id", importOtherID, 404}} {
+		old := form.Get(tc.field)
+		form.Set(tc.field, tc.value)
+		pages.created = nil
+		rec = postImport(h, "import-page", form)
+		if rec.Code != tc.status || pages.created != nil || strings.Contains(rec.Body.String(), "data-article-imported-link") {
+			t.Errorf("错误归属 %s=%q %d %s", tc.field, tc.value, rec.Code, rec.Body.String())
+		}
+		form.Set(tc.field, old)
+	}
+}
+
+type framePreviewStub struct {
+	ArticleInstances
+	html string
+	err  error
+	req  *presentationdto.PreviewInstanceReq
+}
+
+func (s *framePreviewStub) PreviewInstance(_ context.Context, req *presentationdto.PreviewInstanceReq) (*presentationdto.PreviewInstanceResp, error) {
+	s.req = req
+	return &presentationdto.PreviewInstanceResp{HTML: s.html}, s.err
+}
+
+func TestArticlePreviewFrameDocuments(t *testing.T) {
+	query := "?projectId=" + importProjectID + "&id=" + importArticleID
+	for _, tc := range []struct {
+		name, query string
+		svc         *framePreviewStub
+		want        string
+	}{
+		{"未保存", "", nil, "保存这篇文章后"},
+		{"未装配", query, nil, "预览不可用"},
+		{"编译异常", query, &framePreviewStub{err: errors.New("private error")}, "预览渲染失败"},
+		{"无内容", query, &framePreviewStub{}, "还没有可渲染的详情页"},
+		{"独立文档", query, &framePreviewStub{html: "<html><body>文章<script>private error</script></body></html>"}, "<html><body>文章</body></html>"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := &Handle{}
+			if tc.svc != nil {
+				h.publishInstances = tc.svc
+			}
+			rec := httptest.NewRecorder()
+			importTestRouter(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/preview-frame"+tc.query, nil))
+			body := rec.Body.String()
+			if rec.Code != 200 || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || rec.Header().Get("Cache-Control") != "no-store" || !strings.Contains(body, tc.want) || strings.Contains(body, "private error") {
+				t.Fatalf("预览文档 %d %s", rec.Code, body)
+			}
+			if tc.svc != nil && (tc.svc.req == nil || tc.svc.req.ProjectID != importProjectID || tc.svc.req.EntityID != importArticleID || tc.svc.req.EntityType != "article") {
+				t.Fatalf("预览请求工程或来源错误 %+v", tc.svc.req)
+			}
+		})
+	}
+}
+
+func TestArticleSeoFragments(t *testing.T) {
+	h := &Handle{svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Slug: "post", Data: map[string]any{"title": "已保存标题", "body": "<p>已保存内容</p>"}}}}
+	rec := httptest.NewRecorder()
+	importTestRouter(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/seo/drawer?projectId="+importProjectID+"&id="+importArticleID, nil))
+	body := rec.Body.String()
+	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" || !strings.Contains(body, "data-drawer-fragment") || !strings.Contains(body, "已保存标题") {
+		t.Fatalf("评分抽屉 %d %s", rec.Code, body)
+	}
+	rec = postImport(h, "score", url.Values{"title": {"未保存标题"}, "body": {"<p>新内容</p>"}})
+	body = rec.Body.String()
+	if rec.Code != 200 || strings.Contains(body, "data-drawer-fragment") || !strings.Contains(body, "未保存标题") {
+		t.Fatalf("实时评分 %d %s", rec.Code, body)
 	}
 }

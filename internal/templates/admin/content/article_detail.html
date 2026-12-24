@@ -5,7 +5,7 @@
 {{block body()}}
 {{siteID := (.SelectedSiteID ?? "") != "" ? .SelectedSiteID : (.SiteID ?? "")}}
 {{form := .Form}}
-{{listURL := .ListURL}}
+{{listURL := route("admin.content.index")}}
 {{canPublish := canAccess("/api/presentation/create", "POST")}}
 {{canRebuild := canAccess("/api/presentation/rebuild", "POST")}}
 {{canUpdateURL := canAccess("/api/presentation/update-url", "POST")}}
@@ -20,8 +20,8 @@
             {{if .["Published"]}}
             <a class="btn" href="#article-publication">{{t("artViewOnline", "查看线上")}}</a>
             {{end}}
-            {{if .TemplateEditURL != ""}}
-            <a class="btn" href="{{ safeURL((.TemplateEditURL)) }}">{{t("artEditTemplate", "编辑详情页模板")}}</a>
+            {{if .TemplateID != ""}}
+            <a class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}">{{t("artEditTemplate", "编辑详情页模板")}}</a>
             {{end}}
             {{if .InstanceExists && canRebuild}}
             <form method="post" action="/admin/articles/rebuild" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -40,9 +40,6 @@
         </div>
     </header>
 
-    {{if isset(.Err) && .Err.Key != ""}}
-    <p class="badge badge-warning" role="alert">{{t("artLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
-    {{end}}
 
     <section class="card card-body">
         <h2>{{t("pRowDetail", "详情")}}</h2>

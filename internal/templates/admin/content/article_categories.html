@@ -7,7 +7,8 @@
 {{projectID := .ProjectID}}
 {{projects := .Projects}}
 {{keyword := .Keyword}}
-{{clearFilterURL := .ClearFilterURL}}
+{{siteID := .SiteID}}
+{{clearFilterURL := queryURL("/admin/article-categories", "projectId", projectID, "siteId", siteID)}}
 {{canCreate := canAccess("/api/content/create", "POST")}}
 {{canUpdate := canAccess("/api/content/update", "POST")}}
 {{canDelete := canAccess("/api/content/delete", "POST")}}
@@ -17,27 +18,27 @@
 {{newDrawerURL := queryURL("/admin/article-categories/new", "projectId", projectID)}}
 
 <div class="stack">
-    {{if isset(.Err) && .Err.Key != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
-    {{end}}
 
     <section x-list-filter>
-    <form class="filter-fields" method="get" action="/admin/article-categories" data-auto-filter>
+    <div class="filter-fields">
         {{if len(projects) > 1}}
-        <div class="filter-field">
+        <form class="filter-field" method="get" action="/admin/article-categories" data-auto-filter>
             <label for="artcat-filter-project">{{ t("artsProject", "工程") }}</label>
             <select class="form-select" id="artcat-filter-project" name="projectId">
                 {{range _, p := projects}}
                 <option value="{{p.ID}}" {{if p.ID == projectID}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-        </div>
-        {{else}}
-        <input type="hidden" name="projectId" value="{{projectID}}">
+            <input type="hidden" name="keyword" value="{{keyword}}">
+        </form>
         {{end}}
-        <input x-search type="search" class="form-input" id="artcat-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artCatColName", "分类名称")' :label='t("uiFieldKw", "关键词")'>
-        <a x-filter-reset :href="clearFilterURL" :active='(keyword != "")'></a>
-    </form>
+        <form class="filter-fields" method="get" action="/admin/article-categories" data-auto-filter>
+            <input type="hidden" name="projectId" value="{{projectID}}">
+            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
+            <input x-search type="search" class="form-input" id="artcat-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artCatColName", "分类名称")' :label='t("uiFieldKw", "关键词")'>
+            <a x-filter-reset :href="clearFilterURL" :active='(keyword != "")'></a>
+        </form>
+    </div>
     </section>
 
     <section x-list-card>
@@ -56,7 +57,7 @@
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{if !.Empty}}
+        {{if len(rows) > 0}}
         <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("artCatDelCf", "删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。")'>{{ t("uiBulkDelete", "批量删除") }}</button>
         </div>
@@ -70,7 +71,7 @@
                     <th>{{ t("artCatColMode", "落地页形态") }}</th>
                     <th>{{ t("artsColState", "状态") }}</th>
                     {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</template>
-                {{if .Empty}}
+                {{if len(rows) == 0}}
                 <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
                     <div x-empty>
                         <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，点右上角新建分类。") }}</p>
@@ -85,7 +86,7 @@
                         {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}
                     </td>
                     <td>{{if r.ParentTitle != ""}}{{r.ParentTitle}}{{else}}<span class="text-mute">{{ t("artCatTop", "顶级分类") }}</span>{{end}}</td>
-                    <td class="text-mono">{{r.ArchivePath}}</td>
+                    <td class="text-mono">{{if r.ArchivePath != ""}}{{r.ArchivePath}}{{else}}—{{end}}</td>
                     <td>{{r.ArticleCount}}</td>
                     <td>
                         {{if r.HasCustomLanding}}
@@ -104,7 +105,7 @@
                     {{if hasActions}}
                     <td class="col-actions">
                         {{if canUpdate}}
-                        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID) }}">{{ t("artsEdit", "编辑") }}</a>
+                        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID, "siteId", siteID) }}">{{ t("artsEdit", "编辑") }}</a>
                         {{end}}
                         {{if canDelete}}
                         <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
@@ -120,7 +121,7 @@
         {{end}}
     </section>
 
-    {{if !.Empty}}
+    {{if len(rows) > 0}}
     {{if canDelete}}
     {{range _, r := rows}}
     <form id="artcat-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/delete"

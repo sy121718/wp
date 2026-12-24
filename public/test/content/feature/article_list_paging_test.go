@@ -33,13 +33,14 @@ func newArticlePagingEnv(t *testing.T) (*web.Router, *gorm.DB, contentcontract.C
 	support.SeedProjectRow(t, db, projectID, "文章列表站点")
 	svc := contentservice.NewService(db, nil, nil)
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(*web.Ctx, string, string) bool { return false }})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := contenthttp.NewHandle(svc, nil)
-	engine.GET("/admin/articles", pageview.Slot(contenthttp.ArticlesPageTemplate, pageview.RenderPage), page.ArticlesPage)
+	engine.Page().GET("/admin/articles", page.ArticlesPage)
 	return engine, db, svc, projectID
 }
 

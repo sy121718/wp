@@ -1,6 +1,7 @@
 package feature
 
 import (
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -51,6 +52,7 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 	}
 
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
@@ -70,7 +72,7 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 
 	post := func() *httptest.ResponseRecorder {
 		t.Helper()
-		form := url.Values{"id": {articleID}}
+		form := url.Values{"id": {articleID}, "projectId": {projectID}}
 		req := httptest.NewRequest(http.MethodPost, "/admin/articles/import-preview", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("X-Test-User", subject)

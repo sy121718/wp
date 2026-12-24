@@ -19,6 +19,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationservice "go_wp/internal/module/presentation/service"
+	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
@@ -54,7 +55,7 @@ func TestArticleDetailBatchForeignTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	foreign := publish.ArtifactLocator(other.ArtifactHash)
 	if err := fs.Activate(own.ActivePath, foreign); err != nil {
 		t.Fatal(err)
@@ -66,7 +67,7 @@ func TestArticleDetailBatchForeignTarget(t *testing.T) {
 			t.Fatalf("批次不能接管外来产物：%v %+v %v", err, state, inspectErr)
 		}
 	}
-	check(f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: f.entity}}))
+	check(f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{SiteID: f.siteID, EntityID: f.entity}}))
 	check(f.pres.UnpublishDetails(ctx, f.projectID, "article", []string{f.entity}))
 	_, _ = f.pres.ConvergePendingReceipts(ctx)
 	if state, err := fs.Inspect(own.ActivePath); err != nil || state.Locator == nil || *state.Locator != foreign {
@@ -88,15 +89,15 @@ func TestArticleDetailBatchPartialActivation(t *testing.T) {
 	defer cancel()
 	locker := &interruptedDetailSwitch{cancel: cancel}
 	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: locker})
-	err = f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: article.ID, DefaultPath: "/atomic"}})
+	err = f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{SiteID: f.siteID, EntityID: article.ID, DefaultPath: "/atomic"}})
 	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending || ctx.Err() == nil {
 		t.Fatalf("应留下整批待同步回执：%v", err)
 	}
-	inst, err := f.model.GetInstanceByEntity(t.Context(), f.projectID, "article", article.ID)
+	inst, err := f.model.GetInstanceBySiteEntityRole(t.Context(), f.projectID, f.siteID, "article", article.ID, "detail")
 	if err != nil {
 		t.Fatal(err)
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	rows, err := f.model.ListPublications(t.Context(), inst.ID)
 	if err != nil || len(rows) != 2 {
 		t.Fatalf("语言账本缺失：%v %v", rows, err)
@@ -135,7 +136,7 @@ func TestArticleDetailBatchAccessReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	targets := []presentationcontract.DetailTarget{{EntityID: f.entity}, {EntityID: second.ID, DefaultPath: "/access-second"}}
+	targets := []presentationcontract.DetailTarget{{SiteID: f.siteID, EntityID: f.entity}, {SiteID: f.siteID, EntityID: second.ID, DefaultPath: "/access-second"}}
 	pending := func(err error) {
 		t.Helper()
 		if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending {
@@ -152,11 +153,11 @@ func TestArticleDetailBatchAccessReplay(t *testing.T) {
 			}
 		}
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
 	f.pres.Link(presentationservice.PresentationLinkDeps{ClearPathLocker: true})
 	pending(f.pres.PublishDetails(ctx, f.projectID, "article", targets))
-	inst, err := f.model.GetInstanceByEntity(ctx, f.projectID, "article", second.ID)
+	inst, err := f.model.GetInstanceBySiteEntityRole(ctx, f.projectID, f.siteID, "article", second.ID, "detail")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,11 +202,10 @@ func TestArticleDetailBatchCommitFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := publishRollbackVersion(t, f, "旧版文章")
-	h := contenthttp.NewHandle(svc, nil, contenthttp.ArticlePagePorts{PublishInstances: f.pres})
+	h := contenthttp.NewHandle(svc, nil, contenthttp.ArticlePagePorts{PublishInstances: f.pres, Sites: projectservice.NewSiteService(f.db, nil)})
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	e.Group("").Fragment().POST("/publish", h.ArticlesBulkPublish)
 	e.Group("").Fragment().POST("/unpublish", h.ArticlesBulkUnpublish)
@@ -237,7 +237,7 @@ func TestArticleDetailBatchCommitFailure(t *testing.T) {
 	assertRollbackState(t, f, old, *old.ReceiptID, old.ArtifactHash)
 	exec(`DROP TRIGGER reject_batch ON presentation_publications`)
 	post("/publish", true)
-	inst, err := f.model.GetInstanceByEntity(ctx, f.projectID, "article", second.ID)
+	inst, err := f.model.GetInstanceBySiteEntityRole(ctx, f.projectID, f.siteID, "article", second.ID, "detail")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestArticleDetailBatchCommitFailure(t *testing.T) {
 		t.Fatalf("独立文档重建未保留原内容或未推进回执：%+v %v", first, err)
 	}
 	// 重新编译时依赖清单可以改变，访客实际读到的独立文档内容不能丢失。
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	art, _, err := fs.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, first.ActivePath)
 	if err != nil || art == nil || art.Hash != first.ArtifactHash || !strings.Contains(string(art.Entries["index.html"]), "旧版文章") {
 		t.Fatalf("独立文档正文未在访问面生效：%v", err)
@@ -296,7 +296,7 @@ func TestArticleDetailBatchBeyondClaimPage(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		targets = append(targets, presentationcontract.DetailTarget{EntityID: row.ID, DefaultPath: "/" + slug})
+		targets = append(targets, presentationcontract.DetailTarget{SiteID: f.siteID, EntityID: row.ID, DefaultPath: "/" + slug})
 		ids = append(ids, row.ID)
 	}
 	pending := func(err error) {
@@ -319,7 +319,7 @@ func TestArticleDetailBatchBeyondClaimPage(t *testing.T) {
 	pending(f.pres.PublishDetails(ctx, f.projectID, "article", targets))
 	want := map[string]string{}
 	for _, id := range ids {
-		inst, err := f.model.GetInstanceByEntity(ctx, f.projectID, "article", id)
+		inst, err := f.model.GetInstanceBySiteEntityRole(ctx, f.projectID, f.siteID, "article", id, "detail")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -334,7 +334,7 @@ func TestArticleDetailBatchBeyondClaimPage(t *testing.T) {
 	if len(want) != 22 {
 		t.Fatalf("预期 22 个独立入口，得到 %d", len(want))
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
 	check := func(live bool) {
 		t.Helper()
@@ -411,7 +411,7 @@ func TestArticleDetailBatchFinishFailure(t *testing.T) {
 		FOR EACH ROW WHEN (NEW.receipt_state = 'committed' AND NEW.receipt_data->>'batchId' IS NOT NULL) EXECUTE FUNCTION fail_finish()`).Error; err != nil {
 		t.Fatal(err)
 	}
-	err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: f.entity}})
+	err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{SiteID: f.siteID, EntityID: f.entity}})
 	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending {
 		t.Fatalf("预期交换后结案失败：%v", err)
 	}
@@ -419,7 +419,7 @@ func TestArticleDetailBatchFinishFailure(t *testing.T) {
 	if err != nil || len(rows) != 2 {
 		t.Fatalf("语言账本不完整：%v %v", rows, err)
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	for _, row := range rows {
 		art, _, err := fs.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, row.ActivePath)
 		if err != nil || art == nil || art.Hash != row.ArtifactHash || len(art.Entries["index.html"]) == 0 {
@@ -473,7 +473,7 @@ func TestArticleDetailBatchFinishFailure(t *testing.T) {
 	if err := f.db.Exec(`DROP TRIGGER fail_finish ON publication_receipts`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: f.entity, DefaultPath: "/menu-fence"}}); err != nil {
+	if err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{SiteID: f.siteID, EntityID: f.entity, DefaultPath: "/menu-fence"}}); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := f.pres.ConvergePendingReceipts(ctx); n != 1 || err != nil {

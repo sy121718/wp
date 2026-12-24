@@ -2,6 +2,7 @@ package contenthttp
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,23 +10,44 @@ import (
 	"strings"
 	"testing"
 
+	contentcontract "go_wp/internal/module/content/contract"
+	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
+type settingsReader struct {
+	contentcontract.ContentService
+	selected string
+	err      error
+}
+
+func (s *settingsReader) GetContentSettings(_ context.Context, projectID string) (*contentdto.ContentSettingsResp, error) {
+	s.selected = projectID
+	return &contentdto.ContentSettingsResp{ArticlePageSize: 20}, s.err
+}
+
 // 文章设置页复用公共「前端模板绑定」部件：两个 slot 的标题、写端点与空态都必须渲染出来。
 func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
-	h := &Handle{}
-	data, err := h.articleSettingsPageData(context.Background(), "p1")
-	if err != nil {
-		t.Fatalf("组装设置页数据失败：%v", err)
+	svc := &settingsReader{}
+	h := &Handle{svc: svc}
+	e := articleSettingsBindEngine()
+	old, strict := text.RoutePort()
+	text.SetRoutePort(e.URL, false)
+	t.Cleanup(func() { text.SetRoutePort(old, strict) })
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return path == "/api/content/update" && method == http.MethodPost
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	e.Group("").Scene(articleSettingsErrScene).Page().GET("/admin/articles/settings", h.ArticleSettingsPage)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/settings?projectId=p1", nil))
+	if rec.Code != http.StatusOK || svc.selected != "p1" {
+		t.Fatalf("工程上下文丢失：%q，状态 %d", svc.selected, rec.Code)
 	}
-	if data.SelectedProject != "p1" {
-		t.Fatalf("工程上下文丢失：%q", data.SelectedProject)
-	}
-	body := renderAdminTemplate(t, ArticleSettingsPageTemplate, articleLayoutData(data))
+	body := rec.Body.String()
 	for _, want := range []string{
 		"前端模板绑定",
 		"默认文章详情模板",
@@ -42,13 +64,23 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 	}
 }
 
+func TestArticleSettingsPageRejectsReadFailure(t *testing.T) {
+	svc := &settingsReader{err: errors.New("settings-internal-detail")}
+	e := articleSettingsBindEngine()
+	e.Group("").Scene(articleSettingsErrScene).Page().GET("/admin/articles/settings", (&Handle{svc: svc}).ArticleSettingsPage)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/settings?projectId=p1", nil))
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || strings.Contains(rec.Body.String(), svc.err.Error()) || strings.Contains(rec.Body.String(), "articlePageSize") {
+		t.Fatalf("读取失败时不应渲染默认值或泄漏错误：%d %.300s", rec.Code, rec.Body.String())
+	}
+}
+
 func articleSettingsBindEngine() *web.Router {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/settings/bind", (&Handle{}).ArticleSettingsTemplateBind)
+	e.Group("").Fragment().POST("/admin/articles/settings/bind", (&Handle{}).ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
 	return e
 }
 

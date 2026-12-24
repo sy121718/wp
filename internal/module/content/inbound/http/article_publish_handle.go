@@ -7,12 +7,9 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	presentationcontract "go_wp/internal/module/presentation/contract"
+	contentservice "go_wp/internal/module/content/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
@@ -58,63 +55,55 @@ func (h *Handle) ArticlePublish(c *web.Ctx) {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
-	if len(articleActivePaths(c.Request().Context(), h.publishInstances, inst)) == 0 {
+	var paths []presentationdto.ActiveInstancePath
+	if inst != nil && len(inst.Publications) != 0 {
+		paths, err = h.publishInstances.ActiveInstancePaths(siteID, inst.Publications)
+		if err != nil {
+			pageview.FailScene(c, articleErrScene, err)
+			return
+		}
+	}
+	if len(paths) == 0 {
 		pageview.FailScene(c, articleErrScene, presentationenums.Err(presentationenums.ErrBuildFailed))
 		return
 	}
 	pageview.SuccessMessage(c, contentenums.PublishOkPublished, "已发布。")
 }
 
-func (h *Handle) ArticlesBulkPublish(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
+func (h *Handle) ArticlesBulkPublish(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, err
 	}
-	if err := h.execBulkPublish(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
-	}
-	pageview.SuccessMessage(c, contentenums.PublishOkPublished, "已发布。")
-}
-
-func (h *Handle) execBulkPublish(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) error {
+	ctx := c.Request().Context()
 	articles, err := h.bulkArticleInputs(ctx, req)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	patterns := projectcontract.URLPatternsOf(ctx, h.projects, req.ProjectID)
-	targets := make([]presentationcontract.DetailTarget, 0, len(articles))
-	for _, article := range articles {
-		path := articleDetailPath(patterns, article.Slug, article.ID, articleStr(article.Data, "categorySlug"))
-		targets = append(targets, presentationcontract.DetailTarget{EntityID: article.ID, DefaultPath: path})
-	}
-	return h.publishInstances.PublishDetails(ctx, req.ProjectID, articleEntityType, targets)
-}
-
-func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
+	targets, err := contentservice.ArticlePublishTargets(ctx, h.projects, h.sites, req.ProjectID, articles)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, err
 	}
-	if err := h.execBulkUnpublish(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+	if err := h.publishInstances.PublishDetails(ctx, req.ProjectID, articleEntityType, targets); err != nil {
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.PublishOkUnpublished, "已转为草稿并下线。")
+	return web.SuccessMessage(contentenums.PublishOkPublished, "已发布。"), nil
 }
 
-func (h *Handle) execBulkUnpublish(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) error {
+func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
+	if err != nil {
+		return nil, err
+	}
+	ctx := c.Request().Context()
 	articles, err := h.bulkArticleInputs(ctx, req)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	ids := make([]string, 0, len(articles))
-	for _, article := range articles {
-		ids = append(ids, article.ID)
+	if err := h.publishInstances.UnpublishDetails(ctx, req.ProjectID, articleEntityType, contentservice.ArticleIDs(articles)); err != nil {
+		return nil, err
 	}
-	return h.publishInstances.UnpublishDetails(ctx, req.ProjectID, articleEntityType, ids)
+	return web.SuccessMessage(contentenums.PublishOkUnpublished, "已转为草稿并下线。"), nil
 }
 
 func (h *Handle) bulkArticleInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
@@ -225,112 +214,8 @@ func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
 	pageview.SuccessMessage(c, contentenums.PublishOkURLUpdated, "已改 URL。")
 }
 
-func articlePublishView(ctx context.Context, h *Handle, id, slug, projectID string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
-	if strings.TrimSpace(id) == "" {
-		return articlePublishUnavailable(facing.Msg{Key: contentenums.PublishHintSaveFirst, Fallback: "先保存这篇文章，再回来看发布状态。"})
-	}
-	if h.publishInstances == nil {
-		return articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing, Fallback: "发布能力未装配（装配缺陷），本页只显示文章内容。"})
-	}
-
-	out := contentdto.ArticlePublishBlockResp{PublishConfigured: true, Projects: projectOptions}
-	for _, p := range projectOptions {
-		if p.ID == projectID {
-			out.ProjectID = p.ID
-			break
-		}
-	}
-	if out.ProjectID == "" {
-		return out
-	}
-	defSiteID := h.resolveSiteID(ctx, out.ProjectID, "")
-	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: articleEntityType, EntityID: id, ProjectID: out.ProjectID, SiteID: defSiteID})
-	if err == nil && inst != nil {
-		out.InstanceExists = true
-		out.URLPath, out.Stale, out.Status = inst.URLPath, inst.Stale, inst.Status
-		out.RenderMode = inst.RenderMode
-		out.CurrentTemplateID = inst.TemplateID
-		out.Publications = articleActivePaths(ctx, h.publishInstances, inst)
-		out.Published = len(out.Publications) != 0
-		// 已发布态同样要能切换模板：模板下拉与「独立文档/跟随模板」事实放在同一分支里给。
-		templates := articleTemplateOptions(ctx, h, out.ProjectID)
-		out.Templates = templates
-		out.HasTemplates = len(templates) > 0
-		return out
-	}
-	out.DefaultURLPath = articleDetailDefaultPathForItem(ctx, h, out.ProjectID, slug, id)
-	templates := articleTemplateOptions(ctx, h, out.ProjectID)
-	out.Templates = templates
-	out.HasTemplates = len(templates) > 0
-	return out
-}
-
 func articlePublishUnavailable(hint facing.Msg) contentdto.ArticlePublishBlockResp {
 	return contentdto.ArticlePublishBlockResp{
 		PublishHint: hint,
 	}
-}
-
-// articleActivePaths 只认访问面仍在使用的具体语言产物，不以实例存在或建议路径代替发布成功。
-func articleActivePaths(ctx context.Context, port articlePublishPort, inst *presentationdto.InstanceResp) []contentdto.ArticlePublicPath {
-	locator, ok := port.(presentationcontract.PublishedInstanceLocator)
-	if !ok || inst == nil {
-		return nil
-	}
-	var paths []contentdto.ArticlePublicPath
-	for _, pub := range inst.Publications {
-		if pub.ArtifactID == nil || pub.ArtifactHash == "" || pub.ActivePath == "" {
-			continue
-		}
-		if path, err := locator.PublishedInstancePath(ctx, inst.ProjectID, inst.ID, pub.Lang); err == nil && path != "" {
-			paths = append(paths, contentdto.ArticlePublicPath{Lang: pub.Lang, Path: path})
-		}
-	}
-	return paths
-}
-
-func articleDetailDefaultPathForItem(ctx context.Context, h *Handle, projectID, slug, id string) string {
-	if h != nil && h.svc != nil && id != "" && projectID != "" {
-		if got, err := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id}); err == nil && got != nil {
-			return articleDetailPath(projectcontract.URLPatternsOf(ctx, h.projects, projectID), slug, id, articleStr(got.Data, "categorySlug"))
-		}
-	}
-	return articleDetailDefaultPath(ctx, h, projectID, slug, id)
-}
-
-func articleDetailDefaultPath(ctx context.Context, h *Handle, projectID, slug, id string) string {
-	return articleDetailPath(projectcontract.URLPatternsOf(ctx, h.projects, projectID), slug, id, "")
-}
-
-func articleDetailPath(patterns map[string]string, slug, id, category string) string {
-	if catSlug := strings.Trim(category, "/"); catSlug != "" && slug != "" {
-		return articleImportPathPrefix + catSlug + "/" + strings.Trim(slug, "/")
-	}
-	if p := projectcontract.DetailPath(projectcontract.KindArticle, slug, id, patterns); p != "" {
-		return p
-	}
-	if slug == "" {
-		return articleImportPathPrefix + "new"
-	}
-	return articleImportPathPrefix + slug
-}
-
-func articleTemplateOptions(ctx context.Context, h *Handle, projectID string) []contentdto.TemplateOptionResp {
-	out := []contentdto.TemplateOptionResp{}
-	if h.tpl == nil {
-		return out
-	}
-	list, err := h.tpl.List(ctx, &contenttemplatedto.ListReq{ProjectID: projectID, EntityType: articleEntityType})
-	if err != nil {
-		return out
-	}
-	for _, t := range list {
-		if t.TemplateRole != contenttemplatecontract.TemplateRoleDetail {
-			continue
-		}
-		if active, err := h.tpl.ResolveTemplateByIDScoped(ctx, projectID, t.ID); err == nil && active != nil {
-			out = append(out, contentdto.TemplateOptionResp{ID: t.ID, Name: t.Name, Version: active.Version})
-		}
-	}
-	return out
 }

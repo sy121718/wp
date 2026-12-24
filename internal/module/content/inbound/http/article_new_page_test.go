@@ -1,11 +1,8 @@
 package contenthttp
 
 import (
-	"context"
 	contentdto "go_wp/internal/module/content/dto"
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -51,7 +48,7 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 
 func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 	list := []*contentdto.ContentResp{}
-	data := articleListPageData(list, map[string]string{}, facing.Msg{}, "", nil, nil)
+	data := articleListFixture(list, map[string]string{})
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	if !strings.Contains(body, "/admin/articles/new") {
@@ -67,7 +64,7 @@ func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditFixture(t, &Handle{}, item, "")
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -88,6 +85,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 	h := &Handle{}
 	newEngine := func() *web.Router {
 		e := web.New(nil)
+		pageview.InstallOnRouter(e)
 
 		e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 		e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -95,7 +93,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	engine := newEngine()
-	engine.GET("/admin/articles/new", pageview.Slot(ArticleNewPageTemplate, pageview.RenderPage), h.ArticleNewPage)
+	engine.Page().GET("/admin/articles/new", h.ArticleNewPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/new", nil))
 	if rec.Code != http.StatusOK {
@@ -109,7 +107,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	guarded := newEngine()
-	guarded.GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage)
+	guarded.Page().GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage)
 	rec2 := httptest.NewRecorder()
 	guarded.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/articles/new", nil))
 	if rec2.Code != http.StatusUnauthorized {

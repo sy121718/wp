@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils/export"
 	"net/http"
-	"slices"
 	"strings"
 )
 
@@ -50,18 +49,9 @@ func ExportArticles(ctx context.Context, reader contentcontract.ContentService, 
 	}
 	q.ProjectID = pid
 	req.ProjectID = pid
-	var paths map[string]string
-	if index != nil {
-		paths, err = index.PublishedEntityIndex(ctx, pid, req.EntityType, "")
-		if err != nil {
-			return nil, err
-		}
-		for id, path := range paths {
-			if strings.TrimSpace(path) != "" {
-				req.PublishedIDs = append(req.PublishedIDs, id)
-			}
-		}
-		slices.Sort(req.PublishedIDs)
+	paths, err := articlePublicationFilter(ctx, index, req)
+	if err != nil {
+		return nil, err
 	}
 	cats, err := reader.ListAllArticleCategories(ctx, pid)
 	if err != nil {

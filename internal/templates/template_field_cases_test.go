@@ -199,7 +199,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/user/customer_overview", Data: &userdto.CustomerCohortPageResp{}},
 	{Name: "admin/user/customer_rfm", Data: &userdto.CustomerRfmAnalysis{}},
 	{Name: "admin/user/customers.html", Data: &userdto.CustomersListPageResp{}},
-	{Name: "fragments/article_import", Data: &contentdto.ArticleImportFragmentView{}, Bare: true},
+	{Name: "fragments/article_import", Data: &contentdto.ArticleImportPreviewView{}, Bare: true},
 	{Name: "fragments/diagnostics_list", Data: &workbenchdto.DiagnosticsResp{}, Bare: true},
 	{Name: "fragments/global_panel", Data: &projectdto.GlobalPanelView{}, Bare: true},
 	{Name: "fragments/history_list", Data: &pagedto.PageHistoryListResp{}, Bare: true},

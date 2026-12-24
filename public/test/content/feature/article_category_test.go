@@ -71,12 +71,13 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(e)
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewHandle(svc, nil)
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
-	e.GET("/admin/articles/edit", h.ArticleEditPage)
+	e.Page().GET("/admin/articles/edit", h.ArticleEditPage)
 
 	e.Group("").Fragment().POST("/admin/articles/create", h.ArticleCreate)
 

@@ -28,11 +28,12 @@ type Handle struct {
 	// 后台文章页面用：工程读口、内容模板、发布实例、页面读口、区块服务、内链定位与翻译槽位。
 	projects         ArticleProjectPort
 	tpl              contenttemplatecontract.ContentTemplateService
-	publishInstances articlePublishPort
-	pages            ArticlePagePort
-	blocks           blockcontract.BlockService
-	linkLocator      presentationcontract.PublishedEntityLocator
-	l10n             l10ncontract.EditReader
+	publishInstances ArticleInstances
+
+	pages       ArticlePagePort
+	blocks      blockcontract.BlockService
+	linkLocator presentationcontract.PublishedEntityLocator
+	l10n        l10ncontract.EditReader
 
 	// publishedEntities 是「本工程某类型的全部已发布实体」索引：列表页的发布态
 	// 与 Tab 计数一次取全，不再逐行问一次发布实例。
@@ -45,9 +46,10 @@ type Handle struct {
 
 // ArticlePagePorts 是文章后台页面所需的读口；只在装配页面路由时传。
 type ArticlePagePorts struct {
-	Projects          ArticleProjectPort
-	Templates         contenttemplatecontract.ContentTemplateService
-	PublishInstances  articlePublishPort
+	Projects         ArticleProjectPort
+	Templates        contenttemplatecontract.ContentTemplateService
+	PublishInstances ArticleInstances
+
 	Pages             ArticlePagePort
 	Blocks            blockcontract.BlockService
 	LinkLocator       presentationcontract.PublishedEntityLocator
@@ -67,6 +69,7 @@ func NewHandle(svc contentcontract.ContentService, collections core.CollectionSc
 		h.pages, h.blocks, h.linkLocator, h.l10n = d.Pages, d.Blocks, d.LinkLocator, d.L10n
 		h.publishedEntities = d.PublishedEntities
 		h.sites, h.targets = d.Sites, d.Targets
+
 	}
 	return h
 }

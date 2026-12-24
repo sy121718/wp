@@ -1,10 +1,11 @@
 package contenthttp
 
 import (
-	contentdto "go_wp/internal/module/content/dto"
-	"go_wp/pkg/facing"
 	"strings"
 	"testing"
+
+	contentdto "go_wp/internal/module/content/dto"
+	"go_wp/pkg/facing"
 )
 
 func TestArticlesListRenderWithStaleImpactPages(t *testing.T) {
@@ -12,7 +13,7 @@ func TestArticlesListRenderWithStaleImpactPages(t *testing.T) {
 		{ID: "a1", Slug: "hello-world", Revision: 1, UpdatedAt: "2026-09-13 10:00",
 			Data: map[string]any{"title": "第一篇"}},
 	}
-	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, facing.Msg{}, "", nil, nil)
+	data := articleListFixture(list, map[string]string{"a1": "/blog/hello-world"})
 	data.StaleImpact = &contentdto.StaleImpactResp{
 		Available: true,
 		Pages:     []contentdto.StalePageRowResp{{ID: "pg1", Path: "/zh/stale-only-page", ProjectID: "prj", ProjectName: "站点"}},

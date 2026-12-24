@@ -220,11 +220,20 @@ type ArticleBulkCategoryReq struct {
 	CategoryID string   `form:"categoryId"`
 }
 
-// ArticleImportReq 是「正文导入画布」的表单：预览取 id，创建取工程与新页面路径。
+// ArticleImportReq 在已保存文章的所属工程内选择目标站点。
 type ArticleImportReq struct {
-	ID        string `form:"id"`
-	ProjectID string `form:"projectId"`
-	DraftPath string `form:"draftPath"`
+	ID        string `form:"id" binding:"required,uuid"`
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	SiteID    string `form:"siteId" binding:"required,uuid"`
+	DraftPath string `form:"draftPath" binding:"required"`
+}
+
+func (r *ArticleImportReq) Validate() error {
+	r.DraftPath = strings.TrimSpace(r.DraftPath)
+	if r.DraftPath == "" {
+		return contentenums.Err(contentenums.ImportErrNoPath)
+	}
+	return nil
 }
 
 // ArticleLinkReq 是内链建议的表单：当前文章、工程、主关键词与正文已用链接（每行一条）。

@@ -89,10 +89,10 @@ func TestArticlesListFilterBarServerSide(t *testing.T) {
 	data := map[string]any{
 		"Rows": []any{}, "Total": 0, "Empty": true,
 		"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1",
-		"Keyword": "摘要甲", "Limit": 20, "ClearFilterURL": "/admin/articles?limit=20",
+		"Keyword": "摘要甲", "Limit": 20,
 	}
 	out := renderAdminEmptyProbe(t, "admin/content/articles", data)
-	for _, want := range []string{`class="filter-bar"`, `method="get" action="/admin/articles"`, `name="keyword" value="摘要甲"`, `name="limit" value="20"`, `href="/admin/articles?limit=20"`, "没有匹配的文章"} {
+	for _, want := range []string{`class="filter-bar"`, `method="get" action="/admin/articles"`, `name="keyword" value="摘要甲"`, `name="limit" value="20"`, `href="/admin/articles?limit=20&amp;projectId=p1"`, "没有匹配的文章"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("文章服务端筛选缺少 %q", want)
 		}

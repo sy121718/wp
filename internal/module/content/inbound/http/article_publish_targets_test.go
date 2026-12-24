@@ -13,10 +13,8 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -95,6 +93,7 @@ func (s *articleCreateUpdateStub) ListAllArticleCategories(_ context.Context, _ 
 
 func articleTargetsTestEngine(h *Handle) *web.Router {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
@@ -118,7 +117,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 			targets: &articleTargetsStub{listed: []string{"site-2"}},
 		}
 		item := &contentdto.ContentResp{ID: "a1", Slug: "hello", Data: map[string]any{"title": "测试文章"}}
-		data := articleEditPageData(context.Background(), h, item, "a1", facing.Msg{}, "zh-CN", "p1", l10ncontract.EditFacts{})
+		data := articleEditFixture(t, h, item, "p1")
 		if !reflect.DeepEqual(data.TargetSiteIDs, []string{"site-2"}) {
 			t.Fatalf("TargetSiteIDs = %v, want [site-2]", data.TargetSiteIDs)
 		}
@@ -143,7 +142,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 			sites:   &articleSitesStub{sites: sites},
 			targets: &articleTargetsStub{listed: []string{"site-2"}},
 		}
-		data := articleEditPageData(context.Background(), h, nil, "", facing.Msg{}, "zh-CN", "p1", l10ncontract.EditFacts{})
+		data := articleEditFixture(t, h, nil, "p1")
 		if !reflect.DeepEqual(data.TargetSiteIDs, []string{"site-1"}) {
 			t.Fatalf("新建文章 TargetSiteIDs = %v, want [site-1]", data.TargetSiteIDs)
 		}

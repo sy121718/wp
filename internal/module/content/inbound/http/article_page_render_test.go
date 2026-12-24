@@ -3,6 +3,7 @@ package contenthttp
 import (
 	"context"
 	"fmt"
+	contentservice "go_wp/internal/module/content/service"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +15,6 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
@@ -37,7 +37,7 @@ func articleLayoutData(anyView any) map[string]any {
 			m = method[0]
 		}
 		switch m + " " + path {
-		case "POST /api/content/create", "POST /api/content/update", "POST /api/content/delete",
+		case "GET /api/content/list", "POST /api/content/create", "POST /api/content/update", "POST /api/content/delete",
 			"POST /api/presentation/create", "POST /api/presentation/rebuild", "POST /api/presentation/update-url":
 			return true
 		}
@@ -49,11 +49,15 @@ func articleLayoutData(anyView any) map[string]any {
 func renderAdminTemplate(t *testing.T, name string, data map[string]any) string {
 	t.Helper()
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			if method == http.MethodGet && path == "/api/content/list" {
+				return true
+			}
 			if method != http.MethodPost {
 				return false
 			}
@@ -86,7 +90,7 @@ func TestArticlesListTemplateRenders(t *testing.T) {
 		{ID: "a2", Slug: "second-post", Revision: 1, UpdatedAt: "2026-09-12 09:00",
 			Data: map[string]any{"title": "第二篇"}},
 	}
-	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, facing.Msg{}, "", nil, nil)
+	data := articleListFixture(list, map[string]string{"a1": "/blog/hello-world"})
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -110,7 +114,7 @@ type articleSearchContentStub struct {
 // CountPage 供发布态 Tab 角标使用；桩只知道总数，未发布按 0 计。
 // GetContentSettings 未配置文章设置时按默认 20 条/页。
 func (s *articleSearchContentStub) GetContentSettings(_ context.Context, _ string) (*contentdto.ContentSettingsResp, error) {
-	return &contentdto.ContentSettingsResp{ArticlePageSize: articleListPageSize}, nil
+	return &contentdto.ContentSettingsResp{ArticlePageSize: 20}, nil
 }
 
 func (s *articleSearchContentStub) CountPage(_ context.Context, req *contentdto.ListPageReq) (int64, error) {
@@ -124,7 +128,7 @@ func (s *articleSearchContentStub) ListPage(_ context.Context, req *contentdto.L
 	s.listPageReq = *req
 	limit := req.Limit
 	if limit <= 0 {
-		limit = articleListPageSize
+		limit = 20
 	}
 	page := pagination.ClampPage(req.Page, limit, s.total)
 	if s.total == 0 {
@@ -140,6 +144,7 @@ func (s *articleSearchContentStub) ListPage(_ context.Context, req *contentdto.L
 
 func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	pageview.SetAdminPort(pageview.AdminPort{
@@ -162,7 +167,7 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	})
 	contents := &articleSearchContentStub{total: 2}
 	h := &Handle{svc: contents}
-	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), h.ArticlesPage)
+	engine.Page().GET("/admin/articles", h.ArticlesPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?keyword=+needle+&page=99&limit=1", nil))
@@ -190,6 +195,7 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 
 func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
@@ -210,7 +216,7 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 		c.Next()
 	})
 	contents := &articleSearchContentStub{total: 0}
-	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: contents}).ArticlesPage)
+	engine.Page().GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?keyword=missing&page=8", nil))
@@ -236,9 +242,10 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述",
 			"featuredImage": "/storage/image/cover.webp",
 		}}
-	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditFixture(t, &Handle{}, item, "")
 	data.ImportAvailable = true
 	layout := articleLayoutData(data)
+	layout["canAccess"] = func(path string, methods ...string) bool { return path == "/api/content/update" }
 	denied := renderAdminTemplate(t, "admin/content/article_edit.html", layout)
 	if strings.Contains(denied, `id="article-score-form"`) || strings.Contains(denied, "/admin/articles/seo/drawer") {
 		t.Fatal("没有 GET /api/content/list 权限时不应渲染评分入口或表单")
@@ -349,8 +356,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := &Handle{}
-			data := articleDetailPageData(context.Background(), h, item, "a1", facing.Msg{}, "")
+			data := &contentdto.ArticleDetailPageResp{Form: contentservice.ArticleForm(item, "", nil)}
 
 			data.ArticlePublishBlockResp = tc.view
 			data.SelectedSiteID = "site-b"
@@ -378,7 +384,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 }
 
 func TestArticleScoreFragmentRenders(t *testing.T) {
-	score := articleScoreViewOf(map[string]any{
+	score := contentservice.ArticleScore(map[string]any{
 		"title": "一篇有标题的文章", "body": "<h2>小标题</h2><p>正文内容</p>",
 		"excerpt": "摘要", "focusKeyword": "文章",
 	}, "/blog/x", "zh-CN")
@@ -414,6 +420,7 @@ func firstArticleBody(data *contentdto.ArticleEditPageResp) string {
 
 func TestArticleScorePanelRendersFragment(t *testing.T) {
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
@@ -435,7 +442,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	})
 
 	h := &Handle{}
-	engine.POST("/admin/articles/score", pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), h.ArticleScorePanel)
+	engine.Fragment().POST("/admin/articles/score", h.ArticleScorePanel)
 
 	form := url.Values{
 		"title":        {"一篇有标题的文章"},
@@ -495,13 +502,13 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditFixture(t, &Handle{}, item, "")
 	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
 		Visible: true,
 		Rows: []contentdto.ArticleCopyRowResp{
 			{
 				PageID: "p-copy-1", ProjectID: "p1", ProjectName: "官网", DraftPath: "/copy-one",
-				WorkbenchURL: "/workbench?id=p-copy-1", Published: true,
+				Published: true,
 				Publications: []contentdto.ArticleCopyPublicPath{
 					{Lang: "zh-CN", Path: "/copy-one"},
 					{Lang: "en-US", Path: "/en/copy-one"},
@@ -509,7 +516,7 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 			},
 			{
 				PageID: "p-copy-2", ProjectID: "p1", ProjectName: "官网", DraftPath: "/copy-two",
-				WorkbenchURL: "/workbench?id=p-copy-2", Published: false,
+				Published: false,
 			},
 		},
 	}
@@ -527,14 +534,14 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	}
 
 	// 未保存的文章不渲染该区块。
-	newData := articleEditPageData(context.Background(), &Handle{}, nil, "", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	newData := articleEditFixture(t, &Handle{}, nil, "")
 	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
 	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `tpl-article-visual`) {
 		t.Error("新建文章时不该渲染「转为可视化」入口")
 	}
 
 	// 详情页只保留查看与预览，不再承载转换表单。
-	detail := articleDetailPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "")
+	detail := &contentdto.ArticleDetailPageResp{ArticlePublishBlockResp: articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing}), Form: contentservice.ArticleForm(item, "", nil)}
 	bodyDetail := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(detail))
 	for _, gone := range []string{"article-visual", `tpl-article-visual`, `data-article-copies`} {
 		if strings.Contains(bodyDetail, gone) {
@@ -546,6 +553,7 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 // TestArticlesPageStatusFilterInForm：验证筛选栏升级后的行内分段状态、分类多选、独立搜索框、自动筛选标记与多分类 query 透传。
 func TestArticlesPageStatusFilterInForm(t *testing.T) {
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
@@ -572,7 +580,7 @@ func TestArticlesPageStatusFilterInForm(t *testing.T) {
 			{ID: "cat-2", Data: map[string]any{"title": "故障排查"}},
 		},
 	}
-	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: contents}).ArticlesPage)
+	engine.Page().GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?projectId=11111111-1111-4111-8111-111111111111&status=published&categoryId=cat-1&categoryId=cat-2&dateFrom=2026-12-01&dateTo=2026-12-14", nil))
@@ -642,7 +650,7 @@ type articleStatusFilterStub struct {
 }
 
 func (s *articleStatusFilterStub) GetContentSettings(_ context.Context, _ string) (*contentdto.ContentSettingsResp, error) {
-	return &contentdto.ContentSettingsResp{ArticlePageSize: articleListPageSize}, nil
+	return &contentdto.ContentSettingsResp{ArticlePageSize: 20}, nil
 }
 
 func (s *articleStatusFilterStub) ListAllArticleCategories(_ context.Context, _ string) ([]*contentdto.ContentResp, error) {
@@ -656,5 +664,18 @@ func (s *articleStatusFilterStub) CountPage(_ context.Context, _ *contentdto.Lis
 
 func (s *articleStatusFilterStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
 	s.lastListReq = req
-	return &contentdto.ListPageResp{Pagination: pagination.NewPage(s.published, 1, articleListPageSize), Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: articleListPageSize}, nil
+	return &contentdto.ListPageResp{Pagination: pagination.NewPage(s.published, 1, 20), Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: 20}, nil
+}
+
+func articleEditFixture(t *testing.T, h *Handle, item *contentdto.ContentResp, projectID string) *contentdto.ArticleEditPageResp {
+	t.Helper()
+	data, err := h.articleEditData(context.Background(), item, projectID, nil, "", "zh-CN")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+func articleListFixture(rows []*contentdto.ContentResp, paths map[string]string) *contentdto.ArticleListPageResp {
+	facts := contentservice.ArticleListResult(&contentdto.ListPageResp{Items: rows, Pagination: pagination.NewPage(int64(len(rows)), 1, 20)}, &contentdto.ListPageReq{}, paths, nil)
+	return &contentdto.ArticleListPageResp{ArticleListResult: *facts}
 }

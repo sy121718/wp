@@ -53,9 +53,6 @@ const (
 	StatePublished   = "artStatePub"
 	StateUnpublished = "artStateUnpub"
 
-	ImportHintSaveFirst = "artImpSaveFirst"
-	ImportHintNoProject = "artImpHintNoPrj"
-
 	ScoreSerpTitleEmpty = "artSerpNoTitle"
 	ScoreSerpDescEmpty  = "artSerpNoDesc"
 )

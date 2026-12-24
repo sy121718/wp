@@ -5,28 +5,22 @@ import (
 	"testing"
 
 	contentdto "go_wp/internal/module/content/dto"
+	contentservice "go_wp/internal/module/content/service"
 )
 
 func TestArticleCategoryTemplatesRender(t *testing.T) {
 	listData := &contentdto.ArticleCategoryListPageResp{
-		ProjectID:        "proj-1",
-		PublishAvailable: true,
-		ClearFilterURL:   "/admin/article-categories?projectId=proj-1",
+		ProjectID: "proj-1",
 		Rows: []contentdto.ArticleCategoryRowResp{
 			{
-				ID:               "cat-1",
-				ProjectID:        "proj-1",
-				Title:            "行业资讯",
-				Slug:             "new",
-				ArchivePath:      "/blog/new",
-				ArticleCount:     3,
-				Published:        true,
-				PublicURL:        "/blog/new",
-				HasCustomLanding: false,
+				ArticleCategoryNode: contentdto.ArticleCategoryNode{ID: "cat-1", Title: "行业资讯"},
+				ProjectID:           "proj-1",
+				ArchivePath:         "/blog/new",
+				ArticleCount:        3,
+				Published:           true,
+				HasCustomLanding:    false,
 			},
 		},
-		Total: 1,
-		Empty: false,
 	}
 	body := renderAdminTemplate(t, ArticleCategoriesPageTemplate, articleLayoutData(listData))
 	if strings.Contains(body, "%!") {
@@ -105,51 +99,42 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 }
 
 func TestArticleMultiCategoryResolve(t *testing.T) {
-	ids, primaryID, primaryName, primarySlug := resolveArticleCategorySelection(map[string]any{
+	form := contentservice.ArticleForm(&contentdto.ContentResp{Data: map[string]any{
 		"categoryIds":  []any{"cat-1", "cat-2"},
 		"categoryId":   "cat-1",
 		"category":     "新闻",
 		"categorySlug": "news",
-	}, nil)
+	}}, "proj-1", nil)
+	ids, primaryID, primaryName, primarySlug := form.CategoryIDs, form.CategoryID, form.Category, form.CategorySlug
 	if len(ids) != 2 || ids[0] != "cat-1" || ids[1] != "cat-2" || primaryID != "cat-1" || primaryName != "新闻" || primarySlug != "news" {
 		t.Fatalf("多分类解析异常: ids=%v id=%q name=%q slug=%q", ids, primaryID, primaryName, primarySlug)
 	}
 }
 
 func TestArticlePreviewURLByCategorySlug(t *testing.T) {
-	if got := articlePreviewURLOf("new", "post-1"); got != "/blog/new/post-1" {
+	if got := contentservice.ArticlePreviewURL("new", "post-1"); got != "/blog/new/post-1" {
 		t.Fatalf("got %q, want /blog/new/post-1", got)
 	}
-	if got := articlePreviewURLOf("", "post-1"); got != "/blog/post-1" {
+	if got := contentservice.ArticlePreviewURL("", "post-1"); got != "/blog/post-1" {
 		t.Fatalf("got %q, want /blog/post-1", got)
 	}
 }
 
 func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 	listPage := renderAdminTemplate(t, ArticleCategoriesPageTemplate, articleLayoutData(&contentdto.ArticleCategoryListPageResp{
-		ProjectID:      "proj-1",
-		ClearFilterURL: "/admin/article-categories?projectId=proj-1",
+		ProjectID: "proj-1",
 		Rows: []contentdto.ArticleCategoryRowResp{
 			{
-				ID:          "cat-1",
-				ProjectID:   "proj-1",
-				Title:       "行业资讯",
-				Slug:        "news",
-				ArchivePath: "/blog/category/news",
-				EditPageURL: "/admin/article-categories/detail?projectId=proj-1&id=cat-1",
+				ArticleCategoryNode: contentdto.ArticleCategoryNode{ID: "cat-1", Title: "行业资讯"},
+				ProjectID:           "proj-1",
+				ArchivePath:         "/blog/category/news",
 			},
 			{
-				ID:          "cat-2",
-				ProjectID:   "proj-1",
-				Title:       "厂商动态",
-				Slug:        "vendors",
-				ArchivePath: "/blog/category/vendors",
-				ParentID:    "cat-1",
-				ParentTitle: "行业资讯",
-				Depth:       1,
+				ArticleCategoryNode: contentdto.ArticleCategoryNode{ID: "cat-2", Title: "厂商动态", ParentID: "cat-1", ParentTitle: "行业资讯", Depth: 1},
+				ProjectID:           "proj-1",
+				ArchivePath:         "/blog/category/vendors",
 			},
 		},
-		Total: 2,
 	}))
 	for _, want := range []string{
 		"data-drawer-open",
@@ -173,8 +158,7 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 	}
 
 	fullEdit := renderAdminTemplate(t, ArticleCategoryEditPageTemplate, articleLayoutData(&contentdto.ArticleCategoryEditPageResp{
-		ProjectID:  "proj-1",
-		CancelHref: "/admin/article-categories?projectId=proj-1",
+		ProjectID: "proj-1",
 		Form: contentdto.ArticleCategoryDrawerForm{
 			ProjectID: "proj-1",
 			ID:        "cat-1",
@@ -184,7 +168,7 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 		Landing: contentdto.ArticleCategoryLandingView{
 			Available:   true,
 			EntityID:    "cat-1",
-			Kind:        "article_category",
+			InstanceID:  "inst-1",
 			ArchivePath: "/blog/news",
 			Templates: []contentdto.ArticleCategoryTemplateOption{
 				{ID: "tpl-1", Name: "资讯画报模板"},

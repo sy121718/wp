@@ -33,7 +33,7 @@
                 <option value="">{{ t("artCatTop", "顶级分类") }}</option>
                 {{if isset(.ParentOptions)}}
                 {{range _, p := .ParentOptions}}
-                <option value="{{p.ID}}"{{if p.ID == form.ParentID}} selected{{end}}>{{p.Prefix}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
+                <option value="{{p.ID}}"{{if p.ID == form.ParentID}} selected{{end}}>{{repeat("　", p.Depth)}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
                 {{end}}
                 {{end}}
             </select>

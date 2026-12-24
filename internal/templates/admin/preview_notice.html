@@ -1,13 +1,23 @@
-{* 预览 iframe 里的替代页（还没保存 / 还没有详情页模板）：一句人话，不套后台页壳。
-   数据是事实：.Key + .Fallback 由本页取词，.Lang 落 html lang 属性。
-   结构与样式都在这里 —— Go 侧不给成品文案。 *}
+{* 独立预览文档，文章按原因取词，商品使用已有的提示词条与兜底。 *}
+{{message := ""}}
+{{if .Key == "artPrevNeedSave"}}
+    {{message = t("artPrevNeedSave", "保存这篇文章后，这里会显示它的详情页真实形态。")}}
+{{else if .Key == "artPreviewNA"}}
+    {{message = t("artPreviewNA", "预览不可用：发布能力未装配。")}}
+{{else if .Key == "artPreviewFail"}}
+    {{message = t("artPreviewFail", "预览渲染失败（多半是这篇文章还没有可用的详情页模板）。")}}
+{{else if .Key == "artPreviewEmpty"}}
+    {{message = t("artPreviewEmpty", "还没有可渲染的详情页：先给 article 类型建一套内容模板。")}}
+{{else}}
+    {{message = t(.Key, .Fallback)}}
+{{end}}
 <!doctype html>
 <html lang="{{ .Lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ t(.Key, .Fallback) }}</title>
+<title>{{message}}</title>
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/preview_notice.css?v=%s", (.["jsVer"]))) }}">
 </head>
-<body><p>{{ t(.Key, .Fallback) }}</p></body>
+<body><p>{{message}}</p></body>
 </html>
