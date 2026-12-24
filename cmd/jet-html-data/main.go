@@ -131,7 +131,7 @@ func describe(spec engine.SugarComponent) string {
 			parts = append(parts, prefix+strings.Join(names, "、"))
 		}
 	}
-	var req, opt, aliases, slots []string
+	var req, opt, aliases, slots, requiredSlots []string
 	for _, field := range slices.Concat(spec.Props, spec.CloseProps, spec.SharedProps, spec.OptionProps) {
 		if slices.Contains(required, field) {
 			req = append(req, attrName(field))
@@ -144,7 +144,11 @@ func describe(spec engine.SugarComponent) string {
 	}
 	slices.Sort(aliases)
 	for _, slot := range spec.Slots {
-		slots = append(slots, slot.Name)
+		if slot.Required {
+			requiredSlots = append(requiredSlots, slot.Name)
+		} else {
+			slots = append(slots, slot.Name)
+		}
 	}
 	add("必填 ", req)
 	add("可选 ", opt)
@@ -152,7 +156,18 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "空正文需提供 label")
 	}
 	add("别名 ", aliases)
+	add("必填插槽 ", requiredSlots)
 	add("插槽 ", slots)
+	switch spec.Tag {
+	case "x-table":
+		parts = append(parts, "head 只写业务列，selectable 控制勾选列，actions 控制操作列")
+	case "x-row-actions":
+		parts = append(parts, "仅用于 x-table 内，单个按钮的条件写在格内")
+	case "x-row-check", "x-row-check-for":
+		parts = append(parts, "继承 x-table 的勾选列，行级 selectable 为假时保留空格")
+	case "x-empty-cell", "x-empty-row":
+		parts = append(parts, "在 x-table 内自动跨列，独立使用时需指定 cols")
+	}
 	return strings.Join(parts, "。")
 }
 

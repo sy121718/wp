@@ -400,7 +400,7 @@
       "attributes": [
         {
           "name": "x-table",
-          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、key、aria-label、pin-check、pin-actions。别名 class → cls。插槽 head",
+          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、actions、actions-label、key、aria-label、pin-check、pin-actions。别名 class → cls。必填插槽 head。head 只写业务列，selectable 控制勾选列，actions 控制操作列",
           "valueSet": "v"
         }
       ]
@@ -410,17 +410,22 @@
       "attributes": [
         {
           "name": "x-empty-cell",
-          "description": "/admin/partials/table_shell.html · tableEmptyOpen。必填 cols。可选 selectable",
+          "description": "/admin/partials/table_shell.html · tableEmptyOpen。可选 cols、selectable。在 x-table 内自动跨列，独立使用时需指定 cols",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-row-actions",
+          "description": "/admin/partials/table_shell.html · tableRowActions。仅用于 x-table 内，单个按钮的条件写在格内",
           "valueSet": "v"
         },
         {
           "name": "x-row-check",
-          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable",
+          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable。继承 x-table 的勾选列，行级 selectable 为假时保留空格",
           "valueSet": "v"
         },
         {
           "name": "x-row-check-for",
-          "description": "/admin/partials/table_shell.html · tableRowCheckFor。必填 value、form。可选 selectable",
+          "description": "/admin/partials/table_shell.html · tableRowCheckFor。必填 value、form。可选 selectable。继承 x-table 的勾选列，行级 selectable 为假时保留空格",
           "valueSet": "v"
         }
       ]
@@ -487,7 +492,7 @@
       "attributes": [
         {
           "name": "x-empty-row",
-          "description": "/admin/partials/table_shell.html · tableEmptyRow。必填 cols、title。可选 selectable",
+          "description": "/admin/partials/table_shell.html · tableEmptyRow。必填 title。可选 cols、selectable。在 x-table 内自动跨列，独立使用时需指定 cols",
           "valueSet": "v"
         }
       ]

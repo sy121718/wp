@@ -54,6 +54,31 @@ func TestNativeAttributes(t *testing.T) {
 	if lookup("a", "x-resource").ValueSet != "v" || !slices.ContainsFunc(data.Global, func(a attribute) bool { return a.Name == "x-can" }) {
 		t.Fatal("授权指令缺失")
 	}
+	table := lookup("table", "x-table")
+	if !strings.Contains(table.Description, "必填插槽 head") {
+		t.Error("公共表格需要 head 插槽提示")
+	}
+	_, params, _ := strings.Cut(table.Description, "可选 ")
+	params, _, _ = strings.Cut(params, "。")
+	fields := strings.Split(params, "、")
+	for _, field := range []string{"selectable", "actions", "actions-label"} {
+		if !slices.Contains(fields, field) {
+			t.Errorf("表格缺少 %s 提示", field)
+		}
+	}
+	actions := lookup("td", "x-row-actions")
+	if actions.ValueSet != "v" || !strings.Contains(actions.Description, "仅用于 x-table") || lookup("tr", "x-row-actions").Name != "" {
+		t.Error("行操作指令只应在 td 提示")
+	}
+	for _, a := range []attribute{lookup("td", "x-empty-cell"), lookup("tr", "x-empty-row")} {
+		if !strings.Contains(a.Description, "自动跨列") || strings.Contains(a.Description, "必填 cols") {
+			t.Errorf("表内空态应可省略列数，实际提示 %q", a.Description)
+		}
+	}
+	if !strings.Contains(lookup("tr", "x-empty-row").Description, "必填 title") ||
+		!strings.Contains(lookup("td", "x-row-check-for").Description, "必填 value、form") {
+		t.Error("表内空态标题与外部表单勾选框仍需必填参数提示")
+	}
 }
 
 func TestCheckDoesNotRewrite(t *testing.T) {
