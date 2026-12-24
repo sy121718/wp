@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	I18nPageTemplate     = "admin/system/i18n"
+	I18nPageTemplate     = "admin/system/i18n.html"
 	I18nFormPageTemplate = "admin/system/i18n_form.html"
 	i18nEntryPageSize    = 50
 
@@ -59,20 +59,23 @@ func (h *Handle) markI18nStale(c *web.Ctx, keys ...string) {
 }
 
 // I18nEntriesPage 渲染按 key 聚合的多语言对照视图。
-func (h *Handle) I18nEntriesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) I18nEntriesPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[i18ndto.I18nListReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
+
 	ctx := c.Request().Context()
 	opts := h.langOptions(ctx)
 	langs := h.langCodes(ctx, opts)
+
 	// 聚合结果与两个筛选维度同源：维度读失败按整页失败处理，不渲染成「词库空了」。
 	facts, err := i18n.ListKeyPageFacts(ctx, req.KeyFilter(i18nEntryPageSize), langs)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	return c.View(I18nPageTemplate, i18ndto.BuildListView(req, facts, langs, opts)), nil
+
+	return i18ndto.BuildListView(req, facts, langs, opts), nil
 }
 
 // langCodes 决定对照视图的语言列顺序：出厂两种语言在前，再补齐 UI 已启用及词库中实际存在译文的语种。
@@ -115,33 +118,41 @@ func (h *Handle) langOptions(ctx context.Context) []sysconfigcontract.DictOption
 }
 
 // I18nEntryNewPage 渲染词条新建页：单条 key+lang 的表单，不放列表。
-func (h *Handle) I18nEntryNewPage(c *web.Ctx) (web.Result, error) {
-	return c.View(I18nFormPageTemplate, &i18ndto.I18nFormPageView{
-		LangOptions: h.langOptions(c),
-	}), nil
+func (h *Handle) I18nEntryNewPage(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	opts := h.langOptions(ctx)
+
+	return &i18ndto.I18nFormPageView{
+		LangOptions: opts,
+	}, nil
 }
 
 // I18nEntryEditPage 渲染词条编辑页：key 与语言只读，内容可改。
-func (h *Handle) I18nEntryEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) I18nEntryEditPage(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[i18ndto.I18nEditReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	if strings.TrimSpace(req.Key) == "" || strings.TrimSpace(req.Lang) == "" {
 		return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusBadRequest)
 	}
-	entry, err := i18n.GetEntry(c.Request().Context(), req.Key, req.Lang)
+	ctx := c.Request().Context()
+
+	entry, err := i18n.GetEntry(ctx, req.Key, req.Lang)
 	if err != nil {
 		if errors.Is(err, i18n.ErrEntryNotFound) {
 			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusNotFound)
 		}
 		return nil, err
 	}
-	return c.View(I18nFormPageTemplate, &i18ndto.I18nFormPageView{
+	opts := h.langOptions(ctx)
+
+	return &i18ndto.I18nFormPageView{
 		Entry:       entry,
-		LangOptions: h.langOptions(c),
-	}), nil
+		LangOptions: opts,
+	}, nil
 }
 
 // i18nWriteActions 是表单 action 到写分支的唯一分发表。

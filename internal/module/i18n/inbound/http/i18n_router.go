@@ -50,11 +50,11 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 		return
 	}
 	adminPages := p.AdminPages.Scene(i18nErrScene)
-	adminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage).Name("admin.i18n.index")
+	adminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage).Page(I18nPageTemplate).Name("admin.i18n.index")
 	adminPages.GET("/i18n/new",
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
-		h.I18nEntryNewPage)
+		h.I18nEntryNewPage).Page(I18nFormPageTemplate)
 	adminPages.GET("/i18n/edit",
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
-		h.I18nEntryEditPage)
+		h.I18nEntryEditPage).Page(I18nFormPageTemplate)
 }
