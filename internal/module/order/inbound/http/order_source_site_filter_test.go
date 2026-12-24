@@ -13,8 +13,9 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web/webtest"
+	"go_wp/pkg/web"
 )
 
 type orderSourceSiteStubService struct {
@@ -65,12 +66,12 @@ func TestOrdersPageSourceSiteFilter(t *testing.T) {
 		t.Helper()
 		svc := &orderSourceSiteStubService{total: 45}
 		rec := httptest.NewRecorder()
-		c := webtest.Context(nil, rec)
-		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
-		c.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
-		text.AttachScope(c)
-		NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Sites: sites}).OrdersPage(c)
-		c.WriteHeader(0)
+		r := web.New(nil)
+		pageview.InstallOnRouter(r)
+		r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
+		r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+		r.Page().GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Sites: sites}).OrdersPage)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 		}

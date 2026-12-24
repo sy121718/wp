@@ -13,7 +13,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -45,95 +45,85 @@ type orderEPageService interface {
 }
 
 // OrderSettingsPage 渲染订单设置页。
-func (h *Handle) OrderSettingsPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+func (h *Handle) OrderSettingsPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	view, verr := h.settingsData(c.Request().Context(), q.Project)
-	if verr != nil {
-		pageview.FailScene(c, orderErrScene, verr)
-		return
+	view, err := h.settingsData(c.Request().Context(), q.Project)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, orderSettingsPageTemplate, view)
+	return c.View(orderSettingsPageTemplate, view), nil
 }
 
 // OrderOverviewPage 渲染订单概览页。
-func (h *Handle) OrderOverviewPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+func (h *Handle) OrderOverviewPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	view, verr := h.overviewData(c.Request().Context(), q)
-	if verr != nil {
-		pageview.FailScene(c, orderErrScene, verr)
-		return
+	view, err := h.overviewData(c.Request().Context(), q)
+	if err != nil {
+		return nil, err
 	}
 	if view.SelectedProject != "" {
 		view.WorkbenchCards = h.workbenchCards(c, view.SelectedProject)
 	}
-	pageview.RenderPage(c, orderOverviewPageTemplate, view)
+	return c.View(orderOverviewPageTemplate, view), nil
 }
 
 // OrderOverviewWaterfallFragment 按需渲染订单概览「瀑布与来源」Tab 片段。
-func (h *Handle) OrderOverviewWaterfallFragment(c *web.Ctx) {
-	h.renderOrderOverviewTab(c, "waterfall", orderOverviewWaterfallTemplate)
+func (h *Handle) OrderOverviewWaterfallFragment(c *web.Ctx) (web.Result, error) {
+	return h.renderOrderOverviewTab(c, "waterfall", orderOverviewWaterfallTemplate)
 }
 
 // OrderOverviewRiskFragment 按需渲染订单概览「预估与异常」Tab 片段。
-func (h *Handle) OrderOverviewRiskFragment(c *web.Ctx) {
-	h.renderOrderOverviewTab(c, "risk", orderOverviewRiskTemplate)
+func (h *Handle) OrderOverviewRiskFragment(c *web.Ctx) (web.Result, error) {
+	return h.renderOrderOverviewTab(c, "risk", orderOverviewRiskTemplate)
 }
 
 // OrderOverviewSlowFragment 按需渲染订单概览「滞销商品」Tab 片段。
-func (h *Handle) OrderOverviewSlowFragment(c *web.Ctx) {
-	h.renderOrderOverviewTab(c, "slow", orderOverviewSlowTemplate)
+func (h *Handle) OrderOverviewSlowFragment(c *web.Ctx) (web.Result, error) {
+	return h.renderOrderOverviewTab(c, "slow", orderOverviewSlowTemplate)
 }
 
-func (h *Handle) renderOrderOverviewTab(c *web.Ctx, tab, tpl string) {
-	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+func (h *Handle) renderOrderOverviewTab(c *web.Ctx, tab, tpl string) (web.Result, error) {
+	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	view, verr := h.overviewTabData(c.Request().Context(), tab, q)
-	if verr != nil {
-		pageview.FailScene(c, orderErrScene, verr)
-		return
+	view, err := h.overviewTabData(c.Request().Context(), tab, q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, tpl, view)
+	return c.Fragment(tpl, view), nil
 }
 
 // ProductOverviewPage 渲染商品概览页。
-func (h *Handle) ProductOverviewPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+func (h *Handle) ProductOverviewPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	view, verr := h.productOverviewData(c.Request().Context(), q)
-	if verr != nil {
-		pageview.FailScene(c, orderErrScene, verr)
-		return
+	view, err := h.productOverviewData(c.Request().Context(), q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, productOverviewTemplate, view)
+	return c.View(productOverviewTemplate, view), nil
 }
 
 // ProductOverviewSplit 只渲染「商品排行 + 维度表现」两块，供页内排序 / 维度切换的局部刷新用。
-func (h *Handle) ProductOverviewSplit(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+func (h *Handle) ProductOverviewSplit(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	view, verr := h.productOverviewData(c.Request().Context(), q)
-	if verr != nil {
-		pageview.FailScene(c, orderErrScene, verr)
-		return
+	view, err := h.productOverviewData(c.Request().Context(), q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, productOverviewSplitTmpl, view)
+	return c.Fragment(productOverviewSplitTmpl, view), nil
 }
 
 // settingsData 装配设置页（工程列表 + 设置现值）。
@@ -261,11 +251,10 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 }
 
 // OrderNotifySettingsSave 保存「订单通知模板」设置（每个状态选一个邮件模板，空 = 不发）。
-func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) {
-	form, err := binding.ParseForm[orderdto.OrderNotifySettingsFormReq](c)
+func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.OrderNotifySettingsFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, orderenums.Err(orderenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	in := &orderdto.OrderNotifySettingsResp{
 		PendingTemplate: form.PendingTemplate, PaidTemplate: form.PaidTemplate,
@@ -273,10 +262,9 @@ func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) {
 		CompletedTemplate: form.CompletedTemplate, CancelledTemplate: form.CancelledTemplate,
 		RefundedTemplate: form.RefundedTemplate, NoteTemplate: form.NoteTemplate,
 	}
-	if serr := h.svc.SaveOrderNotifySettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
-		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
+	if err := h.svc.SaveOrderNotifySettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); err != nil {
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

@@ -1,6 +1,7 @@
 package orderhttp
 
 import (
+	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,7 +17,6 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/safepath"
 )
@@ -30,11 +30,10 @@ const (
 	orderCreateMaxRows = 20
 )
 
-func (h *Handle) OrderCreatePage(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.OrderCreatePageQuery](c)
+func (h *Handle) OrderCreatePage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.OrderCreatePageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	form := orderdto.OrderNewFormResp{
 		ProjectID:        strings.TrimSpace(query.Project),
@@ -46,7 +45,7 @@ func (h *Handle) OrderCreatePage(c *web.Ctx) {
 		SameBilling: true,
 	}
 	form.Items = make([]orderdto.OrderNewItemRow, orderCreateRowCount(query.Rows))
-	h.render(c, form, "")
+	return h.orderCreatePageResult(c, form, ""), nil
 }
 
 // orderCreatedBackURL 按实体事实生成建单后的回列表链接（保留工程与订单上下文）。
@@ -58,20 +57,18 @@ func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string
 	return safepath.WithParams("/admin/orders", params)
 }
 
-func (h *Handle) OrderCreateSubmit(c *web.Ctx) {
+func (h *Handle) OrderCreateSubmit(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	// 代客建单是普通表单写：显式表单入口只读 body，失败交本域 HTML 出口；
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
-	form, err := binding.ParseForm[orderdto.AdminOrderCreateFormReq](c)
+	form, err := binding.Form[orderdto.AdminOrderCreateFormReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	form.Normalize()
 	req, fieldErrs := orderCreateReqFromForm(form)
 	if len(fieldErrs) > 0 {
-		orderWriteFail(c, createFormFieldError(fieldErrs))
-		return
+		return nil, createFormFieldError(fieldErrs)
 	}
 
 	req.IPAddress = c.ClientIP()
@@ -80,12 +77,11 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) {
 
 	res, err := h.svc.CreateAdminOrder(c.Request().Context(), req)
 	if err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
 
 	// 成功：结论片段带上按实体事实生成的下一步链接，前端按声明导航。
-	orderWriteResultNav(c, "ordCreated", orderCreatedBackURL(req.ProjectID, res))
+	return c.Fragment("admin/order/components/order_write_result.html", map[string]any{"Key": "ordCreated", "Href": orderCreatedBackURL(req.ProjectID, res)}), nil
 }
 
 // createFormFieldError 把字段级校验错误收成一条业务失败事实：
@@ -103,7 +99,7 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return &orderBulkRejectedError{items: items}
 }
 
-func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) {
+func (h *Handle) orderCreatePageResult(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) web.Result {
 	ctx := c.Request().Context()
 
 	projects, loadErr := h.projects.List(ctx)
@@ -166,7 +162,7 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr stri
 		Form: form,
 		Echo: couponEcho(c),
 	}
-	pageview.RenderPage(c, OrderNewPageTemplate, view)
+	return c.View(OrderNewPageTemplate, view)
 }
 
 func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {

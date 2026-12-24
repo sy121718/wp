@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -18,18 +17,16 @@ import (
 const OrderDetailPageTemplate = "admin/order/order_detail.html"
 
 // OrderDetailPage 渲染订单详情页。
-func (h *Handle) OrderDetailPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
+func (h *Handle) OrderDetailPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.orderDetailData(c, query)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, OrderDetailPageTemplate, data)
+	return c.View(OrderDetailPageTemplate, data), nil
 }
 
 func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
@@ -159,20 +156,17 @@ func allowOrderDetailPage(c *web.Ctx) {
 }
 
 // OrderProfitFragment 返回受独立路径权限保护的订单利润片段。
-func (h *Handle) OrderProfitFragment(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
+func (h *Handle) OrderProfitFragment(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.orderDetailData(c, q)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
 	if data.Blocks == nil {
-		pageview.FailScene(c, orderErrScene, orderenums.Err(orderenums.ErrOrderNotFound))
-		return
+		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
-	pageview.RenderFragment(c, "admin/order/components/order_profit.html", &orderdto.OrderProfitFragmentView{Profit: data.Blocks.Profit, Currency: data.Blocks.Amount.FXBaseCode})
+	return c.Fragment("admin/order/components/order_profit.html", &orderdto.OrderProfitFragmentView{Profit: data.Blocks.Profit, Currency: data.Blocks.Amount.FXBaseCode}), nil
 }

@@ -7,21 +7,22 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web/webtest"
+	"go_wp/pkg/web"
 )
 
 // orderNewRender 渲染真实的代客建单页（单工程、无候选目录），返回 HTML。
 func orderNewRender(t *testing.T, query string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("../../../../templates", true)}
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders/new"+query, nil))
-	c.SetRenderer(renderer)
-	text.AttachScope(c)
-	NewHandle(nil, OrderPagePorts{Projects: orderPaginationProjects{}}).OrderCreatePage(c)
-	c.WriteHeader(0)
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.SetRenderer(renderer)
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.Page().GET("/admin/orders/new", NewHandle(nil, OrderPagePorts{Projects: orderPaginationProjects{}}).OrderCreatePage)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders/new"+query, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}

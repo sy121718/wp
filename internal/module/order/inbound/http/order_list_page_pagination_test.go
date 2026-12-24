@@ -8,10 +8,10 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	pageviewui "go_wp/pkg/view/ui"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/webtest"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -94,24 +94,22 @@ func (r *orderPaginationRender) View(w http.ResponseWriter, req *http.Request, s
 func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationService, projects orderPaginationProjects) (*orderPaginationRender, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("../../../../templates", true)}
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
-	c.SetRenderer(renderer)
-	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	text.AttachScope(c)
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.SetRenderer(renderer)
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	switch kind {
 	case "orders":
-
-		NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage(c)
+		r.Page().GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage)
 	case "coupons":
-		NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage(c)
+		r.Page().GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage)
 	case "returns":
-		NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage(c)
+		r.Page().GET("/admin/returns", NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage)
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
-	c.WriteHeader(0)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -208,12 +206,12 @@ func paginationSection(body string) string {
 func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, projects orderPaginationProjects) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
-	c.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
-	text.AttachScope(c)
-	NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage(c)
-	c.WriteHeader(0)
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.Page().GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}

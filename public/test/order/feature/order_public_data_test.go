@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	mw "go_wp/pkg/middleware"
 	userservice "go_wp/internal/module/user/service"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"mime/multipart"
 	"net/http"
@@ -21,6 +21,7 @@ import (
 	json "go_wp/pkg/jsonx"
 
 	"github.com/google/uuid"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 
 	"go_wp/public/test/support"
@@ -35,6 +36,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 		t.Skipf("Redis 不可用，跳过真实访客会话: %v", err)
 	}
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	users := userservice.NewService(f.db, f.mail, "go_wp")
 	p := &platform.Platform{DB: f.db, Router: router, BaseAPI: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
@@ -44,7 +46,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	orderGroup := p.BaseAPI.Group("/api/site/orders",
+	orderGroup := p.BaseAPI.JSON().Group("/api/site/orders",
 		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	orderGroup.Use(mw.RequestRateLimitMiddleware(90, time.Minute), orderhttp.RequireVisitorOrderUser())
 	orderHandle := orderhttp.NewPublicHandle(f.orders)

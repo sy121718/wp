@@ -10,6 +10,8 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -20,29 +22,24 @@ const OrderAssignFormTemplate = "admin/order/drawers/order_assign_form.html"
 const orderAssignModule = "order"
 
 // OrderAssignForm 渲染订单分配抽屉：当前分配 + 管理员/角色候选。
-func (h *Handle) OrderAssignForm(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.OrderAssignQuery](c)
+func (h *Handle) OrderAssignForm(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.OrderAssignQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(query.ProjectID)
 	orderID := orderQueryID(query.OrderID)
 	if projectID == "" || orderID == 0 {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	det, gerr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
+	det, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
-	if gerr != nil {
-		pageview.FailScene(c, orderErrScene, gerr)
-		return
+	if err != nil {
+		return nil, err
 	}
 	if det == nil || det.Head == nil {
-		pageview.FailStatus(c, http.StatusNotFound, orderErrScene,
-			orderenums.Err(orderenums.ErrOrderNotFound))
-		return
+		return nil, facing.WithStatus(orderenums.Err(orderenums.ErrOrderNotFound), http.StatusNotFound)
 	}
 
 	view := &assignment.FormView{
@@ -60,38 +57,33 @@ func (h *Handle) OrderAssignForm(c *web.Ctx) {
 		view.LoadErr = firstNonEmpty(view.LoadErr, orderFacingError(c, cerr))
 	}
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
-	pageview.RenderFragment(c, OrderAssignFormTemplate, view)
+	return c.Fragment(OrderAssignFormTemplate, view), nil
 }
 
 // OrderAssignSave 整体替换一条订单的分配；空集合等于取消全部分配。
-func (h *Handle) OrderAssignSave(c *web.Ctx) {
-	form, err := binding.ParseForm[orderdto.OrderAssignFormReq](c)
+func (h *Handle) OrderAssignSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.OrderAssignFormReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	orderID, perr := strconv.ParseUint(recordID, 10, 64)
 	if projectID == "" || perr != nil || orderID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	det, gerr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
+	det, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
-	if gerr != nil {
-		orderWriteFail(c, gerr)
-		return
+	if err != nil {
+		return nil, err
 	}
 	if det == nil || det.Head == nil {
-		orderWriteFail(c, orderenums.Err(orderenums.ErrOrderNotFound))
-		return
+		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	if err := h.assignments.Replace(c.Request().Context(), orderAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c)); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

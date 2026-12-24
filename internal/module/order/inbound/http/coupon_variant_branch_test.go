@@ -65,10 +65,7 @@ func (s *couponSpy) DeleteCoupons(_ context.Context, req *orderdto.CouponBulkDel
 func couponWriteEngine(spy *couponSpy) *web.Router {
 	h := NewHandle(spy)
 	r := web.New(nil)
-	r.Use(pageview.FailureMiddleware(func(c *web.Ctx, status int, _ string, _ error) {
-		c.WriteHeader(status)
-	}))
-	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(r)
 	// 整行保存成功会渲染带导航链接的片段，需要 HTML 渲染器。
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	r.Group("").Fragment().POST("/api/order/coupon/update", h.UpdateCoupon)

@@ -36,7 +36,7 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	}
 	h := NewHandle(svc)
 
-	g := api.Group("/order")
+	g := api.Scene(orderErrScene).Group("/order")
 
 	g.JSON().GET("/list", h.ListOrders)
 	g.JSON().GET("/get", h.GetOrder)
@@ -88,14 +88,14 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 	if router == nil || svc == nil {
 		return
 	}
-	publicAPI := router.Group("/api/site/orders", middleware...)
+	publicAPI := router.Scene(orderErrScene).Group("/api/site/orders", middleware...)
 	h := &PublicHandle{svc: svc}
-	read := publicAPI.Group("", mw.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
+	read := publicAPI.JSON().Group("", mw.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	read.GET("", h.VisitorList)
 	read.GET("/detail", h.VisitorDetail)
 	read.GET("/returnable", h.VisitorReturnable)
 	// 原 /returns 的读取与提交共享路径额度；界面提交也在同一个桶内。
-	returns := publicAPI.Group("", mw.OperationRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
+	returns := publicAPI.JSON().Group("", mw.OperationRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	returns.GET("/returns", h.VisitorReturns)
 	returns.POST("/returns", h.VisitorRequestReturn)
 	returns.Fragment().POST("/ui/returns", h.VisitorRequestReturn)
@@ -215,6 +215,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	if pages == nil {
 		return
 	}
+	pages = pages.Scene(orderErrScene)
 
 	orderPages := NewHandle(svc, OrderPagePorts{Projects: projects, Sites: sites, Dict: dict,
 		Assignments: store, Assignables: assignables})

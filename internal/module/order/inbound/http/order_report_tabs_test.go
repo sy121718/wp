@@ -10,8 +10,9 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web/webtest"
+	"go_wp/pkg/web"
 )
 
 // orderEmptyProjects 是没有工程的站点列表：用于「未选工程」分支（该分支不碰服务）。
@@ -105,13 +106,13 @@ func TestOrderOverviewEmptyStatesAreSpecific(t *testing.T) {
 // 未选工程时的承运商入口必须是真实路由，不能指向不存在的 /admin/carriers。
 func TestOrderSettingsCarrierHrefExists(t *testing.T) {
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("../../../../templates", true)}
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders/settings", nil))
-	c.SetRenderer(renderer)
-	text.AttachScope(c)
-	NewHandle(nil, OrderPagePorts{Projects: orderEmptyProjects{}}).OrderSettingsPage(c)
-	c.WriteHeader(0)
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.SetRenderer(renderer)
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.Page().GET("/admin/orders/settings", NewHandle(nil, OrderPagePorts{Projects: orderEmptyProjects{}}).OrderSettingsPage)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders/settings", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}

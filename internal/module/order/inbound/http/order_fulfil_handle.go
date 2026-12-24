@@ -6,7 +6,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -24,37 +23,33 @@ type orderFulfilService interface {
 }
 
 // DispatchPackages 运营分包推单（表单：每行订单项的包裹序号与件数）。
-func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) {
-	form, err := binding.ParseForm[orderdto.DispatchPackagesForm](c)
+func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.DispatchPackagesForm](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if _, serr := h.svc.DispatchPackages(c.Request().Context(), req); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
+	if _, err := h.svc.DispatchPackages(c.Request().Context(), req); err != nil {
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // ReplaceOrderItem 凭证换品（表单）。
-func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) {
-	form, err := binding.ParseForm[orderdto.ReplaceItemForm](c)
+func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.ReplaceItemForm](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if serr := h.svc.ReplaceOrderItem(c.Request().Context(), req); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
+	if err := h.svc.ReplaceOrderItem(c.Request().Context(), req); err != nil {
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // FinishOrder 人工完结并冻结（表单）。

@@ -3,6 +3,7 @@ package orderhttp
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -10,7 +11,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils/export"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -38,18 +38,22 @@ func orderExportColumns() []export.Column[orderdto.OrderExportRow] {
 }
 
 // OrdersExport 按当前筛选条件或勾选 ID 导出订单列表（xlsx / json）。
-func (h *Handle) OrdersExport(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.OrderExportQuery](c)
+func (h *Handle) OrdersExport(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.OrderExportQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, err)
-		return
+		return nil, err
 	}
 	format, cols, selected, rows, err := h.prepareOrdersExport(c.Request().Context(), query)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	writeOrdersExport(c.Writer(), selected, format, cols, rows)
+	export.SetDownloadHeaders(c.Writer(), fmt.Sprintf("orders-%s", selected[:min(8, len(selected))]), format)
+	return web.WriteStream(func(w io.Writer) error {
+		if format == export.FormatJSON {
+			return export.WriteJSON(w, cols, rows)
+		}
+		return export.WriteXLSX(w, "订单", cols, rows)
+	}), nil
 }
 
 func (h *Handle) prepareOrdersExport(
@@ -73,13 +77,4 @@ func (h *Handle) prepareOrdersExport(
 		return "", nil, "", nil, err
 	}
 	return format, cols, selected, rows, nil
-}
-
-func writeOrdersExport(w http.ResponseWriter, selected, format string, cols []export.Column[orderdto.OrderExportRow], rows []orderdto.OrderExportRow) {
-	export.SetDownloadHeaders(w, fmt.Sprintf("orders-%s", selected[:min(8, len(selected))]), format)
-	if format == export.FormatJSON {
-		_ = export.WriteJSON(w, cols, rows)
-		return
-	}
-	_ = export.WriteXLSX(w, "订单", cols, rows)
 }

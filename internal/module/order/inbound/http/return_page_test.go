@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -41,21 +40,22 @@ func (w returnWarehouseFixture) ListWarehouses(context.Context, *inventorycontra
 
 func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
-	c.SetRenderer(cap)
 	view.SetAdminPort(view.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			return method == http.MethodPost && path == "/api/order/return/approve"
 		},
 	})
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
-	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
 	svc.detail.Return.ProjectID = "p1"
 	warehouses := returnWarehouseFixture{rows: []*inventorycontract.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
-	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage(c)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.SetRenderer(cap)
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.Page().GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
 		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)
 	}
@@ -76,23 +76,17 @@ func (s *returnLabelsService) GetReturn(_ context.Context, _ uint64) (*orderdto.
 type returnPageCapture struct {
 	delegate web.Renderer
 	name     string
+	status   int
 	data     map[string]any
 	err      error
 }
 
-func (r *returnPageCapture) View(w http.ResponseWriter, _ *http.Request, _ int, name string, data any) error {
+func (r *returnPageCapture) View(w http.ResponseWriter, req *http.Request, status int, name string, data any) error {
 	r.name = name
+	r.status = status
 	r.data, _ = data.(map[string]any)
-	return r.Render(w)
-}
-
-func (r *returnPageCapture) Render(w http.ResponseWriter) error {
-	r.err = r.delegate.View(w, nil, 0, r.name, r.data)
+	r.err = r.delegate.View(w, req, status, name, data)
 	return r.err
-}
-
-func (r *returnPageCapture) WriteContentType(w http.ResponseWriter) {
-	r.err = r.delegate.View(w, nil, 0, r.name, r.data)
 }
 
 func adminTemplatesDir(t *testing.T) string {
@@ -111,14 +105,13 @@ func adminTemplatesDir(t *testing.T) string {
 func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil))
-	c.SetRenderer(cap)
-	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	text.AttachScope(c)
-	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnsPage(c)
-	c.WriteHeader(0)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.SetRenderer(cap)
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.Page().GET("/admin/returns", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnsPage)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil))
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
 	}
@@ -142,13 +135,13 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil))
-	c.SetRenderer(cap)
-	text.AttachScope(c)
-	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage(c)
-	c.WriteHeader(0)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.SetRenderer(cap)
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.Page().GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage)
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil))
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
 	}
@@ -353,25 +346,27 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 	})
 
 	t.Run("跨工程退货详情与动作页被拦截", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		c := webtest.Context(nil, rec)
-		cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/detail?project=p-other&returnId=7", nil))
-		c.SetRenderer(cap)
-		text.AttachScope(c)
 		svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
-		NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage(c)
+		rec := httptest.NewRecorder()
+		cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
+		r := web.New(nil)
+		view.InstallOnRouter(r)
+		r.SetRenderer(cap)
+		r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+		r.Page().GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/detail?project=p-other&returnId=7", nil))
 		if rec.Code == http.StatusOK || cap.name == ReturnDetailPageTemplate {
 			t.Fatalf("跨工程退货详情不得渲染目标页: status=%d template=%s", rec.Code, cap.name)
 		}
 
 		rec2 := httptest.NewRecorder()
-		c2 := webtest.Context(nil, rec2)
 		cap2 := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-		c2.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&project=p-other&returnId=7", nil))
-		c2.SetRenderer(cap2)
-		text.AttachScope(c2)
-		NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage(c2)
+		r2 := web.New(nil)
+		view.InstallOnRouter(r2)
+		r2.SetRenderer(cap2)
+		r2.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+		r2.Page().GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage)
+		r2.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&project=p-other&returnId=7", nil))
 		if rec2.Code == http.StatusOK || cap2.name == ReturnActionPageTemplate {
 			t.Fatalf("跨工程退货动作页不得渲染目标页: status=%d template=%s", rec2.Code, cap2.name)
 		}

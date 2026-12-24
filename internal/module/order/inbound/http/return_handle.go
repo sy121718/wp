@@ -17,7 +17,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -38,12 +37,11 @@ func statusLabelFacts(values []string, resolve func(string) (string, string)) ma
 }
 
 // ReturnsPage 渲染退货列表页。
-func (h *Handle) ReturnsPage(c *web.Ctx) {
+func (h *Handle) ReturnsPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
-	query, err := binding.ParseQuery[orderdto.ReturnPageQuery](c)
+	query, err := binding.Query[orderdto.ReturnPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 
 	projects, loadErr := h.projects.List(ctx)
@@ -98,7 +96,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		Limit:        pg.Limit,
 	}
 
-	pageview.RenderPage(c, ReturnListPageTemplate, view)
+	return c.View(ReturnListPageTemplate, view), nil
 }
 
 func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
@@ -322,42 +320,36 @@ func applyReturnOperator(c *web.Ctx, req *orderdto.ReturnReviewReq) {
 }
 
 // ListReturns 列出退货单（JSON 数据出口）。
-func (h *Handle) ListReturns(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.ReturnListReq](c)
+func (h *Handle) ListReturns(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.ReturnListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	res, err := h.svc.ListReturns(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // GetReturn 取一条退货单（JSON 数据出口）。
-func (h *Handle) GetReturn(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.ReturnGetQuery](c)
+func (h *Handle) GetReturn(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.ReturnGetQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	id := orderQueryID(query.ReturnID)
 	if id == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, gerr := h.svc.GetReturn(c.Request().Context(), id)
-	if gerr != nil {
-		if msg := orderFacingText(gerr.Error()); msg != "" {
-			pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(msg))
-		} else {
-			pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInternal))
+	res, err := h.svc.GetReturn(c.Request().Context(), id)
+	if err != nil {
+		if msg := orderFacingText(err.Error()); msg != "" {
+			return nil, facing.WithStatus(facing.New(msg), http.StatusBadRequest)
 		}
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInternal), http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // returnBulkApprove 是勾选多条退货的批量通过。

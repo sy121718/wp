@@ -9,7 +9,8 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -27,23 +28,23 @@ var returnActionTitles = map[string]string{
 }
 
 // ReturnDetailPage 渲染退货详情页。
-func (h *Handle) ReturnDetailPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.ReturnDetailPageQuery](c)
+func (h *Handle) ReturnDetailPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.ReturnDetailPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	if view := h.returnDetailData(c, query); view != nil {
-		pageview.RenderPage(c, ReturnDetailPageTemplate, view)
+	view, err := h.returnDetailData(c, query)
+	if err != nil {
+		return nil, err
 	}
+	return c.View(ReturnDetailPageTemplate, view), nil
 }
 
-func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) *orderdto.ReturnDetailPageResp {
+func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) (*orderdto.ReturnDetailPageResp, error) {
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
-		pageview.FailParam(c, orderErrScene)
-		return nil
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 
 	filter := orderdto.ReturnPageFilter{
@@ -56,8 +57,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
 	if loadErr == nil && det != nil && det.Return != nil && det.Return.ProjectID != projectID {
-		pageview.FailScene(c, orderErrScene, orderenums.Err(orderenums.ErrReturnNotFound))
-		return nil
+		return nil, orderenums.Err(orderenums.ErrReturnNotFound)
 	}
 
 	view := &orderdto.ReturnDetailPageResp{
@@ -72,15 +72,15 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	}
 	if loadErr != nil {
 		view.LoadErr = returnFacingError(c, loadErr)
-		return view
+		return view, nil
 	}
 	if det == nil || det.Return == nil {
-		return view
+		return view, nil
 	}
 	if det.Return.Unified {
 		view.CanRefund = det.Return.CanRefund && routeAllowed(c, "/admin/returns/refund", http.MethodPost)
 		view.CanCancel = det.Return.CanCancel && routeAllowed(c, "/admin/returns/cancel", http.MethodPost)
-		return view
+		return view, nil
 	}
 	status := det.Return.Status
 	view.CanApprove = status == "requested"
@@ -91,33 +91,32 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	view.RejectURL = returnActionHref("reject", projectID, filter, returnID)
 	view.ReceiveURL = returnActionHref("receive", projectID, filter, returnID)
 	view.RetryRefundURL = returnActionHref("retry-refund", projectID, filter, returnID)
-	return view
+	return view, nil
 }
 
 // ReturnActionPage 渲染退货动作表单页：一个页面只承载一个处置动作。
-func (h *Handle) ReturnActionPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.ReturnActionPageQuery](c)
+func (h *Handle) ReturnActionPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.ReturnActionPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
-	if view := h.returnActionData(c, query); view != nil {
-		pageview.RenderPage(c, ReturnActionPageTemplate, view)
+	view, err := h.returnActionData(c, query)
+	if err != nil {
+		return nil, err
 	}
+	return c.View(ReturnActionPageTemplate, view), nil
 }
 
-func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) *orderdto.ReturnActionPageResp {
+func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) (*orderdto.ReturnActionPageResp, error) {
 	action := strings.TrimSpace(query.Action)
 	titleKey, ok := returnActionTitles[action]
 	if !ok {
-		pageview.FailParam(c, orderErrScene)
-		return nil
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
-		pageview.FailParam(c, orderErrScene)
-		return nil
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 
 	filter := orderdto.ReturnPageFilter{
@@ -129,13 +128,11 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
 	if loadErr == nil && det != nil && det.Return != nil && det.Return.ProjectID != projectID {
-		pageview.FailScene(c, orderErrScene, orderenums.Err(orderenums.ErrReturnNotFound))
-		return nil
+		return nil, orderenums.Err(orderenums.ErrReturnNotFound)
 	}
 
 	if det != nil && det.Return != nil && det.Return.Unified {
-		pageview.FailParam(c, orderErrScene)
-		return nil
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 
 	view := &orderdto.ReturnActionPageResp{
@@ -151,7 +148,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		view.LoadErr = returnFacingError(c, loadErr)
 	}
 
-	return view
+	return view, nil
 }
 
 // returnFilterQuery 把退货列表筛选编成查询串：详情、动作与列表返回共用同一组键。

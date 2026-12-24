@@ -34,96 +34,85 @@ func NewPublicHandle(svc ordercontract.VisitorOrderPort) *PublicHandle {
 	return &PublicHandle{svc: svc}
 }
 
-func (h *PublicHandle) VisitorList(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.VisitorOrderListReq](c)
+func (h *PublicHandle) VisitorList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.VisitorOrderListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
-		return
+		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
 	data, err := h.svc.ListVisitorOrders(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
-func (h *PublicHandle) VisitorDetail(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.VisitorOrderDetailReq](c)
+func (h *PublicHandle) VisitorDetail(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.VisitorOrderDetailReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
-		return
+		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
 	data, err := h.svc.GetVisitorOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
-func (h *PublicHandle) VisitorReturnable(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.VisitorOrderDetailReq](c)
+func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.VisitorOrderDetailReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
-		return
+		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
 	data, err := h.svc.ReturnableOfOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
-func (h *PublicHandle) VisitorReturns(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.VisitorReturnListReq](c)
+func (h *PublicHandle) VisitorReturns(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.VisitorReturnListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
-		return
+		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
 	data, err := h.svc.ListVisitorReturns(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
-func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) {
-	req, err := binding.ParseForm[orderdto.ReturnRequestReq](c)
+func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.ReturnRequestReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
-		return
+		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
 	req.IPAddress = c.ClientIP()
 	data, err := h.svc.RequestReturn(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
 	// 同一笔退货事务，界面只回申请单号与已记录的申请退款金额。
 	if pageview.IsFragment(c) {
-		pageview.RenderBare(c, "fragments/site_order_return_receipt.html", map[string]any{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount})
-		return
+		return c.BareView("fragments/site_order_return_receipt.html", map[string]any{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount}), nil
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
 func visitorOrderUserID(c *web.Ctx) uint64 {
 	value, _ := c.Get(usercontract.VisitorContextKey)

@@ -122,7 +122,7 @@ func orderMustReadBody(t *testing.T, res *http.Response) string {
 }
 
 // orderChainEngine 装配真实页面与写端点：页面走生产渲染器，写端点声明 HTML 片段。
-func orderChainEngine(t *testing.T, listPage, detailPage web.Middleware, routes func(e *web.Router, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
+func orderChainEngine(t *testing.T, listPage, detailPage web.ResultHandler, routes func(e *web.Router, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
@@ -135,11 +135,8 @@ func orderChainEngine(t *testing.T, listPage, detailPage web.Middleware, routes 
 			})
 			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			e.Use(func(c *web.Ctx) {
-				c.Next()
-			})
-			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), listPage)
-			e.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), detailPage)
+			e.Page().GET("/admin/orders", listPage)
+			e.Page().GET("/admin/orders/detail", detailPage)
 			routes(e, h)
 		},
 	})

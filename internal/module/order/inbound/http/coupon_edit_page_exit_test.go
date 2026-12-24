@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -32,14 +33,22 @@ func couponExitContext(path string) (*web.Ctx, *httptest.ResponseRecorder) {
 	return c, recorder
 }
 
+func couponExitServe(path string) *httptest.ResponseRecorder {
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.GET("/admin/coupons/form", NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	return rec
+}
+
 func TestCouponEditDrawerFailureIsInternalJSON(t *testing.T) {
 	const path = "/admin/coupons/form?id=7&project=p-1"
 
 	wantCtx, wantRecorder := couponExitContext(path)
 	response.ErrorWithMessage(wantCtx, http.StatusInternalServerError, response.InternalKey)
 
-	c, recorder := couponExitContext(path)
-	NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer(c)
+	recorder := couponExitServe(path)
 
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("页面取数失败应是 500，got %d", recorder.Code)
@@ -72,8 +81,7 @@ func TestCouponEditDrawerBadParamsStaySeparate(t *testing.T) {
 		"/admin/coupons/form?id=7&project=",
 		"/admin/coupons/form?id=7&project=p-1&extra=%20",
 	} {
-		c, recorder := couponExitContext(path)
-		NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer(c)
+		recorder := couponExitServe(path)
 
 		if path == "/admin/coupons/form?id=7&project=p-1&extra=%20" {
 

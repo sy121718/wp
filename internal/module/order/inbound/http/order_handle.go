@@ -99,11 +99,10 @@ func operatorFromContext(c *web.Ctx) (id uint64, name string) {
 }
 
 // CreateOrder 创建订单（JSON 数据出口）。
-func (h *Handle) CreateOrder(c *web.Ctx) {
-	req, err := binding.ParseJSON[orderdto.CreateOrderReq](c)
+func (h *Handle) CreateOrder(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[orderdto.CreateOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 
 	req.IPAddress = c.ClientIP()
@@ -114,44 +113,38 @@ func (h *Handle) CreateOrder(c *web.Ctx) {
 
 	res, err := h.svc.CreateAPIOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, orderenums.MsgCreateSuccess, res)
+	return web.OKMsg(response.MsgText(c, facing.Msg{Key: orderenums.MsgCreateSuccess, Fallback: orderenums.MsgCreateSuccess}), res), nil
 }
 
 // GetOrder 取一条订单（JSON 数据出口）。
-func (h *Handle) GetOrder(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
+func (h *Handle) GetOrder(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	if req.OrderID == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, facing.New(orderenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	res, err := h.svc.GetOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // ListOrders 列出订单（JSON 数据出口）。
-func (h *Handle) ListOrders(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.ListOrderReq](c)
+func (h *Handle) ListOrders(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.ListOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.ListOrders(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // ChangeStatus 流转订单状态（HTML 片段出口）。
@@ -213,54 +206,46 @@ func (h *Handle) RefundOrder(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(orderenums.OkRefunded, "订单已退款。"), nil
 }
 
-func (h *Handle) ListItems(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
+func (h *Handle) ListItems(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	if req.OrderID == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, facing.New(orderenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	res, err := h.svc.GetOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res.Items)
+	return web.OK(res.Items), nil
 }
 
 // ListLogs 列出订单日志（JSON 数据出口）。
-func (h *Handle) ListLogs(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
+func (h *Handle) ListLogs(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	if req.OrderID == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, facing.New(orderenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	res, err := h.svc.GetOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res.Logs)
+	return web.OK(res.Logs), nil
 }
 
 // UpdateOrderNote 保存后台备注（HTML 片段出口）。
-func (h *Handle) UpdateOrderNote(c *web.Ctx) {
+func (h *Handle) UpdateOrderNote(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[orderdto.OrderNoteForm](c)
+	form, err := binding.Form[orderdto.OrderNoteForm](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if form.OrderID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req := &orderdto.UpdateOrderNoteReq{OrderID: form.OrderID, AdminNote: form.AdminNote}
 	id, name := operatorFromContext(c)
@@ -268,10 +253,9 @@ func (h *Handle) UpdateOrderNote(c *web.Ctx) {
 	req.OperatorID = id
 	req.OperatorName = name
 	if _, err := h.svc.UpdateOrderNote(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, orderenums.OkNoteSaved, "后台备注已保存。")
+	return web.SuccessMessage(orderenums.OkNoteSaved, "后台备注已保存。"), nil
 }
 
 // ---------------------------------------------------------------- 订单列表页
@@ -281,21 +265,20 @@ var orderStatusValues = []string{
 }
 
 // OrdersPage 渲染订单列表页。
-func (h *Handle) OrdersPage(c *web.Ctx) {
-	h.ordersPage(c, false)
+func (h *Handle) OrdersPage(c *web.Ctx) (web.Result, error) {
+	return h.ordersPage(c, false)
 }
 
 // MyOrdersPage 渲染分配给我的订单。
-func (h *Handle) MyOrdersPage(c *web.Ctx) {
-	h.ordersPage(c, true)
+func (h *Handle) MyOrdersPage(c *web.Ctx) (web.Result, error) {
+	return h.ordersPage(c, true)
 }
 
-func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
+func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
 	ctx := c.Request().Context()
-	query, err := binding.ParseQuery[orderdto.OrderListPageQuery](c)
+	query, err := binding.Query[orderdto.OrderListPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 
 	projects, loadErr := h.projects.List(ctx)
@@ -380,7 +363,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 	view.HasFilter = view.ComputeHasFilter()
 
 	view.Pagination = data.Pagination
-	pageview.RenderPage(c, OrderListPageTemplate, view)
+	return c.View(OrderListPageTemplate, view), nil
 }
 
 // myOrderIDs 返回分配给我或我的角色的订单 id；能力未装配时按空集合处理。
@@ -617,29 +600,6 @@ func orderFacingText(raw string) string {
 
 func firstNonEmpty(values ...string) string {
 	return utils.FirstNonEmpty(values...)
-}
-
-// ---------------------------------------------------------------- 写出口
-
-// orderWriteResultNav 渲染带实体链接的结论片段。
-func orderWriteResultNav(c *web.Ctx, key, href string) {
-	pageview.RenderFragment(c, "admin/order/components/order_write_result.html", map[string]any{"Key": key, "Href": href})
-}
-
-// orderWriteBadInput 把原生 binder / 表单校验的失败交给统一失败出口。
-func orderWriteBadInput(c *web.Ctx, key string) {
-	orderWriteFail(c, facing.WithStatus(facing.New(key), http.StatusBadRequest))
-}
-
-// orderWriteFail 是 order 写端点的 HTML 失败出口。
-func orderWriteFail(c *web.Ctx, err error) {
-	pageview.FailStatus(c, response.ErrorStatus(err), orderErrScene, err)
-}
-
-// orderWriteFailure 记录内部原因后走公共失败出口。
-func orderWriteFailure(c *web.Ctx, err error, message string) {
-	orderLogWriteError(c, err, message)
-	orderWriteFail(c, err)
 }
 
 // orderBulkRejected 记录内部原因，并把批量失败收敛成 409 整批拒绝事实。

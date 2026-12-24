@@ -1,54 +1,85 @@
 package orderhttp
 
 import (
+	"net/http"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
 // 阶段 E：履约/售后/完结三个宽抽屉片段。
 
 // OrderDispatchForm 分包推单抽屉：列出订单行与已分包裹。
-func (h *Handle) OrderDispatchForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
-	if err != nil || strings.TrimSpace(q.OrderID) == "" {
-		pageview.FailParam(c, orderErrScene)
-		return
+func (h *Handle) OrderDispatchForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	h.renderDispatchDrawer(c, q)
+	if strings.TrimSpace(q.OrderID) == "" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	data, err := h.fulfilDrawerData(c, q)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.DispatchItems(c.Request().Context(), data.SelectedProject, data.Order.Head.ID)
+	if err != nil {
+		return nil, err
+	}
+	data.DispatchItems = items
+	return c.Fragment(orderDispatchFormTemplate, data), nil
 }
 
 // OrderFinishForm 人工完结抽屉（展示利润预估、前置校验）。
-func (h *Handle) OrderFinishForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
-	if err != nil || strings.TrimSpace(q.OrderID) == "" {
-		pageview.FailParam(c, orderErrScene)
-		return
+func (h *Handle) OrderFinishForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, orderFinishFormTemplate, h.fulfilDrawerData(c, q))
+	if strings.TrimSpace(q.OrderID) == "" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	data, err := h.fulfilDrawerData(c, q)
+	if err != nil {
+		return nil, err
+	}
+	return c.Fragment(orderFinishFormTemplate, data), nil
 }
 
 // OrderPostAdjustmentForm 完结后调整单抽屉（晚到退款 / 费用）。
-func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
-	if err != nil || strings.TrimSpace(q.OrderID) == "" {
-		pageview.FailParam(c, orderErrScene)
-		return
+func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, orderPostAdjustmentFormTemplate, h.fulfilDrawerData(c, q))
+	if strings.TrimSpace(q.OrderID) == "" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	data, err := h.fulfilDrawerData(c, q)
+	if err != nil {
+		return nil, err
+	}
+	return c.Fragment(orderPostAdjustmentFormTemplate, data), nil
 }
 
 // OrderReplaceItemForm 凭证换品抽屉：列出订单行供选择、填写新 SKU / 数量 / 凭证。
-func (h *Handle) OrderReplaceItemForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
-	if err != nil || strings.TrimSpace(q.OrderID) == "" {
-		pageview.FailParam(c, orderErrScene)
-		return
+func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, orderReplaceItemFormTemplate, h.fulfilDrawerData(c, q))
+	if strings.TrimSpace(q.OrderID) == "" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	data, err := h.fulfilDrawerData(c, q)
+	if err != nil {
+		return nil, err
+	}
+	return c.Fragment(orderReplaceItemFormTemplate, data), nil
 }
 
 // 抽屉模板常量。
@@ -60,17 +91,15 @@ const (
 )
 
 // fulfilDrawerData 取订单详情作为抽屉数据（含预估利润）。
-func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) *orderdto.OrderFulfilDrawerResp {
+func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderFulfilDrawerResp, error) {
 	projectID := strings.TrimSpace(q.Project)
 	if projectID == "" {
-		pageview.FailParam(c, orderErrScene)
-		return nil
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	orderID := orderQueryID(q.OrderID)
-	detail, derr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
-	if derr != nil {
-		pageview.FailScene(c, orderErrScene, derr)
-		return nil
+	detail, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
+	if err != nil {
+		return nil, err
 	}
 	estimateText := ""
 	if routeAllowed(c, "/admin/orders/profit", "GET") {
@@ -82,7 +111,7 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 	return &orderdto.OrderFulfilDrawerResp{
 		SelectedProject: projectID, Order: detail, EstimateProfitText: estimateText,
 		OrderStatusLabels: orderAllStatusLabelFacts(nil),
-	}
+	}, nil
 }
 
 // formatCents 分转元两位文本（模板展示）。
@@ -112,18 +141,4 @@ func twoDigits(v int64) string {
 		return "0" + itoa(v)
 	}
 	return itoa(v)
-}
-
-func (h *Handle) renderDispatchDrawer(c *web.Ctx, q *orderdto.OrderActionPageQuery) {
-	data := h.fulfilDrawerData(c, q)
-	if data == nil {
-		return
-	}
-	items, err := h.svc.DispatchItems(c.Request().Context(), data.SelectedProject, data.Order.Head.ID)
-	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
-	}
-	data.DispatchItems = items
-	pageview.RenderFragment(c, orderDispatchFormTemplate, data)
 }

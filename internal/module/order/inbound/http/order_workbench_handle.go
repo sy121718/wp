@@ -13,9 +13,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
-
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -36,18 +33,16 @@ func routeAllowed(c *web.Ctx, path, method string) bool {
 	return status == 0
 }
 
-func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.PendingWorkbenchQuery](c)
+func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.PendingWorkbenchQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.pendingWorkbenchData(c, q)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, pendingWorkbenchTemplate, data)
+	return c.View(pendingWorkbenchTemplate, data), nil
 }
 
 func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWorkbenchQuery) (*orderdto.PendingWorkbenchView, error) {
@@ -78,18 +73,16 @@ func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.Pend
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.completedWorkbenchData(c, q)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, completedWorkbenchTemplate, data)
+	return c.View(completedWorkbenchTemplate, data), nil
 }
 
 func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.OverviewQuery) (*orderdto.CompletedWorkbenchView, error) {
@@ -123,32 +116,28 @@ func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (web.Result, error) {
 	return c.Respond(h.svc.BulkFinishOrders(c.Request().Context(), req))
 }
 
-func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.WorkbenchLookupQuery](c)
+func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.WorkbenchLookupQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	rows, err := h.svc.LookupWorkbenchOrders(c.Request().Context(), q.Project, q.Keyword)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, rows)
+	return web.OK(rows), nil
 }
 
-func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.AftersaleWorkbenchQuery](c)
+func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.AftersaleWorkbenchQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.aftersaleWorkbenchData(c, q)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, aftersaleWorkbenchTemplate, data)
+	return c.View(aftersaleWorkbenchTemplate, data), nil
 }
 
 func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
@@ -172,18 +161,16 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.AftersaleDrawerQuery](c)
+func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.AftersaleDrawerQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.svc.AftersaleDrawerData(c.Request().Context(), q)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, aftersaleDrawerTemplate, data)
+	return c.Fragment(aftersaleDrawerTemplate, data), nil
 }
 
 func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) (web.Result, error) {
@@ -252,18 +239,16 @@ func (h *Handle) OrderSettingsSave(c *web.Ctx) (web.Result, error) {
 }
 
 // QuickOrderAction 渲染当前状态允许的订单操作抽屉。
-func (h *Handle) QuickOrderAction(c *web.Ctx) {
-	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
+func (h *Handle) QuickOrderAction(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	data, err := h.quickOrderActionData(c, q)
 	if err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, "admin/order/drawers/order_quick_action.html", data)
+	return c.Fragment("admin/order/drawers/order_quick_action.html", data), nil
 }
 
 func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderQuickActionView, error) {

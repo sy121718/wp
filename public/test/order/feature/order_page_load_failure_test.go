@@ -49,12 +49,13 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 		ConfigPath:     support.NewComponentTestConfig(t),
 		InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
+			pageview.InstallOnRouter(e)
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
-			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orders.OrdersPage)
-			e.GET("/admin/coupons", pageview.Slot(orderhttp.CouponListPageTemplate, pageview.RenderPage), coupons.CouponsPage)
-			e.GET("/admin/returns", pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
+			e.Page().GET("/admin/orders", orders.OrdersPage)
+			e.Page().GET("/admin/coupons", coupons.CouponsPage)
+			e.Page().GET("/admin/returns", returns.ReturnsPage)
 		},
 	})
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -56,27 +57,22 @@ func (h *Handle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 }
 
 // CouponAssignForm 渲染优惠码分配抽屉。
-func (h *Handle) CouponAssignForm(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.CouponAssignQueryReq](c)
+func (h *Handle) CouponAssignForm(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.CouponAssignQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(query.ProjectID)
 	couponID := orderQueryID(query.RecordID)
 	if projectID == "" || couponID == 0 {
-		pageview.FailParam(c, orderErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	cp, gerr := h.svc.GetCoupon(c.Request().Context(), couponID)
-	if gerr != nil {
-		pageview.FailScene(c, orderErrScene, gerr)
-		return
+	cp, err := h.svc.GetCoupon(c.Request().Context(), couponID)
+	if err != nil {
+		return nil, err
 	}
 	if cp == nil || cp.ProjectID != projectID {
-		pageview.FailStatus(c, http.StatusNotFound, orderErrScene,
-			facing.New(orderenums.ErrCouponNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
 	}
 	recordID := strconv.FormatUint(couponID, 10)
 	view := &assignment.FormView{
@@ -84,51 +80,41 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) {
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, serr := h.assignments.Subjects(c.Request().Context(), couponAssignModule, recordID)
-	if serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
+	subjects, err := h.assignments.Subjects(c.Request().Context(), couponAssignModule, recordID)
+	if err != nil {
+		return nil, err
 	}
 	checked := assignment.Checked(subjects)
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
-	if cerr != nil {
-		pageview.FailScene(c, orderErrScene, cerr)
-		return
+	catalog, err := h.assignables.AssignableSubjects(c.Request().Context())
+	if err != nil {
+		return nil, err
 	}
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
-	pageview.RenderFragment(c, CouponAssignFormTemplate, view)
+	return c.Fragment(CouponAssignFormTemplate, view), nil
 }
 
 // CouponAssignSave 整体替换优惠码的分配。
-func (h *Handle) CouponAssignSave(c *web.Ctx) {
-	form, err := binding.ParseForm[orderdto.CouponAssignFormReq](c)
+func (h *Handle) CouponAssignSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.CouponAssignFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene,
-			facing.New(orderenums.ErrInvalidParam))
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	couponID := orderQueryID(form.RecordID)
 	if projectID == "" || couponID == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene,
-			facing.New(orderenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	cp, gerr := h.svc.GetCoupon(c.Request().Context(), couponID)
-	if gerr != nil {
-		pageview.FailScene(c, orderErrScene, gerr)
-		return
+	cp, err := h.svc.GetCoupon(c.Request().Context(), couponID)
+	if err != nil {
+		return nil, err
 	}
 	if cp == nil || cp.ProjectID != projectID {
-		pageview.FailStatus(c, http.StatusNotFound, orderErrScene,
-			facing.New(orderenums.ErrCouponNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
 	}
 	if err := h.assignments.Replace(c.Request().Context(), couponAssignModule,
 		strconv.FormatUint(couponID, 10), assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c)); err != nil {
-		pageview.FailScene(c, orderErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

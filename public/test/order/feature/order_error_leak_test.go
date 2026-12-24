@@ -169,9 +169,10 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 	}
 	projects := projectservice.NewService(f.db)
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage)
+	engine.Page().GET("/admin/orders", orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage)
 
 	if err := f.db.Exec("DROP TABLE IF EXISTS orders CASCADE").Error; err != nil {
 		t.Fatalf("制造故障失败：%v", err)

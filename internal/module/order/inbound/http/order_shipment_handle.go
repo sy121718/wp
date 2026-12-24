@@ -10,8 +10,8 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -27,154 +27,136 @@ const (
 // ------------------------------------------------------------ 发货数据接口
 
 // ShipOrder 发货（HTML 片段出口）。
-func (h *Handle) ShipOrder(c *web.Ctx) {
-	req, ok := shipOrderForm(c)
-	if !ok {
-		return
+func (h *Handle) ShipOrder(c *web.Ctx) (web.Result, error) {
+	req, err := shipOrderForm(c)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.svc.ShipOrder(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, orderenums.OkShipped, "已发货，库存已按明细扣减。")
+	return web.SuccessMessage(orderenums.OkShipped, "已发货，库存已按明细扣减。"), nil
 }
 
 // shipOrderForm 绑定发货表单：普通字段与三个平行行数组都走显式表单入口，
 // 行数组由 ShipOrderReq.BindForm 按出现顺序配对成 []ShipLineReq；
 // 操作人身份只从会话取。
-func shipOrderForm(c *web.Ctx) (*orderdto.ShipOrderReq, bool) {
-	req, err := binding.ParseForm[orderdto.ShipOrderReq](c)
+func shipOrderForm(c *web.Ctx) (*orderdto.ShipOrderReq, error) {
+	req, err := binding.Form[orderdto.ShipOrderReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return nil, false
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	id, name := operatorFromContext(c)
 	req.OperatorID, req.OperatorName = int64(id), name
-	return req, true
+	return req, nil
 }
 
 // ListShipments 列出发货单（JSON 数据出口）。
-func (h *Handle) ListShipments(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
+func (h *Handle) ListShipments(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.ListShipmentReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListShipments(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
 // ListPendingShip 列出待发货（JSON 数据出口）。
-func (h *Handle) ListPendingShip(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.PendingShipReq](c)
+func (h *Handle) ListPendingShip(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.PendingShipReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	res, err := h.svc.ListPendingShip(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // ShipForm 取发货表单（JSON 数据出口）。
-func (h *Handle) ShipForm(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
+func (h *Handle) ShipForm(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.ListShipmentReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	form, err := h.svc.BuildShipForm(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, form)
+	return web.OK(form), nil
 }
 
 // ListCarriers 列出承运商（JSON 数据出口）。
-func (h *Handle) ListCarriers(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.ListCarrierReq](c)
+func (h *Handle) ListCarriers(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.ListCarrierReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListCarriers(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
 // CreateCarrier 新建承运商（HTML 片段出口）。
-func (h *Handle) CreateCarrier(c *web.Ctx) {
+func (h *Handle) CreateCarrier(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierCreateReq](c)
+	req, err := binding.Form[orderdto.CarrierCreateReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.CreateCarrier(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, orderenums.OkCarrierSaved, "承运商已保存。")
+	return web.SuccessMessage(orderenums.OkCarrierSaved, "承运商已保存。"), nil
 }
 
 // UpdateCarrier 更新承运商（HTML 片段出口）。
-func (h *Handle) UpdateCarrier(c *web.Ctx) {
+func (h *Handle) UpdateCarrier(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierUpdateReq](c)
+	req, err := binding.Form[orderdto.CarrierUpdateReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.UpdateCarrier(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, orderenums.OkCarrierSaved, "承运商已保存。")
+	return web.SuccessMessage(orderenums.OkCarrierSaved, "承运商已保存。"), nil
 }
 
 // GetCurrencyRate 取汇率（JSON 数据出口）。
-func (h *Handle) GetCurrencyRate(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.GetRateReq](c)
+func (h *Handle) GetCurrencyRate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.GetRateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	res, err := h.svc.GetRate(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, 400, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-// SetCurrencyRate 设置汇率（HTML 片段出口）。
-func (h *Handle) SetCurrencyRate(c *web.Ctx) {
+// SetCurrencyRate 设置汇率（JSON 数据出口）。
+func (h *Handle) SetCurrencyRate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.SetRateReq](c)
+	req, err := binding.Form[orderdto.SetRateReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 	req.OperatorName = builtin.OperatorName(c)
 	res, err := h.svc.SetRate(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, 400, "order", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // ------------------------------------------------------------ 发货后台页面
@@ -212,79 +194,70 @@ func (h *Handle) carrierView(c *web.Ctx, requested string) *orderdto.CarrierList
 }
 
 // ShipFormFragment 渲染发货表单片段。
-func (h *Handle) ShipFormFragment(c *web.Ctx) {
-	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
+func (h *Handle) ShipFormFragment(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[orderdto.ListShipmentReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	form, err := h.svc.BuildShipForm(c.Request().Context(), req)
 	if err != nil {
-		// 页面 GET 失败交真实状态码：这一处原来是硬写 400。
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
-	pageview.RenderBare(c, ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
+	return c.BareView(ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
 		Form:      form,
 		CSRFToken: csrfOf(c),
-	})
+	}), nil
 }
 
 // OrderCarriersPage 渲染承运商页。
-func (h *Handle) OrderCarriersPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[orderdto.ShipmentPageQueryReq](c)
+func (h *Handle) OrderCarriersPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[orderdto.ShipmentPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, OrderCarriersPageTemplate, h.carrierView(c, query.ProjectID))
+	return c.View(OrderCarriersPageTemplate, h.carrierView(c, query.ProjectID)), nil
 }
 
 // OrderCarrierNewDrawer 渲染承运商新建抽屉片段。
-func (h *Handle) OrderCarrierNewDrawer(c *web.Ctx) {
-	h.renderCarrierFormDrawer(c, false)
+func (h *Handle) OrderCarrierNewDrawer(c *web.Ctx) (web.Result, error) {
+	return h.renderCarrierFormDrawer(c, false)
 }
 
 // OrderCarrierEditDrawer 渲染承运商编辑抽屉片段。
-func (h *Handle) OrderCarrierEditDrawer(c *web.Ctx) {
-	h.renderCarrierFormDrawer(c, true)
+func (h *Handle) OrderCarrierEditDrawer(c *web.Ctx) (web.Result, error) {
+	return h.renderCarrierFormDrawer(c, true)
 }
 
 // renderCarrierFormDrawer 交付新建 / 编辑抽屉的工程上下文与承运商事实。
-func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) {
-	query, err := binding.ParseQuery[orderdto.CarrierFormPageQuery](c)
+func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) (web.Result, error) {
+	query, err := binding.Query[orderdto.CarrierFormPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "order")
-		return
+		return nil, err
 	}
 	id := strings.TrimSpace(query.ID)
 	if edit && id == "" {
-		pageview.FailParam(c, "order")
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
-		pageview.FailScene(c, "order", err)
-		return
+		return nil, err
 	}
 	// 抽屉里没有「整页跳回列表」这条路：缺工程就按参数事实失败，由抽屉的错误区显示，
 	// 不用 302（后端不发重定向，导航只由发起模板声明）。
 	selected := projectcontract.PickSelected(query.Project, projects)
 	if selected == "" {
-		pageview.FailParam(c, "order")
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	data := &orderdto.CarrierFormPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
 	}
 	if edit {
-		list, lerr := h.svc.ListCarriers(c.Request().Context(), &orderdto.ListCarrierReq{
+		list, err := h.svc.ListCarriers(c.Request().Context(), &orderdto.ListCarrierReq{
 			ProjectID: selected, IncludeDisabled: true,
 		})
-		if lerr != nil {
-			pageview.FailScene(c, "order", lerr)
-			return
+		if err != nil {
+			return nil, err
 		}
 		for _, item := range list {
 			if item != nil && item.ID == id {
@@ -293,38 +266,34 @@ func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) {
 			}
 		}
 		if data.Carrier == nil {
-			pageview.FailScene(c, "order", orderenums.Err(orderenums.ErrCarrierNotFound))
-			return
+			return nil, orderenums.Err(orderenums.ErrCarrierNotFound)
 		}
 	}
-	pageview.RenderFragment(c, OrderCarrierFormDrawerTemplate, data)
+	return c.Fragment(OrderCarrierFormDrawerTemplate, data), nil
 }
 
 // OrderCarrierCreatePage 是承运商新建页的写入口。
-func (h *Handle) OrderCarrierCreatePage(c *web.Ctx) {
+func (h *Handle) OrderCarrierCreatePage(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierFormReq](c)
+	req, err := binding.Form[orderdto.CarrierFormReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.CreateCarrier(c.Request().Context(), &orderdto.CarrierCreateReq{
 		ProjectID: req.ProjectID, Code: req.Code, Name: req.Name,
 		TrackingURLTemplate: req.TrackingURLTemplate, Sort: req.Sort,
 	}); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // OrderCarrierUpdatePage 是承运商编辑页的写入口。
-func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) {
+func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierFormReq](c)
+	req, err := binding.Form[orderdto.CarrierFormReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	code, name := req.Code, req.Name
 	tracking, sort := req.TrackingURLTemplate, req.Sort
@@ -332,55 +301,48 @@ func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) {
 		ID: req.ID, ProjectID: req.ProjectID, Code: &code, Name: &name,
 		TrackingURLTemplate: &tracking, Sort: &sort,
 	}); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // OrderCarrierDeletePage 是承运商删除入口：历史发货单引用过则拒绝（应改为停用）。
-func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) {
+func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierDeleteReq](c)
+	req, err := binding.Form[orderdto.CarrierDeleteReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.DeleteCarrier(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // OrderCarriersBulkStatus 批量启用/停用承运商。
-func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) {
+func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierBulkStatusReq](c)
+	req, err := binding.Form[orderdto.CarrierBulkStatusReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.BulkUpdateCarrierStatus(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, orderenums.OkCarrierSaved, "承运商已保存。")
+	return web.SuccessMessage(orderenums.OkCarrierSaved, "承运商已保存。"), nil
 }
 
 // OrderCarriersBulkDelete 批量删除未被历史发货单引用的承运商（有引用的自动跳过）。
-func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) {
+func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CarrierBulkDeleteReq](c)
+	req, err := binding.Form[orderdto.CarrierBulkDeleteReq](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.BulkDeleteCarriers(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // csrfOf 取当前请求的 CSRF token，缺 token 时返回空串交给模板处理。
