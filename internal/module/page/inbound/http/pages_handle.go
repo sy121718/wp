@@ -561,7 +561,7 @@ func focusProjectID(projects []projectcontract.ProjectResp, want string) (id str
 	return projects[0].ID, false
 }
 
-func (h *pagesAdminHandle) CreateProject(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) CreateProject(c *web.Ctx) (any, error) {
 	req, err := binding.Form[pagedto.ProjectCreateFormReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
@@ -576,7 +576,8 @@ func (h *pagesAdminHandle) CreateProject(c *web.Ctx) (web.Result, error) {
 			settings = raw
 		}
 	}
-	project, err := h.projectCreatePort().Create(c.Request().Context(), &projectcontract.CreateReq{
+	ctx := c.Request().Context()
+	project, err := h.projectCreatePort().Create(ctx, &projectcontract.CreateReq{
 		Name:        name,
 		Settings:    settings,
 		DefaultLang: strings.TrimSpace(req.DefaultLang),
@@ -586,10 +587,10 @@ func (h *pagesAdminHandle) CreateProject(c *web.Ctx) (web.Result, error) {
 		c.SetScene("project")
 		return nil, err
 	}
-	return c.Fragment("admin/page/components/project_created.html", &pagedto.ProjectCreatedResp{Project: *project}), nil
+	return &pagedto.ProjectCreatedResp{Project: *project}, nil
 }
 
-func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (any, error) {
 	req, err := binding.Form[pagedto.PageCreateFormReq](c)
 	if err != nil {
 		return nil, pageInvalidParamErr()
@@ -601,8 +602,9 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (web.Result, error) {
 	if projectID == "" {
 		return nil, pageenums.Err(pageenums.ErrProjectRequired)
 	}
+	ctx := c.Request().Context()
 	if siteID == "" && h.sites != nil {
-		siteID = defaultSiteIDFromList(h.listProjectSites(c.Request().Context(), projectID))
+		siteID = defaultSiteIDFromList(h.listProjectSites(ctx, projectID))
 	}
 	if path == "" {
 		return nil, pageMsgErr(pagesLocalNoticePathRequired)
@@ -611,7 +613,7 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (web.Result, error) {
 		path = "/" + path
 	}
 
-	page, err := h.pages.Create(c.Request().Context(), &pagecontract.CreateReq{
+	page, err := h.pages.Create(ctx, &pagecontract.CreateReq{
 		ProjectID:         projectID,
 		SiteID:            siteID,
 		Kind:              "home",
@@ -623,7 +625,7 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/page/components/page_created.html", &pagedto.PageCreatedResp{Page: page}), nil
+	return &pagedto.PageCreatedResp{Page: page}, nil
 }
 
 func (h *pagesAdminHandle) DeletePage(c *web.Ctx) (web.Result, error) {

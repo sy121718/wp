@@ -1,3 +1,4 @@
+{* @route POST /admin/projects/create *}
 <section class="stack">
     <p role="status">{{ t("projCreated", "站点工程创建成功") }}：<strong>{{ .Project.Name }}</strong></p>
     {{if canAccess("/api/page/create", "POST")}}<a class="btn btn-primary" href="{{ route("admin.page.new", "project", .Project.ID) }}">{{ t("firstPage", "创建第一页") }}</a>{{end}}

@@ -1,3 +1,4 @@
+{* @route POST /admin/pages/create *}
 <section class="stack">
     <p role="status">{{ t("MsgPageCreated", "页面创建成功") }}：<strong>{{ .Page.DraftPath }}</strong></p>
     <a class="btn btn-primary" href="{{ safeURL(sprintf("/workbench?id=%s", (.Page.ID))) }}">{{ t("editNewPage", "编辑刚建的页面") }}</a>
