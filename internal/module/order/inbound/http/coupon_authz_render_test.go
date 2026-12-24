@@ -1,0 +1,236 @@
+package orderhttp
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	ordercontract "go_wp/internal/module/order/contract"
+	orderdto "go_wp/internal/module/order/dto"
+	"go_wp/internal/templates"
+	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
+)
+
+type couponAuthzStubService struct {
+	orderServiceStub
+	coupons []*orderdto.CouponResp
+	listErr error
+}
+
+func (s *couponAuthzStubService) ListCoupons(_ context.Context, _ *orderdto.CouponListReq) (*orderdto.CouponListResp, error) {
+	if s.listErr != nil {
+		return nil, s.listErr
+	}
+	return &orderdto.CouponListResp{
+		List:       s.coupons,
+		Pagination: pagination.NewPage(int64(len(s.coupons)), 1, 20),
+	}, nil
+}
+
+func (s *couponAuthzStubService) BuildShipForm(_ context.Context, req *orderdto.ListShipmentReq) (*orderdto.ShipForm, error) {
+	return &orderdto.ShipForm{
+		OrderID:      req.OrderID,
+		OrderNo:      "ORD-2026-001",
+		CustomerName: "Alice",
+		Total:        9900,
+		RequestID:    "req-1",
+	}, nil
+}
+
+type orderServiceStub struct {
+	ordercontract.OrderService
+}
+
+func renderCouponsForAuthz(t *testing.T, path string, allow map[string]bool, svc *couponAuthzStubService) string {
+	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, p, m string) bool {
+			return allow[m+" "+p]
+		},
+		CSRFToken: func(_ *web.Ctx) string { return "tok-page-123" },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+
+	h := NewHandle(svc, OrderPagePorts{CouponProjects: orderPaginationProjects{}})
+	if path == "/admin/my/coupons" {
+		r.GET(path, h.MyCouponsPage).Page("admin/order/coupons.html")
+	} else {
+		r.GET(path, h.CouponsPage).Page("admin/order/coupons.html")
+	}
+	if err := r.Group(path).BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"?project=p-1", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	return rec.Body.String()
+}
+
+var (
+	reTH      = regexp.MustCompile(`<th\b[^>]*>`)
+	reColspan = regexp.MustCompile(`colspan="(\d+)"`)
+	reTBODY   = regexp.MustCompile(`(?s)<tbody>(.*?)</tbody>`)
+	reTD      = regexp.MustCompile(`<td\b[^>]*>`)
+	reTR      = regexp.MustCompile(`(?s)<tr>(.*?)</tr>`)
+)
+
+func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
+	sample := []*orderdto.CouponResp{{
+		ID:            101,
+		Code:          "SAVE10",
+		Name:          "十元券",
+		DiscountType:  "fixed",
+		DiscountValue: 1000,
+		Status:        1,
+		State:         "enabled",
+	}}
+
+	const (
+		pList   = "GET /api/order/coupon/list"
+		pCreate = "POST /api/order/coupon/create"
+		pUpdate = "POST /api/order/coupon/update"
+		pDelete = "POST /api/order/coupon/delete"
+	)
+
+	cases := []struct {
+		name        string
+		path        string
+		allow       map[string]bool
+		coupons     []*orderdto.CouponResp
+		listErr     error
+		wantCols    int
+		wantDetail  bool
+		wantCheck   bool
+		wantUpdate  bool
+		wantDelete  bool
+		wantActions bool
+	}{
+		{"普通列表只读可进核销记录无写入", "/admin/coupons", map[string]bool{pList: true}, sample, nil, 10, true, false, false, false, true},
+		{"我的优惠券无读权限不可进详情", "/admin/my/coupons", map[string]bool{}, sample, nil, 9, false, false, false, false, false},
+		{"我的优惠券仅更新无详情链接", "/admin/my/coupons", map[string]bool{pUpdate: true}, sample, nil, 11, false, true, true, false, true},
+		{"我的优惠券仅删除无详情链接", "/admin/my/coupons", map[string]bool{pDelete: true}, sample, nil, 11, false, true, false, true, true},
+		{"普通列表混合权限全列", "/admin/coupons", map[string]bool{pList: true, pCreate: true, pUpdate: true, pDelete: true}, sample, nil, 11, true, true, true, true, true},
+		{"空表只读列数对齐", "/admin/coupons", map[string]bool{pList: true}, nil, nil, 10, false, false, false, false, true},
+		{"空表无权限列数对齐", "/admin/my/coupons", map[string]bool{}, nil, nil, 9, false, false, false, false, false},
+		{"空表读写全开列数对齐", "/admin/coupons", map[string]bool{pList: true, pUpdate: true, pDelete: true}, nil, nil, 11, false, true, true, true, true},
+		{"加载错误列数对齐", "/admin/coupons", map[string]bool{pList: true}, nil, errors.New("boom"), 10, false, false, false, false, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			html := renderCouponsForAuthz(t, tc.path, tc.allow, &couponAuthzStubService{
+				coupons: tc.coupons,
+				listErr: tc.listErr,
+			})
+			thCount := len(reTH.FindAllString(html, -1))
+			if thCount != tc.wantCols {
+				t.Errorf("表头列数 = %d, 期望 %d", thCount, tc.wantCols)
+			}
+			tbody := reTBODY.FindStringSubmatch(html)
+			if len(tbody) < 2 {
+				t.Fatalf("未找到 tbody")
+			}
+			if len(tc.coupons) == 0 {
+				m := reColspan.FindStringSubmatch(tbody[1])
+				if len(m) < 2 {
+					t.Fatalf("空态行缺少 colspan")
+				}
+				got, _ := strconv.Atoi(m[1])
+				if got != tc.wantCols {
+					t.Errorf("空态 colspan = %d, 期望 %d", got, tc.wantCols)
+				}
+			} else {
+				rows := reTR.FindAllStringSubmatch(tbody[1], -1)
+				if len(rows) != len(tc.coupons) {
+					t.Fatalf("数据行数 = %d, 期望 %d", len(rows), len(tc.coupons))
+				}
+				tdCount := len(reTD.FindAllString(rows[0][1], -1))
+				if tdCount != tc.wantCols {
+					t.Errorf("数据行列数 = %d, 期望 %d", tdCount, tc.wantCols)
+				}
+			}
+			if got := strings.Contains(html, "/admin/coupons/detail?"); got != tc.wantDetail {
+				t.Errorf("详情链接存在=%v, 期望 %v", got, tc.wantDetail)
+			}
+			if got := strings.Contains(html, "data-check-all"); got != tc.wantCheck {
+				t.Errorf("全选复选框存在=%v, 期望 %v", got, tc.wantCheck)
+			}
+			if got := strings.Contains(html, "coupon-toggle-101"); got != tc.wantUpdate && len(tc.coupons) > 0 {
+				t.Errorf("启停写表单存在=%v, 期望 %v", got, tc.wantUpdate)
+			}
+			if got := strings.Contains(html, "coupon-del-101"); got != tc.wantDelete && len(tc.coupons) > 0 {
+				t.Errorf("删除写表单存在=%v, 期望 %v", got, tc.wantDelete)
+			}
+			if got := strings.Contains(html, "cp-bulk-toggle-form"); got != tc.wantUpdate {
+				t.Errorf("批量启停表单存在=%v, 期望 %v", got, tc.wantUpdate)
+			}
+			if got := strings.Contains(html, "cp-bulk-delete-form"); got != tc.wantDelete {
+				t.Errorf("批量删除表单存在=%v, 期望 %v", got, tc.wantDelete)
+			}
+			if got := strings.Contains(html, `>核销记录</a>`); got != (tc.wantDetail && len(tc.coupons) > 0) {
+				t.Errorf("核销记录链接存在=%v, 期望 %v", got, tc.wantDetail && len(tc.coupons) > 0)
+			}
+			if got := strings.Contains(html, `id="cp-inline-write-host"`); got != tc.wantCheck {
+				t.Errorf("行内写表单宿主存在=%v, 期望 %v", got, tc.wantCheck)
+			}
+			if got := strings.Contains(html, `class="col-actions"`); got != tc.wantActions {
+				t.Errorf("操作列头存在=%v, 期望 %v", got, tc.wantActions)
+			}
+		})
+	}
+}
+
+func TestShipFormFragmentEchoesCSRFToken(t *testing.T) {
+	for _, tok := range []string{"ship-csrf-xyz", ""} {
+		t.Run("token="+tok, func(t *testing.T) {
+			r := web.New(nil)
+			pageview.InstallOnRouter(r)
+			r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+
+			// 使用真实的 BareView + PrepareBare 路径注入 ShipFormFragmentResp.CSRFToken，
+			// 验证模板不再误读 Bare 路径未注入的全局 csrf_token。
+			r.Page().GET("/admin/orders/ship-form", func(c *web.Ctx) (web.Result, error) {
+				return c.BareView(ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
+					Form: &orderdto.ShipForm{
+						OrderID:      1,
+						OrderNo:      "ORD-2026-001",
+						CustomerName: "Alice",
+						Total:        9900,
+						RequestID:    "req-1",
+					},
+					CSRFToken: tok,
+				}), nil
+			})
+
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders/ship-form?orderId=1", nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+			}
+			body := rec.Body.String()
+			if cnt := strings.Count(body, `name="csrf_token"`); cnt != 1 {
+				t.Fatalf("csrf_token 隐藏域数量=%d，期望 1：%s", cnt, body)
+			}
+			want := `<input type="hidden" name="csrf_token" value="` + tok + `">`
+			if !strings.Contains(body, want) {
+				t.Errorf("未回显预期 CSRF 隐藏域 %s，实际片段：%s", want, body)
+			}
+		})
+	}
+}

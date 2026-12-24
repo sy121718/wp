@@ -27,10 +27,11 @@
 {{listQuery := .ListQuery}}
 {{unlimited := t("cpnNoLimitBold", "不限")}}
 {{canCreate := canAccess("/api/order/coupon/create", "POST")}}
+{{canDetail := canAccess("/api/order/coupon/list", "GET")}}
 {{canUpdate := canAccess("/api/order/coupon/update", "POST")}}
 {{canDelete := canAccess("/api/order/coupon/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
-{{hasActions := canUpdate || canDelete}}
+{{hasActions := canDetail || canBulk}}
 {{emptyCols := 9 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack coupons-page">
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
@@ -84,8 +85,7 @@
     </template>
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
-           空态整行落在 tbody 里（colspan = 11：勾选 / 券码 / 名称 / 折扣 / 门槛 / 已用上限 /
-           每人限次 / 时间窗 / 状态 / 备注 / 操作）。 *}
+           空态整行落在 tbody 里，colspan = emptyCols（9 业务列 + 勾选列? + 操作列?）。 *}
         {* 两个批量动作各有一个表单承载自己的字段；提交表单用 data-write-include 把勾选行所在的
            列表表单一起带上（勾选框在表格里，不在批量表单里）。结果区只有一个，两个动作共用。 *}
         <form method="post" id="cp-list-form">
@@ -153,7 +153,7 @@
             {{range _, cp := coupons}}
             <tr>
                 {{if canBulk}}<td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
-                <td data-label="{{t("cpnColCode", "券码")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}"><code>{{cp.Code}}</code></a></td>
+                <td data-label="{{t("cpnColCode", "券码")}}">{{if canDetail}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}"><code>{{cp.Code}}</code></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
                 <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                         data-drawer-src="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
                         data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</button>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
@@ -176,7 +176,9 @@
                             data-drawer-src="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
                             data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{t("cpnActionEdit", "修改")}}</button>
                     {{end}}
+                    {{if canDetail}}
                     <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnRedemptions", "核销记录")}}</a>
+                    {{end}}
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
                        服务端是整体更新，漏送的字段会被写成零值（把门槛悄悄清零）。
                        表单在表格外用 form="<id>" 关联，避免行内嵌套 form。 *}
@@ -214,8 +216,8 @@
        启停 → /api/order/coupon/update 的单条（= 完整 CouponSaveReq，不能只发 {id}，
        否则会把门槛、时间窗悄悄写成零值）；删除 → /api/order/coupon/delete 的单条（只发 {id}）。
        结果区放在表单**外**的 host 里：隐藏表单是 display:none，写进去等于写进看不见的地方。 *}
-    {{if hasActions}}
-    <div data-write-host>
+    {{if canBulk}}
+    <div id="cp-inline-write-host" data-write-host>
     <div data-write-result role="status"></div>
     {{range _, cp := coupons}}
     {{if canUpdate}}

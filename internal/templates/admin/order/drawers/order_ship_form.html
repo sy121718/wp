@@ -13,7 +13,7 @@
       data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result role="status" class="form-error"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    {{csrfField()}}
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     <input type="hidden" name="orderId" value="{{form.OrderID}}">
     {* 幂等键：每次渲染一个。双击提交 / 网络重试只会产生一张发货单，库存也只减一次。 *}
     <input type="hidden" name="requestId" value="{{form.RequestID}}">
