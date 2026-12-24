@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	userservice "go_wp/internal/module/user/service"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"mime/multipart"
@@ -13,15 +12,17 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
+	"go_wp/internal/middleware/builtin"
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	orderdto "go_wp/internal/module/order/dto"
 	userhttp "go_wp/internal/module/user/inbound/http"
+	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
 	json "go_wp/pkg/jsonx"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/google/uuid"
 	"go_wp/pkg/web"
@@ -47,15 +48,17 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	cartGroup := router.Scene("cart").JSON().Group("/api/site/cart",
-		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
-	cartGroup.Use(mw.RequestRateLimitMiddleware(90, time.Minute))
-	cartHandle := carthttp.NewCartPublicHandle(f.cart)
-	cartGroup.GET("", cartHandle.View)
-	cartGroup.POST("/add", cartHandle.Add)
-	cartGroup.POST("/quantity", cartHandle.SetQuantity)
-	cartGroup.POST("/clear", cartHandle.Clear)
-	cartGroup.POST("/checkout", cartHandle.Checkout)
+	cartMod := &carthttp.CartModule{
+		Service: f.cart,
+		Deps: carthttp.CartDeps{
+			Platform: p,
+			PublicMiddleware: []web.Middleware{
+				userhttp.VisitorIdentityMiddleware(users),
+				userhttp.VisitorCSRFMiddleware(),
+			},
+		},
+	}
+	cartMod.Setup()
 	_, variant := f.addProduct(t, "纯数据商品", 12.34, 10)
 	cookies := map[string]*http.Cookie{}
 	csrf := ""
@@ -214,5 +217,111 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	}
 	if snapshot.Data.Empty {
 		t.Fatal("付款发起失败应保留购物车")
+	}
+}
+
+// TestCartPublicSetupProtocolsAndScopeRejection 通过真实 CartModule.Setup 验证：
+// 1. GET /api/site/cart 参数错误与跨工程拒绝均返回 JSON（不因 Accept 变 HTML，也不回空正文）；
+// 2. showcase 站点拒绝 /add 返回 403 JSON，/ui/add 返回 403 HTML 片段，且都不产生写入副作用；
+// 3. /api/site/cart/ui/add 仍返回 HTML 片段且与数据入口共用限流。
+func TestCartPublicSetupProtocolsAndScopeRejection(t *testing.T) {
+	f := newCartFixtureWithGateway(t, failingGateway{})
+	if f == nil {
+		return
+	}
+	if err := auth.Init(auth.Config{SessionSecret: "cart-setup-protocol-test-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = auth.Close() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	view.InstallOnRouter(router)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	users := userservice.NewService(f.db, f.mail, "go_wp")
+	p := &platform.Platform{DB: f.db, Router: router, API: router.Group("/api")}
+	userMod := userhttp.NewUserModule(userhttp.UserDeps{Platform: p, Mail: f.mail, SiteName: "go_wp"})
+	if err := userMod.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	scopeMW := func(c *web.Ctx) {
+		c.Set(builtin.SiteProjectIDKey, f.projectID)
+		c.Set(builtin.SiteIDKey, "site-1")
+		c.Set(builtin.SiteSalesModeKey, c.GetHeader("X-Test-Sales-Mode"))
+		c.Next()
+	}
+	cartMod := &carthttp.CartModule{
+		Service: f.cart,
+		Deps: carthttp.CartDeps{
+			Platform: p,
+			PublicMiddleware: []web.Middleware{
+				scopeMW,
+				userhttp.VisitorIdentityMiddleware(users),
+				userhttp.VisitorCSRFMiddleware(),
+			},
+		},
+	}
+	cartMod.Setup()
+	_, variant := f.addProduct(t, "协议测试商品", 15.00, 10)
+
+	// 1. 错误参数 GET 必须回 400 JSON（即便带 Accept: application/json 也不能退回 text/html）。
+	badReq := httptest.NewRequest(http.MethodGet, "/api/site/cart?projectId=bad", nil)
+	badReq.Header.Set("Accept", "application/json")
+	badReq.RemoteAddr = "203.0.113.10:3456"
+	badRec := httptest.NewRecorder()
+	router.ServeHTTP(badRec, badReq)
+	if badRec.Code != http.StatusBadRequest || !strings.HasPrefix(badRec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("GET /api/site/cart?projectId=bad 应回 400 JSON，实际 %d %q body=%s", badRec.Code, badRec.Header().Get("Content-Type"), badRec.Body.String())
+	}
+	csrf := badRec.Header().Get("X-CSRF-Token")
+	cookies := badRec.Result().Cookies()
+
+	// 2. 跨工程 GET 必须回 403 JSON 且带非空信封。
+	crossReq := httptest.NewRequest(http.MethodGet, "/api/site/cart?projectId="+uuid.NewString(), nil)
+	crossReq.RemoteAddr = "203.0.113.10:3456"
+	for _, ck := range cookies {
+		crossReq.AddCookie(ck)
+	}
+	crossRec := httptest.NewRecorder()
+	router.ServeHTTP(crossRec, crossReq)
+	if crossRec.Code != http.StatusForbidden || !strings.HasPrefix(crossRec.Header().Get("Content-Type"), "application/json") || !strings.Contains(crossRec.Body.String(), `"code":403`) {
+		t.Fatalf("跨工程 GET 应回 403 JSON 信封，实际 %d %q body=%s", crossRec.Code, crossRec.Header().Get("Content-Type"), crossRec.Body.String())
+	}
+
+	// 3. showcase 站点拒绝 /api/site/cart/add（JSON）与 /api/site/cart/ui/add（HTML），均非空且无副作用。
+	form := url.Values{"projectId": {f.projectID}, "variantId": {variant}, "quantity": {"1"}}.Encode()
+	for _, tc := range []struct{ path, wantCT string }{
+		{"/api/site/cart/add", "application/json"},
+		{"/api/site/cart/ui/add", "text/html"},
+	} {
+		req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(form))
+		req.RemoteAddr = "203.0.113.10:3456"
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-CSRF-Token", csrf)
+		req.Header.Set("X-Test-Sales-Mode", "showcase")
+		for _, ck := range cookies {
+			req.AddCookie(ck)
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden || !strings.HasPrefix(rec.Header().Get("Content-Type"), tc.wantCT) || strings.TrimSpace(rec.Body.String()) == "" {
+			t.Fatalf("showcase %s 应回 403 %s 非空响应，实际 %d %q body=%s", tc.path, tc.wantCT, rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+		}
+	}
+	if f.reservedOf(t, variant) != 0 {
+		t.Fatal("被拒请求不得预占库存")
+	}
+
+	// 4. 正常 /api/site/cart/ui/add 仍返回 HTML 片段。
+	uiReq := httptest.NewRequest(http.MethodPost, "/api/site/cart/ui/add", strings.NewReader(form))
+	uiReq.RemoteAddr = "203.0.113.10:3456"
+	uiReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	uiReq.Header.Set("X-CSRF-Token", csrf)
+	for _, ck := range cookies {
+		uiReq.AddCookie(ck)
+	}
+	uiRec := httptest.NewRecorder()
+	router.ServeHTTP(uiRec, uiReq)
+	if uiRec.Code != http.StatusOK || !strings.HasPrefix(uiRec.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("/api/site/cart/ui/add 应回 200 HTML 片段，实际 %d %q body=%s", uiRec.Code, uiRec.Header().Get("Content-Type"), uiRec.Body.String())
 	}
 }

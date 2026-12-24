@@ -104,9 +104,9 @@ func (m *CartModule) Setup() {
 	g := p.Router.Scene("cart").Group("/api/site/cart", m.Deps.PublicMiddleware...)
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
-	g.Group("").Fragment().GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	ui := g.Group("/ui").Fragment()
 	data := g.JSON()
+	data.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	// 后台「弃购购物车」列表页。
 	if p.AdminPages != nil {
 		ah := &CartAdminHandle{svc: m.Service, projects: m.Deps.Projects}

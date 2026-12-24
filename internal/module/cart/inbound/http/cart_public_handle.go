@@ -8,9 +8,11 @@ import (
 	"go_wp/internal/middleware/builtin"
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
+	cartenums "go_wp/internal/module/cart/enums"
 	cartservice "go_wp/internal/module/cart/service"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/sitehttps"
@@ -40,70 +42,91 @@ func isShowcaseOnly(c *web.Ctx) bool {
 	return ok && salesMode == "showcase"
 }
 
-func enforceCartSiteProject(c *web.Ctx, projectID *string) bool {
+func cartForbiddenErr() error {
+	return facing.WithStatus(facing.New(cartenums.ErrInvalidParam), http.StatusForbidden)
+}
+
+func enforceCartSiteProject(c *web.Ctx, projectID *string) error {
 	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
 		if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
-			c.AbortWithStatus(http.StatusForbidden)
-			return false
+			return cartForbiddenErr()
 		}
 		*projectID = trustedProjectID
 	}
-	return true
+	return nil
 }
 
-func (h *CartPublicHandle) View(c *web.Ctx) (web.Result, error) {
+func (h *CartPublicHandle) View(c *web.Ctx) (any, error) {
 	req, err := binding.Query[cartdto.CartViewReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return nil, nil
-	}
-	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.View(cartCtx(c), req)
+
+	err = enforceCartSiteProject(c, &req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data), nil
+
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
+	ctx := cartCtx(c)
+
+	data, err := h.svc.View(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
 func (h *CartPublicHandle) Add(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
-		c.AbortWithStatus(http.StatusForbidden)
-		return nil, nil
+		return nil, cartForbiddenErr()
 	}
+
 	req, err := binding.Form[cartdto.CartAddReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return nil, nil
-	}
-	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.Add(cartCtx(c), req)
+
+	err = enforceCartSiteProject(c, &req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
+	ctx := cartCtx(c)
+
+	data, err := h.svc.Add(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
 	return respondCartMutation(c, "add", data), nil
 }
 
 func (h *CartPublicHandle) SetQuantity(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
-		c.AbortWithStatus(http.StatusForbidden)
-		return nil, nil
+		return nil, cartForbiddenErr()
 	}
+
 	req, err := binding.Form[cartdto.CartSetQuantityReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return nil, nil
-	}
-	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.SetQuantity(cartCtx(c), req)
+
+	err = enforceCartSiteProject(c, &req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
+	ctx := cartCtx(c)
+
+	data, err := h.svc.SetQuantity(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
 	return respondCartMutation(c, "quantity", data), nil
 }
 
@@ -112,33 +135,45 @@ func (h *CartPublicHandle) Clear(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return nil, nil
-	}
-	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.Clear(cartCtx(c), req)
+
+	err = enforceCartSiteProject(c, &req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
+	ctx := cartCtx(c)
+
+	data, err := h.svc.Clear(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
 	return respondCartMutation(c, "clear", data), nil
 }
 
 func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
-		c.AbortWithStatus(http.StatusForbidden)
-		return nil, nil
+		return nil, cartForbiddenErr()
 	}
+
 	req, err := binding.Form[cartdto.CartCheckoutReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return nil, nil
-	}
-	data, err := h.svc.Checkout(checkoutCtxWithMeta(c, req), req)
+
+	err = enforceCartSiteProject(c, &req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
+	ctx := checkoutCtxWithMeta(c, req)
+
+	data, err := h.svc.Checkout(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
 	writeCartCookie(c, data.Cookie)
 	if view.IsFragment(c) {
 		return c.Fragment("fragments/site_cart_checkout.html", data), nil
