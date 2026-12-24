@@ -17,13 +17,13 @@ import (
 	"go_wp/public/test/support"
 )
 
-func seedPageRowWithPath(t *testing.T, db *gorm.DB, projectID, pageID, path, doc string) {
+func seedPageRowWithPath(t *testing.T, db *gorm.DB, projectID, siteID, pageID, path, doc string) {
 	t.Helper()
 	err := inScope2(t, db, projectID, func(tx *gorm.DB) error {
 		return tx.Exec(
-			"INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, create_time, update_time) "+
-				"VALUES (?, ?, 'home', 'none', ?, ?::jsonb, NOW(), NOW())",
-			pageID, projectID, path, doc,
+			"INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, create_time, update_time) "+
+				"VALUES (?, ?, ?, 'home', 'none', ?, ?::jsonb, NOW(), NOW())",
+			pageID, projectID, siteID, path, doc,
 		).Error
 	})
 	if err != nil {
@@ -50,9 +50,11 @@ func newPageL10nServiceWithSlugs(t *testing.T, db *gorm.DB, pageModel *pagemodel
 func TestPageSlugSlotValidationAndRoutes(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	projectID := uuid.NewString()
+	siteID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "l10n-slug")
+	seedSiteRow(t, db, projectID, siteID)
 	pageID := uuid.NewString()
-	seedPageRowWithPath(t, db, projectID, pageID, "/about", pageChainDoc)
+	seedPageRowWithPath(t, db, projectID, siteID, pageID, "/about", pageChainDoc)
 
 	svc := newPageL10nServiceWithSlugs(t, db, pagemodel.NewPageModel(db))
 	ctx := context.Background()
@@ -112,7 +114,7 @@ func TestPageSlugSlotValidationAndRoutes(t *testing.T) {
 
 	// 首页（"/"）没有可覆写片段：不生成 slug 槽位。
 	homeID := uuid.NewString()
-	seedPageRow(t, db, projectID, homeID, pageChainDoc)
+	seedPageRowWithPath(t, db, projectID, siteID, homeID, "/", pageChainDoc)
 	homeRows, err := svc.RoutesFor(ctx, projectID, l10n.EntityRef{Type: l10n.EntityPage, ID: homeID}, "/", []string{"zh-CN", "en-US"})
 	if err != nil {
 		t.Fatalf("首页解析失败：%v", err)

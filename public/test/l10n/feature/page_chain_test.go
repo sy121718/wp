@@ -20,13 +20,30 @@ const pageChainDoc = `{
   ]
 }`
 
-func seedPageRow(t *testing.T, db *gorm.DB, projectID, pageID, doc string) {
+func seedSiteRow(t *testing.T, db *gorm.DB, projectID, siteID string) {
 	t.Helper()
 	err := inScope2(t, db, projectID, func(tx *gorm.DB) error {
 		return tx.Exec(
-			"INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, create_time, update_time) "+
-				"VALUES (?, ?, 'home', 'none', '/', ?::jsonb, NOW(), NOW())",
-			pageID, projectID, doc,
+			"INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time) "+
+				"VALUES (?, ?, 'main', '主站', 'active', true, NOW(), NOW()) "+
+				"ON CONFLICT (id) DO NOTHING",
+			siteID, projectID,
+		).Error
+	})
+	if err != nil {
+		t.Fatalf("准备站点行失败：%v", err)
+	}
+}
+
+func seedPageRow(t *testing.T, db *gorm.DB, projectID, pageID, doc string) {
+	t.Helper()
+	siteID := uuid.NewString()
+	seedSiteRow(t, db, projectID, siteID)
+	err := inScope2(t, db, projectID, func(tx *gorm.DB) error {
+		return tx.Exec(
+			"INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, create_time, update_time) "+
+				"VALUES (?, ?, ?, 'home', 'none', '/', ?::jsonb, NOW(), NOW())",
+			pageID, projectID, siteID, doc,
 		).Error
 	})
 	if err != nil {

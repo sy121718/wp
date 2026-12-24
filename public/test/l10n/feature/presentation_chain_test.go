@@ -21,6 +21,8 @@ const presentationDoc = `{"root": [
 
 func seedPresentationRow(t *testing.T, db *gorm.DB, projectID, instanceID, doc string) {
 	t.Helper()
+	siteID := uuid.NewString()
+	seedSiteRow(t, db, projectID, siteID)
 	templateID := uuid.NewString()
 	err := inScope2(t, db, projectID, func(tx *gorm.DB) error {
 		if err := tx.Exec(
@@ -31,9 +33,9 @@ func seedPresentationRow(t *testing.T, db *gorm.DB, projectID, instanceID, doc s
 			return err
 		}
 		return tx.Exec(
-			"INSERT INTO presentation_instances (id, project_id, entity_type, entity_id, url_path, template_id, override_document, render_mode, create_time, update_time) "+
-				"VALUES (?, ?, 'product', ?, ?, ?, ?::jsonb, 'document', NOW(), NOW())",
-			instanceID, projectID, uuid.NewString(), "/p/demo", templateID, doc,
+			"INSERT INTO presentation_instances (id, project_id, site_id, entity_type, entity_id, url_path, template_id, override_document, render_mode, create_time, update_time) "+
+				"VALUES (?, ?, ?, 'product', ?, ?, ?, ?::jsonb, 'document', NOW(), NOW())",
+			instanceID, projectID, siteID, uuid.NewString(), "/p/demo", templateID, doc,
 		).Error
 	})
 	if err != nil {
