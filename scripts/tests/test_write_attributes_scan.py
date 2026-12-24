@@ -28,6 +28,15 @@ class AttributeTest(unittest.TestCase):
         self.assert_bad('form', form.replace('/save', '//external'), 'E3b')
         self.assert_bad('form', form.replace('>', ' target="bad">'), 'E2')
 
+    def test_action_external_form_and_static_swap(self):
+        form = '<form x-action method="post" action="/save" id="row-form" '
+        for swap in ('outerHTML', 'delete', 'morph'):
+            self.assert_ok('form', form + f'target="#row" swap="{swap}">')
+            self.assert_bad('form', form + f'swap="{swap}">', 'E2')
+        self.assert_ok('form', form + ':target=".Row" swap="outerHTML">')
+        for attr in (':swap=".Swap"', 'swap="bad"', 'swap="delete" target="result"'):
+            self.assert_bad('form', form + attr + '>', 'E2')
+
     def assert_ok(self, kind, tag):
         result = judge(kind, tag)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

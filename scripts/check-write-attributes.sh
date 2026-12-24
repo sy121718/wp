@@ -162,6 +162,11 @@ def judge(kind, tag, admin=False):
             errors.append(('E2', 'method', '公共写表单的方法固定为 POST'))
         if 'x-action' not in own:
             own.setdefault('method', 'post')
+        else:
+            if ':swap' in own or 't:swap' in own or '{{' in (own.get('swap') or ''):
+                errors.append(('E2', 'swap', '行操作需要静态交换方式'))
+            if own.get('swap', 'innerHTML') != 'innerHTML' and ':target' not in own and own.get('target', 'result') == 'result':
+                errors.append(('E2', 'target', '替换或移除节点需要明确指定 this 或 #id'))
         if 'action' in own and ':action' in own:
             errors.append(('E2', 'action', '公共写表单只声明一个地址'))
         own['data-write'] = None

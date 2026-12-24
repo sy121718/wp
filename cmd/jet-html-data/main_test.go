@@ -61,6 +61,7 @@ func TestNativeAttributes(t *testing.T) {
 		{"div", "x-date-range", "日期输入"},
 		{"span", "x-time-range", "只读"},
 		{"form", "x-action", "原生字段"},
+		{"form", "x-action", "outerHTML"},
 		{"button", "x-drawer-trigger", "标题"},
 		{"table", "x-table", "data-label"},
 		{"span", "x-badge", "正文取词"},

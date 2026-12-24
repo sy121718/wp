@@ -137,6 +137,11 @@ func bindResourceControl(def *engine.SugarComponent, attr, method string, leafOn
 		if url == "" || isInvalidResourceAttr(url) {
 			return "", fmt.Errorf("%s 需要请求地址，动态表达式请用 :%s", attr, attr)
 		}
+		if attr == "action" {
+			if err := validateResourceAction(props); err != nil {
+				return "", err
+			}
+		}
 		props[attr] = "__resource"
 		return fmt.Sprintf("__resource := resource(%s, %q); __resource", url, method), nil
 	}
@@ -148,4 +153,40 @@ func isInvalidResourceAttr(expr string) bool {
 		return strings.TrimSpace(literal) == "" || strings.Contains(literal, "{{")
 	}
 	return expr == "true"
+}
+
+// 普通结果区应保留给下次提交。替换或移除节点时必须显式指定目标。
+// 含行标识的 :id、:target 由 Jet 逐行求值，浏览器按实际表单和目标绑定。
+func validateResourceAction(props map[string]string) error {
+	swap := "innerHTML"
+	if raw, ok := props["swap"]; ok {
+		swap, _ = strconv.Unquote(strings.TrimSpace(raw))
+		switch swap {
+		case "innerHTML", "outerHTML", "delete", "morph":
+		default:
+			return fmt.Errorf("swap 仅支持静态 innerHTML、outerHTML、delete 或 morph")
+		}
+	}
+	for _, key := range []string{"id", "target"} {
+		raw, ok := props[key]
+		if !ok {
+			if key == "target" && swap != "innerHTML" {
+				return fmt.Errorf("swap=%s 必须指定 target 为 this 或 #id", swap)
+			}
+			continue
+		}
+		raw = strings.TrimSpace(raw)
+		if strings.HasPrefix(raw, "(") {
+			continue
+		}
+		value, err := strconv.Unquote(raw)
+		if err != nil || value == "" || strings.Contains(value, "{{") || strings.ContainsAny(value, " \t\r\n\f") {
+			return fmt.Errorf("%s 需要非空标识，动态表达式请用 :%s", key, key)
+		}
+		if key == "target" && value != "this" && !(value == "result" && swap == "innerHTML") &&
+			!(strings.HasPrefix(value, "#") && len(value) > 1 && !strings.Contains(value[1:], "#")) {
+			return fmt.Errorf("target 仅支持 this、#id 或配合 innerHTML 的 result")
+		}
+	}
+	return nil
 }

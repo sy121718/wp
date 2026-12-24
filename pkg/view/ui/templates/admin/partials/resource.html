@@ -12,15 +12,15 @@
 {{block drawerTriggerClose()}}</button>{{end}}
 
 {* @component x-action resourceAction +on:form +method:post *}
-{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", reload=false, target="result")}}
-{{yield resourceActionOpen(action=action,confirm=confirm,reload=reload,target=target)}}
+{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", reload=false, target="result", id="", swap="innerHTML")}}
+{{yield resourceActionOpen(action=action,confirm=confirm,reload=reload,target=target,id=id,swap=swap)}}
     {{if params}}{{range key, value := params}}<input type="hidden" name="{{key}}" value="{{value}}">{{end}}{{end}}
     <button type="submit" class="{{className}}">{{yield resourceLabel(item=action,label=label,iconName=iconName)}}</button>
 {{yield resourceActionClose()}}
 {{end}}
 
-{{block resourceActionOpen(action, confirm="", reload=false, target="result")}}
-<form data-write method="post" action="{{safeURL((action.URL))}}" data-write-target="{{target}}" data-write-swap="innerHTML"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
+{{block resourceActionOpen(action, confirm="", reload=false, target="result", id="", swap="innerHTML")}}
+<form data-write{{if id}} id="{{id}}"{{end}} method="post" action="{{safeURL((action.URL))}}" data-write-target="{{target}}" data-write-swap="{{swap}}"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
     {{csrfField()}}{{end}}
 
 {{block resourceActionClose()}}

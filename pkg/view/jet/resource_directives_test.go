@@ -390,3 +390,52 @@ func TestResourceNativeURL(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestResourceActionFormAssociationAndSwap(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("rows.html", `
+<button type="submit" form="edit-7">修改</button>
+<form x-action method="post" :id='sprintf("edit-%s", .ID)' action="/edit" :target='sprintf("#row-%s", .ID)' swap="outerHTML">
+    <input type="hidden" name="id" :value=".ID">
+</form>
+<form x-action method="post" id="remove" action="/remove" target="#row-7" swap="delete" confirm="删除？"></form>
+<form x-action method="post" id="denied" action="/denied" target="this" swap="morph">{{hiddenBody()}}</form>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("resource", func(url, method string) *view.Resource {
+		if url == "/denied" || method != "POST" {
+			return nil
+		}
+		return &view.Resource{URL: url, Title: "删除"}
+	})
+	vars.Set("csrf_token", "token")
+	var out strings.Builder
+	if err = tpl.Execute(&out, vars, map[string]any{"ID": "7", "csrf_token": "token"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{`form="edit-7"`, `<form data-write id="edit-7" method="post" action="/edit" data-write-target="#row-7" data-write-swap="outerHTML"`, `name="id" value="7"`, `<form data-write id="remove" method="post" action="/remove" data-write-target="#row-7" data-write-swap="delete" data-confirm="删除？"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("未生成 %s：%s", want, got)
+		}
+	}
+	for _, part := range []string{`name="csrf_token"`, "data-write-result", "data-write-status", "<form ", "<button "} {
+		if strings.Count(got, part) != 2 || strings.Contains(got, "denied") {
+			t.Fatalf("每个可用操作应各有一份 %s：%s", part, got)
+		}
+	}
+}
+
+func TestResourceActionRejectsInvalidSwap(t *testing.T) {
+	for _, attrs := range []string{
+		`swap="outerHTML"`, `swap="delete" target="result"`, `swap="replace" target="this"`,
+		`:swap=".Swap" target="#row"`, `t:swap="key|innerHTML"`, `target="row"`, `target="#"`,
+		`id=""`, `id="row {{.ID}}"`, `id="row" :id=".ID"`, `t:id="key|row"`,
+	} {
+		if _, err := ExpandAdminSugar("bad.html", `<form x-action method="post" action="/save" `+attrs+`></form>`); err == nil {
+			t.Errorf("应拒绝 %s", attrs)
+		}
+	}
+}

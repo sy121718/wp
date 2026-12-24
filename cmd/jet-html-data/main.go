@@ -172,7 +172,7 @@ func describe(spec engine.SugarComponent) string {
 	case "x-time-range":
 		parts = append(parts, "只读时间区间，from 与 to 传 datetime-local 字符串，缺失端点用空串")
 	case "x-action":
-		parts = append(parts, "独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单")
+		parts = append(parts, "独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id")
 	case "x-drawer-trigger":
 		parts = append(parts, "正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置")
 	case "x-badge":
@@ -186,7 +186,7 @@ func describe(spec engine.SugarComponent) string {
 	case "x-row-actions":
 		parts = append(parts, "仅用于 x-table 内，单个按钮的条件写在格内")
 	case "x-row-check", "x-row-check-for":
-		parts = append(parts, "继承 x-table 的勾选列，行级 selectable 为假时保留空格")
+		parts = append(parts, "继承 x-table 的勾选列，行级 selectable 为假时保留空格。name 默认为 ids，需用静态字段名，disabled 保留禁用框")
 	case "x-empty-cell", "x-empty-row":
 		parts = append(parts, "在 x-table 内自动跨列，独立使用时需指定 cols")
 	}
