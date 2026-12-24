@@ -8,8 +8,8 @@
 {{canSave := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack settings-page">
     <form data-write method="post" action="/admin/inventory/purchases/settings/save"
-          hx-post="/admin/inventory/purchases/settings/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+          data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
@@ -17,8 +17,8 @@
 
         <x-tabs id="purchase-settings-tabs">
         <x-tab-list>
-        <x-tab panel="ps-general" :label='t("poSetGeneral", "采购默认值")' active />
-        <x-tab panel="ps-match" :label='t("poSetMatch", "三单对照与提醒")' />
+        <button x-tab type="button" panel="ps-general" :label='t("poSetGeneral", "采购默认值")' active></button>
+        <button x-tab type="button" panel="ps-match" :label='t("poSetMatch", "三单对照与提醒")'></button>
         </x-tab-list>
 
         <x-tab-panel panel="ps-general" active>
@@ -28,17 +28,17 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="ps-cur">{{ t("poSetCur", "默认币种") }}</label>
-                    <x-input id="ps-cur" type="text" name="defaultCurrency" :value='st.DefaultCurrency' maxlength="8" :placeholder='t("poSetCurPh", "空 = 站点主币种")' />
+                    <input class="form-input" id="ps-cur" type="text" name="defaultCurrency" :value='st.DefaultCurrency' maxlength="8" :placeholder='t("poSetCurPh", "空 = 站点主币种")'>
                     <p class="hint">{{ t("poSetCurHint", "新建采购单时预填的币种；留空则跟随站点主币种。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="ps-term">{{ t("poSetTerm", "默认账期（天）") }}</label>
-                    <x-input id="ps-term" type="number" name="defaultTermDays" :value='st.DefaultTermDays' min="0" />
+                    <input class="form-input" id="ps-term" type="number" name="defaultTermDays" :value='st.DefaultTermDays' min="0">
                     <p class="hint">{{ t("poSetTermHint", "新建采购单的默认付款账期天数，用于计算到期日。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="ps-prefix">{{ t("poSetPrefix", "采购单号前缀") }}</label>
-                    <x-input id="ps-prefix" type="text" name="codePrefix" :value='st.CodePrefix' maxlength="8" />
+                    <input class="form-input" id="ps-prefix" type="text" name="codePrefix" :value='st.CodePrefix' maxlength="8">
                     <p class="hint">{{ t("poSetPrefixHint", "新建采购单的单号前缀，最多 8 个字符。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
@@ -61,12 +61,12 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="ps-tol">{{ t("poSetTol", "容差（%）") }}</label>
-                    <x-input id="ps-tol" type="number" name="matchTolerancePct" :value='st.MatchTolerancePct' min="0" max="100" />
+                    <input class="form-input" id="ps-tol" type="number" name="matchTolerancePct" :value='st.MatchTolerancePct' min="0" max="100">
                     <p class="hint">{{ t("poSetTolHint", "订购/到货/账单数量差异超过该比例时标红提示，但不拦截保存。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="ps-due">{{ t("poSetDue", "到期提前提醒（天）") }}</label>
-                    <x-input id="ps-due" type="number" name="dueAlertDays" :value='st.DueAlertDays' min="0" />
+                    <input class="form-input" id="ps-due" type="number" name="dueAlertDays" :value='st.DueAlertDays' min="0">
                     <p class="hint">{{ t("poSetDueHint", "采购单到期前多少天开始提醒；0 表示不提醒。") }}</p>
                 </div>
             </div>

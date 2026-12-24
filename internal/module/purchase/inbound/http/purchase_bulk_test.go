@@ -89,7 +89,7 @@ func TestPurchaseBulkCancelHandlerAndTemplate(t *testing.T) {
 	for _, want := range []string{
 		`data-check-all`,
 		`data-bulk-bar`,
-		`hx-post="/admin/inventory/purchases/bulk-cancel"`,
+		`method="post" action="/admin/inventory/purchases/bulk-cancel"`,
 		`name="ids" value="po-1"`,
 	} {
 		if !strings.Contains(body, want) {

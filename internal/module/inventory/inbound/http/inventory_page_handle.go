@@ -1,10 +1,8 @@
 package inventoryhttp
 
 import (
-	"errors"
 	"go_wp/pkg/pagination"
 	"net/http"
-	"strconv"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -18,8 +16,6 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	bulkids "go_wp/pkg/web/bulkids"
-	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/web/safepath"
 )
 
@@ -196,10 +192,6 @@ func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs [
 	return out, res.Pagination, nil
 }
 
-func isHXRequest(c *web.Ctx) bool {
-	return reqparams.IsHXRequest(c)
-}
-
 const inventoryErrScene = "inventory"
 
 func inventoryErrMsg(c *web.Ctx, err error) facing.Msg {
@@ -245,31 +237,10 @@ func inventoryErrDetailText(c *web.Ctx, tail string) string {
 }
 
 var (
-	inventoryBulkWarehouseDone      = facing.Msg{Key: inventoryenums.InventoryBulkWarehouseDone, Fallback: "已删除 %s 个仓库"}
-	inventoryBulkReasonPartial      = facing.Msg{Key: inventoryenums.InventoryBulkReasonPartial, Fallback: "已更新 %s 个原因，%s 个未能更新"}
-	inventoryBulkReasonDone         = facing.Msg{Key: inventoryenums.InventoryBulkReasonDone, Fallback: "已更新 %s 个原因"}
-	inventoryBulkReasonNoneSelected = facing.Msg{Key: inventoryenums.InventoryBulkReasonNoneSelected, Fallback: "请选择要操作的原因"}
+	inventoryBulkWarehouseDone = facing.Msg{Key: inventoryenums.InventoryBulkWarehouseDone, Fallback: "已删除 %s 个仓库"}
+	inventoryBulkReasonPartial = facing.Msg{Key: inventoryenums.InventoryBulkReasonPartial, Fallback: "已更新 %s 个原因，%s 个未能更新"}
+	inventoryBulkReasonDone    = facing.Msg{Key: inventoryenums.InventoryBulkReasonDone, Fallback: "已更新 %s 个原因"}
 )
-
-func inventoryBulkIDsMsg(c *web.Ctx, err error) facing.Msg {
-	var tooMany *bulkids.IDsError
-	if !errors.As(err, &tooMany) {
-
-		if err != nil {
-			logger.Scene(inventoryErrScene).
-				With("path", c.Request().URL.Path).
-				Error(err, "批量 id 读取失败：未命中受控错误，只对外给归口文案")
-		}
-		return response.InternalMsg()
-	}
-	logger.Scene(inventoryErrScene).
-		With("path", c.Request().URL.Path).
-		With("count", tooMany.Count).
-		With("max", tooMany.Max).
-		Warn("批量操作被拒：提交的 id 数量超过上限")
-	return facing.Msg{Key: bulkids.MsgTooMany, Fallback: bulkids.TooManyTemplate}.
-		WithArgs(strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count))
-}
 
 func inventoryErrFallback(key string) string { return key }
 

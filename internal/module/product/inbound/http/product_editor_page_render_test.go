@@ -42,7 +42,7 @@ func TestProductEditConsumesOriginalEntities(t *testing.T) {
 		t.Fatalf("编辑页状态 %d: %s", rec.Code, headOf(rec.Body.String()))
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"</html>", "hx-post=\"/api/product/update\"", "name=\"defaultPrice\" value=\"12.5\"", "/uploads/main.png", "第一张", "value=\"a1\" checked", "value=\"c1\" checked", "value=\"b1\" selected", "value=\"t1\" checked", "product-display-data"} {
+	for _, want := range []string{"</html>", "method=\"post\" action=\"/api/product/update\"", "name=\"defaultPrice\" value=\"12.5\"", "/uploads/main.png", "第一张", "value=\"a1\" checked", "value=\"c1\" checked", "value=\"b1\" selected", "value=\"t1\" checked", "product-display-data"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("编辑页缺少 %q: %s", want, headOf(body))
 		}

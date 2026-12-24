@@ -24,8 +24,8 @@
                     {{end}}
                     {{end}}
                 </x-multiselect>
-                <x-search id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :ariaLabel='t("invFltKeyword", "关键词")' />
-                <x-filter-reset :href='route("admin.inventory.transfers", "projectId", selectedProject)' :active="(.HasFilter ?? false)" />
+                <input x-search type="search" class="form-input" id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :aria-label='t("invFltKeyword", "关键词")'>
+                <a x-filter-reset :href='route("admin.inventory.transfers", "projectId", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
     </x-list-filter>
 
@@ -44,8 +44,7 @@
                 {{if canCreate}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/transfers/new?projectId={{selectedProject}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/transfers/new?projectId={{selectedProject}}"
                         data-drawer-title="{{ t("invTrCreate", "发起调拨申请") }}">＋ {{ t("invTrCreate", "发起调拨申请") }}</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
@@ -61,9 +60,7 @@
             </x-slot:actions>
         {{if canBulk}}
         <form id="transfers-bulk-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
-              hx-post="/admin/inventory/transfers/bulk-approve"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
@@ -78,7 +75,7 @@
         {{end}}
         {{end}}
 
-        <x-table cls="data-table data-table-wide" :selectable='canBulk'>
+        <table x-table class="data-table data-table-wide" :selectable='canBulk'>
 <x-slot:head><th>{{t("invTrColNo", "单号")}}</th>
                 <th>{{t("invTrColRoute", "仓库")}}</th>
                 <th>{{t("invTrColStatus", "状态")}}</th>
@@ -119,30 +116,26 @@
                     {{if canApprove}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/approve?projectId={{selectedProject}}&amp;id={{r.ID}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/transfers/action/approve?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             data-drawer-title="{{t("invTrApprove", "同意")}}">{{t("invTrApprove", "同意")}}</button>
                     {{end}}
                     {{if canReject}}
                     <button type="button" class="btn btn-sm btn-danger"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/reject?projectId={{selectedProject}}&amp;id={{r.ID}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/transfers/action/reject?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             data-drawer-title="{{t("invTrReject", "驳回")}}">{{t("invTrReject", "驳回")}}</button>
                     {{end}}
                     {{end}}
                     {{if r.Status == "pending" && canShip}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/ship?projectId={{selectedProject}}&amp;id={{r.ID}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/transfers/action/ship?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             data-drawer-title="{{t("invTrShip", "出货")}}">{{t("invTrShip", "出货")}}</button>
                     {{end}}
                     {{if r.Status == "in_transit" && canReceive}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/receive?projectId={{selectedProject}}&amp;id={{r.ID}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/transfers/action/receive?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             data-drawer-title="{{t("invTrReceive", "签收")}}">{{t("invTrReceive", "签收")}}</button>
                     {{end}}
                 </td>
@@ -150,7 +143,7 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
         {{if canBulk}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -158,9 +151,8 @@
         {{end}}
         {{if canCancel}}
         <form id="transfers-bulk-cancel" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-cancel"
-              hx-post="/admin/inventory/transfers/bulk-cancel" hx-include="#transfers-bulk-form"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)"
+              data-write-include="transfers-bulk-form"
+              data-write-target="result" data-write-swap="innerHTML"
               data-confirm="{{ t("invTrBulkCanCf", "确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。") }}"
               data-write-reload>
             <div data-write-result hidden></div>

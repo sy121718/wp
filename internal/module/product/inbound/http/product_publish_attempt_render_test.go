@@ -46,11 +46,10 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 func TestProductPublishRecordHistoryButtonAndTemplate(t *testing.T) {
 	body := publishRecordBodyWithButtons(t, map[string]bool{"product.publish_attempts": true})
 
-	// 发布历史改走右抽屉：目标固定是 #admin-drawer-body，片段根必须带 data-drawer-fragment。
+	// 发布历史改走右抽屉：目标固定为抽屉内容区，片段根必须带 data-drawer-fragment。
 	for _, want := range []string{
 		"/api/product/publish-attempts?project=p1&amp;productId=prod-1&amp;page=1&amp;drawer=1",
-		`hx-get="/api/product/publish-attempts`,
-		`hx-target="#admin-drawer-body"`,
+		`data-drawer-src="/api/product/publish-attempts`,
 		`data-drawer-open`,
 	} {
 		if !strings.Contains(body, want) {
@@ -87,13 +86,13 @@ func TestPublishAttemptRowsFragmentOwnsRowShape(t *testing.T) {
 	for _, want := range []string{
 		"formatTime(a.CreatedAt)", "a.OperatorName", "a.Langs", "a.ArtifactHash", "a.DurationMs",
 		`t("pPubHistTNew"`, `t("pPubHistFail"`,
-		`hx-target="this"`, `hx-swap="outerHTML"`,
+		`data-read-target="this"`, `data-read-swap="outerHTML"`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("发布历史片段缺少 %q", want)
 		}
 	}
-	if strings.Contains(text, `hx-swap="beforeend"`) {
+	if strings.Contains(text, `data-read-swap="beforeend"`) {
 		t.Fatal("加载更多必须自替换；beforeend 会让旧按钮留在 DOM，重复插入同一页")
 	}
 }

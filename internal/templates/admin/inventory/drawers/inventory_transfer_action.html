@@ -1,7 +1,7 @@
 {* admin/inventory/drawers/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
 {{tr := .Transfer}}
 {{if .Action == "approve"}}
-<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/approve" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/approve" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -19,17 +19,17 @@
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-approve-remark">{{t("invTrRemark", "备注")}}</label>
-        <x-input id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
+        <input class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/approve", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrApprSubmit", "确认同意")}}</button>
         {{end}}
     </div>
 </form>
 {{else if .Action == "reject"}}
-<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/reject" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/reject" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -40,14 +40,14 @@
         <textarea class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("trRejectWhyHint", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
     </div>
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/reject", "POST")}}
         <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("invTrRejectSend", "确认驳回")}}</button>
         {{end}}
     </div>
 </form>
 {{else if .Action == "ship"}}
-<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/ship" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/ship" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -59,23 +59,23 @@
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{t("invTrAttachNil", "还没有选凭证")}}</p>
-            <x-button class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</x-button>
+            <button type="button" class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-ship-remark">{{t("invTrRemark", "备注")}}</label>
-        <x-input id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
+        <input class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/ship", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrShipSubmit", "确认出货")}}</button>
         {{end}}
     </div>
 </form>
 {{else}}
-<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/receive" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/receive" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -103,16 +103,16 @@
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{t("invTrAttachNil", "还没有选凭证")}}</p>
-            <x-button class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</x-button>
+            <button type="button" class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-receive-remark">{{t("invTrRemark", "备注")}}</label>
-        <x-input id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
+        <input class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/receive", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrRecvSubmit", "确认签收")}}</button>
         {{end}}

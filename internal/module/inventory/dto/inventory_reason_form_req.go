@@ -75,20 +75,28 @@ type ReasonBulkFormReq struct {
 	IDs       []string `form:"ids"`
 }
 
-func (r *ReasonBulkFormReq) ValidStatus() bool {
-	status := strings.TrimSpace(r.Status)
-	return status == inventoryenums.StatusActive || status == inventoryenums.StatusDisabled
-}
-
-func (r *ReasonBulkFormReq) StatusValue() string { return strings.TrimSpace(r.Status) }
-
-// BulkStatusRequest 核对批量选择并构造服务请求。
-func (r *ReasonBulkFormReq) BulkStatusRequest() (*BulkReasonStatusReq, error) {
-	ids, err := bulkids.Normalize(r.IDs)
+func selectedReasonIDs(raw []string) ([]string, error) {
+	ids, err := bulkids.Normalize(raw)
 	if err != nil {
 		return nil, err
 	}
-	return &BulkReasonStatusReq{IDs: ids, ProjectID: r.ProjectID, Status: r.StatusValue()}, nil
+	if len(ids) == 0 {
+		return nil, inventoryenums.Err(inventoryenums.InventoryBulkReasonNoneSelected)
+	}
+	return ids, nil
+}
+
+// BulkStatusRequest 核对批量选择并构造服务请求。
+func (r *ReasonBulkFormReq) BulkStatusRequest() (*BulkReasonStatusReq, error) {
+	status := strings.TrimSpace(r.Status)
+	if status != inventoryenums.StatusActive && status != inventoryenums.StatusDisabled {
+		return nil, inventoryenums.Err(inventoryenums.ErrReasonStatusInvalid)
+	}
+	ids, err := selectedReasonIDs(r.IDs)
+	if err != nil {
+		return nil, err
+	}
+	return &BulkReasonStatusReq{IDs: ids, ProjectID: r.ProjectID, Status: status}, nil
 }
 
 // ReasonBulkDeleteFormReq 是变动原因批量删除表单。
@@ -99,7 +107,7 @@ type ReasonBulkDeleteFormReq struct {
 
 // BulkDeleteRequest 核对批量选择并构造删除请求。
 func (r *ReasonBulkDeleteFormReq) BulkDeleteRequest() (*DeleteReasonsReq, error) {
-	ids, err := bulkids.Normalize(r.IDs)
+	ids, err := selectedReasonIDs(r.IDs)
 	if err != nil {
 		return nil, err
 	}

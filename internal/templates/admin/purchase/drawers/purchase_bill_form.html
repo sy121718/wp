@@ -1,5 +1,5 @@
 {* admin/purchase/drawers/purchase_bill_form.html — 记采购账单抽屉：记账即冻结，到期日 = 记账日 + 账期。 *}
-<x-drawer id="purchase-bill-form" action="/admin/inventory/purchases/bill" :saveLabel='t("poRecordBill", "记采购账单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="purchase-bill-form" action="/admin/inventory/purchases/bill" :saveLabel='t("poRecordBill", "记采购账单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <p class="hint">{{ t("billHint", "记账即冻结：按记账时刻的汇率折主币种，到期日 = 记账日 + 账期快照。") }}</p>
@@ -9,7 +9,7 @@
         <input type="hidden" name="sourceId" value="{{ .SourceID }}">
         </x-field>
         <x-field id="bill-no" :label='t("billNo", "账单号")'>
-        <x-input id="bill-no" type="text" name="billNo" autocomplete="off" />
+        <input class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
         </x-field>
         <x-field id="bill-cur" :label='t("poSetCur", "币种")'>
         <select class="form-select" id="bill-cur" name="currency">
@@ -19,16 +19,16 @@
         </select>
         </x-field>
         <x-field id="bill-amt" :label='t("billAmount", "金额")' required>
-        <x-input id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off" />
+        <input class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
         </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
                 <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <x-button class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</x-button>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
     </div>
-</x-drawer>
+</form>

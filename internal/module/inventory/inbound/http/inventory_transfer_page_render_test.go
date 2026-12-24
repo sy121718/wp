@@ -128,8 +128,8 @@ func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 	if !strings.Contains(body, "TR-0001") {
 		t.Fatalf("调拨单号没有出现在页面上")
 	}
-	// 申请中的单：列表只给远程抽屉入口（hx-get 打开宽抽屉）。
-	if !strings.Contains(body, `hx-get="/admin/inventory/transfers/action/approve?`) {
+	// 申请中的单：列表只给远程抽屉入口（data-drawer-src 打开宽抽屉）。
+	if !strings.Contains(body, `data-drawer-src="/admin/inventory/transfers/action/approve?`) {
 		t.Fatalf("申请中的单应给出「同意」动作抽屉入口")
 	}
 	if strings.Contains(body, "tpl-transfer-approve-") {

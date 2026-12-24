@@ -77,8 +77,7 @@
 {{end}}
 
     <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
-          hx-post="/api/product/update" hx-target="#product-edit-result" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="#product-edit-main button:not(:disabled), [form='product-edit-main']:not(:disabled)"
+          method="post" action="/api/product/update" data-write-target="#product-edit-result" data-write-swap="innerHTML"
           data-write-builder="product-edit">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{p.ID}}">
@@ -320,8 +319,7 @@
         </div>
 
         {{if canVariantSave}}
-        <form id="product-variants-form" data-write data-dirty-guard hx-post="/api/product/variant/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+        <form id="product-variants-form" data-write data-dirty-guard method="post" action="/api/product/variant/save" data-write-target="result" data-write-swap="innerHTML"
               data-write-builder="product-variant-rows" data-write-reload
               data-variant-form>
             <div data-write-result hidden></div>
@@ -434,8 +432,8 @@
         {{end}}
         {{if canUpdate}}
         <form data-write data-dirty-guard method="post" action="/admin/products/bundle/config"
-              hx-post="/admin/products/bundle/config" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+              data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload class="form-stack">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
@@ -481,8 +479,8 @@
             </div>
         </form>
         <form data-write data-dirty-guard method="post" action="/admin/products/bundle/save"
-              hx-post="/admin/products/bundle/save" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
@@ -526,21 +524,20 @@
 
     {{if canVariantCreate}}
     <template id="tpl-variant-create-{{p.ID}}">
-        <x-drawer id="variant-create-form" action="/api/product/variant/create" :reload='false' close="[data-drawer]" dirtyGuard :saveLabel='t("pVarAdd", "新增变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canVariantCreate'>
+        <form x-drawer method="post" id="variant-create-form" action="/api/product/variant/create" :reload='false' close="[data-drawer]" dirtyGuard :saveLabel='t("pVarAdd", "新增变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canVariantCreate'>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
             <input type="text" class="form-input" name="skuCode" placeholder="{{ t("pVarSkuPh", "SKU 编码（留空自动生成）") }}">
             <input type="text" class="form-input" name="price" placeholder="{{ t("pVarPrice", "价格（留空继承商品默认值）") }}">
-        </x-drawer>
+        </form>
     </template>
     {{end}}
 
     {{if canUpdate}}
     {{range _, v := p.Variants}}
     <form id="variant-toggle-{{v.ID}}" class="hidden-form" data-write
-          hx-post="/admin/products/variants/update"
-          hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="find button:not(:disabled)"
+          method="post" action="/admin/products/variants/update"
+          data-write-target="result" data-write-swap="innerHTML"
           data-write-reload>
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -550,7 +547,7 @@
         <p data-write-status role="status" hidden></p>
     </form>
     <template id="tpl-variant-bind-{{v.ID}}">
-        <x-drawer :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
+        <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{v.ID}}">
             {{managesStock := len(v.SKULines) > 0}}
@@ -608,10 +605,10 @@
                 </div>
                 {{end}}
             </div>
-        </x-drawer>
+        </form>
     </template>
     <template id="tpl-variant-edit-{{v.ID}}">
-        <x-drawer :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
+        <form x-drawer method="post" :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{v.ID}}">
             <div class="form-field">
@@ -661,11 +658,11 @@
                 <input class="form-input" id="ve-sku-qty-{{v.ID}}" type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
                 </x-field>
             </div>
-        </x-drawer>
+        </form>
     </template>
     {{end}}
     <template id="tpl-variant-bulkprice-{{p.ID}}">
-        <x-drawer id="variant-bulkprice-form" action="/admin/products/variants/bulk-price" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
+        <form x-drawer method="post" id="variant-bulkprice-form" action="/admin/products/variants/bulk-price" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
             <div class="form-field">
@@ -693,11 +690,11 @@
                 <input class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
                 </x-field>
             </div>
-        </x-drawer>
+        </form>
     </template>
 
     <template id="tpl-variant-synth-{{p.ID}}">
-        <x-drawer id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard :saveLabel='t("pSynthSubmit", "导入为变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
+        <form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard :saveLabel='t("pSynthSubmit", "导入为变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
             <x-field id="synth-attr" :label='t("pSynthAttr", "属性名")'>
@@ -732,7 +729,7 @@
                 </div>
                 {{end}}
             </div>
-        </x-drawer>
+        </form>
     </template>
     {{end}}
 

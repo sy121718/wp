@@ -1,196 +1,124 @@
 package inventoryhttp
 
 import (
-	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
-// InventoryReasonsPageTemplate 是变动原因字典列表页模板。
-const InventoryReasonsPageTemplate = "admin/inventory/inventory_reasons.html"
-
-// InventoryReasonNewPageTemplate 是变动原因新建抽屉模板。
-const InventoryReasonNewPageTemplate = "admin/inventory/drawers/inventory_reason_new.html"
-
-// InventoryReasonEditPageTemplate 是变动原因编辑抽屉模板。
-const InventoryReasonEditPageTemplate = "admin/inventory/drawers/inventory_reason_edit.html"
-
-// InventoryReasonsPage 渲染变动原因字典页。
-func (h *Handle) InventoryReasonsPage(c *web.Ctx) {
+func (h *Handle) InventoryReasonsPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[inventorydto.ProjectPageQuery](c)
+	if err != nil {
+		return nil, err
+	}
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
-	if qerr != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
-	reasons, err := h.listReasons(c, selected)
-	if err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	pageview.RenderPage(c, InventoryReasonsPageTemplate, &inventorydto.InventoryPageResp{
-		Projects:        projectOptions(projects),
-		SelectedProject: selected,
-		Reasons:         reasons,
-		Directions:      directionOptions(),
-
+	data := &inventorydto.ReasonsPageResp{
+		Projects: utils.AnySlice(projects), SelectedProject: selected,
 		ListQuery: binding.ListQuery(c, inventoryReasonBackKeys...),
-	})
+	}
+	if selected != "" {
+		data.Reasons, err = h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: selected, IncludeDisabled: true})
+	}
+	return c.Respond(data, err)
 }
 
-// reasonFormPage 取工程上下文，供原因新建 / 编辑页共用。
-func (h *Handle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, string, string) {
+func (h *Handle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, string, error) {
+	query, err := binding.Query[inventorydto.ProjectPageQuery](c)
+	if err != nil {
+		return nil, "", err
+	}
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
-		inventoryFail(c, err)
-		return nil, "", ""
+		return nil, "", err
 	}
-	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
-	if qerr != nil {
-		pageview.FailParam(c, "inventory")
-		return nil, "", ""
-	}
-	selected := projectcontract.PickSelected(query.Project, projects)
 	return &inventorydto.ReasonFormPageResp{
-		Projects:        projectOptions(projects),
-		SelectedProject: selected,
-		Directions:      directionOptions(),
+		SelectedProject: projectcontract.PickSelected(query.Project, projects),
 		ListQuery:       binding.ListQuery(c, inventoryReasonBackKeys...),
-	}, selected, strings.TrimSpace(query.ID)
+	}, strings.TrimSpace(query.ID), nil
 }
 
-// InventoryReasonNewPage 渲染变动原因新建页。
-func (h *Handle) InventoryReasonNewPage(c *web.Ctx) {
-	d, _, _ := h.reasonFormPage(c)
-	if d == nil {
-		return
+func (h *Handle) InventoryReasonNewPage(c *web.Ctx) (web.Result, error) {
+	data, _, err := h.reasonFormPage(c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, InventoryReasonNewPageTemplate, d)
+	data.Directions = directionOptions()
+	return c.Respond(data, nil)
 }
 
-// InventoryReasonEditPage 渲染变动原因编辑页：原因行由列表事实里挑出。
-func (h *Handle) InventoryReasonEditPage(c *web.Ctx) {
-	d, selected, id := h.reasonFormPage(c)
-	if d == nil {
-		return
+func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (web.Result, error) {
+	data, id, err := h.reasonFormPage(c)
+	if err != nil {
+		return nil, err
 	}
 	if id == "" {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	row, err := h.svc.EditableReason(c.Request().Context(), selected, id)
-	if err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	d.IsEdit = true
-	d.HasRow = true
-	d.Row = row
-	pageview.RenderFragment(c, InventoryReasonEditPageTemplate, d)
+	data.Row, err = h.svc.EditableReason(c.Request().Context(), data.SelectedProject, id)
+	return c.Respond(data, err)
 }
 
-func (h *Handle) InventoryReasonCreate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ReasonFormReq](c)
+func (h *Handle) InventoryReasonCreate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ReasonFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
-
-	if _, err := h.svc.CreateReason(c.Request().Context(), form.CreateReq()); err != nil {
-		h.reasonFormFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	_, err = h.svc.CreateReason(c.Request().Context(), form.CreateReq())
+	return web.Done(err)
 }
 
-func (h *Handle) InventoryReasonUpdate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ReasonFormReq](c)
+func (h *Handle) InventoryReasonUpdate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ReasonFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
-
-	if _, err := h.svc.UpdateReason(c.Request().Context(), form.UpdateReq()); err != nil {
-		h.reasonEditFormFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	_, err = h.svc.UpdateReason(c.Request().Context(), form.UpdateReq())
+	return web.Done(err)
 }
 
-// InventoryReasonDelete 删除自定义变动原因（列表页隐藏表单提交，成功后整页刷新）。
-func (h *Handle) InventoryReasonDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ReasonDeleteFormReq](c)
+func (h *Handle) InventoryReasonDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ReasonDeleteFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
-	if err := h.svc.DeleteReason(c.Request().Context(), form.DeleteReq()); err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	return web.Done(h.svc.DeleteReason(c.Request().Context(), form.DeleteReq()))
 }
 
-func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ReasonBulkFormReq](c)
+func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ReasonBulkFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
-	}
-
-	if !form.ValidStatus() {
-		inventoryFail(c, inventoryenums.Err(inventoryenums.ErrReasonStatusInvalid))
-		return
+		return nil, err
 	}
 	req, err := form.BulkStatusRequest()
 	if err != nil {
-		inventoryFailMsg(c, inventoryBulkIDsMsg(c, err))
-		return
+		return nil, err
 	}
-	if len(req.IDs) == 0 {
-		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
-		return
-	}
-	if err := h.svc.BulkUpdateReasonStatus(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
-	}
-	inventoryWriteOK(c)
+	return web.Done(h.svc.BulkUpdateReasonStatus(c.Request().Context(), req))
 }
 
-// InventoryReasonsBulkDelete 批量删除变动原因（列表页勾选栏删除入口）。
-func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.ReasonBulkDeleteFormReq](c)
+func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.ReasonBulkDeleteFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 	req, err := form.BulkDeleteRequest()
 	if err != nil {
-		inventoryFailMsg(c, inventoryBulkIDsMsg(c, err))
-		return
+		return nil, err
 	}
-	if len(req.IDs) == 0 {
-		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
-		return
-	}
-	if err := h.svc.BulkDeleteReasons(c.Request().Context(), req); err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	return web.Done(h.svc.BulkDeleteReasons(c.Request().Context(), req))
 }
 
 func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
@@ -251,24 +179,4 @@ func adjustDirectionOptions() []inventorydto.OptionResp {
 		{Value: inventoryenums.DirectionAdjust},
 		{Value: inventoryenums.DirectionOut},
 	}
-}
-
-func (h *Handle) reasonFormFail(c *web.Ctx, err error) {
-
-	if !isHXRequest(c) {
-		inventoryFail(c, err)
-		return
-	}
-
-	inventoryFail(c, err)
-}
-
-func (h *Handle) reasonEditFormFail(c *web.Ctx, err error) {
-
-	if !isHXRequest(c) {
-		inventoryFail(c, err)
-		return
-	}
-
-	inventoryFail(c, err)
 }

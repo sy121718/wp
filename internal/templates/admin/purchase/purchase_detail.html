@@ -15,8 +15,7 @@
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if canAccess("/admin/inventory/purchases/assign", "POST")}}
             <button type="button" class="btn btn-ghost" data-drawer-open
-                    hx-get="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-src="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"
                     data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
             {{end}}
         </div>
@@ -50,9 +49,9 @@
 
     <x-tabs>
     <x-tab-list>
-    <x-tab panel="pd-lines" :label='t("pdTabLines", "采购明细与收货")' active />
-    <x-tab panel="pd-finance" :label='t("pdTabFinance", "账单与付款")' :active='false' />
-    <x-tab panel="pd-extra" :label='t("pdTabExtra", "附件与退货")' :active='false' />
+    <button x-tab type="button" panel="pd-lines" :label='t("pdTabLines", "采购明细与收货")' active></button>
+    <button x-tab type="button" panel="pd-finance" :label='t("pdTabFinance", "账单与付款")' :active='false'></button>
+    <button x-tab type="button" panel="pd-extra" :label='t("pdTabExtra", "附件与退货")' :active='false'></button>
     </x-tab-list>
 
     <x-tab-panel panel="pd-lines" active>
@@ -102,59 +101,24 @@
         <p class="hint">{{ t("purDetailTail", "这张单据已进入终态，没有可执行的动作。") }}</p>
         {{else}}
         <div class="form-actions">
-            {{if .CanPlace && canUpdatePO}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/place?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-primary" data-confirm="{{ t("purPlaceConfirm", "下单？下单后行就锁定，收货按这张单进行。") }}">{{ t("purPlace", "下单") }}</button>
-            </form>
-            {{end}}
-            {{if .CanReceipt && canReceiptPO}}
-            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
-            {{end}}
-            {{if .CanResume && canUpdatePO}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/resume?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn" data-confirm="{{ t("purResumeAsk", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。") }}">{{ t("purResume", "解除异常") }}</button>
-            </form>
-            {{end}}
-            {{if .CanException && canUpdatePO}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/exception?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-ghost" data-confirm="{{ t("purExceptAsk", "标记异常？标记后暂停收货，直到解除异常。") }}">{{ t("purException", "标记异常") }}</button>
-            </form>
-            {{end}}
-            {{if .CanFinish && canUpdatePO}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/finish?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-ghost" data-confirm="{{ t("purFinishAsk", "提前关单？剩下的不再等，单据进入已完成终态。") }}">{{ t("purFinish", "提前关单") }}</button>
-            </form>
-            {{end}}
-            {{if .CanCancel && canUpdatePO}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/cancel?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-danger" data-confirm="{{ t("purCancelAsk", "取消这张采购单？已入库的货仍留在仓库里。") }}">{{ t("purCancel", "取消单据") }}</button>
-            </form>
-            {{end}}
+            {{orderParams := map("projectId", selectedProject, "id", o.ID)}}
+            <form x-action method="post" x-if=".CanPlace" :action='sprintf("/admin/inventory/purchases/place?%s", .ListQuery)'
+                      :params="orderParams" class="btn btn-primary"
+                      t:confirm="purPlaceConfirm|下单？下单后行就锁定，收货按这张单进行。" t:label="purPlace|下单" reload></form>
+            <button x-drawer-trigger type="button" x-if=".CanReceipt" :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
+                              class="btn btn-primary" size="wide" t:label="purReceiptOpen|登记入库"></button>
+            <form x-action method="post" x-if=".CanResume" :action='sprintf("/admin/inventory/purchases/resume?%s", .ListQuery)'
+                      :params="orderParams" class="btn"
+                      t:confirm="purResumeAsk|解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。" t:label="purResume|解除异常" reload></form>
+            <form x-action method="post" x-if=".CanException" :action='sprintf("/admin/inventory/purchases/exception?%s", .ListQuery)'
+                      :params="orderParams" class="btn btn-ghost"
+                      t:confirm="purExceptAsk|标记异常？标记后暂停收货，直到解除异常。" t:label="purException|标记异常" reload></form>
+            <form x-action method="post" x-if=".CanFinish" :action='sprintf("/admin/inventory/purchases/finish?%s", .ListQuery)'
+                      :params="orderParams" class="btn btn-ghost"
+                      t:confirm="purFinishAsk|提前关单？剩下的不再等，单据进入已完成终态。" t:label="purFinish|提前关单" reload></form>
+            <form x-action method="post" x-if=".CanCancel" :action='sprintf("/admin/inventory/purchases/cancel?%s", .ListQuery)'
+                      :params='orderParams' class="btn btn-danger"
+                      t:confirm="purCancelAsk|取消这张采购单？已入库的货仍留在仓库里。" t:label="purCancel|取消单据" reload></form>
         </div>
         {{end}}
     </section>

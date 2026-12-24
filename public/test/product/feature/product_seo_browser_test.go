@@ -151,11 +151,14 @@ func TestProductSEORealBrowser(t *testing.T) {
 
 			for _, tc := range cases {
 				t.Run(tc.kind, func(t *testing.T) {
-					formSel := fmt.Sprintf(`form[hx-post=%q]`, tc.path)
+					formSel := fmt.Sprintf(`form[method="post"][action=%q]`, tc.path)
+					if tc.autoLoad {
+						formSel += `[data-write-auto]`
+					}
 					btnSel := formSel + ` button[type="submit"]`
 					panelSel := formSel + ` [data-product-seo-panel]`
 					statusSel := formSel + ` [data-write-status]`
-					editSel := fmt.Sprintf(`form[hx-post=%q]`, tc.editPath)
+					editSel := fmt.Sprintf(`form[method="post"][action=%q]`, tc.editPath)
 
 					if err := s.Navigate(server.URL + tc.pageURL); err != nil {
 						t.Fatalf("导航 %s 失败: %v", tc.pageURL, err)

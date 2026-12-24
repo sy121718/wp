@@ -102,8 +102,8 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 	ratingBody := productPageGET(t, engine, "/admin/products/rating", url.Values{"project": {f.projectID}, "product": {rated}})
 	for _, want := range []string{
 		`<span data-product-rating="4.5">4.5</span>`, "2 条", "添加评分",
-		`hx-post="/api/product/rating/add"`,
-		`hx-post="/api/product/rating/delete"`,
+		`method="post" action="/api/product/rating/add"`,
+		`method="post" action="/api/product/rating/delete"`,
 	} {
 		if !strings.Contains(ratingBody, want) {
 			t.Fatalf("评分页应包含 %q", want)
@@ -129,7 +129,7 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 
 func assertRatingFormsInsideHost(t *testing.T, body string) {
 	t.Helper()
-	deleteForm := strings.Index(body, `hx-post="/api/product/rating/delete"`)
+	deleteForm := strings.Index(body, `method="post" action="/api/product/rating/delete"`)
 	if deleteForm < 0 {
 		t.Fatalf("编辑页缺少评分删除表单")
 	}

@@ -2,7 +2,7 @@
 {{selectedVariant := .SelectedVariant}}
 {{selectedWarehouse := .SelectedWarehouse}}
 {{selectedDirection := .SelectedDirection}}
-<x-drawer id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' :saveLabel='t("invChangeSubmit", "提交变动")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/stock/change", "POST")'>
+<form x-drawer method="post" id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' :saveLabel='t("invChangeSubmit", "提交变动")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <div class="form-grid">
         <x-field id="adj-sku" :label='t("invChangeLblSku", "SKU")' required>
@@ -29,7 +29,7 @@
         </select>
         </x-field>
         <x-field id="adj-qty" :label='t("invChangeLblQty", "数量")' required>
-        <x-input id="adj-qty" type="number" name="quantity" :placeholder='t("invChangePhQty", "调整填目标量")' inputmode="numeric" step="1" min="0" required />
+        <input class="form-input" id="adj-qty" type="number" name="quantity" :placeholder='t("invChangePhQty", "调整填目标量")' inputmode="numeric" step="1" min="0" required>
         </x-field>
         <x-field id="adj-reason" :label='t("invChangeLblWhy", "变动原因")' required>
         <select class="form-select" id="adj-reason" name="reasonCode" required>
@@ -40,7 +40,7 @@
         </select>
         </x-field>
         <x-field id="adj-source" :label='t("invChangeSrcRef", "来源引用")'>
-        <x-input id="adj-source" type="text" name="sourceRef" :placeholder='t("invSrcRefHint", "单据号等")' autocomplete="off" />
+        <input class="form-input" id="adj-source" type="text" name="sourceRef" :placeholder='t("invSrcRefHint", "单据号等")' autocomplete="off">
         </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label req">{{ t("invTrAttach", "凭证") }}</label>
@@ -48,12 +48,12 @@
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
                 <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <x-button class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</x-button>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
         <x-field id="adj-remark" :label='t("invChangeRemark", "备注")' required wide>
-        <x-input id="adj-remark" type="text" name="remark" :placeholder='t("adjPhRemark", "必填：说明这次调整的依据")' required autocomplete="off" />
+        <input class="form-input" id="adj-remark" type="text" name="remark" :placeholder='t("adjPhRemark", "必填：说明这次调整的依据")' required autocomplete="off">
         </x-field>
     </div>
-</x-drawer>
+</form>

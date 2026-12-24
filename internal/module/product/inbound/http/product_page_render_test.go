@@ -462,7 +462,7 @@ func TestProductPagesRenderOriginalObjects(t *testing.T) {
 		}
 	}
 	body := productPageRequest(t, h, "/admin/products?project=p1").Body.String()
-	for _, want := range []string{"测试商品", "hx-post=\"/api/product/delete\"", "hx-post=\"/api/product/bulk-delete\""} {
+	for _, want := range []string{"测试商品", "method=\"post\" action=\"/api/product/delete\"", "method=\"post\" action=\"/api/product/bulk-delete\""} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("列表缺少 %q", want)
 		}

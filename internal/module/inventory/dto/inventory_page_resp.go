@@ -269,20 +269,18 @@ type WarehouseFormPageResp struct {
 	ListQuery string
 }
 
-// ReasonFormPageResp 是变动原因新建 / 编辑页的渲染数据。
-type ReasonFormPageResp struct {
-	Title string `view:"title"`
-
-	Projects        []ProjectOptionResp
+type ReasonsPageResp struct {
+	Projects        []any
 	SelectedProject string
+	Reasons         []*ReasonResp
+	ListQuery       string
+}
 
-	IsEdit bool
-	Row    *ReasonResp
-	HasRow bool
-
-	Directions []OptionResp
-
-	ListQuery string
+type ReasonFormPageResp struct {
+	SelectedProject string
+	Row             *ReasonResp
+	Directions      []OptionResp
+	ListQuery       string
 }
 
 // StockSKUFormPageResp 是仓库 SKU 新建 / 编辑页的渲染数据。

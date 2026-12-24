@@ -1,15 +1,15 @@
 package feature
 
 import (
+	"go_wp/internal/templates"
+	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
-	mw "go_wp/pkg/middleware"
-	"go_wp/internal/templates"
-	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/web"
 )
 
 func oneLine(s string) string {
@@ -91,7 +91,7 @@ func assertStaticAssetsServed(t *testing.T, server *httptest.Server) {
 		path        string
 		contentType string
 	}{
-		{"/static/js/ui/wp-htmx.js", "text/javascript"},
+		{"/static/js/ui/request.js", "text/javascript"},
 		{"/static/js/ui/index.js", "text/javascript"},
 		{"/static/js/product-create-form.js", "text/javascript"},
 		{"/static/css/ui.min.css", "text/css"},

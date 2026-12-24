@@ -7,15 +7,15 @@
 {{hasTP = w.ThirdParty.Provider != "" || w.ThirdParty.ExternalCode != "" || w.ThirdParty.Address != "" || w.ThirdParty.Contact != "" || w.ThirdParty.HasCredential || w.ThirdParty.SecretRef != "" || w.ThirdParty.AllowsShipping}}
 {{end}}
 {{updateAction := sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)}}
-<x-drawer id="warehouse-edit-form" :action='updateAction' :saveLabel='t("invListSave", "保存仓库")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/warehouse/update", "POST")'>
+<form x-drawer method="post" id="warehouse-edit-form" :action='updateAction' :saveLabel='t("invListSave", "保存仓库")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="id" value="{{w.ID}}">
     <div class="form-grid">
         <x-field id="wh-edit-name" :label='t("invLabelName", "仓库名称")' required>
-        <x-input id="wh-edit-name" type="text" name="name" :value='w.Name' required />
+        <input class="form-input" id="wh-edit-name" type="text" name="name" :value='w.Name' required>
         </x-field>
         <x-field id="wh-edit-code" :label='t("invLabelCode", "仓库短码")' required>
-        <x-input id="wh-edit-code" type="text" name="code" :value='w.Code' required autocomplete="off" />
+        <input class="form-input" id="wh-edit-code" type="text" name="code" :value='w.Code' required autocomplete="off">
         </x-field>
         <x-field id="wh-edit-type" :label='t("invColType", "类型")'>
         <select class="form-select" id="wh-edit-type" name="type">
@@ -31,10 +31,10 @@
         </select>
         </x-field>
         <x-field id="wh-edit-sort" :label='t("invPhSort", "排序")'>
-        <x-input id="wh-edit-sort" type="number" name="sort" :value='w.Sort' inputmode="numeric" step="1" />
+        <input class="form-input" id="wh-edit-sort" type="number" name="sort" :value='w.Sort' inputmode="numeric" step="1">
         </x-field>
         <x-field id="wh-edit-priority" :label='t("whDeductOrder", "扣减优先级")'>
-        <x-input id="wh-edit-priority" type="number" name="deductPriority" :value='w.DeductPriority' inputmode="numeric" step="1" min="0" />
+        <input class="form-input" id="wh-edit-priority" type="number" name="deductPriority" :value='w.DeductPriority' inputmode="numeric" step="1" min="0">
         </x-field>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="sellable" value="1" {{if w.Sellable}}checked{{end}}> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
@@ -67,4 +67,4 @@
             </div>
         </div>
     </div>
-</x-drawer>
+</form>

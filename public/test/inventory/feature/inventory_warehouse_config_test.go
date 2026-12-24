@@ -220,7 +220,7 @@ func TestInventoryAdjustEntryOnPage(t *testing.T) {
 	// 库存概览页已删（遗留）：调整入口改由仓库 SKU 列表页的三个方向按钮提供。
 	listBody := httptestGet(engine, "/admin/inventory/skus?project="+f.projectID).Body.String()
 	for _, want := range []string{
-		`hx-get="/admin/inventory/adjust?project=` + f.projectID, "盘点调整", "入库", "出库",
+		`data-drawer-src="/admin/inventory/adjust?project=` + f.projectID, "盘点调整", "入库", "出库",
 	} {
 		if !strings.Contains(listBody, want) {
 			t.Fatalf("仓库 SKU 列表页缺少调整入口 %q", want)

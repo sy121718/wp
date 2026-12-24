@@ -1,8 +1,7 @@
 {* admin/inventory/drawers/inventory_transfer_new.html — 发起调拨申请的抽屉片段（单根 data-drawer-fragment；明细行由全局 UI 脚本铺成 JSON 请求）。 *}
-<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/create"
-      hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-      data-write-builder="inventory-transfer" data-write-close="[data-drawer]" data-write-reload
-      hx-disable="findAll button:not(:disabled)">
+<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/create"
+      data-write-target="result" data-write-swap="innerHTML"
+      data-write-builder="inventory-transfer" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -33,15 +32,15 @@
         <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
             <div data-transfer-lines-body></div>
             <p class="hint" data-transfer-lines-empty hidden>{{t("invTrLinesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
-            <x-button class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</x-button>
+            <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</button>
         </div>
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-create-remark">{{t("invTrRemark", "备注")}}</label>
-        <x-input id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
+        <input class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrCreateSend", "提交申请")}}</button>
     </div>
 </form>

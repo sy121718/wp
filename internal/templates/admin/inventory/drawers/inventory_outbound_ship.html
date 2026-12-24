@@ -1,6 +1,6 @@
 {* admin/inventory/drawers/inventory_outbound_ship.html — 发包宽抽屉（drawer_shell + form_field）：商品型号/口味与实际出库 SKU 分列，选实发仓与实发数量，物流凭证必填。 *}
 {{o := .Outbound}}
-<x-drawer id="outbound-ship-form" action="/admin/inventory/outbound/ship" :attrs='`enctype=multipart/form-data`' :saveLabel='t("odShipSubmit", "确认发包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="outbound-ship-form" action="/admin/inventory/outbound/ship" enctype="multipart/form-data" :saveLabel='t("odShipSubmit", "确认发包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
     <dl class="kv">
@@ -22,7 +22,7 @@
                 <td data-label="{{ t("odColModel", "商品型号 / 口味") }}">{{it.ProductName}} {{it.VariantLabel}}</td>
                 <td data-label="{{ t("odColSku", "实际出库 SKU") }}"><code>{{it.SKUCode}}</code></td>
                 <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
-                <td data-label="{{ t("odShipQty", "实发数量") }}"><x-input type="number" name="itemShipQty" :value='it.Quantity' min="0" :max='it.Quantity' step="1" /></td>
+                <td data-label="{{ t("odShipQty", "实发数量") }}"><input class="form-input" type="number" name="itemShipQty" :value='it.Quantity' min="0" :max='it.Quantity' step="1"></td>
                 <td data-label="{{ t("odShipWh", "实发仓") }}">
                     <select class="form-select" name="itemWarehouse" required>
                         <option value="">{{ t("odShipWhPh", "选择实发仓") }}</option>
@@ -39,16 +39,16 @@
     </div>
     <div class="form-grid">
         <x-field id="out-carrier" :label='t("odCarrier", "承运商")'>
-        <x-input id="out-carrier" type="text" name="carrierName" maxlength="60" />
+        <input class="form-input" id="out-carrier" type="text" name="carrierName" maxlength="60">
         </x-field>
         <x-field id="out-track" :label='t("odTracking", "运单号")'>
-        <x-input id="out-track" type="text" name="trackingNo" maxlength="120" />
+        <input class="form-input" id="out-track" type="text" name="trackingNo" maxlength="120">
         </x-field>
         <x-field id="out-cost" :label='t("odShipCost", "运费")'>
-        <x-input id="out-cost" type="number" name="shippingCost" step="0.01" min="0" />
+        <input class="form-input" id="out-cost" type="number" name="shippingCost" step="0.01" min="0">
         </x-field>
         <x-field id="out-weight" :label='t("odWeight", "重量")'>
-        <x-input id="out-weight" type="number" name="weight" step="0.001" min="0" />
+        <input class="form-input" id="out-weight" type="number" name="weight" step="0.001" min="0">
         </x-field>
         <x-field id="out-remark" :label='t("odRemark", "备注")' wide>
         <textarea class="form-textarea" id="out-remark" name="remark" rows="2" maxlength="255"></textarea>
@@ -60,8 +60,8 @@
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
                 <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <x-button class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</x-button>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
     </div>
-</x-drawer>
+</form>

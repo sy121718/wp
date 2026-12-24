@@ -27,8 +27,8 @@
                     <option :value="s.ID" :checked="(isset(.FilterSources) && has(.FilterSources, s.ID))">{{sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)}}</option>
                     {{end}}
                 </x-multiselect>
-                <x-search id="po-keyword" name="keyword" :value="filterKeyword" :placeholder='t("purFltPhKeyword", "单号 / 备注")' :label='t("purFilterLblKw", "关键词")' />
-                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(isset(.FilterStatuses) && len(.FilterStatuses) > 0) || (isset(.FilterSources) && len(.FilterSources) > 0) || filterKeyword != ""' />
+                <input x-search type="search" class="form-input" id="po-keyword" name="keyword" :value="filterKeyword" :placeholder='t("purFltPhKeyword", "单号 / 备注")' :label='t("purFilterLblKw", "关键词")'>
+                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(isset(.FilterStatuses) && len(.FilterStatuses) > 0) || (isset(.FilterSources) && len(.FilterSources) > 0) || filterKeyword != ""'></a>
             </form>
     </x-list-filter>
 
@@ -63,9 +63,7 @@
 
         {{if canBulk}}
         <form data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
-              hx-post="/admin/inventory/purchases/bulk-cancel"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)"
+              data-write-target="result" data-write-swap="innerHTML"
               data-confirm="{{ t("purBulkCanCf", "确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。") }}"
               data-write-reload>
         {{csrfField()}}
@@ -77,7 +75,7 @@
         {{end}}
         {{end}}
 
-        <x-table cls="data-table data-table-wide purchase-page-table" :selectable='canBulk'>
+        <table x-table class="data-table data-table-wide purchase-page-table" :selectable='canBulk'>
 <x-slot:head><th>{{ t("purColCode", "采购单号") }}</th>
                 <th>{{ t("purColSource", "货源") }}</th>
                 <th>{{ t("srcStatsColType", "类型") }}</th>
@@ -137,14 +135,14 @@
                     <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}">{{ t("ordActionView", "查看详情") }}</a>
                     {{end}}
                     {{if canReceipt && (o.Status == "ordered" || o.Status == "partial")}}
-                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
                     {{end}}
                 </td>
                 {{end}}
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
         {{if canBulk}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>

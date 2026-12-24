@@ -48,7 +48,7 @@
                         "hint", "",
                         "showActions", "0")}}
                 </div>
-                <x-search id="mv-sku" name="sku" :value="filterSKU" :label='t("invChangeLblSku", "SKU")' :placeholder='t("invPhSku", "SKU 编码")' :ariaLabel='t("invChangeLblSku", "SKU")' />
+                <input x-search type="search" class="form-input" id="mv-sku" name="sku" :value="filterSKU" :label='t("invChangeLblSku", "SKU")' :placeholder='t("invPhSku", "SKU 编码")' :aria-label='t("invChangeLblSku", "SKU")'>
                 <x-multiselect name="warehouseId" id="mv-warehouse" :label='t("invChangeLblWh", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
                     {{range _, w := .Warehouses}}
                     <option :value="w.ID" :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
@@ -66,7 +66,7 @@
                     <option :value="r.Code" :checked="(isset(.FilterReasons) && has(.FilterReasons, r.Code))">{{t(r.Name, r.Code)}}</option>
                     {{end}}
                 </x-multiselect>
-                <x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="(.HasFilter ?? false)" />
+                <a x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
     </x-list-filter>
 

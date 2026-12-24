@@ -8,15 +8,15 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label req" for="brand-name">{{ t("brandNameLabel", "品牌名称") }}</label>
-            <x-input id="brand-name" type="text" name="name" :value='entity.Name' :placeholder='t("brandNameEg", "品牌名称（如 山野）")' required />
+            <input class="form-input" id="brand-name" type="text" name="name" :value='entity.Name' :placeholder='t("brandNameEg", "品牌名称（如 山野）")' required>
         </div>
         <div class="form-field">
             <label class="form-label" for="brand-slug">{{ t("brandSlugLabel", "URL 段") }}</label>
-            <x-input id="brand-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("brandSlugPh", "URL 段（留空自动生成）")' autocomplete="off" />
+            <input class="form-input" id="brand-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("brandSlugPh", "URL 段（留空自动生成）")' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="brand-sort">{{ t("brandSortPh", "排序") }}</label>
-            <x-input id="brand-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1" />
+            <input class="form-input" id="brand-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1">
         </div>
     </div>
 

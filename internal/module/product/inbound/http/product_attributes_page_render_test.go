@@ -97,7 +97,7 @@ func TestProductAttributeWriteEndpointsLiveOnOwnPages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读属性值表单失败: %v", err)
 	}
-	if !strings.Contains(string(forms), `/api/product/attribute/{{if gfCreate}}create{{else}}update{{end}}`) {
+	if !strings.Contains(string(forms), `action='{{safeURL(gfCreate ? "/api/product/attribute/create" : "/api/product/attribute/update")}}'`) {
 		t.Error("属性组表单缺少新建 / 更新端点")
 	}
 	if !strings.Contains(string(values), "/api/product/attribute/set-values") {

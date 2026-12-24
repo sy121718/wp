@@ -185,7 +185,7 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 	}
 
 	rec = httptestGet(engine, "/admin/inventory/purchases/receipt?project="+f.projectID+"&id="+order.ID)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hx-post=\"/admin/inventory/purchases/receipt?") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "action=\"/admin/inventory/purchases/receipt?") {
 		t.Fatalf("收货页应渲染收货表单，实际 %d", rec.Code)
 	}
 
@@ -308,19 +308,21 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		if rerr != nil {
 			t.Fatalf("读模板 %s 失败: %v", name, rerr)
 		}
-		if got := strings.Count(string(raw), "{{csrfField()}}"); got != want {
-			t.Fatalf("%s 的 csrf_token 隐藏域数 = %d，期望 %d", name, got, want)
+		// x-action 为每个独立 POST 表单生成一个令牌。渲染后的值由组件测试逐项校验。
+		got := strings.Count(string(raw), "{{csrfField()}}") + strings.Count(string(raw), `<form x-action method="post"`)
+		if got != want {
+			t.Fatalf("%s 的 CSRF 入口数 = %d，期望 %d", name, got, want)
 		}
 	}
 	if raw, rerr := os.ReadFile(purchaseAdminTemplatePath("drawers/purchase_receipt.html")); rerr != nil {
 		t.Fatalf("读收货抽屉模板失败: %v", rerr)
-	} else if !strings.Contains(string(raw), "<x-drawer") {
-		t.Fatalf("收货抽屉应迁到公共 <x-drawer>")
+	} else if !strings.Contains(string(raw), "<form x-drawer") {
+		t.Fatalf("收货抽屉应迁到公共 <form x-drawer>")
 	}
 	if raw, rerr := os.ReadFile(purchaseAdminTemplatePath("purchase_production.html")); rerr != nil {
 		t.Fatalf("读生产入库模板失败: %v", rerr)
-	} else if !strings.Contains(string(raw), "<x-form") {
-		t.Fatalf("生产入库页应迁到公共 <x-form>")
+	} else if !strings.Contains(string(raw), "<form x-write") {
+		t.Fatalf("生产入库页应迁到公共 <form x-write>")
 	}
 	if got := strings.Count(string(tplRaw), "method=\"get\""); got != 2 {
 		t.Fatalf("工程切换 + 采购单筛选都用 GET，模板里有 %d 处", got)

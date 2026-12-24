@@ -88,9 +88,16 @@ func TestReserveSplitsByPriority(t *testing.T) {
 	if err != nil {
 		t.Fatalf("预占失败: %v", err)
 	}
-	// 应先吃 w1 的 3，再从 w2 取 5。
-	if len(res) != 2 || res[0].WarehouseID != w1 || res[0].Quantity != 3 || res[1].Quantity != 5 {
-		t.Fatalf("跨仓预占分布不符：%+v", res)
+	// 优先级决定每个仓的分配量，写入时按库存 ID 加锁，返回行顺序不固定。
+	byWarehouse := make(map[string]int, len(res))
+	for _, row := range res {
+		if row == nil || row.SKUCode != "SKU-A" {
+			t.Fatalf("预占行不符：%+v", row)
+		}
+		byWarehouse[row.WarehouseID] += row.Quantity
+	}
+	if len(res) != 2 || byWarehouse[w1] != 3 || byWarehouse[w2] != 5 {
+		t.Fatalf("跨仓预占分布不符：WH1=%d WH2=%d，结果 %v", byWarehouse[w1], byWarehouse[w2], byWarehouse)
 	}
 	// 总量不足整单拒绝。
 	if _, err := svc.Reserve(context.Background(), inventorycontract.Ref{ProjectID: pid, RefID: "r2"},

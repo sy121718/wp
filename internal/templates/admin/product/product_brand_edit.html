@@ -25,11 +25,11 @@
         </div>
     </header>
 
-    <x-form id="brand-form" action="/api/product/brand/update" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandListSave", "保存品牌")' :allowed='canAccess("/api/product/brand/update", "POST")'>
+    <form x-write method="post" id="brand-form" action="/api/product/brand/update" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandListSave", "保存品牌")'>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{b.ID}}">
         {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
-    </x-form>
+    </form>
 
     {{if canSEO}}
     <section class="card card-body">

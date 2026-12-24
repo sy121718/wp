@@ -1,6 +1,6 @@
 {* 属性值表单：只在属性组编辑页渲染。值集合由 data-write-builder 组装成 JSON 对象提交，
    行增删仍由公共控件 product-attribute-values.js 负责。 *}
-<form data-write data-dirty-guard id="attribute-values-form" hx-post="/api/product/attribute/set-values" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-builder="product-attribute-values" class="form-stack">
+<form data-write data-dirty-guard id="attribute-values-form" method="post" action="/api/product/attribute/set-values" data-write-target="result" data-write-swap="innerHTML" data-write-builder="product-attribute-values" class="form-stack">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfField()}}

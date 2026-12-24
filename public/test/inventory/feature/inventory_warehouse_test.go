@@ -371,6 +371,15 @@ func TestInventoryAdminPage(t *testing.T) {
 	}
 	ctx := context.Background()
 
+	drawer := httptestGet(engine, "/admin/inventory/warehouses/new?project="+f.projectID)
+	html := drawer.Body.String()
+	if drawer.Code != http.StatusOK || strings.Count(html, `name="csrf_token"`) != 1 ||
+		!strings.Contains(html, `action="/admin/inventory/warehouse/create?`) ||
+		!strings.Contains(html, `data-write-target="result"`) || !strings.Contains(html, `data-drawer-fragment`) ||
+		strings.Contains(html, "hx-post") || strings.Contains(html, `type="submit"`) {
+		t.Fatalf("新建仓库抽屉应使用原生表单，缺少创建权限时不输出提交按钮，状态 %d，片段 %.360s", drawer.Code, html)
+	}
+
 	rec := postForm(engine, "/admin/inventory/warehouse/create", url.Values{
 		"projectId": {f.projectID}, "code": {"SZ"}, "name": {"苏州仓"}, "isDefault": {"1"},
 	})
@@ -500,9 +509,22 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 
-	engine.Use(func(c *web.Ctx) {
-
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "GET /admin/inventory/warehouses/new", "GET /admin/inventory/adjust", "POST /admin/inventory/stock/change", "POST /api/inventory/stock/change", "POST /api/inventory/reason/create":
+				return true
+			}
+			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if path == "/admin/inventory/warehouses/new" && method == "GET" {
+				return &pageview.Resource{URL: path, Title: "新建仓库"}
+			}
+			return nil
+		},
 	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写响应会落成 JSON 或空响应。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	pageview.InstallOnRouter(engine)
@@ -513,12 +535,12 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
 	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
 
-	engine.GET("/admin/inventory/warehouses", pageview.Slot(inventoryhttp.InventoryWarehousesPageTemplate, pageview.RenderPage), handle.InventoryWarehousesPage)
-	engine.Group("").Fragment().GET("/admin/inventory/warehouses/new", handle.InventoryWarehouseNewPage)
-	engine.Group("").Fragment().GET("/admin/inventory/warehouses/edit", handle.InventoryWarehouseEditPage)
-	engine.GET("/admin/inventory/reasons", pageview.Slot(inventoryhttp.InventoryReasonsPageTemplate, pageview.RenderPage), handle.InventoryReasonsPage)
-	engine.GET("/admin/inventory/reasons/new", pageview.Slot(inventoryhttp.InventoryReasonNewPageTemplate, pageview.RenderPage), handle.InventoryReasonNewPage)
-	engine.GET("/admin/inventory/reasons/edit", pageview.Slot(inventoryhttp.InventoryReasonEditPageTemplate, pageview.RenderPage), handle.InventoryReasonEditPage)
+	engine.GET("/admin/inventory/warehouses", handle.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html")
+	engine.GET("/admin/inventory/warehouses/new", handle.InventoryWarehouseNewPage).Fragment("admin/inventory/drawers/inventory_warehouse_new.html")
+	engine.GET("/admin/inventory/warehouses/edit", handle.InventoryWarehouseEditPage).Fragment("admin/inventory/drawers/inventory_warehouse_edit.html")
+	engine.GET("/admin/inventory/reasons", handle.InventoryReasonsPage).Page()
+	engine.GET("/admin/inventory/reasons/new", handle.InventoryReasonNewPage).Fragment()
+	engine.GET("/admin/inventory/reasons/edit", handle.InventoryReasonEditPage).Fragment()
 	engine.Group("").Fragment().POST("/admin/inventory/warehouse/create", handle.InventoryWarehouseCreate)
 	engine.Group("").Fragment().POST("/admin/inventory/warehouse/update", handle.InventoryWarehouseUpdate)
 	engine.Group("").Fragment().POST("/admin/inventory/warehouse/default", handle.InventoryWarehouseDefault)
@@ -526,6 +548,9 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.Group("").Fragment().POST("/admin/inventory/stock/change", handle.InventoryStockChange)
 	engine.Group("").Fragment().POST("/admin/inventory/reason/create", handle.InventoryReasonCreate)
 	engine.Group("").Fragment().POST("/admin/inventory/reason/update", handle.InventoryReasonUpdate)
+	if err := engine.Group("/admin/inventory").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, f
 }
 

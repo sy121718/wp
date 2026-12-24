@@ -13,10 +13,10 @@
         </div>
     </header>
 
-    <x-form id="brand-form" action="/api/product/brand/create" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandNewSubmit", "新建品牌")' :allowed='canAccess("/api/product/brand/create", "POST")'>
+    <form x-write method="post" id="brand-form" action="/api/product/brand/create" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandNewSubmit", "新建品牌")'>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{include "components/product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
-    </x-form>
+    </form>
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
 <script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>

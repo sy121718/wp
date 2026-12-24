@@ -52,8 +52,8 @@ func stripJetComments(src string) string {
 func TestProductCreateFormFieldsMatchCreateReq(t *testing.T) {
 	form := readCreateForm(t)
 
-	if !strings.Contains(form, `hx-post="/api/product/create"`) {
-		t.Fatal("建表单必须声明真实 HTMX 写端点")
+	if !strings.Contains(form, `method="post" action="/api/product/create"`) {
+		t.Fatal("建表单必须声明真实 POST 写端点")
 	}
 	if !strings.Contains(form, `data-write-nav="[data-product-created-link]"`) {
 		t.Error("导航必须引用 Jet 成功片段中的链接，不是 URL 插值串")
@@ -98,13 +98,13 @@ func TestProductCreateFormFieldsMatchCreateReq(t *testing.T) {
 func TestProductCreateFormDeclaresBaseAttributes(t *testing.T) {
 	form := readCreateForm(t)
 
-	for _, want := range []string{`hx-post="/api/product/create"`, `hx-target="find [data-write-result]"`, `hx-swap="innerHTML"`, `hx-sync="this:drop"`, `hx-disable="findAll button:not(:disabled)"`, `data-write-status`, `data-write-result`, `data-default-price-switch`, `data-default-price-input`} {
+	for _, want := range []string{`method="post" action="/api/product/create"`, `data-write-target="result"`, `data-write-swap="innerHTML"`, `data-write `, `data-write-status`, `data-write-result`, `data-default-price-switch`, `data-default-price-input`} {
 		if !strings.Contains(form, want) {
 			t.Errorf("建表单缺少 %q", want)
 		}
 	}
 
-	for _, gone := range []string{"data-product-create-host", "data-write-url", "product={id}", "data-sku-preview", "data-warehouse-sku"} {
+	for _, gone := range []string{"hx-post=", "hx-sync=", "hx-disable=", "data-product-create-host", "data-write-url", "product={id}", "data-sku-preview", "data-warehouse-sku"} {
 		if strings.Contains(form, gone) {
 			t.Errorf("建表单仍含已撤掉的提交机制 %q", gone)
 		}

@@ -1,10 +1,8 @@
 {* admin/inventory/drawers/inventory_stock_sku_edit.html — 仓库 SKU 编辑抽屉片段：编码与所在仓不可改，数量走库存调整。 *}
 {{r := .Row}}
 <form data-drawer-fragment class="perm-drawer" id="stock-sku-edit-form" data-write method="post"
-      action="{{ safeURL(sprintf("/admin/inventory/stock/update?%s", (.ListQuery))) }}"
-      hx-post="/admin/inventory/stock/update?{{ .ListQuery }}" hx-target="find [data-write-result]"
-      hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"
-      hx-disable="findAll button:not(:disabled)">
+      action="{{ safeURL(sprintf("/admin/inventory/stock/update?%s", (.ListQuery))) }}" data-write-target="result"
+      data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
@@ -14,19 +12,19 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" for="sku-edit-name">{{ t("skuName", "商品名称") }}</label>
-            <x-input id="sku-edit-name" type="text" name="name" :value='r.Name' autocomplete="off" maxlength="200" />
+            <input class="form-input" id="sku-edit-name" type="text" name="name" :value='r.Name' autocomplete="off" maxlength="200">
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-external">{{ t("skuColExtSku", "外部编码") }}</label>
-            <x-input id="sku-edit-external" type="text" name="externalSku" :value='r.ExternalSKU' autocomplete="off" maxlength="128" />
+            <input class="form-input" id="sku-edit-external" type="text" name="externalSku" :value='r.ExternalSKU' autocomplete="off" maxlength="128">
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-barcode">{{ t("skuBarcode", "条码") }}</label>
-            <x-input id="sku-edit-barcode" type="text" name="barcode" :value='r.Barcode' autocomplete="off" maxlength="64" />
+            <input class="form-input" id="sku-edit-barcode" type="text" name="barcode" :value='r.Barcode' autocomplete="off" maxlength="64">
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-image">{{ t("skuImageUrl", "图片地址") }}</label>
-            <x-input id="sku-edit-image" type="text" name="imageUrl" :value='r.ImageURL' autocomplete="off" maxlength="512" />
+            <input class="form-input" id="sku-edit-image" type="text" name="imageUrl" :value='r.ImageURL' autocomplete="off" maxlength="512">
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-alert">{{ t("invAlert", "预警阈值") }}</label>
@@ -35,7 +33,7 @@
         </div>
 <div class="form-field">
             <label class="form-label" for="sku-edit-freight">{{ t("skuColFreight", "运费") }}</label>
-            <x-input id="sku-edit-freight" type="text" name="freightPrice" :value='r.FreightText' inputmode="decimal" autocomplete="off" />
+            <input class="form-input" id="sku-edit-freight" type="text" name="freightPrice" :value='r.FreightText' inputmode="decimal" autocomplete="off">
         </div>
 <div class="form-field">
             <label class="form-label" for="sku-edit-status">{{ t("invColStatus", "状态") }}</label>
@@ -51,7 +49,7 @@
         </div>
     </div>
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
         {{if canAccess("/api/inventory/stock/change", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>{{end}}
     </div>
 </form>

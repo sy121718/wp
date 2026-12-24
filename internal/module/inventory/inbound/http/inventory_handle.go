@@ -2,7 +2,6 @@ package inventoryhttp
 
 import (
 	"net/http"
-	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -293,15 +292,6 @@ func inventoryMsgText(c *web.Ctx, m facing.Msg) string { return response.MsgText
 // inventoryFail 把失败事实交给共享 HTML 出口：界面写端点不再自己拼成品句。
 func inventoryFail(c *web.Ctx, err error) {
 	pageview.FailStatus(c, response.ErrorStatus(err), inventoryErrScene, err)
-}
-
-// inventoryFailMsg 按业务消息渲染失败区。
-func inventoryFailMsg(c *web.Ctx, msg facing.Msg) {
-	key := msg.Key
-	if len(msg.Args) > 0 {
-		key += "|" + strings.Join(msg.Args, "|")
-	}
-	pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, facing.WithStatus(facing.New(key), http.StatusBadRequest))
 }
 
 // inventoryWriteOK 是写操作的统一成功片段。

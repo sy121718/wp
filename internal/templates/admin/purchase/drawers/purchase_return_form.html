@@ -2,7 +2,7 @@
 {{selectedProject := .SelectedProject}}
 {{orderID := .OrderID}}
 {{warehouseID := .WarehouseID}}
-<x-drawer id="purchase-return-form" action="/admin/inventory/purchases/return" :saveLabel='t("retSubmit", "提交退货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="purchase-return-form" action="/admin/inventory/purchases/return" :saveLabel='t("retSubmit", "提交退货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
@@ -14,8 +14,7 @@
         <strong>{{ w.Name }}（{{ w.Code }}）</strong>
         {{else}}
         <button type="button" class="btn btn-sm btn-ghost"
-                hx-get="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}&amp;warehouseId={{w.ID}}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ w.Name }}（{{ w.Code }}）</button>
+                data-drawer-src="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}&amp;warehouseId={{w.ID}}">{{ w.Name }}（{{ w.Code }}）</button>
         {{end}}
         {{end}}
     </div>
@@ -41,7 +40,7 @@
                 <td data-label="{{ t("retColReceived", "已收") }}">{{ r.ReceivedQty }}</td>
                 <td data-label="{{ t("retReturnable", "可退数量") }}">{{ r.ReturnableQty }}</td>
                 <td data-label="{{ t("retColCost", "原成本") }}">{{ r.BaseUnitCost }}</td>
-                <td data-label="{{ t("retColQty", "退货数量") }}"><x-input type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1" /></td>
+                <td data-label="{{ t("retColQty", "退货数量") }}"><input class="form-input" type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1"></td>
             </tr>
             {{end}}
             {{end}}
@@ -51,4 +50,4 @@
     <x-field id="ret-reason" :label='t("retReason", "退货原因")' required>
     <textarea class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
     </x-field>
-</x-drawer>
+</form>

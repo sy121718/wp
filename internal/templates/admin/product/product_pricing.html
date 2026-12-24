@@ -38,7 +38,7 @@
     <section class="card card-body">
         <h2>{{ t("prApplyTitle", "按规则改价") }}
                     </h2>
-        <form data-write data-dirty-guard hx-post="{{if canPreview}}/api/product/pricing/preview{{else}}/api/product/pricing/apply{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-pricing-form class="form-stack">
+        <form data-write data-dirty-guard method="post" action='{{safeURL(canPreview ? "/api/product/pricing/preview" : "/api/product/pricing/apply")}}' data-write-target="result" data-write-swap="innerHTML" data-pricing-form class="form-stack">
             <div id="pricing-apply-result" data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -59,12 +59,12 @@
                     <option value="product">{{ t("prScopeProduct", "单个商品的全部变体") }}</option>
                     <option value="filter" selected>{{ t("prApplyScopeFlt", "筛选出的商品集") }}</option>
                 </select>
-                <x-input type="text" name="targetId" :placeholder='t("prApplyTgtId", "目标 id（SKU 范围填变体 id，商品范围填商品 id）")' autocomplete="off" />
+                <input class="form-input" type="text" name="targetId" :placeholder='t("prApplyTgtId", "目标 id（SKU 范围填变体 id，商品范围填商品 id）")' autocomplete="off">
             </div>
             <div class="form-inline">
                 <label class="form-label" for="pricing-filter-status">{{ t("prApplyFlt", "筛选集") }}</label>
-                <x-input type="text" id="pricing-filter-status" name="status" :placeholder='t("prApplyStatus", "status（draft / published / archived）")' autocomplete="off" />
-                <x-input type="text" name="keyword" :placeholder='t("prApplyKw", "关键词（商品名）")' autocomplete="off" />
+                <input class="form-input" type="text" id="pricing-filter-status" name="status" :placeholder='t("prApplyStatus", "status（draft / published / archived）")' autocomplete="off">
+                <input class="form-input" type="text" name="keyword" :placeholder='t("prApplyKw", "关键词（商品名）")' autocomplete="off">
                 <select class="form-select" name="categoryId" aria-label="{{ t("prApplyCat", "分类") }}">
                     <option value="">{{ t("prApplyCatAll", "（分类：全部）") }}</option>
                     {{if isset(.Categories)}}{{range _, c := .Categories}}<option value="{{c.ID}}">{{c.Name}}</option>{{end}}{{end}}
@@ -79,12 +79,12 @@
                 </select>
             </div>
             <div class="form-inline">
-                <x-input type="text" name="note" :placeholder='t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）")' autocomplete="off" />
+                <input class="form-input" type="text" name="note" :placeholder='t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）")' autocomplete="off">
             </div>
             <div class="action-row">
                 {{if canPreview}}<button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("prApplyPrev", "预览试算（不落库）") }}</button>{{end}}
-                {{if canApply}}<button type="button" class="btn" data-requires-js hidden disabled data-write data-write-reload
-                        hx-post="/api/product/pricing/apply" hx-target="#pricing-apply-result" hx-swap="innerHTML" hx-sync="closest form:drop"
+                {{if canApply}}<button type="submit" class="btn" data-requires-js hidden disabled data-write-reload
+                        formaction="/api/product/pricing/apply" data-write-target="#pricing-apply-result" data-write-swap="innerHTML"
                         data-confirm="{{ t("prApplyConfirm", "按当前规则应用调价？售价会立刻写库，并留下调价台账。") }}">{{ t("prApplySubmit", "应用调价（落库）") }}</button>{{end}}
             </div>
             {* 结论行必须在 form 内：基座只在表单里（或 data-write-host 容器里）找 [data-write-status]。 *}

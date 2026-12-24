@@ -23,7 +23,7 @@
                 <a class="hint hint-end" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
             {{if isset(.NewDays)}}{{if .NewDays > 0}}
-            <p class="hint">{{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}{{if newKey == "1"}} · <a href="{{safeURL(uNewOff)}}" hx-get="{{hNewOff}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poShowAllRank", "看全部排行") }}</a>{{else}} · <a href="{{safeURL(uNewOn)}}" hx-get="{{hNewOn}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poNewOnly", "只看新品排行") }}</a>{{end}}</p>
+            <p class="hint">{{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}{{if newKey == "1"}} · <a href="{{safeURL(uNewOff)}}" :data-read-src="hNewOff" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poShowAllRank", "看全部排行") }}</a>{{else}} · <a href="{{safeURL(uNewOn)}}" :data-read-src="hNewOn" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poNewOnly", "只看新品排行") }}</a>{{end}}</p>
             {{end}}{{end}}
             {{if !isset(.TopProducts) || len(.TopProducts) == 0}}
             <p class="hint">{{ t("poNoData", "这段时间还没有销量数据。") }}</p>
@@ -58,10 +58,10 @@
         <section class="card card-body">
             <div class="page-actions">
                 <h2 class="card-title">{{ t("poDim", "维度表现") }}</h2>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "attr") }}" href="{{safeURL(uDimAttr)}}" hx-get="{{hDimAttr}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poDimAttr", "属性") }}</a>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "category") }}" href="{{safeURL(uDimCat)}}" hx-get="{{hDimCat}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poDimCat", "分类") }}</a>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "brand") }}" href="{{safeURL(uDimBrand)}}" hx-get="{{hDimBrand}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poDimBrand", "品牌") }}</a>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "tag") }}" href="{{safeURL(uDimTag)}}" hx-get="{{hDimTag}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poDimTag", "标签") }}</a>
+                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "attr") }}" href="{{safeURL(uDimAttr)}}" :data-read-src="hDimAttr" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poDimAttr", "属性") }}</a>
+                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "category") }}" href="{{safeURL(uDimCat)}}" :data-read-src="hDimCat" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poDimCat", "分类") }}</a>
+                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "brand") }}" href="{{safeURL(uDimBrand)}}" :data-read-src="hDimBrand" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poDimBrand", "品牌") }}</a>
+                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "tag") }}" href="{{safeURL(uDimTag)}}" :data-read-src="hDimTag" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poDimTag", "标签") }}</a>
                 {{if dimKey == "category"}}
                 <a class="hint hint-end" href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
                 {{else if dimKey == "brand"}}

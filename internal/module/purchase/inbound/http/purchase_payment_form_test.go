@@ -54,7 +54,7 @@ func TestPurchasePaymentDrawerPostsBillCurrencyAmount(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, submit+"-form?project=p1&sourceId=s1&billId=bill-usd", nil))
-	for _, want := range []string{`name="currency" value="USD"`, `name="billAppliedAmount"`, `USD 100.00`, `hx-post="` + submit + `"`, `data-write-status`} {
+	for _, want := range []string{`name="currency" value="USD"`, `name="billAppliedAmount"`, `USD 100.00`, `method="post" action="` + submit + `"`, `data-write-target="result"`, `data-write-status`} {
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("付款抽屉缺少 %q，状态 %d：%s", want, rec.Code, rec.Body.String())
 		}

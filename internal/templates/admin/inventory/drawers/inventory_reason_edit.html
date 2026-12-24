@@ -1,16 +1,17 @@
+{* @route GET /admin/inventory/reasons/edit *}
 {* admin/inventory/drawers/inventory_reason_edit.html — 变动原因编辑抽屉（drawer_shell + form_field）。 *}
 {{selectedProject := .SelectedProject}}
 {{r := .Row}}
-<x-drawer id="reason-edit-form" :action='sprintf("/admin/inventory/reason/update?%s", .ListQuery)' :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/reason/update", "POST")'>
+<form x-drawer method="post" id="reason-edit-form" :action='sprintf("/admin/inventory/reason/update?%s", .ListQuery)' :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input type="hidden" name="id" value="{{r.ID}}">
     <p class="page-sub"><code>{{r.Code}}</code></p>
     <div class="form-grid">
         <x-field id="rs-edit-name" :label='t("invWhyLabelName", "原因名称")' required>
-        <x-input id="rs-edit-name" type="text" name="name" :value='t(r.Name, "")' required />
+        <input class="form-input" id="rs-edit-name" type="text" name="name" :value='t(r.Name, "")' required>
         </x-field>
         <x-field id="rs-edit-sort" :label='t("invPhSort", "排序")'>
-        <x-input id="rs-edit-sort" type="number" name="sort" :value='r.Sort' step="1" />
+        <input class="form-input" id="rs-edit-sort" type="number" name="sort" :value='r.Sort' step="1">
         </x-field>
     </div>
-</x-drawer>
+</form>

@@ -26,9 +26,9 @@
     </select>
     {* 参数按规则类型动态显隐：data-rule-param 由 pricing-page 脚本按当前规则切换，
        被隐藏的输入会同时置 disabled，避免把别的规则的参数一起提交成「参数不合法」。 *}
-    <x-input type="text" name="multiplier" data-rule-param="cost_multiple" :placeholder='t("prApplyMult", "倍数（成本 × 倍数）")' inputmode="decimal" autocomplete="off" />
-    <x-input type="text" name="amount" data-rule-param="cost_markup fixed_price" :placeholder='t("prApplyAmount", "金额（成本加价 / 统一售价）")' inputmode="decimal" autocomplete="off" />
-    <x-input type="text" name="margin" data-rule-param="target_margin" :placeholder='t("prApplyMargin", "目标毛利率（0.3 = 30%）")' inputmode="decimal" autocomplete="off" />
+    <input class="form-input" type="text" name="multiplier" data-rule-param="cost_multiple" :placeholder='t("prApplyMult", "倍数（成本 × 倍数）")' inputmode="decimal" autocomplete="off">
+    <input class="form-input" type="text" name="amount" data-rule-param="cost_markup fixed_price" :placeholder='t("prApplyAmount", "金额（成本加价 / 统一售价）")' inputmode="decimal" autocomplete="off">
+    <input class="form-input" type="text" name="margin" data-rule-param="target_margin" :placeholder='t("prApplyMargin", "目标毛利率（0.3 = 30%）")' inputmode="decimal" autocomplete="off">
 </div>
 <div class="form-inline">
     <label class="form-label" for="pricing-rounding">{{ t("prApplyRound", "尾数") }}</label>

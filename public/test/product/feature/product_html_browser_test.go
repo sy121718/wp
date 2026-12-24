@@ -34,13 +34,16 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 	// 该夹具不走 routers 装配，需接入同一页面事实端口，令牌仍由真实会话签发。
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *web.Ctx) string {
-		token, err := builtin.EnsureCSRFToken(c)
-		if err != nil {
-			t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
-		}
-		return token
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+		CSRFToken: func(c *web.Ctx) string {
+			token, err := builtin.EnsureCSRFToken(c)
+			if err != nil {
+				t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
+			}
+			return token
+		},
+	})
 	t.Cleanup(restoreDefaultProductAdminPort)
 	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" && c.GetHeader("X-Product-Test-Delay") == "1" {
@@ -88,6 +91,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	f.svc.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 	engine.GET("/admin/products/edit", handle.ProductEditPage)
+	engine.GET("/admin/products/rating", handle.ProductRatingPage)
 	mountStaticAssets(engine)
 	server := httptest.NewServer(engine)
 	defer server.Close()

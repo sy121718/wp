@@ -62,7 +62,7 @@ func TestProductDetailLazyPriceHistoryDoesNotPrefetch(t *testing.T) {
 	engine.Group("").Scene("product").Page().GET("/admin/products/detail", h.ProductDetailPage)
 	engine.Group("").Scene("product").Fragment().GET("/admin/products/detail/price-history", h.ProductPriceHistoryFragment)
 
-	// 1. 首屏 GET 绝不预取调价历史，但输出 data-widget-trigger="tab" 占位。
+	// 1. 首屏 GET 绝不预取调价历史，但输出 data-read-trigger="tab" 占位。
 	recPage := httptest.NewRecorder()
 	engine.ServeHTTP(recPage, httptest.NewRequest(http.MethodGet, "/admin/products/detail?project=p1&product=p1", nil))
 	if recPage.Code != http.StatusOK {
@@ -71,7 +71,7 @@ func TestProductDetailLazyPriceHistoryDoesNotPrefetch(t *testing.T) {
 	if stub.priceCalls != 0 {
 		t.Fatalf("首屏不应预取调价历史：priceCalls=%d", stub.priceCalls)
 	}
-	if !strings.Contains(recPage.Body.String(), `data-widget-trigger="tab"`) ||
+	if !strings.Contains(recPage.Body.String(), `data-read-trigger="tab"`) ||
 		!strings.Contains(recPage.Body.String(), `/admin/products/detail/price-history`) {
 		t.Fatalf("商品详情页缺少调价历史 tab 懒加载占位")
 	}

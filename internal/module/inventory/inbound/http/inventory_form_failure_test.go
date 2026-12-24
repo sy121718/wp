@@ -1,6 +1,7 @@
 package inventoryhttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/response"
@@ -17,68 +19,96 @@ import (
 	"go_wp/pkg/web"
 )
 
-// inventoryFormEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func inventoryFormEngine(handler web.Middleware) *web.Router {
+// inventoryFormRouter 复刻生产接线，包含成功、失败出口和请求取词作用域。
+func inventoryFormRouter() *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(r)
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
+	return r
+}
+
+func inventoryFormEngine(handler any) *web.Router {
+	r := inventoryFormRouter()
 	r.Group("").Fragment().POST("/admin/inventory/form", handler)
 	r.Group("").Fragment().POST("/admin/inventory/reasons/bulk-status", handler)
 	return r
 }
 
-func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
-	tests := []struct {
-		name   string
-		fail   func(c *web.Ctx, err error)
-		err    error
-		status int
-	}{
-		{"reason edit business", (&Handle{}).reasonEditFormFail,
-			inventoryenums.Err(inventoryenums.ErrReasonStatusInvalid), http.StatusBadRequest},
-		{"warehouse not found", (&Handle{}).warehouseFormFail,
-			inventoryenums.Err(inventoryenums.ErrWarehouseNotFound), http.StatusNotFound},
-		{"warehouse code taken", (&Handle{}).warehouseFormFail,
-			inventoryenums.Err(inventoryenums.ErrWarehouseCodeTaken), http.StatusConflict},
-		{"reason code taken", (&Handle{}).reasonFormFail,
-			inventoryenums.Err(inventoryenums.ErrReasonCodeTaken), http.StatusConflict},
-		{"warehouse internal", (&Handle{}).warehouseFormFail,
-			errors.New(`pq: relation "inventory_warehouses" does not exist`), http.StatusInternalServerError},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodPost, "/admin/inventory/form", strings.NewReader(url.Values{"projectId": {"p1"}}.Encode()))
-			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			engine := inventoryFormEngine(func(c *web.Ctx) { tt.fail(c, tt.err) })
-			engine.ServeHTTP(rec, req)
+type rejectedInventory struct {
+	inventoryPageRenderStub
+	err error
+}
 
-			if rec.Code != tt.status {
-				t.Fatalf("status = %d，want %d", rec.Code, tt.status)
-			}
-			if got := rec.Header().Get("HX-Redirect"); got != "" {
-				t.Fatalf("失败不该整页跳转，HX-Redirect = %q", got)
-			}
-			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-				t.Fatalf("Content-Type = %q，want text/html", ct)
-			}
-			body := rec.Body.String()
-			if !strings.Contains(body, `data-ui-error`) {
-				t.Fatalf("失败应渲染错误片段：%s", body)
-			}
-			for _, leak := range []string{"pq:", "SQLSTATE", "inventory_warehouses"} {
-				if strings.Contains(body, leak) {
-					t.Fatalf("内部原文泄漏到对外文案：%q", body)
+func (s *rejectedInventory) CreateWarehouse(context.Context, *inventorydto.CreateWarehouseReq) (*inventorydto.WarehouseResp, error) {
+	return nil, s.err
+}
+
+func (s *rejectedInventory) CreateReason(context.Context, *inventorydto.CreateReasonReq) (*inventorydto.ReasonResp, error) {
+	return nil, s.err
+}
+
+func (s *rejectedInventory) UpdateReason(context.Context, *inventorydto.UpdateReasonReq) (*inventorydto.ReasonResp, error) {
+	return nil, s.err
+}
+
+func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
+	for _, tt := range []struct {
+		name, path string
+		err        error
+		status     int
+	}{
+		{"reason edit business", "reason/update", inventoryenums.Err(inventoryenums.ErrReasonStatusInvalid), http.StatusBadRequest},
+		{"reason builtin", "reason/update", inventoryenums.Err(inventoryenums.ErrReasonBuiltin), http.StatusConflict},
+		{"warehouse not found", "warehouse/create", inventoryenums.Err(inventoryenums.ErrWarehouseNotFound), http.StatusNotFound},
+		{"warehouse code taken", "warehouse/create", inventoryenums.Err(inventoryenums.ErrWarehouseCodeTaken), http.StatusConflict},
+		{"reason code taken", "reason/create", inventoryenums.Err(inventoryenums.ErrReasonCodeTaken), http.StatusConflict},
+		{"warehouse internal", "warehouse/create", errors.New(`pq: relation "inventory_warehouses" does not exist`), http.StatusInternalServerError},
+		{"reason internal", "reason/update", errors.New("SQLSTATE private"), http.StatusInternalServerError},
+	} {
+		for _, header := range []string{"", "true"} {
+			t.Run(tt.name+"/hx="+header, func(t *testing.T) {
+				h := &Handle{svc: &rejectedInventory{err: tt.err}}
+				engine := inventoryFormRouter()
+				route := engine.Group("/admin/inventory").Fragment()
+				route.POST("/reason/create", h.InventoryReasonCreate)
+				route.POST("/reason/update", h.InventoryReasonUpdate)
+				route.POST("/warehouse/create", h.InventoryWarehouseCreate)
+				rec := httptest.NewRecorder()
+				req := httptest.NewRequest(http.MethodPost, "/admin/inventory/"+tt.path, strings.NewReader(url.Values{"projectId": {"p1"}, "id": {"7"}, "name": {"测试"}, "code": {"sample"}, "direction": {"in"}}.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				if header != "" {
+					req.Header.Set("HX-Request", header)
 				}
-			}
-			if strings.Contains(body, response.InternalFallback+"系统内部错误，请稍后重试") {
-				t.Fatalf("归口文案重复：%s", body)
-			}
-		})
+				engine.ServeHTTP(rec, req)
+
+				if rec.Code != tt.status {
+					t.Fatalf("status = %d，want %d", rec.Code, tt.status)
+				}
+				if got := rec.Header().Get("HX-Redirect"); got != "" {
+					t.Fatalf("失败不该整页跳转，HX-Redirect = %q", got)
+				}
+				if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+					t.Fatalf("Content-Type = %q，want text/html", ct)
+				}
+				body := rec.Body.String()
+				if !strings.Contains(body, `data-ui-error`) {
+					t.Fatalf("失败应渲染错误片段：%s", body)
+				}
+				for _, leak := range []string{"pq:", "SQLSTATE", "inventory_warehouses"} {
+					if strings.Contains(body, leak) {
+						t.Fatalf("内部原文泄漏到对外文案：%q", body)
+					}
+				}
+				if strings.Contains(body, response.InternalFallback+"系统内部错误，请稍后重试") {
+					t.Fatalf("归口文案重复：%s", body)
+				}
+			})
+		}
 	}
 }

@@ -113,7 +113,7 @@ func assertContainsNone(t *testing.T, html string, gones []string) {
 	}
 }
 
-func TestCategoryPageUsesHTMXHTMLWrites(t *testing.T) {
+func TestCategoryPageUsesNativeHTMLWrites(t *testing.T) {
 	h := taxonomyHandle(&productPageReaderStub{categories: []*productdto.CategoryResp{{ID: "c1", ProjectID: "p1", Name: "男装"}}})
 	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-categories", "/admin/product-categories?project=p1", taxonomyAllButtons())
 	if rec.Code != http.StatusOK {
@@ -122,9 +122,9 @@ func TestCategoryPageUsesHTMXHTMLWrites(t *testing.T) {
 	html := rec.Body.String()
 	assertContainsAll(t, html, []string{
 		"data-list-bulk",
-		`hx-post="/api/product/category/bulk-delete"`,
+		`method="post" action="/api/product/category/bulk-delete"`,
 		`data-write-reload`,
-		`hx-post="/api/product/category/delete"`,
+		`method="post" action="/api/product/category/delete"`,
 		"data-write-status",
 		"data-write-host",
 	})
@@ -134,7 +134,7 @@ func TestCategoryPageUsesHTMXHTMLWrites(t *testing.T) {
 	}
 	assertContainsAll(t, string(form), []string{
 		`data-write-builder="product-category"`,
-		`hx-post="/api/product/category/{{if cfCreate}}create{{else}}update{{end}}"`,
+		`method="post" action='{{safeURL(cfCreate ? "/api/product/category/create" : "/api/product/category/update")}}'`,
 		"data-write-status",
 	})
 	assertContainsNone(t, html, []string{
@@ -144,7 +144,7 @@ func TestCategoryPageUsesHTMXHTMLWrites(t *testing.T) {
 	})
 }
 
-func TestBrandPageUsesHTMXHTMLWrites(t *testing.T) {
+func TestBrandPageUsesNativeHTMLWrites(t *testing.T) {
 	h := taxonomyHandle(&productPageReaderStub{brands: []*productdto.BrandResp{{ID: "b1", Name: "品牌一"}}})
 	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-brands", "/admin/product-brands?project=p1", taxonomyAllButtons())
 	if rec.Code != http.StatusOK {
@@ -153,8 +153,8 @@ func TestBrandPageUsesHTMXHTMLWrites(t *testing.T) {
 	html := rec.Body.String()
 	assertContainsAll(t, html, []string{
 		"data-list-bulk",
-		`hx-post="/api/product/brand/bulk-delete"`,
-		`hx-post="/api/product/brand/delete"`,
+		`method="post" action="/api/product/brand/bulk-delete"`,
+		`method="post" action="/api/product/brand/delete"`,
 		`data-write-reload`,
 		"data-write-status",
 		"data-write-host",
@@ -167,8 +167,8 @@ func TestBrandPageUsesHTMXHTMLWrites(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读品牌编辑页失败: %v", err)
 	}
-	assertContainsAll(t, string(newForm), []string{`<x-form`, `action="/api/product/brand/create"`})
-	assertContainsAll(t, string(editForm), []string{`<x-form`, `action="/api/product/brand/update"`})
+	assertContainsAll(t, string(newForm), []string{`<form x-write`, `action="/api/product/brand/create"`})
+	assertContainsAll(t, string(editForm), []string{`<form x-write`, `action="/api/product/brand/update"`})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-brands/bulk-delete"`,
 		`action="/admin/product-brands/delete"`,
@@ -177,7 +177,7 @@ func TestBrandPageUsesHTMXHTMLWrites(t *testing.T) {
 	})
 }
 
-func TestTagPageUsesHTMXHTMLWrites(t *testing.T) {
+func TestTagPageUsesNativeHTMLWrites(t *testing.T) {
 	h := taxonomyHandle(&productPageReaderStub{tags: []*productdto.TagResp{{ID: "t2", Name: "自动标签", Kind: productenums.TagKindRule, RuleType: productenums.TagRuleNewArrival, RuleValues: productdto.RuleValuesResp{Days: 30, HasDays: true}}}})
 	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-tags", "/admin/product-tags?project=p1", taxonomyAllButtons())
 	if rec.Code != http.StatusOK {
@@ -186,10 +186,10 @@ func TestTagPageUsesHTMXHTMLWrites(t *testing.T) {
 	html := rec.Body.String()
 	assertContainsAll(t, html, []string{
 		"data-list-bulk",
-		`hx-post="/api/product/tag/bulk-delete"`,
-		`hx-post="/api/product/tag/delete"`,
+		`method="post" action="/api/product/tag/bulk-delete"`,
+		`method="post" action="/api/product/tag/delete"`,
 		`data-write-reload`,
-		`hx-post="/api/product/tag/recalc"`,
+		`method="post" action="/api/product/tag/recalc"`,
 		`id="tag-recalc-all"`,
 		`id="tag-recalc-t2"`,
 		"data-write-status",
@@ -200,7 +200,7 @@ func TestTagPageUsesHTMXHTMLWrites(t *testing.T) {
 	}
 	assertContainsAll(t, string(form), []string{
 		`data-write-builder="product-tag"`,
-		`hx-post="/api/product/tag/{{if tfCreate}}create{{else}}update{{end}}"`,
+		`method="post" action='{{safeURL(tfCreate ? "/api/product/tag/create" : "/api/product/tag/update")}}'`,
 	})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-tags/bulk-delete"`,

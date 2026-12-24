@@ -40,17 +40,17 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 	for _, want := range []string{
 		`/admin/inventory/sources/new?`,
 		`/admin/inventory/sources/edit?`,
-		`hx-post="/admin/inventory/sources/delete?`,
+		`data-write-target="result" action='/admin/inventory/sources/delete?`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少入口 %s", want)
 		}
 	}
-	// 抽屉化是任务书 1.1 的要求：列表页按钮以 data-drawer-open + hx-get 拉片段，
+	// 抽屉化是任务书 1.1 的要求：列表页按钮以 data-drawer-open + data-drawer-src 拉片段，
 	// 页面本身不再有左侧常驻表单。
 	for _, want := range []string{
 		`data-drawer-open`,
-		`hx-target="#admin-drawer-body"`,
+		`data-drawer-src="`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("货源列表缺少抽屉入口标记 %s", want)

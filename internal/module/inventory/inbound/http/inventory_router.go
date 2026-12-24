@@ -126,13 +126,13 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	mw.GuardPageAs(pages.Fragment().GET("/inventory/adjust", inventoryPages.InventoryAdjustPage).Name("admin.inventory.adjust"), "/api/inventory/stock/change", http.MethodPost)
 	mw.GuardPageAs(pages.Page().GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
 
-	pages.Page().GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Name("admin.inventory.warehouses")
-	pages.Fragment().GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage).Name("admin.inventory.warehousesNew")
-	pages.Fragment().GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage).Name("admin.inventory.warehousesEdit")
+	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html").Name("admin.inventory.warehouses")
+	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage).Fragment("admin/inventory/drawers/inventory_warehouse_new.html").Name("admin.inventory.warehousesNew")
+	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage).Fragment("admin/inventory/drawers/inventory_warehouse_edit.html").Name("admin.inventory.warehousesEdit")
 
-	pages.Page().GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage).Name("admin.inventory.reasons")
-	pages.Fragment().GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Name("admin.inventory.reasonsNew")
-	pages.Fragment().GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Name("admin.inventory.reasonsEdit")
+	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
+	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
+	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
 
 	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage).Name("admin.inventory.skus")
 	pages.Fragment().GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage).Name("admin.inventory.skusNew")

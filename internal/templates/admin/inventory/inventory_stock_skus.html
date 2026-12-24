@@ -26,7 +26,7 @@
                     <option :value="w.ID" :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
                 </x-multiselect>
-                <x-search id="sk-keyword" name="keyword" :value="filterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码")' :ariaLabel='t("uiFieldKeyword", "关键词")' />
+                <input x-search type="search" class="form-input" id="sk-keyword" name="keyword" :value="filterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码")' :aria-label='t("uiFieldKeyword", "关键词")'>
                 <x-segmented name="status" :label='t("invColStatus", "状态")' :ariaLabel='t("invColStatus", "状态")'>
                     <option value="" t="invFltAllStatus" :checked='filterStatus == ""'>（全部）</option>
                     {{range _, o := .StatusOptions}}
@@ -34,7 +34,7 @@
                     <option :value="o.Value" :checked="o.Value == filterStatus">{{stLabel}}</option>
                     {{end}}
                 </x-segmented>
-                <x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)" />
+                <a x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
             {{if filterProduct != ""}}
             <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
@@ -53,39 +53,33 @@
                 {{if canStockCreate}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/skus/new?project={{selectedProject}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/skus/new?project={{selectedProject}}"
                         data-drawer-title="{{ t("skuCreate", "新建仓库 SKU") }}">＋ {{ t("skuCreate", "新建仓库 SKU") }}</button>
                 {{end}}
                 {{if canStockChange}}
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=in{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=in{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
                         data-drawer-title="{{ t("invActIn", "入库") }}">{{ t("invActIn", "入库") }}</button>
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=out{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=out{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
                         data-drawer-title="{{ t("invActOut", "出库") }}">{{ t("invActOut", "出库") }}</button>
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=adjust{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=adjust{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
                         data-drawer-title="{{ t("invActAdjust", "盘点调整") }}">{{ t("invActAdjust", "盘点调整") }}</button>
                 {{end}}
                 {{if canTransferCreate}}
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/transfers/new?projectId={{selectedProject}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/transfers/new?projectId={{selectedProject}}"
                         data-drawer-title="{{ t("invTrCreate", "发起调拨单") }}">{{ t("invTrCreate", "发起调拨单") }}</button>
                 {{end}}
                 {{if canStockChange}}
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/skus/batch-import/new?project={{selectedProject}}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="/admin/inventory/skus/batch-import/new?project={{selectedProject}}"
                         data-drawer-title="{{ t("impTitle", "Excel 批量更新库存") }}">{{ t("impTitle", "Excel 批量更新库存") }}</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
@@ -101,21 +95,19 @@
             </x-slot:actions>
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", (.ListQuery))) }}"
-              hx-post="/admin/inventory/skus/bulk-alert-threshold?{{ .ListQuery }}"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <label class="sr-only" for="sk-bulk-alert">{{ t("invColAlert", "预警阈值") }}</label>
-            <x-input id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")' />
+            <input class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")'>
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("skuBulkAlert", "批量设置预警") }}</button>
         </x-bulk-bar>
         {{end}}
         {{end}}
 
-        <x-table cls="data-table data-table-wide" :selectable='canBulk'>
+        <table x-table class="data-table data-table-wide" :selectable='canBulk'>
 <x-slot:head><th>{{ t("skuColItem", "货品") }}</th>
                 <th>{{ t("skuColWarehouse", "仓库") }}</th>
                 <th>{{ t("skuColQty", "在库·可售·预占") }}</th>
@@ -171,13 +163,11 @@
                     {{if canStockUpdate}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}"
                             data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/cost-reval/new?projectId={{selectedProject}}&amp;warehouseId={{r.WarehouseID}}&amp;skuCode={{r.SKUCode}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/cost-reval/new?projectId={{selectedProject}}&amp;warehouseId={{r.WarehouseID}}&amp;skuCode={{r.SKUCode}}"
                             data-drawer-title="{{ t("revalTitle", "成本重估") }}">{{ t("revalTitle", "成本重估") }}</button>
                     <button type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">
                         {{if r.Status == "disabled"}}{{t("skuEnable", "启用")}}{{else}}{{t("skuDisable", "停用")}}{{end}}
@@ -188,7 +178,7 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
         {{if canBulk}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -199,7 +189,7 @@
         {{if canStockUpdate}}
         {{range _, r := rows}}
         <form data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
-              hx-post="/admin/inventory/stock/status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">

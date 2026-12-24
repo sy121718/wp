@@ -1,21 +1,17 @@
 {* admin/inventory/drawers/inventory_warehouse_new.html — 仓库新建抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
-<form data-drawer-fragment class="perm-drawer" id="warehouse-new-form" data-write method="post"
-      action="{{ safeURL(sprintf("/admin/inventory/warehouse/create?%s", (.ListQuery))) }}"
-      hx-post="/admin/inventory/warehouse/create?{{ .ListQuery }}" hx-target="find [data-write-result]"
-      hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"
-      hx-disable="findAll button:not(:disabled)">
-    <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+<form x-drawer method="post" class="perm-drawer" id="warehouse-new-form"
+      :action='sprintf("/admin/inventory/warehouse/create?%s", .ListQuery)'
+      :allowed='canAccess("/api/inventory/warehouse/create", "POST")'
+      :saveLabel='t("invCreateSubmit", "新建仓库")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label req" for="wh-new-code">{{ t("invColCode", "仓库短码") }}</label>
-            <x-input id="wh-new-code" type="text" name="code" :placeholder='t("invPhCode", "仓库短码（如 SZ，大写字母数字）")' required autocomplete="off" />
+            <input class="form-input" id="wh-new-code" type="text" name="code" :placeholder='t("invPhCode", "仓库短码（如 SZ，大写字母数字）")' required autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label req" for="wh-new-name">{{ t("invColName", "仓库名称") }}</label>
-            <x-input id="wh-new-name" type="text" name="name" :placeholder='t("invPhName", "仓库名称（如 苏州仓）")' required />
+            <input class="form-input" id="wh-new-name" type="text" name="name" :placeholder='t("invPhName", "仓库名称（如 苏州仓）")' required>
         </div>
         <div class="form-field">
             <label class="form-label req" for="wh-new-type">{{ t("invColType", "类型") }}</label>
@@ -27,11 +23,11 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="wh-new-sort">{{ t("invPhSort", "排序") }}</label>
-            <x-input id="wh-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1" />
+            <input class="form-input" id="wh-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
         </div>
         <div class="form-field">
             <label class="form-label" for="wh-new-priority">{{ t("whDeductOrder", "扣减优先级") }}</label>
-            <x-input id="wh-new-priority" type="number" name="deductPriority" value="100" inputmode="numeric" step="1" min="0" />
+            <input class="form-input" id="wh-new-priority" type="number" name="deductPriority" value="100" inputmode="numeric" step="1" min="0">
         </div>
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="sellable" value="1" checked> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
@@ -45,35 +41,31 @@
         <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1" hidden>
             <div class="form-field">
                 <label class="form-label" for="wh-new-provider">{{ t("whProvider", "对接方") }}</label>
-                <x-input id="wh-new-provider" type="text" name="provider" :placeholder='t("whPhProvider", "第三方服务商名称，如 菜鸟仓配")' autocomplete="off" />
+                <input class="form-input" id="wh-new-provider" type="text" name="provider" :placeholder='t("whPhProvider", "第三方服务商名称，如 菜鸟仓配")' autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="wh-new-external">{{ t("whExternalCode", "外部仓代码") }}</label>
-                <x-input id="wh-new-external" type="text" name="externalCode" :placeholder='t("whPhExtCode", "对方系统里的仓库代码")' autocomplete="off" />
+                <input class="form-input" id="wh-new-external" type="text" name="externalCode" :placeholder='t("whPhExtCode", "对方系统里的仓库代码")' autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="wh-new-address">{{ t("whAddress", "仓库地址") }}</label>
-                <x-input id="wh-new-address" type="text" name="address" autocomplete="off" />
+                <input class="form-input" id="wh-new-address" type="text" name="address" autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="wh-new-contact">{{ t("whContact", "联系人") }}</label>
-                <x-input id="wh-new-contact" type="text" name="contact" autocomplete="off" />
+                <input class="form-input" id="wh-new-contact" type="text" name="contact" autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="wh-new-credential">{{ t("whCredential", "API 凭据") }}</label>
-                <x-input id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" :placeholder='t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码")' />
+                <input class="form-input" id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" :placeholder='t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码")'>
             </div>
             <div class="form-field">
                 <label class="form-label" for="wh-new-secret">{{ t("whSecretRef", "凭据引用名") }}</label>
-                <x-input id="wh-new-secret" type="text" name="secretRef" :placeholder='t("whPhSecretRef", "如 kms://warehouse/nanjing，值由部署侧配置")' autocomplete="off" />
+                <input class="form-input" id="wh-new-secret" type="text" name="secretRef" :placeholder='t("whPhSecretRef", "如 kms://warehouse/nanjing，值由部署侧配置")' autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1"> {{ t("whAllowsShip", "允许发货") }}</label>
             </div>
         </div>
-    </div>
-    <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
-        {{if canAccess("/api/inventory/warehouse/create", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("invCreateSubmit", "新建仓库") }}</button>{{end}}
     </div>
 </form>

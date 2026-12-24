@@ -22,7 +22,7 @@
     </div>
 
     {{if isset(.Sites) && len(.Sites) > 1 && isset(.EditPath) && .EditPath != ""}}
-    <form method="get" action="{{.EditPath}}" class="form-inline mb-sm">
+    <form method="get" action="{{safeURL((.EditPath))}}" class="form-inline mb-sm">
         <input type="hidden" name="project" value="{{pid}}">
         <input type="hidden" name="id" value="{{l.EntityID}}">
         <label class="form-label" for="tax-landing-site">{{ t("uiFieldSite", "站点") }}</label>
@@ -36,8 +36,8 @@
     {{end}}
 
     {{if canRebuildPres}}
-    <form data-write data-dirty-guard hx-post="/admin/product-taxonomy/apply-template" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+    <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/apply-template" data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload class="form-inline">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{pid}}">
         {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
@@ -59,8 +59,8 @@
     <div class="taxonomy-landing-actions">
         <a class="btn btn-sm" href="{{if sid != ""}}{{ queryURL("/admin/product-taxonomy/preview", "project", pid, "siteId", sid, "kind", l.Kind, "id", l.EntityID) }}{{else}}{{ queryURL("/admin/product-taxonomy/preview", "project", pid, "kind", l.Kind, "id", l.EntityID) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
         {{if canCreatePres}}
-        <form data-write data-dirty-guard hx-post="/admin/product-taxonomy/visual" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">
+        <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/visual" data-write-target="result"
+              data-write-swap="innerHTML" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{pid}}">
             {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
@@ -70,8 +70,8 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("taxVisEdit", "转为可视化画布") }}</button>
         </form>
-        <form data-write data-dirty-guard hx-post="/admin/product-taxonomy/publish" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+        <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/publish" data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{pid}}">
             {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
@@ -86,8 +86,8 @@
         <a class="btn btn-sm btn-ghost" href="{{ safeURL((l.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
         {{end}}
         {{if l.HasCustomLanding && canRebuildPres}}
-        <form data-write data-dirty-guard hx-post="/admin/product-taxonomy/reset" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
+        <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/reset" data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload class="form-inline"
               data-confirm="{{ t("taxResetAsk", "恢复为模板默认模式？当前分类的自定义可视化落地页将不再使用。") }}">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{pid}}">

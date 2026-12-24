@@ -32,14 +32,14 @@
     <x-list-filter>
             <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <x-search id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")' />
+                <input x-search type="search" class="form-input" id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
                 <x-segmented name="status" :label='t("pPubOnline", "状态")'>
                     <option value="" t="pPubStatusAll" :checked='(fStatus == "")'>全部状态</option>
                     <option value="active" t="pPubActive" :checked='(fStatus == "active")'>已上线</option>
                     <option value="draft" t="pPubStatusDraft" :checked='(fStatus == "draft")'>有实例未上线</option>
                     <option value="none" t="pPubStatusNone" :checked='(fStatus == "none")'>未建实例</option>
                 </x-segmented>
-                <x-filter-reset :href='route("admin.product.publishRecords", "project", selectedProject)' :active='(fKeyword != "" || fStatus != "")' />
+                <a x-filter-reset :href='route("admin.product.publishRecords", "project", selectedProject)' :active='(fKeyword != "" || fStatus != "")'></a>
             </form>
     </x-list-filter>
 
@@ -123,7 +123,7 @@
                     <div class="cell-stack">
                     {{if r.ArtifactVersion}}<span>v{{r.ArtifactVersion}}</span>{{else}}—{{end}}
                     {{if r.ArtifactHash}}<code class="move-meta">{{truncateWidth(r.ArtifactHash, 10)}}</code>
-                    <x-button class="btn btn-sm btn-ghost" :data-copy='r.ArtifactHash' :aria-label='t("pPubCopyHash", "复制完整哈希")'>{{t("pPubCopy", "复制")}}</x-button>{{end}}
+                    <button type="button" class="btn btn-sm btn-ghost" :data-copy='r.ArtifactHash' :aria-label='t("pPubCopyHash", "复制完整哈希")'>{{t("pPubCopy", "复制")}}</button>{{end}}
                     </div>
                 </td>
                 {{if hasActions}}
@@ -131,7 +131,7 @@
                     {{if canApply && r.HasInstance}}
                     {* 重新发布 = 按当前绑定再发一次（templateId 留空即沿用实例绑定）。
                        走写基座：结论就近显示，成功整页刷新（状态列由服务端重算）。 *}
-                    <form data-write data-dirty-guard hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+                    <form data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
                         <div data-write-result></div>
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="productId" value="{{r.ProductID}}">
@@ -146,9 +146,7 @@
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
                             data-drawer-title="{{t("pPubHistTitle", "发布历史")}}"
-                            hx-get="/api/product/publish-attempts?project={{selectedProject}}&amp;productId={{r.ProductID}}&amp;page=1&amp;drawer=1"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            hx-sync="this:drop">{{t("pPubHistTitle", "发布历史")}}</button>
+                            data-drawer-src="/api/product/publish-attempts?project={{selectedProject}}&amp;productId={{r.ProductID}}&amp;page=1&amp;drawer=1">{{t("pPubHistTitle", "发布历史")}}</button>
                     {{end}}
                     {{if canUpdate}}
                     <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>

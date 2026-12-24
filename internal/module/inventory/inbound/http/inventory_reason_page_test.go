@@ -107,3 +107,94 @@ func TestInventoryReasonBulkUsesUpdatePermission(t *testing.T) {
 		t.Fatal("bulk route must share reason_update enforcement")
 	}
 }
+
+type editableReasonSpy struct {
+	inventoryPageRenderStub
+	project, id string
+}
+
+func (s *editableReasonSpy) EditableReason(_ context.Context, project, id string) (*inventorydto.ReasonResp, error) {
+	s.project, s.id = project, id
+	if id != "7" {
+		return nil, inventoryenums.Err(inventoryenums.ErrReasonNotFound)
+	}
+	return s.reasons[0], nil
+}
+
+func TestInventoryReasonViews(t *testing.T) {
+	spy := &editableReasonSpy{inventoryPageRenderStub: inventoryPageRenderStub{reasons: []*inventorydto.ReasonResp{{ID: "7", Code: "sample_reason", Direction: "in", Name: "sampleReason", Status: "disabled"}}}}
+	router := newInventoryPageTestRouter(t, spy, &inventoryPageRenderProjects{})
+	for _, tc := range []struct {
+		path   string
+		status int
+		want   []string
+	}{
+		{"?project=project-1", 200, []string{"sample_reason", `data-drawer-src="/admin/inventory/reasons/new?`, `data-drawer-src="/admin/inventory/reasons/edit?`, `data-write-reload`}},
+		{"/new?project=project-1", 200, []string{`id="reason-new-form"`, `data-drawer-fragment`, `action="/admin/inventory/reason/create?project=project-1"`, `name="projectId" value="project-1"`, `name="direction"`}},
+		{"/edit?project=project-1&id=7", 200, []string{`id="reason-edit-form"`, `data-drawer-fragment`, `action="/admin/inventory/reason/update?project=project-1"`, `name="id" value="7"`, "sample_reason"}},
+		{"/edit?project=project-1", 400, []string{"data-ui-error"}},
+		{"/edit?project=project-1&id=8", 404, []string{"data-ui-error"}},
+	} {
+		for _, header := range []string{"", "true"} {
+			t.Run(tc.path+"/hx="+header, func(t *testing.T) {
+				spy.project, spy.id = "", ""
+				req := httptest.NewRequest(http.MethodGet, "/admin/inventory/reasons"+tc.path, nil)
+				if header != "" {
+					req.Header.Set("HX-Request", header)
+				}
+				rec := httptest.NewRecorder()
+				router.ServeHTTP(rec, req)
+				body := rec.Body.String()
+				if rec.Code != tc.status || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
+					t.Fatalf("预期 HTML %d，实际 %d %.240s", tc.status, rec.Code, body)
+				}
+				for _, want := range tc.want {
+					if !strings.Contains(body, want) {
+						t.Errorf("响应缺少 %q", want)
+					}
+				}
+				if id := req.URL.Query().Get("id"); spy.id != id || (id != "" && spy.project != "project-1") {
+					t.Fatalf("编辑读取范围错误 %q/%q", spy.project, spy.id)
+				}
+				if tc.status == 200 && strings.HasPrefix(tc.path, "/") {
+					for _, marker := range []string{`data-write-close="[data-drawer]"`, `data-write-reload`, `data-write-status`, `data-write-result`} {
+						if !strings.Contains(body, marker) {
+							t.Errorf("原因抽屉缺少 %q", marker)
+						}
+					}
+				}
+				if strings.HasPrefix(tc.path, "/") && strings.Contains(body, "</html>") {
+					t.Error("抽屉不能返回整页")
+				}
+			})
+		}
+	}
+}
+
+func TestInventoryReasonUpdateNotice(t *testing.T) {
+	spy := &reasonUpdateSpy{}
+	router := inventoryFormRouter()
+	router.Group("").Fragment().POST("/admin/inventory/reason/update", (&Handle{svc: spy}).InventoryReasonUpdate)
+	for _, header := range []string{"", "true"} {
+		t.Run("hx="+header, func(t *testing.T) {
+			spy.calls = nil
+			req := httptest.NewRequest(http.MethodPost, "/admin/inventory/reason/update?project=project-1", strings.NewReader("projectId=project-1&id=7&status=disabled"))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			if header != "" {
+				req.Header.Set("HX-Request", header)
+			}
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `role="status"`) || !strings.Contains(rec.Body.String(), "操作成功") || rec.Header().Get("Location") != "" || rec.Header().Get("HX-Redirect") != "" {
+				t.Fatalf("写入成功应只交付提示片段：%d %s", rec.Code, rec.Body.String())
+			}
+			if len(spy.calls) != 1 {
+				t.Fatalf("更新次数 %d", len(spy.calls))
+			}
+			got := spy.calls[0]
+			if got.ProjectID != "project-1" || got.ID != "7" || got.Name != nil || got.Sort != nil || got.Status == nil || *got.Status != "disabled" {
+				t.Fatalf("停用不应覆盖其他字段：%+v", got)
+			}
+		})
+	}
+}

@@ -31,12 +31,12 @@ func TestProductEditFormFieldsMatchUpdateReq(t *testing.T) {
 	}
 	form := page[start : start+end]
 
-	for _, want := range []string{`hx-post="/api/product/update"`, `hx-target="#product-edit-result"`, `hx-swap="innerHTML"`, `hx-sync="this:drop"`, `data-write-builder="product-edit"`, `data-write-status`, `id="product-edit-result"`} {
+	for _, want := range []string{`method="post" action="/api/product/update"`, `data-write-target="#product-edit-result"`, `data-write-swap="innerHTML"`, `data-write-builder="product-edit"`, `data-write-status`, `id="product-edit-result"`} {
 		if !strings.Contains(form, want) {
 			t.Errorf("主表单缺少明确交互声明 %s", want)
 		}
 	}
-	for _, old := range []string{"data-write-url", "data-write-json-wrap", "data-write-lines", "data-write-keep-empty", "data-write-reload"} {
+	for _, old := range []string{"hx-post=", "hx-sync=", "hx-disable=", "data-write-url", "data-write-json-wrap", "data-write-lines", "data-write-keep-empty", "data-write-reload"} {
 		if strings.Contains(form, old) {
 			t.Errorf("主表单仍使用退役提交属性 %s", old)
 		}

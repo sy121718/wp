@@ -8,6 +8,12 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
     const origin = process.env.GOWP_PRODUCT_BASE_URL;
     const project = process.env.GOWP_PRODUCT_PROJECT_ID;
     assert.ok(origin && project);
+    async function confirmAction(page, ok = true) {
+        const button = 'dialog.wb-confirm[open] ' + (ok ? '.wb-confirm-ok' : '.wb-confirm-cancel');
+        await page.waitForSelector(button, {visible:true});
+        await page.click(button);
+        if (!ok) await page.waitForSelector('dialog.wb-confirm:not([open])');
+    }
     const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
         headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     try {
@@ -18,23 +24,28 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 page.setDefaultTimeout(6000);
                 const errors = [];
                 const writes = [];
+                const scripts = [];
                 page.on('pageerror', error => errors.push(error.message));
                 page.on('request', request => {
+                    if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
                     if (request.method() === 'POST') writes.push({ url: request.url(), body: request.postData(), headers: request.headers() });
                 });
                 t.after(async () => {
-                    t.diagnostic(JSON.stringify({ stage, url: page.url(), errors, writes: writes.map(write => ({ url: write.url, body: write.body, contentType: write.headers['content-type'] })) }));
+                    t.diagnostic(JSON.stringify({ stage, url: page.url(), errors, writes: writes.map(write => ({ url: write.url, contentType: write.headers['content-type'] })) }));
                     await page.close();
                 });
                 await page.setViewport({ width, height: 900, hasTouch: true });
                 await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-CN' });
                 await page.goto(`${origin}/admin/products/new?project=${project}`, { waitUntil: 'networkidle0' });
+                assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
+                assert.ok(scripts.includes('/static/js/ui/admin-ui.bundle.min.js'));
+                assert.deepEqual(scripts.filter(src => /\/(htmx\.min|request|read|native-form)\.js$/.test(src)), []);
                 const form = '#product-create-form';
                 const submit = `${form} button[type=submit]`;
                 await page.waitForSelector(`${form}[data-sku-enhanced="1"]`);
                 await page.waitForSelector(`${submit}:not([disabled]):not([hidden])`);
                 assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.disabled), true);
-                assert.equal(await page.$eval(`${form} [name=quantity]`, node => node.disabled), true);
+                assert.equal(await page.$(`${form} [name=quantity], ${form} [name=trackQuantity]`), null);
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
                 assert.ok(overflow <= 1, `新建页不应横向溢出：${overflow}px`);
                 await page.mouse.wheel({ deltaY: 280 });
@@ -62,8 +73,6 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.equal(writes.length, beforeInvalid, '空的必填价格不能发送请求');
                 if (price === null) await page.click(`${form} [data-default-price-switch]`);
                 else await page.type(`${form} [name=defaultPrice]`, price);
-                await page.click(`${form} [name=trackQuantity]`);
-                await page.type(`${form} [name=quantity]`, '0');
                 stage = '创建冲突返回 409';
                 const failed = page.waitForResponse(response => response.url() === `${origin}/api/product/create`);
                 await page.click(submit);
@@ -71,26 +80,30 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 await page.waitForSelector(`${form} [data-write-status]:not([hidden]) [data-ui-error]`);
                 assert.equal(new URL(page.url()).pathname, '/admin/products/new');
                 assert.equal(await page.$eval(`${form} [name=name]`, node => node.value), `browser-created-${width}`);
-                assert.equal(await page.$eval(`${form} [name=quantity]`, node => node.value), '0');
+                assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.value), price ?? '');
                 assert.equal(await page.$$eval(`${form} [name=attributeIds]:checked`, nodes => nodes.length), 2);
                 await page.waitForFunction(selector => !document.querySelector(selector).disabled && !document.querySelector('#product-create-form').hasAttribute('aria-busy'), {}, submit);
                 const firstBody = new URLSearchParams(writes.at(-1).body);
                 assert.equal(firstBody.get('defaultPrice'), price);
-                assert.equal(firstBody.get('quantity'), '0');
+                assert.equal(firstBody.has('quantity') || firstBody.has('trackQuantity'), false);
                 assert.equal(firstBody.getAll('attributeIds').length, 2);
                 assert.match(writes.at(-1).headers['content-type'], /^application\/x-www-form-urlencoded/);
                 assert.ok(writes.at(-1).headers['x-csrf-token']);
                 await page.$eval(`${form} [name=slug]`, (node, value) => { node.value = value; }, `browser-created-${width}`);
                 stage = '创建成功并按 Jet 链接导航';
+                // 跨页后 Chrome 可能已释放旧响应，交换时记录真实 Jet 片段的链接。
+                await page.$eval(form, node => node.addEventListener('write:success', () => {
+                    const link = node.querySelector('[data-write-result] [data-product-created-link]');
+                    if (link) sessionStorage.setItem('createdLink', link.href);
+                }, {once:true}));
                 const createdResponse = page.waitForResponse(response => response.url() === `${origin}/api/product/create`);
                 const navigation = page.waitForNavigation({ waitUntil: 'networkidle0' });
                 await page.click(submit);
                 const created = await createdResponse;
                 assert.equal(created.status(), 200);
-                const createdHTML = await created.text();
-                assert.match(createdHTML, /data-product-created-link/);
-                assert.doesNotMatch(createdHTML, /<!doctype|"code":/i);
+                assert.match(created.headers()['content-type'], /^text\/html/);
                 await navigation;
+                assert.equal(await page.evaluate(() => sessionStorage.getItem('createdLink')), page.url());
                 assert.equal(new URL(page.url()).pathname, '/admin/products/edit');
                 assert.equal(new URL(page.url()).searchParams.get('project'), project);
                 assert.ok(new URL(page.url()).searchParams.get('product'));
@@ -108,7 +121,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     const form = document.querySelector('#product-edit-main');
                     form.elements.name.value = `browser-edited-${width}`;
                     form.elements.slug.value = 'browser-conflict';
-                    form.querySelectorAll('[name=attributeIds]').forEach(node => { node.checked = false; });
+                    for (const node of form.elements) if (node.name === 'attributeIds') node.checked = false;
                     const editor = document.querySelector('trix-editor');
                     editor.editor.loadHTML(`<p>浏览器富文本-${width}</p>`);
                     const alts = form.querySelectorAll('[data-gallery-alt]');
@@ -128,7 +141,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 else await page.click(editSubmit);
                 await page.waitForSelector(`${editSubmit}[disabled]`);
                 await page.evaluate(() => {
-                    // 在途再次提交应被 hx-sync 丢弃；响应不能改变用户随后移动到的焦点。
+                    // 在途再次提交应被原生提交锁丢弃；响应不能改变用户随后移动到的焦点。
                     const form = document.querySelector('#product-edit-main');
                     form.requestSubmit(document.querySelector('button[form="product-edit-main"]'));
                     form.elements.subtitle.focus();
@@ -187,95 +200,114 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 stage = '评分失败只更新抽屉错误区';
                 const ratingPanel = `#product-ratings-${editIDs[width]}`;
                 const ratingOpen = `${ratingPanel} [data-drawer-open]`;
-                const ratingForm = '[data-drawer-body] form[hx-post="/api/product/rating/add"]';
+                const ratingForm = '[data-drawer-body] form[data-write][method="post"][action="/api/product/rating/add"]';
                 const ratingSubmit = `${ratingForm} button[type=submit]`;
                 const ratingURL = `${origin}/api/product/rating/add`;
                 await page.$eval(`${editForm} [name=name]`, node => { node.value = '评分操作期间未保存的主体'; });
-                if (width === 375) await page.tap(ratingOpen);
-                else await page.click(ratingOpen);
-                await page.waitForSelector(ratingSubmit, { visible: true });
-                await page.$eval(ratingForm, form => {
+                const ratingPage = await browser.newPage();
+                ratingPage.setDefaultTimeout(6000);
+                ratingPage.on('pageerror', error => errors.push(error.message));
+                ratingPage.on('request', request => {
+                    if (request.method() === 'POST') writes.push({ url: request.url(), body: request.postData(), headers: request.headers() });
+                });
+                await ratingPage.setViewport({width, height:900, hasTouch:true});
+                await ratingPage.setExtraHTTPHeaders({'Accept-Language':'zh-CN', 'X-Product-Test-Delay':'1'});
+                const ratingLocation = await page.$eval('a[href^="/admin/products/rating?"]', link => link.href);
+                await ratingPage.goto(ratingLocation, {waitUntil:'networkidle0'});
+                async function waitForRatingForm() {
+                    await ratingPage.waitForSelector(ratingSubmit, { visible: true });
+                    await ratingPage.waitForFunction(() => {
+                        const drawer = document.querySelector('[data-drawer]');
+                        return drawer.getAnimations().every(animation => animation.playState !== 'running')
+                            && drawer.getBoundingClientRect().right <= innerWidth + 1;
+                    });
+                }
+                if (width === 375) await ratingPage.tap(ratingOpen);
+                else await ratingPage.click(ratingOpen);
+                await waitForRatingForm();
+                await ratingPage.$eval(ratingForm, form => {
                     form.noValidate = true;
                     form.elements.score.value = '9';
                 });
-                const invalidRating = page.waitForResponse(response => response.url() === ratingURL);
-                await page.click(ratingSubmit);
-                await page.waitForSelector(`${ratingSubmit}[disabled]`);
+                const invalidRating = ratingPage.waitForResponse(response => response.url() === ratingURL);
+                await ratingPage.click(ratingSubmit);
+                await ratingPage.waitForSelector(`${ratingSubmit}[disabled]`);
                 assert.equal((await invalidRating).status(), 400);
-                await page.waitForSelector(`${ratingForm} [data-write-status] [data-ui-error]`);
-                await page.waitForSelector(`${ratingSubmit}:not([disabled])`);
-                assert.equal(await page.$eval(`${ratingForm} [name=score]`, node => node.value), '9');
-                assert.equal(await page.$eval('[data-drawer]', node => node.hidden), false);
-                assert.match(await page.$eval(ratingPanel, node => node.textContent), /这个商品还没有评分/);
+                await ratingPage.waitForSelector(`${ratingForm} [data-write-status] [data-ui-error]`);
+                await ratingPage.waitForSelector(`${ratingSubmit}:not([disabled])`);
+                assert.equal(await ratingPage.$eval(`${ratingForm} [name=score]`, node => node.value), '9');
+                assert.equal(await ratingPage.$eval('[data-drawer]', node => node.hidden), false);
+                assert.match(await ratingPage.$eval(ratingPanel, node => node.textContent), /这个商品还没有评分/);
                 assert.equal(await page.$eval(`${editForm} [data-write-status]`, node => node.hidden), true);
 
                 stage = '评分零分新增、重复提交与局部交换';
                 const beforeRating = writes.length;
-                await page.$eval(ratingForm, form => { form.noValidate = false; form.elements.score.value = '0'; });
-                const zeroRating = page.waitForResponse(response => response.url() === ratingURL);
-                await page.click(ratingSubmit);
-                await page.waitForSelector(`${ratingSubmit}[disabled]`);
-                await page.$eval(ratingForm, form => form.requestSubmit(form.querySelector('button[type=submit]')));
+                await ratingPage.$eval(ratingForm, form => { form.noValidate = false; form.elements.score.value = '0'; });
+                const zeroRating = ratingPage.waitForResponse(response => response.url() === ratingURL);
+                await ratingPage.click(ratingSubmit);
+                await ratingPage.waitForSelector(`${ratingSubmit}[disabled]`);
+                await ratingPage.$eval(ratingForm, form => form.requestSubmit(form.querySelector('button[type=submit]')));
                 assert.equal((await zeroRating).status(), 200);
-                await page.waitForSelector('[data-drawer][hidden]');
-                await page.waitForSelector(`${ratingPanel} [data-product-rating="0"]`);
+                await ratingPage.waitForSelector('[data-drawer][hidden]');
+                await ratingPage.waitForSelector(`${ratingPanel} [data-product-rating="0"]`);
                 assert.equal(writes.length - beforeRating, 1, '评分重复提交必须丢弃');
                 const ratingRequest = writes.at(-1);
                 assert.match(ratingRequest.headers['content-type'], /^application\/x-www-form-urlencoded/);
                 assert.equal(new URLSearchParams(ratingRequest.body).get('score'), '0');
                 assert.ok(ratingRequest.headers['x-csrf-token']);
-                assert.equal(page.url(), editLocation);
+                assert.equal(ratingPage.url(), ratingLocation);
 
                 stage = '重新打开交换后的评分抽屉';
-                await page.click(ratingOpen);
-                await page.waitForSelector(ratingSubmit, { visible: true });
-                await page.type(`${ratingForm} [name=score]`, '4.5');
-                const secondRating = page.waitForResponse(response => response.url() === ratingURL);
+                await ratingPage.click(ratingOpen);
+                await waitForRatingForm();
+                await ratingPage.type(`${ratingForm} [name=score]`, '4.5');
+                const secondRating = ratingPage.waitForResponse(response => response.url() === ratingURL);
                 // 键盘提交与鼠标、触摸共用同一原生表单链。
-                await page.keyboard.press('Enter');
+                await ratingPage.keyboard.press('Enter');
                 assert.equal((await secondRating).status(), 200);
-                await page.waitForSelector('[data-drawer][hidden]');
-                await page.waitForSelector(`${ratingPanel} [data-product-rating="2.25"]`);
-                assert.equal(await page.$$eval(`${ratingPanel} tbody tr`, rows => rows.length), 2);
+                await ratingPage.waitForSelector('[data-drawer][hidden]');
+                await ratingPage.waitForSelector(`${ratingPanel} [data-product-rating="2.25"]`);
+                assert.equal(await ratingPage.$$eval(`${ratingPanel} tbody tr`, rows => rows.length), 2);
 
                 stage = '评分删除取消、失败恢复与删除后空态';
-                const ratingDelete = `${ratingPanel} form[hx-post="/api/product/rating/delete"]`;
+                const ratingDelete = `${ratingPanel} form[data-write][method="post"][action="/api/product/rating/delete"]`;
                 const ratingDeleteButton = `${ratingDelete} button[type=submit]`;
-                const clickRatingDelete = async () => {
+                const clickRatingDelete = async (ok = true) => {
                     // 交换后的控件先完成共享扫描，再滚动并以真实指针命中提交。
-                    await page.waitForSelector(`${ratingDeleteButton}:not([hidden]):not([disabled])`, { visible: true });
-                    await page.$eval(ratingDeleteButton, node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
-                    const hit = await page.$eval(ratingDeleteButton, node => {
+                    await ratingPage.waitForSelector(`${ratingDeleteButton}:not([hidden]):not([disabled])`, { visible: true });
+                    await ratingPage.$eval(ratingDeleteButton, node => node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+                    const hit = await ratingPage.$eval(ratingDeleteButton, node => {
                         const box = node.getBoundingClientRect();
                         const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
                         return { matched: node.contains(target), button: { x: box.x, y: box.y, width: box.width, height: box.height }, target: target && target.outerHTML.slice(0, 500) };
                     });
                     assert.equal(hit.matched, true, `评分删除按钮滚动后必须可真实点击：${JSON.stringify(hit)}`);
-                    await page.click(ratingDeleteButton);
+                    await ratingPage.click(ratingDeleteButton);
+                    await confirmAction(ratingPage, ok);
                 };
                 const beforeRatingCancel = writes.length;
-                page.once('dialog', dialog => dialog.dismiss());
-                await clickRatingDelete();
+                await clickRatingDelete(false);
                 assert.equal(writes.length, beforeRatingCancel);
-                const firstRatingID = await page.$eval(`${ratingDelete} [name=id]`, node => node.value);
-                await page.$eval(`${ratingDelete} [name=id]`, node => { node.value = '11111111-1111-4111-8111-111111111111'; });
-                page.once('dialog', dialog => dialog.accept());
-                const badRatingDelete = page.waitForResponse(response => response.url() === `${origin}/api/product/rating/delete`);
+                const firstRatingID = await ratingPage.$eval(`${ratingDelete} [name=id]`, node => node.value);
+                await ratingPage.$eval(`${ratingDelete} [name=id]`, node => { node.value = '11111111-1111-4111-8111-111111111111'; });
+                const badRatingDelete = ratingPage.waitForResponse(response => response.url() === `${origin}/api/product/rating/delete`);
                 await clickRatingDelete();
                 assert.equal((await badRatingDelete).status(), 404);
-                await page.waitForSelector(`${ratingPanel} > [data-write-status] [data-ui-error]`);
-                await page.waitForSelector(`${ratingDeleteButton}:not([disabled])`);
-                assert.equal(await page.$$eval(`${ratingPanel} tbody tr`, rows => rows.length), 2);
-                await page.$eval(`${ratingDelete} [name=id]`, (node, id) => { node.value = id; }, firstRatingID);
+                await ratingPage.waitForSelector(`${ratingPanel} > [data-write-status] [data-ui-error]`);
+                await ratingPage.waitForSelector(`${ratingDeleteButton}:not([disabled])`);
+                assert.equal(await ratingPage.$$eval(`${ratingPanel} tbody tr`, rows => rows.length), 2);
+                await ratingPage.$eval(`${ratingDelete} [name=id]`, (node, id) => { node.value = id; }, firstRatingID);
                 for (const remaining of [1, 0]) {
-                    page.once('dialog', dialog => dialog.accept());
-                    const ratingDeleted = page.waitForResponse(response => response.url() === `${origin}/api/product/rating/delete`);
+                    const ratingDeleted = ratingPage.waitForResponse(response => response.url() === `${origin}/api/product/rating/delete`);
                     await clickRatingDelete();
-                    await page.waitForSelector(`${ratingDeleteButton}[disabled]`);
+                    await ratingPage.waitForSelector(`${ratingDeleteButton}[disabled]`);
                     assert.equal((await ratingDeleted).status(), 200);
-                    await page.waitForFunction((selector, count) => document.querySelectorAll(`${selector} form[hx-post="/api/product/rating/delete"]`).length === count, {}, ratingPanel, remaining);
+                    await ratingPage.waitForFunction((selector, count) => document.querySelectorAll(`${selector} form[data-write][method="post"][action="/api/product/rating/delete"]`).length === count, {}, ratingPanel, remaining);
                 }
-                assert.match(await page.$eval(ratingPanel, node => node.textContent), /这个商品还没有评分/);
+                assert.match(await ratingPage.$eval(ratingPanel, node => node.textContent), /这个商品还没有评分/);
+                assert.equal(ratingPage.url(), ratingLocation);
+                await ratingPage.close();
+                await page.bringToFront();
                 assert.equal(page.url(), editLocation);
                 assert.equal(await page.evaluate(() => {
                     const old = window.editNodes;
@@ -295,26 +327,26 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 const realID = await page.$eval(`${deleteForm} [name=id]`, node => node.value);
                 // 取消确认不发请求；外部关联按钮不得误触发表格里的批量 form。
                 const beforeCancel = writes.length;
-                page.once('dialog', dialog => dialog.dismiss());
                 await page.click(button);
+                await confirmAction(page, false);
                 assert.equal(writes.length, beforeCancel);
                 await page.$eval(`${deleteForm} [name=id]`, node => { node.value = '11111111-1111-4111-8111-111111111111'; });
-                page.once('dialog', dialog => dialog.accept());
                 const rejectedDelete = page.waitForResponse(response => response.url() === `${origin}/api/product/delete`);
                 await page.click(button);
+                await confirmAction(page);
                 assert.equal((await rejectedDelete).status(), 404);
                 await page.waitForFunction(id => !document.querySelector(`#${id}`).hasAttribute('aria-busy'), {}, deleteFormID);
                 assert.equal(await page.$eval(button, node => node.disabled), false);
                 assert.equal(await page.$eval(`${deleteForm} [name=id]`, node => node.value), '11111111-1111-4111-8111-111111111111');
                 assert.equal(await page.$$eval('[data-write-host] > [data-write-status]:not([hidden]) [data-ui-error]', nodes => nodes.length), 1);
-                assert.equal(await page.$eval('[data-list-bulk] [data-write-status]', node => node.hidden), true);
+                assert.equal(await page.$eval('#products-bulk-del [data-write-status]', node => node.hidden), true);
                 await page.$eval(`${deleteForm} [name=id]`, (node, id) => { node.value = id; }, realID);
                 // 服务端延迟通过真实中间件施加，浏览器观察在途禁用状态。
                 await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-CN', 'X-Product-Test-Delay': '1' });
-                page.once('dialog', dialog => dialog.accept());
                 const deletedResponse = page.waitForResponse(response => response.url() === `${origin}/api/product/delete`);
                 const reloaded = page.waitForNavigation({ waitUntil: 'networkidle0' });
                 await page.click(button);
+                await confirmAction(page);
                 await page.waitForSelector(`${button}[disabled]`);
                 assert.equal((await deletedResponse).status(), 200);
                 await reloaded;
@@ -326,24 +358,34 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.equal(checks.length, 2);
                 for (const id of checks) await page.click(`[data-check-item][value="${id}"]`);
                 await page.$eval(`[data-check-item][value="${checks[1]}"]`, node => { node.value = '11111111-1111-4111-8111-111111111111'; });
-                const bulkButton = '[data-list-bulk] [data-bulk-bar] button[type=submit]';
-                page.once('dialog', dialog => dialog.accept());
+                const bulkButton = '[data-list-bulk] button[form="products-bulk-del"]';
+                const beforeBulk = writes.length;
+                await page.click(bulkButton);
+                await confirmAction(page, false);
+                assert.equal(writes.length, beforeBulk);
                 const rejectedBulk = page.waitForResponse(response => response.url() === `${origin}/api/product/bulk-delete`);
                 await page.click(bulkButton);
+                await confirmAction(page);
                 assert.equal((await rejectedBulk).status(), 409);
                 // 共享失败模板必须显示本次拒绝的逐条事实，HTML 不存在另一份未发送的 JSON 明细。
-                await page.waitForSelector('[data-list-bulk] [data-write-status] [data-ui-error]');
-                assert.match(await page.$eval('[data-list-bulk] [data-write-status]', node => node.textContent), /批量操作被拒绝/);
-                assert.equal(await page.$$eval('[data-list-bulk] [data-ui-error] li', nodes => nodes.length), 1);
-                assert.match(await page.$eval('[data-list-bulk] [data-ui-error] li', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
+                await page.waitForSelector('#products-bulk-del [data-write-status] [data-ui-error]');
+                assert.match(await page.$eval('#products-bulk-del [data-write-status]', node => node.textContent), /批量操作被拒绝/);
+                assert.equal(await page.$$eval('#products-bulk-del [data-ui-error] li', nodes => nodes.length), 1);
+                assert.match(await page.$eval('#products-bulk-del [data-ui-error] li', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
                 assert.equal(await page.$$eval('[data-check-item]:checked', nodes => nodes.length), 2);
                 assert.equal(await page.$$eval('[data-write-host] > [data-write-status]:not([hidden])', nodes => nodes.length), 0);
                 await page.$eval('[data-check-item][value="11111111-1111-4111-8111-111111111111"]', (node, id) => { node.value = id; }, checks[1]);
-                page.once('dialog', dialog => dialog.accept());
                 const bulkResponse = page.waitForResponse(response => response.url() === `${origin}/api/product/bulk-delete`);
                 const bulkReload = page.waitForNavigation({ waitUntil: 'networkidle0' });
                 await page.click(bulkButton);
-                assert.equal((await bulkResponse).status(), 200);
+                await confirmAction(page);
+                const bulkResult = await bulkResponse;
+                assert.equal(bulkResult.status(), 200);
+                const fields = new URLSearchParams(bulkResult.request().postData());
+                assert.deepEqual(fields.getAll('ids'), checks);
+                assert.deepEqual(fields.getAll('projectId'), [project]);
+                assert.equal(fields.getAll('csrf_token').length, 1);
+                assert.equal(writes.length - beforeBulk, 2);
                 await bulkReload;
                 for (const id of checks) assert.equal(await page.$(`[data-check-item][value="${id}"]`), null);
                 assert.deepEqual(errors, []);
@@ -367,7 +409,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     const submit = form + ' button[type=submit]';
                     await page.waitForSelector(form + '[data-sku-enhanced="1"]');
                     assert.ok(await page.$('.admin-layout'));
-                    assert.ok(await page.$('link[href="/static/css/theme.css"]'));
+                    assert.equal(await page.$eval('link[href^="/static/css/theme.min.css?v="]', node => !!node.sheet), true);
                     if (input === 'keyboard') await tabTo(page, name);
                     else await page.click(name);
                     const value = `matrix-${width}-${input}`;

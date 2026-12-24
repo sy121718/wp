@@ -1,16 +1,16 @@
 {* admin/purchase/drawers/source_edit.html — 货源编辑抽屉（drawer_shell + form_field）。 *}
 {{selectedProject := .SelectedProject}}
 {{s := .Row}}
-<x-drawer id="source-edit-form" :action='sprintf("/admin/inventory/sources/update?%s", .ListQuery)' :saveLabel='t("srcListSave", "保存货源")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/source/update", "POST")'>
+<form x-drawer method="post" id="source-edit-form" :action='sprintf("/admin/inventory/sources/update?%s", .ListQuery)' :saveLabel='t("srcListSave", "保存货源")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input type="hidden" name="id" value="{{s.ID}}">
     {{if s.Code != ""}}<p class="page-sub"><code>{{s.Code}}</code></p>{{end}}
     <div class="form-grid">
         <x-field id="src-edit-name" :label='t("srcLabelName", "货源名称")' required>
-        <x-input id="src-edit-name" type="text" name="name" :value='s.Name' required />
+        <input class="form-input" id="src-edit-name" type="text" name="name" :value='s.Name' required>
         </x-field>
         <x-field id="src-edit-code" :label='t("srcLabelCode", "货源编码")' required>
-        <x-input id="src-edit-code" type="text" name="code" :value='s.Code' required autocomplete="off" />
+        <input class="form-input" id="src-edit-code" type="text" name="code" :value='s.Code' required autocomplete="off">
         </x-field>
         <x-field id="src-edit-type" :label='t("srcStatsColType", "类型")'>
         <select class="form-select" id="src-edit-type" name="type">
@@ -37,22 +37,22 @@
         <input class="form-input" id="src-edit-price" type="number" name="settlePrice" value="{{if s.HasSettlePrice}}{{s.SettlePrice}}{{end}}" inputmode="decimal" step="0.01" min="0">
         </x-field>
         <x-field id="src-edit-term" :label='t("srcTerm", "默认账期（天）")'>
-        <x-input id="src-edit-term" type="number" name="paymentTermDays" :value='s.PaymentTermDays' min="0" />
+        <input class="form-input" id="src-edit-term" type="number" name="paymentTermDays" :value='s.PaymentTermDays' min="0">
         </x-field>
         <x-field id="src-edit-cur" :label='t("srcCurrency", "默认币种")'>
-        <x-input id="src-edit-cur" type="text" name="defaultCurrency" :value='s.DefaultCurrency' maxlength="8" autocomplete="off" />
+        <input class="form-input" id="src-edit-cur" type="text" name="defaultCurrency" :value='s.DefaultCurrency' maxlength="8" autocomplete="off">
         </x-field>
         <x-field id="src-edit-contact" :label='t("srcContact", "联系人")'>
-        <x-input id="src-edit-contact" type="text" name="contactName" :value='s.ContactName' maxlength="64" autocomplete="off" />
+        <input class="form-input" id="src-edit-contact" type="text" name="contactName" :value='s.ContactName' maxlength="64" autocomplete="off">
         </x-field>
         <x-field id="src-edit-phone" :label='t("srcPhone", "联系电话")'>
-        <x-input id="src-edit-phone" type="text" name="contactPhone" :value='s.ContactPhone' maxlength="32" autocomplete="off" />
+        <input class="form-input" id="src-edit-phone" type="text" name="contactPhone" :value='s.ContactPhone' maxlength="32" autocomplete="off">
         </x-field>
         <x-field id="src-edit-sort" :label='t("invPhSort", "排序")'>
-        <x-input id="src-edit-sort" type="number" name="sort" :value='s.Sort' inputmode="numeric" step="1" />
+        <input class="form-input" id="src-edit-sort" type="number" name="sort" :value='s.Sort' inputmode="numeric" step="1">
         </x-field>
         <x-field id="src-edit-config" :label='t("srcEditPhConfig", "对接配置（JSON 对象）")' wide>
         <textarea class="form-textarea" id="src-edit-config" name="config" rows="3">{{s.Config}}</textarea>
         </x-field>
     </div>
-</x-drawer>
+</form>

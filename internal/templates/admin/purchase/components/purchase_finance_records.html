@@ -9,18 +9,15 @@
     <div class="form-actions">
         <button type="button" class="btn btn-sm btn-ghost"
                 data-drawer-open data-drawer-size="wide"
-                hx-get="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}"
                 data-drawer-title="{{ t("retTitle", "采购退货") }}">{{ t("retTitle", "采购退货") }}</button>
         <button type="button" class="btn btn-sm"
                 data-drawer-open data-drawer-size="wide"
-                hx-get="/admin/inventory/purchases/bill-form?project={{selectedProject}}&amp;sourceId={{sourceID}}&amp;orderId={{orderID}}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="/admin/inventory/purchases/bill-form?project={{selectedProject}}&amp;sourceId={{sourceID}}&amp;orderId={{orderID}}"
                 data-drawer-title="{{ t("poRecordBill", "记采购账单") }}">{{ t("poRecordBill", "记采购账单") }}</button>
         <button type="button" class="btn btn-sm"
                 data-drawer-open data-drawer-size="wide"
-                hx-get="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{sourceID}}&amp;orderId={{orderID}}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{sourceID}}&amp;orderId={{orderID}}"
                 data-drawer-title="{{ t("poRecordPay", "登记付款") }}">{{ t("poRecordPay", "登记付款") }}</button>
     </div>
     {{end}}

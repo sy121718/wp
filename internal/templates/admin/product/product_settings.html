@@ -32,8 +32,8 @@
         allowed=canAccess("/api/product/update", "POST"))}}
 
     <form data-write data-dirty-guard method="post" action="/admin/products/settings/save"
-          hx-post="/admin/products/settings/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload
           class="stack">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -42,8 +42,8 @@
 
         <x-tabs id="product-settings-tabs">
         <x-tab-list>
-        <x-tab panel="p-set-beh" :label='t("pSetTabBeh", "商品行为")' active />
-        <x-tab panel="p-set-cat" :label='t("pSetTabCat", "前台目录")' />
+        <button x-tab type="button" panel="p-set-beh" :label='t("pSetTabBeh", "商品行为")' active></button>
+        <button x-tab type="button" panel="p-set-cat" :label='t("pSetTabCat", "前台目录")'></button>
         </x-tab-list>
 
         <x-tab-panel panel="p-set-beh" active>
@@ -74,7 +74,7 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-new-badge">{{ t("pSetNewBadge", "新品标天数（0 关闭）") }}</label>
-                    <x-input id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays' />
+                    <input class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
                     <p class="hint">{{ t("setBadgeHint", "上架 N 天内前台显示新品标。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
@@ -105,7 +105,7 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="set-page-size">{{ t("pSetPageSize", "每页条数（1–60）") }}</label>
-                    <x-input id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize' />
+                    <input class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize'>
                     <p class="hint">{{ t("setPageHint", "前台商品目录未显式指定每页条数时使用。") }}</p>
                 </div>
             </div>

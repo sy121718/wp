@@ -130,6 +130,7 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	projects projectcontract.ProjectLister, catalog ...productcontract.VariantOptionsReader) *web.Router {
 	t.Helper()
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -189,8 +190,13 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	}
 	h := NewHandle(inv, InventoryPagePorts{Projects: projects, Products: products})
 	router.GET("/admin/inventory/movements", h.InventoryMovementsPage)
-	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
-	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage)
+	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html")
+	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
+	router.GET("/admin/inventory/reasons/new", h.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
+	router.GET("/admin/inventory/reasons/edit", h.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
+	if err := router.Group("/admin/inventory").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 
@@ -308,6 +314,12 @@ func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 
+			if tc.path == "/admin/inventory/warehouses" || tc.path == "/admin/inventory/reasons" {
+				if rec.Code != 500 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), "data-ui-error") || !strings.Contains(rec.Body.String(), "系统内部错误，请稍后重试") || strings.Contains(rec.Body.String(), tc.emptyText) || strings.Contains(rec.Body.String(), rawErr.Error()) || strings.Contains(rec.Body.String(), html.EscapeString(rawErr.Error())) || strings.Contains(rec.Body.String(), internalErrorKey) {
+					t.Fatalf("%s 读取失败未返回脱敏错误页 %d", tc.path, rec.Code)
+				}
+				return
+			}
 			if tc.htmlFailure {
 				assertInventoryHTMLFailurePage(t, rec, rawErr, tc.emptyText)
 				return

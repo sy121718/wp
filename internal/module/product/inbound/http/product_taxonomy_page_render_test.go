@@ -204,7 +204,7 @@ func TestTaxonomyPagesUseDrawerEntries(t *testing.T) {
 			body := rec.Body.String()
 			assertContainsAll(t, body, []string{
 				"data-drawer-open",
-				`hx-target="#admin-drawer-body"`,
+				`data-drawer-src="`,
 			})
 			for _, unwanted := range []string{"taxonomy-split", "预览前台", "完整编辑"} {
 				if strings.Contains(body, unwanted) {
@@ -259,7 +259,8 @@ func TestTaxonomyEditDrawerReturnsFragment(t *testing.T) {
 	body := rec.Body.String()
 	assertContainsAll(t, body, []string{
 		"data-drawer-fragment",
-		`hx-post="/api/product/brand/update"`,
+		`method="post" action="/api/product/brand/update"`,
+		`data-write-target="result"`,
 		`value="b1"`,
 		`value="品牌一"`,
 	})

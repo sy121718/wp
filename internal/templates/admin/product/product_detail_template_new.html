@@ -15,13 +15,13 @@
         </div>
     </header>
 
-    <x-form id="detail-template-create-form" action="/api/product/detail-template/create" :cancelHref='cancelHref' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNamedNew", "新建命名模板")' :allowed="true">
+    <form x-write method="post" id="detail-template-create-form" action="/api/product/detail-template/create" :cancelHref='cancelHref' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNamedNew", "新建命名模板")' :allowed="true">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="productId" value="{{.Product.ID}}">
 
         <div class="form-grid">
             <x-field id="detail-template-name" :label='t("tplNameLabel", "新模板名")' required>
-            <x-input type="text" id="detail-template-name" name="name" :placeholder='t("tplNamePh", "新模板名（例如：夏季活动详情页）")' required />
+            <input class="form-input" type="text" id="detail-template-name" name="name" :placeholder='t("tplNamePh", "新模板名（例如：夏季活动详情页）")' required>
             </x-field>
             <x-field id="detail-template-copy" :label='t("tplCopyFrom", "复制自")'>
             <select class="form-select" id="detail-template-copy" name="copyFrom" aria-label="{{ t("tplCopyFrom", "复制自") }}">
@@ -32,6 +32,6 @@
             </x-field>
         </div>
 
-    </x-form>
+    </form>
 </div>
 {{end}}

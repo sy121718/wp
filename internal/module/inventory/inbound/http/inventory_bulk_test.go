@@ -168,8 +168,8 @@ func TestInventoryBulkTemplatesRenderCheckboxesAndBar(t *testing.T) {
 	for _, want := range []string{
 		`data-check-all`,
 		`data-bulk-bar`,
-		`hx-post="/admin/inventory/transfers/bulk-approve"`,
-		`hx-post="/admin/inventory/transfers/bulk-cancel"`,
+		`method="post" action="/admin/inventory/transfers/bulk-approve"`,
+		`method="post" action="/admin/inventory/transfers/bulk-cancel"`, `data-write-include="transfers-bulk-form"`,
 		`name="ids" value="tr-1"`,
 	} {
 		if !strings.Contains(body, want) {

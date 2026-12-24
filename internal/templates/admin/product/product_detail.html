@@ -37,8 +37,7 @@
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if canAssign}}
             <button type="button" class="btn btn-ghost" data-drawer-open
-                    hx-get="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-src="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"
                     data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
             {{end}}
             {{if canUpdate}}
@@ -112,9 +111,9 @@
     {* 明细区用同一套 tabs_shell：变体 / 评分 / 调价历史三块记录型内容，零脚本切换。 *}
     <x-tabs>
         <x-tab-list>
-            <x-tab panel="pd-vars" :label='t("pVarsTitle", "变体")' active />
-            <x-tab panel="pd-rating" :label='t("pRating", "评分")' />
-            <x-tab panel="pd-pricehist" :label='t("pdPriceHistTab", "调价历史")' />
+            <button x-tab type="button" panel="pd-vars" :label='t("pVarsTitle", "变体")' active></button>
+            <button x-tab type="button" panel="pd-rating" :label='t("pRating", "评分")'></button>
+            <button x-tab type="button" panel="pd-pricehist" :label='t("pdPriceHistTab", "调价历史")'></button>
         </x-tab-list>
         <x-tab-panel panel="pd-vars" active>
     <section class="card list-card">

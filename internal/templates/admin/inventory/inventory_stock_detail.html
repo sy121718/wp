@@ -16,8 +16,7 @@
             {{if sku != ""}}{{if canAccess("/api/inventory/stock/change", "POST")}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;sku={{sku}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;sku={{sku}}"
                     data-drawer-title="{{ t("adjActionLabel", "库存调整（盘点 / 报损）") }}">{{ t("adjActionLabel", "库存调整（盘点 / 报损）") }}</button>
             {{end}}{{end}}
         </div>
@@ -29,7 +28,7 @@
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="filter-field">
                 <label for="stock-sku-lookup">{{ t("skuColCode", "SKU 编码") }}</label>
-                <x-input id="stock-sku-lookup" type="text" name="sku" value="" autocomplete="off" :placeholder='t("invPhSku", "或直接填 SKU 编码")' required />
+                <input class="form-input" id="stock-sku-lookup" type="text" name="sku" value="" autocomplete="off" :placeholder='t("invPhSku", "或直接填 SKU 编码")' required>
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary">{{ t("invFilterSubmit", "筛选") }}</button>
@@ -49,7 +48,7 @@
                 <td data-label="{{ t("skuCode", "短码") }}"><code>{{r.WarehouseCode}}</code></td>
                 <td data-label="SKU"><code>{{r.SKUCode}}</code></td>
                 <td data-label="{{ t("skuColExtSku", "外部编码") }}">
-                    <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/external-sku?%s", (.ListQuery))) }}" class="form-inline" hx-post="/admin/inventory/external-sku?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+                    <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/external-sku?%s", (.ListQuery))) }}" class="form-inline" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
                         {{csrfField()}}
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -60,8 +59,7 @@
                                value="{{if isset(r.ExternalSKU)}}{{r.ExternalSKU}}{{end}}"
                                placeholder="{{ t("skuExtSkuPh", "留空 = 该仓用我们的 SKU") }}"
                                aria-label="{{ t("skuColExtSku", "外部编码") }}">
-                        <button data-requires-js hidden type="submit" class="btn btn-sm"
-                                title="{{ t("skuExtSkuHint", "登记这条货在该仓的外部编码；留空保存即撤销映射（改用我们自己的 SKU）") }}">{{ t("skuExtSkuSave", "保存") }}</button>
+                        <button data-requires-js hidden type="submit" class="btn btn-sm" :title='t("skuExtSkuHint", "登记这条货在该仓的外部编码；留空保存即撤销映射（改用我们自己的 SKU）")'>{{ t("skuExtSkuSave", "保存") }}</button>
                     </form>
                 </td>
                 <td data-label="{{ t("skuColQty", "数量") }}">{{if r.Present}}{{if r.TrackQuantity}}{{r.Quantity}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}{{else}}{{ t("stkNotStocked", "未入库") }}{{end}}</td>
@@ -69,7 +67,7 @@
                 <td data-label="{{ t("skuColAvailable", "可售") }}">{{if isset(r.Present)}}{{if r.Present}}{{r.AvailableQuantity}}{{else}}—{{end}}{{else}}—{{end}}</td>
                 <td data-label="{{ t("stkColTracking", "跟踪与数量") }}">
                     {{if isset(r.Present)}}{{if r.Present}}
-                    <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/tracking?%s", (.ListQuery))) }}" class="form-inline" hx-post="/admin/inventory/stock/tracking?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+                    <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/tracking?%s", (.ListQuery))) }}" class="form-inline" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
                         {{csrfField()}}
                         <input type="hidden" name="projectId" value="{{selectedProject}}">

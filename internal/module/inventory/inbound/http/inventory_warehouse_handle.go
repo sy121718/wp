@@ -2,8 +2,10 @@ package inventoryhttp
 
 import (
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
+
 	"net/http"
 	"strings"
 
@@ -13,55 +15,41 @@ import (
 	"go_wp/pkg/web"
 )
 
-// InventoryWarehousesPageTemplate 是仓库管理列表页模板。
-const InventoryWarehousesPageTemplate = "admin/inventory/inventory_warehouses.html"
-
-// InventoryWarehouseNewPageTemplate 是仓库新建页模板。
-const InventoryWarehouseNewPageTemplate = "admin/inventory/drawers/inventory_warehouse_new.html"
-
-// InventoryWarehouseEditPageTemplate 是仓库编辑页模板。
-const InventoryWarehouseEditPageTemplate = "admin/inventory/drawers/inventory_warehouse_edit.html"
-
 // InventoryWarehousesPage 渲染仓库管理页。
-func (h *Handle) InventoryWarehousesPage(c *web.Ctx) {
+func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
+	query, qerr := binding.Query[inventorydto.ProjectPageQuery](c)
 	if qerr != nil {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, qerr
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, InventoryWarehousesPageTemplate, &inventorydto.WarehousesPageResp{
+	return c.Respond(&inventorydto.WarehousesPageResp{
 		Projects:        utils.AnySlice(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
 		WarehouseTypes:  warehouseTypeOptions(),
 
 		ListQuery: binding.ListQuery(c, inventoryWarehouseBackKeys...),
-	})
+	}, nil)
 }
 
 // warehouseFormPage 取工程上下文，供仓库新建 / 编辑页共用。
-func (h *Handle) warehouseFormPage(c *web.Ctx) (*inventorydto.WarehouseFormPageResp, string, string) {
+func (h *Handle) warehouseFormPage(c *web.Ctx) (*inventorydto.WarehouseFormPageResp, string, string, error) {
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
-		inventoryFail(c, err)
-		return nil, "", ""
+		return nil, "", "", err
 	}
-	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
+	query, qerr := binding.Query[inventorydto.ProjectPageQuery](c)
 	if qerr != nil {
-		pageview.FailParam(c, "inventory")
-		return nil, "", ""
+		return nil, "", "", qerr
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	return &inventorydto.WarehouseFormPageResp{
@@ -69,118 +57,90 @@ func (h *Handle) warehouseFormPage(c *web.Ctx) (*inventorydto.WarehouseFormPageR
 		SelectedProject: selected,
 		WarehouseTypes:  warehouseTypeOptions(),
 		ListQuery:       binding.ListQuery(c, inventoryWarehouseBackKeys...),
-	}, selected, strings.TrimSpace(query.ID)
+	}, selected, strings.TrimSpace(query.ID), nil
 }
 
 // InventoryWarehouseNewPage 渲染仓库新建抽屉片段。
-func (h *Handle) InventoryWarehouseNewPage(c *web.Ctx) {
-	d, _, _ := h.warehouseFormPage(c)
-	if d == nil {
-		return
-	}
-	pageview.RenderFragment(c, InventoryWarehouseNewPageTemplate, d)
+func (h *Handle) InventoryWarehouseNewPage(c *web.Ctx) (web.Result, error) {
+	d, _, _, err := h.warehouseFormPage(c)
+	return c.Respond(d, err)
 }
 
 // InventoryWarehouseEditPage 渲染仓库编辑抽屉片段：仓库事实由 service 读取。
-func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) {
-	d, selected, id := h.warehouseFormPage(c)
-	if d == nil {
-		return
+func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (web.Result, error) {
+	d, selected, id, err := h.warehouseFormPage(c)
+	if err != nil {
+		return nil, err
 	}
 	if id == "" {
-		pageview.FailParam(c, "inventory")
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	wh, err := h.svc.GetWarehouse(c.Request().Context(), &inventorydto.GetWarehouseReq{
 		ID: id, ProjectID: selected,
 	})
 	if err != nil {
-		inventoryFail(c, err)
-		return
+		return nil, err
 	}
 	d.IsEdit = true
 	d.HasRow = true
 	d.Row = warehouseRow(wh)
 	d.SelectedProject = wh.ProjectID
-	pageview.RenderFragment(c, InventoryWarehouseEditPageTemplate, d)
+	return c.Respond(d, nil)
 }
 
-func (h *Handle) InventoryWarehouseCreate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseFormReq](c)
+func (h *Handle) InventoryWarehouseCreate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
-	if _, err := h.svc.CreateWarehouse(c.Request().Context(), form.CreateReq()); err != nil {
-		h.warehouseFormFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	_, err = h.svc.CreateWarehouse(c.Request().Context(), form.CreateReq())
+	return web.Done(err)
 }
 
-func (h *Handle) InventoryWarehouseUpdate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseFormReq](c)
+func (h *Handle) InventoryWarehouseUpdate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
-	if _, err := h.svc.UpdateWarehouse(c.Request().Context(), form.UpdateReq()); err != nil {
-		h.warehouseFormFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	_, err = h.svc.UpdateWarehouse(c.Request().Context(), form.UpdateReq())
+	return web.Done(err)
 }
 
-func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseDefaultFormReq](c)
+func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseDefaultFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
 	yes := true
 	req := &inventorydto.UpdateWarehouseReq{ProjectID: form.ProjectID, ID: form.ID, IsDefault: &yes}
-	if _, err := h.svc.UpdateWarehouse(c.Request().Context(), req); err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	_, err = h.svc.UpdateWarehouse(c.Request().Context(), req)
+	return web.Done(err)
 }
 
-func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseDeleteFormReq](c)
+func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseDeleteFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
-	if err := h.svc.DeleteWarehouse(c.Request().Context(),
-		&inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID}); err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	inventoryWriteOK(c)
+	return web.Done(h.svc.DeleteWarehouse(c.Request().Context(),
+		&inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID}))
 }
 
-func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.WarehouseBulkFormReq](c)
+func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[inventorydto.WarehouseBulkFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
+		return nil, err
 	}
 
 	req, err := form.BulkDeleteRequest()
 	if err != nil {
-		inventoryFailMsg(c, inventoryBulkIDsMsg(c, err))
-		return
+		return nil, err
 	}
-	if err := h.svc.BulkDeleteWarehouses(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
-	}
-	inventoryWriteOK(c)
+	return web.Done(h.svc.BulkDeleteWarehouses(c.Request().Context(), req))
 }
 
 func (h *Handle) listWarehouses(c *web.Ctx, projectID string) (out []inventorydto.WarehouseRowResp, err error) {
@@ -216,14 +176,4 @@ func warehouseTypeOptions() []inventorydto.WarehouseTypeOptionResp {
 		{Value: inventoryenums.WarehouseTypeThirdParty},
 		{Value: inventoryenums.WarehouseTypeVirtual},
 	}
-}
-
-func (h *Handle) warehouseFormFail(c *web.Ctx, err error) {
-
-	if !isHXRequest(c) {
-		inventoryFail(c, err)
-		return
-	}
-
-	inventoryFail(c, err)
 }

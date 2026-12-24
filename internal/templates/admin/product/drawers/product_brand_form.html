@@ -3,9 +3,8 @@
 {{isEdit := isset(.Brand) && .Brand != nil}}
 <div data-drawer-fragment data-write-host>
     <form data-write data-dirty-guard id="brand-drawer-{{if isEdit}}update{{else}}create{{end}}"
-          hx-post="/api/product/brand/{{if isEdit}}update{{else}}create{{end}}"
-          hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+          method="post" action="{{safeURL(isEdit ? "/api/product/brand/update" : "/api/product/brand/create")}}"
+          data-write-target="result" data-write-swap="innerHTML"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">
         {{if isEdit}}<input type="hidden" name="id" value="{{.Brand.ID}}">{{end}}
         {{include "../components/product_brand_quick_fields.html" map(

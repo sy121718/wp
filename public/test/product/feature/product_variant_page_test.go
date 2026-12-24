@@ -193,10 +193,10 @@ func TestProductEditVariantsUseJSONWriteBase(t *testing.T) {
 
 	body := getProductEditPage(engine, f.projectID, product.ID)
 	for _, want := range []string{
-		`hx-post="/api/product/variant/save"`,
+		`method="post" action="/api/product/variant/save"`,
 		`data-write-builder="product-variant-rows"`,
 		`data-write-reload`,
-		`hx-post="/api/product/variant/create"`,
+		`action="/api/product/variant/create"`,
 		`data-preview-url="/api/product/variant/preview"`,
 	} {
 		if !strings.Contains(body, want) {

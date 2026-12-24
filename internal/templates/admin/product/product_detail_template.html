@@ -82,7 +82,7 @@
         <h2 class="card-title">{{ t("tplActionsTitle", "发布动作") }}</h2>
         {{if boundExists}}
         {{if canApply}}
-        <form data-write data-dirty-guard hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+        <form data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
@@ -100,22 +100,22 @@
         {{end}}
 
         {{if canUpdateURL}}
-        <form data-write data-dirty-guard hx-post="/api/product/detail-template/update-url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+        <form data-write data-dirty-guard method="post" action="/api/product/detail-template/update-url" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <input type="hidden" name="productId" value="{{.Product.ID}}">
             <label>{{ t("tplEditUrl", "改 URL") }}
-                <x-input type="text" name="newPath" :value='boundURL' required />
+                <input class="form-input" type="text" name="newPath" :value='boundURL' required>
             </label>
             <label class="checkbox"><input type="checkbox" name="withRedirect" value="1"{{if boundStatus == "active" || boundStatus == "published"}} checked{{end}}> {{ t("tplKeepRedirect", "旧链接 301") }}</label>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn" data-requires-js hidden disabled>{{ t("tplUrlSubmit", "改 URL") }}</button>
+            <button class="btn" type="submit" data-requires-js hidden disabled>{{ t("tplUrlSubmit", "改 URL") }}</button>
         </form>
         {{end}}
         {{else}}
         {{if canPublish}}
-        <form data-write data-dirty-guard hx-post="/api/product/detail-template/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+        <form data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if not hasSites}}{{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}{{end}}

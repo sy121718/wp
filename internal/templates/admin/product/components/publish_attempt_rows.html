@@ -16,13 +16,13 @@
     <span class="ph-who">{{a.OperatorName}}</span>
     <span class="ph-langs">{{range i, l := a.Langs}}{{if i}}, {{end}}{{l}}{{end}}</span>
     <span class="ph-artifact">{{if a.ArtifactHash}}<code>{{truncateWidth(a.ArtifactHash, 10)}}</code>
-        <x-button class="btn btn-sm btn-ghost" :data-copy='a.ArtifactHash' :aria-label='t("pPubCopyHash", "复制完整哈希")'>{{t("pPubCopy", "复制")}}</x-button>{{else}}—{{end}}</span>
+        <button type="button" class="btn btn-sm btn-ghost" :data-copy='a.ArtifactHash' :aria-label='t("pPubCopyHash", "复制完整哈希")'>{{t("pPubCopy", "复制")}}</button>{{else}}—{{end}}</span>
     <span class="ph-cost">{{a.DurationMs}} ms{{if a.Attempts > 1}} · {{a.Attempts}}x{{end}}</span>
     {{if a.Outcome != "success"}}<span class="ph-error">{{if a.ErrorText}}{{a.ErrorText}}{{else}}{{t("pPubHistFail", "失败")}}{{end}}</span>{{end}}
 </div>
 {{end}}
 {{if attempts.HasMore}}
-<button type="button" class="btn btn-sm" hx-get="/api/product/publish-attempts?project={{projectID}}&amp;productId={{productID}}&amp;page={{nextPage}}"
-        hx-target="this" hx-swap="outerHTML" hx-sync="this:drop">{{t("pPubHistMore", "加载更多")}}</button>
+<button type="button" class="btn btn-sm" :data-read-src='queryURL("/api/product/publish-attempts", "project", projectID, "productId", productID, "page", nextPage)'
+        data-read-target="this" data-read-swap="outerHTML">{{t("pPubHistMore", "加载更多")}}</button>
 {{end}}
 {{end}}

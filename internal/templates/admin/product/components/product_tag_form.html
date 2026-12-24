@@ -2,7 +2,7 @@
 {{tfCreate := !isset(.Entity) || .Entity == nil}}
 {{entity := map("ID", "", "Name", "", "Slug", "", "Kind", "manual", "Sort", 0, "RuleType", "")}}{{if !tfCreate}}{{entity = .Entity}}{{end}}
 {{kind := entity.Kind}}
-<form data-write data-dirty-guard id="tag-form" hx-post="/api/product/tag/{{if tfCreate}}create{{else}}update{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if isset(.Drawer)}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-tag" class="form-stack">
+<form data-write data-dirty-guard id="tag-form" method="post" action='{{safeURL(tfCreate ? "/api/product/tag/create" : "/api/product/tag/update")}}' data-write-target="result" data-write-swap="innerHTML"{{if isset(.Drawer)}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-tag" class="form-stack">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfField()}}
@@ -12,11 +12,11 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label req" for="tag-name">{{t("tagNameLabel", "标签名称")}}</label>
-            <x-input id="tag-name" type="text" name="name" :value='entity.Name' :placeholder='t("tagNameLabel", "标签名称")' required />
+            <input class="form-input" id="tag-name" type="text" name="name" :value='entity.Name' :placeholder='t("tagNameLabel", "标签名称")' required>
         </div>
         <div class="form-field">
             <label class="form-label" for="tag-slug">{{t("tagSlugLabel", "URL 段")}}</label>
-            <x-input id="tag-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("tagSlugLabel", "URL 段")' autocomplete="off" />
+            <input class="form-input" id="tag-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("tagSlugLabel", "URL 段")' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="tag-kind">{{t("tagKindLabel", "类型")}}</label>
@@ -27,7 +27,7 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="tag-sort">{{t("tagSort", "排序")}}</label>
-            <x-input id="tag-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1" />
+            <input class="form-input" id="tag-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1">
         </div>
     </div>
 

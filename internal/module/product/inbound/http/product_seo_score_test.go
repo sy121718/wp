@@ -86,7 +86,7 @@ func TestProductSEOIndependentPermissions(t *testing.T) {
 					}
 					return
 				}
-				if got := strings.Contains(out, `hx-post="`+path+`"`); got != tc.want {
+				if got := strings.Contains(out, `method="post" action="`+path+`"`); got != tc.want {
 					t.Fatalf("评分表单授权不符：got=%v want=%v", got, tc.want)
 				}
 			})
