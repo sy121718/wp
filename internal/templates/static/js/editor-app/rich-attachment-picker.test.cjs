@@ -102,12 +102,17 @@ function buildWrap(attachButton) {
 }
 
 function ctxWith(picker) {
-    // syncRichValue 的写回链（快照 → 存值 → 重画）：这里只验证值落到了哪，
-    // 渲染由各自的测试负责，给空实现即可。
+    // syncRichValue 的写回链（快照 → 存值 → 重画）：这里只验证值落到了哪与刷新调用，
+    // 渲染由各自的测试负责。
+    const flushCalls = [];
     const ctx = {
         node: { id: 'n1' },
-        self: { snapshot() {}, renderTree() {}, refreshCanvas() {}, renderUI() {}, patchCanvas() {}, syncInspector() {} },
+        self: {
+            snapshot() {}, renderTree() {}, refreshCanvas() {}, renderUI() {},
+            patchCanvas() {}, flushCanvas() { flushCalls.push('flush'); }, syncInspector() {},
+        },
         panel: el('div'),
+        flushCalls,
     };
     if (picker) ctx.self.openMediaPicker = picker;
     return ctx;
@@ -179,7 +184,8 @@ test('选中后插入 <a href> 链接，编辑器实例缺失时退回隐藏 inp
     const editor = el('trix-editor');
     const input = { value: '' };
     const { wrap } = buildWrap(el('button'));
-    text.bindRichAttachmentPicker(editor, wrap, ctxWith((onPick) => pickers.push(onPick)), 'props.rich', input);
+    const ctx = ctxWith((onPick) => pickers.push(onPick));
+    text.bindRichAttachmentPicker(editor, wrap, ctx, 'props.rich', input);
     // 媒体库回调由「拖入文件」这条入口交出来（按钮那条已验证过同一函数）
     editor.emit('trix-attachment-add', event({ attachment: { file: { name: 'a.pdf' }, remove() {} } }));
     assert.equal(pickers.length, 1, '选取入口必须交出回调');
@@ -190,14 +196,16 @@ test('选中后插入 <a href> 链接，编辑器实例缺失时退回隐藏 inp
     pickers[0]('/storage/a.pdf', '9', { file_name: '报价单.pdf' });
     assert.deepEqual(inserted, ['<a href="/storage/a.pdf">报价单.pdf</a>&nbsp;']);
 
-    // 没有编辑器实例：直接拼进隐藏 input
+    // 没有编辑器实例：直接拼进隐藏 input 并触发 flushCanvas 刷新画布
     delete editor.editor;
     pickers[0]('/storage/b.pdf');
     assert.equal(input.value, '<a href="/storage/b.pdf">/storage/b.pdf</a>&nbsp;');
+    assert.equal(ctx.flushCalls.length, 1, '回退写入隐藏 input 后必须刷新画布');
 
     // 空地址不产生空链接
     pickers[0]('', '');
     assert.equal(input.value, '<a href="/storage/b.pdf">/storage/b.pdf</a>&nbsp;');
+    assert.equal(ctx.flushCalls.length, 1, '空地址不得触发额外刷新');
 });
 
 test('产物里不得残留自建上传接线', () => {
