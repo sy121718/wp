@@ -10,21 +10,24 @@
 
 `Form[T]`、`Query[T]`、`JSON[T]` 与对应的 `Parse*` 都返回 `(*T, error)`。主入口包装绑定错误，`Parse*` 返回原始错误。`Form` 在字段解析前检查 `ValidatePresence`，`ParseForm` 在字段和自定义绑定后检查。JSON 和查询不执行该检查。表单与 JSON 设置 `no-store`，查询绑定不主动设置。
 
-## 沿响应查消费者
+## 只需要操作消息
 
-[路由声明](../../pkg/web/router.go) 决定中间件提前拒绝时使用的协议。[请求上下文](../../pkg/web/context.go) 构造页面、片段或区块结果，[结果实现](../../pkg/web/result.go) 负责分发。以现有请求 DTO 和服务为例，下面只展示绑定和出口之间的关系，标识符按实际模块替换。
+假设受保护的 `g` 已有工程范围和 CSRF 中间件，`guard` 检查本次操作的路由权限。服务返回 `error` 时，控制器可以直接交回错误或 `nil`。
 
 ```go
-func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Update(c *web.Ctx) error {
     req, err := binding.Form[dto.UpdateReq](c)
     if err != nil {
-        return nil, err
+        return err
     }
-    return web.Done(h.svc.Update(c.Request().Context(), req))
+    return h.svc.Update(c.Request().Context(), req)
 }
+
+// 在模块注册函数中
+g.POST("/update", guard, h.Update)
 ```
 
-此例只需反馈成功或失败，可在受保护的路由组注册 `g.Action().POST("/update", h.Update)`，沿用该操作的鉴权和 CSRF。服务只返回错误时用 `web.Done(err)`，已处理错误分支时可写 `return web.Success(), nil`。参考 [脚手架](../../cmd/make-module/main.go) 与[统一消息解析](../../pkg/response/action.go)。
+[路由注册](../../pkg/web/router.go) 根据这个处理器签名确定 Action 协议。成功、绑定失败、服务报错和守卫提前拒绝都可用同一个客户端入口验证。若旧路由组固定为 `.Fragment()`、`.JSON()` 或 `.Stream()`，注册前先核对其消费者，避免把返回 `error` 的处理器挂到冲突的协议下。对照[统一消息解析](../../pkg/response/action.go)检查消息和状态，示例中的 DTO、服务和守卫替换成实际模块的实现。
 
 例如收到 HTTP 422、`X-UI-Action: 1` 与 JSON 响应时，可按下面的结构检查字段与明细。
 
@@ -34,9 +37,38 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 
 `code` 与 HTTP 状态一致。没有字段和明细时可省略 `data`。用错误状态、无标记的数据 JSON、状态不一致和迟到响应分别验证成功动作不会误触发。反馈样式见[原生表单](../ui-components.md#34-写成功--写失败反馈)。
 
-## 需要界面结构时
+## 同一份服务结果用于整页、片段或 JSON
 
-页面和片段可由控制器显式返回 `c.View`、`c.Fragment` 或 `c.Block`。固定视图也可通过[路由绑定](../../pkg/web/view_binding.go) 或模板头 `@route` 指定，再由 `return c.Respond(h.svc.List(ctx, req))` 转交服务结果。要更新业务区域，看实际 Jet 模板是否与整页共用同一结构。即便编辑器提交 JSON，对应结果也可能是 HTML。确认真正由程序消费的数据时，再查 JSON 响应与错误消息。
+```go
+func (h *Handle) List(c *web.Ctx) (any, error) {
+    req, err := binding.Query[dto.ListReq](c)
+    if err != nil {
+        return nil, err
+    }
+    return h.svc.List(c.Request().Context(), req)
+}
+
+// pages 的组前缀为 /admin/demo，api 的组前缀为 /api/demo
+pages.GET("/list", readGuard, h.List)
+pages.GET("/rows", readGuard, h.List)
+api.JSON().GET("/list", apiGuard, h.List)
+```
+
+服务可以返回具体的 `(*dto.ListResp, error)`。Go 在上面的 `return` 处把第一个结果赋给 `any`。路由登记的是 `func(*web.Ctx) (any, error)` 这个签名，不能把 `func(*web.Ctx) (*dto.ListResp, error)` 直接当成它注册。
+
+下面的模板假设服务结果有 `Rows` 字段，每一项有 `Title`。两个声明写在同一文件头，整页包含列表，局部请求只渲染 `rows`。
+
+```html
+{* @route GET /admin/demo/list *}
+{* @route GET /admin/demo/rows block=rows *}
+<main>
+    {{block rows()}}<ul>{{range row := .Rows}}<li>{{row.Title}}</li>{{end}}</ul>{{end}}
+</main>
+```
+
+若模板地址由 Go 指定，可在单条路由后写 `pages.GET("/list", readGuard, h.List).Page("admin/demo/list.html")` 或 `.Fragment("admin/demo/components/rows.html")`。无参 `.Page()`、`.Fragment()` 先查模板声明，再按完整路由模式找同名 HTML。仅在组上声明协议不会自动绑定同名文件。所有模块挂载后由组合根调用 [BindViews](../../pkg/web/view_binding.go)。
+
+需要根据请求选择不同模板时，使用 `(web.Result, error)`，例如 `return c.View(templateName, data), nil`。局部可用 `c.Fragment` 或 `c.Block`。用[真实 HTTP 用例](../../pkg/view/jet/view_routes_test.go)对照 HTML、JSON 和 Action 出口，特别检查守卫拒绝时未调用服务。
 
 - 错误页与片段使用[公共模板](../../pkg/view/ui/templates/admin/errors/)。排查模板本身失败时对照[内置应急模板](../../pkg/view/ui/fallback.tmpl)和[真实 HTTP 测试](../../pkg/view/failure_template_test.go)，检查原状态、语言、请求 ID 与转义。
 - 共享视图接线看 [InstallOnRouter](../../pkg/view/admin_page.go)、[应用注入端口](../../internal/routers/view_ports.go) 和 [失败出口](../../pkg/view/failure.go)。独立文档或字节流检查何时已开始写入。

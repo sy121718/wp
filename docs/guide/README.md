@@ -18,7 +18,7 @@
 |---|---|
 | [modules.md](modules.md) | 模块目录、单一 `Deps`、`New`/`Link`/`Setup`/`Tasks`、contract = dto 别名、组合根接线、模块职责与粒度 |
 | [database.md](database.md) | `public/schema` 分段、模块词条分片、model 无列型 tag、`rls` 与泛型事务、`pagination.Result[T]` |
-| [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三对绑定入口、控制器 `(web.Result, error)` 出口、成功/失败与协议声明、`cmd/write-contracts` |
+| [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三对绑定入口、控制器直接返回服务结果、视图绑定、操作回执与错误出口、`cmd/write-contracts` |
 | [auth-and-site-face.md](auth-and-site-face.md) | 后台 Casbin 数据库策略、`/api/site/**` 访客面、`guard.json` 访问守卫 |
 | [builder-and-publishing.md](builder-and-publishing.md) | `core.AtomSpec[P]`、`make-component`、`assetbuild`、动态字段、静态发布管线 |
 | [testing-and-gates.md](testing-and-gates.md) | 单测/feature 分层、常用验收命令、高频门禁报错定位 |

@@ -27,9 +27,9 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 {* @route GET /admin/imbot/bots/edit *}
 ```
 
-局部路由也可以用 `{* @route GET /admin/example/rows block=rows *}` 指向模板中的具名块。声明写在文件头，每行一条。绑定在所有模块挂载后由 `router.BindViews()` 完成，修改绑定后重启。显式声明冲突、未知路由和缺失目标会阻止启动。组上的 `p.Fragment().POST(...)` 只选响应协议，适合无需绑定业务模板的普通写入。
+只渲染具名块时，在模板头写 `{* @route GET /admin/example/rows block=rows *}`，注册 `p.GET("/example/rows", guard, h.List)`。绑定会把该入口识别为片段。模板头声明每行一条，所有模块挂载后由 `router.BindViews()` 核验。修改绑定后重启。
 
-控制器可直接写 `return c.Respond(h.svc.List(ctx, req))`。HTML 视图数据使用结构体、结构体指针或字符串键的 map。JSON 路由沿用原有信封。只返回错误的普通写操作可以写 `return web.Done(h.svc.Delete(ctx, req))`。
+固定视图的控制器可以用 `func(c *web.Ctx) (any, error)`，完成绑定后直接 `return h.svc.List(ctx, req)`。HTML 视图数据使用结构体、结构体指针或字符串键的 map。显式 JSON 组可以复用同一控制器，详见[请求指南](guide/http-and-writes.md)。
 
 后台调试模式可在浏览器控制台执行 `console.table(window.interactionDebug.records())`，按 id 关联单次交互，按 requestID 对照服务端日志。最近 200 条记录只保存在当前页面内存中，调用 `window.interactionDebug.clear()` 清空。生产页面不引入调试脚本。
 
@@ -406,7 +406,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 3.4 写成功 / 写失败反馈
 
-只需要通知结果的后台写入可配合 [操作回执](guide/http-and-writes.md) 使用，路由声明 `.Action()`，控制器返回 `web.Done(err)` 或 `web.Success()`。共享请求层验证 `X-UI-Action: 1`、JSON 类型、`code` 和消息结构，再显示文本。字段错误按 `data.fields` 的字段名关联控件，批量明细来自 `data.items`。
+只需显示操作结果时，用 `g.POST("/update", guard, h.Update)` 注册返回 `error` 的处理器，自动得到[操作回执](guide/http-and-writes.md#只需要操作消息)。共享请求层验证 `X-UI-Action: 1`、JSON 类型、`code` 和消息结构，再显示文本。字段错误按 `data.fields` 的字段名关联控件，批量明细来自 `data.items`。
 
 ```html
 <form x-write x-can id="demo-update" action="/admin/demo/update" data-write-feedback="inline" :saveLabel='t("uiActSave", "保存")'>
@@ -552,11 +552,12 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ## 六、Controller 侧配套（`pkg/view`）
 
-选择出口时对照 [AGENTS.md](../AGENTS.md#响应协议) 和 [请求指南](guide/http-and-writes.md)。处理器统一返回 `(web.Result, error)`。
+选择出口时对照 [AGENTS.md](../AGENTS.md#响应协议) 和 [请求指南](guide/http-and-writes.md)。
 
-- 显式选择时，整页可写 `return c.View(pageTemplate, data), nil`，局部可写 `return c.Fragment(fragmentTemplate, data), nil`。返回模板内的指定区块用 `c.Block`。
-- 固定视图可用 [路由绑定](../pkg/web/view_binding.go) 或模板头 `{* @route GET /admin/example *}`，控制器直接 `return c.Respond(h.svc.List(ctx, req))`。检查实际路由协议、绑定结果和模板字段。
-- 绑定或服务失败时 `return nil, err`。对照成功、拒绝和重试的实际协议，检查错误区、输入与焦点。HTML 失败布局见[公共错误模板](../pkg/view/ui/templates/admin/errors/)。
+- 仅反馈操作结果时，控制器可直接 `return h.svc.Update(ctx, req)`，绑定失败 `return err`。
+- 按请求选择模板时使用 `(web.Result, error)`。整页可写 `return c.View(pageTemplate, data), nil`，局部可写 `return c.Fragment(fragmentTemplate, data), nil`。返回模板内的指定区块用 `c.Block`。
+- 固定视图可用 [路由绑定](../pkg/web/view_binding.go) 或模板头 `{* @route GET /admin/example *}`，控制器直接 `return h.svc.List(ctx, req)`。检查实际路由协议、绑定结果和模板字段。
+- 有两个返回值时，绑定失败写 `return nil, err`。对照成功、拒绝和重试的实际协议，检查错误区、输入与焦点。HTML 失败布局见[公共错误模板](../pkg/view/ui/templates/admin/errors/)。
 
 ---
 

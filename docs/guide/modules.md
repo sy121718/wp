@@ -103,7 +103,7 @@ pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/a
 ```
 
 - 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
-- 协议由路由链式声明：`.Page()`（整页 HTML）/`.Fragment()`（局部 HTML）/`.Action()`（[纯操作消息](http-and-writes.md)）/`.JSON()`（数据消费者）/`.Stream()`；Handler 统一 `func(c *web.Ctx) (web.Result, error)`。
+- 新入口可按[请求指南](http-and-writes.md)直接返回服务结果。纯操作的 `error` 签名自动使用 Action。返回 `(any, error)` 时检查视图绑定或显式 JSON 协议。独立文档和字节流另查 `.Stream()`。
 - **代码里不写权限码**：需要独立策略的入口核对 `sys_resource` 与 `sys_casbin_rule`，详见[资源与授权](auth-and-site-face.md)。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
 
@@ -221,7 +221,7 @@ Redis 侧的两个补强原语：
 2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
 3. `public/schema/tables/<mod>.sql` 建表；`public/lang/{zh-CN,en-US}/<mod>.json` 维护系统词条默认源（本地核验用 `go run ./cmd/lang-seed --check`，部署切换见 [词库升级说明](../i18n-l10n-upgrade.md)）。
 4. 权限：`sys_resource.sql` + `sys_casbin_rule.sql` 登记资源与策略。可见导航与授权共用资源定义。
-5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `binding.Form/JSON` + `(web.Result, error)` 出口。
+5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点按[请求指南](http-and-writes.md)选择绑定和结果出口。
 6. 验收：
 
 ```bash

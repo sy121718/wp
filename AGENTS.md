@@ -55,19 +55,21 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 |---|---|
 | 后台页面与局部界面请求 | 路由绑定视图或控制器显式选模板，Jet 渲染业务事实并返回 HTML。整页与局部响应复用同一区域结构 |
 | 整页或片段失败 | 真实状态码与[公共错误模板](pkg/view/ui/templates/admin/errors/)。局部失败只更新发起宿主的错误区，保留输入 |
-| 只需操作消息的界面写入 | `.Action()`，JSON 消息回执，响应头 `X-UI-Action: 1`，`code` 等于真实 HTTP 状态 |
+| 只需操作消息的界面写入 | `error` 处理器自动使用 Action，JSON 消息回执，响应头 `X-UI-Action: 1`，`code` 等于真实 HTTP 状态 |
 | 数据消费者（外部 API、编辑器结构化数据） | JSON `{code, message, data}` + 真实状态码 |
 | 独立文档与字节流（编译预览、下载、图片、SSE、采集 204） | 各自明确协议；已写 body 后用 `response.ErrHandled` 表示已处理 |
 
 - 浏览器链接和表单按原生语义发起请求。局部交互由 Jet 声明目标、交换方式与成功动作，共享 TypeScript 校验并更新区域。后台、画布和访客界面不引入 HTMX 运行时、请求属性或事件。
 - **Jet 定义界面，Go 不写界面**。标签、属性、文案、界面 URL 和更新目标归模板。业务 Go 不拼 HTML、成品属性串、DOM 选择器或导航配置。
-- 控制器统一用 `func(c *web.Ctx) (web.Result, error)`。显式选模板时用 `c.View`、`c.Fragment` 或 `c.Block`。通用写成功用 `web.Success()`，服务只返回错误时可用 `web.Done(err)`，结构化数据用 `web.OK(data)`。失败直接 `return nil, err`，由共享出口按路由协议处理。
-- 服务直接返回业务数据和错误时可写 `return c.Respond(h.svc.List(ctx, req))`。JSON 路由返回标准数据结果。HTML 路由先[绑定视图](pkg/web/view_binding.go)，可在路由末尾用 `.Page("路径.html")` / `.Fragment("路径.html")`，或在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。仅片段可加 `block=块名`。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定，冲突、无效目标和未注册声明由 `BindViews()` 拒绝。操作消息与流式响应不用 `Respond`。
+- **按服务结果选择控制器签名**。纯操作用 `func(c *web.Ctx) error`，绑定失败直接 `return err`，成功路径可直接 `return h.svc.Update(ctx, req)`。按原有守卫注册 `g.POST(path, guard, h.Update)` 即可，注册时确定 Action 协议，不需要模板或重复的成功包装。
+- 固定视图或数据响应使用 `func(c *web.Ctx) (any, error)`，绑定失败 `return nil, err`，服务结果可直接 `return h.svc.List(ctx, req)`。Go 允许在这里返回 `(*dto.ListResp, error)` 等具体类型的结果。注册时识别的是控制器签名，不接受任意具体返回类型的函数。数据接口明确声明 `.JSON()`，HTML 入口必须[绑定视图](pkg/web/view_binding.go)。
+- HTML 绑定可写在单条路由末尾 `.Page("路径.html")` / `.Fragment("路径.html")`，也可在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。模板头可直接绑定整页，`block=块名` 自动确定为局部响应。独立片段文件可用 `.Fragment()` 指定协议。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定。冲突、缺少绑定、无效目标和未注册声明在装配期拒绝。
+- 需要按请求显式选模板、定制成功结果或处理独立响应等情况再使用 `func(c *web.Ctx) (web.Result, error)`，例如 `c.View`、`c.Fragment` 或 `c.Block`。这种签名需要消息回执时显式声明 `.Action()`。所有签名的错误都由共享出口按协议处理。
 - `internal/routers` 一次装配视图端口。后台请求事实（CSRF、授权菜单树、资源名称和图标、权限判定等）经 `pkg/view.SetAdminPort` 提供。`pkg/view.InstallOnRouter` 接入公共数据准备、成功和失败出口，所有模块挂载后调用 `router.BindViews()`。独立测试按所用路由范围接线。业务模块不重复装配或另建直写、转发出口。
 - 路由按真实职责声明响应协议，在鉴权、CSRF、限流、请求体拒绝之前可识别。不按路径前缀或请求头猜测协议，不机械复制 HTML/JSON 双端点。
 - 输入与输出协议解耦：普通 form、明确 multipart、复杂编辑器 JSON 都可以返回 HTML。普通 UI 不再使用 JSON→DOM 解释器。
-- 只提示结果、由发起模板决定刷新、关闭或跳转的操作用 `.Action()` 和 `web.Done(err)` 或 `web.Success()`，无需绑定模板。回执包含 `code` 和已取词的 `message`，可选 `data.fields` 为字段名到消息的映射，`data.items` 为明细数组，每项有 `message`，可带字符串 `id`、`name`。不带业务对象、HTML、选择器或跳转指令。普通数据 JSON 不能触发界面成功动作。
-- 需要新行、列表、预览、编辑表单、实体链接或多区域替换时仍用 HTML，声明 `.Fragment()` 并复用 Jet 结构。整页用 `.Page()`。已有 HTML 端点不因返回通用成功结果而自动切换协议。
+- 只提示结果、由发起模板决定刷新、关闭或跳转的操作使用 Action。回执包含 `code` 和已取词的 `message`，可选 `data.fields` 为字段名到消息的映射，`data.items` 为明细数组，每项有 `message`，可带字符串 `id`、`name`。不带业务对象、HTML、选择器或跳转指令。普通数据 JSON 不能触发界面成功动作。
+- 需要新行、列表、预览、编辑表单、实体链接或多区域替换时仍用 HTML 片段并复用 Jet 结构。已有 HTML 端点不因返回通用成功结果而自动切换协议。
 - 成功导航只由发起模板显式决定。界面提交不通过服务端重定向或专用响应头控制导航。失败、网络错误、非法类型和迟到响应不得执行成功动作。
 - 错误片段不携带登录页或整页壳。错误模板自身失败时使用[内置最小模板](pkg/view/ui/fallback.tmpl)，保留原状态、请求语言、可用的请求 ID 和安全明细，不递归、不泄漏内部原文，已写出的流不重写。
 
@@ -120,7 +122,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | binding | 按声明协议绑定与基础校验，具体入口见「写操作」。`ListQuery` / `WithListQuery` 辅助保留列表条件 | 业务校验、猜测协议、业务处理器绕过统一入口直接绑定（仅文件上传走严格 multipart） |
 | facing | 错误事实（key + 状态码；`facing.Msg` 的兜底是**消息事实**，合法保留） | 取词、日志 |
 | response | 数据 JSON、界面操作回执、共享消息解析与状态码 | 业务语义 |
-| web | HTTP 底座、路由与协议元数据、`web.Result`、请求期 `Assign`、`BindViews` 与 `c.Respond`、`c.View` / `c.Fragment` / `c.Block` | 业务语义、拼界面、按请求头猜协议 |
+| web | HTTP 底座、路由与协议元数据、`web.Result`、请求期 `Assign`、`BindViews`、服务结果分发与 `c.View` / `c.Fragment` / `c.Block` | 业务语义、拼界面、按请求头猜协议 |
 | view | 视图公共上下文与出口，`InstallOnRouter` 装配 `PrepareResult`、`FailScene` 和成功提示等 | 业务逻辑、数据派生、按模块定制包装 |
 | view/engine、view/jet、view/ui | 通用引擎、Jet 接线与显示函数、公共模板部件与交互资产分别归位。`FactOf` 和请求语言作用域在 `view/jet` | 引擎感知业务或具体浏览器请求实现、取词层读模型、Go 拼界面 HTML |
 | middleware、openapi、lifecycle、seo、uispec、database/retention | 各自的通用能力，应用侧接线留在组合根或模块入口 | 业务规则、跨模块写 |
