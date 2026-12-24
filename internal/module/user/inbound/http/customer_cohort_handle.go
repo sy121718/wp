@@ -24,7 +24,7 @@ var customerCohortUnavailableLabel = userLabel{
 	"群组留存暂时不可用（数据没接上）。",
 }
 
-func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
@@ -82,12 +82,11 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (web.Result, error) {
 	} else {
 		view.Rows = []any{}
 	}
-	return c.View(CustomerCohortPageTemplate, view), nil
+	return view, nil
 }
 
 const (
-	customerOverviewPath        = "/admin/customers/overview"
-	CustomerRfmFragmentTemplate = "admin/user/components/customer_rfm_panel.html"
+	customerOverviewPath = "/admin/customers/overview"
 )
 
 var customerOverviewTitleLabel = userLabel{userenums.KeyCustomerOverviewTitle, "客户概览"}
@@ -185,12 +184,12 @@ func customerOverviewFillGrowth(view *userdto.CustomerCohortPageResp, growth *or
 	}
 }
 
-func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return c.View(CustomerOverviewPageTemplate, h.customerOverviewView(c, query)), nil
+	return h.customerOverviewView(c, query), nil
 }
 
 func (h *CustomerHandle) customerOverviewView(c *web.Ctx, query *userdto.CustomerRangePageQuery) *userdto.CustomerCohortPageResp {
@@ -212,7 +211,7 @@ func (h *CustomerHandle) customerOverviewView(c *web.Ctx, query *userdto.Custome
 
 // CustomerRfmPanelFragment 渲染客户概览「RFM 分层」按需片段（非默认页签首次激活时请求）。
 // 明确区分无数据与查询失败：失败返回真实状态码供组件内联错误与重试。
-func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
@@ -221,7 +220,7 @@ func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (web.Result, error
 	if ferr != nil {
 		return nil, ferr
 	}
-	return c.Fragment(CustomerRfmFragmentTemplate, view), nil
+	return view, nil
 }
 
 func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.CustomerRangePageQuery) (*userdto.CustomerCohortPageResp, error) {

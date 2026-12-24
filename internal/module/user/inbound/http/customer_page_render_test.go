@@ -219,6 +219,9 @@ func newCustomerTestEngine(h *CustomerHandle) *web.Router {
 	engine.Group("").Page().GET("/admin/customers", h.CustomersPage)
 	engine.Group("").Page().GET("/admin/customers/overview", h.CustomerOverviewPage)
 	engine.Group("").Page().GET("/admin/customers/detail", h.CustomerDetailPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		panic(err)
+	}
 	api := NewCustomerHandle(h.svc)
 	engine.Group("").Fragment().POST("/api/customer/status", api.SetCustomerStatus)
 	engine.Group("").Fragment().POST("/api/customer/unlock", api.UnlockCustomer)

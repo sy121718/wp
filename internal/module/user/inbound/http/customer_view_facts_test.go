@@ -243,6 +243,9 @@ func TestCustomerRfmUnknownSegmentRendersRawKey(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: &fakeRfmReader{res: res}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm", nil))
@@ -258,6 +261,9 @@ func TestCustomerRfmSegmentToneComesFromTemplate(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: &fakeRfmReader{res: rfmSample()}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?range=month", nil))

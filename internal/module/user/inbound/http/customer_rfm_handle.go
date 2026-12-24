@@ -25,14 +25,15 @@ func (h *CustomerHandle) membershipTierOptions(ctx context.Context, projectID st
 	return out
 }
 
-func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRfmPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	report, err := h.search.CustomerRFM(c.Request().Context(), query)
+	ctx := c.Request().Context()
+	report, err := h.search.CustomerRFM(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(CustomerRfmPageTemplate, report), nil
+	return report, nil
 }

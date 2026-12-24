@@ -20,12 +20,12 @@ const customerActivityPath = "/admin/customers/activity"
 var customerActivityTitleLabel = userLabel{userenums.KeyCustomerActivityTitle, "活跃流失"}
 
 // CustomerActivityPage 渲染客户活跃流失分析页：活跃 / 非活跃 + 生命周期 + 流失分层。
-func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return c.View(CustomerActivityPageTemplate, h.customerActivityData(c, query)), nil
+	return h.customerActivityData(c, query), nil
 }
 
 // customerActivityData 取区间、工程与订单侧的活跃事实，组装成页面结构。

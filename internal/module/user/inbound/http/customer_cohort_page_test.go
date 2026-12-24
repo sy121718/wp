@@ -56,6 +56,9 @@ func TestCustomerCohortPageRendersMatrix(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort?range=year", nil))
@@ -83,6 +86,9 @@ func TestCustomerCohortPageFutureMonthIsBlank(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
@@ -104,6 +110,9 @@ func TestCustomerCohortPageWithoutPortShowsNotice(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
@@ -131,6 +140,9 @@ func TestCustomerCohortPageWithoutProjectsShowsEmpty(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{}, Ports: CustomerPagePorts{Cohort: reader}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
@@ -150,6 +162,9 @@ func TestCustomerCohortPagePassesWindow(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Cohort: reader}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort?range=month", nil))

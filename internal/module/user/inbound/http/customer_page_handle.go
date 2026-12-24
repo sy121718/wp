@@ -21,15 +21,6 @@ import (
 	"strings"
 )
 
-const (
-	CustomersListPageTemplate    = "admin/user/customers.html"
-	CustomerDetailPageTemplate   = "admin/user/customer_detail.html"
-	CustomerOverviewPageTemplate = "admin/user/customer_overview"
-	CustomerCohortPageTemplate   = "admin/user/customer_cohort"
-	CustomerRfmPageTemplate      = "admin/user/customer_rfm"
-	CustomerActivityPageTemplate = "admin/user/customer_activity"
-)
-
 func customerErrMsg(c *web.Ctx, err error) facing.Msg {
 	return customerErrFactOf(pageview.PageErrorFact(c, userErrScene, err))
 }
@@ -95,7 +86,7 @@ type CustomerPagePorts struct {
 }
 
 // CustomersPage 渲染客户列表；工程只约束依赖订单或会员的筛选事实。
-func (h *CustomerHandle) CustomersPage(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomersPageQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
@@ -112,10 +103,10 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) (web.Result, error) {
 	if list != nil {
 		view.Pagination = list.Pagination
 	}
-	return c.View(CustomersListPageTemplate, view), nil
+	return view, nil
 }
 
-func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[userdto.CustomerDetailPageQuery](c)
 	if err != nil {
@@ -128,9 +119,9 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (web.Result, error) {
 	}
 
 	if h.svc == nil {
-		return c.View(CustomerDetailPageTemplate, customerDetailPageData(
+		return customerDetailPageData(
 			customerListURL(query),
-			nil, nil, "", nil, false, false, customerUnavailableLabel.msg())), nil
+			nil, nil, "", nil, false, false, customerUnavailableLabel.msg()), nil
 	}
 
 	detail, err := h.svc.GetCustomer(ctx, id)
@@ -180,7 +171,7 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (web.Result, error) {
 		detail, projects, selected, summary, !projectsErr.Empty(), !summaryErr.Empty(),
 		customerMsgFirst(projectsErr, summaryErr))
 	applyCustomerMembership(memberData, h.membershipView(ctx, c, selected, id))
-	return c.View(CustomerDetailPageTemplate, memberData), nil
+	return memberData, nil
 }
 
 func customerListPageData(list *userdto.CustomerListResp, filter userdto.CustomerFilter,

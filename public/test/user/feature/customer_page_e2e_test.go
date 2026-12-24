@@ -62,10 +62,16 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageWiring{Orders: orders, Projects: projects, Ports: userhttp.CustomerPagePorts{}})
-	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
+	engine.Group("").Page().GET("/admin/customers", page.CustomersPage)
 	engine.Group("").Stream().GET("/admin/customers/export", page.CustomersExport)
-	engine.GET("/admin/customers/detail", pageview.Slot(userhttp.CustomerDetailPageTemplate, pageview.RenderPage), page.CustomerDetailPage)
+	engine.Group("").Page().GET("/admin/customers/detail", page.CustomerDetailPage)
 	engine.Group("").Fragment().POST("/api/customer/create", userhttp.NewCustomerHandle(users).CreateCustomer)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	if err := engine.Group("/api/customer").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.Group("").Fragment().POST("/api/customer/status", userhttp.NewCustomerHandle(users).SetCustomerStatus)
 	engine.Group("").Fragment().POST("/api/customer/unlock", userhttp.NewCustomerHandle(users).UnlockCustomer)
 

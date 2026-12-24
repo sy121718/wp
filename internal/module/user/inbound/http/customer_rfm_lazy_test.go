@@ -50,6 +50,9 @@ func TestCustomerOverviewLazyRfmDoesNotPrefetch(t *testing.T) {
 
 	engine.Group("").Page().GET("/admin/customers/overview", h.CustomerOverviewPage)
 	engine.Group("").Fragment().GET("/admin/customers/overview/rfm", h.CustomerRfmPanelFragment)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	// 1. 首屏 GET 绝不预取 CustomerRfmByRange。
 	recPage := httptest.NewRecorder()
@@ -116,6 +119,9 @@ func TestCustomerOverviewRfmFollowsRenderedURLWithSecondProject(t *testing.T) {
 	engine.Group("").Fragment().GET("/admin/customers/overview/rfm", h.CustomerRfmPanelFragment)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 	engine.Group("").Page().GET("/admin/customers", h.CustomersPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	// 1. 请求明确选择第二个工程 p2 的概览页。
 	recPage := httptest.NewRecorder()

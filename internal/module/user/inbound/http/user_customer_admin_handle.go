@@ -48,10 +48,6 @@ type CustomerPageWiring struct {
 }
 
 // NewCustomerHandle 构造客户控制器。
-const (
-	userCustomerCreateResultTemplate = "admin/user/components/customer_created.html"
-)
-
 func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPageWiring) *CustomerHandle {
 	h := &CustomerHandle{svc: svc, search: userservice.CustomerSearch{Customers: svc}}
 	if len(pages) > 0 {
@@ -128,34 +124,35 @@ func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) (any, error) {
 }
 
 // CreateCustomer 接收抽屉的标准表单；成功回执里带一次性口令（仅生成时）。
-func (h *CustomerHandle) CreateCustomer(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) CreateCustomer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[userdto.CustomerCreateForm](c)
 	if err != nil {
 		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	form.Normalize()
-	res, err := h.svc.CreateCustomer(c.Request().Context(), &userdto.CustomerCreateReq{
+	ctx := c.Request().Context()
+	res, err := h.svc.CreateCustomer(ctx, &userdto.CustomerCreateReq{
 		Email: form.Email, Username: form.Username, DisplayName: form.DisplayName,
 		Phone: form.Phone, Password: form.Password, Remark: form.Remark,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return customerCreateReceipt(c, res), nil
+	return customerCreateReceiptData(res), nil
 }
 
-// customerCreateReceipt 渲染创建回执。
+// customerCreateReceiptData 组装创建回执。
 // 口令只回传到界面一次，且只在「服务端生成」时才回显：
 // 运营自填的口令他自己知道，回显等于把它再抄进 HTML 与日志里。
-func customerCreateReceipt(c *web.Ctx, res *userdto.CustomerCreateResp) web.Result {
+func customerCreateReceiptData(res *userdto.CustomerCreateResp) web.Data {
 	password := ""
 	if res.Generated {
 		password = res.Password
 	}
-	return c.Fragment(userCustomerCreateResultTemplate, web.Data{
+	return web.Data{
 		"Username": res.Username, "Email": res.Email, "Password": password,
-	})
+	}
 }
 
 // SetCustomerStatus 接收标准表单：客户与目标状态都来自页面控件，结果由 Jet 返回。

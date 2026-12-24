@@ -128,6 +128,9 @@ func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: &fakeRfmReader{res: rfmSample()}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
+	if err := engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?from=2026-10-01&to=2026-10-03", nil))
 	body := rec.Body.String()

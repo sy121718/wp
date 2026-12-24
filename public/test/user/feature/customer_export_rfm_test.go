@@ -45,6 +45,9 @@ func TestCustomerExportAndRFMBatch(t *testing.T) {
 	}
 	page := userhttp.NewCustomerHandle(userservice.NewService(e.db, nil, "测试站"), userhttp.CustomerPageWiring{Projects: projectservice.NewService(e.db), Ports: userhttp.CustomerPagePorts{Rfm: scores}})
 	e.engine.Group("").Page().GET("/admin/customers/rfm", page.CustomerRfmPage)
+	if err := e.engine.Group("/admin/customers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	e.engine.Group("").Stream().GET("/scoped-export", page.CustomersExport)
 	rfm := e.get(t, "/admin/customers/rfm?project="+e.project+"&limit=200")
 	if rfm.Code != 200 {
