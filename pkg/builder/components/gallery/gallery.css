@@ -121,7 +121,8 @@
    三态任一开启才产出过渡；两个 hover 声明都可能缺席，缺席即不产出该规则。 */
 @if hasHover
 & .gi {
-  transition: transform {{duration}} var(--sky-easing, ease-out), box-shadow {{duration}} var(--sky-easing, ease-out), filter {{duration}} var(--sky-easing, ease-out);
+  --sky-tr-duration: {{duration}};
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 /* 悬停缩放 / 阴影加深进 hover 桶（构建期包 @media (hover: hover)）：
@@ -145,7 +146,7 @@
   position: absolute;
   inset: 0;
   background: transparent;
-  transition: background {{duration}} var(--sky-easing, ease-out);
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .gi:hover::after {

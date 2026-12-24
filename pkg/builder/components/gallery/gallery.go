@@ -308,7 +308,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"slideTablet":  slideW(p.Carousel.SlidesPerView.Tablet),
 		"slideMobile":  slideW(p.Carousel.SlidesPerView.Mobile),
 		"hasHover":     core.BoolVar(p.Hover.Scale != "" || p.Hover.Overlay != "" || p.Hover.Deepen),
-		"duration":     defaultDur(p.Hover.Duration),
+		"duration":     p.Hover.Duration,
 		"scale":        p.Hover.Scale,
 		"deepen":       core.BoolVar(p.Hover.Deepen),
 		"hasOverlay":   core.BoolVar(p.Hover.Overlay != ""),
@@ -343,13 +343,6 @@ func isSafeURL(s string) bool {
 		return true
 	}
 	return false
-}
-
-func defaultDur(d string) string {
-	if d == "" {
-		return "var(--sky-tr-duration, 200ms)"
-	}
-	return d
 }
 
 func init() {

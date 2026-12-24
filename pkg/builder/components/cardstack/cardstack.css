@@ -299,6 +299,8 @@
   align-items: center;
   padding: 40px 0;
   {{deckTrackMinHeight}};
+  --sky-tr-duration: {{deckDuration}};
+  --sky-easing: {{deckEasing}};
 }
 
 @each card in deckCards
@@ -314,7 +316,7 @@
   z-index: calc(50 - var(--sky-deck-abs, 0));
   /* 越远越淡:卡片多时不至于在两侧无限堆远. */
   opacity: max(0, calc(1 - var(--sky-deck-abs, 0) * 0.28));
-  transition: transform {{deckDuration}} {{deckEasing}}, translate {{deckDuration}} {{deckEasing}}, scale {{deckDuration}} {{deckEasing}}, box-shadow {{deckDuration}} {{deckEasing}}, opacity {{deckDuration}} {{deckEasing}};
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), translate var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), scale var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: pointer;
   @if content
   min-height: {{height}};
