@@ -44,6 +44,9 @@ func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, u
 			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.Group("").Fragment().Scene("admin.rolePermissions").GET("/admin/roles/permissions/drawer", handle.RolePermissionsDrawer)
+			if err := e.Group("/admin/roles/permissions/drawer").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			e.Group("").Fragment().Scene("admin.write").POST("/api/role/menu/save", func(c *web.Ctx) {
 				c.Set("user_id", int64(userID))
 				c.Next()

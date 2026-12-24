@@ -1,3 +1,5 @@
+{* @route GET /admin/roles/new *}
+{* @route GET /admin/roles/edit *}
 {* admin/system/drawers/role_form.html — 角色新建 / 编辑抽屉：编码在编辑时不可改（更新接口不接收）。 *}
 {{r := .Role}}
 {{roleAction := "/admin/roles/create"}}{{if .Role}}{{roleAction = "/admin/roles/update"}}{{end}}

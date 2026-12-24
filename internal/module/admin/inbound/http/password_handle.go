@@ -11,8 +11,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// MyPasswordPageTemplate 是“修改密码”整页模板。
-const MyPasswordPageTemplate = "admin/my/password.html"
 
 // MyPasswordPage 渲染当前登录人的改密页；成功提交后回到本页并带提示标记。
 func (h *Handle) MyPasswordPage(c *web.Ctx) (any, error) {

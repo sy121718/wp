@@ -1,3 +1,4 @@
+{* @route GET /admin/administrators/edit *}
 {* admin/system/drawers/administrator_edit.html — 管理员编辑抽屉：角色与菜单授权是独立抽屉，不在这里展开成整棵树。 *}
 {{a := .Account}}
 <form x-drawer method="post" id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" :saveLabel='t("admActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")'>

@@ -12,11 +12,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	RolesPageTemplate             = "admin/system/roles.html"
-	RoleFormDrawerTemplate        = "admin/system/drawers/role_form.html"
-	RolePermissionsDrawerTemplate = "admin/system/drawers/role_permissions_drawer.html"
-)
+// RolesPage 渲染角色列表页。
 
 func (h *Handle) RoleList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RoleListReq](c)
@@ -322,7 +318,7 @@ func (h *Handle) rolePermissionsDrawerData(c *web.Ctx, roleID uint64) (*admindto
 }
 
 // RolePermissionsDrawer 返回角色权限树的 Jet 表单。
-func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[admindto.RoleMenuListReq](c)
 	if err != nil {
@@ -332,5 +328,5 @@ func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(RolePermissionsDrawerTemplate, data), nil
+	return data, nil
 }

@@ -14,10 +14,6 @@ import (
 	"go_wp/pkg/facing"
 )
 
-const (
-	DatarulesPageTemplate      = "admin/system/datarules.html"
-	DataruleFormDrawerTemplate = "admin/system/drawers/datarule_form.html"
-)
 
 func (h *Handle) RuleList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleListReq](c)

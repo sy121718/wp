@@ -11,8 +11,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// MyProfilePageTemplate 是“我的资料”整页模板。
-const MyProfilePageTemplate = "admin/my/profile.html"
 
 // MyProfilePage 渲染当前登录人的资料页；不读取任何 URL 上的用户标识。
 func (h *Handle) MyProfilePage(c *web.Ctx) (any, error) {

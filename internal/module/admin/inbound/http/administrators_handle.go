@@ -12,13 +12,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	AdministratorsPageTemplate       = "admin/system/administrators.html"
-	AdministratorNewDrawerTemplate   = "admin/system/drawers/administrator_new.html"
-	AdministratorEditDrawerTemplate  = "admin/system/drawers/administrator_edit.html"
-	AdministratorRolesDrawerTemplate = "admin/system/drawers/administrator_roles_drawer.html"
-	AdministratorMenusDrawerTemplate = "admin/system/drawers/administrator_menus_drawer.html"
-)
 
 func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.AdminListReq](c)
@@ -313,7 +306,7 @@ func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) error {
 }
 
 // AdministratorRolesDrawer 返回管理员角色分配的 Jet 表单。
-func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[admindto.AdminRoleListReq](c)
 	if err != nil {
@@ -323,7 +316,7 @@ func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(AdministratorRolesDrawerTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64) (*admindto.AdministratorRolesDrawerView, error) {
@@ -349,7 +342,7 @@ func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64) (*admin
 }
 
 // AdministratorMenusDrawer 返回管理员直接授权与角色继承事实的 Jet 表单。
-func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[admindto.AdminMenuListReq](c)
 	if err != nil {
@@ -359,7 +352,7 @@ func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(AdministratorMenusDrawerTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) administratorMenusDrawerData(c *web.Ctx, userID uint64, directOverride []uint64) (*admindto.AdministratorMenusDrawerView, error) {

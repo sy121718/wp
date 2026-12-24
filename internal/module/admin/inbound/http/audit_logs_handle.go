@@ -12,7 +12,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const auditLogsPageTemplate = "admin/system/audit_logs.html"
 
 type auditReader interface {
 	AuditReport(context.Context, *admindto.AuditReportQuery) *admindto.AuditReport

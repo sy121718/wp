@@ -1,3 +1,5 @@
+{* @route GET /admin/datarules/new *}
+{* @route GET /admin/datarules/edit *}
 {* admin/system/drawers/datarule_form.html — 数据规则新建 / 编辑抽屉：新建不交付配置编辑器，编辑时随片段交付 schema。 *}
 {{ruleAction := "/admin/datarules/create"}}{{if .Detail.ID != 0}}{{ruleAction = "/admin/datarules/update"}}{{end}}
 <form x-drawer method="post" id="datarule-form" :action='ruleAction' reload close="[data-drawer]" :saveLabel='t("ruleSavePlain", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">

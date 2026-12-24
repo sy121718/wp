@@ -169,10 +169,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	}
 	adminPages = adminPages.Scene(adminErrScene)
 
-	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Page(MyProfilePageTemplate).Name("admin.system.myProfile")
+	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Name("admin.system.myProfile")
 	adminPages.Group("").Scene("admin.write").POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
 
-	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Page(MyPasswordPageTemplate).Name("admin.system.myPassword")
+	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Name("admin.system.myPassword")
 	adminPages.Group("").Scene("admin.write").POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
 
 	// 登出只认会话与 CSRF，不挂后台权限：任何已登录管理员都能退出。
@@ -180,15 +180,15 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.GET("/administrators",
 		mw.PageAuthz("/api/admin/list"),
-		builtin.DataRuleContextMiddleware(), h.AdministratorsPage).Page(AdministratorsPageTemplate).Name("admin.system.administrators")
+		builtin.DataRuleContextMiddleware(), h.AdministratorsPage).Name("admin.system.administrators")
 
 	adminPages.GET("/administrators/new",
 		mw.PageAuthzAs("/api/admin/create", "POST"),
-		builtin.DataRuleContextMiddleware(), h.AdministratorsNewDrawer).Fragment(AdministratorNewDrawerTemplate).Name("admin.system.administratorsNew")
+		builtin.DataRuleContextMiddleware(), h.AdministratorsNewDrawer).Fragment().Name("admin.system.administratorsNew")
 
 	adminPages.GET("/administrators/edit",
 		mw.PageAuthzAs("/api/admin/edit", "POST"),
-		builtin.DataRuleContextMiddleware(), h.AdministratorsEditDrawer).Fragment(AdministratorEditDrawerTemplate).Name("admin.system.administratorsEdit")
+		builtin.DataRuleContextMiddleware(), h.AdministratorsEditDrawer).Fragment().Name("admin.system.administratorsEdit")
 
 	adminPages.POST("/administrators/create", mw.CasbinMiddlewareForPath("/api/admin/create"), builtin.DataRuleContextMiddleware(), h.AdministratorsCreate).Name("admin.system.administratorsCreate")
 
@@ -206,15 +206,15 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.GET("/roles",
 		mw.PageAuthz("/api/role/list"),
-		h.RolesPage).Page(RolesPageTemplate).Name("admin.system.roles")
+		h.RolesPage).Name("admin.system.roles")
 
 	adminPages.GET("/roles/new",
 		mw.PageAuthzAs("/api/role/create", "POST"),
-		h.RolesNewDrawer).Fragment(RoleFormDrawerTemplate).Name("admin.system.rolesNew")
+		h.RolesNewDrawer).Fragment().Name("admin.system.rolesNew")
 
 	adminPages.Group("").Scene("admin.roleEdit").GET("/roles/edit",
 		mw.PageAuthzAs("/api/role/update", "POST"),
-		h.RolesEditDrawer).Fragment(RoleFormDrawerTemplate).Name("admin.system.rolesEdit")
+		h.RolesEditDrawer).Fragment().Name("admin.system.rolesEdit")
 
 	adminPages.POST("/roles/create", mw.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate).Name("admin.system.rolesCreate")
 
@@ -238,15 +238,15 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.GET("/datarules",
 		mw.PageAuthz("/api/datarule/list"),
-		h.DatarulesPage).Page(DatarulesPageTemplate).Name("admin.system.datarules")
+		h.DatarulesPage).Name("admin.system.datarules")
 
 	adminPages.Group("").Scene("admin.datarule").GET("/datarules/new",
 		mw.PageAuthzAs("/api/datarule/create", "POST"),
-		h.DatarulesNewDrawer).Fragment(DataruleFormDrawerTemplate).Name("admin.system.datarulesNew")
+		h.DatarulesNewDrawer).Fragment().Name("admin.system.datarulesNew")
 
 	adminPages.Group("").Scene("admin.datarule").GET("/datarules/edit",
 		mw.PageAuthzAs("/api/datarule/update", "POST"),
-		h.DatarulesEditDrawer).Fragment(DataruleFormDrawerTemplate).Name("admin.system.datarulesEdit")
+		h.DatarulesEditDrawer).Fragment().Name("admin.system.datarulesEdit")
 
 	adminPages.POST("/datarules/create", mw.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate).Name("admin.system.datarulesCreate")
 
@@ -261,7 +261,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.GET("/lang", AdminLangSwitch).Name("admin.system.lang")
 
 	// 统一操作与审计日志页（管理 → 操作日志）
-	adminPages.GET("/system/audit-logs", mw.PageAuthz("/admin/system/audit-logs"), h.AuditLogsPage).Page(auditLogsPageTemplate).Name("admin.system.auditLogs")
+	adminPages.GET("/system/audit-logs", mw.PageAuthz("/admin/system/audit-logs"), h.AuditLogsPage).Name("admin.system.auditLogs")
 	adminPages.Scene("audit_export").Stream().GET("/system/audit-logs/export", mw.CasbinMiddlewareForPathAs("/admin/system/audit-logs", http.MethodGet), h.AuditLogsExport).Name("admin.system.auditLogsExport")
 }
 
