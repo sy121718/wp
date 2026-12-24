@@ -15,7 +15,6 @@
 {{hasData := len(.Headers) > 0 || len(.Footers) > 0 || len(.Blocks) > 0}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card list-card">
@@ -75,20 +74,17 @@
         {{end}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("blkHeading", "全局块")}}">
-            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                <thead><tr>
-                    {{if canBulk}}<th class="col-check">{{if hasData}}<input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}">{{end}}</th>{{end}}
-                    <th>{{t("blkColName", "名称")}}</th>
-                    <th>{{t("blkColKind", "类型")}}</th>
-                    <th>{{t("blkColReuse", "复用方式")}}</th>
-                    <th>{{t("blkColUpdatedAt", "更新时间")}}</th>
-                    <th>{{t("blkColImpact", "影响面")}}</th>
-                    {{if hasActions}}<th class="col-actions">{{t("blkColActions", "操作")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk && hasData" :actions="hasActions" :actionsLabel='t("blkColActions", "操作")' :ariaLabel='t("blkHeading", "全局块")'>
+<template x-slot="head">
+    <th t="blkColName">名称</th>
+    <th t="blkColKind">类型</th>
+    <th t="blkColReuse">复用方式</th>
+    <th t="blkColUpdatedAt">更新时间</th>
+    <th t="blkColImpact">影响面</th>
+</template>
+
                 {{if !hasData}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         <p class="empty-title">{{ t("blkListEmpty", "还没有全局块。") }}</p>
                         {{if canCreate}}
@@ -101,9 +97,7 @@
                 {{range _, b := .Footers}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, hasActions=hasActions, canViewMeta=canViewMeta)}}{{end}}
                 {{range _, b := .Blocks}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, hasActions=hasActions, canViewMeta=canViewMeta)}}{{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         <p class="form-hint" data-filter-empty hidden>{{ t("blkFilterEmpty", "没有匹配的块。") }}</p>
     </form>
     </section>

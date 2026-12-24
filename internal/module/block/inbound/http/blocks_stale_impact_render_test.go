@@ -115,8 +115,8 @@ func TestBlocksListIsSingleTable(t *testing.T) {
 				t.Error("空态/有数据两种形态下表头都必须在，且含「类型」列")
 			}
 
-			if !tc.rows && !strings.Contains(body, `colspan="7"`) {
-				t.Error("空态行的 colspan 应为 7（勾选/名称/类型/复用方式/更新时间/影响面/操作）")
+			if !tc.rows && !strings.Contains(body, `colspan="6"`) {
+				t.Error("空态行的 colspan 应为 6（名称/类型/复用方式/更新时间/影响面/操作；无数据时不声明批量选择列）")
 			}
 			if !tc.rows && !strings.Contains(body, "还没有全局块") {
 				t.Error("三类全空时缺合并后的唯一空态")
