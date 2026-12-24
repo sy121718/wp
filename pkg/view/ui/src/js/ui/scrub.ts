@@ -14,8 +14,7 @@
     WBUI.controls = WBUI.controls || [];
 
     var DRAG_THRESHOLD_PX = 4;
-    var attachedInputs = new WeakSet<HTMLInputElement>();
-    var attachedHandles = new WeakSet<HTMLElement>();
+    const inputSignals = new WeakMap<HTMLInputElement, AbortSignal>();
 
     // ── 1. 手写递归下降四则算式求值（零 eval / new Function）─────────────────
     function evalExpr(raw: string): number | null {
@@ -203,7 +202,7 @@
                 input.style.removeProperty('--scrub-delta');
             };
 
-            signal.addEventListener('abort', cleanup, { once: true });
+            signal.addEventListener('abort', cleanup, { once: true, signal: dragCtrl.signal });
 
             var onMove = function (moveEv: PointerEvent) {
                 var dx = moveEv.clientX - startX;
@@ -244,7 +243,7 @@
                     target.addEventListener('click', function (clickEv: Event) {
                         clickEv.preventDefault();
                         clickEv.stopImmediatePropagation();
-                    }, { capture: true, once: true });
+                    }, { capture: true, once: true, signal });
                     emit(input, 'change');
                 }
             };
@@ -253,24 +252,18 @@
             global.addEventListener('pointerup', onEnd, { signal: dragCtrl.signal });
             global.addEventListener('pointercancel', onEnd, { signal: dragCtrl.signal });
             target.addEventListener('lostpointercapture', onEnd, { signal: dragCtrl.signal });
-        }, { signal: signal });
+        }, { signal });
     }
 
     function attach(input: HTMLInputElement, opts?: WBScrubOptions): () => void {
         var options = opts || {};
-        var ctrl = new AbortController();
-        if (options.signal) {
-            if (options.signal.aborted) {
-                ctrl.abort();
-                return function () {};
-            }
-            options.signal.addEventListener('abort', function () { ctrl.abort(); }, { once: true });
-        }
-
-        if (!attachedInputs.has(input)) {
-            attachedInputs.add(input);
+        let releaseInput = () => {};
+        let releaseHandle = () => {};
+        WBUI.mount(input, 'Scrub', (signal, release) => {
+            releaseInput = release;
+            inputSignals.set(input, signal);
             input.setAttribute('data-wb-scrub', '1');
-            bindDragTarget(input, input, options, ctrl.signal);
+            bindDragTarget(input, input, options, signal);
 
             var applyFormula = function () {
                 var val = evalExpr(input.value);
@@ -290,35 +283,45 @@
                         applyFormula();
                     }
                 }
-            }, { signal: ctrl.signal });
+            }, { signal });
 
-            input.addEventListener('blur', applyFormula, { signal: ctrl.signal });
+            input.addEventListener('blur', applyFormula, { signal });
+        }, options.signal);
+
+        const handle = options.handle;
+        if (handle && handle !== input) {
+            WBUI.mount(handle, 'ScrubHandle', (signal, release) => {
+                releaseHandle = release;
+                inputSignals.get(input)?.addEventListener('abort', release, { once: true, signal });
+                bindDragTarget(handle, input, options, signal);
+            }, options.signal);
         }
-
-        if (options.handle && !attachedHandles.has(options.handle)) {
-            attachedHandles.add(options.handle);
-            bindDragTarget(options.handle, input, options, ctrl.signal);
-        }
-
         return function () {
-            ctrl.abort();
+            releaseHandle();
+            releaseInput();
         };
     }
 
     // ── 2. 档位步进（Detent Stepper：[data-wb-stepper]）───────────────────────
-    function setupStepper(host: HTMLElement, signal?: AbortSignal): void {
+    function setupStepper(host: HTMLElement, signal: AbortSignal): void {
         const input = host.querySelector<HTMLInputElement>('input');
         var decBtn = host.querySelector<HTMLButtonElement>('[data-stepper-dec]');
         var incBtn = host.querySelector<HTMLButtonElement>('[data-stepper-inc]');
         if (!input || (!decBtn && !incBtn)) { return; }
 
-        attach(input, { signal: signal });
+        attach(input, { signal });
 
+        let pulseTimer = 0;
+        signal.addEventListener('abort', () => {
+            global.clearTimeout(pulseTimer);
+            host.classList.remove('is-at-limit');
+        }, { once: true });
         const pulseLimit = function () {
             host.classList.remove('is-at-limit');
             void host.offsetWidth;
             host.classList.add('is-at-limit');
-            global.setTimeout(function () {
+            global.clearTimeout(pulseTimer);
+            pulseTimer = global.setTimeout(function () {
                 host.classList.remove('is-at-limit');
             }, 260);
         };
@@ -340,6 +343,7 @@
                 }
             };
 
+            signal.addEventListener('abort', () => { changed = false; stop(); }, { once: true });
             const stepOnce = function (mult: number) {
                 var b = resolveBounds(input);
                 var cur = Number(input.value);
@@ -364,6 +368,7 @@
                 var elapsed = Date.now() - startedAt;
                 var mult = elapsed > 1800 ? 25 : (elapsed > 750 ? 5 : 1);
                 stepOnce(mult);
+                if (signal.aborted) return;
                 var interval = elapsed > 1800 ? 60 : (elapsed > 750 ? 85 : 115);
                 repeatTimer = global.setTimeout(scheduleRepeat, interval);
             };
@@ -373,20 +378,21 @@
                 startedAt = Date.now();
                 changed = false;
                 stepOnce(1);
+                if (signal.aborted) return;
                 holdTimer = global.setTimeout(scheduleRepeat, 340);
-            }, signal ? { signal: signal } : undefined);
+            }, { signal });
 
-            targetBtn.addEventListener('pointerup', stop, signal ? { signal: signal } : undefined);
-            targetBtn.addEventListener('pointercancel', stop, signal ? { signal: signal } : undefined);
-            targetBtn.addEventListener('lostpointercapture', stop, signal ? { signal: signal } : undefined);
-            targetBtn.addEventListener('blur', stop, signal ? { signal: signal } : undefined);
+            targetBtn.addEventListener('pointerup', stop, { signal });
+            targetBtn.addEventListener('pointercancel', stop, { signal });
+            targetBtn.addEventListener('lostpointercapture', stop, { signal });
+            targetBtn.addEventListener('blur', stop, { signal });
             targetBtn.addEventListener('click', function (ev: Event) {
                 // 鼠标路径已由 pointerdown 步进；键盘 Enter/Space 触发的 click detail===0 需补执行一次。
                 if ((ev as MouseEvent).detail === 0) {
                     stepOnce(1);
                     emit(input, 'change');
                 }
-            }, signal ? { signal: signal } : undefined);
+            }, { signal });
         };
 
         bindStepBtn(decBtn, -1);
@@ -394,41 +400,14 @@
     }
 
     function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLInputElement>('input[data-wb-scrub]', root), function (input) {
-            var setup = function (signal?: AbortSignal) {
-                attach(input, { signal: signal });
-            };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(input, 'Scrub', setup);
-            } else if (WBUI.markOnce(input, 'Scrub')) {
-                setup();
-            }
+        WBUI.eachInScope<HTMLInputElement>(root, 'input[data-wb-scrub]', attach);
+        WBUI.eachInScope<HTMLElement>(root, '[data-wb-scrub-for]', handle => {
+            const id = handle.getAttribute('data-wb-scrub-for');
+            const target = id && document.getElementById(id);
+            if (target instanceof HTMLInputElement) attach(target, { handle });
         });
-
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-scrub-for]', root), function (handle) {
-            var setup = function (signal?: AbortSignal) {
-                var id = handle.getAttribute('data-wb-scrub-for') || '';
-                var target = id ? document.getElementById(id) : null;
-                if (target instanceof HTMLInputElement) {
-                    attach(target, { handle: handle, signal: signal });
-                }
-            };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(handle, 'ScrubHandle', setup);
-            } else if (WBUI.markOnce(handle, 'ScrubHandle')) {
-                setup();
-            }
-        });
-
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-stepper]', root), function (host) {
-            var setup = function (signal?: AbortSignal) {
-                setupStepper(host, signal);
-            };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(host, 'Stepper', setup);
-            } else if (WBUI.markOnce(host, 'Stepper')) {
-                setup();
-            }
+        WBUI.eachInScope<HTMLElement>(root, '[data-wb-stepper]', host => {
+            WBUI.mount(host, 'Stepper', signal => setupStepper(host, signal));
         });
     }
 

@@ -13,7 +13,6 @@
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    var attachedSliders = new WeakSet<HTMLInputElement>();
 
     function numOr(raw: string, fallback: number): number {
         var n = Number(raw);
@@ -43,19 +42,15 @@
 
     function attach(slider: HTMLInputElement, opts?: WBVernierOptions): () => void {
         var options = opts || {};
-        var ctrl = new AbortController();
-        if (options.signal) {
-            if (options.signal.aborted) {
-                ctrl.abort();
-                return function () {};
-            }
-            options.signal.addEventListener('abort', function () { ctrl.abort(); }, { once: true });
-        }
+        let dispose = () => {};
+        WBUI.mount(slider, 'Vernier', (signal, release) => {
+            dispose = release;
+            setup(slider, options, signal);
+        }, options.signal);
+        return dispose;
+    }
 
-        if (attachedSliders.has(slider)) {
-            return function () { ctrl.abort(); };
-        }
-        attachedSliders.add(slider);
+    function setup(slider: HTMLInputElement, options: WBVernierOptions, signal: AbortSignal): void {
         slider.setAttribute('data-wb-vernier', '1');
 
         var readUnit = function (): string {
@@ -77,6 +72,7 @@
             var baseStep = Math.max(1e-6, numOr(slider.step, 1));
             var baseDecimals = Math.min(4, stepDecimals(baseStep));
 
+            var dragCtrl = new AbortController();
             // 创建视口固定定位读数气泡。
             var tip = document.createElement('div');
             tip.className = 'wb-vernier-tip';
@@ -96,7 +92,7 @@
                     to: 0,
                     response: 0.28,
                     damping: 0.72,
-                    signal: ctrl.signal,
+                    signal: dragCtrl.signal,
                     onUpdate: function (deg: number) {
                         tip.style.setProperty('--tip-tilt', deg.toFixed(2) + 'deg');
                     }
@@ -108,7 +104,6 @@
             var virtualVal = numOr(slider.value, min);
             var precisionActive = false;
             var lastSent = slider.value;
-            var dragCtrl = new AbortController();
 
             var positionTip = function (tierLabel: string) {
                 var r = slider.getBoundingClientRect();
@@ -144,7 +139,7 @@
                 }
             };
 
-            ctrl.signal.addEventListener('abort', cleanup, { once: true });
+            signal.addEventListener('abort', cleanup, { once: true, signal: dragCtrl.signal });
 
             // 原生拖拽（1× 精度）时同步虚拟游标值并刷新气泡。
             slider.addEventListener('input', function () {
@@ -226,24 +221,11 @@
             global.addEventListener('pointerup', onEnd, { signal: dragCtrl.signal });
             global.addEventListener('pointercancel', onEnd, { signal: dragCtrl.signal });
             slider.addEventListener('lostpointercapture', onEnd, { signal: dragCtrl.signal });
-        }, { signal: ctrl.signal });
-
-        return function () {
-            ctrl.abort();
-        };
+        }, { signal });
     }
 
     function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLInputElement>('input[type="range"].wb-range, input[type="range"][data-wb-vernier]', root), function (slider) {
-            var setup = function (signal?: AbortSignal) {
-                attach(slider, { signal: signal });
-            };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(slider, 'Vernier', setup);
-            } else if (WBUI.markOnce(slider, 'Vernier')) {
-                setup();
-            }
-        });
+        WBUI.eachInScope<HTMLInputElement>(root, 'input[type="range"].wb-range, input[type="range"][data-wb-vernier]', attach);
     }
 
     WBUI.vernier = {

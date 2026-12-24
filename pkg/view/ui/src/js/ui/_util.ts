@@ -30,6 +30,12 @@
         return (scope || document).querySelectorAll<T>(sel);
     };
 
+    // 局部插入时，根本身也可能是待增强的控件。
+    WBUI.eachInScope = function <T extends HTMLElement>(root: ParentNode, selector: string, fn: (el: T) => void): void {
+        if (root instanceof HTMLElement && root.matches(selector)) fn(root as T);
+        WBUI.each(WBUI.$$<T>(selector, root), fn);
+    };
+
     // markOnce 打一次性标记：同一元素不会被二次增强。
     // 反复增强是这类脚本最常见的坑 —— 局部替换后重扫时，
     // 没标记就会在同一元素上叠出第二套菜单/监听。
@@ -46,6 +52,48 @@
         WBUI.controls.push(init);
         if (dispose) disposers.push(dispose);
     };
+
+    // 手动挂载和声明式扫描共用同一实例，释放句柄只对本次挂载有效。
+    var mounted = new WeakMap<Element, Map<string, AbortController>>();
+    let hasMounted = false;
+    WBUI.mount = function (el, flag, setup, owner) {
+        if (!el || !flag || owner?.aborted) return false;
+        const map = mounted.get(el) || new Map<string, AbortController>();
+        if (map.has(flag)) return false;
+        hasMounted = true;
+        mounted.set(el, map);
+        const ctrl = new AbortController();
+        map.set(flag, ctrl);
+        const release = function () {
+            if (mounted.get(el) !== map || map.get(flag) !== ctrl) return;
+            map.delete(flag);
+            if (!map.size) mounted.delete(el);
+            ctrl.abort();
+        };
+        owner?.addEventListener('abort', release, { once: true, signal: ctrl.signal });
+        try {
+            setup(ctrl.signal, release);
+        } catch (err) {
+            release();
+            throw err;
+        }
+        return true;
+    };
+
+    disposers.push(function (scope) {
+        if (!hasMounted) return;
+        // 先摘除整个范围再触发 abort，避免回调重挂的控件被同一轮误删。
+        const pending: AbortController[] = [];
+        function detach(el: Element) {
+            const map = mounted.get(el);
+            if (!map) return;
+            mounted.delete(el);
+            map.forEach(ctrl => pending.push(ctrl));
+        }
+        if (scope instanceof Element) detach(scope);
+        WBUI.each(scope.querySelectorAll('*'), detach);
+        pending.forEach(ctrl => ctrl.abort());
+    });
 
     WBUI.dispose = function (scope) {
         var errors: unknown[] = [];
@@ -103,10 +151,9 @@
     //
     // 通过原生动态 import(url) 按需拉取重型控件，避免每个页面首屏全量加载：
     //   · 同一 URL 并发共享同一个 Promise；失败后清缓存，下次交互可重试；
-    //   · 模块加载完成后自动对 document 重跑一次 WBUI.scan，让新注册的控件立刻接管 DOM；
+    //   · 模块加载完成后仅让新增控件接管 document，并行导入不重复初始化；
     //   · 支持两种触发模式：DOM 出现即加载（无 events）与真正交互时加载（带 events）。
     var modulePromises: Record<string, Promise<void> | undefined> = {};
-    var loadedModules: Record<string, boolean> = {};
     var lazyDomSpecs: WBUILazySpec[] = [];
 
     // moduleKey 去掉 ?v= 版本参数，其余查询串保留：带版本与不带版本的同一模块
@@ -138,21 +185,34 @@
         return import(url);
     }
 
+    const scannedDocument = new WeakSet<WBControlInit>();
     WBUI.loadModule = function (url) {
-        var key = moduleKey(url);
-        if (loadedModules[key]) { return Promise.resolve(); }
-        var existing = modulePromises[key];
-        if (existing) { return existing; }
-        var target = versionedUrl(url);
-        var pending = dynamicImport(target).then(function () {
-            loadedModules[key] = true;
-            WBUI.scan(document);
-        }, function (err) {
-            delete modulePromises[key];
-            console.error('[WBUI] 懒加载模块失败：' + target, err);
-            throw err;
-        });
+        const key = moduleKey(url);
+        const existing = modulePromises[key];
+        if (existing) return existing;
+        const target = versionedUrl(url);
+        const start = WBUI.controls.length;
+        // 先登记再导入，同步重入也能拿到同一 Promise。
+        let resolve!: () => void;
+        let reject!: (error: unknown) => void;
+        const pending = new Promise<void>((ok, fail) => { resolve = ok; reject = fail; });
         modulePromises[key] = pending;
+        async function load() {
+            try {
+                await dynamicImport(target);
+                checkLazyDom(document);
+                // 并行导入不一定按注册顺序完成，不能用单个全局游标跳过较早的注册。
+                // 和显式 scan 一样按快照执行。控件初始化中发起的新导入由自己的 Promise 接管。
+                const additions = WBUI.controls.slice(start).filter(init => !scannedDocument.has(init));
+                runControls(document, additions);
+                resolve();
+            } catch (err) {
+                delete modulePromises[key];
+                console.error('[WBUI] 懒加载模块失败：' + target, err);
+                reject(err);
+            }
+        }
+        void load();
         return pending;
     };
 
@@ -169,7 +229,7 @@
         for (var i = 0; i < lazyDomSpecs.length; i++) {
             var spec = lazyDomSpecs[i];
             var key = moduleKey(spec.url);
-            if (loadedModules[key] || modulePromises[key]) { continue; }
+            if (modulePromises[key]) { continue; }
             if (matchesInScope(scope, spec.selector)) {
                 WBUI.loadModule(spec.url).then(function (s: WBUILazySpec) {
                     return function () {
@@ -220,8 +280,13 @@
     WBUI.scan = function (scope) {
         var targetScope = scope || document;
         checkLazyDom(targetScope);
+        return runControls(targetScope, WBUI.controls.slice());
+    };
+
+    function runControls(targetScope: ParentNode, controls: WBControlInit[]) {
+        if (targetScope === document) controls.forEach(init => scannedDocument.add(init));
         var errors: unknown[] = [];
-        WBUI.controls.forEach(function (init) {
+        controls.forEach(function (init) {
             try {
                 init(targetScope);
             } catch (e) {
@@ -232,5 +297,5 @@
             }
         });
         return errors;
-    };
+    }
 })(window as WBUIGlobalHost);

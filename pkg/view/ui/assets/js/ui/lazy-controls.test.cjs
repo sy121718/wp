@@ -216,3 +216,46 @@ test('WBUI.loadModule：已加载与并发去重兼容带版本 URL', async () =
     await env.WBUI.loadModule('/static/js/ui/mediafield.js');
     assert.equal(loaded.length, 1, '已加载判断应忽略 URL 上的版本差异');
 });
+
+test('并行加载只初始化新增控件，支持交错完成、重入和显式重扫', async () => {
+    const calls = [];
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const env = createEnv(async url => {
+        env.WBUI.register(scope => {
+            assert.equal(scope, env.document);
+            calls.push(url);
+            if (url === 'b') env.WBUI.loadModule('c');
+        });
+        if (url === 'a') await gate;
+    });
+    const ui = env.WBUI;
+    ui.register(() => calls.push('base'));
+    ui.scan();
+    const a = ui.loadModule('a');
+    await Promise.all([ui.loadModule('b'), ui.loadModule('d')]);
+    release();
+    await Promise.all([a, ui.loadModule('c')]);
+    assert.deepEqual(calls.sort(), ['a', 'b', 'base', 'c', 'd']);
+    calls.length = 0;
+    ui.scan();
+    assert.deepEqual(calls.sort(), ['a', 'b', 'base', 'c', 'd']);
+});
+
+test('导入同步失败允许重试，初始化异常可见且不妨碍其他控件', async () => {
+    let attempts = 0, ok = 0, nested;
+    const errors = [];
+    const env = createEnv(url => {
+        if (++attempts === 1) throw new Error('offline');
+        nested = env.WBUI.loadModule(url);
+        env.WBUI.register(() => { throw new Error('bad init'); });
+        env.WBUI.register(() => { ok++; });
+    });
+    env.document.addEventListener('wbui:error', e => errors.push(e.detail.error.message), true);
+    await assert.rejects(env.WBUI.loadModule('retry'), /offline/);
+    const pending = env.WBUI.loadModule('retry');
+    await pending;
+    assert.equal(nested, pending);
+    assert.equal(ok, 1);
+    assert.deepEqual(errors, ['bad init']);
+});

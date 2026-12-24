@@ -357,6 +357,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/css/ui.min.css
 /pkg/view/ui/assets/css/ui.min.css.gz
 /pkg/view/ui/assets/js/ui/_util.js
+/pkg/view/ui/assets/js/ui/_util.js.gz
 /pkg/view/ui/assets/js/ui/ai-fab.js
 /pkg/view/ui/assets/js/ui/ai-fab.js.gz
 /pkg/view/ui/assets/js/ui/ai-models.js
@@ -458,7 +459,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/transfer_lines.js
 /pkg/view/ui/assets/js/ui/tree-table.js
 /pkg/view/ui/assets/js/ui/vernier.js
-/pkg/view/ui/assets/js/ui/vernier.js.gz
 # END assetbuild
 
 # IDE

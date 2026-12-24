@@ -44,6 +44,7 @@ function createHarness() {
                 });
             }
         }
+        querySelectorAll() { return this.children.flatMap(c => [c, ...c.querySelectorAll()]); }
         contains(node) {
             if (node === this) return true;
             return this.children.some((c) => c.contains(node));
@@ -74,17 +75,6 @@ function createHarness() {
         innerWidth: 1024,
         innerHeight: 768,
         document,
-        WBUI: {
-            controls: [],
-            disposers: [],
-            register(init, dispose) {
-                this.controls.push(init);
-                if (dispose) this.disposers.push(dispose);
-            },
-            dispose(scope) {
-                for (const d of this.disposers) d(scope);
-            }
-        }
     };
     windowObj.window = windowObj;
 
@@ -104,8 +94,7 @@ function createHarness() {
         Object
     });
 
-    const utilCode = fs.readFileSync(path.join(__dirname, 'primitives.js'), 'utf8');
-    vm.runInContext(utilCode, ctx);
+    for (const file of ['_util.js', 'primitives.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), ctx);
     return { WBUI: ctx.window.WBUI, document, MockElement };
 }
 
@@ -292,3 +281,30 @@ function createHarness() {
 
     console.log('✓ primitives.test.cjs 全部通过');
 })();
+
+// 批量释放先摘除整棵子树，旧释放句柄及回调都不能破坏新实例。
+{
+    const { WBUI, MockElement } = createHarness();
+    const host = new MockElement('div'), child = new MockElement('input'), other = new MockElement('input');
+    other.isConnected = false;
+    host.appendChild(child);
+    let stale, current, outside, original;
+    WBUI.mount(other, 'a', signal => { outside = signal; });
+    WBUI.mount(host, 'a', signal => signal.addEventListener('abort', () => {
+        WBUI.mount(child, 'a', next => { current = next; });
+    }));
+    WBUI.mount(child, 'a', (signal, release) => { stale = release; original = signal; });
+    WBUI.dispose(host);
+    stale();
+    assert.equal(original.aborted, true);
+    assert.equal(current.aborted, false);
+    assert.equal(outside.aborted, false);
+    WBUI.dispose(child);
+    assert.equal(current.aborted, true);
+    assert.throws(() => WBUI.mount(child, 'a', () => { throw Error('setup'); }), /setup/);
+    const owner = new AbortController();
+    assert.equal(WBUI.mount(child, 'a', signal => { current = signal; }, owner.signal), true);
+    owner.abort();
+    assert.equal(current.aborted, true);
+    assert.equal(WBUI.mount(child, 'a', () => {}, owner.signal), false);
+}

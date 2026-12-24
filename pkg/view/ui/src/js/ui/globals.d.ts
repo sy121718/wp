@@ -594,7 +594,8 @@ interface WBUIRuntime {
     /** 对给定范围跑一遍全部销毁回调，返回发生的错误。 */
     dispose(scope: ParentNode): unknown[];
     /** 挂载带 AbortSignal 的对称生命周期控件；同一 flag 不重复挂载，DOM 移除时自动 abort。 */
-    mount?(el: HTMLElement | null, flag: string, setup: (signal: AbortSignal) => void): boolean;
+    mount(el: HTMLElement | null, flag: string, setup: (signal: AbortSignal, release: () => void) => void, owner?: AbortSignal): boolean;
+    eachInScope<T extends HTMLElement>(root: ParentNode, selector: string, fn: (el: T) => void): void;
     /** 统一叠层栈管理（Esc 与点外关闭永远只作用于栈顶）。 */
     layer?: WBUILayerApi;
     /** 原生 Top-Layer 浮层开合与视口边界自动翻转定位。 */

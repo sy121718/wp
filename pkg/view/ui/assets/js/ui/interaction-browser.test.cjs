@@ -111,3 +111,42 @@ test('集合翻页保留静态地址，退回后忽略迟到响应和非法类�
     assert.equal(new URL(page.url()).hash,'#p1');
     assert.equal(await page.$eval(':target',el=>el.textContent),'静态一');
 });
+
+test('手动挂载与扫描共用实例，卸载中断拖动、标尺和长按，支持同节点重挂', {skip:skipReason}, async t => {
+    const page = await start(t, `<section id="host">
+        <label data-wb-scrub-for="num">数值</label><input id="num" value="5">
+        <input type="range" class="wb-range">
+        <div data-wb-stepper><button data-stepper-inc>+</button><input value="1"></div>
+    </section>`, ['_util', 'scrub', 'vernier']);
+    const result = await page.evaluate(async () => {
+        const host = document.querySelector('#host'), input = host.querySelector('#num');
+        const handle = host.querySelector('label'), slider = host.querySelector('.wb-range');
+        const step = host.querySelector('[data-wb-stepper] input');
+        let changes = 0;
+        step.addEventListener('change', () => changes++);
+        const fire = (target, type, x = 0) => target.dispatchEvent(new PointerEvent(type, {clientX:x, button:0}));
+        const tipCount = () => document.querySelectorAll('.wb-vernier-tip').length;
+        const old = WBUI.scrub.attach(input, {handle});
+        const oldSlider = WBUI.vernier.attach(slider);
+        WBUI.scan(host);
+        fire(handle, 'pointerdown');
+        fire(window, 'pointermove', 30);
+        fire(slider, 'pointerdown');
+        fire(host.querySelector('button'), 'pointerdown');
+        const before = [input.value, tipCount(), step.value];
+        WBUI.dispose(host);
+        fire(window, 'pointermove', 60);
+        await new Promise(resolve => setTimeout(resolve, 480));
+        const after = [input.value, tipCount(), step.value, changes, document.documentElement.hasAttribute('data-wb-scrubbing')];
+        WBUI.scan(input);
+        WBUI.scan(slider);
+        old(); oldSlider();
+        fire(input, 'pointerdown');
+        fire(window, 'pointermove', 30);
+        fire(slider, 'pointerdown');
+        const again = [input.value, tipCount()];
+        WBUI.dispose(host);
+        return {before, after, again};
+    });
+    assert.deepEqual(result, {before:['10',1,'2'], after:['10',0,'2',0,false], again:['15',1]});
+});

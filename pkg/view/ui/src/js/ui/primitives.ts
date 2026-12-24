@@ -1,7 +1,7 @@
-/* ui/primitives.js — 无框架 Headless 交互原语内核（mount / layer / popover / roving）。
+/* ui/primitives.js — 无框架 Headless 交互原语内核（layer / popover / roving）。
  *
  * 吸收 Radix / Base UI / shadcn 的核心分层，但不引入虚拟 DOM：
- *   1. WBUI.mount    —— 用 AbortController 托管监听，节点移除时 WBUI.dispose 自动解绑；
+ *   1. _util 的 WBUI.mount —— 用 AbortController 托管监听，节点移除时 WBUI.dispose 自动解绑；
  *   2. WBUI.layer    —— 统一叠层栈，全局 1 套 Esc / pointerdown 捕获监听，永远只关栈顶；
  *   3. WBUI.popover  —— 原生 Top-Layer (popover="manual") + 视口边界自动翻转定位；
  *   4. WBUI.roving   —— 统一 Arrow / Home / End 键盘漫游（自动跳过 disabled / hidden）。
@@ -11,62 +11,6 @@
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
-
-    // ── 1. WBUI.mount（对称生命周期）──────────────────────────────────────────
-    var mountedMap = new WeakMap<Element, Map<string, AbortController>>();
-    var mountedRoots = new Set<Element>();
-
-    function abortFlagMap(el: Element): void {
-        var map = mountedMap.get(el);
-        if (!map) return;
-        map.forEach(function (ctrl) {
-            try { ctrl.abort(); } catch (_) {}
-        });
-        mountedMap.delete(el);
-        mountedRoots.delete(el);
-    }
-
-    function disposeMounted(scope: ParentNode): void {
-        if (!scope) return;
-        if (scope instanceof Element) {
-            abortFlagMap(scope);
-        }
-        mountedRoots.forEach(function (el) {
-            if (!el.isConnected || (scope instanceof Element && scope.contains(el)) ||
-                (typeof scope.contains === 'function' && scope.contains(el))) {
-                abortFlagMap(el);
-            }
-        });
-    }
-
-    WBUI.mount = function (el, flag, setup) {
-        if (!el || !flag || typeof setup !== 'function') return false;
-        var map = mountedMap.get(el);
-        if (!map) {
-            map = new Map<string, AbortController>();
-            mountedMap.set(el, map);
-        }
-        if (map.has(flag)) return false;
-        var ctrl = new AbortController();
-        map.set(flag, ctrl);
-        mountedRoots.add(el);
-        try {
-            setup(ctrl.signal);
-        } catch (err) {
-            map.delete(flag);
-            if (map.size === 0) {
-                mountedMap.delete(el);
-                mountedRoots.delete(el);
-            }
-            ctrl.abort();
-            throw err;
-        }
-        return true;
-    };
-
-    if (typeof WBUI.register === 'function') {
-        WBUI.register(function () {}, disposeMounted);
-    }
 
     // ── 2. WBUI.layer（统一叠层栈）────────────────────────────────────────────
     interface StackItem extends WBUILayerEntry {
