@@ -10,7 +10,9 @@ const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui'
 // 桩必须是同名构造函数的实例，否则处理器一进来就 ReferenceError。
 class HTMLInputElement {}
 // 字数统计刷新靠派发 trix-change，沙箱里没有 CustomEvent 构造器。
-class CustomEvent { constructor(type, init) { this.type = type; this.detail = init && init.detail; } }
+class CustomEvent extends Event {
+  constructor(type, init) { super(type, init); this.detail = init?.detail; }
+}
 
 function load(product, ratings = []) {
   let init, loadedHTML;
@@ -19,18 +21,25 @@ function load(product, ratings = []) {
   const ratingNodes = ratings.map(score => ({dataset: {productRating: String(score)}, textContent: ''}));
   const input = Object.assign(Object.create(HTMLInputElement.prototype), {id: 'rich-descriptionHtml-product', value: ''});
   const spec = {dataset: {productSpec: 'v1'}, textContent: ''};
-  const document = {
+  const editor = Object.assign(new EventTarget(), {
+    editor: {loadHTML: html => { loadedHTML = html; }},
+  });
+  editor.addEventListener('trix-change', event => {
+    assert.equal(event.bubbles, true);
+    dispatched.push(event.type);
+  });
+  const document = Object.assign(new EventTarget(), {
     getElementById: id => id === 'product-display-data' ? source : input,
-    querySelector: () => ({
-      editor: {loadHTML: html => { loadedHTML = html; }},
-      dispatchEvent: event => { dispatched.push(event.type); },
-    }),
+    querySelector: selector => {
+      assert.equal(selector, 'trix-editor[input="' + input.id + '"]');
+      return editor;
+    },
     querySelectorAll: selector => selector === '[data-product-rating]' ? ratingNodes : [spec],
-  };
+  });
   const window = {document, WBUI: {register: callback => {init = callback;}, markOnce: () => true}};
   vm.runInNewContext(fs.readFileSync(path.join(UI_SRC, 'product-display.js'), 'utf8'), {window, HTMLInputElement, CustomEvent});
   init();
-  return {api: window.WBProductDisplay, input, spec, loadedHTML, ratingNodes, dispatched, assert};
+  return {api: window.WBProductDisplay, document, input, spec, loadedHTML, ratingNodes, dispatched};
 }
 
 test('编辑页从原始描述对象恢复富文本并保留规格名称为纯文本', () => {
@@ -54,4 +63,21 @@ test('无描述和已删除属性值保留可编辑状态与可识别的规格�
 test('列表没有详情数据时仍格式化评分，零分和小数保持两位', () => {
   const state = load(null, [4.5, 4, 5, 0, 3.1950000000000003]);
   assert.deepEqual(state.ratingNodes.map(node => node.textContent), ['4.50', '4.00', '5.00', '0.00', '3.20']);
+});
+
+test('悬浮面板打开时更新规格文本并隐藏重复副标题', () => {
+  const { document } = load(null);
+  const sub = { textContent: '红色 / XL', hidden: false };
+  const option = {
+    textContent: '',
+    getAttribute(key) {
+      assert.equal(key, 'data-variant-opts');
+      return JSON.stringify({ size: 'XL', color: '红色' });
+    },
+    parentElement: { querySelector: selector => selector === '.peek-sub' ? sub : null },
+  };
+  const panel = { querySelectorAll: selector => selector === '[data-variant-opts]' ? [option] : [] };
+  document.dispatchEvent(new CustomEvent('wb:hover-open', { detail: { panel } }));
+  assert.equal(option.textContent, '红色 / XL');
+  assert.equal(sub.hidden, true);
 });

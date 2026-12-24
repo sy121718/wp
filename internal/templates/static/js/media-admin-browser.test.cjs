@@ -155,12 +155,19 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
         }
         if (url.pathname === '/api/media/category/tree') {
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            res.end(JSON.stringify({ code: 0, message: 'ok', data: [] }));
+            res.end(JSON.stringify({ code: 200, message: 'ok', data: [] }));
             return;
         }
         if (url.pathname === '/api/media/list') {
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            res.end(JSON.stringify({ code: 0, message: 'ok', data: { total: TOTAL, page: 1, limit: 24, list: items } }));
+            // 大页专门验证滚动加载。与 media.ListResp 一致，网格和分页共用服务端分页事实。
+            const pagination = {
+                Page: 1, Limit: TOTAL, Total: TOTAL, Pages: 1,
+                HasPagination: false, HasPrev: false, HasNext: false,
+            };
+            res.end(JSON.stringify({ code: 200, message: 'ok', data: {
+                total: TOTAL, page: 1, limit: TOTAL, pagination, list: items,
+            } }));
             return;
         }
         res.statusCode = 404;
@@ -174,7 +181,11 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
         const page = await browser.newPage();
         await page.setViewport({ width: 375, height: 700 });
         await page.goto(origin, { waitUntil: 'networkidle0' });
-        await page.waitForFunction(n => document.querySelectorAll('#ml-grid .media-card').length === n, {}, TOTAL);
+        const grid = await page.$eval('#ml-grid', node => ({
+            count: node.querySelectorAll('.media-card').length,
+            message: node.textContent.slice(0, 120),
+        }));
+        assert.equal(grid.count, TOTAL, `媒体网格渲染失败：${grid.message}`);
 
         const first = await page.$eval('#ml-grid .media-card img', node => ({
             loading: node.getAttribute('loading'),
@@ -205,7 +216,7 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
         await page.waitForFunction(() => {
             const imgs = Array.from(document.querySelectorAll('#ml-grid .media-card img'));
             const last = imgs[imgs.length - 1];
-            return last && last.complete;
+            return last && last.complete && last.naturalWidth > 0;
         }, { timeout: 5000 });
         assert.ok(state.imageRequests.length > before, '滚动后应继续加载后续缩略图');
 
