@@ -44,6 +44,7 @@ import (
 	seomodel "go_wp/internal/module/seo/model"
 	"go_wp/internal/routers"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
@@ -547,22 +548,41 @@ func TestMultiStorefrontCatalogAndCommerce(t *testing.T) {
 			t.Fatalf("expected order.source_domain=%q, got %q", domainB, ord.SourceDomain)
 		}
 
-		// 将 B 站域名改绑为新域名并解绑旧域名
+		// 已启用站点须先绑定别名，验证通过才能提升为主域，之后才允许解绑原主域。
 		newDomainB := "shop-new-" + uuid.NewString()[:6] + ".example"
-		if err := siteSvc.BindDomain(ctx, &projectdto.SiteDomainBindReq{
-			ProjectID: proj.ID,
-			SiteID:    siteB.ID,
-			Domain:    newDomainB,
-			IsPrimary: true,
-		}); err != nil {
-			t.Fatalf("BindDomain(newDomainB) failed: %v", err)
+		bind := projectdto.SiteDomainBindReq{ProjectID: proj.ID, SiteID: siteB.ID, Domain: newDomainB}
+		if err := siteSvc.BindDomain(ctx, &bind); err != nil {
+			t.Fatalf("绑定商城 B 别名失败: %v", err)
 		}
-		siteModel := projectmodel.NewSiteModel(db)
-		if err := db.Transaction(func(tx *gorm.DB) error {
-			_, err := siteModel.MarkDomainVerifiedTx(ctx, tx, proj.ID, newDomainB, 1, time.Now().UTC())
-			return err
+		bind.IsPrimary = true
+		if err := siteSvc.BindDomain(ctx, &bind); err == nil {
+			t.Fatal("不应允许未验证的别名成为主域")
+		} else if status, _ := facing.StatusOf(err); status != http.StatusConflict {
+			t.Fatalf("未验证的别名应返回 409，实际 %v", err)
+		}
+		domains, err := siteSvc.ListSiteDomains(ctx, proj.ID, siteB.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var token string
+		for _, d := range domains {
+			if d.Domain == newDomainB && !d.IsPrimary {
+				token = d.VerifyToken
+			}
+		}
+		if token == "" {
+			t.Fatal("商城 B 新别名缺少验证令牌")
+		}
+		if err := siteSvc.VerifyDomainDNS(ctx, proj.ID, siteB.ID, newDomainB, func(_ context.Context, name string) ([]string, error) {
+			if name != "_gowp-challenge."+newDomainB {
+				t.Fatalf("验证域名错误: %s", name)
+			}
+			return []string{token}, nil
 		}); err != nil {
-			t.Fatalf("MarkDomainVerifiedTx(newDomainB) failed: %v", err)
+			t.Fatalf("验证商城 B 别名失败: %v", err)
+		}
+		if err := siteSvc.BindDomain(ctx, &bind); err != nil {
+			t.Fatalf("切换商城 B 主域失败: %v", err)
 		}
 		if err := siteSvc.UnbindDomain(ctx, proj.ID, siteB.ID, domainB); err != nil {
 			t.Fatalf("UnbindDomain(old domainB) failed: %v", err)
@@ -572,8 +592,11 @@ func TestMultiStorefrontCatalogAndCommerce(t *testing.T) {
 			t.Fatalf("reload HostBindings failed: %v", err)
 		}
 		registry.Replace(0, bindings)
-		if b, ok := registry.ResolveHost(newDomainB); !ok || b.SiteID != siteB.ID {
+		if b, ok := registry.ResolveHost(newDomainB); !ok || b.SiteID != siteB.ID || b.PrimaryHost != newDomainB || b.SalesMode != "commerce" {
 			t.Fatalf("expected newDomainB %s -> siteB %s, got %+v ok=%v", newDomainB, siteB.ID, b, ok)
+		}
+		if b, ok := registry.ResolveHost(domainA); !ok || b.SiteID != siteA.ID || b.PrimaryHost != domainA || b.SalesMode != "showcase" {
+			t.Fatalf("商城 B 换域名不应影响官网 A: %+v ok=%v", b, ok)
 		}
 		if _, ok := registry.ResolveHost(domainB); ok {
 			t.Fatalf("old domainB %s must no longer resolve", domainB)

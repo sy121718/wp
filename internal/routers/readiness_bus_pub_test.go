@@ -48,6 +48,7 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubservice "go_wp/internal/module/publication/service"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/rls"
@@ -578,14 +579,13 @@ func TestBUS003CheckoutPortFailFastAndModes(t *testing.T) {
 	}
 
 	// 3. 目录模式：在建单前直接拒绝，不产生订单。
-	if err := db.Transaction(func(tx *gorm.DB) error {
-		if err := rls.ScopeTx(tx, proj.ID); err != nil {
-			return err
-		}
-		return tx.Exec(`INSERT INTO product_settings (project_id, catalog_mode, create_time, update_time)
-			VALUES (?, true, now(), now())
-			ON CONFLICT (project_id) DO UPDATE SET catalog_mode = true`, proj.ID).Error
-	}); err != nil {
+	// 走商品设置的真实写入口，提交后必须立即失效此前加购和结账读到的设置。
+	settings, err := prodSvc.GetProductSettings(ctx, proj.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.CatalogMode = true
+	if err := prodSvc.SaveProductSettings(ctx, proj.ID, settings, "1", "测试管理员"); err != nil {
 		t.Fatalf("switch catalog mode: %v", err)
 	}
 	var beforeOrders int64
@@ -597,11 +597,15 @@ func TestBUS003CheckoutPortFailFastAndModes(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := cartSvc.Checkout(ctx, &cartdto.CartCheckoutReq{
+	resCatalog, err := cartSvc.Checkout(ctx, &cartdto.CartCheckoutReq{
 		ProjectID: proj.ID, Cookie: snapPaid.Cookie, Email: "cat@example.com", Name: "买家", Phone: "13800000000",
 		Shipping: ship, RequestID: "bus3-catalog-1",
-	}); err == nil {
-		t.Fatalf("目录模式必须拒绝结账")
+	})
+	if fact, ok := facing.FactOf(err); !ok || fact.Key != cartenums.ErrInvalidParam || resCatalog != nil {
+		t.Fatalf("目录模式必须拒绝结账，实际 result=%+v err=%v", resCatalog, err)
+	}
+	if calls := gw.calls.Load(); calls != 1 {
+		t.Fatalf("目录模式不得发起支付，网关累计调用 %d 次", calls)
 	}
 	var afterOrders int64
 	if err := db.Transaction(func(tx *gorm.DB) error {
