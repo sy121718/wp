@@ -3427,6 +3427,12 @@
       "remark": "admin/system/i18n.html"
     },
     {
+      "key": "uiFieldSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "uiFilterClear",
       "value": "清除",
       "scope": "admin_ui",
@@ -13900,7 +13906,7 @@
     },
     {
       "key": "wbWid169",
-      "value": "表单提交成功后执行；原生表单提交即触发，HTMX 表单等请求成功。",
+      "value": "按提交时的条件判断。异步表单在请求成功后执行，普通表单在提交时执行。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

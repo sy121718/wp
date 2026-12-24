@@ -355,6 +355,228 @@
       "remark": "admin/system/diagnostics.html：页面标题"
     },
     {
+      "key": "sysCdnCfAuto",
+      "value": "自动推导（按站点 HTTPS 设置）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfDeb",
+      "value": "批量聚合防抖间隔",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfEn",
+      "value": "启用 Cloudflare 发布自动刷新",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfEnHint",
+      "value": "开启后，页面或商品/文章发布、回滚、改链或下线时自动聚合 URL 并分批刷新 Cloudflare 边缘节点。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfScheme",
+      "value": "刷新 URL 协议",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfTok",
+      "value": "Cloudflare API Token",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfTokClr",
+      "value": "清空已保存的 API Token",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfTokSet",
+      "value": "已加密保存，留空保持不变",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfZHint",
+      "value": "每行一条「域名=ZoneID」，支持精确匹配与父域后缀匹配；未命中的域名自动回退上方默认 Zone ID。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfZMap",
+      "value": "多域名 Zone ID 映射（可选）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfZone",
+      "value": "默认 Zone ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnDesc",
+      "value": "为公开静态 HTML 页面开启边缘 CDN 缓存，并在发布、回滚或下线后自动异步刷新 Cloudflare 缓存（保存即热生效，无需重启）。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnEdgeAge",
+      "value": "边缘缓存时长（秒 / s-maxage）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnEdgeHint",
+      "value": "0 表示不下发 s-maxage（沿用 60s 浏览器缓存）；接 Cloudflare 时建议填 3600（1 小时）或 86400（1 天）。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnOff",
+      "value": "未启用刷新",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnOn",
+      "value": "已启用刷新",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnScope1",
+      "value": "受保护页面（会员/密码页）固定下发 private, no-store，不会被 s-maxage 覆盖。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnScope2",
+      "value": "Cloudflare Cache Rule 需排除 /admin/*、/api/*、/analytics/*、/_t/*，并选择遵守源站 Cache-Control。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnScope3",
+      "value": "上线前请在 config.yaml 的 server.trusted_proxies 填入 Cloudflare 回源 IP 段，避免访客限流误伤。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnSec",
+      "value": "边缘缓存与 Cloudflare CDN",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkAudit",
+      "value": "操作与审计日志",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkDiag",
+      "value": "运行诊断",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkFx",
+      "value": "币种与汇率",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkI18n",
+      "value": "文案词条",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkSetLog",
+      "value": "设置变更记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkTraffic",
+      "value": "访客流量轨迹",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLocScope1",
+      "value": "决定新工程、未配置语言站点的默认展示语言与缺译回退语言。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLocScope2",
+      "value": "URL 方案影响静态产物路由前缀，修改后需重新发布站点才反映到访客页面。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLocScope3",
+      "value": "单工程可在「站点管理」内单独覆盖，覆盖后优先于本页设置。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysScopeTitle",
+      "value": "作用与生效范围",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysSumRegion",
+      "value": "全站默认值概览",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysSumTradeSub",
+      "value": "新工程默认地区与币种",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTabCDN",
+      "value": "边缘缓存与 CDN",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTabCore",
+      "value": "通用设置",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTrdScope1",
+      "value": "作为运费、税费及结账地址国家下拉的初始默认值。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTrdScope2",
+      "value": "不会改写已创建的订单与已明确指定币种的商品价格。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTrdScope3",
+      "value": "多币种换算与汇率自动同步请在「币种与汇率」中维护。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "uiKitAlert",
       "value": "语义提示",
       "scope": "admin_ui",

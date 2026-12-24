@@ -2427,6 +2427,12 @@
       "remark": "internal/templates/admin/traffic/kpis.html"
     },
     {
+      "key": "trfPickSite",
+      "value": "请先在上方筛选栏选择具体站点后再同步 Sitemap。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "trfPos",
       "value": "平均排名",
       "scope": "admin_ui",

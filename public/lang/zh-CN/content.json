@@ -275,6 +275,18 @@
       "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "aSetAllowCmt",
+      "value": "允许文章评论",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "aSetAllowCmtH",
+      "value": "关闭后前台文章详情页隐藏评论表单并拒绝提交新评论；开启后新评论进入审核队列。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "aSetIntroDesc",
       "value": "文章详情页与列表页共用云模板绑定；切换即生效并写设置审计，未绑定时使用系统默认模板。",
       "scope": "admin_ui",

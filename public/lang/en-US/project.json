@@ -443,6 +443,12 @@
       "remark": "admin/project/settings.html: 下线已有激活路径语言的显式确认勾选文案"
     },
     {
+      "key": "cfgDomMoved",
+      "value": "Manage domains and certificates for all sites in Site management.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "cfgDomain",
       "value": "Bound domains",
       "scope": "admin_ui",
@@ -465,6 +471,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgGoSites",
+      "value": "Manage domains",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "cfgHeadCodeHint",
@@ -657,6 +669,12 @@
       "category": "ui"
     },
     {
+      "key": "sitesBindBtn",
+      "value": "Bind domain",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesBindPh",
       "value": "Enter domain",
       "scope": "admin_ui",
@@ -671,6 +689,120 @@
     {
       "key": "sitesCaddyOn",
       "value": "Embedded Caddy",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertErr",
+      "value": "Certificate error",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertExpTip",
+      "value": "Certificate expiration",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertExt",
+      "value": "Externally managed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertPend",
+      "value": "Issuing certificate",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertReady",
+      "value": "Valid certificate",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertUnm",
+      "value": "Not issued",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCheckDns",
+      "value": "Check DNS",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkDiff",
+      "value": "No local IP match",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkDomIP",
+      "value": "Resolved IP addresses",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkFail",
+      "value": "DNS lookup failed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkLoop",
+      "value": "Points to a loopback address",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkMatch",
+      "value": "Points to this server",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkNone",
+      "value": "No DNS records found",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkPoint",
+      "value": "DNS destination",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkSrvIP",
+      "value": "Local IP addresses",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxt",
+      "value": "TXT ownership verification",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxtBad",
+      "value": "Record value mismatch",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxtMiss",
+      "value": "No record found",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxtOk",
+      "value": "Matched",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -747,8 +879,44 @@
       "category": "ui"
     },
     {
+      "key": "sitesDnsDis",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDnsOk",
+      "value": "DNS verified",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDnsPend",
+      "value": "DNS verification pending",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDomTitle",
+      "value": "Domains and certificates",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesDomain",
       "value": "Primary Domain",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesEditTitle",
+      "value": "Edit site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesEmpty",
+      "value": "No sites yet",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -767,6 +935,12 @@
     {
       "key": "sitesLangs",
       "value": "Enabled Languages",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesManageDom",
+      "value": "Domains",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -815,6 +989,42 @@
     {
       "key": "sitesSkin",
       "value": "Initial Skin",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesStatAct",
+      "value": "Active",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesStatDis",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesStatDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesTxtGuide",
+      "value": "Add the following TXT record at your DNS provider, then click Check DNS or Verify DNS.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesTxtHost",
+      "value": "Host",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesTxtVal",
+      "value": "Value",
       "scope": "admin_ui",
       "category": "ui"
     },

@@ -1135,6 +1135,192 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "auditActCreate",
+      "value": "新增",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActCreateF",
+      "value": "新增 / 创建",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActDeleteF",
+      "value": "删除 / 解绑",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActExport",
+      "value": "导出",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActLogin",
+      "value": "登录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActLogout",
+      "value": "退出",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActTest",
+      "value": "检测",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActUpdate",
+      "value": "修改",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActUpdateF",
+      "value": "修改 / 保存",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActVerify",
+      "value": "验证",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllAct",
+      "value": "全部动作",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllMeth",
+      "value": "全部方法",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllMod",
+      "value": "全部模块",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllOp",
+      "value": "全部操作人",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllStat",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAnon",
+      "value": "未登录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColAct",
+      "value": "动作",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColDet",
+      "value": "详情",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColDiff",
+      "value": "变更内容",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColKey",
+      "value": "设置键",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColMeth",
+      "value": "方法",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColMod",
+      "value": "模块",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColOp",
+      "value": "操作人",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColPath",
+      "value": "请求路径",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColRes",
+      "value": "状态 / 耗时",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditKwLabel",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditKwPh",
+      "value": "路径 / 动作 / IP / 摘要",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "auditLeadAll",
       "value": "只读流水：全站账号的工具调用，按时间倒序。",
       "scope": "admin_ui",
@@ -1149,6 +1335,312 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "审计与日志中心标题"
+    },
+    {
+      "key": "auditModAdmin",
+      "value": "管理员与登录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModAi",
+      "value": "大模型与 AI",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModBlock",
+      "value": "区块",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModBot",
+      "value": "IM 机器人",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCart",
+      "value": "购物车",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCfg",
+      "value": "系统设置",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModChat",
+      "value": "客服会话",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCmt",
+      "value": "评论",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCont",
+      "value": "文章与内容",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModData",
+      "value": "数据权限",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModFx",
+      "value": "币种与汇率",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModHook",
+      "value": "Webhook",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModI18n",
+      "value": "文案词条",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModInv",
+      "value": "库存",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModL10n",
+      "value": "多语言翻译",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMail",
+      "value": "邮件营销",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMbr",
+      "value": "会员",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMd",
+      "value": "主数据",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMedia",
+      "value": "媒体库",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModNav",
+      "value": "导航",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModOrder",
+      "value": "订单",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModOther",
+      "value": "其他",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPay",
+      "value": "支付",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPerm",
+      "value": "权限资源",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModProj",
+      "value": "站点与主题",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPur",
+      "value": "采购",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModRole",
+      "value": "角色管理",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModSeo",
+      "value": "SEO 与授权",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModStat",
+      "value": "流量分析",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModSys",
+      "value": "系统管理",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModUser",
+      "value": "客户",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditOpsEmpty",
+      "value": "没有匹配的操作记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSetEmpty",
+      "value": "没有匹配的设置变更记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSetPh",
+      "value": "设置键 / 旧值 / 新值",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt2xx",
+      "value": "2xx 成功",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt3xx",
+      "value": "3xx 重定向",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt400",
+      "value": "400 / 422 参数错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt401",
+      "value": "401 / 403 权限拒绝",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt404",
+      "value": "404 资源不存在",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt409",
+      "value": "409 状态或版本冲突",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt4xx",
+      "value": "4xx 其他客户端错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt5xx",
+      "value": "5xx 服务端错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumFail",
+      "value": "异常 / 失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumFailSub",
+      "value": "HTTP 4xx / 5xx 记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumOps",
+      "value": "活跃操作人",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumRegion",
+      "value": "审计统计概览",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumSetSub",
+      "value": "设置变更累计",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumToday",
+      "value": "今日操作",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumTotal",
+      "value": "操作记录总数",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "auditTabMd",
@@ -1181,6 +1673,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTodaySub",
+      "value": "含写操作、导出与登录登出",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditTotalSub",
+      "value": "全站追加式操作流水",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditUnitRow",
+      "value": "条",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditViewDet",
+      "value": "查看",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "catFindAncestor",
@@ -8081,6 +8597,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/partials/locale_rows.html: 语言码输入框 placeholder"
+    },
+    {
+      "key": "uiSelAll",
+      "value": "全选",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "uiSelectAllRows",

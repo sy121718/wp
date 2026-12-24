@@ -2177,6 +2177,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pOptNoPrimary",
+      "value": "（不指定主分类）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pPickSkuPh",
       "value": "请选择仓库 SKU",
       "scope": "admin_ui",
@@ -3017,6 +3023,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.edit.seoTitle"
+    },
+    {
+      "key": "pSetAllowCmt",
+      "value": "允许商品评论",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pSetAllowCmtH",
+      "value": "关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pSetBasics",
@@ -3861,6 +3879,12 @@
     {
       "key": "pTaxMediaTitle",
       "value": "分类与媒体",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pTaxPrimaryCat",
+      "value": "主分类",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -5437,6 +5461,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "taxPickSite",
+      "value": "请选择站点",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "tplApplySubmit",

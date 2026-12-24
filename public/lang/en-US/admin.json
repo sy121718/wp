@@ -1151,6 +1151,192 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "auditActCreate",
+      "value": "Create",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActCreateF",
+      "value": "Add / create",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActDeleteF",
+      "value": "Delete / unbind",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActExport",
+      "value": "Export",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActLogin",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActLogout",
+      "value": "Sign out",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActTest",
+      "value": "Check",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActUpdate",
+      "value": "Update",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActUpdateF",
+      "value": "Update / save",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditActVerify",
+      "value": "Verify",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllAct",
+      "value": "All actions",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllMeth",
+      "value": "All methods",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllMod",
+      "value": "All modules",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllOp",
+      "value": "All operators",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAllStat",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditAnon",
+      "value": "Signed out",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColAct",
+      "value": "Action",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColDet",
+      "value": "Details",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColDiff",
+      "value": "Changes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColKey",
+      "value": "Setting key",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColMeth",
+      "value": "Method",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColMod",
+      "value": "Module",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColOp",
+      "value": "Operator",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColPath",
+      "value": "Request path",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditColRes",
+      "value": "Status / duration",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditKwLabel",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditKwPh",
+      "value": "Path / action / IP / summary",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "auditLeadAll",
       "value": "Read-only log: tool calls from all accounts, newest first.",
       "scope": "admin_ui",
@@ -1165,6 +1351,312 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "审计与日志中心标题"
+    },
+    {
+      "key": "auditModAdmin",
+      "value": "Administrators and sign-in",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModAi",
+      "value": "Language models and AI",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModBlock",
+      "value": "Blocks",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModBot",
+      "value": "IM bots",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCart",
+      "value": "Shopping cart",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCfg",
+      "value": "System settings",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModChat",
+      "value": "Support conversations",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCmt",
+      "value": "Comments",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModCont",
+      "value": "Articles and content",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModData",
+      "value": "Data permissions",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModFx",
+      "value": "Currencies and exchange rates",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModHook",
+      "value": "Webhook",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModI18n",
+      "value": "UI strings",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModInv",
+      "value": "Inventory",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModL10n",
+      "value": "Translations",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMail",
+      "value": "Email marketing",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMbr",
+      "value": "Membership",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMd",
+      "value": "Master data",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModMedia",
+      "value": "Media library",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModNav",
+      "value": "Navigation",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModOrder",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModOther",
+      "value": "Other",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPage",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPay",
+      "value": "Payments",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPerm",
+      "value": "Permission resources",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModProd",
+      "value": "Products",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModProj",
+      "value": "Sites and themes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModPur",
+      "value": "Purchasing",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModRole",
+      "value": "Roles",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModSeo",
+      "value": "SEO and authorization",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModStat",
+      "value": "Traffic analytics",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModSys",
+      "value": "System administration",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModUser",
+      "value": "Customers",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditOpsEmpty",
+      "value": "No matching operations",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSetEmpty",
+      "value": "No matching settings changes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSetPh",
+      "value": "Setting key / old value / new value",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt2xx",
+      "value": "2xx Success",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt3xx",
+      "value": "3xx Redirect",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt400",
+      "value": "400 / 422 Invalid parameters",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt401",
+      "value": "401 / 403 Access denied",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt404",
+      "value": "404 Resource not found",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt409",
+      "value": "409 State or version conflict",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt4xx",
+      "value": "4xx Other client errors",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSt5xx",
+      "value": "5xx Server errors",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumFail",
+      "value": "Errors and failures",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumFailSub",
+      "value": "HTTP 4xx and 5xx responses",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumOps",
+      "value": "Active operators",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumRegion",
+      "value": "Audit overview",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumSetSub",
+      "value": "Total settings changes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumToday",
+      "value": "Operations today",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditSumTotal",
+      "value": "Total operations",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "auditTabMd",
@@ -1197,6 +1689,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTodaySub",
+      "value": "Includes writes, exports, sign-ins and sign-outs",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditTotalSub",
+      "value": "Append-only activity log across all sites",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditUnitRow",
+      "value": "records",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditViewDet",
+      "value": "View",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "catFindAncestor",
@@ -8097,6 +8613,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/partials/locale_rows.html: 语言码输入框 placeholder"
+    },
+    {
+      "key": "uiSelAll",
+      "value": "Select all",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "uiSelectAllRows",

@@ -2163,6 +2163,12 @@
       "remark": "stage-e"
     },
     {
+      "key": "odReplaceProd",
+      "value": "新商品 ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "odReplaceQty",
       "value": "数量",
       "scope": "admin_ui",

@@ -267,12 +267,24 @@
       "remark": "internal/module/comment/inbound/http"
     },
     {
+      "key": "cmtDoneMixed",
+      "value": "Reviewed {count} comments.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "cmtDoneReject",
       "value": "Rejected {count} comments.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtDoneSpam",
+      "value": "Marked {count} comments as spam.",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "cmtEmptyHint",

@@ -2443,6 +2443,12 @@
       "remark": "internal/templates/admin/traffic/kpis.html"
     },
     {
+      "key": "trfPickSite",
+      "value": "Select a site in the filter above before syncing the sitemap.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "trfPos",
       "value": "Avg position",
       "scope": "admin_ui",

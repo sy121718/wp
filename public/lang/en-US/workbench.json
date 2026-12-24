@@ -35,6 +35,18 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbModeDoc",
+      "value": "Independent document (this product only)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbModeFollow",
+      "value": "Following template updates",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbReapplyTpl",
       "value": "Follow cloud template",
       "scope": "admin_ui",
@@ -65,6 +77,30 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbTitleBlock",
+      "value": "Edit block: ",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTitleInst",
+      "value": "Custom product page",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTitlePagePre",
+      "value": "Editor · ",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTitleTpl",
+      "value": "Edit template: ",
+      "scope": "admin_ui",
+      "category": "ui"
     }
   ]
 }

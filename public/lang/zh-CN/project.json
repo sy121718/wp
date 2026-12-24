@@ -411,6 +411,12 @@
       "remark": "admin/project/settings.html: 下线已有激活路径语言的显式确认勾选文案"
     },
     {
+      "key": "cfgDomMoved",
+      "value": "多站点域名与证书在「站点管理」统一维护",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "cfgDomain",
       "value": "绑定域名",
       "scope": "admin_ui",
@@ -433,6 +439,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgGoSites",
+      "value": "管理域名",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "cfgHeadCodeHint",
@@ -625,6 +637,12 @@
       "category": "ui"
     },
     {
+      "key": "sitesBindBtn",
+      "value": "绑定域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesBindPh",
       "value": "输入域名",
       "scope": "admin_ui",
@@ -639,6 +657,120 @@
     {
       "key": "sitesCaddyOn",
       "value": "内嵌 Caddy",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertErr",
+      "value": "证书异常",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertExpTip",
+      "value": "证书到期时间",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertExt",
+      "value": "外部托管",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertPend",
+      "value": "签发中",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertReady",
+      "value": "证书有效",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCertUnm",
+      "value": "未签发",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCheckDns",
+      "value": "检测解析",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkDiff",
+      "value": "未匹配本机 IP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkDomIP",
+      "value": "域名解析 IP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkFail",
+      "value": "解析失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkLoop",
+      "value": "指向本地回环",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkMatch",
+      "value": "已指向本服务器",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkNone",
+      "value": "未查到解析记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkPoint",
+      "value": "解析指向",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkSrvIP",
+      "value": "本机参考 IP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxt",
+      "value": "TXT 归属验证",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxtBad",
+      "value": "记录值不匹配",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxtMiss",
+      "value": "未查到记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesChkTxtOk",
+      "value": "已匹配",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -715,8 +847,44 @@
       "category": "ui"
     },
     {
+      "key": "sitesDnsDis",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDnsOk",
+      "value": "DNS 已验证",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDnsPend",
+      "value": "待验证 DNS",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDomTitle",
+      "value": "域名与证书",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesDomain",
       "value": "主域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesEditTitle",
+      "value": "编辑站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesEmpty",
+      "value": "还没有站点",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -735,6 +903,12 @@
     {
       "key": "sitesLangs",
       "value": "启用语言",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesManageDom",
+      "value": "域名",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -783,6 +957,42 @@
     {
       "key": "sitesSkin",
       "value": "初始皮肤",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesStatAct",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesStatDis",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesStatDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesTxtGuide",
+      "value": "请在 DNS 服务商添加以下 TXT 记录后再点「检测解析」或「验证 DNS」：",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesTxtHost",
+      "value": "主机记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesTxtVal",
+      "value": "记录值",
       "scope": "admin_ui",
       "category": "ui"
     },

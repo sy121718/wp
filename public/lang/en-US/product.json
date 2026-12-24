@@ -2177,6 +2177,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pOptNoPrimary",
+      "value": "(No primary category)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pPickSkuPh",
       "value": "Select a warehouse SKU",
       "scope": "admin_ui",
@@ -3017,6 +3023,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.edit.seoTitle"
+    },
+    {
+      "key": "pSetAllowCmt",
+      "value": "Allow product reviews",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pSetAllowCmtH",
+      "value": "When disabled, product pages hide the review form and reject new reviews. When enabled, you can require a verified purchase below.",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pSetBasics",
@@ -3861,6 +3879,12 @@
     {
       "key": "pTaxMediaTitle",
       "value": "Taxonomy & Media",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pTaxPrimaryCat",
+      "value": "Primary category",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -5437,6 +5461,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "taxPickSite",
+      "value": "Select a site",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "tplApplySubmit",

@@ -355,6 +355,228 @@
       "remark": "admin/system/diagnostics.html"
     },
     {
+      "key": "sysCdnCfAuto",
+      "value": "Automatic (based on site HTTPS settings)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfDeb",
+      "value": "Batch delay",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfEn",
+      "value": "Automatically purge Cloudflare on publish",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfEnHint",
+      "value": "Batch affected URLs and purge them from Cloudflare when pages, products or articles are published, rolled back, moved or unpublished.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfScheme",
+      "value": "URL scheme for purging",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfTok",
+      "value": "Cloudflare API token",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfTokClr",
+      "value": "Clear saved API token",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfTokSet",
+      "value": "Stored securely. Leave blank to keep the existing token.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfZHint",
+      "value": "Enter one domain=ZoneID per line. Exact domains and parent domains are supported. Unmatched domains use the default zone ID.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfZMap",
+      "value": "Zone IDs by domain (optional)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnCfZone",
+      "value": "Default zone ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnDesc",
+      "value": "Cache public static HTML at the edge and automatically purge Cloudflare after publishing, rolling back or unpublishing. Changes take effect when saved.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnEdgeAge",
+      "value": "Edge cache lifetime (seconds / s-maxage)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnEdgeHint",
+      "value": "Set to 0 to omit s-maxage and keep the 60-second browser cache. For Cloudflare, use 3600 (one hour) or 86400 (one day).",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnOff",
+      "value": "Purging disabled",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnOn",
+      "value": "Purging enabled",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnScope1",
+      "value": "Protected pages (membership or password required) always use private, no-store regardless of s-maxage.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnScope2",
+      "value": "Exclude /admin/*, /api/*, /analytics/* and /_t/* from Cloudflare cache rules and respect the origin Cache-Control header.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnScope3",
+      "value": "Before going live, add Cloudflare proxy IP ranges to server.trusted_proxies in config.yaml to avoid incorrectly rate-limiting visitors.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysCdnSec",
+      "value": "Edge cache and Cloudflare CDN",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkAudit",
+      "value": "Activity and audit logs",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkDiag",
+      "value": "Diagnostics",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkFx",
+      "value": "Currencies and exchange rates",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkI18n",
+      "value": "UI strings",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkSetLog",
+      "value": "Settings history",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLinkTraffic",
+      "value": "Visitor activity",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLocScope1",
+      "value": "Sets the default display and fallback language for new projects and sites without a configured language.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLocScope2",
+      "value": "The URL scheme controls the path prefix of published files. Republish the site to make changes visible to visitors.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysLocScope3",
+      "value": "Individual projects can override these defaults in Site management.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysScopeTitle",
+      "value": "What these settings affect",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysSumRegion",
+      "value": "Global defaults",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysSumTradeSub",
+      "value": "Default region and currency for new projects",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTabCDN",
+      "value": "Edge cache and CDN",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTabCore",
+      "value": "General settings",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTrdScope1",
+      "value": "Sets the initial country for shipping, taxes and checkout addresses.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTrdScope2",
+      "value": "Existing orders and products with an explicit currency keep their currency.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sysTrdScope3",
+      "value": "Manage currency conversion and automatic rate updates in Currencies and exchange rates.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "uiKitAlert",
       "value": "Semantic alerts",
       "scope": "admin_ui",

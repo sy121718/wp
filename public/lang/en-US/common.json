@@ -3331,6 +3331,12 @@
       "remark": "admin/system/i18n.html"
     },
     {
+      "key": "uiFieldSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "uiFilterClear",
       "value": "Clear",
       "scope": "admin_ui",
@@ -13812,7 +13818,7 @@
     },
     {
       "key": "wbWid169",
-      "value": "Runs after a successful form submit; native submits fire immediately, HTMX waits for the request to succeed.",
+      "value": "Conditions are checked at submission. Async forms run actions after a successful response. Other forms run them on submit.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

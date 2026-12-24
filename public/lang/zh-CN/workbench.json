@@ -19,6 +19,18 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbModeDoc",
+      "value": "独立文档（只影响这个商品）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbModeFollow",
+      "value": "跟随模板中（模板更新会同步到这里）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbReapplyTpl",
       "value": "恢复跟随云模板",
       "scope": "admin_ui",
@@ -49,6 +61,30 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbTitleBlock",
+      "value": "编辑块：",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTitleInst",
+      "value": "自定义商品页",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTitlePagePre",
+      "value": "编辑器 · ",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTitleTpl",
+      "value": "编辑模板：",
+      "scope": "admin_ui",
+      "category": "ui"
     }
   ]
 }

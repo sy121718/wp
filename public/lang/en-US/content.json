@@ -275,6 +275,18 @@
       "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess had no i18n entry in any language"
     },
     {
+      "key": "aSetAllowCmt",
+      "value": "Allow comments on articles",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "aSetAllowCmtH",
+      "value": "When disabled, article pages hide the comment form and reject new comments. When enabled, new comments go to the moderation queue.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "aSetIntroDesc",
       "value": "Article detail and list pages use cloud template bindings; switching takes effect immediately and is audited. When unbound, the system default template is used.",
       "scope": "admin_ui",

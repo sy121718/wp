@@ -267,12 +267,24 @@
       "remark": "internal/module/comment/inbound/http"
     },
     {
+      "key": "cmtDoneMixed",
+      "value": "已审核 {count} 条评论。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "cmtDoneReject",
       "value": "已驳回 {count} 条评论。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtDoneSpam",
+      "value": "已将 {count} 条评论标记为垃圾。",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "cmtEmptyHint",
