@@ -24,15 +24,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// MediaPageTemplate 是媒体库后台页的模板。
-const MediaPageTemplate = "admin/media/media.html"
-
-// MediaUploadPageTemplate 是上传页模板。
-const MediaUploadPageTemplate = "admin/media/media_upload.html"
-
-// MediaEditPageTemplate 是附件编辑页模板。
-const MediaEditPageTemplate = "admin/media/media_edit.html"
-
 // Handle 是媒体数据接口的控制器集合。
 type Handle struct {
 	svc mediacontract.MediaService

@@ -103,16 +103,16 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 	adminPages = adminPages.Scene("media")
 	adminPages.GET("/media",
 		mw.PageAuthz("/api/media/list"),
-		MediaPage).Page(MediaPageTemplate).Name("admin.media.media")
+		MediaPage).Name("admin.media.media")
 
 	adminPages.GET("/media/upload",
 		mw.CasbinMiddlewareForPathAs("/api/media/upload", http.MethodPost),
-		MediaUploadPage).Page(MediaUploadPageTemplate).Name("admin.media.mediaUpload")
+		MediaUploadPage).Name("admin.media.mediaUpload")
 
 	handle := NewHandle(svc)
 	adminPages.GET("/media/edit",
 		mw.PageAuthz("/api/media/list"),
-		handle.MediaEditPage).Page(MediaEditPageTemplate).Name("admin.media.mediaEdit")
+		handle.MediaEditPage).Name("admin.media.mediaEdit")
 
 	adminPages.POST("/media/edit",
 		mw.CasbinMiddlewareForPath("/api/media/update"),
