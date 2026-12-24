@@ -1,8 +1,11 @@
 package feature
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -10,10 +13,14 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	livechatdto "go_wp/internal/module/livechat/dto"
+	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	livechatmodel "go_wp/internal/module/livechat/model"
 	livechatservice "go_wp/internal/module/livechat/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/realtime"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -76,6 +83,10 @@ func TestWave5C_LivechatPG_LatestMessagesTokensAndUniqueOpenSession(t *testing.T
 		convID = id
 	}
 
+	t.Run("VisitorStream", func(t *testing.T) {
+		testVisitorStream(t, svc, pid, convID, "vis-concurrent")
+	})
+
 	// BUG-183: 写入 15 条消息，ListByConversation(limit=12) 必须返回最新的 12 条（#4..#15）且时间正序
 	_ = convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
 		for i := 1; i <= 15; i++ {
@@ -111,5 +122,66 @@ func TestWave5C_LivechatPG_LatestMessagesTokensAndUniqueOpenSession(t *testing.T
 	todayTokens, err := msgs.SumTodayAITokens(ctx, pid, dayStart)
 	if err != nil || todayTokens != 150 {
 		t.Fatalf("BUG-186 期望今日 token=150，实际=%d err=%v", todayTokens, err)
+	}
+}
+
+// 复用已建会话，验证只有本站的会话所有人可以完成 SSE 握手。
+func testVisitorStream(t *testing.T, svc *livechatservice.Service, pid, convID, owner string) {
+	hub := realtime.New(realtime.Config{Authorizer: realtime.AuthorizerFunc(func(_ context.Context, scope realtime.Scope, channel string, _ realtime.Visibility) error {
+		if scope.ProjectID != pid || scope.UserID != owner || channel != "livechat-conv-"+convID {
+			return realtime.ErrNotAuthorized
+		}
+		return nil
+	})})
+	defer hub.Close()
+	h := livechathttp.NewHandle(svc, nil, hub)
+	r := web.New(nil)
+	siteID := uuid.NewString()
+	r.Use(func(c *web.Ctx) { c.Set(builtin.SiteProjectIDKey, pid); c.Set(builtin.SiteIDKey, siteID); c.Next() })
+	r.HandleWithProtocol(http.MethodGet, "/sessions/:id/stream", web.ProtocolStream, h.VisitorStream)
+	srv := httptest.NewServer(r)
+	defer srv.Close()
+	client := srv.Client()
+	client.Timeout = 5 * time.Second
+	signed := svc.SignVisitorCookie(owner)
+	for _, tc := range []struct {
+		name, id, cookie, project string
+		status                    int
+	}{
+		{"badID", "invalid", signed, pid, http.StatusBadRequest},
+		{"wrongProject", convID, signed, uuid.NewString(), http.StatusUnauthorized},
+		{"missingCookie", convID, "", pid, http.StatusUnauthorized},
+		{"badSignature", convID, signed + "x", pid, http.StatusUnauthorized},
+		{"wrongVisitor", convID, svc.SignVisitorCookie("other"), pid, http.StatusUnauthorized},
+		{"missingSession", uuid.NewString(), signed, pid, http.StatusUnauthorized},
+		{"owner", convID, signed, "", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, err := http.NewRequest(http.MethodGet, srv.URL+"/sessions/"+tc.id+"/stream?projectId="+tc.project, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.cookie != "" {
+				req.AddCookie(&http.Cookie{Name: "gowp_lc_vid", Value: tc.cookie})
+			}
+			res, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status || len(res.Cookies()) != 0 {
+				t.Fatalf("status=%d cookies=%d", res.StatusCode, len(res.Cookies()))
+			}
+			stream := res.Header.Get("Content-Type") == "text/event-stream; charset=utf-8"
+			if stream != (tc.status == http.StatusOK) {
+				t.Fatalf("错误的 SSE 协议：%s", res.Header.Get("Content-Type"))
+			}
+			if stream {
+				line, err := bufio.NewReader(res.Body).ReadString('\n')
+				if err != nil || line != ": connected\n" {
+					t.Fatalf("握手失败：%q err=%v", line, err)
+				}
+			}
+		})
 	}
 }

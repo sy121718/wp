@@ -151,7 +151,7 @@ func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {
 		return nil, livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
 	scopedPID, scopeErr := resolveLivechatSiteProject(c, c.Request().URL.Query().Get("projectId"))
-	handler := realtime.NewSSEHandler(realtime.StreamConfig{
+	realtime.NewSSEHandler(realtime.StreamConfig{
 		Hub: h.hub,
 		ScopeOf: func(r *http.Request) (realtime.Scope, error) {
 			if scopeErr != nil {
@@ -165,19 +165,15 @@ func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {
 			return realtime.Scope{ProjectID: pid, UserID: vKey}, nil
 		},
 		ChannelOf: func(_ *http.Request) (string, error) {
-			if convID == "" {
-				return "", errors.New("missing session id")
-			}
 			return "livechat-conv-" + convID, nil
 		},
-	})
-	handler.ServeHTTP(c.Writer(), c.Request())
+	}).ServeHTTP(c.Writer(), c.Request())
 	return nil, response.ErrHandled
 }
 
 func (h *Handle) AdminStream(c *web.Ctx) (web.Result, error) {
 	adminID := builtin.CurrentUserID(c)
-	handler := realtime.NewSSEHandler(realtime.StreamConfig{
+	realtime.NewSSEHandler(realtime.StreamConfig{
 		Hub: h.hub,
 		ScopeOf: func(r *http.Request) (realtime.Scope, error) {
 			pid, err := h.svc.ResolveAdminProject(r.Context(), r.URL.Query().Get("projectId"))
@@ -189,7 +185,6 @@ func (h *Handle) AdminStream(c *web.Ctx) (web.Result, error) {
 		ChannelOf: func(_ *http.Request) (string, error) {
 			return "livechat-admin", nil
 		},
-	})
-	handler.ServeHTTP(c.Writer(), c.Request())
+	}).ServeHTTP(c.Writer(), c.Request())
 	return nil, response.ErrHandled
 }
