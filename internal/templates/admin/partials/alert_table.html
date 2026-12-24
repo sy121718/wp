@@ -4,25 +4,22 @@
 {{canTransfer := canAccess("/api/inventory/transfer/create", "POST")}}
 {{canAdjust := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasActions := canPurchase || canTransfer || canAdjust}}
-{{emptyCols := 10 + (hasActions ? 1 : 0)}}
-<div class="table-wrap table-scroll" tabindex="0">
-    <table class="data-table">
-        <thead><tr>
-            <th>{{ t("skuColCode", "SKU 编码") }}</th>
-            <th>{{ t("skuColName", "名称") }}</th>
-            <th>{{ t("ovColAvail", "可售") }}</th>
-            <th>{{ t("ovColOnHand", "在库") }}</th>
-            <th>{{ t("alertInTransit", "在途") }}</th>
-            <th>{{ t("ovColDaily", "日均") }}</th>
-            <th>{{ t("ovColDos", "预计可售天数") }}</th>
-            <th>{{ t("alertColReorder", "补货点") }}</th>
-            <th>{{ t("alertColBasis", "触发依据") }}</th>
-            <th>{{ t("alertColSuggest", "建议补货") }}</th>
-            {{if hasActions}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :actions="hasActions" :actionsLabel='t("commonActions", "操作")'>
+<template x-slot="head">
+    <th t="skuColCode">SKU 编码</th>
+    <th t="skuColName">名称</th>
+    <th t="ovColAvail">可售</th>
+    <th t="ovColOnHand">在库</th>
+    <th t="alertInTransit">在途</th>
+    <th t="ovColDaily">日均</th>
+    <th t="ovColDos">预计可售天数</th>
+    <th t="alertColReorder">补货点</th>
+    <th t="alertColBasis">触发依据</th>
+    <th t="alertColSuggest">建议补货</th>
+</template>
+
         {{if len(rows) == 0}}
-        <tr><td colspan="{{emptyCols}}" class="cell-wrap">{{ emptyText }}</td></tr>
+        <tr><td x-empty-cell>{{ emptyText }}</td></tr>
         {{else}}
         {{range _, a := rows}}
         <tr>
@@ -36,8 +33,7 @@
             <td data-label="{{ t("alertColReorder", "补货点") }}">{{ fixed(a.ReorderPoint, 0) }}</td>
             <td data-label="{{ t("alertColBasis", "触发依据") }}">{{if a.TriggerBasis == "fixed"}}{{ t("basisFixed", "固定阈值") }}{{else if a.TriggerBasis == "dynamic"}}{{ t("basisDyn", "动态补货点") }}{{else}}{{ t("basisOut", "缺货") }}{{end}}</td>
             <td data-label="{{ t("alertColSuggest", "建议补货") }}">{{ fixed(a.SuggestQty, 0) }}</td>
-            {{if hasActions}}
-            <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
+            <td x-row-actions>
                 {{if canPurchase}}
                 <a class="btn btn-sm btn-ghost" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject, "skuCode", a.SKUCode, "qty", fixed(a.SuggestQty, 0)) }}">{{ t("alertGoPO", "去采购") }}</a>
                 {{end}}
@@ -51,11 +47,8 @@
                 <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.adjust", "project", selectedProject, "sku", a.SKUCode) }}">{{ t("alertGoAdjust", "盘点调整") }}</a>
                 {{end}}
             </td>
-            {{end}}
         </tr>
         {{end}}
         {{end}}
-        </tbody>
-    </table>
-</div>
+        </table>
 {{end}}

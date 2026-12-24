@@ -338,20 +338,17 @@
                             {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashRankTabPgs", "热门页面") }}</button>
                 {{end}}</div>
                 {{if .Overview.OrdersReady}}<div class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
-                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankProds", "热销商品") }}">
-                        <table class="data-table dash-rank-table">
-                            <thead>
-                            <tr>
-                                <th class="col-num">{{ t("dashTopColRank", "名次") }}</th>
-                                <th>{{ t("dashTopColProd", "商品") }}</th>
-                                <th class="col-num">{{ t("dashTopQuantity", "销量") }}</th>
-                                <th class="col-num">{{ t("dashTopAmount", "销售额") }}</th>
-                            </tr>
-                            </thead>
-                            <tbody>
+                    <table x-table class="data-table dash-rank-table" :ariaLabel='t("dashRankProds", "热销商品")'>
+<template x-slot="head">
+    <th class="col-num" t="dashTopColRank">名次</th>
+    <th t="dashTopColProd">商品</th>
+    <th class="col-num" t="dashTopQuantity">销量</th>
+    <th class="col-num" t="dashTopAmount">销售额</th>
+</template>
+
                             {{if len(.Overview.Top) == 0}}
                             <tr>
-                                <td colspan="4" class="cell-wrap">{{ emptyState(t("dashEmptyProds", "当前区间暂无商品成交")) }}</td>
+                                <td x-empty-cell>{{ emptyState(t("dashEmptyProds", "当前区间暂无商品成交")) }}</td>
                             </tr>
                             {{else}}
                             {{range _, it := .Overview.Top}}
@@ -366,9 +363,7 @@
                             </tr>
                             {{end}}
                             {{end}}
-                            </tbody>
-                        </table>
-                    </div>
+                            </table>
                 </div>
                 {{end}}{{if .Overview.AnalyticsReady}}<div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage"{{if .Overview.OrdersReady}} hidden{{end}}>
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankTabPgs", "热门页面") }}">
