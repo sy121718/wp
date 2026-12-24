@@ -332,7 +332,7 @@ func setupCustomerPages(pages *web.Router,
 	// 新建客户抽屉：绑定建客写权限，与列表页新建按钮一致。
 	pages.GET("/customers/new",
 		mw.PageAuthzAs("/api/customer/create", http.MethodPost),
-		h.CustomerNewDrawer).Fragment(userCustomerCreateDrawerTemplate).Name("admin.user.customersNew")
+		h.CustomerNewDrawer).Fragment().Name("admin.user.customersNew")
 }
 
 // VisitorCSRFMiddleware 签发或校验访客令牌；会话与个人响应（含失败）均不可缓存。

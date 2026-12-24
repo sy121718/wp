@@ -49,7 +49,6 @@ type CustomerPageWiring struct {
 
 // NewCustomerHandle 构造客户控制器。
 const (
-	userCustomerCreateDrawerTemplate = "admin/user/drawers/customer_form.html"
 	userCustomerCreateResultTemplate = "admin/user/components/customer_created.html"
 )
 
