@@ -38,3 +38,5 @@
 | `ExpandSugar` 编译期标签与属性语法糖 | `Set.parse` 在词法分析前执行 1:1 保行号展开：支持 `<x-*>` 组件标签与 `<x-slot:*>` 块插槽（自动按需注入 `/admin/partials/*.html` 的 `import`）、`:attr="expr"`（URL 属性自动包 `safeURL`、布尔属性条件输出）、`t="key"` / `t:attr="key|兜底"` 原生取词糖与 `x-if="cond"` 条件指令。 |
 | `io/ioutil` 与 `interface{}` | 非测试文件改用 `io` 与 `any`；上游测试文件保持原样（除 `dump_test.go` 的 dev 模式适配）。 |
 | 渲染缓冲池化（上游之外） | 收益在 `pkg/view/jet`：`BenchmarkJetInstanceRender` 4836→2755 ns/op、1837→1598 B/op、22→19 allocs/op（不同批次 5000 次 A/B：2929→2766 ns/op，分配数一致改善 3 次）。 |
+| 组件签名发现和元素指令 | `DiscoverComponents` 读取显式导出的 Jet 块，推断参数与默认类型。`x-for`、`x-if` 和 `ElementDirective` 在编译期展开。应用的授权、资源显示和交互规则在引擎外注册。动态共享参数只求值一次，调用参数和透传属性取调用处作用域。 |
+| 原生标签增强 | 注册表中声明 `Element` 的组件通过 HTML 布尔属性启用，检查固定属性、透传与插槽冲突。未声明指令的原生标签无需组件注册。 |

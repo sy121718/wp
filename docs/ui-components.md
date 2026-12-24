@@ -7,26 +7,90 @@
 
 > 所有片段实体属主在 `pkg/view/ui/templates/admin/partials/`，业务目录不保留副本。
 > 取词只有两个出口：模板里的请求级 `t(key, 兜底)`（或编译期语法糖 `t="key"` / `t:attr="key|兜底"`），与 JSON 出口的 `pkg/response`。
-> **Go 不写界面**：标签、属性、URL、HTMX 目标归 Jet；Controller 只选模板、交业务事实。
+> **Go 不写界面**：标签、属性、URL 和局部更新区域归 Jet；Controller 交业务事实，视图绑定可交给路由和模板。
 
 ---
 
-## 零、声明式 `<x-...>` 标签与属性语法糖（推荐标准写法）
+## 视图绑定与交互排查
 
-`pkg/view/engine` 已在编译期内置 1:1 保行号的类 Blade/Vue 标签语法糖（零运行时损耗，`cmd/jetcheck` 与词条门禁原生支持）。**新写或迁移后台模板一律优先使用以下语法，不再手写顶层 `{{import "../partials/..."}}`、`xxxOpen/xxxClose`、`slotRaw(sprintf(...))` 或冗余 `isset(...)`：**
+[机器人管理路由](../internal/module/imbot/inbound/http/imbot_router.go) 展示了三种写法。以下示例的组前缀是 `/admin`，鉴权中间件仍按实际路由挂载。
+
+```go
+p.GET("/imbot/bots", h.BotsPage).Page()
+p.GET("/imbot/bots/new", h.BotNewDrawer).Fragment()
+p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_test.html")
+```
+
+第一行按完整路径找到 `admin/imbot/bots.html`。第二行由 [共享抽屉模板](../internal/templates/admin/imbot/drawers/bot_form.html) 开头的 Jet 注释指定，允许多个路由共用模板。第三行直接指定文件。
+
+```html
+{* @route GET /admin/imbot/bots/new *}
+{* @route GET /admin/imbot/bots/edit *}
+```
+
+局部路由也可以用 `{* @route GET /admin/example/rows block=rows *}` 指向模板中的具名块。声明写在文件头，每行一条。绑定在所有模块挂载后由 `router.BindViews()` 完成，修改绑定后重启。显式声明冲突、未知路由和缺失目标会阻止启动。组上的 `p.Fragment().POST(...)` 只选响应协议，适合无需绑定业务模板的普通写入。
+
+控制器可直接写 `return c.Respond(h.svc.List(ctx, req))`。HTML 视图数据使用结构体、结构体指针或字符串键的 map。JSON 路由沿用原有信封。只返回错误的普通写操作可以写 `return web.Done(h.svc.Delete(ctx, req))`。
+
+后台调试模式可在浏览器控制台执行 `console.table(window.interactionDebug.records())`，按 id 关联单次交互，按 requestID 对照服务端日志。最近 200 条记录只保存在当前页面内存中，调用 `window.interactionDebug.clear()` 清空。生产页面不引入调试脚本。
+
+构建器集合分页始终保留静态页和原生锚点。可选的 `filterEndpoint` 使用站内路径，收到 `page` 查询参数后返回单个 `.sky-loop-page` HTML 元素，id 与目标锚点一致，内部是纯展示内容。不会在只读预览里请求端点。返回整页、非 HTML、目标不匹配或超时时保留原内容。该能力不会自动注册业务端点。
+
+## 零、原生控件和 Jet 编译期增强
+
+基础控件使用 HTML 原生标签。Jet 在编译期识别增强属性，普通表单沿用浏览器默认行为。需要多块结构、具名插槽的区域可使用 Jet 组合部件。
 
 | 语法 | 编译期行为与示例 |
 |---|---|
 | `<x-list-filter>...</x-list-filter>` | 自动引入 `list_shell.html` 并展开为筛选卡外壳 |
 | `<x-list-card>` + `<x-slot:actions>...</x-slot:actions>` | 自动展开 `listCardOpen/Tools/HeadClose/Close`；支持 `actions` / `toolbar` / `footer` 块级 HTML 插槽（插槽内动态变量自动 HTML 转义，无需 `sprintf`） |
-| `<x-card>` / `<x-drawer>` / `<x-form>` / `<x-field>` / `<x-table>` / `<x-modal>` / `<x-bulk-bar>` / `<x-bulk-btn>` | 自动引入对应 partial 并配平开闭标签（`<x-form>` 与 `<x-drawer>` 自动内嵌 CSRF 与默认「取消/保存」词条，漏闭合编译期直接报行号） |
-| `<x-widget>` | 懒加载独立业务组件占位壳：`<x-widget :src=".WidgetURL" trigger="intersect once" authz="/api/order/overview" lines="4" include="#filter" />`（自动引入 `widget_shell.html`；默认按 `src` 纯路径——或显式 `authz` 路径——实时走内存 Casbin 鉴权决定是否渲染，不绑定易变的权限 `code`，内置骨架屏、局部错误态与点击重试，成功由 `hx-swap="outerHTML"` 替换为独立 Fragment） |
-| `<x-search>` / `<x-segmented>` / `<x-multiselect>` / `<x-select>` / `<x-filter-reset>` | 筛选控件单标签声明：`<x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys" t:label="aiSessColProv\|供应商" t:placeholder="aiSessAllProv\|全部供应商" />`（兼容 `[]string` 与 `{ID, Name}` 结构体切片，自动派生 `id` 与 `aria-label`） |
+| `<x-card>` / `<x-field>` / `<x-modal>` / `<x-bulk-bar>` | 卡片、带标签和提示的字段、对话框与批量操作栏 |
+| `<form x-write method="post">` / `<form x-drawer method="post">` | 提供 id 与 action，自动加入 CSRF、局部反馈、保存操作和提交权限判断 |
+| `<table x-table>` / `<button x-bulk-btn type="submit">` | 统一列表表头、批量确认和按钮 |
+| `<x-widget>` | 独立区域按需加载。示例为 `<x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter" />`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
+| `<input x-search type="search">` / `<x-segmented>` / `<x-multiselect>` / `<select x-select>` / `<a x-filter-reset>` | 筛选控件单标签声明：`<x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys" t:label="aiSessColProv\|供应商" t:placeholder="aiSessAllProv\|全部供应商" />`（兼容 `[]string` 与 `{ID, Name}` 结构体切片，自动派生 `id` 与 `aria-label`） |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
 | `x-if="cond"` 与缺键安全 `??` | `<a x-if="!mineOnly" :href="...">` 自动外包 `{{if (!mineOnly)}}...{{end}}`；`.SessionsAction ?? "/admin/ai/sessions"` 对 `nil` 与 `map` 缺键安全回落 |
 
 ---
+
+### 原生增强与浏览器组件的边界
+
+- 普通输入、选择、提交等使用原生 HTML。页面和片段的条件、权限与翻译由 Jet 处理。原生标签有 IDE 的类型和属性提示，项目扩展属性由 Jet 编译与 `jetcheck` 校验。
+- 有独立生命周期的复杂交互可以用 TypeScript 定义自定义元素。需要复用全局主题、表单和事件委托时优先使用普通 DOM。组件移除时释放监听、定时器和观察器，重复插入不能重复绑定。
+- 需要样式隔离时才创建 Shadow DOM，并在根内完成初始化和目标定位。画布预览保留 iframe。参见 [自定义元素生命周期](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements)。
+
+### 资源、控件与局部更新
+
+```jet
+<a x-resource href="/admin/inventory/warehouses"></a>
+<a x-resource class="settings-quick-link" href="/admin/sites"></a>
+<button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' size="wide"></button>
+<form x-action method="post" x-if=".CanCancel" action="/admin/inventory/purchases/cancel"
+          :params='map("projectId", selectedProject, "id", o.ID)'
+          t:label="purCancel|取消单据" reload></form>
+```
+
+- 空的 `a x-resource` 读取 GET 路由的授权结果与资源名称、译名和图标。查不到可用资源或未授权时，服务端不输出入口。精确入口的配置优先，同一授权目标下的其他路由可复用目标的名称和图标。局部动作可通过 `t:label` 和 `icon-name` 覆盖。
+- `x-drawer-trigger` 打开后台抽屉。`x-action` 自带独立 POST 表单、CSRF、确认和结果区，放在其他表单外。服务端仍会校验提交权限和业务状态。
+- 自定义正文用 `<a x-can href="/admin/sites">…</a>`。独立区块用 `<section x-can="POST /api/inventory/warehouse/create">…</section>`。动态请求用 `:href`、`:action` 或 `:data-read-src`、`:data-drawer-src` 等绑定。地址只求值一次。按 `x-for`、`x-if`、授权、正文的顺序执行。无权时正文和子组件不执行。
+- `form x-write`、`form x-drawer` 默认根据提交地址判断保存权限。明确指定 `:allowed` 会覆盖默认判断，复合条件要同时保留业务资格和路由授权。需要隐藏整个表单时用 `x-can`。
+- 编辑器工具栏、结构树和属性面板使用普通 `input`、`button` 和 `select`。样式由 CSS 决定，交互继续使用已有的 TypeScript 和 `data-*`、`aria-*`。图标用 `{{icon("warehouse")}}`。
+
+```jet
+<button type="button" class="btn" x-for="row in .Rows" x-if="row.Visible" :data-id="row.ID">{{row.Name}}</button>
+<input class="form-input" type="search" id="filter" name="q" :value=".Keyword" autocomplete="off">
+```
+
+公共部件在 `pkg/view/ui/templates` 中用声明导出。`+on:tag` 将声明限制在对应原生标签，`+method:post`、`+type:button` 等要求固定属性。带 `+content` 的控件把子节点传给 Jet 正文插槽。块签名独占一行，参数没有默认值时必填。布尔和整数默认值参与静态校验。`+attrs` 允许受限透传，模板在开始标签中用 `{{yield content}}` 接收属性。成对部件另写结束块名，具名插槽用 `+open:名称` 或 `+close:名称` 指定捕获位置。
+
+```jet
+{* @component x-note note +attrs *}
+{{block note(label, className="form-hint")}}
+<p class="{{className}}"{{yield content}}>{{label}}</p>
+{{end}}
+```
 
 ## 一、整页与列表壳
 
@@ -144,8 +208,8 @@
 自定义参数名时直接传给同一片段。下例分别使用商品目录的 `size` 和独立页码键 `setPage`，后者不附带页大小。
 
 ```jet
-{{include "../partials/pagination.html" paginationProps(.Result.Pagination, .["req_path"], "page", "size")}}
-{{include "../partials/pagination.html" paginationProps(.SetsPagination.Paging(), .["req_path"], "setPage", "")}}
+<x-pagination :page=".Result.Pagination" :path='.["req_path"]' limit-param="size" />
+<x-pagination :page=".SetsPagination.Paging()" :path='.["req_path"]' page-param="setPage" limit-param="" />
 ```
 
 ### 1.5 内联提示 / 指标卡 / 详情键值（`alert_shell` / `stat_shell` / `data_list_shell`）
@@ -182,7 +246,7 @@
 |---|---|---|
 | `dropdown_menu_shell.html` | `dropdownOpen(id, label, triggerCls="btn btn-sm", align="end")`、`dropdownItem(label, href="", danger=false)`、`dropdownSep()`、`dropdownClose()` | 声明式操作下拉菜单（`role="menu"`/`menuitem`）；底层走 `WBUI.popover` 原生 Top-Layer，不会被表格或卡片裁切，支持方向键/Esc 键盘导航 |
 | `popover_shell.html` | `popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")`、`popoverClose()` | 轻浮层（口径说明、行内预览）；走原生 Top-Layer，支持 `data-popover-close` |
-| `skeleton.html` | `skeletonLine(width="full")`、`skeletonBlock(height="md")`、`skeletonCard(lines=3)` | HTMX 局部加载占位（统一 `aria-hidden="true"` 与 `data-slot="skeleton"`） |
+| `skeleton.html` | `skeletonLine(width="full")`、`skeletonBlock(height="md")`、`skeletonCard(lines=3)` | 局部加载占位（统一 `aria-hidden="true"` 与 `data-slot="skeleton"`） |
 
 ```jet
 {{import "../partials/dropdown_menu_shell.html"}}
@@ -208,26 +272,14 @@
 
 ### 2.1 表单壳 `form_shell.html`
 
-| 块 | 参数（默认值） | 职责 |
-|---|---|---|
-| `formOpen(id, action, next="", reload=false, close="", target="find [data-write-result]", swap="innerHTML")` | `id` 表单 DOM id；`action` 本站端点；`next` 成功后导航；`reload` 成功后刷新；`close` 成功后关闭的抽屉选择器 | 卡片 + 标准 HTMX 写表单头 + CSRF + 顶部错误槽 |
-| `formClose(cancelHref="", cancelLabel="", saveLabel="", allowed=true)` | 标签均已取词；`allowed` 为权限事实 | 底部 `form_actions` + 关闭表单与卡片 |
-
-标准声明（写属性门禁的判据）：`data-write`、唯一 `hx-post`、`hx-target`、`hx-swap`、
-`hx-sync="this:drop"`、`hx-disable="findAll button:not(:disabled)"`。
-失败片段只进入 `[data-write-status]`（保留输入与焦点）；成功去向由 `next` / `reload` / `close` 声明。
-
 ```jet
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
-{{yield formOpen(id="reason-new-form", action=sprintf("/admin/inventory/reason/create?%s", .ListQuery), next=cancelHref)}}
+<form x-write method="post" id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)'
+        :next="cancelHref" :cancel-href="cancelHref" t:save-label="invWhyCreate|新建自定义原因">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
-    <div class="form-grid">
-        {{yield fieldOpen(id="rs-new-code", label=t("admin.inventory.reasons.labelCode", "原因 code"), required=true)}}
-        <input class="form-input" id="rs-new-code" type="text" name="code" required>
-        {{yield fieldClose()}}
-    </div>
-{{yield formClose(cancelHref=cancelHref, cancelLabel=t("admin.common.action.cancel", "取消"), saveLabel=t("admin.inventory.reasons.create", "新建自定义原因"), allowed=isset(.Buttons["inventory.reason_create"]))}}
+    <x-field id="rs-new-code" t:label="invWhyLabelCode|原因 code" required>
+        <input type="text" class="form-input" id="rs-new-code" name="code" required>
+    </x-field>
+</form>
 ```
 
 ### 2.2 字段 `form_field.html`
@@ -268,34 +320,48 @@
 
 ```html
 <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-        hx-get="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
-        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+        data-drawer-src="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
         data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
 ```
 
-本地模板抽屉同理：`<template id="tpl-x">` 里放片段内容，按钮 `data-drawer-open="#tpl-x"`。
+抽屉入口只声明一次站内地址。原生脚本把有效片段放入当前抽屉的 `[data-drawer-body]`，关闭或切换时取消旧加载。入口使用资源的名称和图标时，可直接使用 `<button x-drawer-trigger type="button" src="/admin/menus/new"></button>`。
+
+- 本地抽屉在 `<template id="tpl-x">` 里放内容，按钮使用 `data-drawer-open="#tpl-x"`。
+- 抽屉内切换步骤时，按钮只写 `type="button" data-drawer-src="/…"`，查询表单写 `data-drawer-step method="get" action="/…"`。失败时保留当前表单，错误显示在抽屉宿主。
 
 ### 3.2 抽屉片段 `drawer_shell.html`
 
-| 块 | 参数（默认值） | 职责 |
-|---|---|---|
-| `drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target=…, swap="innerHTML")` | 同 formOpen | `data-drawer-fragment` 根表单 + CSRF + 独立错误槽 |
-| `drawerClose(saveLabel="", cancelLabel="", allowed=true)` | 已取词 | 底栏：取消（`data-drawer-close`）+ 保存 |
-
 ```jet
-{{import "../partials/drawer_shell.html"}}
-{{import "../partials/form_field.html"}}
-{{yield drawerOpen(id="warehouse-edit-form", action=sprintf("/admin/inventory/warehouse/update?%s", .ListQuery))}}
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <div class="form-grid">
-        {{yield fieldOpen(id="wh-edit-code", label=t("admin.inventory.label.code", "仓库短码"), required=true)}}
-        <input class="form-input" id="wh-edit-code" type="text" name="code" value="{{w.Code}}" required>
-        {{yield fieldClose()}}
-    </div>
-{{yield drawerClose(saveLabel=t("admin.inventory.list.save", "保存仓库"), cancelLabel=t("admin.common.action.cancel", "取消"), allowed=isset(.Buttons["inventory.warehouse_update"]))}}
+<form x-drawer method="post" id="warehouse-edit-form" :action='sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)'
+          t:save-label="invListSave|保存仓库">
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    <input type="hidden" name="id" value="{{w.ID}}">
+    <x-field id="wh-edit-code" t:label="invLabelCode|短码" required>
+        <input type="text" class="form-input" id="wh-edit-code" name="code" :value="w.Code" required>
+    </x-field>
+</form>
 ```
 
-### 3.3 写成功 / 写失败反馈
+### 3.3 局部读取
+
+局部 GET 使用浏览器原生控件和固定 Jet 片段。表单沿用 `method="get"` 和 `action`。链接默认读取 `href`，当完整页面和片段地址不同时额外声明 `data-read-src`。按钮直接声明 `data-read-src`。
+
+```jet
+<form method="get" action="/admin/knowledge/search"
+      data-read-target="#knowledge-search" data-read-swap="innerHTML">
+    <input type="hidden" name="project" value="{{sel}}">
+    <input type="search" name="q" required>
+    <button type="submit">{{t("kbSearchAction", "检索")}}</button>
+</form>
+<div id="knowledge-search" aria-live="polite"></div>
+```
+
+- `data-read-target` 接受 `this` 或 `#id`。`innerHTML` 替换内容，`outerHTML` 替换整个元素。商品发布历史的“加载更多”用后者把按钮替换成新记录和下一页按钮。
+- `x-widget` 用 `trigger="load"` 在可见时首载，用 `trigger="tab"` 在页签展示时首载，用 `trigger="intersect"` 在进入视口时首载。`include="#filter"` 读取同页筛选表单。可在表单上用 `data-widget-filter` 触发已加载组件的刷新。
+- 轮询区域写 `data-read-trigger="poll" data-read-interval="2000"`，两秒后首次请求。需要立即读取时将触发方式改为 `load`。服务端返回的终态片段不再声明轮询。
+- 输入搜索用 `data-read-search="#as-lookup" data-read-delay="300"`。响应复用较大的片段时，`data-read-select="#as-lookup-results"` 只提取该区域的子内容，保留当前输入框。
+
+### 3.4 写成功 / 写失败反馈
 
 - 成功：`pageview.Success(c)` / `pageview.SuccessMessage(c, key, fallback)`，响应体是 `write_success.html` 片段，交换目标由表单声明。
 - 失败：`pageview.FailParam(c, scene)` / `pageview.FailStatus(c, status, scene, err)` / `pageview.FailScene(c, scene, err)`；HTML 失败只进入声明的错误区，不替换已编辑表单。
@@ -343,22 +409,92 @@
 
 ---
 
-## 五、HTMX 写操作标准配对
+## 五、原生写表单
 
-| 项 | 标准写法 |
+整页编辑用 `<form x-write>`，抽屉用 `<form x-drawer>`，带权限、参数和确认的独立操作用 `<form x-action>`。三者都写 `method="post"` 和一个 `action`。Jet 输出原生表单、CSRF 隐藏域和反馈区，后台常驻脚本通过事件委托处理提交。动态插入的表单无需单独初始化。
+
+特殊布局可以直接声明原生表单。在模板中独立校验操作权限，服务端提交时再次鉴权。
+
+```jet
+<form data-write method="post" action="/admin/inventory/warehouse/create"
+      data-write-target="result" data-write-swap="innerHTML">
+    {{csrfField()}}
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    {* 仓库编码、名称等业务字段 *}
+    {{if canAccess("/api/inventory/warehouse/create", "POST")}}
+    <button type="submit" data-requires-js hidden>{{t("invCreateSubmit", "新建仓库")}}</button>
+    {{end}}
+    <div data-write-result></div>
+    <p data-write-status role="status" hidden></p>
+</form>
+```
+
+| 行为 | 模板声明与执行规则 |
 |---|---|
-| 写方法 | 后台表单只用 `hx-post`（PUT/PATCH/DELETE 页面自己写 form 标签，不复用 form_shell） |
-| 成功目标 | `hx-target="find [data-write-result]" hx-swap="innerHTML"` |
-| 防重复 | `hx-sync="this:drop"` |
-| 提交期禁用 | `hx-disable="findAll button:not(:disabled)"` |
-| 确认 | `hx-confirm="…"` |
-| 独立端点按钮 | `type="button"` + `hx-sync="closest form:drop"` |
-| 文件上传 | `hx-encoding="multipart/form-data"` + `ginbinding.FormMultipart` |
-| 成功导航/刷新/关闭 | 只由发起模板声明：`data-write-next` / `data-write-reload` / `data-write-close` |
-| 读请求 | 不写 `data-write`；GET 表单用原生 `method="get" action="…"` |
+| 成功区域 | `result` 指表单内的 `[data-write-result]`，`this` 指本表单，`#id` 指指定元素。用 `innerHTML` 更新内容，`outerHTML` 替换整个元素，`delete` 在成功后移除目标 |
+| 防重复 | 提交期间锁定表单中的按钮，同一表单的重复请求会被忽略。多个表单写入同一区域时只接受最新请求的结果 |
+| 确认 | 表单或提交按钮使用 `data-confirm`，确认后保留原提交按钮的名称和值 |
+| 请求体 | 默认按表单编码，文件上传声明 `enctype="multipart/form-data"`。复杂对象用 `data-write-builder` 指定已注册的对象提供器 |
+| 成功动作 | 模板按需声明 `data-write-next`、`data-write-nav`、`data-write-reload` 或 `data-write-close` |
+| 失败 | 保留表单，在本表单的错误区反馈。JSON、整页、重定向和错误片段均不能触发成功动作 |
 
-禁写：v2 已删属性（`hx-disabled-elt` 等）、驼峰事件名（`htmx:afterSwap`）、旧 `data-write-*` 执行器属性。
-门禁：`scripts/check-write-attributes.sh`、`scripts/check-htmx-api.sh`。
+后台和工作台通过共享脚本加载原生控件。表单外的提交按钮通过 `form="表单 id"` 关联，同样参与防重复提交。原本禁用的按钮保持禁用。
+
+工作台编辑器入口静态导入面板请求模块。设置、密码、SEO、全局主题和诊断各用独立的空表单声明请求，保留 `data-write-builder`，通过 `requestSubmit()` 刷新。表单使用 `novalidate`，面板内尚未填完的字段不会阻断刷新。目标用 `data-write-target="#区域ID"` 指定，`data-write-swap="morph"` 使用本地 Idiomorph 更新内容，`data-write-sync="replace"` 让同一目标只接收最近的请求结果。设置和密码共用 `#wb-settings-content`，可见密码框通过 `form` 直接归属密码表单。全局主题保存表单用裸属性 `data-write-snapshot` 向保存回调提供提交时的数据。
+
+### 同一组字段提交到不同地址
+
+独立按钮使用 `type="submit"` 与 `formaction`，自行声明目标、交换方式、确认和成功动作。用 Jet 自动判断权限时还需写 `formmethod="post"`。只做预览或行编辑并允许字段暂时不完整时可指定 `formnovalidate`。示例取自语言清单的新增按钮。
+
+```jet
+<button type="submit" formmethod="post" formnovalidate
+        formaction="/admin/settings/locales/rows" name="action" value="add"
+        data-write-target="#locale-rows" data-write-swap="innerHTML">
+    {{t("cfgAddLocale", "添加语言")}}
+</button>
+```
+
+### 从其他表单取值
+
+`data-write-include` 用空格分隔来源。`article-form` 表示读取这张表单的可提交字段，`ord-list-form:ids` 只取其中名为 `ids` 的字段。来源使用表单 id，不写 `#`。附加字段按控件的实际表单归属收集，跳过其他表单的 `csrf_token`。多个动作共用选中行时，使用独立表单和外部提交按钮，避免嵌套表单。
+
+```jet
+<form id="ord-bulk-status-form" data-write method="post" action="/api/order/status"
+      data-write-include="ord-list-form:ids ord-bulk-remark-form:remark"
+      data-write-target="#ord-bulk-result" data-write-swap="innerHTML" hidden>
+    {{csrfField()}}
+</form>
+```
+
+### 自动读取评分与多区域响应
+
+- 只读的评分表单加 `data-write-auto`，首次挂载时自动提交一次。手动刷新仍使用提交按钮。
+- 需要同步多个区域时，在请求宿主用 `data-write-regions` 声明允许更新的全部附加区域 id。响应中每个附加区域带匹配的 `id` 与 `data-write-oob="outerHTML"` 或 `data-write-oob="innerHTML"`。例如创建 MCP 令牌时，明文只进入当前抽屉，`mcp-token-panel` 更新页面列表。对版本字段等按权限输出的区域，发起模板和响应模板使用相同的授权条件。
+
+### 访客表单与工作流
+
+访客页面在发布时生成静态 HTML。构建器按实际使用的属性挑选脚本，`data-write` 引入 `request.js` 和 `native-form.js`，`data-site-read` 引入 `site-data.js`。发布时可以将这些脚本合并到按内容寻址的运行时文件，纯展示页无需加载表单提交逻辑。资源选择见 [ui_script.go](../pkg/builder/ui_script.go)。
+
+访客表单用原生 `method="post"` 和 `action` 指向已注册的界面端点。`data-write-session="visitor"` 让写请求从当前访客会话读取 CSRF 令牌，通过 `X-CSRF-Token` 提交。页面不能把后台令牌写入静态文件。以[账号组件](../pkg/builder/components/userforms/user_forms_widget.jet)的找回密码表单为例，外层组件负责读取会话并启用字段。
+
+```jet
+<form method="post" action="/api/site/user/ui/forgot" data-user-flow="forgot"
+      data-write data-write-session="visitor"
+      data-write-target="result" data-write-swap="innerHTML">
+    <fieldset data-user-fields disabled>
+        <label>{{ t("ufgemail", "注册邮箱") }}<input type="email" name="email" required autocomplete="email"></label>
+        <button type="submit">{{ t("ufgsubmit", "发送重置验证码") }}</button>
+    </fieldset>
+    <div data-user-result data-write-result></div>
+    <div data-write-status role="status" aria-live="polite"></div>
+</form>
+```
+
+- 账号、购物车和订单表单用 `data-write-target="result"` 更新表单内的 `[data-write-result]`，保留各自的业务标记。动态插入的设备撤销表单也由同一个提交监听器处理。
+- [通用表单](../pkg/builder/components/form/form.jet)用 `data-site-read="/api/site/user/session"` 和 `data-site-view="visitorSession"` 准备会话。提交成功后，`data-write-target="this"` 配合 `data-write-swap="outerHTML"` 将整张表单换成回执。失败只更新 `[data-write-status]` 并保留输入。
+- [工作流](../pkg/builder/workflow/enhance.ts)在 `write:start` 时记录满足条件的规则，在响应通过校验且交换完成后，收到同一次提交的 `write:success` 才执行。两个事件的 `detail.owner` 指向原表单，`detail.requestKey` 是仅用于比对身份的对象。整表替换后，成功事件改由 `document` 派发。请求期间继续修改字段不会改变本次规则，失败、取消和已被取代的响应不会触发成功动作。普通同步表单仍在 `submit` 时执行规则。
+
+运行 `bash scripts/check-write-attributes.sh`、`bash scripts/check-write-fields.sh`、`bash scripts/check-write-endpoints.sh` 和 `bash scripts/check-write-combinations.sh` 核对声明、字段、路由与动作组合。
 
 ---
 
@@ -464,7 +600,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 | 空态必须落在 tbody 整行（表头常驻） | `scripts/check-empty-state-table-head.sh` |
 | 空态/徽标手写处只减不增 | `public/test/architecture/template_partial_test.go` |
 | 写表单唯一方法 + 目标/交换 + 属性登记 | `scripts/check-write-attributes.sh` |
-| HTMX 4 属性与事件名 | `scripts/check-htmx-api.sh` |
+| 检查模板和脚本是否重新引入 HTMX 请求属性、运行时调用或事件监听 | `scripts/check-htmx-api.sh` |
 | 控件必须有基座类 | `internal/templates/admin_form_base_test.go` |
 | 模板结构配平 | `internal/templates/admin_template_integrity_test.go` |
 | 片段唯一属主 | `internal/templates/props_contract_test.go` / `ui_mount_test.go` |
@@ -494,8 +630,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 ```
 
 - 参数是**具名参数**，不是 map：Jet 对 map 字面量参数的索引取值会把值判成 bool，具名参数没有这个问题。
-- 部件内部两个表单都走标准 HTMX 写配对（`data-write` + `hx-post` + `hx-target="find [data-write-result]"` + `hx-sync="this:drop"`），
-  不写 `hx-disable="findAll button:not(:disabled)"`（HTMX 4 收尾会把 disabled 直接置 false）。
+- 两个槽位各用一个原生 POST 表单，`action` 取自 `bindURL`，成功后更新本表单的 `data-write-result` 并刷新页面。
 - 新增业务接入：在自己的设置页 `import` 本部件、传 `entityType` 与写端点即可，不改部件。
 
 ### 9.2 写端点约定
@@ -513,7 +648,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 工作台顶栏按钮 `#wb-promote-template` 打开 `#wb-promote-panel`：名称、内容类型（product / article，默认取画布元数据 `meta.entityType`）、模板角色（detail / archive）。
 结构、文案与端点都由 `workbench/layout.html` 的 `data-promote-*` 下发，交互在 `internal/templates/src/js/editor-app/promote-template.ts`，文档取 `window.__wb.doc`（与「存草稿」同一份事实）。
 
-- 提交走编辑器已有的 JSON 请求通道（与 `/api/page/build` 同一条），不是 HTMX 写表单，因此面板里没有 `hx-post`。
+- 提交走编辑器已有的 JSON 请求通道（与 `/api/page/build` 同一条）。
 - 后端 `ContentTemplateService.Create` 只存不解释：绑定、集合循环与节点 id 全部原样落库，新建后可在内容模板页继续编辑。
 - 未绑定字段的「一键勾选映射到实体字段」尚未做（当前只保留画布现值），需要时在面板里补一步字段映射预览。
 
