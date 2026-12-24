@@ -17,7 +17,7 @@
 <div class="stack">
         {{if canViewSessions}}
         <div class="stack">
-            <x-list-filter>
+            <section x-list-filter>
             <form method="get" :action='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' class="filter-fields" data-auto-filter>
                     {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。 *}
                     <div class="filter-field">
@@ -45,13 +45,13 @@
                                    t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人" />
                     <a x-filter-reset :href='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' :active="f.IsFiltered(mineOnly)"></a>
             </form>
-            </x-list-filter>
+            </section>
 
-            <x-list-card>
-                <x-slot:actions>
+            <section x-list-card>
+                <template x-slot="actions">
                     <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                     <a x-if="!mineOnly" class="btn btn-sm btn-ghost" :href='queryURL("/admin/ai/overview", "from", f.From, "to", f.To)' t="aiOverviewLink">用量概览</a>
-                </x-slot:actions>
+                </template>
                 <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="aiSessListTitle|会话列表">
                 <table class="data-table">
                     <thead>
@@ -163,11 +163,11 @@
                     </tbody>
                 </table>
                 </div>
-            </x-list-card>
+            </section>
 
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
                后端只交 Pagination 事实（Total / Page / Limit）。 *}
-            <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="" />
+            <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param=""></nav>
         </div>
         {{end}}
 

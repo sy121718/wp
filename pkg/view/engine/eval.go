@@ -89,7 +89,7 @@ func (w *escapeeWriter) WriteString(s string) error {
 	return nil
 }
 
-// slotCaptureFrame 保存块级 `<x-slot:...>` 捕获期间暂存的底层 Writer 与缓冲。
+// slotCaptureFrame 保存块级 `<template x-slot="...">` 捕获期间暂存的底层 Writer 与缓冲。
 type slotCaptureFrame struct {
 	name string
 	prev io.Writer

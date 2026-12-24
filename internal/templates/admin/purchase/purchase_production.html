@@ -13,10 +13,10 @@
 
     {{if len(.InternalSources) == 0}}
     <section class="card card-body">
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{ t("purNoInnerTitle", "还没有启用中的内部货源") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("srcTitle", "货源管理") }}</a></div>
-        </x-empty>
+        </div>
     </section>
     {{else}}
     <form x-write method="post" id="production-form" :action='sprintf("/admin/inventory/purchases/production?%s", .ListQuery)' reload :cancelHref='cancel' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("purProdSubmit", "登记生产入库")'>

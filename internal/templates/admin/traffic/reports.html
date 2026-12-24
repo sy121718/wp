@@ -50,7 +50,7 @@
     {{if !.GoogleBound}}
     <x-alert tone="info" :title='t("rptNoGoogleT", "还没有连接 Google 数据源")' live="polite">
         <p>{{t("rptNoGoogleB", "搜索表现类报告依赖 Search Console 或 GA4；现在只能跑站内信号（收录覆盖、单页体检）。")}}</p>
-        <x-slot:actions><a class="btn btn-sm btn-primary" href="/admin/system/google">{{t("trfGoGoogle", "去连接 Google")}}</a></x-slot:actions>
+        <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system/google">{{t("trfGoGoogle", "去连接 Google")}}</a></template>
     </x-alert>
     {{end}}
     {{if canRun}}
@@ -86,7 +86,7 @@
     </details>
     {{end}}
 
-    <x-list-card :title='t("rptRecent", "最近运行")'>
+    <section x-list-card :title='t("rptRecent", "最近运行")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("rptRecent", "最近运行")}}">
             <table class="data-table">
                 <thead><tr>
@@ -133,7 +133,7 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
 
     <div id="report-run" class="stack" aria-live="polite">
         {{include "../partials/empty_state.html" map("title", t("rptNoReport", "还没有选择报告"))}}

@@ -39,7 +39,7 @@
 
     {{if !isSetTab}}
     <div class="stack">
-        <x-list-filter>
+        <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
             <input type="hidden" name="tab" value="ops">
             <input x-search type="search" class="form-input" id="audit-ops-kw" name="keyword" :value="f.Keyword" :placeholder='t("auditKwPh", "路径 / 动作 / IP / 摘要")' :label='t("auditKwLabel", "关键词")'>
@@ -100,12 +100,12 @@
             </div>
             <a x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active=".OpsHasFilter"></a>
         </form>
-        </x-list-filter>
+        </section>
 
-        <x-list-card>
-            <x-slot:actions>
+        <section x-list-card>
+            <template x-slot="actions">
                 {{badge("mute", t("auditTotal", "共") + " " + .OpsTotalText)}}
-            </x-slot:actions>
+            </template>
             <span hidden data-export-url="/admin/system/audit-logs/export" data-export-fields='[{"key":"time","label":"时间"},{"key":"operator","label":"操作人"},{"key":"operatorId","label":"操作人ID"},{"key":"method","label":"HTTP方法"},{"key":"module","label":"模块"},{"key":"action","label":"动作"},{"key":"path","label":"请求路径"},{"key":"status","label":"状态码"},{"key":"latencyMs","label":"耗时(ms)"},{"key":"ip","label":"客户端IP"},{"key":"query","label":"脱敏参数"},{"key":"userAgent","label":"User-Agent"}]'></span>
             <div class="table-wrap table-scroll" tabindex="0">
                 <table class="data-table" data-selectable>
@@ -187,13 +187,13 @@
                 </table>
             </div>
             {{if len(.Ops) > 0}}
-            <x-pagination :page='.OpsPagination.Paging()' :path='.["req_path"]' />
+            <nav x-pagination :page='.OpsPagination.Paging()' :path='.["req_path"]'></nav>
             {{end}}
-        </x-list-card>
+        </section>
     </div>
     {{else}}
     <div class="stack">
-        <x-list-filter>
+        <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
             <input type="hidden" name="tab" value="settings">
             {{if .SetProjectID}}<input type="hidden" name="project" value="{{.SetProjectID}}">{{end}}
@@ -230,12 +230,12 @@
             </div>
             <a x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active=".SetsHasFilter"></a>
         </form>
-        </x-list-filter>
+        </section>
 
-        <x-list-card>
-            <x-slot:actions>
+        <section x-list-card>
+            <template x-slot="actions">
                 {{badge("mute", t("auditTotal", "共") + " " + .SetsTotalText)}}
-            </x-slot:actions>
+            </template>
             <div class="table-wrap table-scroll" tabindex="0">
                 <table class="data-table">
                     <thead>
@@ -272,9 +272,9 @@
                 </table>
             </div>
             {{if len(.Sets) > 0}}
-            <x-pagination :page='.SetsPagination.Paging()' :path='.["req_path"]' page-param="setPage" limit-param="" />
+            <nav x-pagination :page='.SetsPagination.Paging()' :path='.["req_path"]' page-param="setPage" limit-param=""></nav>
             {{end}}
-        </x-list-card>
+        </section>
     </div>
     {{end}}
 </div>

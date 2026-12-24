@@ -34,18 +34,18 @@
   {{if isset(.HasCipherSecret) && !.HasCipherSecret}}
   <x-alert tone="warning" :title='t("mlSecretTitle", "还没有配置应用密钥")' live="polite">
       <p>{{ t("mlSecretBody", "发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。") }}</p>
-      <x-slot:actions><a class="btn btn-sm btn-primary" href="/admin/system">{{t("mlSecretGo", "查看系统状态")}}</a></x-slot:actions>
+      <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system">{{t("mlSecretGo", "查看系统状态")}}</a></template>
   </x-alert>
   {{end}}
 
-  <x-list-card>
-  <x-slot:actions>
+  <section x-list-card>
+  <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlTplHeading", "邮件模板") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">{{ t("mlRelAutomation", "自动化流程") }}</a>
       {{if canSaveAccount}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       {{end}}
-  </x-slot:actions>
+  </template>
     {* 批量动作与勾选框同属一个 form（<form> 包 <table> 合法，别把 form 塞进 <td>）：
        提交时浏览器直接带上所有勾中的 ids，不需要在提交前注入隐藏域。 *}
     <form data-write data-dirty-guard method="post" action="/admin/mail/accounts/bulk-delete" data-write-target="result"
@@ -66,14 +66,14 @@
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Accounts) == 0}}
       <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-    <x-empty>
+    <div x-empty>
       <p class="empty-title">{{ t("mlAccEmptyTitle", "还没有发信账号") }}</p>
       {{if canSaveAccount}}
       <div class="empty-actions">
         <a class="btn btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       </div>
       {{end}}
-    </x-empty>
+    </div>
       </td></tr>
       {{else}}
       {{range _, a := .Accounts}}
@@ -115,8 +115,8 @@
       </div>
     </form>
     {* 发信账号表的分页条（每页 20 条；单页时不渲染）。 *}
-    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="account_page" limit-param="" />
-  </x-list-card>
+    <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="account_page" limit-param=""></nav>
+  </section>
 
   {* 行内表单与测试抽屉放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{if hasActions}}

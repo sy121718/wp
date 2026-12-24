@@ -20,7 +20,7 @@
     {{end}}
 
     {{if isset(.Projects) && len(.Projects) > 0}}
-    <x-list-filter>
+    <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
             <div class="filter-field">
@@ -38,16 +38,16 @@
             <input x-search type="search" class="form-input" id="stale-keyword-filter" name="keyword" :value="filterKW" :placeholder='t("pgStaleKwPh", "路径 / 工程")' :label='t("pgFilterKwLbl", "路径关键字")'>
             <a x-filter-reset :href='route("admin.page.stale")' :active='(selectedProj != "" || filterKW != "")'></a>
         </form>
-    </x-list-filter>
+    </section>
     {{end}}
 
-    <x-list-card :title='sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total)'>
-    <x-slot:actions>
+    <section x-list-card :title='sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total)'>
+    <template x-slot="actions">
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{ t("pgListListHead", "页面列表") }}</a>
         {{if canPublish && .Available && .Total > 0}}
         <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden :data-confirm='t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")'>{{t("pgStaleAllBtn", "全部重建")}}</button>
         {{end}}
-    </x-slot:actions>
+    </template>
         <form data-write method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div data-write-result hidden></div>
@@ -98,12 +98,12 @@
         </div>
         </form>
         {{if isset(.Pagination)}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}
         {{if .Truncated}}
         <p class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
         {{end}}
-    </x-list-card>
+    </section>
 
     {{if canPublish && .Available && .Total > 0}}
     <form data-write id="stale-rebuild-all" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>

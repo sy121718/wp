@@ -8,7 +8,7 @@
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / RFM 同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。回显行走组件的 hint —— 本页原本没有回显，
        而群组表是按自然月分列的，看不出实际用了哪个窗口。 *}
-    <x-list-filter>
+    <section x-list-filter>
     {{include "../partials/date_filter.html" map(
 
         "idPrefix", "ch",
@@ -18,9 +18,9 @@
         "presetName", "range",
         "resetHref", "/admin/customers/cohort",
         "hint", .Range.From + " ~ " + .Range.To)}}
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
+    <section x-list-card>
         <div class="table-scroll">
             <table class="data-table cohort-table">
                 <thead>
@@ -58,7 +58,7 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
 
     {{if .CohortReady}}
     <p class="text-mute text-sm">{{ t("custCohScope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("custCohTotals", "群数") }} {{.Cohorts}} · {{ t("custCohCustNum", "新客户合计") }} {{.Customers}}</p>

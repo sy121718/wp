@@ -13,7 +13,7 @@
         <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <x-list-filter>
+    <section x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <x-multiselect name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
@@ -27,7 +27,7 @@
                 <input x-search type="search" class="form-input" id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :aria-label='t("invFltKeyword", "关键词")'>
                 <a x-filter-reset :href='route("admin.inventory.transfers", "projectId", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
-    </x-list-filter>
+    </section>
 
         {{canCreate := canAccess("/api/inventory/transfer/create", "POST")}}
     {{canViewDetail := canAccess("/api/inventory/transfer/get")}}
@@ -39,8 +39,8 @@
     {{canBulk := canApprove || canCancel}}
     {{hasActions := canApprove || canReject || canShip || canReceive}}
     {{dataCols := 7 + (hasActions ? 1 : 0)}}
-    <x-list-card>
-            <x-slot:actions>
+    <section x-list-card>
+            <template x-slot="actions">
                 {{if canCreate}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -57,7 +57,7 @@
                     </select>
                 </form>
                 {{end}}
-            </x-slot:actions>
+            </template>
         {{if canBulk}}
         <form id="transfers-bulk-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -76,16 +76,16 @@
         {{end}}
 
         <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<x-slot:head><th>{{t("invTrColNo", "单号")}}</th>
+<template x-slot="head"><th>{{t("invTrColNo", "单号")}}</th>
                 <th>{{t("invTrColRoute", "仓库")}}</th>
                 <th>{{t("invTrColStatus", "状态")}}</th>
                 <th>{{t("invTrColItems", "品类数")}}</th>
                 <th>{{t("invTrColSumQty", "总数量")}}</th>
                 <th>{{t("invTrCreatedAt", "创建时间")}}</th>
                 <th>{{t("invTrColReject", "驳回原因")}}</th>
-                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</x-slot:head>
+                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</template>
             {{if len(rows) == 0}}
-            <x-empty-row :cols='dataCols' :title='t("invTrNilHeading", "还没有调拨单")' :selectable='canBulk' />
+            <tr x-empty-row :cols='dataCols' :title='t("invTrNilHeading", "还没有调拨单")' :selectable='canBulk'></tr>
             {{else}}
             {{range _, r := rows}}
             <tr>
@@ -159,8 +159,8 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+    </section>
     {{end}}
 </div>
 {{end}}

@@ -107,14 +107,14 @@ func adminSugarComponents() []engine.SugarComponent {
 		},
 		// ---- 布局壳与表格 ----
 		{
-			Tag:        "x-list-filter",
+			Tag: "x-list-filter", Element: "section",
 			Import:     "/admin/partials/list_shell.html",
 			Kind:       engine.SugarPair,
 			Block:      "listFilterOpen",
 			CloseBlock: "listFilterClose",
 		},
 		{
-			Tag:        "x-list-card",
+			Tag: "x-list-card", Element: "section",
 			Import:     "/admin/partials/list_shell.html",
 			Kind:       engine.SugarPair,
 			Block:      "listCardOpen",

@@ -46,7 +46,7 @@
     {{end}}{{end}}{{end}}
 
         {{if len(.Projects) > 0}}
-        <x-list-filter>
+        <section x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
@@ -99,18 +99,18 @@
                 {{end}}
                 <a x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
-        </x-list-filter>
+        </section>
         {{end}}
 
-        <x-list-card>
-        <x-slot:actions>
+        <section x-list-card>
+        <template x-slot="actions">
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open :data-drawer-src='selectedSiteID != "" ? queryURL("/admin/pages/new-drawer", "project", selectedProject, "siteId", selectedSiteID) : queryURL("/admin/pages/new-drawer", "project", selectedProject)' data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
             {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
-        </x-slot:actions>
+        </template>
         <form data-write method="post" action='{{safeURL(sprintf("/admin/pages/bulk-delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
@@ -135,7 +135,7 @@
                 <tbody>
                 {{if len(.Pages) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         {{if isset(.FilteredLang) && .FilteredLang}}
                         <p class="empty-title">{{t("pgNoLangTitle", "这个语言下没有符合状态的页面")}}</p>
                         {{else if isset(.FilteredProject) && .FilteredProject}}
@@ -155,7 +155,7 @@
                         {{else}}
                         {{end}}
                         {{end}}
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range _, p := .Pages}}
@@ -209,9 +209,9 @@
         </div>
         </form>
         {{if isset(.Pagination)}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}
-    </x-list-card>
+    </section>
 
     {{range _, p := .Pages}}
     {{if canDelete}}

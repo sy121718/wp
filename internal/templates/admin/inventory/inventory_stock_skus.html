@@ -16,7 +16,7 @@
         <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
-    <x-list-filter>
+    <section x-list-filter>
             <form method="get" action="/admin/inventory/skus" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
@@ -39,7 +39,7 @@
             {{if filterProduct != ""}}
             <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
             {{end}}
-    </x-list-filter>
+    </section>
 
         {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
     {{canStockChange := canAccess("/api/inventory/stock/change", "POST")}}
@@ -48,8 +48,8 @@
     {{canBulk := canStockUpdate}}
     {{hasActions := canStockUpdate}}
     {{dataCols := 7 + (hasActions ? 1 : 0)}}
-    <x-list-card>
-            <x-slot:actions>
+    <section x-list-card>
+            <template x-slot="actions">
                 {{if canStockCreate}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -92,7 +92,7 @@
                     </select>
                 </form>
                 {{end}}
-            </x-slot:actions>
+            </template>
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", (.ListQuery))) }}"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -108,16 +108,16 @@
         {{end}}
 
         <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<x-slot:head><th>{{ t("skuColItem", "货品") }}</th>
+<template x-slot="head"><th>{{ t("skuColItem", "货品") }}</th>
                 <th>{{ t("skuColWarehouse", "仓库") }}</th>
                 <th>{{ t("skuColQty", "在库·可售·预占") }}</th>
                 <th>{{ t("invColAlert", "预警阈值") }}</th>
                 <th>{{ t("skuColCost", "成本 / 运费") }}</th>
                 <th>{{ t("skuColVariants", "被商品引用") }}</th>
                 <th>{{ t("invColStatus", "状态") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</x-slot:head>
+                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</template>
             {{if len(rows) == 0}}
-            <x-empty-row :cols='dataCols' :title='t("skuEmptyHeading", "这个仓里还没有货")' :selectable='canBulk' />
+            <tr x-empty-row :cols='dataCols' :title='t("skuEmptyHeading", "这个仓里还没有货")' :selectable='canBulk'></tr>
             {{else}}
             {{range _, r := rows}}
             <tr>
@@ -184,7 +184,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
 
         {{if canStockUpdate}}
         {{range _, r := rows}}
@@ -198,7 +198,7 @@
         </form>
         {{end}}
         {{end}}
-    </x-list-card>
+    </section>
 </div>
 {{end}}
 {{end}}

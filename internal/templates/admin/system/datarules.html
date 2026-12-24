@@ -19,18 +19,18 @@
 {{fd := .["FilterDomain"] ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/datarules" data-auto-filter>
         <input x-search type="search" class="form-input" id="rule-filter-domain" name="domain" :value="fd" :placeholder='t("rulePhDomain", "数据域")' :aria-label='t("rulePhDomain", "数据域")'>
         <a x-filter-reset :href='route("admin.system.datarules")' :active='(fd != "")'></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canCreate}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
                     data-drawer-src="{{ route("admin.system.datarulesNew") }}">＋ {{ t("ruleCreateShort", "新建规则") }}</button>{{end}}
-    </x-slot:actions>
+    </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算），
@@ -55,7 +55,7 @@
                 {* 空态整行：colspan = 6 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间）
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
@@ -63,7 +63,7 @@
                                     data-drawer-src="{{ route("admin.system.datarulesNew") }}">＋ {{ t("ruleCreateShort", "新建规则") }}</button>
                         </div>
                         {{end}}
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range _, r := .Rows}}
@@ -90,8 +90,8 @@
             </table>
         </div>
         </form>
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}

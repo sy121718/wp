@@ -29,7 +29,7 @@
   <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
   {{end}}
 
-  <x-list-filter>
+  <section x-list-filter>
     <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
       <input x-search type="search" class="form-input" id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :aria-label='t("mlCampsKw", "关键词")'>
@@ -42,15 +42,15 @@
       </x-multiselect>
       <a x-filter-reset :href=".BasePath" :active="(.HasFilter ?? false)"></a>
     </form>
-  </x-list-filter>
+  </section>
 
-  <x-list-card>
-  <x-slot:actions>
+  <section x-list-card>
+  <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("mlMktCtHeading", "联系人") }}</a>
       {{if canSaveCampaign}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.campaignsNew") }}">＋ {{ t("mlCampNewHead", "新建活动") }}</a>
       {{end}}
-  </x-slot:actions>
+  </template>
     {* 活动表自己的批量 form：发送中的活动由服务端拒绝、只计入跳过
         （删掉发送中的活动，后台分批展开的收件人任务会在中途找不到活动，留下一批半截记录）。 *}
     <form data-write data-dirty-guard method="post" action="/admin/mail/campaigns/bulk-delete" data-write-target="result"
@@ -71,14 +71,14 @@
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Campaigns) == 0}}
       <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-    <x-empty>
+    <div x-empty>
       <p class="empty-title">{{ t("mlCampsEmpty", "还没有活动") }}</p>
       {{if canSaveCampaign}}
       <div class="empty-actions">
         <a class="btn btn-primary" href="{{ route("admin.mail.campaignsNew") }}">＋ {{ t("mlCampNewHead", "新建活动") }}</a>
       </div>
       {{end}}
-    </x-empty>
+    </div>
       </td></tr>
       {{else}}
       {{range _, cp := .Campaigns}}
@@ -120,8 +120,8 @@
       </div>
     </form>
     {* 分页条：活动列表此前硬编码 Page:1（永远只看得到前 50 个活动）。 *}
-    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-  </x-list-card>
+    <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+  </section>
 
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{if hasActions}}

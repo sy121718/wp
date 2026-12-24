@@ -15,10 +15,10 @@
 
     {{if len(.Projects) == 0}}
     <section class="card list-card">
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{t("pgListNoProject", "先创建一个站点工程，再新建页面。")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
-        </x-empty>
+        </div>
     </section>
     {{else}}
     <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgCreateSubmit", "创建页面")' :allowed="true">

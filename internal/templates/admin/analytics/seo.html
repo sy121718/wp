@@ -61,7 +61,7 @@
     </section>
 
     {* ===== 热门路径：有数据才成表，没数据就是一个空状态 ===== *}
-    <x-list-card :title='t("seoPathsTitle", "热门路径")'>
+    <section x-list-card :title='t("seoPathsTitle", "热门路径")'>
         {* 热门路径读不出来时整个页面走 JSON 早退（真实状态码），页面不会出现在半残状态，
            所以这里没有「读取失败」提示条，也没有 AnalyticsError 这个失败态字段。 *}
         {{if .HasPaths}}
@@ -84,7 +84,7 @@
         {{pathsEmptyLabel := t("trfGoOverview", "去流量总览")}}
         {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/traffic" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
         {{end}}
-    </x-list-card>
+    </section>
 
     <x-widget x-if='selectedProject != ""'
               :src='queryURL("/admin/traffic/index/crawl/evidence", "project", selectedProject)'

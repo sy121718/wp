@@ -38,7 +38,7 @@
     {{end}}
 
     {{if selectedProject}}
-    <x-list-filter>
+    <section x-list-filter>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -59,11 +59,11 @@
                 <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cpnPhKwShort", "券码 / 名称")' :label='t("uiFieldKeyword", "关键词")'>
                 <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(.FilterStatus != "" || .FilterKeyword != "")'></a>
             </form>
-    </x-list-filter>
+    </section>
     {{end}}
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -79,7 +79,7 @@
                 data-drawer-src="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
                 data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
         {{end}}{{end}}
-    </x-slot:actions>
+    </template>
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan = 11：勾选 / 券码 / 名称 / 折扣 / 门槛 / 已用上限 /
@@ -128,7 +128,7 @@
         {{if .LoadErr != ""}}
         {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else}}
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("cpnNoMatchLead", "没有匹配「")}}{{.FilterKeyword}}{{t("cpnNoMatchTail", "」的优惠码")}}{{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}{{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}</p>
             <div class="empty-actions">
                 {{if !selectedProject}}
@@ -144,7 +144,7 @@
                 {{end}}
                 {{end}}
             </div>
-        </x-empty>
+        </div>
         {{end}}
             </td></tr>
             {{else}}
@@ -203,8 +203,8 @@
             {{csrfField()}}
         </form>
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='sprintf("%s?%s", base, listQuery)' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='sprintf("%s?%s", base, listQuery)'></nav>
+    </section>
 
     {* 行内写操作表单必须放在表格外：HTML 不允许 form 嵌套，
        按钮用 form="<id>" 关联到这里的隐藏表单（.hidden-form 见 theme.css）。

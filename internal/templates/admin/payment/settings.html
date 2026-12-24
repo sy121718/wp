@@ -12,7 +12,7 @@
 {{selectedProject := .Query.ProjectID}}
 <div class="stack" data-list-custom-view>
     {{if len(.Projects) > 1}}
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
         <div class="filter-field">
             <label for="payment-settings-project">{{t("payProject", "工程")}}</label>
@@ -24,11 +24,11 @@
             <button class="btn btn-sm" type="submit">{{t("payFilter", "筛选")}}</button>
         </div></noscript>
     </form>
-    </x-list-filter>
+    </section>
     {{end}}
 
     {{if selectedProject}}
-    <x-list-card :title='t("paySet", "支付设置")'>
+    <section x-list-card :title='t("paySet", "支付设置")'>
     {{if len(.Channels) == 0}}
     <div class="stat-grid payment-channel-grid">
         {{include "../partials/empty_state.html" map("title", t("payNilChannels", "这个工程还没有启用任何支付渠道"))}}
@@ -74,7 +74,7 @@
         {{end}}
     </div>
     {{end}}
-    </x-list-card>
+    </section>
 
     {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
     <section class="card card-body">

@@ -56,7 +56,7 @@
         </div>
     </details>
     {{end}}
-    <x-list-card :title='t("kbVector", "向量空间")'>
+    <section x-list-card :title='t("kbVector", "向量空间")'>
         {{if .VectorAvailable}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbVector", "向量空间")}}">
             <table class="data-table">
@@ -99,7 +99,7 @@
         {{else}}
         {{include "../partials/empty_state.html" map("title", t("kbNoVector", "pgvector 未启用"))}}
         {{end}}
-    </x-list-card>
+    </section>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

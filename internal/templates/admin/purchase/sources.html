@@ -14,7 +14,7 @@
     <p class="badge badge-warning" role="alert">{{ t("srcLastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
-    <x-list-filter>
+    <section x-list-filter>
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -44,7 +44,7 @@
                 <input x-search type="search" class="form-input" id="src-keyword" name="keyword" :value="filterKeyword" :placeholder='t("srcFltPhKeyword", "名称 / 编码")' :label='t("srcFilterLblKw", "关键词")'>
                 <a x-filter-reset :href='route("admin.purchase.sources", "project", selectedProject)' :active='(filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != "")'></a>
             </form>
-    </x-list-filter>
+    </section>
 
         {{canCreate := canAccess("/api/inventory/source/create", "POST")}}
     {{canUpdate := canAccess("/api/inventory/source/update", "POST")}}
@@ -52,8 +52,8 @@
     {{canBulk := canDelete}}
     {{hasActions := canUpdate || canDelete}}
     {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
@@ -69,7 +69,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
 
         {{if canBulk}}
         <form data-write method="post" data-write-target="result" action='{{safeURL(sprintf("/admin/inventory/sources/bulk-delete?%s", (.ListQuery)))}}' data-write-swap="innerHTML" data-write-reload>
@@ -104,7 +104,7 @@
             <tbody>
             {{if len(.Sources) == 0}}
             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                <x-empty>
+                <div x-empty>
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
@@ -122,7 +122,7 @@
                     </div>
                     {{end}}
                     {{end}}
-                </x-empty>
+                </div>
             </td></tr>
             {{else}}
             {{range _, s := .Sources}}
@@ -177,8 +177,8 @@
         </form>
         {{end}}
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
 
     {{if .HasSummary}}
     <details class="section-fold card">

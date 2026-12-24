@@ -141,7 +141,7 @@
                 {{if isset(.Pagination)}}
                 {{trfPg := .Pagination}}
                 {{pgPath := "/admin/traffic"}}{{if isset(.["req_path"])}}{{pgPath = .["req_path"]}}{{end}}
-                <x-pagination :page='trfPg' :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")' />
+                <nav x-pagination :page='trfPg' :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")'></nav>
                 {{end}}
             </div>
 

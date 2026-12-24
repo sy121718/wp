@@ -13,7 +13,7 @@
 <div class="stack fill-page customers-page">
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / 群组同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="/admin/customers/rfm" data-auto-filter>
         {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
         {{if .Segment}}<input type="hidden" name="segment" value="{{.Segment}}">{{end}}
@@ -40,7 +40,7 @@
             {{end}}
             <span class="text-mute text-sm">{{ t("custRfmScope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
         </div>
-    </x-list-filter>
+    </section>
 
     {{if .RfmReady && .Customers > 0}}
     {{vip := .RfmRows[0].SharePct}}{{pot := .RfmRows[1].SharePct}}{{low := .RfmRows[2].SharePct}}
@@ -80,7 +80,7 @@
     </section>
     {{end}}
 
-    <x-list-card>
+    <section x-list-card>
         <div class="table-scroll">
             <table class="data-table">
                 <thead>
@@ -128,7 +128,7 @@
             </table>
         </div>
         {{rfmBase := queryURL("/admin/customers/rfm", "range", .Range.Key, "from", .Range.From, "to", .Range.To, "project", .SelectedProject, "segment", .Segment)}}
-        <x-pagination :page='.["Pagination"]' :path='rfmBase' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='rfmBase'></nav>
+    </section>
 </div>
 {{end}}

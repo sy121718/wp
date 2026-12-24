@@ -10,25 +10,25 @@
 {{canBindDirect := canAccess("/api/imbot/binding/direct", "POST")}}
 {{canBindDel := canAccess("/api/imbot/binding/delete", "POST")}}
 <div class="stack">
-    <x-list-card :title='t("imBotListTit", "机器人列表")'>
-        <x-slot:actions>
+    <section x-list-card :title='t("imBotListTit", "机器人列表")'>
+        <template x-slot="actions">
             {{if canSave}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                     data-drawer-title="{{ t("imBotNew", "新建机器人") }}"
                     data-drawer-src="{{ route("admin.imbot.botNew") }}">＋ {{ t("imBotNew", "新建机器人") }}</button>
             {{end}}
-        </x-slot:actions>
+        </template>
 
         <table x-table class="data-table data-table-wide" :selectable='false'>
-<x-slot:head><th>{{ t("imBotColName", "机器人名称") }}</th>
+<template x-slot="head"><th>{{ t("imBotColName", "机器人名称") }}</th>
             <th>{{ t("imBotColPlat", "平台") }}</th>
             <th>{{ t("imBotAppId", "App ID / Client ID / Bot ID") }}</th>
             <th>{{ t("imBotColConn", "长连接状态") }}</th>
             <th>{{ t("imBotColStat", "状态") }}</th>
             <th>{{ t("imBotColUpd", "更新时间") }}</th>
-            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></template>
             {{if len(.Bots) == 0}}
-            <x-empty-row :cols='7' :title='t("imBotEmpty", "还没有配置任何 IM 机器人。")' :selectable='false' />
+            <tr x-empty-row :cols='7' :title='t("imBotEmpty", "还没有配置任何 IM 机器人。")' :selectable='false'></tr>
             {{else}}
             {{range _, b := .Bots}}
             <tr>
@@ -114,10 +114,10 @@
         </form>
         {{end}}
         {{end}}
-    </x-list-card>
+    </section>
 
-    <x-list-card :title='t("imBindTit", "管理员 IM 绑定")'>
-        <x-slot:actions>
+    <section x-list-card :title='t("imBindTit", "管理员 IM 绑定")'>
+        <template x-slot="actions">
             {{if canBindCode}}
             <form data-write method="post" action="/api/imbot/binding/code"
                   data-write-target="#imbot-bind-code-box" data-write-swap="innerHTML">
@@ -127,19 +127,19 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
             {{end}}
-        </x-slot:actions>
+        </template>
 
         <div id="imbot-bind-code-box"></div>
 
         <table x-table class="data-table data-table-wide" :selectable='false'>
-<x-slot:head><th>{{ t("imBindColAdm", "后台管理员") }}</th>
+<template x-slot="head"><th>{{ t("imBindColAdm", "后台管理员") }}</th>
             <th>{{ t("imBindColBot", "绑定机器人") }}</th>
             <th>{{ t("imBotColPlat", "平台") }}</th>
             <th>{{ t("imBindColExt", "IM 账号 ID") }}</th>
             <th>{{ t("imBindColTim", "绑定时间") }}</th>
-            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></template>
             {{if len(.Bindings) == 0}}
-            <x-empty-row :cols='6' :title='t("imBindEmpty", "还没有任何管理员绑定 IM 账号。")' :selectable='false' />
+            <tr x-empty-row :cols='6' :title='t("imBindEmpty", "还没有任何管理员绑定 IM 账号。")' :selectable='false'></tr>
             {{else}}
             {{range _, bd := .Bindings}}
             <tr>
@@ -178,6 +178,6 @@
         </form>
         {{end}}
         {{end}}
-    </x-list-card>
+    </section>
 </div>
 {{end}}

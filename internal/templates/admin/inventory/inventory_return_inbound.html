@@ -7,7 +7,7 @@
 {{filterKeyword := .Keyword}}
 {{filterWh := .WarehouseID}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/inventory/return-inbound" data-auto-filter>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input x-search type="search" class="form-input" id="ri-kw" name="keyword" :value="filterKeyword" :placeholder='t("odFilterKwRet", "入库单号 / 订单引用")' :label='t("odFilterKwRet", "入库单号 / 订单引用")'>
@@ -28,13 +28,13 @@
         </div>
         <a x-filter-reset :href='queryURL("/admin/inventory/return-inbound", "projectId", selectedProject)' :active='(filterKeyword != "" || filterStatus != "" || filterWh != "")'></a>
     </form>
-    </x-list-filter>
+    </section>
 
         {{canReceive := canAccess("/api/inventory/return-inbound/receive", "POST")}}
     {{canDetail := canAccess("/admin/inventory/return-inbound")}}
     {{hasActions := canReceive || canDetail}}
     {{emptyCols := 3 + (hasActions ? 1 : 0)}}
-    <x-list-card>
+    <section x-list-card>
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">
             <thead><tr>
@@ -81,7 +81,7 @@
             </tbody>
         </table>
     </div>
-    </x-list-card>
-    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
+    </section>
+    <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
 </div>
 {{end}}

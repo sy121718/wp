@@ -27,7 +27,7 @@ const (
 	SlotBeforeClose
 )
 
-// SugarSlotSpec 描述组件支持的一个具名插槽 <x-slot:Name>。
+// SugarSlotSpec 描述组件支持的一个具名插槽 <template x-slot="Name">。
 type SugarSlotSpec struct {
 	Name      string
 	Placement SugarSlotPlacement

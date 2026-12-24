@@ -3,7 +3,7 @@
 {{block body()}}
 <div class="stack">
 {{include "../system/components/audit_tabs.html" map("active", "webhooks")}}
-<x-list-filter>
+<section x-list-filter>
 <form method="get" action="/admin/payments/webhooks" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
     <div class="filter-field">
@@ -17,9 +17,9 @@
     <input x-search type="search" class="form-input" id="payment-wh-driver" name="driver" :value=".Query.Driver" :label='t("payChannel", "通道")'>
     <a x-filter-reset :href='queryURL("/admin/payments/webhooks", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Driver != "")'></a>
 </form>
-</x-list-filter>
+</section>
 
-<x-list-card :title='t("payLogs", "回调日志")'>
+<section x-list-card :title='t("payLogs", "回调日志")'>
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payLogs", "回调日志")}}">
     <table class="data-table">
         <thead><tr>
@@ -64,6 +64,6 @@
     </table>
 </div>
 {{pagerBar(.Pagination, queryURL("/admin/payments/webhooks", "project", .Query.ProjectID, "order", .Query.OrderNo, "driver", .Query.Driver))}}
-</x-list-card>
+</section>
 </div>
 {{end}}

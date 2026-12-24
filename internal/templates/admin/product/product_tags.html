@@ -26,16 +26,16 @@
 
     <div class="stack">
     <div class="stack">
-            <x-list-filter>
+            <section x-list-filter>
             <form method="get" action="/admin/product-tags" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <input x-search type="search" class="form-input" id="tags-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("tagFltKw", "标签名 / URL 段")' :label='t("uiFieldKw", "关键词")'>
                 <a x-filter-reset :href="baseHref" :active='(fKeyword != "")'></a>
             </form>
-            </x-list-filter>
+            </section>
 
-            <x-list-card>
-            <x-slot:actions>
+            <section x-list-card>
+            <template x-slot="actions">
                 {{if len(.Scope.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/product-tags">
                     <label class="sr-only" for="tags-project">{{ t("tagProjAria", "站点工程") }}</label>
@@ -54,7 +54,7 @@
                         data-drawer-title="{{ t("tagNewTitle", "新建标签") }}"
                         data-drawer-src="{{ route("admin.product.tagsNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("tagNewTitle", "新建标签") }}</button>
                 {{end}}
-            </x-slot:actions>
+            </template>
 
                 <form data-write data-dirty-guard method="post" action="/api/product/tag/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                     <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -89,7 +89,7 @@
                             <tbody>
                             {{if len(.Result.Items) == 0}}
                             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                                <x-empty>
+                                <div x-empty>
                                     {{if .Query.Keyword != ""}}
                                     <p class="empty-title">{{ t("tagNoMatches", "没有匹配的标签") }}</p>
                                     <div class="empty-actions">
@@ -98,7 +98,7 @@
                                     {{else}}
                                     <p class="empty-title">{{ t("tagEmptyTitle", "还没有标签") }}</p>
                                     {{end}}
-                                </x-empty>
+                                </div>
                             </td></tr>
                             {{else}}
                             {{range _, tag := .Result.Items}}
@@ -140,8 +140,8 @@
                     </div>
                 </form>
 
-                <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
-            </x-list-card>
+                <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+            </section>
 
             {{include "components/product_tag_hits.html"}}
 

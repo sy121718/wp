@@ -11,10 +11,10 @@
     </div>
 </div>
 {{if len(.Rows) == 0}}
-<x-empty>
+<div x-empty>
     <p class="empty-title">{{t("rolePermEmpty", "没有可分配的资源。")}}</p>
     {{if canAccess("/api/menu/tree","GET")}}<div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去资源管理")}}</a></div>{{end}}
-</x-empty>
+</div>
 {{else}}
 {* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，
    分组卡片 + 组内计数 + 组全选让「我只想给内容模块的编辑权」变成一次点击。

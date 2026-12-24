@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	viewjet "go_wp/pkg/view/jet"
 )
 
 var partialIncludeRe = regexp.MustCompile(`\{\{include "([^"]+\.html)"`)
@@ -58,23 +60,23 @@ func TestListShellPagesUseShellBlocks(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		html := string(src)
-		if !strings.Contains(html, "list_shell.html") {
+		html := stripJetComments(string(src))
+		if !strings.Contains(html, "list_shell.html") && !strings.Contains(html, "x-list-card") && !strings.Contains(html, "x-list-filter") {
 			return nil
 		}
 		if strings.Contains(html, `class="card-header list-card-head"`) || strings.Contains(html, `class="card filter-card"`) {
 			t.Errorf("%s 手写了列表卡头部或筛选卡：应改用 list_shell 的 block", path)
 		}
-		for _, pair := range []struct{ old, decl string }{
-			{"yield listCardOpen(", "<x-list-card"},
-			{"yield listCardClose()", "</x-list-card>"},
-		} {
-			if !strings.Contains(html, pair.old) && !strings.Contains(html, pair.decl) {
-				t.Errorf("%s 缺少 %s / %s：列表卡没有走共享骨架", path, pair.old, pair.decl)
+		expanded, err := viewjet.ExpandAdminSugar(path, html)
+		if err != nil {
+			return err
+		}
+		for _, block := range []string{"yield listCardOpen(", "yield listCardClose()"} {
+			if !strings.Contains(expanded, block) {
+				t.Errorf("%s 缺少 %s：列表卡没有走共享骨架", path, block)
 			}
 		}
-		if !strings.Contains(html, "<x-list-card") &&
-			!strings.Contains(html, "yield listCardTools()") && !strings.Contains(html, "data-list-custom-view") {
+		if !strings.Contains(expanded, "yield listCardTools()") && !strings.Contains(expanded, "data-list-custom-view") {
 			t.Errorf("%s 缺少 listCardTools() 或 data-list-custom-view：工具栏入口没有归属", path)
 		}
 		return nil

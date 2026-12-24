@@ -24,7 +24,7 @@
     {{end}}
 
     {{if sel}}
-    <x-list-card :title='t("aiApprovals", "写动作审批")'>
+    <section x-list-card :title='t("aiApprovals", "写动作审批")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiApprovals", "写动作审批")}}">
             <table class="data-table">
                 <thead><tr>
@@ -65,9 +65,9 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
 
-    <x-list-card :title='t("aiVerdicts", "复核结论")'>
+    <section x-list-card :title='t("aiVerdicts", "复核结论")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiVerdicts", "复核结论")}}">
             <table class="data-table">
                 <thead><tr>
@@ -92,9 +92,9 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
 
-    <x-list-card :title='t("aiReportTasks", "报告任务")'>
+    <section x-list-card :title='t("aiReportTasks", "报告任务")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
             <table class="data-table">
                 <thead><tr>
@@ -137,7 +137,7 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

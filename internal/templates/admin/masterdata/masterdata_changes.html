@@ -27,7 +27,7 @@
     <p class="badge badge-warning" role="alert">{{if isset(.LoadFailed) && .LoadFailed}}{{ t("mdLoadFailLead", "页面数据未取到：") }}{{else}}{{ t("mdPartialError", "部分数据未取到：") }}{{end}}{{.Err}}</p>
     {{end}}{{end}}
 
-    <x-list-filter>
+    <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/masterdata/changes" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
@@ -73,10 +73,10 @@
                 </div>
                 <a x-filter-reset :href='("/admin/masterdata/changes?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/masterdata/changes">
             <label class="sr-only" for="md-project">{{ t("uiFieldProject", "站点工程") }}</label>
@@ -87,7 +87,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
 
         <div class="tabs" data-tabs>
             <div class="tab-list" role="tablist" aria-label="{{ t("mdViewLabel", "视图") }}">
@@ -191,6 +191,6 @@
                 {{end}}
             </div>
         </div>
-    </x-list-card>
+    </section>
 </div>
 {{end}}

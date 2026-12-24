@@ -29,7 +29,7 @@
     {{end}}
 
     {{if selectedProject != ""}}
-    <x-list-filter>
+    <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter>
             {{if len(projects) > 1}}
             <div class="filter-field">
@@ -56,17 +56,17 @@
             </x-segmented>
             <a x-filter-reset :href='route("admin.page.redirects", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-src="/admin/page-redirects/form?project={{selectedProject}}"
                 data-drawer-title="{{t("redirCreateSend", "新增重定向")}}">＋ {{t("redirCreateSend", "新增重定向")}}</button>
         {{end}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{t("redirBack", "返回后台")}}</a>
-    </x-slot:actions>
+    </template>
         <div class="card-body action-row">
             {{badge("mute", sprintf("%v %v", t("redirStatTotal", "重定向"), .Total))}}
             {{badge("mute", sprintf("%v %v", t("redirStatLive", "已生效"), .EffectiveCount))}}
@@ -110,7 +110,7 @@
                 <tbody>
                 {{if len(items) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
                         <div class="empty-actions">
                             {{if canCreate}}
@@ -120,7 +120,7 @@
                             {{end}}
                             <a class="btn" href="{{ route("admin.page.index") }}">{{t("redirNilAction", "去页面管理改 URL")}}</a>
                         </div>
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range i, it := items}}
@@ -225,13 +225,13 @@
     {{end}}
     {{else}}
     <section class="card list-card">
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{t("redirPickPrjTtl", "还没有可管理的站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("redirPickPrjAct", "去页面管理建工程")}}</a>
             </div>
-        </x-empty>
-    </x-list-card>
+        </div>
+    </section>
     {{end}}
 </div>
 {{end}}

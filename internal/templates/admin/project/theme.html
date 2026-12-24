@@ -53,12 +53,12 @@
        三段齐：title（说清缺什么）+ desc（主题为什么必须挂在工程下）+ actions（真正能点的下一步）。 *}
     {{if isset(.NoProjectEmpty) && .NoProjectEmpty}}
     <section class="card card-body">
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{ t("themeNoProject", "请先在「页面」里创建一个站点工程，再管理主题。") }}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("thmNoProjAction", "去页面管理") }}</a>
             </div>
-        </x-empty>
+        </div>
     </section>
     {{else}}
 
@@ -71,7 +71,7 @@
     <p role="alert">{{badge("warning", t(.Err.Key, .Err.Fallback, .Err.Args))}}</p>
     {{end}}{{end}}
 
-    <x-list-card :title='t("themeHeading", "主题管理")'>
+    <section x-list-card :title='t("themeHeading", "主题管理")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("themeTableAria", "主题列表") }}">
             <table class="data-table">
                 <thead>
@@ -81,7 +81,7 @@
                 {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 随 hasActions 动态计算）。 *}
                 {{if len(.Themes) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-        <x-empty>
+        <div x-empty>
             {* 空态三段（02-O theme 任务 3）：title 只说「缺什么」，desc 说「主题是什么、首个主题会怎样」，
                 入口由下面的 .empty-actions 给。
                 这里换掉旧 key（admin.theme.empty）而不是改它的兜底文案：词条命中时显示的是**库里的值**
@@ -93,7 +93,7 @@
                 <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("themeCreate", "新建主题") }}">＋ {{ t("themeCreate", "新建主题") }}</button>
             </div>
             {{end}}
-        </x-empty>
+        </div>
                 </td></tr>
                 {{else}}
                 {{range _, theme := .Themes}}
@@ -117,7 +117,7 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}

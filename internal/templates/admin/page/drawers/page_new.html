@@ -3,10 +3,10 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if len(.Projects) == 0}}
 <div data-drawer-fragment class="stack">
-    <x-empty>
+    <div x-empty>
         <p class="empty-title">{{t("pgListNoProject", "先创建一个站点工程，再新建页面。")}}</p>
         <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
-    </x-empty>
+    </div>
 </div>
 {{else}}
 <form x-drawer method="post" id="page-new-drawer-form" action="/admin/pages/create" :reload='false' close="" target="this" swap="outerHTML" :saveLabel='t("pgCreateSubmit", "创建页面")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">

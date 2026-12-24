@@ -26,7 +26,7 @@
   <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
   {{end}}
 
-  <x-list-filter>
+  <section x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
       <input x-search type="search" class="form-input" id="tpl-kw" name="keyword" :value=".Keyword" :label='t("mlTplFilterKw", "关键词")' :placeholder='t("mlTplKwPh", "标识 / 名称 / 主题")' :aria-label='t("mlTplFilterKw", "关键词")'>
       <div class="filter-field">
@@ -44,16 +44,16 @@
       </div>
       <a x-filter-reset :href='route("admin.mail.templates")' :active="(.HasFilter ?? false)"></a>
     </form>
-  </x-list-filter>
+  </section>
 
-  <x-list-card>
-  <x-slot:actions>
+  <section x-list-card>
+  <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.index") }}">{{ t("mlAccHeading", "发信账号") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveTemplate}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       {{end}}
-  </x-slot:actions>
+  </template>
     {* 批量删除 form：勾选框提交模板行的主键 id，handler 再映射回 key + locale
        走同一条单条删除路径（模板的唯一键是 key+locale，不是主键）。 *}
     <form data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
@@ -74,14 +74,14 @@
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Templates) == 0}}
       <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-    <x-empty>
+    <div x-empty>
       <p class="empty-title">{{ t("mlTplEmptyTitle", "还没有邮件模板") }}</p>
       {{if canSaveTemplate}}
       <div class="empty-actions">
         <a class="btn btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       </div>
       {{end}}
-    </x-empty>
+    </div>
       </td></tr>
       {{else}}
       {{range _, tp := .Templates}}
@@ -110,8 +110,8 @@
       </div>
     </form>
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
-    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="" />
-  </x-list-card>
+    <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param=""></nav>
+  </section>
 
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{if canDeleteTemplate}}

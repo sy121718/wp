@@ -14,7 +14,7 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {{if hasProjects || hasForms || box.PageID != ""}}
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter>
         {{if box.PageID != ""}}
             <input type="hidden" name="pageId" value="{{box.PageID}}">
@@ -48,17 +48,17 @@
         {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))}}{{end}}
         <a x-filter-reset :href="resetHref" :active='curStatus != ""'></a>
     </form>
-    </x-list-filter>
+    </section>
     {{end}}
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         {{if canExport}}
         <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}">{{t("formExportCsv", "导出 CSV")}}</a>
         {{end}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
-    </x-slot:actions>
+    </template>
         <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
         {{if canUpdate}}
         {{csrfField()}}
@@ -78,11 +78,11 @@
         </x-bulk-bar>
         {{end}}
         <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("formInbox", "表单收件")'>
-<x-slot:head>{{if box.PageID == ""}}<th>{{t("formSourceCol", "来源页面")}}</th>{{end}}
+<template x-slot="head">{{if box.PageID == ""}}<th>{{t("formSourceCol", "来源页面")}}</th>{{end}}
                     <th>{{t("formReceivedAt", "收件时间")}}</th>
                     <th>{{t("formAnswers", "提交内容")}}</th>
                     <th>{{t("formInboxSt", "状态")}}</th>
-                    {{if hasActions}}<th class="col-actions">{{t("formColAct", "操作")}}</th>{{end}}</x-slot:head>
+                    {{if hasActions}}<th class="col-actions">{{t("formColAct", "操作")}}</th>{{end}}</template>
                 {{dataCols := (box.PageID == "" ? 4 : 3) + (hasActions ? 1 : 0)}}
                 {{range _, row := box.Rows}}
                     {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
@@ -112,12 +112,12 @@
                         {{end}}
                     </tr>
                 {{else}}
-                    <x-empty-cell :cols='dataCols' :selectable='canBulk'><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></x-empty-cell>
+                    <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></td></tr>
                 {{end}}
         </table>
         </form>
-        <x-pagination :page='box.Pagination' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='box.Pagination' :path='.["req_path"]'></nav>
+    </section>
 
     {{if canDelete && len(box.Rows) > 0}}
     <form id="inbox-bulk-del" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-include="inbox-bulk-form:ids" data-write-reload

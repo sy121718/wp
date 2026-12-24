@@ -10,7 +10,7 @@
 {{hasActions := canCoupon || canEmail}}
 {{emptyCols := 6 + (hasActions ? 1 : 0)}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
         {{if len(.Projects) > 1}}
         <div class="filter-field">
@@ -35,17 +35,17 @@
         </div>
         <a x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")'></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         <span class="hint">{{ t("crtStatActive", "进行中") }} {{ .Stats["active"] }} · {{ t("crtStatAband", "已弃购") }} {{ .Stats["abandoned"] }} · {{ t("crtStatDone", "已下单") }} {{ .Stats["completed"] }}</span>
         {{if canSettings}}
         <button type="button" class="btn btn-sm btn-ghost"
                 data-drawer-open="#tpl-cart-settings" data-drawer-size="wide"
                 data-drawer-title="{{ t("crtSetTitle", "弃购设置") }}">{{ t("crtSetTitle", "弃购设置") }}</button>
         {{end}}
-    </x-slot:actions>
+    </template>
 
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">
@@ -116,7 +116,7 @@
         </table>
     </div>
     {{pagerBar(.Pagination, "/admin/cart/abandoned")}}
-    </x-list-card>
+    </section>
 </div>
 
 {{if canSettings}}

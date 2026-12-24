@@ -11,7 +11,7 @@
 {{lang := .Lang}}
 {{hasSync := (isset(.Syncs) && len(.Syncs) > 0) || .Sync != ""}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
         <select name="projectId" class="form-select" aria-label="{{ t("l10nLblProject", "工程") }}">
             {{range _, p := projects}}
@@ -41,9 +41,9 @@
         </x-segmented>
         <a x-filter-reset :href='route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang)' :active='(.Keyword != "" || hasSync || .Draft != "")'></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card :title='t("l10nTitle", "多语言内容")'>
+    <section x-list-card :title='t("l10nTitle", "多语言内容")'>
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead>
@@ -89,7 +89,7 @@
             </table>
         </div>
         {{pagerBar(.Pagination, .ReqPath)}}
-    </x-list-card>
+    </section>
 
     {{if .AIAvailable}}
     <details class="card section-fold l10n-ai-fold">

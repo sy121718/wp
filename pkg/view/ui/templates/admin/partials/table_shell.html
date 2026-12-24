@@ -1,50 +1,7 @@
-{* admin/partials/table_shell.html — 后台数据表通用骨架，按需声明是否开启多选（selectable=true/false）。
-
-   与 list_shell.html / form_shell.html / bulk_bar.html 保持一致：使用 import + 成对 yield 块，
-   避免 Jet 的 yield content 内容槽给控制块配平测试多出 end。
-
-   用法（默认不开启多选）：
-     {{import "../partials/table_shell.html"}}
-     {{yield tableOpen(cls="data-table data-table-wide")}}
-         <th>列 1</th>
-         <th>列 2</th>
-         <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
-     {{yield tableHeadClose()}}
-     {{if len(.Rows) == 0}}
-     {{yield tableEmptyRow(cols=3, title=t("emptyKey", "暂无数据"))}}
-     {{else}}
-     {{range _, r := .Rows}}
-     <tr>
-         <td>{{r.Name}}</td>
-         ...
-     </tr>
-     {{end}}
-     {{end}}
-     {{yield tableClose()}}
-
-   开启多选（selectable=true，或传入权限变量如 canDelete）：
-     {{yield tableOpen(cls="data-table", selectable=canDelete)}}
-         <th>名称</th>
-         <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
-     {{yield tableHeadClose()}}
-     {{if len(.Rows) == 0}}
-     {{yield tableEmptyRow(cols=2, title=t("emptyKey", "暂无数据"), selectable=canDelete)}}
-     {{else}}
-     {{range _, r := .Rows}}
-     <tr>
-         {{yield tableRowCheck(value=r.ID, selectable=canDelete)}}
-         <td>{{r.Name}}</td>
-         ...
-     </tr>
-     {{end}}
-     {{end}}
-     {{yield tableClose()}}
-
-   关键约束：
-   · cols 只传业务列数（不含勾选列），tableEmptyOpen / tableEmptyRow 会在 selectable=true 时自动 colspan+1；
-   · tableRowCheck 固定产出 name="ids"（供 write-fields 静态门禁对账），无外加 disabled/动态 form 属性；
-   · 若勾选框位于所属表单外部，使用 tableRowCheckFor(value=r.ID, form="bulk-form-id", selectable=...)；
-   · pinCheck=true / pinActions=true 控制左右固定列的默认状态（仅禁用时输出 data-pin-check="false" / data-pin-actions="false"），用户仍可在列表「字段显示」面板勾选覆盖。 *}
+{* table x-table 在 template x-slot="head" 内接收表头，普通数据行写在表格内。
+   tr x-empty-row 渲染标准空态行。自定义空态由调用方写 tr，内部放 td x-empty-cell。
+   两种空态的 cols 只传业务列数，selectable 与表格共用，开启多选时自动加一列。
+   表单外的行勾选框使用 tableRowCheckFor 并指定 form。 *}
 
 {* tableOpen：滚动容器 + <table> + <thead><tr> + 可选全选列。 *}
 {{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true)}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
@@ -65,13 +22,13 @@
 {* @component x-row-check-for tableRowCheckFor *}
 {{block tableRowCheckFor(value, form, selectable=true)}}{{if selectable}}<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" form="{{form}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}{{end}}
 
-{* tableEmptyOpen / tableEmptyClose：自定义空态内容外壳，自动按 selectable 计算 colspan。 *}
-{* @component x-empty-cell tableEmptyOpen tableEmptyClose *}
-{{block tableEmptyOpen(cols, selectable=false)}}<tr><td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">{{end}}
-{{block tableEmptyClose()}}</td></tr>{{end}}
+{* tableEmptyOpen / tableEmptyClose：在调用方的 tr 内渲染一个 td，按 selectable 计算 colspan。 *}
+{* @component x-empty-cell tableEmptyOpen tableEmptyClose +on:td *}
+{{block tableEmptyOpen(cols, selectable=false)}}<td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">{{end}}
+{{block tableEmptyClose()}}</td>{{end}}
 
 {* tableEmptyRow：单行标准空态快捷块。 *}
-{* @component x-empty-row tableEmptyRow *}
+{* @component x-empty-row tableEmptyRow +on:tr *}
 {{block tableEmptyRow(cols, title, selectable=false)}}<tr><td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">{{include "empty_state.html" map("title", title)}}</td></tr>{{end}}
 
 {* tableClose：闭合 tbody、table 与外层滚动容器。 *}

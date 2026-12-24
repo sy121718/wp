@@ -59,12 +59,12 @@
     </section>
 
     <div class="livechat-grid">
-        <x-list-card :title='t("lcConvList", "客户咨询列表")'>
+        <section x-list-card :title='t("lcConvList", "客户咨询列表")'>
             <table x-table class="data-table" :selectable='false'>
-<x-slot:head><th>{{ t("lcVisitor", "访客") }}</th>
-                <th>{{ t("lcAssignTo", "负责客服") }}</th></x-slot:head>
+<template x-slot="head"><th>{{ t("lcVisitor", "访客") }}</th>
+                <th>{{ t("lcAssignTo", "负责客服") }}</th></template>
                 {{if len(.Conversations.Items) == 0}}
-                <x-empty-row :cols='2' :title='t("lcEmptyList", "暂无客户咨询记录")' :selectable='false' />
+                <tr x-empty-row :cols='2' :title='t("lcEmptyList", "暂无客户咨询记录")' :selectable='false'></tr>
                 {{else}}
                 {{range _, c := .Conversations.Items}}
                 <tr>
@@ -87,7 +87,7 @@
                 {{end}}
                 {{end}}
             </table>
-        </x-list-card>
+        </section>
 
         <div id="livechat-detail">
             {{if .Selected}}

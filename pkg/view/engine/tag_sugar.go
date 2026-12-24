@@ -13,7 +13,7 @@ import (
 
 // ExpandSugar 在模板编译期将声明式标签与属性语法糖展开为标准 Jet 模板源码：
 //
-//  1. `<x-组件名 ...>` 与 `<x-slot:插槽名>...</x-slot:插槽名>`：严格按 reg 中的组件契约校验属性、
+//  1. 原生元素上的组件指令、`<x-组件名 ...>` 与 `<template x-slot="插槽名">...</template>`：严格按 reg 中的组件契约校验属性、
 //     别名冲突、必填项与插槽，展开为受控的 block/yield 与块级插槽捕获，并按加载器路径语义自动补齐 import；
 //  2. `:attr="expr"` 动态属性绑定：URL 属性（`:href` / `:src` / `:action` / `:formaction`）自动包裹 `safeURL((expr))`，
 //     布尔属性按条件输出属性名，其余属性输出 `attr="{{ expr }}"`；
@@ -194,6 +194,11 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 		}
 
 		lowerTag := strings.ToLower(tagName)
+		for _, a := range attrs {
+			if a.rawName == "x-slot" || a.rawName == ":x-slot" || a.rawName == "t:x-slot" {
+				return "", p.lineErr(a.line, "具名插槽必须是组件直接子级的 <template x-slot=\"名称\">")
+			}
+		}
 		// <script> 与 <style> 原样透传，绝不触碰其中的 JS / CSS 代码
 		if lowerTag == "script" || lowerTag == "style" {
 			if selfClosing {
@@ -251,11 +256,8 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 
-		// 处理 <x-...> 组件与 <x-slot:...>
+		// 处理独立组件标签。
 		if strings.HasPrefix(tagName, "x-") {
-			if strings.HasPrefix(tagName, "x-slot:") {
-				return "", p.syntaxErr(i, "<%s> 只能作为 <x-...> 组件的直接子插槽使用", tagName)
-			}
 			rendered, nextPos, err := p.expandComponentElement(i, openEnd, end, tagName, attrs, selfClosing, nil, nil)
 			if err != nil {
 				return "", err
@@ -1057,7 +1059,27 @@ type extractedSlot struct {
 	captured string
 }
 
-// extractChildSlots 提取 `<x-...>` 直接子级的 `<x-slot:name>...</x-slot:name>`，其余内容按正文递归转换。
+// templateSlot 仅接管显式标记的 template。普通模板仍走通用 HTML 展开。
+func (p *sugarParser) templateSlot(tag string, attrs []parsedAttr) (string, string, error) {
+	if tag != "template" {
+		return "", "", nil
+	}
+	for i, a := range attrs {
+		if a.rawName != "x-slot" {
+			continue
+		}
+		if !a.hasValue || strings.TrimSpace(a.rawValue) == "" || strings.Contains(a.rawValue, "{{") {
+			return "", "", p.lineErr(a.line, "x-slot 必须指定静态插槽名")
+		}
+		rest := append(attrs[:i:i], attrs[i+1:]...)
+		_, cond, _, _, err := p.extractStrictProps("<template x-slot>", rest, nil, nil, nil, false)
+		// 开标签的换行由捕获正文统一补齐。
+		return a.rawValue, strings.TrimLeft(cond, "\n"), err
+	}
+	return "", "", nil
+}
+
+// extractChildSlots 提取组件直接子级的 `<template x-slot="name">...</template>`，其余内容按正文递归转换。
 // 严格禁止未知插槽、重复插槽以及插槽上的非法属性。
 func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, cc *compiledSugarComponent) (map[string]extractedSlot, string, error) {
 	slots := make(map[string]extractedSlot, len(cc.slotOrder))
@@ -1065,7 +1087,6 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 		return slots, "", nil
 	}
 	seenSlot := make(map[string]int, len(cc.slotOrder))
-	slotAllowedAttrs := map[string]struct{}{}
 
 	var body strings.Builder
 	i := start
@@ -1100,65 +1121,56 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 			continue
 		}
 
-		if strings.HasPrefix(p.src[i:], "<x-slot:") {
-			slotTag, slotAttrs, slotSelfClose, slotOpenEnd, ok, err := p.scanOpenTag(i, end)
-			if err != nil {
-				return nil, "", err
-			}
-			if ok {
-				slotName := strings.TrimPrefix(slotTag, "x-slot:")
-				if _, supported := cc.slotMap[slotName]; !supported {
-					supportedDesc := "无"
-					if len(cc.slotOrder) > 0 {
-						supportedDesc = strings.Join(cc.slotOrder, ", ")
-					}
-					return nil, "", p.syntaxErr(i, "<%s> 不支持具名插槽 %q（支持：%s）", parentTag, slotName, supportedDesc)
-				}
-				if firstLine, dup := seenSlot[slotName]; dup {
-					return nil, "", p.syntaxErr(i, "<%s> 重复定义具名插槽 <x-slot:%s>（首次出现于第 %d 行）", parentTag, slotName, firstLine)
-				}
-				seenSlot[slotName] = p.lineAt(i)
-				_, slotXIf, _, _, perr := p.extractStrictProps("<"+slotTag+">", slotAttrs, slotAllowedAttrs, nil, nil, false)
-				if perr != nil {
-					return nil, "", perr
-				}
-				if slotSelfClose {
-					i = slotOpenEnd
-					continue
-				}
-				slotBodyEnd, slotCloseEnd, found := p.findMatchingElementEnd(slotOpenEnd, end, slotTag)
-				if !found {
-					return nil, "", p.syntaxErr(i, "<%s> 缺少闭合标签 </%s>", slotTag, slotTag)
-				}
-				slotInner, terr := p.transformRange(slotOpenEnd, slotBodyEnd, slotTag, nil)
-				if terr != nil {
-					return nil, "", terr
-				}
-				openNL := strings.Repeat("\n", strings.Count(p.src[i:slotOpenEnd], "\n"))
-				closeNL := strings.Repeat("\n", strings.Count(p.src[slotBodyEnd:slotCloseEnd], "\n"))
-				alignedInner := openNL + slotInner + closeNL
-				captured := fmt.Sprintf("{{slotOpen(%q)}}%s{{slotClose()}}", slotName, alignedInner)
-				if slotXIf != "" {
-					captured = fmt.Sprintf("{{if (%s)}}%s{{end}}", slotXIf, captured)
-				}
-				slots[slotName] = extractedSlot{
-					inner:    alignedInner,
-					xIf:      slotXIf,
-					captured: captured,
-				}
-				i = slotCloseEnd
-				continue
-			}
-		}
-
-		// 若遇到嵌套的其他元素，整块找到其闭合边界交由 transformRange 处理，避免把孙级 <x-slot:...> 误判为当前组件插槽
-		if p.src[i] == '<' && (i+1 < end && p.src[i+1] != '/') {
-			childTag, _, childSelf, childOpenEnd, ok, err := p.scanOpenTag(i, end)
+		// 一次读取直接子标签；其他元素整段递归，内层插槽归各自宿主。
+		if p.src[i] == '<' && i+1 < end && p.src[i+1] != '/' {
+			childTag, childAttrs, childSelf, childOpenEnd, ok, err := p.scanOpenTag(i, end)
 			if err != nil {
 				return nil, "", err
 			}
 			if ok {
 				lowerChild := strings.ToLower(childTag)
+				slotName, slotXIf, err := p.templateSlot(lowerChild, childAttrs)
+				if err != nil {
+					return nil, "", err
+				}
+				if slotName != "" {
+					if childSelf {
+						return nil, "", p.syntaxErr(i, "具名插槽 %q 必须以 </template> 闭合", slotName)
+					}
+					if _, supported := cc.slotMap[slotName]; !supported {
+						supportedDesc := "无"
+						if len(cc.slotOrder) > 0 {
+							supportedDesc = strings.Join(cc.slotOrder, ", ")
+						}
+						return nil, "", p.syntaxErr(i, "<%s> 不支持具名插槽 %q（支持：%s）", parentTag, slotName, supportedDesc)
+					}
+					if firstLine, dup := seenSlot[slotName]; dup {
+						return nil, "", p.syntaxErr(i, "<%s> 重复定义具名插槽 %q（首次出现于第 %d 行）", parentTag, slotName, firstLine)
+					}
+					seenSlot[slotName] = p.lineAt(i)
+					slotBodyEnd, slotCloseEnd, found := p.findMatchingElementEnd(childOpenEnd, end, lowerChild)
+					if !found {
+						return nil, "", p.syntaxErr(i, "<%s> 缺少闭合标签 </%s>", childTag, childTag)
+					}
+					slotInner, terr := p.transformRange(childOpenEnd, slotBodyEnd, childTag, nil)
+					if terr != nil {
+						return nil, "", terr
+					}
+					openNL := strings.Repeat("\n", strings.Count(p.src[i:childOpenEnd], "\n")-strings.Count(slotXIf, "\n"))
+					closeNL := strings.Repeat("\n", strings.Count(p.src[slotBodyEnd:slotCloseEnd], "\n"))
+					alignedInner := openNL + slotInner + closeNL
+					captured := fmt.Sprintf("{{slotOpen(%q)}}%s{{slotClose()}}", slotName, alignedInner)
+					if slotXIf != "" {
+						captured = fmt.Sprintf("{{if (%s)}}%s{{end}}", slotXIf, captured)
+					}
+					slots[slotName] = extractedSlot{
+						inner:    alignedInner,
+						xIf:      slotXIf,
+						captured: captured,
+					}
+					i = slotCloseEnd
+					continue
+				}
 				if childSelf || htmlVoidElements[lowerChild] {
 					seg, terr := p.transformRange(i, childOpenEnd, parentTag, nil)
 					if terr != nil {

@@ -1,41 +1,7 @@
-{* admin/partials/list_shell.html — 后台列表页的统一骨架。
-   一个列表页只由两块组成：筛选卡 + 列表卡。
-
-   列表卡的结构（与设计稿一致）：
-     · 左上：列表名
-     · 右上：页面动作（新增 / 批量…），其后是统一工具栏（视图切换 / 字段显示 / 刷新）
-     · 卡身：表格或卡片，批量条、空态、分页都在卡内
-
-   为什么是 import + yield：列表卡中间要放页面自己的动作按钮与整张表，
-   include 传不了「一段模板内容」。开/闭成对块沿用 bulk_bar.html 的同一手法，
-   避免 Jet 的 yield 内容槽给控制块配平测试多出 end。
-
-   用法：
-     {{ extends "../layout.html" }}
-     {{ import "../partials/list_shell.html" }}
-     ...
-     {{ yield listFilterOpen() }}
-         <form class="filter-fields">…</form>
-     {{ yield listFilterClose() }}
-
-     {{ yield listCardOpen(title=t("invOverviewList", "仓库列表")) }}
-         <a class="btn btn-primary" href="…">＋ 新建</a>
-         {{ yield listCardTools() }}
-     {{ yield listCardHeadClose() }}
-         <div class="table-wrap">…</div>
-         {{ include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"]) }}
-     {{ yield listCardClose() }}
-
-   三段具名插槽（可选；既有 block 与参数语义不变，插槽只是同一份壳里的多一个落点）：
-     actions → 标题右侧的页面动作区（新增 / 导出…）；写在 {{yield listCardOpen(...)}} 之前
-     toolbar → 统一工具栏左侧的额外工具项；写在 {{yield listCardTools()}} 之前
-     footer  → 列表卡底部按钮区；写在 {{yield listCardClose()}} 之前
-               没传 footer 就不输出 <footer>，列表卡底部与改造前逐字节同形。
-   插槽内容是字符串：slot() 会转义；受信任的本站 HTML 才用 slotRaw()。
-
-   不做的事：不生成页面标题（顶栏已经有当前页名），不在卡里再写一遍说明文案。
-   工具栏按钮的行为在 static/js/admin.ts 的列表视图段：切换列表/卡片、字段显示、
-   刷新；未迁移到本骨架的老页面由同一段脚本就地补齐切换按钮。 *}
+{* 后台列表页按需组合 section x-list-filter 和 section x-list-card。
+   列表卡的 template x-slot="actions" 放标题右侧的动作，toolbar 放统一工具栏前，
+   footer 放卡片底部。表格、空态和分页直接写在卡片内。
+   单列表页省略标题，多区域列表可传 title 区分各个区域。 *}
 
 {* listFilterOpen：筛选卡外壳。没有筛选的页面整块省略。 *}
 {{block listFilterOpen()}}<section class="card filter-card">

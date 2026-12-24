@@ -18,7 +18,7 @@
 
 <div class="stack">
     <div class="stack">
-        <x-list-filter>
+        <section x-list-filter>
         <form method="get" action="/admin/product-attributes" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
             <input x-search type="search" class="form-input" id="attributes-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("attrFltKw", "名称 / 标识")' :label='t("uiFieldKw", "关键词")'>
@@ -29,10 +29,10 @@
             </x-segmented>
             <a x-filter-reset :href="baseHref" :active="hasActiveFilter"></a>
         </form>
-        </x-list-filter>
+        </section>
 
-        <x-list-card>
-        <x-slot:actions>
+        <section x-list-card>
+        <template x-slot="actions">
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-attributes">
                 <label class="sr-only" for="attributes-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -48,7 +48,7 @@
                     data-drawer-title="{{ t("attrNewSubmit", "新建属性组") }}"
                     data-drawer-src="{{ route("admin.product.attributesNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("attrNewSubmit", "新建属性组") }}</button>
             {{end}}
-        </x-slot:actions>
+        </template>
 
             <form data-write data-dirty-guard method="post" action="/api/product/attribute/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -81,7 +81,7 @@
                         <tbody>
                         {{if len(.Result.Items) == 0}}
                         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                            <x-empty>
+                            <div x-empty>
                                 {{if .Query.Keyword != "" || .Query.Variation != ""}}
                                 <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
                                 <div class="empty-actions">
@@ -90,7 +90,7 @@
                                 {{else}}
                                 <p class="empty-title">{{ t("attrEmptyTitle", "还没有属性组") }}</p>
                                 {{end}}
-                            </x-empty>
+                            </div>
                         </td></tr>
                         {{else}}
                         {{range _, a := .Result.Items}}
@@ -128,8 +128,8 @@
                 </div>
             </form>
 
-            <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
-        </x-list-card>
+            <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+        </section>
 
         {{range _, a := .Result.Items}}
         {{if canDelete}}

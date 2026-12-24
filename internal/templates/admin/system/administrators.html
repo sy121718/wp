@@ -15,21 +15,21 @@
 {{fe := .["FilterEmail"] ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/administrators" data-auto-filter>
         <input x-search type="search" class="form-input" id="adm-filter-name" name="name" :value="fn" :placeholder='t("admPhName", "姓名")' :aria-label='t("admPhName", "姓名")'>
         <input x-search type="search" class="form-input" id="adm-filter-email" name="email" :value="fe" :placeholder='t("admPhEmail", "邮箱")' :aria-label='t("admPhEmail", "邮箱")'>
         <a x-filter-reset :href='route("admin.system.administrators")' :active='(fn != "" || fe != "")'></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
                 data-drawer-src="{{ route("admin.system.administratorsNew") }}">＋ {{ t("admActionCreate", "新建管理员") }}</button>
         {{end}}
-    </x-slot:actions>
+    </template>
 
         <form data-write method="post" action="/admin/administrators/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
@@ -47,7 +47,7 @@
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
@@ -55,7 +55,7 @@
                                     data-drawer-src="{{ route("admin.system.administratorsNew") }}">＋ {{ t("admActionCreate", "新建管理员") }}</button>
                         </div>
                         {{end}}
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range _, a := .Rows}}
@@ -89,8 +89,8 @@
             </table>
         </div>
         </form>
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
 
     {{range _, a := .Rows}}
     {{if canDelete}}

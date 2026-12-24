@@ -17,16 +17,16 @@
 
 <div class="stack">
     <div class="stack">
-        <x-list-filter>
+        <section x-list-filter>
         <form method="get" action="/admin/product-brands" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
             <input x-search type="search" class="form-input" id="brands-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("brandFltKw", "品牌名 / URL 段")' :label='t("uiFieldKw", "关键词")'>
             <a x-filter-reset :href="baseHref" :active='(fKeyword != "")'></a>
         </form>
-        </x-list-filter>
+        </section>
 
-        <x-list-card>
-        <x-slot:actions>
+        <section x-list-card>
+        <template x-slot="actions">
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-brands">
                 <label class="sr-only" for="brands-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -42,7 +42,7 @@
                     data-drawer-title="{{ t("brandNewTitle", "新建品牌") }}"
                     data-drawer-src="{{ route("admin.product.brandsNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("brandNewTitle", "新建品牌") }}</button>
             {{end}}
-        </x-slot:actions>
+        </template>
 
             <form data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -75,7 +75,7 @@
                         <tbody>
                         {{if len(.Result.Items) == 0}}
                         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                            <x-empty>
+                            <div x-empty>
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title">{{ t("brandNoMatches", "没有匹配的品牌") }}</p>
                                 <div class="empty-actions">
@@ -84,7 +84,7 @@
                                 {{else}}
                                 <p class="empty-title">{{ t("brandEmptyTitle", "还没有品牌") }}</p>
                                 {{end}}
-                            </x-empty>
+                            </div>
                         </td></tr>
                         {{else}}
                         {{range _, b := .Result.Items}}
@@ -123,8 +123,8 @@
                 </div>
             </form>
 
-            <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
-        </x-list-card>
+            <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+        </section>
 
         <div data-write-host>
         {{range _, b := .Result.Items}}

@@ -54,12 +54,13 @@ func TestSegmentListUsesDrawersAndTableOutsideForms(t *testing.T) {
 	if strings.Contains(src, `id="mail-seg-form"`) {
 		t.Error("页面内不该再有常驻新建表单")
 	}
-	start := strings.Index(src, "</x-slot:head>")
-	end := strings.Index(src, "</table>")
-	if start < 0 || end < 0 || end <= start {
-		t.Fatal("分群列表应使用 <table x-table> / <x-slot:head> 声明表格区")
+	_, table, opened := strings.Cut(src, "<table x-table")
+	table, _, closed := strings.Cut(table, "</table>")
+	_, head, hasHead := strings.Cut(table, `<template x-slot="head">`)
+	_, tbody, headClosed := strings.Cut(head, "</template>")
+	if !opened || !closed || !hasHead || !headClosed || !strings.Contains(tbody, "<tr") {
+		t.Fatal("分群列表应在 table x-table 内用 template x-slot=head 声明表头并保留表格行")
 	}
-	tbody := src[start:end]
 	if strings.Contains(tbody, "<form") {
 		t.Error("表单不能出现在表格行区间里：解析器会提前闭合表格")
 	}

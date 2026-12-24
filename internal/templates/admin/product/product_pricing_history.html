@@ -7,8 +7,8 @@
 {{selectedProject := .Scope.ProjectID}}
 {{history := .History}}
 <div class="stack">
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricing", "project", selectedProject) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         {{if len(.Scope.Projects) > 1}}
@@ -21,7 +21,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
         {{if len(history) == 0}}
         {{include "../partials/empty_state.html" map("title", t("prHistoryEmpty", "还没有调价记录"))}}
         {{else}}
@@ -91,6 +91,6 @@
         </details>
         {{end}}
         {{end}}
-    </x-list-card>
+    </section>
 </div>
 {{end}}

@@ -41,7 +41,7 @@
         <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/templates%s", (selectedProject ? sprintf("?project=%s", (selectedProject)) : ""))) }}">{{t("tplMailTab", "邮件模板 ↗")}}</a>
         {{end}}
     </div>
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
         {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
         {{if len(.Projects) > 1}}
@@ -83,14 +83,14 @@
             <input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input :placeholder='t("tplFltKwPh", "模板名称 / 实体类型")' autocomplete="off">
         </div>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if .Ready}}{{if selectedProject}}{{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}
-    </x-slot:actions>
+    </template>
         {{if canBulk}}
         <form id="ct-bulk-form" data-write method="post" action="/api/contenttemplate/delete"
               data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
@@ -126,13 +126,13 @@
                 <tbody>
                 {{if .TemplateCount == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         {{if isset(.Err) && !.Err.Empty()}}
                         <p class="empty-title">{{t("tplLoadFailTtl", "列表没读出来")}}</p>
                         {{else}}
                         <p class="empty-title">{{t("tplEmptyTitle", "还没有内容模板")}}</p>
                         {{end}}
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range _, tpl := .Templates}}
@@ -221,7 +221,7 @@
             </table>
         </div>
         <p class="form-hint" data-filter-empty hidden>{{t("tplFilterEmpty", "没有匹配的内容模板。")}}</p>
-    </x-list-card>
+    </section>
     {{end}}
 
 </div>

@@ -6,10 +6,10 @@
     <input type="hidden" name="user_id" value="{{.Account.ID}}">
     <p class="perm-intro">{{t("admRoleIntro", "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。")}}</p>
     {{if len(.Rows) == 0}}
-    <x-empty>
+    <div x-empty>
         <p class="empty-title">{{t("admRoleEmpty", "还没有可分配的角色，先去「角色管理」建一个。")}}</p>
         <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.roles") }}">{{t("admRoleEmptyAct", "去角色管理")}}</a></div>
-    </x-empty>
+    </div>
     {{else}}
     <div class="role-pick">
         {{range _, r := .Rows}}

@@ -16,14 +16,14 @@
             {{include "../../partials/empty_state.html" map("title", t("sitesNoProj", "请先创建工程"))}}
         </section>
     {{else}}
-        <x-list-card>
-            <x-slot:actions>
+        <section x-list-card>
+            <template x-slot="actions">
                 {{if canCreateSite}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-title="{{t("sitesCreate", "新建站点")}}"
                         data-drawer-src="{{queryURL("/admin/sites/new", "projectId", .SelectedProjectID)}}">＋ {{t("sitesCreate", "新建站点")}}</button>
                 {{end}}
-            </x-slot:actions>
+            </template>
 
             <div class="table-wrap table-scroll" tabindex="0" role="region">
                 <table class="data-table sites-table">
@@ -138,6 +138,6 @@
                     </tbody>
                 </table>
             </div>
-        </x-list-card>
+        </section>
     {{end}}
 </div>

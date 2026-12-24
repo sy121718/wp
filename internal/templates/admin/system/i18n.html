@@ -20,7 +20,7 @@
 {{firstLang := ""}}
 {{if len(langs) > 0}}{{firstLang = langs[0]}}{{end}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
         <input x-search type="search" class="form-input" id="i18n-keyword" name="keyword" :value=".Keyword" :placeholder='t("lngPhKeyword", "key 或内容关键词")' :aria-label='t("lngPhKeyword", "key 或内容关键词")'>
         <x-multiselect name="category" id="i18n-cat" :label='t("lngLblCategory", "分类")' :placeholder='t("lngOptAllCats", "全部分类")'>
@@ -41,12 +41,12 @@
         <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
         <a x-filter-reset href="/admin/i18n" :active="(.HasFilter ?? false)"></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canManage}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("uiActionCreate", "新建") }}</a>{{end}}
-    </x-slot:actions>
+    </template>
 
         {* 批量删除表单放表格外，单元格里的 checkbox 用 form 属性关联，避免与行内保存表单嵌套。 *}
         {* 失败区宿主：单元格里的保存表单共享本页唯一的 status 与结果区，避免每格塞一份提示。 *}
@@ -71,12 +71,12 @@
                 <tbody>
                     {{if len(rows) == 0}}
                     <tr><td colspan="{{colCount}}" class="cell-wrap">
-                        <x-empty>
+                        <div x-empty>
                             <p class="empty-title">{{ t("lngListEmptyTtl", "没有匹配的词条") }}</p>
                             {{if (.HasFilter ?? false)}}
                             <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("uiActionReset", "重置") }}</a></div>
                             {{end}}
-                        </x-empty>
+                        </div>
                     </td></tr>
                     {{else}}
                     {{range i, row := rows}}
@@ -131,9 +131,9 @@
         </form>
         {{end}}{{end}}{{end}}
         {{end}}{{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}
-    </x-list-card>
+    </section>
 
 </div>
 {{end}}

@@ -4,9 +4,9 @@
 {{p := .SelectedProject}}
 {{cur := currencyPrefix(.Settlement.Currency)}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     {{include "components/order_settlement_filter.html" map("path", "/admin/orders/completed", "project", p, "projects", .Projects, "s", .Settlement)}}
-    </x-list-filter>
+    </section>
 
     {* 三块按用途切 Tab：周期趋势 / 商品销量 / 订单明细 —— 原来纵向平铺读到最后要翻三次屏。 *}
     <x-tabs>
@@ -25,22 +25,22 @@
 
     <x-tab-panel panel="ow-products">
     <div class="stack">
-        <x-list-card :title='t("owSold", "卖了什么货")'>
-    <x-slot:actions>
+        <section x-list-card :title='t("owSold", "卖了什么货")'>
+    <template x-slot="actions">
         <a href="{{ route("admin.order.productsOverview", "project", p) }}" class="btn btn-sm">{{t("owProductStats", "商品概览")}}</a>
-    </x-slot:actions>
+    </template>
         <div class="table-wrap table-scroll" tabindex="0"><table class="data-table">
             <thead><tr><th>{{t("owProducts", "商品")}}</th><th>{{t("owUnits", "件数")}}</th><th>{{t("owSales", "销售额")}}</th></tr></thead>
             <tbody>{{range _, item := .Products}}<tr><th scope="row">{{item.ProductName}}</th><td data-label="{{t("owUnits", "件数")}}">{{item.Units}}</td><td data-label="{{t("owSales", "销售额")}}">{{money(item.Sales, cur)}}</td></tr>
             {{else}}<tr><td colspan="3">{{emptyState(t("owNoProducts", "没有符合条件的商品"))}}</td></tr>{{end}}</tbody>
         </table></div>
-        </x-list-card>
+        </section>
     </div>
     </x-tab-panel>
 
     <x-tab-panel panel="ow-orders">
     <div class="stack">
-        <x-list-card :title='t("owCompleted", "已完结订单")'>
+        <section x-list-card :title='t("owCompleted", "已完结订单")'>
         <div class="table-wrap table-scroll" tabindex="0"><table class="data-table data-table-wide">
             <thead><tr><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owCompletedAt", "完结时间")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owProducts", "商品")}}</th><th>{{t("owNetSales", "净销售额")}}</th><th>{{t("owNetCost", "净出库成本")}}</th><th>{{t("owShipCost", "实际运费")}}</th><th>{{t("owProfit", "订单利润")}}</th><th>{{t("owMargin", "毛利率")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>
             <tbody>{{range _, row := .Orders}}
@@ -53,7 +53,7 @@
             {{else}}<tr><td colspan="10">{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}</tbody>
         </table></div>
         {{pagerBar(.Pagination, .["req_path"])}}
-        </x-list-card>
+        </section>
     </div>
     </x-tab-panel>
     </x-tabs>

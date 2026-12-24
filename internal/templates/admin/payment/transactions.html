@@ -2,7 +2,7 @@
 {{block pageTitle()}}{{t("payTx", "支付流水")}}{{end}}
 {{block body()}}
 <div class="stack">
-<x-list-filter>
+<section x-list-filter>
 <form method="get" action="/admin/payments/transactions" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
     <div class="filter-field">
@@ -27,9 +27,9 @@
     </div>
     <a x-filter-reset :href='queryURL("/admin/payments/transactions", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != "")'></a>
 </form>
-</x-list-filter>
+</section>
 
-<x-list-card :title='t("payTx", "支付流水")'>
+<section x-list-card :title='t("payTx", "支付流水")'>
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payTx", "支付流水")}}">
     <table class="data-table">
         <thead><tr>
@@ -64,6 +64,6 @@
     </table>
 </div>
 {{pagerBar(.Pagination, queryURL("/admin/payments/transactions", "project", .Query.ProjectID, "order", .Query.OrderNo, "code", .Query.Code, "status", .Query.Status))}}
-</x-list-card>
+</section>
 </div>
 {{end}}

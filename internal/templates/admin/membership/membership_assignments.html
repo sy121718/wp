@@ -24,7 +24,7 @@
     {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("mbrAsnRecalcNA", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
-    <x-list-filter>
+    <section x-list-filter>
         <form method="get" action="/admin/membership/assignments" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
             <x-multiselect name="tierId" id="ma-f-tier" :label='t("mbrAsnFieldTier", "等级")' :placeholder='t("uiFilterOptAll", "全部")'>
@@ -51,11 +51,11 @@
             </div>
             <a x-filter-reset :href='route("admin.membership.assignments", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>
-    </x-list-filter>
+    </section>
 
     {* ===== 列表 ===== *}
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.index", "project", selectedProject) }}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
         {{if canSet}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("mbrAsnSetTitle", "手工指定等级") }}">＋ {{ t("mbrAsnSetTitle", "手工指定等级") }}</button>
@@ -70,7 +70,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>
@@ -128,8 +128,8 @@
         {{range _, tier := .FilterTiers}}{{assignBase = queryURL(assignBase, "tierId", tier)}}{{end}}
         {{if .FilterSource}}{{assignBase = queryURL(assignBase, "source", .FilterSource)}}{{end}}
         {{if .FilterUser > 0}}{{assignBase = queryURL(assignBase, "userId", .FilterUser)}}{{end}}
-        <x-pagination :page='.["Pagination"]' :path='assignBase' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='assignBase'></nav>
+    </section>
 </div>
 
 {{if canSet}}

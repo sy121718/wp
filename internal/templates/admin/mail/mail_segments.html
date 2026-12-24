@@ -11,14 +11,14 @@
   {{canBulk := canSegDelete}}
   {{hasActions := canSegSave || canSegDelete}}
   {{dataCols := 2 + (hasActions ? 1 : 0)}}
-  <x-list-card>
-<x-slot:actions>
+  <section x-list-card>
+<template x-slot="actions">
     {{if canSegSave}}
     <button type="button" class="btn btn-sm btn-primary" data-drawer-open
             data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
             data-drawer-src="{{ route("admin.mail.segmentsNew") }}">＋ {{ t("mailSegNew", "新建分群") }}</button>
     {{end}}
-</x-slot:actions>
+</template>
     {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
           data-write-target="result" data-write-swap="innerHTML"
@@ -32,9 +32,9 @@
       {{end}}
     {{end}}
     <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>
-<x-slot:head><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</x-slot:head>
+<template x-slot="head"><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</template>
       {{if len(.Segments) == 0}}
-      <x-empty-row :cols='dataCols' :title='t("mailSegEmpty", "还没有分群")' :selectable='canBulk' />
+      <tr x-empty-row :cols='dataCols' :title='t("mailSegEmpty", "还没有分群")' :selectable='canBulk'></tr>
       {{else}}
       {{range _, sg := .Segments}}
       <tr>
@@ -77,7 +77,7 @@
     <p class="form-hint" id="seg-write-result" data-write-status role="status" hidden></p>
     </div>
     {{end}}
-    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-  </x-list-card>
+    <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+  </section>
 </div>
 {{end}}

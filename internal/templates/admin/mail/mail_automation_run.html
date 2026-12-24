@@ -47,7 +47,7 @@
     </div>
   </section>
 
-  <x-list-card :title='t("mlRunTimeHead", "节点时间线")'>
+  <section x-list-card :title='t("mlRunTimeHead", "节点时间线")'>
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlRunTimeHead", "节点时间线") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlRunUIColTime", "时间") }}</th><th>{{ t("mlRunUIColNode", "节点") }}</th><th>{{ t("mlRunUIColType", "类型") }}</th><th>{{ t("mlRunUIResult", "结果") }}</th><th>{{ t("mlRunUIDetail", "详情") }}</th></tr></thead>
@@ -56,7 +56,7 @@
          时间 / 节点 / 类型 / 结果 / 详情）。 *}
       {{if len(.D.Timeline) == 0}}
       <tr><td colspan="5" class="cell-wrap">
-    <x-empty>
+    <div x-empty>
       <p class="empty-title">{{ t("mlRunTimeEmpty", "还没有执行记录") }}</p>
       {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
          所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
@@ -64,7 +64,7 @@
       <div class="empty-actions">
         <a class="btn" href="">{{ t("mlRunTimeTry", "刷新") }}</a>
       </div>
-    </x-empty>
+    </div>
       </td></tr>
       {{else}}
       {{range _, l := .D.Timeline}}
@@ -84,6 +84,6 @@
       </tbody>
       </table>
     </div>
-  </x-list-card>
+  </section>
 </div>
 {{end}}

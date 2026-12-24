@@ -15,7 +15,7 @@
     {{canEditScripts := .CanEditScripts ?? false}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{ t("cfgTitle", "工程设置") }}</p>
             <div class="empty-actions">
                 {{if canCreateProject}}
@@ -24,7 +24,7 @@
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("cfgEmptyAction", "去页面管理") }}</a>
                 {{end}}
             </div>
-        </x-empty>
+        </div>
     </section>
     {{else}}
     {{hasSwitcher := isset(.Projects) && len(.Projects) > 1}}

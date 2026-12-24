@@ -56,7 +56,7 @@
             {{if !.DataForSEOReady}}
             <x-alert tone="warning" :title='t("kwNoCredT", "还没有配置 DataForSEO")' live="polite">
                 <p>{{t("kwNoCredB", "关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。")}}</p>
-                <x-slot:actions><a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">{{t("kwGoCred", "去配置 DataForSEO")}}</a></x-slot:actions>
+                <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">{{t("kwGoCred", "去配置 DataForSEO")}}</a></template>
             </x-alert>
             {{end}}
             <div class="form-grid">
@@ -107,7 +107,7 @@
     </details>
     {{end}}
 
-    <x-list-card :title='t("kwRecent", "最近拉取")'>
+    <section x-list-card :title='t("kwRecent", "最近拉取")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwRecent", "最近拉取")}}">
             <table class="data-table">
                 <thead><tr>
@@ -132,7 +132,7 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

@@ -29,7 +29,7 @@
         <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <x-list-filter>
+    <section x-list-filter>
             <form method="get" action="/admin/inventory/movements" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
@@ -68,7 +68,7 @@
                 </x-multiselect>
                 <a x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
-    </x-list-filter>
+    </section>
 
     {{if isset(.MovementTotals)}}{{if .MovementTotals}}
     <section class="stat-grid">
@@ -91,8 +91,8 @@
     </section>
     {{end}}{{end}}
 
-    <x-list-card>
-            <x-slot:actions>
+    <section x-list-card>
+            <template x-slot="actions">
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
                     <label class="sr-only" for="mv-project">{{t("invFieldProject", "站点工程")}}</label>
@@ -103,7 +103,7 @@
                     </select>
                 </form>
                 {{end}}
-            </x-slot:actions>
+            </template>
 
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明，空数据不该连它一起藏掉
            （check-empty-state-table-head.sh 守）。空态落在 tbody 的整行里，colspan = 8 个实际列。 *}
@@ -165,8 +165,8 @@
         </div>
         {* 分页条：基址带当前全部筛选维度（工程 / SKU / 仓 / 方向 / 原因 / 时间区间），
            翻页不丢条件 —— 丢了条件会让人以为「记录变多了」，实际是筛选被清掉。 *}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
     {{end}}
 </div>
 {{end}}

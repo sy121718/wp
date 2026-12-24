@@ -24,8 +24,8 @@
     </section>
     {{else}}
 
-    <x-list-card>
-            <x-slot:actions>
+    <section x-list-card>
+            <template x-slot="actions">
                 {{if canCreate}}
                 <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                         data-drawer-title="{{ t("invWhyCreate", "新建自定义原因") }}"
@@ -41,7 +41,7 @@
                     </select>
                 </form>
                 {{end}}
-            </x-slot:actions>
+            </template>
         {{if canBulk}}
         <form id="reasons-bulk-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -58,9 +58,9 @@
         {{end}}
         {{end}}
         <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<x-slot:head><th>{{ t("invWhyColDir", "方向") }}</th><th>{{ t("invWhyColName", "名称") }}</th><th>code</th><th>{{ t("invWhyColOrigin", "来源") }}</th><th>{{ t("invWhyColState", "状态") }}</th><th>{{ t("invPhSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</x-slot:head>
+<template x-slot="head"><th>{{ t("invWhyColDir", "方向") }}</th><th>{{ t("invWhyColName", "名称") }}</th><th>code</th><th>{{ t("invWhyColOrigin", "来源") }}</th><th>{{ t("invWhyColState", "状态") }}</th><th>{{ t("invPhSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</template>
             {{if len(.Reasons) == 0}}
-            <x-empty-row :cols='dataCols' :title='t("invWhyEmptyHead", "还没有变动原因")' :selectable='canBulk' />
+            <tr x-empty-row :cols='dataCols' :title='t("invWhyEmptyHead", "还没有变动原因")' :selectable='canBulk'></tr>
             {{else}}
             {{range _, r := .Reasons}}
             <tr>
@@ -132,7 +132,7 @@
         {{end}}{{end}}
         </div>
         {{end}}
-    </x-list-card>
+    </section>
 </div>
 {{end}}
 {{end}}

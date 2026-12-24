@@ -53,7 +53,7 @@
     {{end}}
 
     {* ===== 状态计数 + 组合筛选（工具行） ===== *}
-    <x-list-filter>
+    <section x-list-filter>
             <div class="filter-row">
                 {* 计数徽章**就是**筛选控件：一个徽章一个链接（URL 由服务端生成，模板不拼查询串），
                    点一下 = 按那个口径筛一遍，条件之间可以叠加（叠加时两个徽章同时高亮）。
@@ -148,16 +148,16 @@
                     </div>
                 </details>
             </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
- <x-slot:actions>
+    <section x-list-card>
+ <template x-slot="actions">
  <p data-write-status role="status" aria-live="polite"></p>
         {{if canCreate}}
         <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
                 data-drawer-src="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
         {{end}}
- </x-slot:actions>
+ </template>
         {{if canAccess("/api/user/customer/export", "GET")}}
         <span hidden data-export-url="/admin/customers/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"username","label":"用户名"},{"key":"displayName","label":"昵称 / 姓名"},{"key":"email","label":"邮箱"},{"key":"emailVerified","label":"邮箱已验证"},{"key":"status","label":"状态"},{"key":"locked","label":"已锁定"},{"key":"registeredAt","label":"注册时间"},{"key":"registerLocation","label":"注册地区"},{"key":"lastLoginTime","label":"最后登录"},{"key":"avatar","label":"头像链接"}]'></span>
         {{end}}
@@ -209,7 +209,7 @@
                 {* 空态分两种：筛出来的空（这个口径下暂时没有账号）与真的一个都没有。
                    两者下一步完全不同 —— 用一句话兜住，运营会以为站点里没人注册过。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-        <x-empty>
+        <div x-empty>
             {{if .FilterActive}}
             <p class="empty-title">{{ t("custFilterNone", "该筛选条件下暂时没有账号") }}</p>
             {{else}}
@@ -221,7 +221,7 @@
             {{if .FilterActive}}
             <div class="empty-actions"><a class="btn" href="{{ route("admin.user.customers") }}">{{ t("custFilterReset", "重置") }}</a></div>
             {{end}}
-        </x-empty>
+        </div>
                 </td></tr>
                 {{else}}
                 {{range _, r := rows}}
@@ -310,7 +310,7 @@
         {{end}}
         {{end}}
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
 </div>
 {{end}}

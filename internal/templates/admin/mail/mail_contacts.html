@@ -19,7 +19,7 @@
   <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
   {{end}}
 
-  <x-list-filter>
+  <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
         {{kw := .Keyword ?? ""}}
         {{tg := .Tags ?? ""}}
@@ -40,10 +40,10 @@
         </div>
         <a x-filter-reset :href='route("admin.mail.contacts")' :active="(.HasFilter ?? false)"></a>
     </form>
-  </x-list-filter>
+  </section>
 
-  <x-list-card>
-  <x-slot:actions>
+  <section x-list-card>
+  <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveContact}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
@@ -51,7 +51,7 @@
       {{if canImportContact}}
       <a class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
       {{end}}
-  </x-slot:actions>
+  </template>
 
     <form data-write data-dirty-guard method="post" action="/admin/mail/contacts/bulk-status" data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
@@ -89,7 +89,7 @@
       <tbody>
       {{if len(.Contacts) == 0}}
       <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-    <x-empty>
+    <div x-empty>
       {{if .Keyword != "" || .Status != ""}}
       <p class="empty-title">{{ t("mlCtsNoMatch", "没有匹配的联系人") }}</p>
       <div class="empty-actions">
@@ -108,7 +108,7 @@
       </div>
       {{end}}
       {{end}}
-    </x-empty>
+    </div>
       </td></tr>
       {{else}}
       {{range _, c := .Contacts}}
@@ -142,8 +142,8 @@
       </table>
       </div>
     </form>
-    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-  </x-list-card>
+    <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+  </section>
 
   {{range _, c := .Contacts}}
   {{if canDeleteContact}}

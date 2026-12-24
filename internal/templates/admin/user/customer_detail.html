@@ -89,10 +89,10 @@
         {{if .SummaryFailed}}
         <p class="hint">{{ t("custOrdSumFail", "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。") }}</p>
         {{else if not .HasProjects}}
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{ t("custOrdNoProj", "还没有站点工程") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("custOrdProjLink", "页面管理") }}</a></div>
-        </x-empty>
+        </div>
         {{else if .HasSummary}}
         <div class="action-row">
             {{badge("mute", sprintf("%v%v", t("custOrdNumLead", "订单数 "), .OrderCount))}}

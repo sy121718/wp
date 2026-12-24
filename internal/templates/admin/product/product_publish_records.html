@@ -29,7 +29,7 @@
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
             <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <input x-search type="search" class="form-input" id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
@@ -41,10 +41,10 @@
                 </x-segmented>
                 <a x-filter-reset :href='route("admin.product.publishRecords", "project", selectedProject)' :active='(fKeyword != "" || fStatus != "")'></a>
             </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/products/publish-records">
@@ -56,7 +56,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
 
         {* 空数据也渲染表头：表头是「这里能看什么」的说明（check-empty-state-table-head.sh 守）。 *}
         <div class="table-wrap table-scroll" tabindex="0">
@@ -160,8 +160,8 @@
         </table>
         </div>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}
-        <x-pagination :page='.Records.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
-    </x-list-card>
+        <nav x-pagination :page='.Records.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+    </section>
 
 </div>
 {{end}}

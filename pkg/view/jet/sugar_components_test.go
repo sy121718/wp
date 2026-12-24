@@ -95,3 +95,27 @@ func TestNativeElementEnhancements(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeListShellDirectives(t *testing.T) {
+	src := `<section x-list-filter><form></form></section>
+<section x-list-card title="测试">
+<template x-slot="actions"><button>新增</button></template>
+<template x-slot="toolbar">工具栏</template>
+<div x-empty>暂无数据</div>
+<template x-slot="footer"><nav x-pagination :page=".Page" path="/items"></nav></template>
+</section>`
+	got, err := ExpandAdminSugar("native.html", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"listFilterOpen(", "listFilterClose(", "listCardOpen(", "listCardClose(", `slotOpen("actions")`, `slotOpen("toolbar")`, `slotOpen("footer")`, "paginationControl(page=(.Page)", "emptyStateOpen()", "emptyStateClose()"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
+	}
+	for _, bad := range []string{`<x-list-filter></x-list-filter>`, `<x-list-card></x-list-card>`, `<x-pagination :page=".Page"/>`, `<x-empty></x-empty>`, `<section x-list-card x-list-filter></section>`, `<section x-list-filter><template x-slot="actions"></template></section>`, `<nav x-pagination></nav>`, `<nav x-pagination :page=".Page">内容</nav>`} {
+		if _, err := ExpandAdminSugar("bad.html", bad); err == nil {
+			t.Errorf("应拒绝 %s", bad)
+		}
+	}
+}

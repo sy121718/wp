@@ -21,7 +21,7 @@
     <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
     {{end}}
 
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/article-categories" data-auto-filter>
         {{if len(projects) > 1}}
         <div class="filter-field">
@@ -38,10 +38,10 @@
         <input x-search type="search" class="form-input" id="artcat-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artCatColName", "分类名称")' :label='t("uiFieldKw", "关键词")'>
         <a x-filter-reset :href="clearFilterURL" :active='(keyword != "")'></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}">{{ t("artBackToList", "← 返回列表") }}</a>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-ghost"
@@ -49,7 +49,7 @@
                 data-drawer-src="{{ newDrawerURL }}"
                 data-drawer-title="{{ t("artCatNewBtn", "新建分类") }}">＋ {{ t("artCatNewBtn", "新建分类") }}</button>
         {{end}}
-    </x-slot:actions>
+    </template>
         {{if canDelete}}
         <form data-write method="post" action="/admin/article-categories/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
@@ -63,19 +63,19 @@
         {{end}}
         {{end}}
         <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artCatHeading", "文章分类")'>
-<x-slot:head><th>{{ t("artCatColName", "分类名称") }}</th>
+<template x-slot="head"><th>{{ t("artCatColName", "分类名称") }}</th>
                     <th>{{ t("artCatColParent", "上级分类") }}</th>
                     <th>{{ t("artCatColPath", "归档路径") }}</th>
                     <th>{{ t("artCatColCount", "文章数") }}</th>
                     <th>{{ t("artCatColMode", "落地页形态") }}</th>
                     <th>{{ t("artsColState", "状态") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</x-slot:head>
+                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</template>
                 {{if .Empty}}
-                <x-empty-cell :cols='dataCols' :selectable='canBulk'>
-                    <x-empty>
+                <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                    <div x-empty>
                         <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，点右上角新建分类。") }}</p>
-                    </x-empty>
-                </x-empty-cell>
+                    </div>
+                </td></tr>
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
@@ -118,7 +118,7 @@
         {{if canDelete}}
         </form>
         {{end}}
-    </x-list-card>
+    </section>
 
     {{if !.Empty}}
     {{if canDelete}}

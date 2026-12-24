@@ -19,7 +19,7 @@
 {{emptyCols := 7 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{fKeyword := .FilterKeyword ?? ""}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/menus" data-auto-filter>
         <input x-search type="search" class="form-input" id="menu-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("menuFilterHint", "筛选：标题 / 路径 / 备注")' :aria-label='t("menuFilterHint", "筛选：标题 / 路径 / 备注")'>
         <a x-filter-reset :href='route("admin.system.menus")' :active='(fKeyword != "")'></a>
@@ -33,17 +33,17 @@
         </span>
         {{end}}
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {* 标题行右侧的「新建资源」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
                 data-drawer-src="{{ route("admin.system.menusNew") }}">＋ {{t("menuCreate", "新建资源")}}</button>
         {{end}}
-    </x-slot:actions>
+    </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算）。
@@ -73,7 +73,7 @@
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。备注只在编辑页展示。
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         {{keyword := .FilterKeyword ?? ""}}
                         {{if keyword}}<p class="empty-title">{{t("menuFilterEmpty", "没有匹配的资源。")}}</p>{{else}}<p class="empty-title">{{ t("menuEmpty", "还没有资源。") }}</p>{{end}}
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
@@ -83,7 +83,7 @@
                                     data-drawer-src="{{ route("admin.system.menusNew") }}">＋ {{t("menuCreate", "新建资源")}}</button>
                         </div>
                         {{end}}
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range _, m := .Rows}}
@@ -119,8 +119,8 @@
             </table>
         </div>
         {{if canBulk}}</form>{{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, m := .Rows}}

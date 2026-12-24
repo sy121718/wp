@@ -3,7 +3,7 @@
 {{block body()}}
 {{project := .SelectedProject}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form id="pending-filters" action="/admin/orders/pending" method="get" class="filter-fields" data-auto-filter>
         <input type="hidden" name="status" value="{{.Status}}">
         {{if len(.Projects) > 1}}
@@ -27,8 +27,8 @@
         <button form="pending-filters" type="submit" name="status" value="shipping" :class='classList("btn btn-sm", "btn-primary", .Status == "shipping")' :aria-pressed='.Status == "shipping"'>{{t("owShipping", "发货中")}}</button>
         <button form="pending-filters" type="submit" name="status" value="shipped" :class='classList("btn btn-sm", "btn-primary", .Status == "shipped")' :aria-pressed='.Status == "shipped"'>{{t("owAwaitFinish", "已发待完结")}}</button>
     </div>
-    </x-list-filter>
-    <x-list-card>
+    </section>
+    <section x-list-card>
     <form data-write data-dirty-guard method="post" action="/admin/orders/bulk-finish"
           data-write-target="#pending-finish-result" data-write-swap="innerHTML">
         {{csrfField()}}
@@ -75,6 +75,6 @@
         </div>
     </form>
     {{pagerBar(.Pagination, .["req_path"])}}
-    </x-list-card>
+    </section>
 </div>
 {{end}}

@@ -16,7 +16,7 @@
     {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
 
     {{if len(.Projects) > 1}}
-    <x-list-filter>
+    <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-translation-misses" data-auto-filter>
             <div class="filter-field">
                 <label for="miss-project">{{t("pgMissFilterPrj", "站点工程")}}</label>
@@ -30,13 +30,13 @@
                 <button type="submit" class="btn btn-sm btn-primary">{{t("pgMissFltSubmit", "查询")}}</button>
             </div></noscript>
         </form>
-    </x-list-filter>
+    </section>
     {{end}}
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", projectID) }}">{{t("pgMissBack", "返回页面列表")}}</a>
-    </x-slot:actions>
+    </template>
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
@@ -81,6 +81,6 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
 </div>
 {{end}}

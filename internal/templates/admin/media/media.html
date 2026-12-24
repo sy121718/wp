@@ -30,7 +30,7 @@
 
     {* ===== 右侧：媒体库 ===== *}
     <div class="media-main">
-    <x-list-filter>
+    <section x-list-filter>
         <div class="filter-fields">
             <div class="filter-field">
                 <label for="ml-search">{{ t("medFilterLabel", "文件名") }}</label>
@@ -48,9 +48,9 @@
                 </select>
             </div>
         </div>
-    </x-list-filter>
-    <x-list-card>
-    <x-slot:actions>
+    </section>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canUpload}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.media.mediaUpload") }}">{{ t("medActionUpload", "上传文件") }}</a>
         {{end}}
@@ -60,7 +60,7 @@
             <button type="button" class="is-active" id="ml-view-grid" title="{{ t("medViewGrid", "网格视图") }}" aria-label="{{ t("medViewGrid", "网格视图") }}" aria-pressed="true">▦</button>
             <button type="button" id="ml-view-list" title="{{ t("medViewList", "列表视图") }}" aria-label="{{ t("medViewList", "列表视图") }}" aria-pressed="false">☰</button>
         </div>
-    </x-slot:actions>
+    </template>
         {{if canBulk}}
         <div class="bulk-bar" id="ml-bulk-bar" hidden>
             <span class="bulk-count" id="ml-bulk-count" role="status">{{ t("medBulkSelected", "已选 0 项") }}</span>
@@ -91,7 +91,7 @@
                 <button type="button" class="pagination-btn" id="ml-next">{{ t("medPagerNext", "下一页") }}</button>
             </div>
         </nav>
-    </x-list-card>
+    </section>
     </div>
 
 </div>

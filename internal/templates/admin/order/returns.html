@@ -35,7 +35,7 @@
     {{end}}
 
     {* ===== 状态计数 + 条件筛选（工具行） ===== *}
-    <x-list-filter>
+    <section x-list-filter>
             {* 状态维度只有这一种入口：徽章本身就是筛选链接（信息与操作合一）。
                选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current；
                计数为 0 的徽章照样可点（点进去看到空态是合理预期），不禁用。 *}
@@ -62,10 +62,10 @@
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
             {{end}}
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/returns">
             <label class="sr-only" for="returns-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -76,7 +76,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
 
         {{if .FilterOrderID > 0}}
         <p class="hint">
@@ -122,12 +122,12 @@
         {{if .LoadErr != ""}}
         {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else if len(.Projects) == 0}}
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{t("retListNilNoPrj", "还没有站点工程")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("retNoProjLink", "页面管理")}}</a></div>
-        </x-empty>
+        </div>
         {{else}}
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{if selectedProject}}{{t("retListEmptyPrj", "这个工程还没有退货申请")}}{{else}}{{t("retListNilNoPrj", "还没有站点工程")}}{{end}}</p>
             {{if .FilterOrderID > 0 || .FilterStatus != ""}}
             <div class="empty-actions">
@@ -135,7 +135,7 @@
                 {{if .FilterStatus != ""}}<a class="btn" href="{{ safeURL(sprintf("/admin/returns?%s&status=", (listQuery))) }}">{{t("retColStatus", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
             </div>
             {{end}}
-        </x-empty>
+        </div>
         {{end}}
             </td></tr>
             {{else}}
@@ -173,7 +173,7 @@
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='sprintf("/admin/returns?%s", listQuery)' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='sprintf("/admin/returns?%s", listQuery)'></nav>
+    </section>
 </div>
 {{end}}

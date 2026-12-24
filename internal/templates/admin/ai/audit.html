@@ -10,7 +10,7 @@
 {{baseHref := isset(.BasePath) ? (.BasePath) : "/admin/ai/audit"}}
 {{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
             <form class="filter-fields" method="get" action="{{ safeURL((baseHref)) }}" data-auto-filter>
                 {* 区间走后台统一组件；formAction 传空串、showActions="0"，提交与重置统一落在筛选末尾。 *}
                 <div class="filter-field">
@@ -39,12 +39,12 @@
                 </div>
                 <a x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)"></a>
             </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
-    </x-slot:actions>
+    </template>
 
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{listTitle}}">
             <table class="data-table">
@@ -91,7 +91,7 @@
                 </tbody>
             </table>
         </div>
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+    </section>
 </div>
 {{end}}

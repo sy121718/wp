@@ -49,14 +49,14 @@ func testSugarRegistry(t *testing.T) *SugarRegistry {
 			OptionProps:    []string{"name", "value", "options"},
 		},
 		{
-			Tag:        "x-list-filter",
+			Tag: "x-list-filter", Element: "section",
 			Import:     "/admin/partials/list_shell.html",
 			Kind:       SugarPair,
 			Block:      "listFilterOpen",
 			CloseBlock: "listFilterClose",
 		},
 		{
-			Tag:        "x-list-card",
+			Tag: "x-list-card", Element: "section",
 			Import:     "/admin/partials/list_shell.html",
 			Kind:       SugarPair,
 			Block:      "listCardOpen",
@@ -196,7 +196,7 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 {{block listCardClose()}}{{if hasSlot("footer")}}<footer>{{yieldSlot("footer")}}</footer>{{end}}</section>{{end}}
 `)
 
-	pageSrc := `<x-list-filter>
+	pageSrc := `<section x-list-filter>
 <x-search name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题" />
 <x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
     <option value="-1" t="aiSessStatusAll">全部状态</option>
@@ -207,13 +207,13 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 <x-multiselect x-if="!.MineOnly" name="user" :options=".Creators" :value="f.CreateBys"
                t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人" />
 <x-filter-reset :href='.SessionsAction ?? "/admin/ai/sessions"' :active="f.HasFilter" />
-</x-list-filter>
-<x-list-card>
-    <x-slot:actions>
+</section>
+<section x-list-card>
+    <template x-slot='actions'>
         <a x-if="!.MineOnly" :href=".OverviewURL" t="aiOverviewLink">用量概览</a>
-    </x-slot:actions>
+    </template>
     <table><tr><th t="aiSessColTitle">标题</th></tr></table>
-</x-list-card>`
+</section>`
 
 	expanded, err := ExpandSugar("admin/ai/sessions.html", pageSrc, reg)
 	if err != nil {
@@ -296,7 +296,7 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 		}
 	}
 	if strings.Contains(html, "<script>alert(1)</script>") {
-		t.Fatalf("XSS payload was not escaped inside <x-slot:actions>:\n%s", html)
+		t.Fatalf("XSS payload was not escaped inside <template x-slot='actions'>:\n%s", html)
 	}
 }
 
@@ -382,21 +382,21 @@ func TestTagSugarStrictAttributeValidationAndLines(t *testing.T) {
 		{
 			name:     "duplicate named slot reports line",
 			file:     "admin/list.html",
-			src:      "<x-card title=\"a\">\n<x-slot:actions>1</x-slot:actions>\n<x-slot:actions>2</x-slot:actions>\n</x-card>",
+			src:      "<x-card title=\"a\">\n<template x-slot='actions'>1</template>\n<template x-slot='actions'>2</template>\n</x-card>",
 			wantLine: 3,
-			wantSubs: []string{"<x-card>", "x-slot:actions"},
+			wantSubs: []string{"<x-card>", "actions"},
 		},
 		{
 			name:     "unknown named slot reports line",
 			file:     "admin/list.html",
-			src:      "<x-card title=\"a\">\n<x-slot:bogus>1</x-slot:bogus>\n</x-card>",
+			src:      "<x-card title=\"a\">\n<template x-slot='bogus'>1</template>\n</x-card>",
 			wantLine: 2,
 			wantSubs: []string{"<x-card>", "bogus"},
 		},
 		{
 			name:     "error after slot preserves exact original line",
 			file:     "admin/list.html",
-			src:      "<x-card title=\"a\">\n<x-slot:actions>\n  <span>ok</span>\n</x-slot:actions>\n<x-search placehoder=\"x\" />\n</x-card>",
+			src:      "<x-card title=\"a\">\n<template x-slot='actions'>\n  <span>ok</span>\n</template>\n<x-search placehoder=\"x\" />\n</x-card>",
 			wantLine: 5,
 			wantSubs: []string{"<x-search>", "placehoder"},
 		},
@@ -468,7 +468,7 @@ func TestTagSugarImportDedupUsesRealTopLevelDeclarations(t *testing.T) {
 	reg := testSugarRegistry(t)
 
 	t.Run("relative import resolves to canonical target and deduplicates", func(t *testing.T) {
-		src := "{{extends \"../layout.html\"}}\n{{import \"../partials/list_shell.html\"}}\n<x-list-card></x-list-card>"
+		src := "{{extends \"../layout.html\"}}\n{{import \"../partials/list_shell.html\"}}\n<section x-list-card></section>"
 		got, err := ExpandSugar("/admin/product/products.html", src, reg)
 		if err != nil {
 			t.Fatalf("ExpandSugar: %v", err)
@@ -479,7 +479,7 @@ func TestTagSugarImportDedupUsesRealTopLevelDeclarations(t *testing.T) {
 	})
 
 	t.Run("different directory with same basename does NOT suppress auto-import", func(t *testing.T) {
-		src := "{{extends \"../layout.html\"}}\n{{import \"../other/list_shell.html\"}}\n<x-list-card></x-list-card>"
+		src := "{{extends \"../layout.html\"}}\n{{import \"../other/list_shell.html\"}}\n<section x-list-card></section>"
 		got, err := ExpandSugar("/admin/product/products.html", src, reg)
 		if err != nil {
 			t.Fatalf("ExpandSugar: %v", err)
@@ -500,7 +500,7 @@ func TestTagSugarImportDedupUsesRealTopLevelDeclarations(t *testing.T) {
 	})
 
 	t.Run("comment and literal text mentioning import do NOT suppress auto-import", func(t *testing.T) {
-		src := "{* {{import \"/admin/partials/list_shell.html\"}} *}\n<p>import \"list_shell.html\"</p>\n<x-list-card></x-list-card>"
+		src := "{* {{import \"/admin/partials/list_shell.html\"}} *}\n<p>import \"list_shell.html\"</p>\n<section x-list-card></section>"
 		got, err := ExpandSugar("/admin/frag.html", src, reg)
 		if err != nil {
 			t.Fatalf("ExpandSugar: %v", err)
@@ -538,7 +538,7 @@ func TestSugarRegistryValidationAndSetIsolation(t *testing.T) {
 	}
 	loader := NewInMemLoader()
 	loader.Set("/parts/demo.html", `{{block demoOpen(title="")}}<div class="d"><h3>{{title}}</h3>{{if hasSlot("badge")}}<span>{{yieldSlot("badge")}}</span>{{end}}{{end}}{{block demoClose()}}</div>{{end}}`)
-	loader.Set("/page.html", `<x-demo title="outer"><x-slot:badge>B1</x-slot:badge><x-demo title="inner"><x-slot:badge>B2</x-slot:badge>{{.Msg}}</x-demo></x-demo>`)
+	loader.Set("/page.html", `<x-demo title="outer"><template x-slot='badge'>B1</template><x-demo title="inner"><template x-slot='badge'>B2</template>{{.Msg}}</x-demo></x-demo>`)
 
 	setA := NewSet(loader, WithSugarRegistry(regA))
 	setB := NewSet(loader) // 无注册表
@@ -736,10 +736,10 @@ func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 	loader := NewInMemLoader()
 	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead>{{end}}{{block tableHeadClose()}}</thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
 	loader.Set("/parts/modal.html", `{{block modalOpen(id)}}<dialog id="{{id}}"><header>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</header><main>{{end}}{{block modalFoot()}}</main><footer>{{if hasSlot("footer")}}{{yieldSlot("footer")}}{{end}}{{end}}{{block modalClose()}}</footer></dialog>{{end}}`)
-	loader.Set("/page.html", `<x-table id="t1"><x-slot:head x-if="true"><th>HEAD1</th></x-slot:head><tr><td>R1</td></tr></x-table>
-<x-table id="t2"><x-slot:head x-if="false"><th>HEAD2</th></x-slot:head><tr><td>R2</td></tr></x-table>
-<x-table id="t3"><x-slot:head x-if=".ShowHead"><th>HEAD3</th></x-slot:head><tr><td>R3</td></tr></x-table>
-<x-modal id="m1"><x-slot:header>H1</x-slot:header><p>BODY</p><x-slot:footer>FNOTE</x-slot:footer><x-slot:foot x-if=".ShowFoot"><button>OK</button></x-slot:foot></x-modal>`)
+	loader.Set("/page.html", `<x-table id="t1"><template x-slot='head' x-if="true"><th>HEAD1</th></template><tr><td>R1</td></tr></x-table>
+<x-table id="t2"><template x-slot='head' x-if="false"><th>HEAD2</th></template><tr><td>R2</td></tr></x-table>
+<x-table id="t3"><template x-slot='head' x-if=".ShowHead"><th>HEAD3</th></template><tr><td>R3</td></tr></x-table>
+<x-modal id="m1"><template x-slot='header'>H1</template><p>BODY</p><template x-slot='footer'>FNOTE</template><template x-slot='foot' x-if=".ShowFoot"><button>OK</button></template></x-modal>`)
 
 	set := NewSet(loader, WithSugarRegistry(reg))
 	tpl, err := set.GetTemplate("/page.html")
@@ -792,9 +792,9 @@ func TestAutoImportRespectsLoaderExtensionsAndTrimDelims(t *testing.T) {
 	loader.Set("/admin/layout.html", `{{block body()}}{{end}}`)
 
 	// 手工 import 无扩展名时，若扩展名优先级首先命中 .jet，则不应错误去重 .html！
-	loader.Set("/admin/conflict.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<x-list-card></x-list-card>")
+	loader.Set("/admin/conflict.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<section x-list-card></section>")
 	set := NewSet(loader, WithTemplateNameExtensions([]string{"", ".jet", ".html"}), WithSugarRegistry(reg))
-	expanded, err := expandSugarWith("/admin/conflict.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<x-list-card></x-list-card>", reg, set.extensions, loader.Exists)
+	expanded, err := expandSugarWith("/admin/conflict.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<section x-list-card></section>", reg, set.extensions, loader.Exists)
 	if err != nil {
 		t.Fatalf("expandSugarWith: %v", err)
 	}
@@ -804,7 +804,7 @@ func TestAutoImportRespectsLoaderExtensionsAndTrimDelims(t *testing.T) {
 
 	// 同扩展名（.html 优先）则正确去重，不重复注入！
 	setHTML := NewSet(loader, WithTemplateNameExtensions([]string{"", ".html", ".jet"}), WithSugarRegistry(reg))
-	deduped, err := expandSugarWith("/admin/same.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<x-list-card></x-list-card>", reg, setHTML.extensions, loader.Exists)
+	deduped, err := expandSugarWith("/admin/same.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<section x-list-card></section>", reg, setHTML.extensions, loader.Exists)
 	if err != nil {
 		t.Fatalf("expandSugarWith html-first: %v", err)
 	}
@@ -837,5 +837,37 @@ func TestSugarNativeWrapper(t *testing.T) {
 	spec.Kind, spec.CloseBlock, spec.SharedProps = SugarLeaf, "", nil
 	if _, err := NewSugarRegistry([]SugarComponent{spec}); err == nil {
 		t.Fatal("叶组件不能用作原生容器")
+	}
+}
+
+func TestNativeTemplateSlotBoundaries(t *testing.T) {
+	reg := testSugarRegistry(t)
+	const normal = `<template id="menu"><template><button>按钮</button></template></template>`
+	const src = `<section x-list-card>
+<template x-if="true &&
+ true"
+ x-slot="actions">` + normal + `</template>
+` + normal + `
+</section>`
+	got, err := ExpandSugar("card.html", src, reg)
+	if err != nil || strings.Count(got, normal) != 2 || strings.Count(got, "\n") != strings.Count(src, "\n") || strings.Count(got, `slotOpen("actions")`) != 1 || strings.Contains(got, "x-slot") {
+		t.Fatalf("插槽嵌套或行号错误 %v：%s", err, got)
+	}
+	for _, bad := range []string{
+		`<x-slot:actions>按钮</x-slot:actions>`, `<div x-slot="actions"></div>`,
+		`<template x-slot></template>`, `<template x-slot=""></template>`,
+		`<template :x-slot=".Name"></template>`, `<template x-slot="{{.Name}}"></template>`,
+		`<template x-slot="actions" class="x"></template>`,
+		`<template x-slot="actions" x-slot="toolbar"></template>`,
+		`<template x-slot="actions" x-if="true" x-if="false"></template>`,
+		`<template x-slot="actions"/>`, `<template x-slot="actions">`,
+		`<div><template x-slot="actions"></template></div>`,
+	} {
+		if _, err := ExpandSugar("bad.html", `<section x-list-card>`+bad+`</section>`, reg); err == nil {
+			t.Errorf("应拒绝 %s", bad)
+		}
+	}
+	if _, err := ExpandSugar("bad.html", `<template x-slot="actions"></template>`, reg); err == nil {
+		t.Fatal("应拒绝无宿主的插槽")
 	}
 }

@@ -24,8 +24,8 @@
     {{if .LoadErr.Key}}{{include "components/load_error.html" .LoadErr}}{{end}}
 
     {* ===== 列表 ===== *}
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
@@ -42,7 +42,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>
@@ -107,7 +107,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         </div>
         {{end}}
-    </x-list-card>
+    </section>
 </div>
 
 {{end}}

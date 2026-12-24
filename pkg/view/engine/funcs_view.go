@@ -41,7 +41,7 @@ func newSlotFunc(raw bool) Func {
 	})
 }
 
-// newSlotOpenFunc 开启块级具名插槽捕获（供 `<x-slot:name>...</x-slot:name>` 编译展开调用）：
+// newSlotOpenFunc 开启块级具名插槽捕获（供 `<template x-slot="name">...</template>` 编译展开调用）：
 // 压入独立缓冲替换底层 Writer，插槽内部字面 HTML 原样保留、动态表达式仍自动走 escapee 转义。
 func newSlotOpenFunc() Func {
 	return Func(func(a Arguments) reflect.Value {

@@ -58,7 +58,7 @@
     </details>
     {{end}}
 
-    <x-list-card :title='t("aiJobsTitle", "任务工作流")'>
+    <section x-list-card :title='t("aiJobsTitle", "任务工作流")'>
         <div class="stack" data-wb-live-tasks>
         <div class="action-row">
             <x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong></x-badge>
@@ -124,7 +124,7 @@
             </table>
         </div>
         </div>
-    </x-list-card>
+    </section>
 
     <section class="card card-body">
         <h2>{{t("aiBudgetTitle", "预算")}}</h2>
@@ -170,7 +170,7 @@
         </div>
     </section>
 
-    <x-list-card :title='t("aiReportTasks", "报告任务")'>
+    <section x-list-card :title='t("aiReportTasks", "报告任务")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
             <table class="data-table">
                 <thead><tr>
@@ -221,7 +221,7 @@
                 </tbody>
             </table>
         </div>
-    </x-list-card>
+    </section>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

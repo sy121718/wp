@@ -13,7 +13,7 @@ func TestMediaPageSelectionContract(t *testing.T) {
 	}
 	page := string(src)
 	for _, marker := range []string{
-		`<x-list-filter>`, `<x-list-card`,
+		`<section x-list-filter>`, `<section x-list-card`,
 		`id="ml-check-all-grid"`, `id="ml-check-all-table"`,
 		`id="ml-bulk-count"`, `id="ml-batch-download"`, `id="ml-batch-delete"`,
 		`data-can-bulk`, `data-can-delete`,

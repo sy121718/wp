@@ -26,7 +26,7 @@
     {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="/admin/comments" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
         <x-multiselect name="status" id="cm-f-status" :label='t("cmtFilterStatus", "状态")' :placeholder='t("cmtFilterAll", "全部")'>
@@ -56,11 +56,11 @@
         {{end}}
         <a x-filter-reset :href='route("admin.comment.comments", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
     </form>
-    </x-list-filter>
+    </section>
 
     {* ===== 列表 ===== *}
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canAccess("/api/comment/export", "GET")}}
         <span hidden data-export-url="/admin/comments/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"entityType","label":"实体类型"},{"key":"entityId","label":"实体ID"},{"key":"userId","label":"用户ID"},{"key":"authorName","label":"用户昵称"},{"key":"rating","label":"星级评分"},{"key":"verifiedPurchase","label":"已购认证"},{"key":"locale","label":"语言区"},{"key":"status","label":"审核状态"},{"key":"isReply","label":"是否回复"},{"key":"body","label":"评论内容"},{"key":"reviewerId","label":"审核人ID"},{"key":"reviewedAt","label":"审核时间"},{"key":"createTime","label":"提交时间"}]'></span>
         {{end}}
@@ -74,7 +74,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
         {{if canBulk}}
         <form data-write method="post" action="/api/comment/review" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -142,7 +142,7 @@
         {{if canBulk}}
         </form>
         {{end}}
-        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
-    </x-list-card>
+        <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
+    </section>
 </div>
 {{end}}

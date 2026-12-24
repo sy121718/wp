@@ -64,7 +64,7 @@
     {{end}}
 
     {* 关键词由服务端先筛选再分页；清除只移除筛选，保留每页条数与工程上下文。 *}
-    <x-list-filter>
+    <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" value="{{limit}}">
         {{if len(projects) > 1}}
@@ -107,10 +107,10 @@
         </div>
         <a x-filter-reset :href="clearFilterURL" :active="hasActiveFilter"></a>
     </form>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <button type="button" class="badge badge-warning badge-btn"
@@ -121,7 +121,7 @@
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}
-    </x-slot:actions>
+    </template>
         {{if canExport}}
         <span hidden data-export-url="/admin/articles/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"title","label":"标题"},{"key":"slug","label":"路径"},{"key":"category","label":"分类"},{"key":"excerpt","label":"摘要"},{"key":"published","label":"已发布"},{"key":"publicUrl","label":"线上链接"},{"key":"featuredImage","label":"封面图链接"},{"key":"revision","label":"版本"},{"key":"updatedAt","label":"更新时间"}]'></span>
         {{end}}
@@ -167,18 +167,18 @@
         </x-bulk-bar>
         {{end}}
         <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artsTableAria", "文章列表")'>
-<x-slot:head><th>{{ t("artsColTitle", "标题") }}</th>
+<template x-slot="head"><th>{{ t("artsColTitle", "标题") }}</th>
                     <th>{{ t("artsColSlug", "路径") }}</th>
                     <th>{{ t("artsColCategory", "分类") }}</th>
                     <th>{{ t("artsColExcerpt", "摘要") }}</th>
                     <th>{{ t("artsColState", "状态") }}</th>
                     <th>{{ t("artsColRevision", "版本") }}</th>
                     <th>{{ t("artsUpdatedAt", "更新时间") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</x-slot:head>
+                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</template>
                 {{if .Empty}}
                 {* 空态整行：7 个业务列（有操作列时 +1） + selectable=canBulk 自动扩展勾选列。 *}
-                <x-empty-cell :cols='dataCols' :selectable='canBulk'>
-                    <x-empty>
+                <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                    <div x-empty>
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
                         <div class="empty-actions"><a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{t("uiActionReset", "重置")}}</a></div>
@@ -190,8 +190,8 @@
                         </div>
                         {{end}}
                         {{end}}
-                    </x-empty>
-                </x-empty-cell>
+                    </div>
+                </td></tr>
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
@@ -233,9 +233,9 @@
            单页或空数据时 handler 交出的 Pagination 事实 HasPagination 为假，片段自然不渲染。
            位置抄 product_tags.html：在表格滚动容器与批量表单**之外**、list-card 之内 ——
            放进 .table-scroll 会跟着表格横向滚走，放进 <form> 会被批量勾选一起提交。 *}
-        <x-pagination :page='.["Pagination"]' :path='sprintf("/admin/articles?%s", (.FilterQuery ?? ""))' />
+        <nav x-pagination :page='.["Pagination"]' :path='sprintf("/admin/articles?%s", (.FilterQuery ?? ""))'></nav>
 
-    </x-list-card>
+    </section>
 
     {{if !.Empty && canUpdate}}
     <form data-write id="articles-bulk-cat" class="hidden-form" method="post"

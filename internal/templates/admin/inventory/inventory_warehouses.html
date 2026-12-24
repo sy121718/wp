@@ -19,8 +19,8 @@
     </section>
     {{else}}
 
-    <x-list-card>
-            <x-slot:actions>
+    <section x-list-card>
+            <template x-slot="actions">
                 <button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' class="btn btn-sm btn-primary" size="wide"></button>
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
@@ -32,7 +32,7 @@
                     </select>
                 </form>
                 {{end}}
-            </x-slot:actions>
+            </template>
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
@@ -132,7 +132,7 @@
         </form>
         {{end}}
         {{end}}
-    </x-list-card>
+    </section>
 </div>
 {{end}}
 {{end}}

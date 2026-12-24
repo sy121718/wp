@@ -23,7 +23,7 @@
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 12 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
-    <x-list-filter>
+    <section x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
         {* 属性筛选来自概览页的带参跳转：保留在其它筛选条件里，清除走筛选条的重置。 *}
@@ -57,10 +57,10 @@
     {{if hasAttrFilter}}
     <p class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
     {{end}}
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="products-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -74,7 +74,7 @@
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
         {{end}}
-    </x-slot:actions>
+    </template>
         {{if canExport}}
         <span hidden data-export-url="/admin/products/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"name","label":"商品名称"},{"key":"slug","label":"路径"},{"key":"status","label":"状态"},{"key":"productType","label":"类型"},{"key":"variantCount","label":"变体数"},{"key":"availableTotal","label":"合计可售"},{"key":"priceMin","label":"最低价"},{"key":"priceMax","label":"最高价"},{"key":"stockTotal","label":"库存总数"},{"key":"stockState","label":"库存状态"},{"key":"categories","label":"分类"},{"key":"brand","label":"品牌"},{"key":"tags","label":"标签"},{"key":"rating","label":"评分"},{"key":"ratingCount","label":"评分数"},{"key":"pageViews","label":"浏览（30 天）"},{"key":"mainImage","label":"主图链接"},{"key":"images","label":"全部图片链接"},{"key":"updatedAt","label":"更新时间"}]'></span>
         {{end}}
@@ -138,7 +138,7 @@
                 <tbody>
                 {{if len(.Result.Items) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    <x-empty>
+                    <div x-empty>
                         {{if hasActiveFilter}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
                         {{else}}
@@ -149,7 +149,7 @@
                         </div>
                         {{end}}
                         {{end}}
-                    </x-empty>
+                    </div>
                 </td></tr>
                 {{else}}
                 {{range _, p := .Result.Items}}
@@ -300,8 +300,8 @@
             <div data-write-status role="alert" hidden></div>
         </form>
         {{end}}
-        <x-pagination :page='.Result.Pagination ?? nil' :path='.["req_path"]' page-param="page" limit-param="size" />
-    </x-list-card>
+        <nav x-pagination :page='.Result.Pagination ?? nil' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
+    </section>
 
     {{if hasActions}}
     {{range _, p := .Result.Items}}

@@ -29,8 +29,8 @@
         <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
@@ -46,7 +46,7 @@
             </select>
         </form>
         {{end}}
-    </x-slot:actions>
+    </template>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
         <form id="carriers-bulk-form"{{if canBulk}} data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
         {{if canBulk}}
@@ -63,14 +63,14 @@
         {{end}}
         {{end}}
         <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<x-slot:head><th>{{t("carrierColName", "名称")}}</th>
+<template x-slot="head"><th>{{t("carrierColName", "名称")}}</th>
                 <th>{{t("carrierColCode", "代码")}}</th>
                 <th>{{t("carrierStatus", "状态")}}</th>
                 <th>{{t("carrierTrackUrl", "跟踪页模板")}}</th>
                 <th>{{t("carrierColSort", "排序")}}</th>
-                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</x-slot:head>
+                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</template>
             {{if len(carriers) == 0}}
-            <x-empty-row :cols='dataCols' :title='t("carrierNilHead", "还没有承运商")' :selectable='canBulk' />
+            <tr x-empty-row :cols='dataCols' :title='t("carrierNilHead", "还没有承运商")' :selectable='canBulk'></tr>
             {{else}}
             {{range _, c := carriers}}
             <tr>
@@ -109,7 +109,7 @@
             {{end}}
         </table>
         </form>
-    </x-list-card>
+    </section>
 
     {{if canBulk}}{{if len(carriers) > 0}}
     <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"

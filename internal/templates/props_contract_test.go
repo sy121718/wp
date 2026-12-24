@@ -403,11 +403,12 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 	taskBadgeShort := regexp.MustCompile(`\btaskBadge\(`)
 	aiJobBadgeShort := regexp.MustCompile(`\baiJobBadge\(`)
 	severityBadgeShort := regexp.MustCompile(`\bseverityBadge\(`)
+	paginationTag := regexp.MustCompile(`<nav\b[^>]*\sx-pagination(?:\s[^>]*)?>`)
 	var badgeCalls, pagCalls int
 	var bad []string
 	for _, f := range files {
 		src := stripJetComments(readFileString(t, f))
-		for _, call := range regexp.MustCompile(`<x-pagination\b[^>]*>`).FindAllString(src, -1) {
+		for _, call := range paginationTag.FindAllString(src, -1) {
 			pagCalls++
 			if !strings.Contains(call, ":page=") || !strings.Contains(call, ":path=") {
 				bad = append(bad, f+": "+call)
@@ -701,6 +702,100 @@ func TestCreatedLinkShortTagThroughRealLoader(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("createdLink 产物缺少 %q：\n%s", want, out)
+		}
+	}
+}
+
+func TestNativeListSlotsAndPaginationRender(t *testing.T) {
+	set := newAdminTestSet()
+	tpl, err := set.Parse("admin/native-list-probe.html", `
+<section x-list-filter><form method="get" id="filter"></form></section>
+<section x-list-card :title=".Title">
+ <template x-slot="actions"><button id="action">{{.Title}}</button></template>
+ <template x-slot="toolbar"><button id="tool"></button></template>
+ <table x-table class="data-table">
+  <template x-slot="head"><th id="heading">{{.Title}}</th></template>
+  <tr><td id="row">正文</td></tr>
+ </table>
+ <nav x-pagination :page=".Pagination" :path='.Path' page-param="itemPage" limit-param=""></nav>
+ <template x-slot="footer"><button id="end"></button></template>
+</section>
+<section x-list-card><div x-empty><p id="empty">{{.Title}}</p></div></section>
+<x-modal id="example" title="确认">
+ <template x-slot="header"><span id="header"></span></template>
+ <p id="body"></p>
+ <template x-slot="footer"><span id="note"></span></template>
+ <template x-slot="foot"><button id="close"></button></template>
+</x-modal>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, groupDRenderScope().VarMap(), map[string]any{"Title": "<标题>", "Pagination": pagination.NewPage(45, 2, 20), "Path": "/admin/mail?q=a&itemPage=2"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, forbidden := range []string{"x-list-", "x-slot", "<template", "x-empty", "x-pagination", "<标题>", "limit="} {
+		if strings.Contains(got, forbidden) {
+			t.Fatalf("渲染结果泄漏 %q：\n%s", forbidden, got)
+		}
+	}
+	for _, part := range []string{
+		`id="action"`, `id="tool"`, `id="heading"`,
+		`id="end"`, `id="note"`, `id="close"`,
+		`<nav class="pagination"`, `<div class="empty-state" role="status">`,
+	} {
+		if strings.Count(got, part) != 1 {
+			t.Fatalf("应只输出一次 %q：\n%s", part, got)
+		}
+	}
+	rest := got
+	for _, part := range []string{
+		`<section class="card filter-card">`, `id="filter"`, `</section>`,
+		`<section class="card list-card">`, `class="list-card-actions"`, `id="action">&lt;标题&gt;`,
+		`id="tool"`, `class="list-card-tools"`, `</header>`,
+		`<thead>`, `id="heading">&lt;标题&gt;`, `</thead>`,
+		`<tbody>`, `id="row"`, `</table>`,
+		`<nav class="pagination"`, `q=a&amp;itemPage=3"`, `</nav>`,
+		`<footer`, `id="end"`, `</footer>`,
+		`</section>`, `<section class="card list-card">`, `class="empty-state"`,
+		`id="empty">&lt;标题&gt;`, `</section>`, `data-slot="dialog-header"`,
+		`id="header"`, `data-slot="dialog-body"`, `id="body"`,
+		`data-slot="dialog-footer"`, `id="note"`, `id="close"`,
+		`</footer>`,
+	} {
+		var found bool
+		_, rest, found = strings.Cut(rest, part)
+		if !found {
+			t.Fatalf("列表或弹窗插槽位置错误，未依次找到 %q：\n%s", part, got)
+		}
+	}
+}
+
+func TestNativeTableEmptyRowsRender(t *testing.T) {
+	set := newAdminTestSet()
+	for _, row := range []string{
+		`<tr x-empty-row :cols="2" :selectable=".Selectable" :title=".Title"></tr>`, `<tr><td x-empty-cell :cols="2" :selectable=".Selectable"><strong>{{.Title}}</strong></td></tr>`,
+	} {
+		tpl, err := set.Parse("admin/empty-row-probe.html", `<table x-table :selectable=".Selectable"><template x-slot="head"><th>名称</th><th>状态</th></template>`+row+`</table>`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			selectable bool
+			cols       string
+		}{{false, "2"}, {true, "3"}} {
+			var out strings.Builder
+			if err := tpl.Execute(&out, groupDRenderScope().VarMap(), map[string]any{"Selectable": tc.selectable, "Title": "<空>"}); err != nil {
+				t.Fatal(err)
+			}
+			_, rest, ok := strings.Cut(out.String(), "<tbody>")
+			body, _, closed := strings.Cut(rest, "</tbody>")
+			if !ok || !closed || strings.Count(body, "<tr") != 1 || strings.Count(body, "</tr>") != 1 || strings.Count(body, "<td") != 1 || strings.Count(body, "</td>") != 1 ||
+				!strings.Contains(body, `<tr><td colspan="`+tc.cols+`"`) || !strings.Contains(body, "</td></tr>") || !strings.Contains(body, "&lt;空&gt;") ||
+				strings.Contains(body, "x-empty") || strings.Contains(body, "<strong>") != strings.Contains(row, "x-empty-cell") {
+				t.Fatalf("%s 多选=%v 空态结构错误：%s", row, tc.selectable, out.String())
+			}
 		}
 	}
 }

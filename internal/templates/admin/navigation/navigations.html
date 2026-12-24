@@ -24,25 +24,25 @@
     </section>
     {{else if len(.Projects) == 0}}
     <section class="card list-card">
-        <x-empty>
+        <div x-empty>
             <p class="empty-title">{{t("navNoProjectTtl", "还没有站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("uiActionPages", "页面管理")}}</a>
             </div>
-        </x-empty>
+        </div>
     </section>
     {{else}}
-    <x-list-filter>
+    <section x-list-filter>
     <div class="filter-fields">
         <div class="filter-field">
             <label for="nav-filter-keyword">{{t("navFltKeyword", "关键词")}}</label>
             <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off">
         </div>
     </div>
-    </x-list-filter>
+    </section>
 
-    <x-list-card>
-    <x-slot:actions>
+    <section x-list-card>
+    <template x-slot="actions">
         {{if canCreate}}
         {{if selectedSiteID != ""}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind, "siteId", selectedSiteID) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
@@ -78,7 +78,7 @@
                 <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("navMobFooter", "页脚导航（移动端）")}}</option>
             </select>
         </form>
-    </x-slot:actions>
+    </template>
         <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
         <form data-write method="post" action="/api/navigation/delete-bulk" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
@@ -137,7 +137,7 @@
         </div>
         </form>
         <p class="form-hint" data-filter-empty hidden>{{ t("navFilterEmpty", "没有匹配的菜单项。") }}</p>
-    </x-list-card>
+    </section>
 
     {{range _, r := .Rows}}
     {{if canMove}}
