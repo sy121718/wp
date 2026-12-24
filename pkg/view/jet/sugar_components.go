@@ -23,6 +23,16 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 		if err != nil {
 			panic(err)
 		}
+		for i := range defs {
+			switch defs[i].Tag {
+			case "x-empty-cell", "x-empty-row":
+				defs[i].InScope = bindEmptySpan
+			case "x-row-check", "x-row-check-for":
+				defs[i].InScope = bindRowCheck
+			case "x-row-actions":
+				defs[i].InScope = bindRowActions
+			}
+		}
 		reg, err := engine.NewSugarRegistry(append(adminSugarComponents(), defs...), engine.ElementDirective{Name: "x-can", Compile: compileAccess}, engine.ElementDirective{Name: "x-resource", Compile: compileAccess})
 		if err != nil {
 			panic(fmt.Errorf("初始化内置组件标签注册表失败: %w", err))
@@ -131,7 +141,7 @@ func adminSugarComponents() []engine.SugarComponent {
 				{Name: "footer", Placement: engine.SlotBeforeClose},
 			},
 		},
-		// 特殊语义组件：head 插槽需解包直接放入 <table> 内，避免字符串捕获破坏表格结构
+		// 表头只渲染一次，空态行按已捕获的内容计算列宽。
 		{
 			Tag: "x-table", Element: "table", ForwardAttrs: true, Aliases: map[string]string{"class": "cls"},
 			Import:     "/admin/partials/table_shell.html",
@@ -139,9 +149,12 @@ func adminSugarComponents() []engine.SugarComponent {
 			Block:      "tableOpen",
 			CloseBlock: "tableClose",
 			OpenSuffix: "{{yield tableHeadClose()}}",
-			Props:      []string{"cls", "wrapCls", "selectable", "key", "ariaLabel", "pinCheck", "pinActions"},
+			Props:      []string{"cls", "wrapCls", "selectable", "actions", "actionsLabel", "key", "ariaLabel", "pinCheck", "pinActions"},
+			BoolProps:  []string{"selectable", "actions", "pinCheck", "pinActions"},
+			Defaults:   map[string]string{"selectable": "false", "actions": "false", "actionsLabel": `t("uiColActions","操作")`},
+			BindScope:  bindTableLayout,
 			Slots: []engine.SugarSlotSpec{
-				{Name: "head", Placement: engine.SlotAfterOpen, Unwrap: true},
+				{Name: "head", Placement: engine.SlotBeforeOpen, Required: true},
 			},
 		},
 		{

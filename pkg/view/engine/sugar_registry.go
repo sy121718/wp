@@ -29,6 +29,7 @@ const (
 
 // SugarSlotSpec 描述组件支持的一个具名插槽 <template x-slot="Name">。
 type SugarSlotSpec struct {
+	Required  bool
 	Name      string
 	Placement SugarSlotPlacement
 	// Unwrap 为 true 时剥离 slotOpen/slotClose 外壳，将插槽体直接嵌入指定位置
@@ -43,6 +44,10 @@ type SugarSlotSpec struct {
 // 通用引擎只按本结构做属性校验、别名归一化、插槽提取与 import 注入，
 // 不包含具体业务/UI 组件名或模板路径。
 type SugarComponent struct {
+	// BindScope 为配对组件在前置插槽捕获后创建局部变量，开闭块及正文共享该值。
+	BindScope func(props map[string]string) (name, expr string)
+	// InScope 按最近的局部容器校验、绑定参数并返回可选的求值守卫。
+	InScope      func(parent string, props map[string]string) (guard string, err error)
 	ForwardAttrs bool
 	// Content 将子元素作为 Jet 的 content 传入块。
 	Content bool

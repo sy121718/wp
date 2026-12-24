@@ -80,6 +80,7 @@ type parentOptionCtx struct {
 }
 
 type sugarParser struct {
+	scope   *SugarComponent
 	name    string
 	src     string
 	reg     *SugarRegistry
@@ -284,6 +285,19 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 
+		// 同名原生宿主截断最近组件作用域，内部指令不能借用外层绑定。
+		if p.scope != nil && p.scope.Element == lowerTag {
+			outer := p.scope
+			p.scope = nil
+			rendered, next, err := p.expandHTMLSugarElement(i, openEnd, end, tagName, lowerTag, attrs, selfClosing, optCtx, true)
+			p.scope = outer
+			if err != nil {
+				return "", err
+			}
+			out.WriteString(rendered)
+			i = next
+			continue
+		}
 		// 普通 HTML 标签：检查是否携带 x-if / t / t:* / :attr 语法糖
 		if !p.attrsHaveSugar(attrs) {
 			// 静态 HTML 不经属性展开。只检查同一段，避免把 Jet 条件分支当成同时生效。
@@ -854,7 +868,23 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		closeNL = strings.Count(p.src[bodyRawEnd:closeEnd], "\n")
 	}
 
-	wrapXIf := func(s string) string { return sc.wrap(s, xIfExpr) }
+	var scopeGuard string
+	if spec.InScope != nil {
+		parent := ""
+		if p.scope != nil {
+			parent = p.scope.Tag
+		}
+		scopeGuard, err = spec.InScope(parent, props)
+		if err != nil {
+			return "", 0, p.syntaxErr(tagStart, "%s %v", tagLabel, err)
+		}
+	}
+	wrapXIf := func(s string) string {
+		if scopeGuard != "" {
+			s = "{{if " + scopeGuard + "}}" + s + "{{end}}"
+		}
+		return sc.wrap(s, xIfExpr)
+	}
 	p.requireImport(spec.Import)
 	// 先将正文取词写入 label，再校验必填属性。双态组件也只处理一次。
 	if innerTKey != "" && ((spec.Kind == SugarLeaf && spec.AllowBodyT) || spec.DualMode) {
@@ -976,6 +1006,15 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	}
 
 	// 容器组件（SugarPair）
+	var scopeStart, scopeEnd string
+	if spec.BindScope != nil {
+		outer := p.scope
+		p.scope = &cc.spec
+		defer func() { p.scope = outer }()
+		name, expr := spec.BindScope(props)
+		scopeStart = "{{if " + name + " := " + expr + "; true}}"
+		scopeEnd = "{{end}}"
+	}
 	var beforeOpen, afterOpen, beforeClose strings.Builder
 	var beforeOpenNL, afterOpenNL, beforeCloseNL int
 	var bodyStr string
@@ -1028,6 +1067,9 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		for _, slName := range cc.slotOrder {
 			slSpec := cc.slotMap[slName]
 			entry, exists := slots[slName]
+			if slSpec.Required && !exists {
+				return "", 0, p.syntaxErr(tagStart, "%s 缺少必填插槽 %s", tagLabel, slName)
+			}
 			var content string
 			if slSpec.Unwrap {
 				// 先剥离 slotOpen/slotClose 再包裹条件：避免 x-if 挡在 slotOpen 前面导致解包失败、内容被吞入 pendingSlots。
@@ -1059,12 +1101,12 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	}
 
 	openProps, closeProps, bindings, ends := cc.bindPairProps(props)
-	openSeq := bindings + beforeOpen.String() + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
+	openSeq := bindings + beforeOpen.String() + scopeStart + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
 	if spec.CloseDefaults != nil {
 		spec.CloseDefaults(props, sc.guard.GuardedAttr)
 	}
-	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps) + ends
+	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps) + scopeEnd + ends
 	closeCall := alignJetActionNewlines(closeSeq, closeNL+beforeCloseNL)
 	return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
 }
@@ -1168,7 +1210,13 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 					if !found {
 						return nil, "", p.syntaxErr(i, "<%s> 缺少闭合标签 </%s>", childTag, childTag)
 					}
+					// 前置插槽先于当前组件的局部绑定求值，不能引用尚未建立的作用域。
+					outer := p.scope
+					if cc.spec.BindScope != nil && cc.slotMap[slotName].Placement == SlotBeforeOpen {
+						p.scope = nil
+					}
 					slotInner, terr := p.transformRange(childOpenEnd, slotBodyEnd, childTag, nil)
+					p.scope = outer
 					if terr != nil {
 						return nil, "", terr
 					}

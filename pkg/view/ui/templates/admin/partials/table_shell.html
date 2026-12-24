@@ -1,37 +1,37 @@
 {* table x-table 在 template x-slot="head" 内接收表头，普通数据行写在表格内。
    tr x-empty-row 渲染标准空态行。自定义空态由调用方写 tr，内部放 td x-empty-cell。
-   两种空态的 cols 只传业务列数，selectable 与表格共用，开启多选时自动加一列。
+   表格内空态自动按实际表头跨列。普通表格独立使用时传业务列数 cols 与 selectable。
    表单外的行勾选框使用 tableRowCheckFor 并指定 form。 *}
 
 {* tableOpen：滚动容器 + <table> + <thead><tr> + 可选全选列。 *}
-{{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true)}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
+{{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true, actions=false, actionsLabel="")}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
     <table class="{{cls}}"{{if selectable}} data-selectable{{end}}{{if key != ""}} data-list-key="{{key}}"{{end}}{{if !pinCheck}} data-pin-check="false"{{end}}{{if !pinActions}} data-pin-actions="false"{{end}}{{yield content}}>
         <thead>
-            <tr>{{if selectable}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}{{end}}
+            <tr>{{if selectable}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}{{yieldSlot("head")}}{{if actions}}<th class="col-actions">{{actionsLabel}}</th>{{end}}{{end}}
 
 {* tableHeadClose：闭合表头行与 thead，进入 tbody。 *}
 {{block tableHeadClose()}}</tr>
         </thead>
         <tbody>{{end}}
 
-{* tableRowCheck：行首勾选框单元格（仅在 selectable=true 时渲染）。 *}
+{* 多选列由表格控制，行级不可选时仍保留单元格。 *}
 {* @component x-row-check tableRowCheck +on:td *}
-{{block tableRowCheck(value, selectable=false)}}{{if selectable}}<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}{{end}}
+{{block tableRowCheck(value, selectable=true)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="ids" value="{{value}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
 
-{* tableRowCheckFor：显式绑定外部 form="id" 的行首勾选框单元格。 *}
 {* @component x-row-check-for tableRowCheckFor +on:td *}
-{{block tableRowCheckFor(value, form, selectable=true)}}{{if selectable}}<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" form="{{form}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}{{end}}
+{{block tableRowCheckFor(value, form, selectable=true)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="ids" value="{{value}}" form="{{form}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
 
-{* tableEmptyOpen / tableEmptyClose：在调用方的 tr 内渲染一个 td，按 selectable 计算 colspan。 *}
+{* @component x-row-actions tableRowActions +on:td +content *}
+{{block tableRowActions()}}<td class="col-actions" data-label="{{__table.Label}}">{{yield content}}</td>{{end}}
+
 {* @component x-empty-cell tableEmptyOpen tableEmptyClose +on:td *}
-{{block tableEmptyOpen(cols, selectable=false)}}<td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">{{end}}
+{{block tableEmptyOpen(cols=0, selectable=false)}}<td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">{{end}}
 {{block tableEmptyClose()}}</td>{{end}}
 
-{* tableEmptyRow：单行标准空态快捷块。 *}
 {* @component x-empty-row tableEmptyRow +on:tr *}
-{{block tableEmptyRow(cols, title, selectable=false)}}<tr><td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">
+{{block tableEmptyRow(title, cols=0, selectable=false)}}<tr>{{yield tableEmptyOpen(cols=cols, selectable=selectable)}}
     <div x-empty><p class="empty-title">{{title}}</p></div>
-</td></tr>{{end}}
+{{yield tableEmptyClose()}}</tr>{{end}}
 
 {* tableClose：闭合 tbody、table 与外层滚动容器。 *}
 {{block tableClose()}}</tbody>

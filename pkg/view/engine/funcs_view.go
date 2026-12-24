@@ -389,3 +389,11 @@ func indirectValue(v reflect.Value) reflect.Value {
 	}
 	return v
 }
+
+// PendingSlot 读取下一个块待认领的插槽文本，不消费插槽，也不回退到外层块。
+func (st *Runtime) PendingSlot(name string) string {
+	if st.extra == nil {
+		return ""
+	}
+	return st.extra.pendingSlots[name]
+}

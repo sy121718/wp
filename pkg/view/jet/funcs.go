@@ -23,6 +23,7 @@ import (
 func injectGlobals(set *jet.Set) {
 	// 独立语言的模板片段可在局部绑定 t，不改变外层的请求语言。
 	set.AddGlobal("tFor", TranslateFunc)
+	set.AddGlobal("tableLayout", jet.Func(newTableLayout))
 	set.AddGlobal("money", money)
 	set.AddGlobal("fixed", fixed)
 	set.AddGlobal("percent", percent)
