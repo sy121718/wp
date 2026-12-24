@@ -10,7 +10,7 @@ import (
 )
 
 // CompileNodePreview 编译单个目标节点片段（HTML + 该节点增量样式），供画布局部替换。
-func CompileNodePreview(_ context.Context, nodeJSON []byte, projectID, currentPath, lang string, resolver core.CollectionResolver) (html, css string, err error) {
+func CompileNodePreview(ctx context.Context, nodeJSON []byte, projectID, currentPath, lang string, resolver core.CollectionResolver) (html, css string, err error) {
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
 		return "", "", err
@@ -20,6 +20,9 @@ func CompileNodePreview(_ context.Context, nodeJSON []byte, projectID, currentPa
 		builder.WithProjectID(projectID),
 		builder.WithCurrentPath(currentPath),
 		builder.WithLanguage(lang),
+	}
+	if ctx != nil {
+		opts = append(opts, builder.WithContext(ctx))
 	}
 	if resolver != nil {
 		opts = append(opts, builder.WithCollectionResolver(resolver))
