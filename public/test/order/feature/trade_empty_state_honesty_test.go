@@ -65,10 +65,16 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pages := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
 	returns := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil})
-	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), pages.OrdersPage)
-	engine.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), pages.OrderDetailPage)
-	engine.GET("/admin/returns", pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
-	engine.GET("/admin/returns/detail", pageview.Slot(orderhttp.ReturnDetailPageTemplate, pageview.RenderPage), returns.ReturnDetailPage)
+	engine.GET("/admin/orders", pages.OrdersPage).Page(orderhttp.OrderListPageTemplate)
+	engine.GET("/admin/orders/detail", pages.OrderDetailPage).Page(orderhttp.OrderDetailPageTemplate)
+	engine.POST("/admin/orders/bulk-finish", func(c *web.Ctx) (any, error) { return nil, nil }).Fragment()
+	engine.GET("/admin/returns", returns.ReturnsPage).Page(orderhttp.ReturnListPageTemplate)
+	engine.GET("/admin/returns/detail", returns.ReturnDetailPage).Page(orderhttp.ReturnDetailPageTemplate)
+	for _, prefix := range []string{"/admin/orders", "/admin/returns"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	return &tradePageEnv{engine: engine, db: db, project: project.ID}
 }

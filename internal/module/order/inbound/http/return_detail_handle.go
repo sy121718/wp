@@ -28,7 +28,7 @@ var returnActionTitles = map[string]string{
 }
 
 // ReturnDetailPage 渲染退货详情页。
-func (h *Handle) ReturnDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ReturnDetailPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.ReturnDetailPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -37,7 +37,7 @@ func (h *Handle) ReturnDetailPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ReturnDetailPageTemplate, view), nil
+	return view, nil
 }
 
 func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) (*orderdto.ReturnDetailPageResp, error) {
@@ -95,7 +95,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 }
 
 // ReturnActionPage 渲染退货动作表单页：一个页面只承载一个处置动作。
-func (h *Handle) ReturnActionPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ReturnActionPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.ReturnActionPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -104,7 +104,7 @@ func (h *Handle) ReturnActionPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ReturnActionPageTemplate, view), nil
+	return view, nil
 }
 
 func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) (*orderdto.ReturnActionPageResp, error) {

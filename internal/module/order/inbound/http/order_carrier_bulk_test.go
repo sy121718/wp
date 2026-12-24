@@ -83,10 +83,12 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	})
 
 	h := NewHandle(stub, OrderPagePorts{Projects: orderCarrierProjectStub{id: proj}})
-	e.GET("/admin/order-carriers", h.OrderCarriersPage)
-	g := e.Group("").Fragment()
-	g.POST("/admin/order-carriers/bulk-status", h.OrderCarriersBulkStatus)
-	g.POST("/admin/order-carriers/bulk-delete", h.OrderCarriersBulkDelete)
+	e.GET("/admin/order-carriers", h.OrderCarriersPage).Page(OrderCarriersPageTemplate)
+	if err := e.Group("/admin/order-carriers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	e.Group("").Fragment().POST("/admin/order-carriers/bulk-status", h.OrderCarriersBulkStatus)
+	e.POST("/admin/order-carriers/bulk-delete", h.OrderCarriersBulkDelete)
 
 	recPage := httptest.NewRecorder()
 	e.ServeHTTP(recPage, httptest.NewRequest(http.MethodGet, "/admin/order-carriers?project="+proj, nil))

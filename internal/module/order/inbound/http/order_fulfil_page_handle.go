@@ -14,7 +14,7 @@ import (
 // 阶段 E：履约/售后/完结三个宽抽屉片段。
 
 // OrderDispatchForm 分包推单抽屉：列出订单行与已分包裹。
-func (h *Handle) OrderDispatchForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderDispatchForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -26,16 +26,17 @@ func (h *Handle) OrderDispatchForm(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	items, err := h.svc.DispatchItems(c.Request().Context(), data.SelectedProject, data.Order.Head.ID)
+	ctx := c.Request().Context()
+	items, err := h.svc.DispatchItems(ctx, data.SelectedProject, data.Order.Head.ID)
 	if err != nil {
 		return nil, err
 	}
 	data.DispatchItems = items
-	return c.Fragment(orderDispatchFormTemplate, data), nil
+	return data, nil
 }
 
 // OrderFinishForm 人工完结抽屉（展示利润预估、前置校验）。
-func (h *Handle) OrderFinishForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderFinishForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -47,11 +48,11 @@ func (h *Handle) OrderFinishForm(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(orderFinishFormTemplate, data), nil
+	return data, nil
 }
 
 // OrderPostAdjustmentForm 完结后调整单抽屉（晚到退款 / 费用）。
-func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -63,11 +64,11 @@ func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(orderPostAdjustmentFormTemplate, data), nil
+	return data, nil
 }
 
 // OrderReplaceItemForm 凭证换品抽屉：列出订单行供选择、填写新 SKU / 数量 / 凭证。
-func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -79,7 +80,7 @@ func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(orderReplaceItemFormTemplate, data), nil
+	return data, nil
 }
 
 // 抽屉模板常量。

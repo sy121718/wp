@@ -22,11 +22,14 @@ func newShipPagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
 	handle := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects})
 	engine.GET("/admin/orders/ship-form",
 		pageview.Slot(orderhttp.ShipFormPageTemplate, pageview.RenderBare), handle.ShipFormFragment)
-	engine.GET("/admin/order-carriers",
-		pageview.Slot(orderhttp.OrderCarriersPageTemplate, pageview.RenderPage), handle.OrderCarriersPage)
+	engine.GET("/admin/order-carriers", handle.OrderCarriersPage).Page(orderhttp.OrderCarriersPageTemplate)
+	if err := engine.Group("/admin/order-carriers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine
 }
 

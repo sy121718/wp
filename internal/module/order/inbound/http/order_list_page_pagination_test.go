@@ -76,6 +76,20 @@ type orderPaginationRender struct {
 	name string
 }
 
+func (r *orderPaginationRender) ViewDeclarations() (map[string]web.ViewBinding, error) {
+	if c, ok := r.delegate.(web.ViewCatalog); ok {
+		return c.ViewDeclarations()
+	}
+	return nil, nil
+}
+
+func (r *orderPaginationRender) CheckView(v web.ViewBinding) error {
+	if c, ok := r.delegate.(web.ViewCatalog); ok {
+		return c.CheckView(v)
+	}
+	return nil
+}
+
 func (r *orderPaginationRender) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
 	r.name, r.data = template, data
 	// 分页片段的入参是 pkg/view/ui.PaginationProps（T9 契约）：把捕获到的页面事实
@@ -101,13 +115,17 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	switch kind {
 	case "orders":
-		r.Page().GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage)
+		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page(OrderListPageTemplate)
+		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	case "coupons":
-		r.Page().GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage)
+		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage).Page(CouponListPageTemplate)
 	case "returns":
-		r.Page().GET("/admin/returns", NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage)
+		r.GET("/admin/returns", NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
 	default:
 		t.Fatalf("unknown page %q", kind)
+	}
+	if err := r.Group("/admin/" + kind).BindViews(); err != nil {
+		t.Fatal(err)
 	}
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
 	if rec.Code != http.StatusOK {
@@ -210,7 +228,11 @@ func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, p
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Page().GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage)
+	r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page(OrderListPageTemplate)
+	r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
+	if err := r.Group("/admin/orders").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())

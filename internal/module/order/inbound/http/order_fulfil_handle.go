@@ -23,58 +23,78 @@ type orderFulfilService interface {
 }
 
 // DispatchPackages 运营分包推单（表单：每行订单项的包裹序号与件数）。
-func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) (web.Result, error) {
+func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.DispatchPackagesForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if _, err := h.svc.DispatchPackages(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.DispatchPackages(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // ReplaceOrderItem 凭证换品（表单）。
-func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) (web.Result, error) {
+func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.ReplaceItemForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if err := h.svc.ReplaceOrderItem(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.ReplaceOrderItem(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // FinishOrder 人工完结并冻结（表单）。
-func (h *orderFulfilHandle) FinishOrder(c *web.Ctx) (web.Result, error) {
+func (h *orderFulfilHandle) FinishOrder(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.FinishOrderReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	if err := h.svc.FinishOrder(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.FinishOrder(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // CreatePostAdjustment 完结后调整单（表单）。
-func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) (web.Result, error) {
+func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.PostAdjustmentReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
 	req.Kind = "fee"
-	if err := h.svc.CreatePostAdjustment(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.CreatePostAdjustment(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

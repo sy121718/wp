@@ -45,85 +45,90 @@ type orderEPageService interface {
 }
 
 // OrderSettingsPage 渲染订单设置页。
-func (h *Handle) OrderSettingsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderSettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.settingsData(c.Request().Context(), q.Project)
+	ctx := c.Request().Context()
+	view, err := h.settingsData(ctx, q.Project)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(orderSettingsPageTemplate, view), nil
+	return view, nil
 }
 
 // OrderOverviewPage 渲染订单概览页。
-func (h *Handle) OrderOverviewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderOverviewPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.overviewData(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	view, err := h.overviewData(ctx, q)
 	if err != nil {
 		return nil, err
 	}
 	if view.SelectedProject != "" {
 		view.WorkbenchCards = h.workbenchCards(c, view.SelectedProject)
 	}
-	return c.View(orderOverviewPageTemplate, view), nil
+	return view, nil
 }
 
 // OrderOverviewWaterfallFragment 按需渲染订单概览「瀑布与来源」Tab 片段。
-func (h *Handle) OrderOverviewWaterfallFragment(c *web.Ctx) (web.Result, error) {
-	return h.renderOrderOverviewTab(c, "waterfall", orderOverviewWaterfallTemplate)
+func (h *Handle) OrderOverviewWaterfallFragment(c *web.Ctx) (any, error) {
+	return h.orderOverviewTab(c, "waterfall")
 }
 
 // OrderOverviewRiskFragment 按需渲染订单概览「预估与异常」Tab 片段。
-func (h *Handle) OrderOverviewRiskFragment(c *web.Ctx) (web.Result, error) {
-	return h.renderOrderOverviewTab(c, "risk", orderOverviewRiskTemplate)
+func (h *Handle) OrderOverviewRiskFragment(c *web.Ctx) (any, error) {
+	return h.orderOverviewTab(c, "risk")
 }
 
 // OrderOverviewSlowFragment 按需渲染订单概览「滞销商品」Tab 片段。
-func (h *Handle) OrderOverviewSlowFragment(c *web.Ctx) (web.Result, error) {
-	return h.renderOrderOverviewTab(c, "slow", orderOverviewSlowTemplate)
+func (h *Handle) OrderOverviewSlowFragment(c *web.Ctx) (any, error) {
+	return h.orderOverviewTab(c, "slow")
 }
 
-func (h *Handle) renderOrderOverviewTab(c *web.Ctx, tab, tpl string) (web.Result, error) {
+func (h *Handle) orderOverviewTab(c *web.Ctx, tab string) (*orderdto.OrderOverviewPageResp, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.overviewTabData(c.Request().Context(), tab, q)
+	ctx := c.Request().Context()
+	view, err := h.overviewTabData(ctx, tab, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(tpl, view), nil
+	return view, nil
 }
 
 // ProductOverviewPage 渲染商品概览页。
-func (h *Handle) ProductOverviewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ProductOverviewPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.productOverviewData(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	view, err := h.productOverviewData(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(productOverviewTemplate, view), nil
+	return view, nil
 }
 
 // ProductOverviewSplit 只渲染「商品排行 + 维度表现」两块，供页内排序 / 维度切换的局部刷新用。
-func (h *Handle) ProductOverviewSplit(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ProductOverviewSplit(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.productOverviewData(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	view, err := h.productOverviewData(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(productOverviewSplitTmpl, view), nil
+	return view, nil
 }
 
 // settingsData 装配设置页（工程列表 + 设置现值）。
@@ -251,20 +256,25 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 }
 
 // OrderNotifySettingsSave 保存「订单通知模板」设置（每个状态选一个邮件模板，空 = 不发）。
-func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.OrderNotifySettingsFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	in := &orderdto.OrderNotifySettingsResp{
 		PendingTemplate: form.PendingTemplate, PaidTemplate: form.PaidTemplate,
 		ProcessingTemplate: form.ProcessingTemplate, ShippedTemplate: form.ShippedTemplate,
 		CompletedTemplate: form.CompletedTemplate, CancelledTemplate: form.CancelledTemplate,
 		RefundedTemplate: form.RefundedTemplate, NoteTemplate: form.NoteTemplate,
 	}
-	if err := h.svc.SaveOrderNotifySettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
-		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.SaveOrderNotifySettings(ctx, strings.TrimSpace(form.ProjectID), in,
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

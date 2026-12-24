@@ -36,7 +36,7 @@ func couponExitContext(path string) (*web.Ctx, *httptest.ResponseRecorder) {
 func couponExitServe(path string) *httptest.ResponseRecorder {
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
-	r.GET("/admin/coupons/form", NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer)
+	r.JSON().GET("/admin/coupons/form", NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec

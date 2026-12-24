@@ -37,7 +37,7 @@ func statusLabelFacts(values []string, resolve func(string) (string, string)) ma
 }
 
 // ReturnsPage 渲染退货列表页。
-func (h *Handle) ReturnsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ReturnsPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[orderdto.ReturnPageQuery](c)
 	if err != nil {
@@ -96,7 +96,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) (web.Result, error) {
 		Limit:        pg.Limit,
 	}
 
-	return c.View(ReturnListPageTemplate, view), nil
+	return view, nil
 }
 
 func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
@@ -320,20 +320,21 @@ func applyReturnOperator(c *web.Ctx, req *orderdto.ReturnReviewReq) {
 }
 
 // ListReturns 列出退货单（JSON 数据出口）。
-func (h *Handle) ListReturns(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListReturns(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.ReturnListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListReturns(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ListReturns(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // GetReturn 取一条退货单（JSON 数据出口）。
-func (h *Handle) GetReturn(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetReturn(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.ReturnGetQuery](c)
 	if err != nil {
 		return nil, err
@@ -342,14 +343,15 @@ func (h *Handle) GetReturn(c *web.Ctx) (web.Result, error) {
 	if id == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, err := h.svc.GetReturn(c.Request().Context(), id)
+	ctx := c.Request().Context()
+	res, err := h.svc.GetReturn(ctx, id)
 	if err != nil {
 		if msg := orderFacingText(err.Error()); msg != "" {
 			return nil, facing.WithStatus(facing.New(msg), http.StatusBadRequest)
 		}
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInternal), http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // returnBulkApprove 是勾选多条退货的批量通过。

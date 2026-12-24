@@ -34,7 +34,7 @@ func NewPublicHandle(svc ordercontract.VisitorOrderPort) *PublicHandle {
 	return &PublicHandle{svc: svc}
 }
 
-func (h *PublicHandle) VisitorList(c *web.Ctx) (web.Result, error) {
+func (h *PublicHandle) VisitorList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorOrderListReq](c)
 	if err != nil {
 		return nil, err
@@ -43,13 +43,14 @@ func (h *PublicHandle) VisitorList(c *web.Ctx) (web.Result, error) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
-	data, err := h.svc.ListVisitorOrders(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	data, err := h.svc.ListVisitorOrders(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data), nil
+	return data, nil
 }
-func (h *PublicHandle) VisitorDetail(c *web.Ctx) (web.Result, error) {
+func (h *PublicHandle) VisitorDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorOrderDetailReq](c)
 	if err != nil {
 		return nil, err
@@ -58,13 +59,14 @@ func (h *PublicHandle) VisitorDetail(c *web.Ctx) (web.Result, error) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
-	data, err := h.svc.GetVisitorOrder(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	data, err := h.svc.GetVisitorOrder(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data), nil
+	return data, nil
 }
-func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (web.Result, error) {
+func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorOrderDetailReq](c)
 	if err != nil {
 		return nil, err
@@ -73,13 +75,14 @@ func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (web.Result, error) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
-	data, err := h.svc.ReturnableOfOrder(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	data, err := h.svc.ReturnableOfOrder(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data), nil
+	return data, nil
 }
-func (h *PublicHandle) VisitorReturns(c *web.Ctx) (web.Result, error) {
+func (h *PublicHandle) VisitorReturns(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorReturnListReq](c)
 	if err != nil {
 		return nil, err
@@ -88,11 +91,12 @@ func (h *PublicHandle) VisitorReturns(c *web.Ctx) (web.Result, error) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = visitorOrderUserID(c)
-	data, err := h.svc.ListVisitorReturns(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	data, err := h.svc.ListVisitorReturns(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data), nil
+	return data, nil
 }
 func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[orderdto.ReturnRequestReq](c)

@@ -122,7 +122,7 @@ func orderMustReadBody(t *testing.T, res *http.Response) string {
 }
 
 // orderChainEngine 装配真实页面与写端点：页面走生产渲染器，写端点声明 HTML 片段。
-func orderChainEngine(t *testing.T, listPage, detailPage web.ResultHandler, routes func(e *web.Router, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
+func orderChainEngine(t *testing.T, listPage, detailPage any, routes func(e *web.Router, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
@@ -135,8 +135,12 @@ func orderChainEngine(t *testing.T, listPage, detailPage web.ResultHandler, rout
 			})
 			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			e.Page().GET("/admin/orders", listPage)
-			e.Page().GET("/admin/orders/detail", detailPage)
+			e.GET("/admin/orders", listPage).Page(orderhttp.OrderListPageTemplate)
+			e.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
+			e.GET("/admin/orders/detail", detailPage).Page(orderhttp.OrderDetailPageTemplate)
+			if err := e.Group("/admin/orders").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			routes(e, h)
 		},
 	})

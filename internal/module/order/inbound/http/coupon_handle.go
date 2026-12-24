@@ -62,16 +62,16 @@ var couponStateLabelValues = []string{
 }
 
 // CouponsPage 渲染优惠码列表页。
-func (h *Handle) CouponsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CouponsPage(c *web.Ctx) (any, error) {
 	return h.couponsPage(c, false)
 }
 
 // MyCouponsPage 渲染分配给我的优惠码。
-func (h *Handle) MyCouponsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MyCouponsPage(c *web.Ctx) (any, error) {
 	return h.couponsPage(c, true)
 }
 
-func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
+func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPageResp, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[orderdto.CouponPageQuery](c)
 	if err != nil {
@@ -152,11 +152,11 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
 	}
 
 	view.Pagination = pg
-	return c.View(CouponListPageTemplate, view), nil
+	return view, nil
 }
 
 // CouponNewDrawer 渲染优惠码新建抽屉片段。
-func (h *Handle) CouponNewDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CouponNewDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.Query[orderdto.CouponFormPageQuery](c)
@@ -171,13 +171,13 @@ func (h *Handle) CouponNewDrawer(c *web.Ctx) (web.Result, error) {
 	if err := h.checkCouponFormProject(c, projectID); err != nil {
 		return nil, err
 	}
-	return c.Fragment(CouponFormDrawerTemplate, &orderdto.CouponFormPageResp{
+	return &orderdto.CouponFormPageResp{
 		SelectedProject: projectID,
-	}), nil
+	}, nil
 }
 
 // CouponEditDrawer 渲染优惠码编辑抽屉片段。
-func (h *Handle) CouponEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.Query[orderdto.CouponEditFormQuery](c)
@@ -207,11 +207,11 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (web.Result, error) {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
 	}
 
-	return c.Fragment(CouponFormDrawerTemplate, &orderdto.CouponFormPageResp{
+	return &orderdto.CouponFormPageResp{
 		Coupon:          cp,
 		HasCoupon:       true,
 		SelectedProject: projectID,
-	}), nil
+	}, nil
 }
 
 func (h *Handle) checkCouponFormProject(c *web.Ctx, projectID string) error {
@@ -248,7 +248,7 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 const CouponDetailPageTemplate = "admin/order/coupon_detail.html"
 
 // CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
-func (h *Handle) CouponDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.CouponDetailPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -295,7 +295,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (web.Result, error) {
 		}
 	}
 
-	return c.View(CouponDetailPageTemplate, view), nil
+	return view, nil
 }
 
 func couponListHref(listQuery string) string {
@@ -371,20 +371,21 @@ const couponEchoMemory = 32 << 20
 // ------------------------------------------------------------ 优惠码数据接口
 
 // ListCoupons 列出优惠码（JSON 数据出口）。
-func (h *Handle) ListCoupons(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListCoupons(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.CouponListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListCoupons(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ListCoupons(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // GetCoupon 取一条优惠码（JSON 数据出口）。
-func (h *Handle) GetCoupon(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetCoupon(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.CouponGetQuery](c)
 	if err != nil {
 		return nil, err
@@ -393,11 +394,12 @@ func (h *Handle) GetCoupon(c *web.Ctx) (web.Result, error) {
 	if id == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, err := h.svc.GetCoupon(c.Request().Context(), id)
+	ctx := c.Request().Context()
+	res, err := h.svc.GetCoupon(ctx, id)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // CreateCoupon 新建优惠码（HTML 片段出口）。
@@ -458,42 +460,45 @@ func (h *Handle) DeleteCoupon(c *web.Ctx) (web.Result, error) {
 }
 
 // ValidateCoupon 校验优惠码（JSON 数据出口）。
-func (h *Handle) ValidateCoupon(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ValidateCoupon(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.CouponValidateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ValidateCoupon(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ValidateCoupon(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ListCouponRedemptions 列出优惠码使用记录（JSON 数据出口）。
-func (h *Handle) ListCouponRedemptions(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListCouponRedemptions(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.CouponRedemptionListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListCouponRedemptions(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ListCouponRedemptions(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // AuditCouponCounts 审计优惠码计数（JSON 数据出口）。
-func (h *Handle) AuditCouponCounts(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AuditCouponCounts(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.CouponCountAuditReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.AuditCouponCounts(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.AuditCouponCounts(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 func applyCouponOperator(c *web.Ctx, req *orderdto.CouponSaveReq) {

@@ -52,55 +52,59 @@ func shipOrderForm(c *web.Ctx) (*orderdto.ShipOrderReq, error) {
 }
 
 // ListShipments 列出发货单（JSON 数据出口）。
-func (h *Handle) ListShipments(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListShipments(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.ListShipmentReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListShipments(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	list, err := h.svc.ListShipments(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(list), nil
+	return list, nil
 }
 
 // ListPendingShip 列出待发货（JSON 数据出口）。
-func (h *Handle) ListPendingShip(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListPendingShip(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.PendingShipReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListPendingShip(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ListPendingShip(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ShipForm 取发货表单（JSON 数据出口）。
-func (h *Handle) ShipForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ShipForm(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.ListShipmentReq](c)
 	if err != nil {
 		return nil, err
 	}
-	form, err := h.svc.BuildShipForm(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	form, err := h.svc.BuildShipForm(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(form), nil
+	return form, nil
 }
 
 // ListCarriers 列出承运商（JSON 数据出口）。
-func (h *Handle) ListCarriers(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListCarriers(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.ListCarrierReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListCarriers(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	list, err := h.svc.ListCarriers(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(list), nil
+	return list, nil
 }
 
 // CreateCarrier 新建承运商（HTML 片段出口）。
@@ -130,20 +134,21 @@ func (h *Handle) UpdateCarrier(c *web.Ctx) (web.Result, error) {
 }
 
 // GetCurrencyRate 取汇率（JSON 数据出口）。
-func (h *Handle) GetCurrencyRate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetCurrencyRate(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.GetRateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.GetRate(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.GetRate(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // SetCurrencyRate 设置汇率（JSON 数据出口）。
-func (h *Handle) SetCurrencyRate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SetCurrencyRate(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.SetRateReq](c)
 	if err != nil {
@@ -152,11 +157,12 @@ func (h *Handle) SetCurrencyRate(c *web.Ctx) (web.Result, error) {
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 	req.OperatorName = builtin.OperatorName(c)
-	res, err := h.svc.SetRate(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.SetRate(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ------------------------------------------------------------ 发货后台页面
@@ -210,26 +216,26 @@ func (h *Handle) ShipFormFragment(c *web.Ctx) (web.Result, error) {
 }
 
 // OrderCarriersPage 渲染承运商页。
-func (h *Handle) OrderCarriersPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCarriersPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.ShipmentPageQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(OrderCarriersPageTemplate, h.carrierView(c, query.ProjectID)), nil
+	return h.carrierView(c, query.ProjectID), nil
 }
 
 // OrderCarrierNewDrawer 渲染承运商新建抽屉片段。
-func (h *Handle) OrderCarrierNewDrawer(c *web.Ctx) (web.Result, error) {
-	return h.renderCarrierFormDrawer(c, false)
+func (h *Handle) OrderCarrierNewDrawer(c *web.Ctx) (any, error) {
+	return h.carrierFormDrawer(c, false)
 }
 
 // OrderCarrierEditDrawer 渲染承运商编辑抽屉片段。
-func (h *Handle) OrderCarrierEditDrawer(c *web.Ctx) (web.Result, error) {
-	return h.renderCarrierFormDrawer(c, true)
+func (h *Handle) OrderCarrierEditDrawer(c *web.Ctx) (any, error) {
+	return h.carrierFormDrawer(c, true)
 }
 
-// renderCarrierFormDrawer 交付新建 / 编辑抽屉的工程上下文与承运商事实。
-func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) (web.Result, error) {
+// carrierFormDrawer 交付新建 / 编辑抽屉的工程上下文与承运商事实。
+func (h *Handle) carrierFormDrawer(c *web.Ctx, edit bool) (*orderdto.CarrierFormPageResp, error) {
 	query, err := binding.Query[orderdto.CarrierFormPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -238,7 +244,8 @@ func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) (web.Result, err
 	if edit && id == "" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	projects, err := h.projects.List(c.Request().Context())
+	ctx := c.Request().Context()
+	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +260,7 @@ func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) (web.Result, err
 		SelectedProject: selected,
 	}
 	if edit {
-		list, err := h.svc.ListCarriers(c.Request().Context(), &orderdto.ListCarrierReq{
+		list, err := h.svc.ListCarriers(ctx, &orderdto.ListCarrierReq{
 			ProjectID: selected, IncludeDisabled: true,
 		})
 		if err != nil {
@@ -269,54 +276,67 @@ func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) (web.Result, err
 			return nil, orderenums.Err(orderenums.ErrCarrierNotFound)
 		}
 	}
-	return c.Fragment(OrderCarrierFormDrawerTemplate, data), nil
+	return data, nil
 }
 
 // OrderCarrierCreatePage 是承运商新建页的写入口。
-func (h *Handle) OrderCarrierCreatePage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCarrierCreatePage(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if _, err := h.svc.CreateCarrier(c.Request().Context(), &orderdto.CarrierCreateReq{
+
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateCarrier(ctx, &orderdto.CarrierCreateReq{
 		ProjectID: req.ProjectID, Code: req.Code, Name: req.Name,
 		TrackingURLTemplate: req.TrackingURLTemplate, Sort: req.Sort,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // OrderCarrierUpdatePage 是承运商编辑页的写入口。
-func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	code, name := req.Code, req.Name
 	tracking, sort := req.TrackingURLTemplate, req.Sort
-	if _, err := h.svc.UpdateCarrier(c.Request().Context(), &orderdto.CarrierUpdateReq{
+
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateCarrier(ctx, &orderdto.CarrierUpdateReq{
 		ID: req.ID, ProjectID: req.ProjectID, Code: &code, Name: &name,
 		TrackingURLTemplate: &tracking, Sort: &sort,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // OrderCarrierDeletePage 是承运商删除入口：历史发货单引用过则拒绝（应改为停用）。
-func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierDeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if err := h.svc.DeleteCarrier(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.DeleteCarrier(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // OrderCarriersBulkStatus 批量启用/停用承运商。
@@ -333,16 +353,20 @@ func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) (web.Result, error) {
 }
 
 // OrderCarriersBulkDelete 批量删除未被历史发货单引用的承运商（有引用的自动跳过）。
-func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierBulkDeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if err := h.svc.BulkDeleteCarriers(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.BulkDeleteCarriers(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // csrfOf 取当前请求的 CSRF token，缺 token 时返回空串交给模板处理。

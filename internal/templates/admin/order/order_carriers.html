@@ -123,7 +123,7 @@
 
     {{if canManage}}
     {* 列表内停用 / 启用 / 删除的结果区（隐藏表单不可见，结果必须落在这里）。 *}
-    <div id="carrier-write-result" role="status"></div>
+    <div id="carrier-write-result" data-write-result role="status"></div>
 
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}

@@ -17,7 +17,7 @@ import (
 const OrderDetailPageTemplate = "admin/order/order_detail.html"
 
 // OrderDetailPage 渲染订单详情页。
-func (h *Handle) OrderDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderDetailPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -26,7 +26,7 @@ func (h *Handle) OrderDetailPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(OrderDetailPageTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
@@ -156,7 +156,7 @@ func allowOrderDetailPage(c *web.Ctx) {
 }
 
 // OrderProfitFragment 返回受独立路径权限保护的订单利润片段。
-func (h *Handle) OrderProfitFragment(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderProfitFragment(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -168,5 +168,5 @@ func (h *Handle) OrderProfitFragment(c *web.Ctx) (web.Result, error) {
 	if data.Blocks == nil {
 		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
-	return c.Fragment("admin/order/components/order_profit.html", &orderdto.OrderProfitFragmentView{Profit: data.Blocks.Profit, Currency: data.Blocks.Amount.FXBaseCode}), nil
+	return &orderdto.OrderProfitFragmentView{Profit: data.Blocks.Profit, Currency: data.Blocks.Amount.FXBaseCode}, nil
 }

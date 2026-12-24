@@ -33,7 +33,7 @@ func routeAllowed(c *web.Ctx, path, method string) bool {
 	return status == 0
 }
 
-func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.PendingWorkbenchQuery](c)
 	if err != nil {
 		return nil, err
@@ -42,7 +42,7 @@ func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	return c.View(pendingWorkbenchTemplate, data), nil
+	return data, nil
 }
 
 func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWorkbenchQuery) (*orderdto.PendingWorkbenchView, error) {
@@ -73,7 +73,7 @@ func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.Pend
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
@@ -82,7 +82,7 @@ func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) (web.Result, error
 	if err != nil {
 		return nil, err
 	}
-	return c.View(completedWorkbenchTemplate, data), nil
+	return data, nil
 }
 
 func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.OverviewQuery) (*orderdto.CompletedWorkbenchView, error) {
@@ -107,28 +107,39 @@ func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.Ov
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (any, error) {
 	req, err := binding.Form[orderdto.BulkFinishForm](c)
 	if err != nil {
 		return nil, err
 	}
+
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	return c.Respond(h.svc.BulkFinishOrders(c.Request().Context(), req))
+
+	ctx := c.Request().Context()
+	res, err := h.svc.BulkFinishOrders(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
 }
 
-func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.WorkbenchLookupQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.svc.LookupWorkbenchOrders(c.Request().Context(), q.Project, q.Keyword)
+
+	ctx := c.Request().Context()
+	rows, err := h.svc.LookupWorkbenchOrders(ctx, q.Project, q.Keyword)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(rows), nil
+
+	return rows, nil
 }
 
-func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.AftersaleWorkbenchQuery](c)
 	if err != nil {
 		return nil, err
@@ -137,7 +148,7 @@ func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (web.Result, error
 	if err != nil {
 		return nil, err
 	}
-	return c.View(aftersaleWorkbenchTemplate, data), nil
+	return data, nil
 }
 
 func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
@@ -161,51 +172,66 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.AftersaleDrawerQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.AftersaleDrawerData(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	data, err := h.svc.AftersaleDrawerData(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(aftersaleDrawerTemplate, data), nil
+	return data, nil
 }
 
-func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.AftersaleCreateForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	if _, err := h.svc.CreateAftersale(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateAftersale(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *orderWorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.AftersaleActionForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	if err := h.svc.ConfirmAftersaleRefund(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.ConfirmAftersaleRefund(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *orderWorkbenchHandle) CancelAftersale(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) CancelAftersale(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.AftersaleActionForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.CancelAftersale(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.CancelAftersale(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *Handle) workbenchCards(c *web.Ctx, projectID string) *orderdto.OrderWorkbenchCards {
@@ -227,19 +253,23 @@ func (h *Handle) workbenchCards(c *web.Ctx, projectID string) *orderdto.OrderWor
 }
 
 // OrderSettingsSave 保存工程设置并记录操作人。
-func (h *Handle) OrderSettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderSettingsSave(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.OrderSettingsFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.SaveOrderSettingsPage(c.Request().Context(), req, strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c)); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.SaveOrderSettingsPage(ctx, req, strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // QuickOrderAction 渲染当前状态允许的订单操作抽屉。
-func (h *Handle) QuickOrderAction(c *web.Ctx) (web.Result, error) {
+func (h *Handle) QuickOrderAction(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -248,7 +278,7 @@ func (h *Handle) QuickOrderAction(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/order/drawers/order_quick_action.html", data), nil
+	return data, nil
 }
 
 func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderQuickActionView, error) {
@@ -276,14 +306,19 @@ func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQue
 
 var quickOrderActionRoutes = map[string]string{"pay": "/api/order/status", "cancel": "/api/order/cancel", "note": "/api/order/note", "address": "/admin/orders/shipping-address"}
 
-func (h *orderWorkbenchHandle) SaveShippingAddress(c *web.Ctx) (web.Result, error) {
+func (h *orderWorkbenchHandle) SaveShippingAddress(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.OrderShippingAddressForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	if err := h.svc.SaveShippingAddress(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.SaveShippingAddress(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

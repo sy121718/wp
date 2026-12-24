@@ -57,7 +57,7 @@ func (h *Handle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 }
 
 // CouponAssignForm 渲染优惠码分配抽屉。
-func (h *Handle) CouponAssignForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CouponAssignForm(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.CouponAssignQueryReq](c)
 	if err != nil {
 		return nil, err
@@ -67,7 +67,8 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) (web.Result, error) {
 	if projectID == "" || couponID == 0 {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	cp, err := h.svc.GetCoupon(c.Request().Context(), couponID)
+	ctx := c.Request().Context()
+	cp, err := h.svc.GetCoupon(ctx, couponID)
 	if err != nil {
 		return nil, err
 	}
@@ -80,41 +81,47 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) (web.Result, error) {
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, err := h.assignments.Subjects(c.Request().Context(), couponAssignModule, recordID)
+	subjects, err := h.assignments.Subjects(ctx, couponAssignModule, recordID)
 	if err != nil {
 		return nil, err
 	}
 	checked := assignment.Checked(subjects)
-	catalog, err := h.assignables.AssignableSubjects(c.Request().Context())
+	catalog, err := h.assignables.AssignableSubjects(ctx)
 	if err != nil {
 		return nil, err
 	}
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
-	return c.Fragment(CouponAssignFormTemplate, view), nil
+	return view, nil
 }
 
 // CouponAssignSave 整体替换优惠码的分配。
-func (h *Handle) CouponAssignSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CouponAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.CouponAssignFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	projectID := strings.TrimSpace(form.ProjectID)
 	couponID := orderQueryID(form.RecordID)
 	if projectID == "" || couponID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	cp, err := h.svc.GetCoupon(c.Request().Context(), couponID)
+
+	ctx := c.Request().Context()
+	cp, err := h.svc.GetCoupon(ctx, couponID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if cp == nil || cp.ProjectID != projectID {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
+		return facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
 	}
-	if err := h.assignments.Replace(c.Request().Context(), couponAssignModule,
+
+	err = h.assignments.Replace(ctx, couponAssignModule,
 		strconv.FormatUint(couponID, 10), assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
-		builtin.CurrentUserID(c)); err != nil {
-		return nil, err
+		builtin.CurrentUserID(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

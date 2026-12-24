@@ -119,7 +119,7 @@ func (h *Handle) CreateOrder(c *web.Ctx) (web.Result, error) {
 }
 
 // GetOrder 取一条订单（JSON 数据出口）。
-func (h *Handle) GetOrder(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
 		return nil, err
@@ -127,24 +127,26 @@ func (h *Handle) GetOrder(c *web.Ctx) (web.Result, error) {
 	if req.OrderID == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, err := h.svc.GetOrder(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.GetOrder(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ListOrders 列出订单（JSON 数据出口）。
-func (h *Handle) ListOrders(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListOrders(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.ListOrderReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListOrders(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ListOrders(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ChangeStatus 流转订单状态（HTML 片段出口）。
@@ -206,7 +208,7 @@ func (h *Handle) RefundOrder(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(orderenums.OkRefunded, "订单已退款。"), nil
 }
 
-func (h *Handle) ListItems(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListItems(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
 		return nil, err
@@ -214,15 +216,16 @@ func (h *Handle) ListItems(c *web.Ctx) (web.Result, error) {
 	if req.OrderID == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, err := h.svc.GetOrder(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.GetOrder(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res.Items), nil
+	return res.Items, nil
 }
 
 // ListLogs 列出订单日志（JSON 数据出口）。
-func (h *Handle) ListLogs(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListLogs(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
 		return nil, err
@@ -230,11 +233,12 @@ func (h *Handle) ListLogs(c *web.Ctx) (web.Result, error) {
 	if req.OrderID == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, err := h.svc.GetOrder(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.GetOrder(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res.Logs), nil
+	return res.Logs, nil
 }
 
 // UpdateOrderNote 保存后台备注（HTML 片段出口）。
@@ -265,16 +269,16 @@ var orderStatusValues = []string{
 }
 
 // OrdersPage 渲染订单列表页。
-func (h *Handle) OrdersPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrdersPage(c *web.Ctx) (any, error) {
 	return h.ordersPage(c, false)
 }
 
 // MyOrdersPage 渲染分配给我的订单。
-func (h *Handle) MyOrdersPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MyOrdersPage(c *web.Ctx) (any, error) {
 	return h.ordersPage(c, true)
 }
 
-func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
+func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageResp, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[orderdto.OrderListPageQuery](c)
 	if err != nil {
@@ -363,7 +367,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
 	view.HasFilter = view.ComputeHasFilter()
 
 	view.Pagination = data.Pagination
-	return c.View(OrderListPageTemplate, view), nil
+	return view, nil
 }
 
 // myOrderIDs 返回分配给我或我的角色的订单 id；能力未装配时按空集合处理。
