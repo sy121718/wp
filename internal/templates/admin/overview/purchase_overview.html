@@ -79,12 +79,15 @@
     </section>
     <section class="card card-body">
         <h2 class="card-title">{{ t("poOvSuppliers", "供应商采购占比") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr><th>{{ t("supplier", "供应商") }}</th><th>{{ t("billAmount", "金额") }}</th><th>{{ t("ovColShare", "占比") }}</th></tr></thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th t="supplier">供应商</th>
+    <th t="billAmount">金额</th>
+    <th t="ovColShare">占比</th>
+</template>
+
                 {{if len(st.SupplierShares) == 0}}
-                <tr><td colspan="3" class="cell-wrap">{{ t("poOvNoSupplier", "本周期还没有采购单。") }}</td></tr>
+                <tr><td x-empty-cell>{{ t("poOvNoSupplier", "本周期还没有采购单。") }}</td></tr>
                 {{else}}
                 {{range _, s := st.SupplierShares}}
                 <tr>
@@ -94,9 +97,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
     <section class="card card-body">
         <h2 class="card-title">{{ t("poOvSpread", "同 SKU 近期采购价波动") }}</h2>

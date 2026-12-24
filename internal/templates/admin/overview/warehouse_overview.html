@@ -123,20 +123,19 @@
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("ovWhOutCmp", "各仓出库对比") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("ovColWarehouse", "仓库") }}</th>
-                    <th>{{ t("ovColSkuCount", "SKU 数") }}</th>
-                    <th>{{ t("ovColOnHand", "在库") }}</th>
-                    <th>{{ t("ovColAvail", "可售") }}</th>
-                    <th>{{ t("ovColValue", "货值") }}</th>
-                    <th>{{ t("ovColPeriodOut", "周期出库") }}</th>
-                    <th>{{ t("ovColShare", "占比") }}</th>
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th t="ovColWarehouse">仓库</th>
+    <th t="ovColSkuCount">SKU 数</th>
+    <th t="ovColOnHand">在库</th>
+    <th t="ovColAvail">可售</th>
+    <th t="ovColValue">货值</th>
+    <th t="ovColPeriodOut">周期出库</th>
+    <th t="ovColShare">占比</th>
+</template>
+
                 {{if len(st.Warehouses) == 0}}
-                <tr><td colspan="7" class="cell-wrap">{{ t("ovNoWarehouses", "还没有启用的仓库") }}</td></tr>
+                <tr><td x-empty-cell>{{ t("ovNoWarehouses", "还没有启用的仓库") }}</td></tr>
                 {{else}}
                 {{range _, w := st.Warehouses}}
                 <tr>
@@ -150,9 +149,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section class="card card-body">
