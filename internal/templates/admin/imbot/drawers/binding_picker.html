@@ -5,19 +5,19 @@
     <p class="form-hint" role="alert">{{.LoadError}}</p>
     {{end}}
     <div class="form-grid">
-        <x-field id="imbot-bind-admin" :label='t("imBindAdmSel", "选择后台管理员")' required wide>
-        <select class="form-select" id="imbot-bind-admin" name="adminUserId" required>
+        <select x-field :label='t("imBindAdmSel", "选择后台管理员")' wide class="form-select" id="imbot-bind-admin" name="adminUserId" required>
             {{range _, adm := .Admins}}
             <option value="{{adm.ID}}">{{adm.DisplayName}}（{{adm.Username}}）</option>
             {{end}}
         </select>
-        </x-field>
 
-        <x-field id="imbot-bind-ext" :label='t("imBindUsrSel", "选择平台员工")' required wide>
         {{if len(.Members) == 0}}
-        <p class="form-hint">{{ t("imDirEmpty", "暂无可见成员，请先在平台放开通讯录数据范围") }}</p>
+        <div class="form-field form-field--wide">
+            <h3 class="form-label">{{ t("imBindUsrSel", "选择平台员工") }}</h3>
+            <p class="form-hint">{{ t("imDirEmpty", "暂无可见成员，请先在平台放开通讯录数据范围") }}</p>
+        </div>
         {{else}}
-        <select class="form-select" id="imbot-bind-ext" name="externalUserId" required>
+        <select x-field :label='t("imBindUsrSel", "选择平台员工")' wide class="form-select" id="imbot-bind-ext" name="externalUserId" required>
             {{range _, m := .Members}}
             <option value="{{m.OpenID}}">
                 {{m.Name}} — {{if m.Activated}}{{ t("imDirAct", "已激活") }}{{else}}{{ t("imDirUnact", "未激活") }}{{end}}（{{m.OpenID}}）
@@ -25,6 +25,5 @@
             {{end}}
         </select>
         {{end}}
-        </x-field>
     </div>
 </form>

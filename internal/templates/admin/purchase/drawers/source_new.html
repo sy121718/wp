@@ -3,46 +3,24 @@
 <form x-drawer method="post" id="source-new-form" :action='sprintf("/admin/inventory/sources/create?%s", .ListQuery)' :saveLabel='t("srcNewSubmit", "新建货源")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <div class="form-grid">
-        <x-field id="src-new-code" :label='t("srcLabelCode", "货源编码")' required>
-        <input class="form-input" id="src-new-code" type="text" name="code" :placeholder='t("srcPhCode", "如 SZ_SUPPLIER")' required autocomplete="off">
-        </x-field>
-        <x-field id="src-new-name" :label='t("srcLabelName", "货源名称")' required>
-        <input class="form-input" id="src-new-name" type="text" name="name" :placeholder='t("srcPhName", "如 苏州通达电子")' required>
-        </x-field>
-        <x-field id="src-new-type" :label='t("srcStatsColType", "类型")'>
-        <select class="form-select" id="src-new-type" name="type">
+        <input x-field :label='t("srcLabelCode", "货源编码")' class="form-input" id="src-new-code" type="text" name="code" :placeholder='t("srcPhCode", "如 SZ_SUPPLIER")' required autocomplete="off">
+        <input x-field :label='t("srcLabelName", "货源名称")' class="form-input" id="src-new-name" type="text" name="name" :placeholder='t("srcPhName", "如 苏州通达电子")' required>
+        <select x-field :label='t("srcStatsColType", "类型")' class="form-select" id="src-new-type" name="type">
             {{range _, typeOpt := .TypeOptions}}
             <option value="{{typeOpt.Value}}">{{if typeOpt.Value == "internal"}}{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("srcStatsExt", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
             {{end}}
         </select>
-        </x-field>
-        <x-field id="src-new-related" :label='t("srcStatsRelated", "关联方")'>
-        <select class="form-select" id="src-new-related" name="relatedParty">
+        <select x-field :label='t("srcStatsRelated", "关联方")' class="form-select" id="src-new-related" name="relatedParty">
             {{range _, r := .RelatedOptions}}
             <option value="{{r.Value}}">{{if r.Value == ""}}{{t("srcRelatedDef", "按类型默认 / 不改")}}{{else if r.Value == "true"}}{{t("srcHasRelation", "关联方")}}{{else if r.Value == "false"}}{{t("srcNoRelation", "非关联方")}}{{else}}{{r.Value}}{{end}}</option>
             {{end}}
         </select>
-        </x-field>
-        <x-field id="src-new-price" :label='t("srcSettleHint", "内部结算价（仅内部货源）")'>
-        <input class="form-input" id="src-new-price" type="number" name="settlePrice" inputmode="decimal" step="0.01" min="0">
-        </x-field>
-        <x-field id="src-new-term" :label='t("srcTerm", "默认账期（天）")'>
-        <input class="form-input" id="src-new-term" type="number" name="paymentTermDays" value="0" min="0">
-        </x-field>
-        <x-field id="src-new-cur" :label='t("srcCurrency", "默认币种")'>
-        <input class="form-input" id="src-new-cur" type="text" name="defaultCurrency" maxlength="8" autocomplete="off">
-        </x-field>
-        <x-field id="src-new-contact" :label='t("srcContact", "联系人")'>
-        <input class="form-input" id="src-new-contact" type="text" name="contactName" maxlength="64" autocomplete="off">
-        </x-field>
-        <x-field id="src-new-phone" :label='t("srcPhone", "联系电话")'>
-        <input class="form-input" id="src-new-phone" type="text" name="contactPhone" maxlength="32" autocomplete="off">
-        </x-field>
-        <x-field id="src-new-sort" :label='t("invPhSort", "排序")'>
-        <input class="form-input" id="src-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
-        </x-field>
-        <x-field id="src-new-config" :label='t("srcPhConfig", "对接配置（JSON 对象）")' wide>
-        <textarea class="form-textarea" id="src-new-config" name="config" rows="3" placeholder="{{ t("srcPhConfigHint", "留空表示不单独配置") }}"></textarea>
-        </x-field>
+        <input x-field :label='t("srcSettleHint", "内部结算价（仅内部货源）")' class="form-input" id="src-new-price" type="number" name="settlePrice" inputmode="decimal" step="0.01" min="0">
+        <input x-field :label='t("srcTerm", "默认账期（天）")' class="form-input" id="src-new-term" type="number" name="paymentTermDays" value="0" min="0">
+        <input x-field :label='t("srcCurrency", "默认币种")' class="form-input" id="src-new-cur" type="text" name="defaultCurrency" maxlength="8" autocomplete="off">
+        <input x-field :label='t("srcContact", "联系人")' class="form-input" id="src-new-contact" type="text" name="contactName" maxlength="64" autocomplete="off">
+        <input x-field :label='t("srcPhone", "联系电话")' class="form-input" id="src-new-phone" type="text" name="contactPhone" maxlength="32" autocomplete="off">
+        <input x-field :label='t("invPhSort", "排序")' class="form-input" id="src-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+        <textarea x-field :label='t("srcPhConfig", "对接配置（JSON 对象）")' wide class="form-textarea" id="src-new-config" name="config" rows="3" placeholder="{{ t("srcPhConfigHint", "留空表示不单独配置") }}"></textarea>
     </div>
 </form>

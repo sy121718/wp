@@ -5,40 +5,26 @@
 <form x-drawer method="post" id="imbot-form" action="/api/imbot/bot/save" reload :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="id" value="{{b.ID}}">
     <div class="form-grid">
-        <x-field id="imbot-name" :label='t("imBotColName", "机器人名称")' required>
-        <input class="form-input" id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off">
-        </x-field>
+        <input x-field :label='t("imBotColName", "机器人名称")' class="form-input" id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off">
 
-        <x-field id="imbot-platform" :label='t("imBotColPlat", "平台")' required>
-        <select class="form-select" id="imbot-platform" name="platform" required>
+        <select x-field :label='t("imBotColPlat", "平台")' class="form-select" id="imbot-platform" name="platform" required>
             <option value="feishu" {{if b.Platform == "feishu"}}selected{{end}}>{{ t("imPlatFs", "飞书") }}</option>
             <option value="lark" {{if b.Platform == "lark"}}selected{{end}}>{{ t("imPlatLk", "Lark（海外版）") }}</option>
             <option value="dingtalk" {{if b.Platform == "dingtalk"}}selected{{end}}>{{ t("imPlatDt", "钉钉") }}</option>
             <option value="wecombot" {{if b.Platform == "wecombot"}}selected{{end}}>{{ t("imPlatWc", "企业微信智能机器人") }}</option>
         </select>
-        </x-field>
 
-        <x-field id="imbot-appid" :label='t("imBotAppId", "App ID / Client ID / Bot ID")' required>
-        <input class="form-input" id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off">
-        </x-field>
+        <input x-field :label='t("imBotAppId", "App ID / Client ID / Bot ID")' class="form-input" id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off">
 
-        <x-field id="imbot-secret" :label='t("imBotSecret", "密钥 / Secret")' :required='!(.IsEdit)' :help='t("imBotSecHint", "编辑时留空表示保留原密钥")'>
-        <input class="form-input" id="imbot-secret" type="password" name="appSecret" value="" {{if !(.IsEdit)}}required{{end}} autocomplete="new-password">
-        </x-field>
+        <input x-field :label='t("imBotSecret", "密钥 / Secret")' :help='t("imBotSecHint", "编辑时留空表示保留原密钥")' class="form-input" id="imbot-secret" type="password" name="appSecret" value="" :required='!(.IsEdit)' autocomplete="new-password">
 
-        <x-field id="imbot-baseurl" :label='t("imBotBaseUrl", "接口域名（可选）")'>
-        <input class="form-input" id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off">
-        </x-field>
+        <input x-field :label='t("imBotBaseUrl", "接口域名（可选）")' class="form-input" id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off">
 
-        <x-field id="imbot-status" :label='t("imBotColStat", "状态")'>
-        <select class="form-select" id="imbot-status" name="status">
+        <select x-field :label='t("imBotColStat", "状态")' class="form-select" id="imbot-status" name="status">
             <option value="1" {{if b.Status == 1}}selected{{end}}>{{ t("imStatOn", "已启用") }}</option>
             <option value="0" {{if b.Status == 0}}selected{{end}}>{{ t("imStatOff", "已停用") }}</option>
         </select>
-        </x-field>
 
-        <x-field id="imbot-remark" :label='t("imBotRemark", "备注")' wide>
-        <input class="form-input" id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500">
-        </x-field>
+        <input x-field :label='t("imBotRemark", "备注")' wide class="form-input" id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500">
     </div>
 </form>

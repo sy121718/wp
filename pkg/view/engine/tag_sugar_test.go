@@ -812,3 +812,30 @@ func TestAutoImportRespectsLoaderExtensionsAndTrimDelims(t *testing.T) {
 		t.Fatalf("expected dedup when extensionless import resolves to exact same .html:\n%s", deduped)
 	}
 }
+
+func TestSugarNativeWrapper(t *testing.T) {
+	spec := SugarComponent{
+		Tag: "x-wrap", Import: "/frame.html", WrapElements: []string{"aside"},
+		Kind: SugarPair, Block: "frameOpen", CloseBlock: "frameClose",
+		Props: []string{"title"}, SharedProps: []string{"id"},
+	}
+	reg, err := NewSugarRegistry([]SugarComponent{spec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec.WrapElements[0] = "div"
+	src := `<aside x-wrap title="A &amp; B" id="panel" class="keep"><span :data-key=".Key">正文</span></aside>`
+	got, err := ExpandSugar("box.html", src, reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`frameOpen(title="A & B", id="panel")`, `<aside id="panel" class="keep"><span data-key="{{ .Key }}">正文</span></aside>`, `frameClose(id="panel")`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
+	}
+	spec.Kind, spec.CloseBlock, spec.SharedProps = SugarLeaf, "", nil
+	if _, err := NewSugarRegistry([]SugarComponent{spec}); err == nil {
+		t.Fatal("叶组件不能用作原生容器")
+	}
+}

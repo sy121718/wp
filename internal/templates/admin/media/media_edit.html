@@ -40,26 +40,16 @@
     <form x-write method="post" id="media-edit-form" action="/admin/media/edit" next="/admin/media" cancelHref="/admin/media" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("medActionSave", "保存")'>
         <input type="hidden" name="id" value="{{.ID}}">
         <div class="form-grid">
-            <x-field id="media-edit-name" :label='t("medColFile", "文件")'>
-            <input class="form-input" id="media-edit-name" name="fileName" value="{{.FileName}}" maxlength="255">
-            </x-field>
-            <x-field id="media-edit-category" :label='t("medColCategory", "分类")'>
-            <select class="form-select" id="media-edit-category" name="categoryId">
+            <input x-field :label='t("medColFile", "文件")' class="form-input" id="media-edit-name" name="fileName" value="{{.FileName}}" maxlength="255">
+            <select x-field :label='t("medColCategory", "分类")' class="form-select" id="media-edit-category" name="categoryId">
                 <option value="0">{{t("medUncat", "未分类")}}</option>
                 {{range _, c := .Categories}}
                 <option value="{{c.ID}}"{{if c.ID == selectedCategory}} selected{{end}}>{{if c.Depth > 0}}　{{end}}{{if c.Depth > 1}}　{{end}}{{if c.Depth > 0}}└ {{end}}{{c.Name}}</option>
                 {{end}}
             </select>
-            </x-field>
-            <x-field id="media-edit-alt" :label='t("medAltLabel", "替代文字 (Alt)")' wide>
-            <input class="form-input" id="media-edit-alt" name="alt" value="{{.Alt}}" maxlength="500">
-            </x-field>
-            <x-field id="media-edit-title" :label='t("artsColTitle", "标题")'>
-            <input class="form-input" id="media-edit-title" name="title" value="{{.Caption}}" maxlength="500">
-            </x-field>
-            <x-field id="media-edit-desc" :label='t("medFieldDesc", "说明")' wide>
-            <textarea class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
-            </x-field>
+            <input x-field :label='t("medAltLabel", "替代文字 (Alt)")' wide class="form-input" id="media-edit-alt" name="alt" value="{{.Alt}}" maxlength="500">
+            <input x-field :label='t("artsColTitle", "标题")' class="form-input" id="media-edit-title" name="title" value="{{.Caption}}" maxlength="500">
+            <textarea x-field :label='t("medFieldDesc", "说明")' wide class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
         </div>
     </form>
 

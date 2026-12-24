@@ -1,25 +1,8 @@
-{* admin/partials/form_field.html — 标准表单项（label + 必填号 + 控件槽 + help 提示）。
-
-   为什么是成对块：控件（input / select / textarea / 自绘控件）是页面自己的 HTML，
-   include 传不了内容。开/闭块之间写控件，help 在闭合块里渲染（说明文案在控件下方）。
-
-   用法：
-     {{import "../partials/form_field.html"}}
-     {{yield fieldOpen(id="warehouse-name", label=t("invLabelName", "仓库名称"), required=true)}}
-     <input class="form-input" id="warehouse-name" type="text" name="name" required>
-     {{yield fieldClose(help=t("whNameHint", "允许任意语言；短码另填。"))}}
-
-   · label 是**已取好词的文本**：片段不取词、不拼句子（与 empty_state/form_actions 一致）。
-   · required=true 渲染红色 *（.req，aria-hidden，读屏靠控件自身的 required）；
-     控件上的 required 属性仍由调用点写，片段不替控件做校验。
-   · wide=true 给 .form-field--wide（form-grid 里占满一行）。
-   · help 为空整段不渲染；页面正文不写解释性长文案。
-
-   与 pkg/view/ui/templates/ui/*.jet 的分工：
-     · ui/{checkbox,select,textarea}.jet 是**组件模板集**的控件（builder 组件引用），
-       不带 label/必填/说明，不属后台表单层；
-     · 后台表单字段一律用本片段 + 原生控件（class=form-input / form-select / form-textarea），
-       两条线不复用同一个文件，也不互相替换。 *}
+{* 原生 input、select、textarea 上的 x-field 自动调用下方两个块。
+   控件的 id 用于标签、提示和错误区，required 保留浏览器校验并显示必填号。
+   label、help、error 接收已取词的文本，wide 让字段在网格中占满一行。
+   多元素字段可显式调用 fieldOpen 和 fieldClose，把相同的控件 id 传给两个块。
+   用法见 docs/ui-components.md 第 2.2 节。 *}
 
 {* fieldOpen：字段容器 + label（可选必填号）。 *}
 {{block fieldOpen(id, label, required=false, wide=false)}}<div class="form-field{{if wide}} form-field--wide{{end}}">

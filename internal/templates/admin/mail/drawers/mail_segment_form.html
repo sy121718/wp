@@ -10,10 +10,8 @@
 {{if isset(.ConditionText)}}{{conditionText = .ConditionText}}{{end}}
 <form x-drawer method="post" id="mail-seg-form" action="/admin/mail/segment/save" reload close="[data-drawer]" :saveLabel='t("mailSegSave", "保存分群")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="id" value="{{if isEdit}}{{seg.ID}}{{else}}0{{end}}">
-    <x-field id="seg-name" :label='t("mailSegName", "名称")' required :help='t("mailSegNameHint", "分群名只用于本页与群发活动里挑选，不发给收件人。")'>
-    <input class="form-input" id="seg-name" type="text" name="name" required autocomplete="off"
+    <input x-field :label='t("mailSegName", "名称")' :help='t("mailSegNameHint", "分群名只用于本页与群发活动里挑选，不发给收件人。")' class="form-input" id="seg-name" type="text" name="name" required autocomplete="off"
            value="{{if isEdit}}{{seg.Name}}{{end}}">
-    </x-field>
 
     <div class="form-field">
         <span class="form-label">{{ t("mailSegCond", "分群条件") }}</span>

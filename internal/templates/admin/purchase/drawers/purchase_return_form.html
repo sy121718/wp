@@ -47,7 +47,5 @@
             </tbody>
         </table>
     </div>
-    <x-field id="ret-reason" :label='t("retReason", "退货原因")' required>
-    <textarea class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
-    </x-field>
+    <textarea x-field :label='t("retReason", "退货原因")' class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
 </form>

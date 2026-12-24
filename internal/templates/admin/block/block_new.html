@@ -14,11 +14,8 @@
     <form x-write method="post" id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("blkCreate", "新建并编辑")' :allowed="true">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div class="form-grid">
-            <x-field id="block-new-name" :label='t("blkColName", "名称")' required>
-            <input class="form-input" type="text" id="block-new-name" name="name" :placeholder='t("blkNameHint", "块名称，如：站点页眉")' required>
-            </x-field>
-            <x-field id="block-new-kind" :label='t("blkColKind", "类型")'>
-            <select name="kind" class="form-select" id="block-new-kind">
+            <input x-field :label='t("blkColName", "名称")' class="form-input" type="text" id="block-new-name" name="name" :placeholder='t("blkNameHint", "块名称，如：站点页眉")' required>
+            <select x-field :label='t("blkColKind", "类型")' name="kind" class="form-select" id="block-new-kind">
                 <option value="block">{{t("blkKindBlock", "区块")}}</option>
                 <option value="header">{{t("blkKindHeader", "页眉")}}</option>
                 <option value="footer">{{t("blkKindFooter", "页脚")}}</option>
@@ -36,13 +33,10 @@
                 <option value="grid">{{t("blkKindGrid", "多栏布局")}}</option>
                 <option value="snippet">{{t("blkKindSnippet", "片段模板")}}</option>
             </select>
-            </x-field>
-            <x-field id="block-new-reuse" :label='t("blkColReuse", "复用方式")'>
-            <select name="reuseMode" class="form-select" id="block-new-reuse">
+            <select x-field :label='t("blkColReuse", "复用方式")' name="reuseMode" class="form-select" id="block-new-reuse">
                 <option value="global">{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
                 <option value="template">{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
             </select>
-            </x-field>
         </div>
     </form>
 </div>

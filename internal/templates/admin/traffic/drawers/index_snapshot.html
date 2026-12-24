@@ -2,32 +2,23 @@
 
    表单原本常驻在收录页底部，把「概览 / 抓取记录」挤到下面看不见。
    字段与校验没变（服务端仍校验守恒关系），只是换了容器。 *}
+{{import "../../partials/form_field.html"}}
 <form x-drawer method="post" id="index-snapshot-form" action="/admin/traffic/index/snapshots" reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="project" value="{{.ProjectID}}">
     <div class="form-grid">
-        <x-field id="index-report-date" :label='t("trfIdxRptDate", "报表日期")' required>
-        <input class="form-input" type="date" id="index-report-date" name="report_date" required>
-        </x-field>
+        <input x-field :label='t("trfIdxRptDate", "报表日期")' class="form-input" type="date" id="index-report-date" name="report_date" required>
 
-        <x-field id="index-source" :label='t("trfIdxSource", "来源")' required :help='t("trfIdxSrcHint", "自填标记，用来区分手工导入与外部报表同步。")'>
+        {{yield fieldOpen(id="index-source", label=t("trfIdxSource", "来源"), required=true)}}
         <input class="form-input" id="index-source" name="source" value="manual" maxlength="100">
-        </x-field>
+        {{yield fieldClose(id="index-source", help=t("trfIdxSrcHint", "自填标记，用来区分手工导入与外部报表同步。"))}}
 
-        <x-field id="index-indexed" :label='t("trfIdxIndexed", "已收录")' required>
-        <input class="form-input" type="number" id="index-indexed" name="indexed" min="0" step="1" required>
-        </x-field>
+        <input x-field :label='t("trfIdxIndexed", "已收录")' class="form-input" type="number" id="index-indexed" name="indexed" min="0" step="1" required>
 
-        <x-field id="index-not-indexed" :label='t("trfIdxExcluded", "未收录")' required>
-        <input class="form-input" type="number" id="index-not-indexed" name="not_indexed" min="0" step="1" required>
-        </x-field>
+        <input x-field :label='t("trfIdxExcluded", "未收录")' class="form-input" type="number" id="index-not-indexed" name="not_indexed" min="0" step="1" required>
     </div>
-    <x-field id="index-reasons" :label='t("trfIdxReasons", "未收录原因")' required wide :help='t("trfIdxReaHint", "JSON 数组：每条给 reason 与 count，合计要等于「未收录」。")'>
-    <textarea class="form-textarea" id="index-reasons" name="reasons" rows="5" required
+    <textarea x-field :label='t("trfIdxReasons", "未收录原因")' wide :help='t("trfIdxReaHint", "JSON 数组：每条给 reason 与 count，合计要等于「未收录」。")' class="form-textarea" id="index-reasons" name="reasons" rows="5" required
               placeholder='[{"reason":"Crawled - currently not indexed","count":12}]'></textarea>
-    </x-field>
 
-    <x-field id="index-urls-input" :label='t("trfIdxUrlsJson", "URL 证据")' wide :help='t("trfIdxUrlHint", "可选：给几条具体 URL 作为下钻证据。")'>
-    <textarea class="form-textarea" id="index-urls-input" name="urls" rows="4"
+    <textarea x-field :label='t("trfIdxUrlsJson", "URL 证据")' wide :help='t("trfIdxUrlHint", "可选：给几条具体 URL 作为下钻证据。")' class="form-textarea" id="index-urls-input" name="urls" rows="4"
               placeholder='[{"url":"https://example.com/a","state":"not_indexed","reason":"Crawled - currently not indexed","last_crawled":"2026-11-01"}]'></textarea>
-    </x-field>
 </form>

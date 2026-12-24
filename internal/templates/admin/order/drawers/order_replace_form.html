@@ -4,31 +4,17 @@
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <div class="form-grid">
-        <x-field id="rep-item" :label='t("odReplaceItem", "原订单行")' required>
-        <select class="form-select" id="rep-item" name="orderItemId" required>
+        <select x-field :label='t("odReplaceItem", "原订单行")' class="form-select" id="rep-item" name="orderItemId" required>
             {{range _, it := o.Items}}
             <option value="{{it.ID}}">{{it.ProductName}} · {{it.VariantLabel}}（{{it.SKU}} × {{it.Quantity}}）</option>
             {{end}}
         </select>
-        </x-field>
-        <x-field id="rep-product" :label='t("odReplaceProd", "新商品 ID")' required>
-        <input class="form-input" id="rep-product" type="text" name="newProductId" required maxlength="64">
-        </x-field>
-        <x-field id="rep-sku" :label='t("odReplaceSku", "新 SKU")' required>
-        <input class="form-input" id="rep-sku" type="text" name="newSkuCode" required maxlength="64">
-        </x-field>
-        <x-field id="rep-qty" :label='t("odReplaceQty", "数量")'>
-        <input class="form-input" id="rep-qty" type="number" name="quantity" min="1" value="1">
-        </x-field>
-        <x-field id="rep-variant" :label='t("odReplaceVar", "新变体 ID（可选）")'>
-        <input class="form-input" id="rep-variant" type="text" name="newVariantId" maxlength="64">
-        </x-field>
-        <x-field id="rep-reason" :label='t("oeFeeReason", "原因")' required wide>
-        <textarea class="form-textarea" id="rep-reason" name="reason" rows="3" required maxlength="255"></textarea>
-        </x-field>
-        <x-field id="rep-vouchers" :label='t("odVouchers", "凭证 ID（逗号分隔）")' required wide>
-        <input class="form-input" id="rep-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
-        </x-field>
+        <input x-field :label='t("odReplaceProd", "新商品 ID")' class="form-input" id="rep-product" type="text" name="newProductId" required maxlength="64">
+        <input x-field :label='t("odReplaceSku", "新 SKU")' class="form-input" id="rep-sku" type="text" name="newSkuCode" required maxlength="64">
+        <input x-field :label='t("odReplaceQty", "数量")' class="form-input" id="rep-qty" type="number" name="quantity" min="1" value="1">
+        <input x-field :label='t("odReplaceVar", "新变体 ID（可选）")' class="form-input" id="rep-variant" type="text" name="newVariantId" maxlength="64">
+        <textarea x-field :label='t("oeFeeReason", "原因")' wide class="form-textarea" id="rep-reason" name="reason" rows="3" required maxlength="255"></textarea>
+        <input x-field :label='t("odVouchers", "凭证 ID（逗号分隔）")' wide class="form-input" id="rep-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
     </div>
     <p class="hint">{{ t("odReplaceHint", "换品会释放旧的预占并预占新 SKU，留一条不可改删的原购记录；不影响已发包裹。") }}</p>
 </form>

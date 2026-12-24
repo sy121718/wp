@@ -9,15 +9,9 @@
     </dl>
     <div class="form-grid">
         <input type="hidden" name="kind" value="fee">
-        <x-field id="adj-amount" :label='t("oeOvValue", "金额")' required>
-        <input class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required>
-        </x-field>
-        <x-field id="adj-day" :label='t("oeAdjDay", "记账日")'>
-        <input class="form-input" id="adj-day" type="date" name="adjustDay">
-        </x-field>
-        <x-field id="adj-reason" :label='t("oeFeeReason", "原因")' required wide>
-        <textarea class="form-textarea" id="adj-reason" name="reason" rows="3" required maxlength="255"></textarea>
-        </x-field>
+        <input x-field :label='t("oeOvValue", "金额")' class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required>
+        <input x-field :label='t("oeAdjDay", "记账日")' class="form-input" id="adj-day" type="date" name="adjustDay">
+        <textarea x-field :label='t("oeFeeReason", "原因")' wide class="form-textarea" id="adj-reason" name="reason" rows="3" required maxlength="255"></textarea>
     </div>
     <p class="hint">{{ t("oeAdjHint", "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。") }}</p>
 </form>

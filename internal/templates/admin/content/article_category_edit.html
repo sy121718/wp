@@ -28,12 +28,8 @@
 
         <div class="pd-tax-media-grid">
             <div class="pd-tax-media-left">
-                <x-field id="artcat-edit-title" :label='t("artCatColName", "分类名称")' required>
-                <input class="form-input" id="artcat-edit-title" type="text" name="title" :value='f.Title' maxlength="100" required>
-                </x-field>
-                <x-field id="artcat-edit-slug" :label='t("artSlugLabel", "路径（slug）")'>
-                <input class="form-input" id="artcat-edit-slug" type="text" name="slug" :value='f.Slug' readonly>
-                </x-field>
+                <input x-field :label='t("artCatColName", "分类名称")' class="form-input" id="artcat-edit-title" type="text" name="title" :value='f.Title' maxlength="100" required>
+                <input x-field :label='t("artSlugLabel", "路径（slug）")' class="form-input" id="artcat-edit-slug" type="text" name="slug" :value='f.Slug' readonly>
                 <div class="form-field">
                     <label class="form-label" for="artcat-edit-alt">{{ t("artCoverAlt", "封面替代文字") }}</label>
                     <input class="form-input" id="artcat-edit-alt" type="text" name="featuredImageAlt" :value='f.FeaturedImageAlt' maxlength="500" data-media-alt>
@@ -48,11 +44,8 @@
                 </div>
             </div>
         </div>
-        <x-field id="artcat-edit-desc" :label='t("artCatDescLbl", "分类简介")'>
-        <textarea class="form-input" id="artcat-edit-desc" name="description" rows="4" maxlength="500">{{f.Description}}</textarea>
-        </x-field>
-        <x-field id="artcat-edit-parent" :label='t("artCatParentLbl", "上级分类")'>
-        <select class="form-select" id="artcat-edit-parent" name="parentId">
+        <textarea x-field :label='t("artCatDescLbl", "分类简介")' class="form-input" id="artcat-edit-desc" name="description" rows="4" maxlength="500">{{f.Description}}</textarea>
+        <select x-field :label='t("artCatParentLbl", "上级分类")' class="form-select" id="artcat-edit-parent" name="parentId">
             <option value="">{{ t("artCatTop", "顶级分类") }}</option>
             {{if isset(.ParentOptions)}}
             {{range _, p := .ParentOptions}}
@@ -60,22 +53,15 @@
             {{end}}
             {{end}}
         </select>
-        </x-field>
-        <x-field id="artcat-edit-sort" :label='t("artCatSortLbl", "排序")'>
-        <input class="form-input" id="artcat-edit-sort" type="number" name="sortOrder" :value='f.SortOrder'>
-        </x-field>
+        <input x-field :label='t("artCatSortLbl", "排序")' class="form-input" id="artcat-edit-sort" type="number" name="sortOrder" :value='f.SortOrder'>
         <details class="article-seo-fold">
             <summary class="article-seo-summary">
                 <span>{{t("artSeoLabel", "SEO 设置")}}</span>
                 <span class="form-hint">{{t("artSeoAutoHint", "留空自动沿用分类名称与简介")}}</span>
             </summary>
             <div class="article-seo-body">
-                <x-field id="artcat-edit-seo-title" :label='t("artSeoTitle", "SEO 标题")'>
-                <input class="form-input" id="artcat-edit-seo-title" type="text" name="seoTitle" :value='f.SEOTitle' maxlength="200" :placeholder='t("artSeoTitleHint", "留空则用分类名称")'>
-                </x-field>
-                <x-field id="artcat-edit-seo-desc" :label='t("artSeoDesc", "SEO 描述")'>
-                <textarea class="form-input" id="artcat-edit-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{f.SEODescription}}</textarea>
-                </x-field>
+                <input x-field :label='t("artSeoTitle", "SEO 标题")' class="form-input" id="artcat-edit-seo-title" type="text" name="seoTitle" :value='f.SEOTitle' maxlength="200" :placeholder='t("artSeoTitleHint", "留空则用分类名称")'>
+                <textarea x-field :label='t("artSeoDesc", "SEO 描述")' class="form-input" id="artcat-edit-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{f.SEODescription}}</textarea>
             </div>
         </details>
 

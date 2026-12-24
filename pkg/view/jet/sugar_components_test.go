@@ -36,9 +36,9 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		src  string
 		want string
 	}{
-		{`<x-field></x-field>`, "id"},
-		{`<x-field id="f1"></x-field>`, "label"},
-		{`<x-field id="" label="名称"></x-field>`, "id"},
+		{`<input x-field>`, "id"},
+		{`<input x-field id="f1">`, "label"},
+		{`<input x-field id="" label="名称">`, "id"},
 		{`<x-modal></x-modal>`, "id"},
 		{`<x-modal id="   "></x-modal>`, "id"},
 		{`<form x-write method="post"></form>`, "id"},

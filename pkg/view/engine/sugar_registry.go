@@ -48,6 +48,9 @@ type SugarComponent struct {
 	Content bool
 	// Element 非空时，Tag 只作为此原生元素上的布尔指令，不能再作为独立标签。
 	Element string
+	// WrapElements 指定保留原生元素的容器指令。SharedProps 和 BindProps 与元素共用，
+	// 其余块参数只传给容器，未声明的属性仍由原生元素处理。
+	WrapElements []string
 	// FixedAttr 和 FixedValue 声明增强器固定输出的原生属性，例如 method="post"。
 	FixedAttr, FixedValue string
 	// Tag 为组件标签名（必须以 "x-" 开头，且在同一个 Registry 内唯一）。
@@ -137,6 +140,9 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 		d := defs[i]
 		if !strings.HasPrefix(d.Tag, "x-") || len(d.Tag) <= 2 || strings.HasPrefix(d.Tag, "x-slot:") {
 			return nil, fmt.Errorf("sugar: 第 %d 项标签名 %q 非法（必须以 x- 开头且不能为 x-slot:*）", i, d.Tag)
+		}
+		if len(d.WrapElements) > 0 && (d.Kind != SugarPair || d.Element != "" || d.ForwardAttrs || d.DualMode || d.OptionKind != "" || len(d.Slots) > 0) {
+			return nil, fmt.Errorf("无效的原生容器声明 %s", d.Tag)
 		}
 		if d.Content && (d.ForwardAttrs || d.Kind != SugarLeaf || d.DualMode) {
 			return nil, fmt.Errorf("组件 %s 的正文插槽有冲突", d.Tag)
@@ -318,6 +324,7 @@ func sortStrings(ss []string) {
 }
 
 func cloneSugarComponent(d SugarComponent) SugarComponent {
+	d.WrapElements = append([]string(nil), d.WrapElements...)
 	d.Props = append([]string(nil), d.Props...)
 	d.CloseProps = append([]string(nil), d.CloseProps...)
 	d.BindProps = append([]string(nil), d.BindProps...)

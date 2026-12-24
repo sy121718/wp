@@ -20,16 +20,12 @@
         <input type="hidden" name="productId" value="{{.Product.ID}}">
 
         <div class="form-grid">
-            <x-field id="detail-template-name" :label='t("tplNameLabel", "新模板名")' required>
-            <input class="form-input" type="text" id="detail-template-name" name="name" :placeholder='t("tplNamePh", "新模板名（例如：夏季活动详情页）")' required>
-            </x-field>
-            <x-field id="detail-template-copy" :label='t("tplCopyFrom", "复制自")'>
-            <select class="form-select" id="detail-template-copy" name="copyFrom" aria-label="{{ t("tplCopyFrom", "复制自") }}">
+            <input x-field :label='t("tplNameLabel", "新模板名")' class="form-input" type="text" id="detail-template-name" name="name" :placeholder='t("tplNamePh", "新模板名（例如：夏季活动详情页）")' required>
+            <select x-field :label='t("tplCopyFrom", "复制自")' class="form-select" id="detail-template-copy" name="copyFrom" aria-label="{{ t("tplCopyFrom", "复制自") }}">
                 {{range _, tpl := .Templates}}
                 <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
                 {{end}}
             </select>
-            </x-field>
         </div>
 
     </form>

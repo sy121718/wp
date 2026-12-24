@@ -9,7 +9,5 @@
 {{if .EstimateProfitText}}        <div class="kv-item"><dt>{{ t("odEstProfit", "预估利润") }}</dt><dd>{{.EstimateProfitText}}</dd></div>{{end}}
     </dl>
     <p class="hint">{{ t("odFinishHint", "完结即冻结：之后录错只能走更正，晚到退款/费用走完结后调整单。前置要求全包裹已发包且无进行中售后。") }}</p>
-    <x-field id="finish-remark" :label='t("odFinishRemark", "备注（可空）")'>
-    <textarea class="form-textarea" id="finish-remark" name="remark" rows="3" maxlength="255"></textarea>
-    </x-field>
+    <textarea x-field :label='t("odFinishRemark", "备注（可空）")' class="form-textarea" id="finish-remark" name="remark" rows="3" maxlength="255"></textarea>
 </form>

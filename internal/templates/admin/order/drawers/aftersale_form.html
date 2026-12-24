@@ -6,23 +6,15 @@
     <h2>{{o.OrderNo}} · {{o.CustomerName}}</h2>
     <p>{{if o.Frozen}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</p>
     <div class="form-grid">
-        <x-field id="as-type" :label='t("owAsType", "售后类型")' required>
-        <select class="form-select" id="as-type" name="serviceType" required>
+        <select x-field :label='t("owAsType", "售后类型")' class="form-select" id="as-type" name="serviceType" required>
             <option value="return_refund">{{t("owReturnRefund", "退货退款")}}</option><option value="refund_only">{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
             <option value="exchange">{{t("owExchange", "换货")}}</option><option value="reship">{{t("owReship", "补发")}}</option><option value="gift">{{t("owGift", "赠送")}}</option>
         </select>
-        </x-field>
-        <x-field id="as-refund" :label='t("owRefundCents", "退款金额（原币分）")'>
-        <input class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
-        </x-field>
+        <input x-field :label='t("owRefundCents", "退款金额（原币分）")' class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
         {{if o.Frozen}}
-        <x-field id="as-date" :label='t("owBookDate", "记账日")'>
-        <input class="form-input" id="as-date" name="adjustDay" type="date">
-        </x-field>
+        <input x-field :label='t("owBookDate", "记账日")' class="form-input" id="as-date" name="adjustDay" type="date">
         {{end}}
-        <x-field id="as-reason" :label='t("owReason", "原因")' required>
-        <textarea class="form-textarea" id="as-reason" name="reason" maxlength="255" required></textarea>
-        </x-field>
+        <textarea x-field :label='t("owReason", "原因")' class="form-textarea" id="as-reason" name="reason" maxlength="255" required></textarea>
         <div class="form-field"><label>{{t("owVouchers", "凭证")}}</label>
             <div class="attach-pick" data-attach-pick>
                 <div data-attach-grid></div>

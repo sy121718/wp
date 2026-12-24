@@ -8,18 +8,10 @@
 
     <form x-write method="post" id="my-profile-form" action="/admin/my/profile/update" :saveLabel='t("uiActSave", "保存")' :allowed='canSave'>
         <div class="form-grid">
-            <x-field id="my-profile-username" :label='t("admColUsername", "用户名")'>
-            <input class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
-            </x-field>
-            <x-field id="my-profile-name" :label='t("admColName", "姓名")'>
-            <input class="form-input" id="my-profile-name" name="name" value="{{p.Name}}" maxlength="50" autocomplete="name"{{if !canSave}} readonly{{end}}>
-            </x-field>
-            <x-field id="my-profile-email" :label='t("admColEmail", "邮箱")'>
-            <input type="email" class="form-input" id="my-profile-email" name="email" value="{{p.Email}}" maxlength="100" autocomplete="email"{{if !canSave}} readonly{{end}}>
-            </x-field>
-            <x-field id="my-profile-phone" :label='t("admColPhone", "手机号")'>
-            <input class="form-input" id="my-profile-phone" name="phone" value="{{p.Phone}}" maxlength="20" autocomplete="tel"{{if !canSave}} readonly{{end}}>
-            </x-field>
+            <input x-field :label='t("admColUsername", "用户名")' class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
+            <input x-field :label='t("admColName", "姓名")' class="form-input" id="my-profile-name" name="name" value="{{p.Name}}" maxlength="50" autocomplete="name" :readonly='!canSave'>
+            <input x-field :label='t("admColEmail", "邮箱")' type="email" class="form-input" id="my-profile-email" name="email" value="{{p.Email}}" maxlength="100" autocomplete="email" :readonly='!canSave'>
+            <input x-field :label='t("admColPhone", "手机号")' class="form-input" id="my-profile-phone" name="phone" value="{{p.Phone}}" maxlength="20" autocomplete="tel" :readonly='!canSave'>
             <div class="form-field form-field--wide">
                 {{if canSave}}
                 {* 头像只有一个入口：媒体库。手填外链会绕过登记与引用追踪，

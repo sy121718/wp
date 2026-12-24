@@ -2,17 +2,9 @@
 <form x-drawer method="post" id="fx-rate-form" action="/admin/system/fx/rate" :saveLabel='t("fxAddRate", "手工新增汇率")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .Project }}">
     <div class="form-grid">
-        <x-field id="fxr-base" :label='t("fxColBase", "基准币种")' required>
-        <input class="form-input" id="fxr-base" type="text" name="baseCode" :value='.Base' maxlength="8" required autocomplete="off">
-        </x-field>
-        <x-field id="fxr-quote" :label='t("fxColQuote", "计价币种")' required>
-        <input class="form-input" id="fxr-quote" type="text" name="quoteCode" :value='.Quote' maxlength="8" required autocomplete="off">
-        </x-field>
-        <x-field id="fxr-rate" :label='t("fxColRate", "汇率")' required :help='t("fxRateHint", "1 单位基准币种 = 该数量的计价币种；必须是正数。")'>
-        <input class="form-input" id="fxr-rate" type="text" name="rate" inputmode="decimal" required autocomplete="off">
-        </x-field>
-        <x-field id="fxr-at" :label='t("fxColAt", "生效时间")'>
-        <input class="form-input" id="fxr-at" type="text" name="effectiveAt" :placeholder='t("fxAtPh", "留空 = 现在（RFC3339）")' autocomplete="off">
-        </x-field>
+        <input x-field :label='t("fxColBase", "基准币种")' class="form-input" id="fxr-base" type="text" name="baseCode" :value='.Base' maxlength="8" required autocomplete="off">
+        <input x-field :label='t("fxColQuote", "计价币种")' class="form-input" id="fxr-quote" type="text" name="quoteCode" :value='.Quote' maxlength="8" required autocomplete="off">
+        <input x-field :label='t("fxColRate", "汇率")' :help='t("fxRateHint", "1 单位基准币种 = 该数量的计价币种；必须是正数。")' class="form-input" id="fxr-rate" type="text" name="rate" inputmode="decimal" required autocomplete="off">
+        <input x-field :label='t("fxColAt", "生效时间")' class="form-input" id="fxr-at" type="text" name="effectiveAt" :placeholder='t("fxAtPh", "留空 = 现在（RFC3339）")' autocomplete="off">
     </div>
 </form>

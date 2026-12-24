@@ -4,15 +4,18 @@ import (
 	"strings"
 	"testing"
 
+	imbotdto "go_wp/internal/module/imbot/dto"
+	inventorydto "go_wp/internal/module/inventory/dto"
+	"go_wp/pkg/im"
 	jet "go_wp/pkg/view/engine"
+	"golang.org/x/net/html"
 )
 
 // 公共表单骨架（form_shell / form_field / drawer_shell）的渲染契约。
 //
 // 这里走真实片段源 + 真实的 import/include 解析路径：页面 import 片段、
 // 片段自己 import csrf_field 并 include form_actions —— 与生产同一条链。
-// 断言的是「标准声明在场」：写属性门禁只做静态扫描，执行期行为（write-base
-// 找 statusOf、htmx 找 target）要靠这些真实产物钉住。
+// 以渲染结果核对控件、提交目标和错误区，覆盖静态扫描无法识别的动态属性。
 
 func shellProbeSet(t *testing.T, page string) *jetSetForShell {
 	t.Helper()
@@ -100,6 +103,65 @@ func TestFormShellOptionalSuccessActions(t *testing.T) {
 	}
 }
 
+func TestNativeFieldRendersWithFormFieldBlocks(t *testing.T) {
+	const page = `<input x-field :label='t("invLabelName", "仓库名称")' wide :help=".Hint" :error=".Error" class="form-input" id="wh-name" type="text" name="name" :value=".Name" required maxlength="50" aria-describedby="wh-name-hint wh-name-error">
+<select x-field label="方向" id="direction" name="direction" class="form-select" data-mode="manual">
+    <option value="in" :selected=".Inbound">入库</option>
+    <option value="out">出库</option>
+</select>
+<textarea x-field :label=".Label" id="remarks" class="form-textarea" name="remarks" rows="4" required>{{.Remarks}}</textarea>`
+	const explicit = `{{import "partials/form_field.html"}}
+{{yield fieldOpen(id="wh-name", label=t("invLabelName", "仓库名称"), required=true, wide=true)}}
+<input class="form-input" id="wh-name" type="text" name="name" :value=".Name" required maxlength="50" aria-describedby="wh-name-hint wh-name-error">
+{{yield fieldClose(id="wh-name", help=.Hint, error=.Error)}}
+{{yield fieldOpen(id="direction", label="方向")}}
+<select id="direction" name="direction" class="form-select" data-mode="manual">
+    <option value="in" :selected=".Inbound">入库</option>
+    <option value="out">出库</option>
+</select>
+{{yield fieldClose(id="direction")}}
+{{yield fieldOpen(id="remarks", label=.Label, required=true)}}
+<textarea id="remarks" class="form-textarea" name="remarks" rows="4" required>{{.Remarks}}</textarea>
+{{yield fieldClose(id="remarks")}}`
+	data := map[string]any{"Hint": "允许多语言", "Name": `a"b<c`, "Error": "重名 <test>", "Inbound": true, "Label": "备注 & 说明", "Remarks": "</textarea><script>"}
+	// 编译增强与显式调用应产生相同的表单结构和原生控件，统一排版空白后比较。
+	compact := func(out string) string {
+		return strings.ReplaceAll(strings.Join(strings.Fields(out), " "), "> <", "><")
+	}
+	got := compact(shellProbeSet(t, page).render(t, data))
+	want := compact(shellProbeSet(t, explicit).render(t, data))
+	if got != want {
+		t.Fatalf("原生字段与显式表单项不一致：\n%s\n期望：\n%s", got, want)
+	}
+	for _, part := range []string{`id="wh-name-hint">允许多语言`, `id="wh-name-error" role="alert">重名 &lt;test&gt;`, `id="direction-error" role="alert" hidden`, `&lt;/textarea&gt;&lt;script&gt;`} {
+		if !strings.Contains(got, part) {
+			t.Fatalf("原生字段缺少 %q：\n%s", part, got)
+		}
+	}
+}
+
+func TestNativeFieldInventoryReasonDrawer(t *testing.T) {
+	data := defectPageData(&inventorydto.ReasonFormPageResp{
+		SelectedProject: "project-a", ListQuery: "project=project-a",
+		Directions: []inventorydto.OptionResp{{Value: "in"}, {Value: "out"}},
+	})
+	out, err := render(t, newAdminTestSet(), "admin/inventory/drawers/inventory_reason_new.html", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"rs-new-code", "rs-new-name", "rs-new-direction", "rs-new-sort"} {
+		for _, part := range []string{`for="` + id + `"`, `id="` + id + `"`, `id="` + id + `-error"`} {
+			if strings.Count(out, part) != 1 {
+				t.Errorf("库存原因抽屉应各有一个 %s：\n%s", part, out)
+			}
+		}
+	}
+	if strings.Count(out, `class="req"`) != 3 || strings.Count(out, `name="csrf_token" value="tok"`) != 1 ||
+		!strings.Contains(out, `<option value="in">`) || !strings.Contains(out, `<option value="out">`) || strings.Contains(out, "x-field") {
+		t.Fatalf("库存原因抽屉的必填号、选项、CSRF 或字段展开错误：\n%s", out)
+	}
+}
+
 func TestFormFieldRendersLabelRequiredAndHelp(t *testing.T) {
 	page := `{{import "partials/form_field.html"}}` +
 		`{{yield fieldOpen(id="field-a", label="名称", required=true)}}` +
@@ -164,5 +226,54 @@ func TestDrawerShellRendersFragmentContract(t *testing.T) {
 	// 标题栏 / 关闭按钮归 layout 的全局抽屉壳，片段不重复渲染双标题。
 	if strings.Contains(out, `class="drawer-head"`) || strings.Contains(out, `class="drawer-close"`) {
 		t.Fatalf("片段不应复制全局抽屉的标题栏 / 关闭按钮：\n%s", out)
+	}
+}
+
+func TestNativeFieldImbotDrawers(t *testing.T) {
+	labelsFor := func(root *html.Node, id string) []*html.Node {
+		return peAll(root, func(n *html.Node) bool { return peEl(n, "label") && peAttr(n, "for") == id })
+	}
+	t.Run("汇报指标和简评", func(t *testing.T) {
+		data := defectPageData(&imbotdto.ReportFormPageResp{Job: imbotdto.ReportJobResp{AISummary: true}, HasTraffic: true})
+		root := defectDOM(t, "admin/imbot/drawers/report_form.html", data)
+		groups := peAll(root, func(n *html.Node) bool { return peEl(n, "fieldset") && peAttr(n, "id") == "rpt-metrics" })
+		if len(groups) != 1 || len(labelsFor(root, "rpt-metrics")) != 0 {
+			t.Fatal("汇报指标应由 fieldset 分组，不能给整组绑定 label")
+		}
+		children := peKids(groups[0])
+		if len(children) == 0 || !peEl(children[0], "legend") || strings.TrimSpace(peText(children[0])) == "" {
+			t.Fatal("汇报指标组开头缺少可读的 legend")
+		}
+		for _, name := range []string{"metricTraffic", "metricOrders", "metricInventory"} {
+			boxes := peAll(groups[0], func(n *html.Node) bool {
+				return peEl(n, "input") && peAttr(n, "type") == "checkbox" && peAttr(n, "name") == name
+			})
+			if len(boxes) != 1 || !peEl(boxes[0].Parent, "label") || peHasAttr(boxes[0], "checked") != (name == "metricTraffic") {
+				t.Errorf("指标 %s 缺少复选框、标签或选中态错误", name)
+			}
+		}
+		ai := peAll(root, func(n *html.Node) bool { return peEl(n, "input") && peAttr(n, "id") == "rpt-ai" })
+		if len(ai) != 1 || !peHasAttr(ai[0], "checked") || len(labelsFor(root, "rpt-ai")) != 1 || peUp(ai[0], func(n *html.Node) bool { return peEl(n, "label") }) != nil {
+			t.Fatal("AI 简评需要一个独立关联的标签并保留已勾选状态")
+		}
+	})
+	for _, hasMembers := range []bool{false, true} {
+		page := &imbotdto.DirectBindDrawerResp{Admins: []imbotdto.AdminChoice{{ID: 1, Username: "admin"}}}
+		if hasMembers {
+			page.Members = []im.ExternalUser{{OpenID: "member-a", Name: "成员甲", Activated: true}}
+		}
+		root := defectDOM(t, "admin/imbot/drawers/binding_picker.html", defectPageData(page))
+		labels := labelsFor(root, "imbot-bind-ext")
+		controls := peAll(root, func(n *html.Node) bool { return peAttr(n, "id") == "imbot-bind-ext" })
+		submit := peAll(root, func(n *html.Node) bool { return peEl(n, "button") && peAttr(n, "type") == "submit" })
+		if !hasMembers {
+			if len(labels)+len(controls)+len(submit) != 0 || len(defectTexts(root, "form-hint")) == 0 {
+				t.Fatal("空通讯录应保留提示，隐藏选择器、关联标签与保存按钮")
+			}
+			continue
+		}
+		if len(labels) != 1 || len(controls) != 1 || !peEl(controls[0], "select") || !peHasAttr(controls[0], "required") || len(submit) != 1 || !strings.Contains(peText(controls[0]), "成员甲") {
+			t.Fatal("有成员时应关联必填选择器，保留候选成员与保存按钮")
+		}
 	}
 }

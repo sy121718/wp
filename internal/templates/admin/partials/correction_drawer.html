@@ -21,9 +21,7 @@
                 <input class="form-input" type="text" name="fieldValue" value="{{ f.Value }}" autocomplete="off">
             </div>
             {{end}}
-            <x-field id="corr-reason" :label='t("corrReason", "原因")' required wide>
-            <textarea class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
-            </x-field>
+            <textarea x-field :label='t("corrReason", "原因")' wide class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
         </div>
     </form>
 </template>

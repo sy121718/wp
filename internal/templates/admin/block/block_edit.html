@@ -18,11 +18,8 @@
         <input type="hidden" name="id" value="{{.ID}}">
         <input type="hidden" name="expectedVersion" value="{{.Version}}">
         <div class="form-grid">
-            <x-field id="block-edit-name" :label='t("blkColName", "名称")' required>
-            <input class="form-input" type="text" id="block-edit-name" name="name" :value='.Name' maxlength="100" required>
-            </x-field>
-            <x-field id="block-edit-kind" :label='t("blkColKind", "类型")'>
-            <select name="kind" class="form-select" id="block-edit-kind">
+            <input x-field :label='t("blkColName", "名称")' class="form-input" type="text" id="block-edit-name" name="name" :value='.Name' maxlength="100" required>
+            <select x-field :label='t("blkColKind", "类型")' name="kind" class="form-select" id="block-edit-kind">
                 <option value="block"{{if .Kind == "block"}} selected{{end}}>{{t("blkKindBlock", "区块")}}</option>
                 <option value="header"{{if .Kind == "header"}} selected{{end}}>{{t("blkKindHeader", "页眉")}}</option>
                 <option value="footer"{{if .Kind == "footer"}} selected{{end}}>{{t("blkKindFooter", "页脚")}}</option>
@@ -40,13 +37,10 @@
                 <option value="grid"{{if .Kind == "grid"}} selected{{end}}>{{t("blkKindGrid", "多栏布局")}}</option>
                 <option value="snippet"{{if .Kind == "snippet"}} selected{{end}}>{{t("blkKindSnippet", "片段模板")}}</option>
             </select>
-            </x-field>
-            <x-field id="block-edit-reuse" :label='t("blkColReuse", "复用方式")'>
-            <select name="reuseMode" class="form-select" id="block-edit-reuse">
+            <select x-field :label='t("blkColReuse", "复用方式")' name="reuseMode" class="form-select" id="block-edit-reuse">
                 <option value="global"{{if .ReuseMode == "global"}} selected{{end}}>{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
                 <option value="template"{{if .ReuseMode == "template"}} selected{{end}}>{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
             </select>
-            </x-field>
         </div>
     </form>
     {{else}}

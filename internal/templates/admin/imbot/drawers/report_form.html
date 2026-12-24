@@ -7,50 +7,38 @@
     <input type="hidden" name="id" value="{{j.ID}}">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <div class="form-grid">
-        <x-field id="rpt-name" :label='t("imRptName", "任务名称")' required>
-        <input class="form-input" id="rpt-name" type="text" name="name" :value='j.Name' required maxlength="120" autocomplete="off">
-        </x-field>
+        <input x-field :label='t("imRptName", "任务名称")' class="form-input" id="rpt-name" type="text" name="name" :value='j.Name' required maxlength="120" autocomplete="off">
 
-        <x-field id="rpt-bot" :label='t("imRptBot", "发送机器人")' required>
-        <select class="form-select" id="rpt-bot" name="botId" required>
+        <select x-field :label='t("imRptBot", "发送机器人")' class="form-select" id="rpt-bot" name="botId" required>
             {{range _, b := .Bots}}
             <option value="{{b.ID}}" {{if b.ID == j.BotID}}selected{{end}}>{{b.Name}} ({{b.Platform}})</option>
             {{end}}
         </select>
-        </x-field>
 
-        <x-field id="rpt-tgt-type" :label='t("imTgtType", "目标类型")' required>
-        <select class="form-select" id="rpt-tgt-type" name="targetType" required>
+        <select x-field :label='t("imTgtType", "目标类型")' class="form-select" id="rpt-tgt-type" name="targetType" required>
             <option value="chat" {{if j.TargetType == "chat"}}selected{{end}}>{{ t("imTgtChat", "群聊（Chat ID）") }}</option>
             <option value="user" {{if j.TargetType == "user"}}selected{{end}}>{{ t("imTgtUser", "私聊（User ID）") }}</option>
         </select>
-        </x-field>
 
-        <x-field id="rpt-tgt-id" :label='t("imTgtId", "目标 ID")' required>
-        <input class="form-input" id="rpt-tgt-id" type="text" name="targetId" :value='j.TargetID' required maxlength="256" autocomplete="off">
-        </x-field>
+        <input x-field :label='t("imTgtId", "目标 ID")' class="form-input" id="rpt-tgt-id" type="text" name="targetId" :value='j.TargetID' required maxlength="256" autocomplete="off">
 
-        <x-field id="rpt-cron" :label='t("imRptCron", "Cron 表达式")' required :help='t("imRptCronH", "5 段标准 Cron，例如 0 9 * * *（每天 9 点）")'>
-        <input class="form-input" id="rpt-cron" type="text" name="cronExpr" :value='j.CronExpr' required maxlength="64" autocomplete="off">
-        </x-field>
+        <input x-field :label='t("imRptCron", "Cron 表达式")' :help='t("imRptCronH", "5 段标准 Cron，例如 0 9 * * *（每天 9 点）")' class="form-input" id="rpt-cron" type="text" name="cronExpr" :value='j.CronExpr' required maxlength="64" autocomplete="off">
 
-        <x-field id="rpt-status" :label='t("imBotColStat", "状态")'>
-        <select class="form-select" id="rpt-status" name="status">
+        <select x-field :label='t("imBotColStat", "状态")' class="form-select" id="rpt-status" name="status">
             <option value="1" {{if j.Status == 1}}selected{{end}}>{{ t("imStatOn", "已启用") }}</option>
             <option value="0" {{if j.Status == 0}}selected{{end}}>{{ t("imStatOff", "已停用") }}</option>
         </select>
-        </x-field>
 
-        <x-field id="rpt-metrics" :label='t("imRptMetrics", "汇报指标")' wide>
-        <div class="action-row">
-            <label><input type="checkbox" name="metricTraffic" value="1" {{if .HasTraffic}}checked{{end}}> {{ t("imMetTraf", "流量访问") }}</label>
-            <label><input type="checkbox" name="metricOrders" value="1" {{if .HasOrders}}checked{{end}}> {{ t("imMetOrd", "订单销售") }}</label>
-            <label><input type="checkbox" name="metricInventory" value="1" {{if .HasInventory}}checked{{end}}> {{ t("imMetInv", "库存风险") }}</label>
-        </div>
-        </x-field>
+        <fieldset class="form-field form-field--wide fieldset-reset" id="rpt-metrics" aria-describedby="rpt-metrics-error">
+            <legend class="form-label">{{ t("imRptMetrics", "汇报指标") }}</legend>
+            <div class="action-row">
+                <label><input type="checkbox" name="metricTraffic" value="1" {{if .HasTraffic}}checked{{end}}> {{ t("imMetTraf", "流量访问") }}</label>
+                <label><input type="checkbox" name="metricOrders" value="1" {{if .HasOrders}}checked{{end}}> {{ t("imMetOrd", "订单销售") }}</label>
+                <label><input type="checkbox" name="metricInventory" value="1" {{if .HasInventory}}checked{{end}}> {{ t("imMetInv", "库存风险") }}</label>
+            </div>
+            <p class="form-error" id="rpt-metrics-error" role="alert" hidden></p>
+        </fieldset>
 
-        <x-field id="rpt-ai" :label='t("imAiSummary", "AI 经营简评")' wide>
-        <label><input type="checkbox" id="rpt-ai" name="aiSummary" value="1" {{if j.AISummary}}checked{{end}}> {{ t("imAiSummary", "AI 经营简评") }}</label>
-        </x-field>
+        <input x-field :label='t("imAiSummary", "AI 经营简评")' wide type="checkbox" id="rpt-ai" name="aiSummary" value="1" :checked="j.AISummary">
     </div>
 </form>

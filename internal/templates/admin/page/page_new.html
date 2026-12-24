@@ -24,39 +24,31 @@
     <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgCreateSubmit", "创建页面")' :allowed="true">
         <div class="form-grid">
             {{if len(.Projects) > 1}}
-            <x-field id="page-new-project" :label='t("pgListColProj", "所属工程")' required>
-            <select class="form-select" id="page-new-project" name="projectId" required>
+            <select x-field :label='t("pgListColProj", "所属工程")' class="form-select" id="page-new-project" name="projectId" required>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-            </x-field>
             {{else}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{end}}
             {{if isset(.Sites) && len(.Sites) > 1}}
-            <x-field id="page-new-site" :label='t("siteFilterLabel", "站点")' required>
-            <select class="form-select" id="page-new-site" name="siteId" required>
+            <select x-field :label='t("siteFilterLabel", "站点")' class="form-select" id="page-new-site" name="siteId" required>
                 {{range _, s := .Sites}}
                 <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
-            </x-field>
             {{else if selectedSiteID != ""}}
             <input type="hidden" name="siteId" value="{{selectedSiteID}}">
             {{end}}
-            <x-field id="page-new-path" :label='t("pgListPathHint", "页面路径，如 /about")' required>
-            <input class="form-input" type="text" id="page-new-path" name="draftPath" placeholder="/about" required>
-            </x-field>
+            <input x-field :label='t("pgListPathHint", "页面路径，如 /about")' class="form-input" type="text" id="page-new-path" name="draftPath" placeholder="/about" required>
             {{if len(.Blueprints) > 0}}
-            <x-field id="page-new-blueprint" :label='t("pgListBpTitle", "从蓝图初始化页面结构")' wide>
-            <select class="form-select" id="page-new-blueprint" name="blueprintId">
+            <select x-field :label='t("pgListBpTitle", "从蓝图初始化页面结构")' wide class="form-select" id="page-new-blueprint" name="blueprintId">
                 <option value="">{{t("pgListBlankPage", "空白页面")}}</option>
                 {{range _, b := .Blueprints}}
                 <option value="{{b.ID}}">{{b.Name}}</option>
                 {{end}}
             </select>
-            </x-field>
             {{end}}
         </div>
     </form>

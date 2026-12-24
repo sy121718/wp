@@ -554,16 +554,12 @@
             {{curSKU := ""}}{{curQty := 1}}
             {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
             <div class="form-grid">
-                <x-field :id='sprintf("vb-manage-stock-%s", v.ID)' :label='t("pVarStockMgmt", "库存管理")'>
-                <select class="form-select" id="vb-manage-stock-{{v.ID}}" name="manageStock">
+                <select x-field :label='t("pVarStockMgmt", "库存管理")' class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock">
                     <option value="0"{{if !managesStock}} selected{{end}}>{{ t("pStockModeOff", "不管理库存（无上限）") }}</option>
                     <option value="1"{{if managesStock}} selected{{end}}>{{ t("pStockModeOn", "管理库存（关联仓库 SKU）") }}</option>
                 </select>
-                </x-field>
-                <x-field :id='sprintf("vb-stock-limit-%s", v.ID)' :label='t("pStockLimit", "可售上限（留空按仓库库存）")'>
-                <input class="form-input" id="vb-stock-limit-{{v.ID}}" type="number" name="stockLimit" min="0" step="1"
+                <input x-field :label='t("pStockLimit", "可售上限（留空按仓库库存）")' class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
                        value="{{if isset(v.StockLimit)}}{{v.StockLimit}}{{end}}" placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
-                </x-field>
             </div>
             <div class="form-stack sku-picker" data-sku-picker data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
                 <div class="form-grid">
@@ -572,9 +568,7 @@
                         <input class="form-input" id="vb-sku-search-{{v.ID}}" type="search" data-sku-picker-search
                                placeholder="{{ t("pPickSkuSrchPh", "输入 SKU 编码或名称筛选…") }}" autocomplete="off">
                     </div>
-                    <x-field :id='sprintf("vb-sku-qty-%s", v.ID)' :label='t("pSkuDeductQty", "每件扣减数量")'>
-                    <input class="form-input" id="vb-sku-qty-{{v.ID}}" type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
-                    </x-field>
+                    <input x-field :label='t("pSkuDeductQty", "每件扣减数量")' class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
                 </div>
                 {{if len(.SKUCatalog) == 0}}
                 <p class="text-mute text-sm">{{ t("pSynthNoSKU", "SKU 目录为空，请先在库存 SKU 主档建档。") }}</p>
@@ -618,45 +612,31 @@
                     clearLabel=t("uiMediaClear", "清除"))}}
             </div>
             <div class="form-grid">
-                <x-field :id='sprintf("ve-sku-%s", v.ID)' :label='t("skuColCode", "SKU 编码")' required>
-                <input class="form-input" id="ve-sku-{{v.ID}}" type="text" name="skuCode" value="{{v.SKUCode}}" required>
-                </x-field>
-                <x-field :id='sprintf("ve-enabled-%s", v.ID)' :label='t("pOn", "启用")'>
-                <select class="form-select" id="ve-enabled-{{v.ID}}" name="enabled">
+                <input x-field :label='t("skuColCode", "SKU 编码")' class="form-input" :id='sprintf("ve-sku-%s", v.ID)' type="text" name="skuCode" value="{{v.SKUCode}}" required>
+                <select x-field :label='t("pOn", "启用")' class="form-select" :id='sprintf("ve-enabled-%s", v.ID)' name="enabled">
                     <option value="1"{{if v.Enabled}} selected{{end}}>{{ t("pVarOn", "启用") }}</option>
                     <option value="0"{{if !v.Enabled}} selected{{end}}>{{ t("pVarOff", "停用") }}</option>
                 </select>
-                </x-field>
-                <x-field :id='sprintf("ve-price-%s", v.ID)' :label='t("pPrice", "折扣价")' required>
-                <input class="form-input" id="ve-price-{{v.ID}}" type="number" name="price" step="0.01" min="0" value="{{v.Price}}" required>
-                </x-field>
-                <x-field :id='sprintf("ve-compare-%s", v.ID)' :label='t("pComparePrice", "售价")'>
-                <input class="form-input" id="ve-compare-{{v.ID}}" type="number" name="comparePrice" step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
-                </x-field>
+                <input x-field :label='t("pPrice", "折扣价")' class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" value="{{v.Price}}" required>
+                <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
             </div>
             {{managesStock := len(v.SKULines) > 0}}
             {{curSKU := ""}}{{curQty := 1}}
             {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
             <div class="form-grid">
-                <x-field :id='sprintf("ve-manage-stock-%s", v.ID)' :label='t("pVarStockMgmt", "库存管理")'>
-                <select class="form-select" id="ve-manage-stock-{{v.ID}}" name="manageStock">
+                <select x-field :label='t("pVarStockMgmt", "库存管理")' class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock">
                     <option value="0"{{if !managesStock}} selected{{end}}>{{ t("pStockModeOff", "不管理库存（无上限）") }}</option>
                     <option value="1"{{if managesStock}} selected{{end}}>{{ t("pStockModeOn", "管理库存（关联仓库 SKU）") }}</option>
                 </select>
-                </x-field>
             </div>
             <div class="form-grid" data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
-                <x-field :id='sprintf("ve-wh-sku-%s", v.ID)' :label='t("pWarehouseSku", "对应仓库 SKU")'>
-                <select class="form-select" id="ve-wh-sku-{{v.ID}}" name="warehouseSku">
+                <select x-field :label='t("pWarehouseSku", "对应仓库 SKU")' class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku">
                     <option value="">{{ t("pPickSkuPh", "请选择仓库 SKU") }}</option>
                     {{range _, sku := .SKUCatalog}}
                     <option value="{{sku.SKUCode}}"{{if sku.SKUCode == curSKU}} selected{{end}}>{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
                     {{end}}
                 </select>
-                </x-field>
-                <x-field :id='sprintf("ve-sku-qty-%s", v.ID)' :label='t("pSkuDeductQty", "每件扣减数量")'>
-                <input class="form-input" id="ve-sku-qty-{{v.ID}}" type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
-                </x-field>
+                <input x-field :label='t("pSkuDeductQty", "每件扣减数量")' class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
             </div>
         </form>
     </template>
@@ -683,12 +663,8 @@
                 </div>
             </div>
             <div class="form-grid">
-                <x-field id="bulk-price" :label='t("pPrice", "折扣价")' required>
-                <input class="form-input" id="bulk-price" type="number" name="price" step="0.01" min="0" required>
-                </x-field>
-                <x-field id="bulk-compare" :label='t("pComparePrice", "售价（可空）")'>
-                <input class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
-                </x-field>
+                <input x-field :label='t("pPrice", "折扣价")' class="form-input" id="bulk-price" type="number" name="price" step="0.01" min="0" required>
+                <input x-field :label='t("pComparePrice", "售价（可空）")' class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
             </div>
         </form>
     </template>
@@ -697,9 +673,7 @@
         <form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard :saveLabel='t("pSynthSubmit", "导入为变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
-            <x-field id="synth-attr" :label='t("pSynthAttr", "属性名")'>
-            <input class="form-input" id="synth-attr" type="text" name="attributeName" value="{{ t("pSynthAttrDef", "SKU") }}" autocomplete="off" maxlength="40">
-            </x-field>
+            <input x-field :label='t("pSynthAttr", "属性名")' class="form-input" id="synth-attr" type="text" name="attributeName" value="{{ t("pSynthAttrDef", "SKU") }}" autocomplete="off" maxlength="40">
             <div class="form-field">
                 <label class="form-label">{{ t("pSynthSkus", "从 SKU 目录勾选（每项生成一个变量，构成自引用）") }}</label>
                 {{if len(.SKUCatalog) == 0}}

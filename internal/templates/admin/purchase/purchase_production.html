@@ -23,39 +23,27 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="requestId" value="{{.RequestID}}">
         <div class="form-grid">
-            <x-field id="prod-source" :label='t("purProdLabelSrc", "生产来源")' required>
-            <select class="form-select" id="prod-source" name="sourceId" required>
+            <select x-field :label='t("purProdLabelSrc", "生产来源")' class="form-select" id="prod-source" name="sourceId" required>
                 <option value="">{{ t("purProdOptSrc", "（选择内部货源）") }}</option>
                 {{range _, s := .InternalSources}}
                 <option value="{{s.ID}}">{{s.Name}}（{{s.Code}}）</option>
                 {{end}}
             </select>
-            </x-field>
-            <x-field id="prod-sku" :label='t("purProdLabelSku", "SKU 编码")' required>
-            <select class="form-select" id="prod-sku" name="lineSku" required>
+            <select x-field :label='t("purProdLabelSku", "SKU 编码")' class="form-select" id="prod-sku" name="lineSku" required>
                 <option value="">{{ t("purProdOptSku", "（选择 SKU）") }}</option>
                 {{range _, o := .VariantOptions}}
                 <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">{{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}</option>
                 {{end}}
             </select>
-            </x-field>
-            <x-field id="prod-warehouse" :label='t("purCreateOptWh", "收货仓")'>
-            <select class="form-select" id="prod-warehouse" name="warehouseId">
+            <select x-field :label='t("purCreateOptWh", "收货仓")' class="form-select" id="prod-warehouse" name="warehouseId">
                 <option value="">{{ t("purCreateOptWh", "（默认仓）") }}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）{{if w.IsDefault}} {{ t("purDefWhSuffix", "· 默认仓") }}{{end}}</option>
                 {{end}}
             </select>
-            </x-field>
-            <x-field id="prod-qty" :label='t("purProdLabelQty", "本次入库数量")' required>
-            <input class="form-input" id="prod-qty" type="number" name="quantity" inputmode="numeric" step="1" min="1" required>
-            </x-field>
-            <x-field id="prod-cost" :label='t("purProdLblCost", "单元成本价")' required>
-            <input class="form-input" id="prod-cost" type="number" name="unitCost" inputmode="decimal" step="0.01" min="0" required>
-            </x-field>
-            <x-field id="prod-remark" :label='t("purPhRemark", "备注")'>
-            <input class="form-input" id="prod-remark" type="text" name="remark" autocomplete="off">
-            </x-field>
+            <input x-field :label='t("purProdLabelQty", "本次入库数量")' class="form-input" id="prod-qty" type="number" name="quantity" inputmode="numeric" step="1" min="1" required>
+            <input x-field :label='t("purProdLblCost", "单元成本价")' class="form-input" id="prod-cost" type="number" name="unitCost" inputmode="decimal" step="0.01" min="0" required>
+            <input x-field :label='t("purPhRemark", "备注")' class="form-input" id="prod-remark" type="text" name="remark" autocomplete="off">
         </div>
     </form>
     {{end}}

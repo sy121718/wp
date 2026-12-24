@@ -7,11 +7,7 @@
     <input type="hidden" name="id" value="{{r.ID}}">
     <p class="page-sub"><code>{{r.Code}}</code></p>
     <div class="form-grid">
-        <x-field id="rs-edit-name" :label='t("invWhyLabelName", "原因名称")' required>
-        <input class="form-input" id="rs-edit-name" type="text" name="name" :value='t(r.Name, "")' required>
-        </x-field>
-        <x-field id="rs-edit-sort" :label='t("invPhSort", "排序")'>
-        <input class="form-input" id="rs-edit-sort" type="number" name="sort" :value='r.Sort' step="1">
-        </x-field>
+        <input x-field :label='t("invWhyLabelName", "原因名称")' class="form-input" id="rs-edit-name" type="text" name="name" :value='t(r.Name, "")' required>
+        <input x-field :label='t("invPhSort", "排序")' class="form-input" id="rs-edit-sort" type="number" name="sort" :value='r.Sort' step="1">
     </div>
 </form>

@@ -24,34 +24,24 @@
         {{end}}
         <div class="form-grid">
             {{if isset(.Sites) && len(.Sites) > 0}}
-            <x-field id="nav-new-site" :label='t("siteFilterLabel", "站点")'>
-            <select id="nav-new-site" name="siteId" class="form-select">
+            <select x-field :label='t("siteFilterLabel", "站点")' id="nav-new-site" name="siteId" class="form-select">
                 {{range _, s := .Sites}}
                 <option value="{{s.ID}}" {{if selectedSiteID != ""}}{{if s.ID == selectedSiteID}}selected{{end}}{{else if s.IsDefault}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
-            </x-field>
             {{end}}
-            <x-field id="nav-new-title" :label='t("navFieldTitle", "菜单文字")' required>
-            <input class="form-input" type="text" id="nav-new-title" name="title" :placeholder='t("navTitleHint", "菜单文字，如：关于我们")' required>
-            </x-field>
-            <x-field id="nav-new-path" :label='t("navFieldPath", "链接")' required>
-            <input class="form-input" type="text" id="nav-new-path" name="path" :placeholder='t("navPathHint", "链接，如 /about")' required>
-            </x-field>
-            <x-field id="nav-new-target" :label='t("navFieldTarget", "打开方式")'>
-            <select id="nav-new-target" name="target" class="form-select">
+            <input x-field :label='t("navFieldTitle", "菜单文字")' class="form-input" type="text" id="nav-new-title" name="title" :placeholder='t("navTitleHint", "菜单文字，如：关于我们")' required>
+            <input x-field :label='t("navFieldPath", "链接")' class="form-input" type="text" id="nav-new-path" name="path" :placeholder='t("navPathHint", "链接，如 /about")' required>
+            <select x-field :label='t("navFieldTarget", "打开方式")' id="nav-new-target" name="target" class="form-select">
                 <option value="self">{{t("navTargetSelf", "当前窗口")}}</option>
                 <option value="blank">{{t("navTargetBlank", "新标签页")}}</option>
             </select>
-            </x-field>
-            <x-field id="nav-new-parent" :label='t("navFieldParent", "层级")'>
-            <select id="nav-new-parent" name="parentId" class="form-select">
+            <select x-field :label='t("navFieldParent", "层级")' id="nav-new-parent" name="parentId" class="form-select">
                 <option value="">{{t("navParentNone", "作为顶级项")}}</option>
                 {{range _, r := .ParentOptions}}
                 <option value="{{r.ID}}">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
                 {{end}}
             </select>
-            </x-field>
         </div>
         <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
     </form>
