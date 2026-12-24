@@ -97,15 +97,14 @@
             </div>
             <div class="filter-field">
                 <span class="filter-axis-label">{{ t("auditColTime", "时间范围") }}</span>
-                {{include "../partials/date_filter.html" map(
-                    "idPrefix", "audit-ops",
-                    "formAction", "",
-                    "fromName", "dateFrom", "toName", "dateTo",
-                    "from", f.DateFrom, "to", f.DateTo,
-                    "presetName", "preset",
-                    "resetHref", "",
-                    "hint", "",
-                    "showActions", "0")}}
+                <div x-date-range>
+                    <label class="sr-only" for="audit-ops-from" t="uiFilterFrom">开始日期</label>
+                    <input type="date" class="form-input date-filter-date" id="audit-ops-from" name="dateFrom" :value="f.DateFrom">
+                    <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                    <input type="date" class="form-input date-filter-date" id="audit-ops-to" name="dateTo" :value="f.DateTo">
+                    <label class="sr-only" for="audit-ops-to" t="uiFilterTo">结束日期</label>
+                    <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                </div>
             </div>
             <a x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active="opsFiltered"></a>
         </form>
@@ -229,15 +228,14 @@
             </div>
             <div class="filter-field">
                 <span class="filter-axis-label">{{ t("auditColTime", "时间范围") }}</span>
-                {{include "../partials/date_filter.html" map(
-                    "idPrefix", "audit-set",
-                    "formAction", "",
-                    "fromName", "setDateFrom", "toName", "setDateTo",
-                    "from", sf.DateFrom, "to", sf.DateTo,
-                    "presetName", "setPreset",
-                    "resetHref", "",
-                    "hint", "",
-                    "showActions", "0")}}
+                <div x-date-range>
+                    <label class="sr-only" for="audit-set-from" t="uiFilterFrom">开始日期</label>
+                    <input type="date" class="form-input date-filter-date" id="audit-set-from" name="setDateFrom" :value="sf.DateFrom">
+                    <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                    <input type="date" class="form-input date-filter-date" id="audit-set-to" name="setDateTo" :value="sf.DateTo">
+                    <label class="sr-only" for="audit-set-to" t="uiFilterTo">结束日期</label>
+                    <input type="hidden" name="setPreset" value="custom" data-wb-preset-value>
+                </div>
             </div>
             <a x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active="setsFiltered"></a>
         </form>

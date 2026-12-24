@@ -7,19 +7,22 @@
 {{block body()}}
 <div class="stack fill-page customers-page">
 
-    {* 时间筛选条走后台统一组件（admin/partials/date_filter.html）：快捷区间由模板声明、
+    {* 时间筛选条使用原生 x-date-range：快捷区间由模板声明、
        ui/daterange.js 负责算区间并填两个 date，档位字段恒为 custom；服务端
        customerOverviewRangeOf 以 from/to 为先（?range= 只服务于老书签）。 *}
     <form method="get" action="/admin/customers/overview" data-auto-filter>
         {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
-        {{include "../partials/date_filter.html" map(
-            "idPrefix", "co",
-            "formAction", "",
-            "fromName", "from", "toName", "to",
-            "from", .Range.From, "to", .Range.To,
-            "presetName", "range",
-            "resetHref", queryURL("/admin/customers/overview", "project", .SelectedProject),
-            "hint", .Range.From + " ~ " + .Range.To)}}
+        <div x-date-range>
+            <label class="sr-only" for="co-from" t="uiFilterFrom">开始日期</label>
+            <input type="date" class="form-input date-filter-date" id="co-from" name="from" :value=".Range.From">
+            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+            <input type="date" class="form-input date-filter-date" id="co-to" name="to" :value=".Range.To">
+            <label class="sr-only" for="co-to" t="uiFilterTo">结束日期</label>
+            <input type="hidden" name="range" value="custom" data-wb-preset-value>
+            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+            <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/customers/overview", "project", .SelectedProject)' t="uiFilterReset">重置</a>
+        </div>
+        <p class="filter-hint">{{ .Range.From + " ~ " + .Range.To }}</p>
     </form>
 
     {{if .HasErr}}

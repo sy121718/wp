@@ -31,21 +31,16 @@
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/masterdata/changes" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
-                {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
-                   本页字段名是 since / until（已发布 URL 的一部分），由调用方传入 ——
-                   组件不猜名字：改成 from/to 会静默废掉书签与外部链接；showActions="0" 让提交/重置统一落在末尾。 *}
                 <div class="filter-field">
                     <span class="filter-axis-label">{{ t("mdColTime", "时间") }}</span>
-                    {{include "../partials/date_filter.html" map(
-
-                        "idPrefix", "md",
-                        "formAction", "",
-                        "fromName", "since", "toName", "until",
-                        "from", .FilterSince, "to", .FilterUntil,
-                        "presetName", "preset",
-                        "resetHref", "",
-                        "hint", "",
-                        "showActions", "0")}}
+                    <div x-date-range>
+                        <label class="sr-only" for="md-from" t="uiFilterFrom">开始日期</label>
+                        <input type="date" class="form-input date-filter-date" id="md-from" name="since" :value=".FilterSince">
+                        <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                        <input type="date" class="form-input date-filter-date" id="md-to" name="until" :value=".FilterUntil">
+                        <label class="sr-only" for="md-to" t="uiFilterTo">结束日期</label>
+                        <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                    </div>
                 </div>
                 <select x-multiselect multiple name="entityType" id="md-entity-type" :label='t("mdColEntity", "实体")' :placeholder='t("mdEntityAll", "（实体类型：全部）")'>
                     {{range _, opt := .EntityTypes}}

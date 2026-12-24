@@ -104,11 +104,16 @@
     {{reset := project ? queryURL("/admin", "project", project) : "/admin"}}
     <form method="get" action="/admin" data-auto-filter>
         {{if project}}<input type="hidden" name="project" value="{{project}}">{{end}}
-        {{include "partials/date_filter.html" map(
-            "idPrefix", "dash", "formAction", "",
-            "fromName", "from", "toName", "to",
-            "from", .Overview.Range.From, "to", .Overview.Range.To,
-            "presetName", "range", "resetHref", reset, "hint", "")}}
+        <div x-date-range>
+            <label class="sr-only" for="dash-from" t="uiFilterFrom">开始日期</label>
+            <input type="date" class="form-input date-filter-date" id="dash-from" name="from" :value=".Overview.Range.From">
+            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+            <input type="date" class="form-input date-filter-date" id="dash-to" name="to" :value=".Overview.Range.To">
+            <label class="sr-only" for="dash-to" t="uiFilterTo">结束日期</label>
+            <input type="hidden" name="range" value="custom" data-wb-preset-value>
+            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+            <a class="btn btn-sm btn-ghost" :href="reset" t="uiFilterReset">重置</a>
+        </div>
     </form>
     <p class="text-mute text-sm dash-range-note">
         {{.Overview.Range.From}} ~ {{.Overview.Range.To}}

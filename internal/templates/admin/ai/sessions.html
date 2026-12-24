@@ -21,17 +21,15 @@
         <div class="stack">
             <section x-list-filter>
             <form method="get" :action='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' class="filter-fields" data-auto-filter>
-                    {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。 *}
                     <div class="filter-field">
-                        {{include "../partials/date_filter.html" map(
-                            "idPrefix", "ai-sess",
-                            "formAction", "",
-                            "fromName", "from", "toName", "to",
-                            "from", f.From, "to", f.To,
-                            "presetName", "preset",
-                            "resetHref", "",
-                            "hint", "",
-                            "showActions", "0")}}
+                        <div x-date-range>
+                            <label class="sr-only" for="ai-sess-from" t="uiFilterFrom">开始日期</label>
+                            <input type="date" class="form-input date-filter-date" id="ai-sess-from" name="from" :value="f.From">
+                            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                            <input type="date" class="form-input date-filter-date" id="ai-sess-to" name="to" :value="f.To">
+                            <label class="sr-only" for="ai-sess-to" t="uiFilterTo">结束日期</label>
+                            <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                        </div>
                     </div>
                     <input x-search type="search" class="form-input" name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题或会话标识">
                     <select x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">

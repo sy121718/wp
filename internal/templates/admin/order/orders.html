@@ -61,15 +61,14 @@
                 {{if .FilterProductID != ""}}<input type="hidden" name="productId" value="{{.FilterProductID}}">{{end}}
                 <div class="filter-field">
                     <span class="filter-axis-label">{{t("oeOvDay", "日期")}}</span>
-                    {{include "../partials/date_filter.html" map(
-                        "idPrefix", "orders",
-                        "formAction", "",
-                        "fromName", "from", "toName", "to",
-                        "from", .FilterFrom, "to", .FilterTo,
-                        "presetName", "preset",
-                        "resetHref", "",
-                        "hint", "",
-                        "showActions", "0")}}
+                    <div x-date-range>
+                        <label class="sr-only" for="orders-from" t="uiFilterFrom">开始日期</label>
+                        <input type="date" class="form-input date-filter-date" id="orders-from" name="from" :value=".FilterFrom">
+                        <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                        <input type="date" class="form-input date-filter-date" id="orders-to" name="to" :value=".FilterTo">
+                        <label class="sr-only" for="orders-to" t="uiFilterTo">结束日期</label>
+                        <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                    </div>
                 </div>
                 <input x-search type="search" class="form-input" id="orders-filter-keyword" name="keyword" :value=".FilterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")' :aria-label='t("uiFieldKeyword", "关键词")'>
                 {* 来源维度（B7）：orders.created_via 与 orders.source_site_id 都是真实列，

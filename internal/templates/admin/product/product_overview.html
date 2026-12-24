@@ -44,14 +44,16 @@
             {{end}}
             <div class="filter-field">
                 <span class="filter-axis-label">{{ t("pRatingsTime", "时间") }}</span>
-                {{include "../partials/date_filter.html" map(
-                    "idPrefix", "poOv",
-                    "formAction", "",
-                    "fromName", "from", "toName", "to",
-                    "from", .From, "to", .To,
-                    "presetName", "preset",
-                    "resetHref", base + "?project=" + selectedProject,
-                    "hint", "")}}
+                <div x-date-range>
+                    <label class="sr-only" for="poOv-from" t="uiFilterFrom">开始日期</label>
+                    <input type="date" class="form-input date-filter-date" id="poOv-from" name="from" :value=".From">
+                    <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                    <input type="date" class="form-input date-filter-date" id="poOv-to" name="to" :value=".To">
+                    <label class="sr-only" for="poOv-to" t="uiFilterTo">结束日期</label>
+                    <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+                    <a class="btn btn-sm btn-ghost" :href='base + "?project=" + selectedProject' t="uiFilterReset">重置</a>
+                </div>
             </div>
             {* 换时间窗时保留当前维度表现维度与「只看新品」状态。 *}
             <input type="hidden" name="dim" value="{{dimKey}}">

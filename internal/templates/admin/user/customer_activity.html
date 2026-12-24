@@ -5,14 +5,19 @@
 {{block body()}}
 <div class="stack fill-page customers-page">
 
-    {{include "../partials/date_filter.html" map(
-        "idPrefix", "ca",
-        "formAction", "/admin/customers/activity",
-        "fromName", "from", "toName", "to",
-        "from", .Range.From, "to", .Range.To,
-        "presetName", "range",
-        "resetHref", "/admin/customers/activity",
-        "hint", .Range.From + " ~ " + .Range.To)}}
+    <form method="get" action="/admin/customers/activity" data-auto-filter>
+        <div x-date-range>
+            <label class="sr-only" for="ca-from" t="uiFilterFrom">开始日期</label>
+            <input type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
+            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+            <input type="date" class="form-input date-filter-date" id="ca-to" name="to" :value=".Range.To">
+            <label class="sr-only" for="ca-to" t="uiFilterTo">结束日期</label>
+            <input type="hidden" name="range" value="custom" data-wb-preset-value>
+            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+            <a class="btn btn-sm btn-ghost" href="/admin/customers/activity" t="uiFilterReset">重置</a>
+        </div>
+    </form>
+    <p class="filter-hint">{{ .Range.From + " ~ " + .Range.To }}</p>
 
     {{if .HasErr}}
     <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>

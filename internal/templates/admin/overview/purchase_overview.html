@@ -22,14 +22,16 @@
             {{end}}
             <div class="filter-field">
                 <span class="filter-axis-label">{{ t("ovRangeLabel", "统计区间") }}</span>
-                {{include "../partials/date_filter.html" map(
-                    "idPrefix", "poov",
-                    "formAction", "",
-                    "fromName", "from", "toName", "to",
-                    "from", .From, "to", .To,
-                    "presetName", "preset",
-                    "resetHref", "/admin/inventory/purchases/overview",
-                    "hint", "")}}
+                <div x-date-range>
+                    <label class="sr-only" for="poov-from" t="uiFilterFrom">开始日期</label>
+                    <input type="date" class="form-input date-filter-date" id="poov-from" name="from" :value=".From">
+                    <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                    <input type="date" class="form-input date-filter-date" id="poov-to" name="to" :value=".To">
+                    <label class="sr-only" for="poov-to" t="uiFilterTo">结束日期</label>
+                    <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/purchases/overview" t="uiFilterReset">重置</a>
+                </div>
             </div>
         </form>
     </section>

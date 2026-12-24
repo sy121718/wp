@@ -14,18 +14,15 @@
 <div class="stack">
     <section x-list-filter>
             <form class="filter-fields" method="get" action="{{ safeURL((baseHref)) }}" data-auto-filter>
-                {* 区间走后台统一组件；formAction 传空串、showActions="0"，提交与重置统一落在筛选末尾。 *}
                 <div class="filter-field">
-                    {{include "../partials/date_filter.html" map(
-
-                        "idPrefix", "ai-audit",
-                        "formAction", "",
-                        "fromName", "from", "toName", "to",
-                        "from", f.From, "to", f.To,
-                        "presetName", "preset",
-                        "resetHref", "",
-                        "hint", "",
-                        "showActions", "0")}}
+                    <div x-date-range>
+                        <label class="sr-only" for="ai-audit-from" t="uiFilterFrom">开始日期</label>
+                        <input type="date" class="form-input date-filter-date" id="ai-audit-from" name="from" :value="f.From">
+                        <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                        <input type="date" class="form-input date-filter-date" id="ai-audit-to" name="to" :value="f.To">
+                        <label class="sr-only" for="ai-audit-to" t="uiFilterTo">结束日期</label>
+                        <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                    </div>
                 </div>
                 <input x-search type="search" class="form-input" id="ai-audit-tool" name="tool" :value="f.Tool" :placeholder='t("auditFilterPh", "工具名")' :aria-label='t("auditFilterTool", "工具")'>
                 <select x-multiselect multiple name="status" id="ai-audit-status" :label='t("auditStatus", "状态")' :placeholder='t("auditAllStatus", "全部状态")'>

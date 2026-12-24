@@ -16,14 +16,16 @@
     <section class="card filter-card">
         <div class="filter-bar">
             <form method="get" action="/admin/ai/overview" class="filter-fields" data-auto-filter>
-                {{include "../partials/date_filter.html" map(
-                    "idPrefix", "ai-overview",
-                    "formAction", "",
-                    "fromName", "from", "toName", "to",
-                    "from", f.From, "to", f.To,
-                    "presetName", "preset",
-                    "resetHref", "/admin/ai/overview",
-                    "hint", "")}}
+                <div x-date-range>
+                    <label class="sr-only" for="ai-overview-from" t="uiFilterFrom">开始日期</label>
+                    <input type="date" class="form-input date-filter-date" id="ai-overview-from" name="from" :value="f.From">
+                    <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                    <input type="date" class="form-input date-filter-date" id="ai-overview-to" name="to" :value="f.To">
+                    <label class="sr-only" for="ai-overview-to" t="uiFilterTo">结束日期</label>
+                    <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+                    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+                    <a class="btn btn-sm btn-ghost" href="/admin/ai/overview" t="uiFilterReset">重置</a>
+                </div>
             </form>
         </div>
     </section>

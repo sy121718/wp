@@ -126,25 +126,25 @@
                         </select>
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
-                            {{include "../partials/date_filter.html" map(
-                                "idPrefix", "seg",
-                                "formAction", "",
-                                "fromName", "segmentFrom", "toName", "segmentTo",
-                                "from", fSegmentFrom, "to", fSegmentTo,
-                                "presetName", "segPreset",
-                                "resetHref", "", "hint", "",
-                                "showActions", "0")}}
+                            <div x-date-range>
+                                <label class="sr-only" for="seg-from" t="uiFilterFrom">开始日期</label>
+                                <input type="date" class="form-input date-filter-date" id="seg-from" name="segmentFrom" :value="fSegmentFrom">
+                                <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                                <input type="date" class="form-input date-filter-date" id="seg-to" name="segmentTo" :value="fSegmentTo">
+                                <label class="sr-only" for="seg-to" t="uiFilterTo">结束日期</label>
+                                <input type="hidden" name="segPreset" value="custom" data-wb-preset-value>
+                            </div>
                         </div>
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
-                            {{include "../partials/date_filter.html" map(
-                                "idPrefix", "reg",
-                                "formAction", "",
-                                "fromName", "registeredFrom", "toName", "registeredTo",
-                                "from", fFrom, "to", fTo,
-                                "presetName", "regPreset",
-                                "resetHref", "", "hint", "",
-                                "showActions", "0")}}
+                            <div x-date-range>
+                                <label class="sr-only" for="reg-from" t="uiFilterFrom">开始日期</label>
+                                <input type="date" class="form-input date-filter-date" id="reg-from" name="registeredFrom" :value="fFrom">
+                                <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                                <input type="date" class="form-input date-filter-date" id="reg-to" name="registeredTo" :value="fTo">
+                                <label class="sr-only" for="reg-to" t="uiFilterTo">结束日期</label>
+                                <input type="hidden" name="regPreset" value="custom" data-wb-preset-value>
+                            </div>
                         </div>
                     </div>
                 </details>
