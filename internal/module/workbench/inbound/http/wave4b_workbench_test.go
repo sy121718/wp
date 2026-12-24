@@ -55,7 +55,8 @@ func TestWave4BArticleSearchRequiresProjectID(t *testing.T) {
 	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: stubArticlePort{}})
 	h := New(svc, nil, nil, nil, nil, nil)
 	router := web.New(nil)
-	router.POST("/workbench/article-search", h.ArticleSearch)
+	pageview.InstallOnRouter(router)
+	router.JSON().POST("/workbench/article-search", h.ArticleSearch)
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/article-search", strings.NewReader(`{"q":"hi","ids":[]}`))
@@ -63,6 +64,19 @@ func TestWave4BArticleSearchRequiresProjectID(t *testing.T) {
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("缺少 projectId 应返回 400，实际 %d: %s", w.Code, w.Body.String())
+	}
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Fatalf("响应应为 JSON，实际 Content-Type=%q body=%s", ct, w.Body.String())
+	}
+	var env struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil {
+		t.Fatalf("响应不是合法 JSON：%v body=%s", err, w.Body.String())
+	}
+	if env.Code != http.StatusBadRequest || strings.TrimSpace(env.Message) == "" {
+		t.Fatalf("错误信封不符：%+v", env)
 	}
 }
 
