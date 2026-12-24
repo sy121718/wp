@@ -25,13 +25,13 @@ import (
 )
 
 // MediaPageTemplate 是媒体库后台页的模板。
-const MediaPageTemplate = "admin/media/media"
+const MediaPageTemplate = "admin/media/media.html"
 
 // MediaUploadPageTemplate 是上传页模板。
-const MediaUploadPageTemplate = "admin/media/media_upload"
+const MediaUploadPageTemplate = "admin/media/media_upload.html"
 
 // MediaEditPageTemplate 是附件编辑页模板。
-const MediaEditPageTemplate = "admin/media/media_edit"
+const MediaEditPageTemplate = "admin/media/media_edit.html"
 
 // Handle 是媒体数据接口的控制器集合。
 type Handle struct {
@@ -44,23 +44,24 @@ func NewHandle(svc mediacontract.MediaService) *Handle {
 }
 
 // MediaPage 渲染媒体库后台页。
-func MediaPage(c *web.Ctx) (web.Result, error) {
-	return c.View(MediaPageTemplate, &mediadto.MediaPageResp{
+func MediaPage(c *web.Ctx) (any, error) {
+	return &mediadto.MediaPageResp{
 		Title: mediaenums.Heading,
 		JSVer: mediaLibJsVer(),
-	}), nil
+	}, nil
 }
 
 // MediaUploadPage 渲染上传页：上传是独立动作，不与浏览列表混在同一屏。
-func MediaUploadPage(c *web.Ctx) (web.Result, error) {
+func MediaUploadPage(c *web.Ctx) (any, error) {
 	exts := upload.DefaultAllowedExtensions()
-	return c.View(MediaUploadPageTemplate, &mediadto.MediaPageResp{
+
+	return &mediadto.MediaPageResp{
 		Title:       mediaenums.Heading,
 		JSVer:       mediaLibJsVer(),
 		MaxSize:     humanSize(upload.DefaultMaxSize()),
 		AllowedExts: strings.Join(exts, "、"),
 		AcceptAttr:  strings.Join(exts, ","),
-	}), nil
+	}, nil
 }
 
 // humanSize 把字节数折成上传页要展示的一行人类可读上限。
@@ -83,19 +84,23 @@ func humanSize(size int64) string {
 }
 
 // MediaEditPage 渲染单个附件的编辑页：只读事实 + 一个保存表单。
-func (h *Handle) MediaEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MediaEditPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[mediadto.MediaEditQuery](c)
 	if err != nil || req.ID == 0 {
 		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
 	}
-	att, derr := h.svc.Detail(c.Request().Context(), &mediadto.DetailReq{ID: req.ID})
+	ctx := c.Request().Context()
+
+	att, derr := h.svc.Detail(ctx, &mediadto.DetailReq{ID: req.ID})
 	if derr != nil {
 		return nil, derr
 	}
-	tree, terr := h.svc.CategoryTree(c.Request().Context())
+
+	tree, terr := h.svc.CategoryTree(ctx)
 	if terr != nil {
 		return nil, facing.WithStatus(terr, http.StatusInternalServerError)
 	}
+
 	extra := mediadto.ParseExtraInfo(att.ExtraInfo)
 	view := &mediadto.MediaEditPageResp{
 		Title: mediaenums.Heading, ID: att.ID, FileName: att.FileName, FileType: att.FileType,
@@ -107,7 +112,8 @@ func (h *Handle) MediaEditPage(c *web.Ctx) (web.Result, error) {
 	if att.CategoryID != nil {
 		view.CategoryID = *att.CategoryID
 	}
-	return c.View(MediaEditPageTemplate, view), nil
+
+	return view, nil
 }
 
 // mediaCategoryOptions 把分类树摊平成下拉项，层级作为事实交给模板。
@@ -121,34 +127,44 @@ func mediaCategoryOptions(nodes []mediadto.CategoryTreeNode, depth int) []mediad
 }
 
 // MediaEditSave 是媒体编辑页的标准表单写：只改名称 / 分类 / 文案字段。
-func (h *Handle) MediaEditSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MediaEditSave(c *web.Ctx) error {
 	form, err := binding.Form[mediadto.MediaEditForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
+		return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
 	}
+
 	fileName := strings.TrimSpace(form.FileName)
 	categoryID := form.CategoryID
 	alt, title, description := form.Alt, form.Title, form.Description
-	if uerr := h.svc.UpdateAttachment(c.Request().Context(), &mediadto.AttachmentUpdateReq{
+	ctx := c.Request().Context()
+
+	uerr := h.svc.UpdateAttachment(ctx, &mediadto.AttachmentUpdateReq{
 		ID: form.ID, FileName: &fileName, CategoryID: &categoryID,
 		Alt: &alt, Title: &title, Description: &description,
-	}); uerr != nil {
-		return nil, uerr
+	})
+	if uerr != nil {
+		return uerr
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MediaEditDelete 是编辑页的删除动作：页面写请求走表单绑定与 HTML 出口，
+// MediaEditDelete 是编辑页的删除动作：页面写请求走表单绑定与 Action 出口，
 // 删除成功后由发起模板声明回到列表。
-func (h *Handle) MediaEditDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MediaEditDelete(c *web.Ctx) error {
 	form, err := binding.Form[mediadto.DeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
+		return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
 	}
-	if derr := h.svc.Delete(c.Request().Context(), &mediadto.DeleteReq{ID: form.ID}); derr != nil {
-		return nil, derr
+
+	ctx := c.Request().Context()
+
+	derr := h.svc.Delete(ctx, &mediadto.DeleteReq{ID: form.ID})
+	if derr != nil {
+		return derr
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。
@@ -189,30 +205,36 @@ func (h *Handle) Upload(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(mediaenums.MsgSuccess, att), nil
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[mediadto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := h.svc.List(c.Request().Context(), req)
+	ctx := c.Request().Context()
+
+	resp, err := h.svc.List(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(resp), nil
+
+	return resp, nil
 }
 
-func (h *Handle) Detail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Detail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[mediadto.DetailReq](c)
 	if err != nil {
 		return nil, err
 	}
 
-	att, err := h.svc.Detail(c.Request().Context(), req)
+	ctx := c.Request().Context()
+
+	att, err := h.svc.Detail(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(att), nil
+
+	return att, nil
 }
 
 func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
@@ -245,69 +267,95 @@ func (h *Handle) Replace(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(mediaenums.MsgSuccess, att), nil
 }
 
-func (h *Handle) References(c *web.Ctx) (web.Result, error) {
+func (h *Handle) References(c *web.Ctx) (any, error) {
 	query, err := binding.Query[mediadto.ReferencesQuery](c)
 	if err != nil {
 		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
-	refs, err := h.svc.References(c.Request().Context(), query.ID)
+
+	ctx := c.Request().Context()
+
+	refs, err := h.svc.References(ctx, query.ID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(refs), nil
+
+	return refs, nil
 }
 
-func (h *Handle) CategoryTree(c *web.Ctx) (web.Result, error) {
-	tree, err := h.svc.CategoryTree(c.Request().Context())
+func (h *Handle) CategoryTree(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	tree, err := h.svc.CategoryTree(ctx)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	return web.OK(tree), nil
+
+	return tree, nil
 }
 
-func (h *Handle) CategoryCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CategoryCreate(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[mediadto.CategoryCreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.CreateCategory(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.CreateCategory(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) CategoryUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CategoryUpdate(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[mediadto.CategoryUpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.UpdateCategory(c.Request().Context(), req); err != nil {
+
+	ctx := c.Request().Context()
+
+	err = h.svc.UpdateCategory(ctx, req)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(nil), nil
+
+	return nil, nil
 }
 
-func (h *Handle) CategoryDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CategoryDelete(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[mediadto.CategoryDeleteReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.DeleteCategory(c.Request().Context(), req); err != nil {
+
+	ctx := c.Request().Context()
+
+	err = h.svc.DeleteCategory(ctx, req)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(nil), nil
+
+	return nil, nil
 }
 
-func (h *Handle) UpdateAttachment(c *web.Ctx) (web.Result, error) {
+func (h *Handle) UpdateAttachment(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[mediadto.AttachmentUpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.UpdateAttachment(c.Request().Context(), req); err != nil {
+
+	ctx := c.Request().Context()
+
+	err = h.svc.UpdateAttachment(ctx, req)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(nil), nil
+
+	return nil, nil
 }
 
 func (h *Handle) GenerateVariants(c *web.Ctx) (web.Result, error) {
