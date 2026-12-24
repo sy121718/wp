@@ -1,12 +1,15 @@
 package templates
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
@@ -775,18 +778,33 @@ func TestNativeListSlotsAndPaginationRender(t *testing.T) {
 func TestNativeTableEmptyRowsRender(t *testing.T) {
 	set := newAdminTestSet()
 	for _, row := range []string{
-		`<tr x-empty-row :cols="2" :selectable=".Selectable" :title=".Title"></tr>`, `<tr><td x-empty-cell :cols="2" :selectable=".Selectable"><strong>{{.Title}}</strong></td></tr>`,
+		`<tr x-empty-row :title=".Title"></tr>`,
+		`<tr><td x-empty-cell><strong>{{.Title}}</strong></td></tr>`,
 	} {
-		tpl, err := set.Parse("admin/empty-row-probe.html", `<table x-table :selectable=".Selectable"><template x-slot="head"><th>名称</th><th>状态</th></template>`+row+`</table>`)
+		tpl, err := set.Parse("admin/empty-row-probe.html", `
+<table x-table :selectable=".Selectable" :actions=".Actions">
+    <template x-slot="head">
+        <th colspan="2">名称与状态</th>
+        <th x-if=".Extra">分类</th>
+        {{range _, name := .Fields}}<th>{{name}}</th>{{end}}
+    </template>`+row+`</table>`)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, tc := range []struct {
-			selectable bool
-			cols       string
-		}{{false, "2"}, {true, "3"}} {
+			selectable, actions, extra bool
+			fields                     []string
+			cols                       string
+		}{
+			{false, false, false, nil, "2"},
+			{true, false, true, nil, "4"},
+			{false, true, false, []string{"<th>", "日期"}, "5"},
+			{true, true, true, []string{"金额"}, "6"},
+		} {
 			var out strings.Builder
-			if err := tpl.Execute(&out, groupDRenderScope().VarMap(), map[string]any{"Selectable": tc.selectable, "Title": "<空>"}); err != nil {
+			if err := tpl.Execute(&out, groupDRenderScope().VarMap(), map[string]any{
+				"Selectable": tc.selectable, "Actions": tc.actions, "Extra": tc.extra, "Fields": tc.fields, "Title": "<空>",
+			}); err != nil {
 				t.Fatal(err)
 			}
 			_, rest, ok := strings.Cut(out.String(), "<tbody>")
@@ -794,8 +812,135 @@ func TestNativeTableEmptyRowsRender(t *testing.T) {
 			if !ok || !closed || strings.Count(body, "<tr") != 1 || strings.Count(body, "</tr>") != 1 || strings.Count(body, "<td") != 1 || strings.Count(body, "</td>") != 1 ||
 				!strings.Contains(body, `<tr><td colspan="`+tc.cols+`"`) || !strings.Contains(body, "</td></tr>") || !strings.Contains(body, "&lt;空&gt;") ||
 				strings.Contains(body, "x-empty") || strings.Contains(body, "<strong>") != strings.Contains(row, "x-empty-cell") {
-				t.Fatalf("%s 多选=%v 空态结构错误：%s", row, tc.selectable, out.String())
+				t.Fatalf("%s 期望 %s 列，空态结构错误：%s", row, tc.cols, out.String())
 			}
 		}
+	}
+}
+
+// 同一模板并发渲染四种授权组合。表级权限决定列，行级资格仅决定格内控件。
+func TestNativeTableColumnPermissions(t *testing.T) {
+	tpl, err := newAdminTestSet().Parse("admin/table-permissions.html", `
+<form id="bulk"></form>
+<table x-table :selectable="canSelect()" :actions="canAct()" t:actions-label="mlCampsColActs|操作">
+    <template x-slot="head"><th>名称</th></template>
+    <tr>
+        <td x-row-check-for value="first" form="bulk"></td>
+        <td>普通</td>
+        <td x-row-actions><button>{{actionBody()}}</button></td>
+    </tr>
+    <tr>
+        <td x-row-check value="second" :selectable="false"></td>
+        <td>内置</td>
+        <td x-row-actions><button x-if="false">不可用</button></td>
+    </tr>
+</table>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		selectable, actions       bool
+		width, nameIndex, buttons int
+	}{
+		{false, false, 1, 0, 0},
+		{true, false, 2, 1, 0},
+		{false, true, 2, 0, 1},
+		{true, true, 3, 1, 1},
+	} {
+		t.Run(fmt.Sprintf("多选%t_操作%t", tc.selectable, tc.actions), func(t *testing.T) {
+			t.Parallel()
+			var selects, actions, labels, calls int
+			vars := groupDRenderScope().VarMap()
+			vars.Set("canSelect", func() bool { selects++; return tc.selectable })
+			vars.Set("canAct", func() bool { actions++; return tc.actions })
+			vars.Set("actionBody", func() string { calls++; return "<编辑>" })
+			vars.Set("t", func(key, fallback string) string {
+				if key == "mlCampsColActs" {
+					labels++
+					return `<可选 "操作">`
+				}
+				return fallback
+			})
+			var out strings.Builder
+			if err := tpl.Execute(&out, vars, nil); err != nil {
+				t.Fatal(err)
+			}
+			if selects != 1 || actions != 1 || labels != tc.buttons || calls != tc.buttons {
+				t.Fatalf("表级条件各执行一次，操作标题和内容按授权执行，实际 %d/%d/%d/%d：%s", selects, actions, labels, calls, out.String())
+			}
+			doc, err := html.Parse(strings.NewReader(out.String()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			rows := peAll(doc, func(n *html.Node) bool { return peEl(n, "tr") })
+			if len(rows) != 3 {
+				t.Fatalf("表头和数据行数量错误：%s", out.String())
+			}
+			for i, r := range rows {
+				cells := peKids(r)
+				if len(cells) != tc.width || strings.TrimSpace(peText(cells[tc.nameIndex])) != []string{"名称", "普通", "内置"}[i] {
+					t.Fatalf("第 %d 行列错位：%s", i, out.String())
+				}
+				if tc.selectable && !peClass(cells[0], "col-check") || tc.actions && !peClass(cells[tc.width-1], "col-actions") {
+					t.Fatalf("可选列未对齐：%s", out.String())
+				}
+				if i > 0 && tc.actions && peAttr(cells[tc.width-1], "data-label") != `<可选 "操作">` {
+					t.Fatalf("操作格标签未复用转义后的表头：%s", out.String())
+				}
+			}
+			all := peAll(doc, func(n *html.Node) bool { return peHasAttr(n, "data-check-all") })
+			items := peAll(doc, func(n *html.Node) bool { return peHasAttr(n, "data-check-item") })
+			if len(all) != tc.nameIndex || len(items) != tc.nameIndex || tc.selectable &&
+				(peAttr(items[0], "name") != "ids" || peAttr(items[0], "form") != "bulk" || peAttr(items[0], "value") != "first") {
+				t.Fatalf("全选或外部表单关联错误：%s", out.String())
+			}
+			buttons := peAll(doc, func(n *html.Node) bool { return peEl(n, "button") })
+			if len(buttons) != tc.buttons || tc.actions && (peText(buttons[0]) != "<编辑>" || strings.TrimSpace(peText(peKids(rows[0])[tc.width-1])) != `<可选 "操作">`) {
+				t.Fatalf("操作列标题、正文或行级可用性错误：%s", out.String())
+			}
+		})
+	}
+}
+
+func TestNativeTableNestedScopes(t *testing.T) {
+	tpl, err := newAdminTestSet().Parse("admin/table-nested.html", `
+<table x-table actions selectable>
+    <template x-slot="head"><th>外层</th></template>
+    <tr>
+        <td x-row-check value="outer"></td>
+        <td>
+            <table x-table>
+                <template x-slot="head"><th>甲</th><th>乙</th></template>
+                <tr x-empty-row title="内层空"></tr>
+            </table>
+            <table>
+                <tr><td x-row-check value="plain"></td><td>普通表格</td></tr>
+                <tr x-empty-row :cols="4" title="独立空态"></tr>
+            </table>
+        </td>
+        <td x-row-actions><button>外层按钮</button></td>
+    </tr>
+    <tr><td x-empty-cell>外层提示</td></tr>
+</table>
+<table x-table>
+    <template x-slot="head"><th>相邻表</th></template>
+    <tr x-empty-row title="相邻表空"></tr>
+</table>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, groupDRenderScope().VarMap(), nil); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := html.Parse(strings.NewReader(out.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	widths := peAll(doc, func(n *html.Node) bool { return peEl(n, "td") && peHasAttr(n, "colspan") })
+	if len(widths) != 4 || peAttr(widths[0], "colspan") != "2" || peAttr(widths[1], "colspan") != "4" ||
+		peAttr(widths[2], "colspan") != "3" || peAttr(widths[3], "colspan") != "1" ||
+		strings.Count(out.String(), "外层按钮") != 1 || strings.Count(out.String(), "data-check-all") != 1 || strings.Count(out.String(), "data-check-item") != 1 {
+		t.Fatalf("嵌套或相邻表格污染了布局：%s", out.String())
 	}
 }
