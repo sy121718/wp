@@ -93,8 +93,9 @@ func newTrackingRouter(t *testing.T) (*web.Router, *fixture) {
 		return nil, nil
 	}
 	router := web.New(nil)
-	// 退订成功页由 Jet 渲染：与生产一样装配模板引擎与请求级取词作用域。
+	// 退订成功页由 Jet 渲染：与生产一样装配模板引擎、统一出口与请求级取词作用域。
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	// 退订成功是提示类响应：与生产一样装共享成功出口与请求级取词作用域。
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -111,10 +112,10 @@ func newTrackingRouter(t *testing.T) (*web.Router, *fixture) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	tracking := mailhttp.NewTrackingHandle(mailcontract.TrackingService(f.svc))
-	router.GET("/_t/o/:token", tracking.Open)
-	router.GET("/_t/c/:token", tracking.Click)
-	router.GET("/_t/u/:token", tracking.Unsubscribe)
-	router.POST("/_t/u/:token", tracking.UnsubscribeOneClick)
+	router.Stream().GET("/_t/o/:token", tracking.Open)
+	router.Fragment().GET("/_t/c/:token", tracking.Click)
+	router.Fragment().GET("/_t/u/:token", tracking.Unsubscribe)
+	router.Fragment().POST("/_t/u/:token", tracking.UnsubscribeOneClick)
 	return router, f
 }
 

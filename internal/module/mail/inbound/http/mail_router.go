@@ -126,11 +126,11 @@ func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingServic
 	}
 	h := NewTrackingHandle(svc)
 	limit := mw.RequestRateLimitMiddleware(120, time.Minute)
-	router.JSON().GET("/_t/o/:token", limit, h.Open)
-	router.JSON().GET("/_t/c/:token", limit, h.Click)
-	router.JSON().GET("/_t/u/:token", limit, h.Unsubscribe)
+	router.Stream().GET("/_t/o/:token", limit, h.Open)
+	router.Fragment().GET("/_t/c/:token", limit, h.Click)
+	router.Fragment().GET("/_t/u/:token", limit, h.Unsubscribe)
 	// RFC 8058 One-Click 退订：访客业务端点，token 验签即鉴权，不写权限表。
-	router.JSON().POST("/_t/u/:token", limit, h.UnsubscribeOneClick)
+	router.Fragment().POST("/_t/u/:token", limit, h.UnsubscribeOneClick)
 }
 
 // setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 限流 + 请求体上限，
@@ -154,10 +154,10 @@ func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceSe
 		mw.RequestRateLimitMiddleware(60, time.Minute),
 		mw.RequestBodyLimitMiddleware(64<<10, 64<<10),
 	}
-	router.JSON().GET("/_t/p/:token", web.Chain(guard, h.Page)...)
-	router.JSON().POST("/_t/p/:token", web.Chain(guard, h.Save)...)
-	router.JSON().POST("/_t/p", web.Chain(guard, h.Save)...)
-	router.JSON().GET("/_t/v/:token", web.Chain(guard, h.Confirm)...)
+	router.Page().GET("/_t/p/:token", web.Chain(guard, h.Page)...)
+	router.Fragment().POST("/_t/p/:token", web.Chain(guard, h.Save)...)
+	router.Fragment().POST("/_t/p", web.Chain(guard, h.Save)...)
+	router.Fragment().GET("/_t/v/:token", web.Chain(guard, h.Confirm)...)
 	// 公共订阅表单：访客面，限流 + 请求体上限；订阅服务校验一次性验证码。
 	router.Scene(mailErrScene).JSON().POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
 }

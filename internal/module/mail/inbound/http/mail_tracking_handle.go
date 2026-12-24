@@ -9,7 +9,6 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -38,25 +37,24 @@ var transparentGIF = []byte{
 
 // Open 记录打开事件并返回透明占位图。
 // 只接受 purpose=open 的 token：点击/退订/确认 token 拿来当像素打点一律不记事件。
-func (h *trackingHandle) Open(c *web.Ctx) {
+func (h *trackingHandle) Open(c *web.Ctx) (web.Result, error) {
 	token := strings.TrimSuffix(c.Param("token"), ".gif")
 	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
 		h.svc.RecordOpenEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
 	}
 	c.SetHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
-	c.Bytes(http.StatusOK, "image/gif", transparentGIF)
+	return web.Bytes("image/gif", transparentGIF), nil
 }
 
 // Click 记录点击事件并跳回原链接。只允许 http/https，防止被签发的 token 携带危险协议。
-func (h *trackingHandle) Click(c *web.Ctx) {
+func (h *trackingHandle) Click(c *web.Ctx) (web.Result, error) {
 	p, err := h.svc.ParseTrackToken(c.Param("token"))
 	if err != nil || p.Purpose != maildto.TrackPurposeClick || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
-		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrTrackLinkInvalid, Fallback: mailTrackLinkInvalidText})
-		return
+		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrTrackLinkInvalid, Fallback: mailTrackLinkInvalidText}), nil
 	}
 	h.svc.RecordClickEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
-	c.Redirect(http.StatusFound, p.URL)
+	return web.Redirect(http.StatusFound, p.URL), nil
 }
 
 // isRedirectableURL 只放行 http/https 绝对地址，其余一律按无效链接处理。
@@ -76,34 +74,32 @@ func isRedirectableURL(raw string) bool {
 }
 
 // Unsubscribe 按令牌退订收件人。
-func (h *trackingHandle) Unsubscribe(c *web.Ctx) {
+func (h *trackingHandle) Unsubscribe(c *web.Ctx) (web.Result, error) {
 	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件退订链路处理失败")
 		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
 		// 该端点与点击端点同形：访客拿到纯文本结论，不是 HTML 片段也不是 JSON。
-		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText})
-		return
+		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
 	}
 	// 退订成功是提示类响应：文案、结构与语言归公共成功组件与 Jet 取词，
 	// 控制器只交明确的消息事实（收件地址作为参数）。
-	pageview.SuccessMessage(c, "mailUnsubDone", "%s 不会再收到我们的营销邮件。", email)
+	return web.SuccessMessage("mailUnsubDone", "%s 不会再收到我们的营销邮件。", email), nil
 }
 
 // UnsubscribeOneClick 处理 RFC 8058 One-Click 退订：只接受带 List-Unsubscribe=One-Click 的 POST。
 // 无二次确认页，直接退订并以 200 结束；缺少参数或令牌无效返回 4xx 且不泄漏内部信息。
-func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) {
+func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) (web.Result, error) {
 	if !hasOneClickBody(c.Request()) {
-		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeOneClickMissing, Fallback: mailUnsubscribeOneClickMissingText})
-		return
+		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeOneClickMissing, Fallback: mailUnsubscribeOneClickMissingText}), nil
 	}
 	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
-		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText})
-		return
+		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
 	}
 	c.String(http.StatusOK, email)
+	return nil, nil
 }
 
 // hasOneClickBody 校验请求体是否含 RFC 8058 规定的 List-Unsubscribe=One-Click。
