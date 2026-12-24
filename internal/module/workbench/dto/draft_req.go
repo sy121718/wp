@@ -29,10 +29,10 @@ type TemplatePreviewDraftReq struct {
 }
 
 type NavigationCreateReq struct {
-	ProjectID string `form:"projectId"`
-	Title     string `form:"title"`
-	Path      string `form:"path"`
-	Kind      string `form:"kind"`
+	ProjectID string `form:"projectId" binding:"required"`
+	Title     string `form:"title" binding:"required"`
+	Path      string `form:"path" binding:"required"`
+	Kind      string `form:"kind" binding:"required"`
 }
 
 type SEOScoreReq struct {

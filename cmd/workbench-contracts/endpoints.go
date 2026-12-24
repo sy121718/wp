@@ -41,7 +41,7 @@ func (d *declarations) endpoints(endpoints []writecontracts.BrowserEndpoint) (st
 				return "", fmt.Errorf("%s JSON 输入无具名声明", ep.Key)
 			}
 			in = fmt.Sprintf("import('./application-json.generated.d.ts').%s", ep.Input.Name())
-		case "query", "multipart":
+		case "query", "form", "multipart":
 			in, err = inputFields(ep.Input, ep.Encoding)
 			if err != nil {
 				return "", fmt.Errorf("%s：%w", ep.Key, err)
@@ -85,6 +85,12 @@ func inputFields(t reflect.Type, codec string) (string, error) {
 		value := "string"
 		switch typ.Kind() {
 		case reflect.String:
+		case reflect.Slice:
+			// 同名键逐项 append，不能把数组转换成一个逗号拼接的值。
+			if typ.Elem().Kind() != reflect.String {
+				return "", fmt.Errorf("%s.%s 不支持的输入类型 %s", t, f.Name, typ)
+			}
+			value = "string[]"
 		case reflect.Int, reflect.Int32, reflect.Int64, reflect.Uint, reflect.Uint32, reflect.Uint64:
 			value = "`${bigint}`"
 		case reflect.Bool:

@@ -49,6 +49,7 @@ func BrowserEndpoints() []BrowserEndpoint {
 		{"GET /api/media/category/tree", "none", nil, reflect.TypeOf(media.MediaService.CategoryTree).Out(0), methodName(media.MediaService.CategoryTree)},
 		endpoint("GET /api/media/list", "query", media.MediaService.List),
 		endpoint("GET /api/page/detail", "query", page.PageService.Detail),
+		endpoint("GET /api/page/list", "query", page.PageService.List),
 		endpoint("GET /api/presentation/get", "query", presentation.PresentationService.Get),
 		endpoint("GET /api/presentation/list", "query", presentation.PresentationService.List),
 		endpoint("GET /api/product/category/parents", "query", product.ProductService.SearchCategoryParents),
@@ -59,6 +60,7 @@ func BrowserEndpoints() []BrowserEndpoint {
 		endpoint("POST /api/block/clone", "json", block.BlockService.CloneAST),
 		{"POST /api/media/upload", "multipart", reflect.TypeFor[mediadto.UploadReq](), reflect.TypeOf(media.MediaService.Upload).Out(0), methodName(media.MediaService.Upload)},
 		{"POST /workbench/article-search", "json", reflect.TypeFor[workbenchdto.ArticleSearchReq](), reflect.TypeFor[[]workbenchdto.ArticleSearchItem](), methodName((*workbenchservice.Service).ArticleSearchItems)},
+		{"POST /workbench/navigation/create", "form", reflect.TypeFor[workbenchdto.NavigationCreateReq](), reflect.TypeFor[workbenchdto.NavigationCreateResp](), methodName(workbenchservice.NavigationPickerPort.Create)},
 		{"POST /workbench/preview/node", "json", reflect.TypeFor[workbenchdto.NodePreviewReq](), reflect.TypeFor[*workbenchdto.NodePreviewResp](), methodName(workbenchrender.CompileNodePreview)},
 		{"POST /workbench/product-search", "json", reflect.TypeFor[workbenchdto.ProductSearchReq](), reflect.TypeFor[[]workbenchdto.ProductSearchItem](), methodName((*workbenchservice.Service).ProductSearchItems)},
 	}

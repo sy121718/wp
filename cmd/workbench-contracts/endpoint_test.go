@@ -54,6 +54,21 @@ const missing: ActionResponse = {code:200};
 const extra: ActionResponse = {code:200,message:"ok",data:{id:"1"}};
 type Query = WPBrowserEndpoints['GET /api/product/tag/products']['input'];
 const query: Query = {id:"1",page:"1"};
+type PageQuery = WPBrowserEndpoints['GET /api/page/list']['input'];
+const params: PageQuery = {projectId:"p",status:["draft","published"]};
+const search = new URLSearchParams({projectId:params.projectId});
+params.status?.forEach(status => search.append("status", status));
+// @ts-expect-error 重复键不接受逗号拼接
+const collapsed: PageQuery = {projectId:"p",status:"draft,published"};
+// @ts-expect-error 查询参数使用 form 名称
+const wrongName: PageQuery = {projectId:"p",statuses:["published"]};
+type Navigation = WPBrowserEndpoints['POST /workbench/navigation/create'];
+const encoding: Navigation["encoding"] = "form";
+const body = new URLSearchParams({projectId:"p",title:"首页",path:"/",kind:"page"} satisfies Navigation["input"]);
+// @ts-expect-error 导航表单缺少工程
+const missingProject: Navigation["input"] = {title:"首页",path:"/",kind:"page"};
+// @ts-expect-error 字段必须以字符串编码
+const badKind: Navigation["input"] = {projectId:"p",title:"首页",path:"/",kind:0};
 // @ts-expect-error 必填字段不能更名
 const renamed: Query = {tagId:"1"};
 // @ts-expect-error 缺必填标签

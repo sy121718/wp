@@ -758,6 +758,7 @@ declare global {
         "GET /api/media/category/tree": { method: "GET"; path: "/api/media/category/tree"; encoding: "none"; input: never; data: Array<CategoryTreeNode> | null };
         "GET /api/media/list": { method: "GET"; path: "/api/media/list"; encoding: "query"; input: { page?: `${bigint}`; limit?: `${bigint}`; file_type?: string; category_id?: `${bigint}`; search?: string; uncategorized?: "true" | "false"; cursor?: string; }; data: MediaListResp | null };
         "GET /api/page/detail": { method: "GET"; path: "/api/page/detail"; encoding: "query"; input: { projectId: string; id: string; }; data: PageResp | null };
+        "GET /api/page/list": { method: "GET"; path: "/api/page/list"; encoding: "query"; input: { projectId: string; siteId?: string; themeId?: string; lang?: string; state?: string; actionTargetsOnly?: "true" | "false"; keyword?: string; status?: string[]; page?: `${bigint}`; limit?: `${bigint}`; }; data: Array<PageResp> | null };
         "GET /api/presentation/get": { method: "GET"; path: "/api/presentation/get"; encoding: "query"; input: { id: string; projectId?: string; }; data: InstanceResp | null };
         "GET /api/presentation/list": { method: "GET"; path: "/api/presentation/list"; encoding: "query"; input: { lang?: string; actionTargetsOnly?: "true" | "false"; entityType?: string; projectId?: string; siteId?: string; }; data: Array<InstanceResp | null> | null };
         "GET /api/product/category/parents": { method: "GET"; path: "/api/product/category/parents"; encoding: "query"; input: { project?: string; keyword?: string; variation?: string; edit?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: Array<CategoryResp | null> | null };
@@ -768,6 +769,7 @@ declare global {
         "POST /api/block/clone": { method: "POST"; path: "/api/block/clone"; encoding: "json"; input: import('./application-json.generated.d.ts').CloneReq; data: CloneResp | null };
         "POST /api/media/upload": { method: "POST"; path: "/api/media/upload"; encoding: "multipart"; input: { file: File; category_id?: string; }; data: AttachmentResp | null };
         "POST /workbench/article-search": { method: "POST"; path: "/workbench/article-search"; encoding: "json"; input: import('./application-json.generated.d.ts').ArticleSearchReq; data: Array<ArticleSearchItem> | null };
+        "POST /workbench/navigation/create": { method: "POST"; path: "/workbench/navigation/create"; encoding: "form"; input: { projectId: string; title: string; path: string; kind: string; }; data: NavigationCreateResp };
         "POST /workbench/preview/node": { method: "POST"; path: "/workbench/preview/node"; encoding: "json"; input: import('./application-json.generated.d.ts').NodePreviewReq; data: NodePreviewResp | null };
         "POST /workbench/product-search": { method: "POST"; path: "/workbench/product-search"; encoding: "json"; input: import('./application-json.generated.d.ts').ProductSearchReq; data: Array<ProductSearchItem> | null };
     }
