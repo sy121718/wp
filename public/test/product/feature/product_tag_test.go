@@ -154,6 +154,10 @@ func TestTagRuleValidation(t *testing.T) {
 		{"新品 days 越界", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":999}`, productenums.ErrTagRuleParamsInvalid},
 		{"新品 days 为 0", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":0}`, productenums.ErrTagRuleParamsInvalid},
 		{"新品 days 是字符串", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":"30"}`, productenums.ErrTagRuleParamsInvalid},
+		{"新品 days 是小数", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":7.5}`, productenums.ErrTagRuleParamsInvalid},
+		{"新品 days 是空字符串", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":""}`, productenums.ErrTagRuleParamsInvalid},
+		{"新品 days 是布尔值", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":true}`, productenums.ErrTagRuleParamsInvalid},
+		{"新品 days 是 null", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":null}`, productenums.ErrTagRuleParamsInvalid},
 		{"参数带未知键", productenums.TagKindRule, productenums.TagRuleNewArrival, `{"days":30,"expr":"price>1"}`, productenums.ErrTagRuleParamsInvalid},
 		{"参数不是对象", productenums.TagKindRule, productenums.TagRuleNewArrival, `[30]`, productenums.ErrTagRuleParamsInvalid},
 		{"价格区间两个都没给", productenums.TagKindRule, productenums.TagRulePriceRange, `{}`, productenums.ErrTagRuleParamsInvalid},
@@ -172,6 +176,13 @@ func TestTagRuleValidation(t *testing.T) {
 				t.Fatalf("应返回 %s，实际 %v", tc.want, err)
 			}
 		})
+	}
+	var badCount int64
+	if err := f.db.Raw("SELECT COUNT(*) FROM product_tags WHERE project_id = ? AND name LIKE '非法-%'", f.projectID).Scan(&badCount).Error; err != nil {
+		t.Fatal(err)
+	}
+	if badCount != 0 {
+		t.Fatalf("非法标签规格不得落库，实际写入 %d 行", badCount)
 	}
 
 	upd := `{"days":7}`

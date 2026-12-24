@@ -881,7 +881,7 @@ func ruleInt(raw json.RawMessage, key string) (v int, err error) {
 	if ferr != nil {
 		return 0, ferr
 	}
-	if f != float64(int(f)) {
+	if math.Trunc(f) != f || f < float64(math.MinInt32) || f > float64(math.MaxInt32) {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotInteger, "field", key))
 	}
 	return int(f), nil
@@ -889,22 +889,12 @@ func ruleInt(raw json.RawMessage, key string) (v int, err error) {
 
 func ruleFloat(raw json.RawMessage, key string) (v float64, err error) {
 	s := strings.TrimSpace(string(raw))
-	if s == "" {
+	if s == "" || (s[0] != '-' && (s[0] < '0' || s[0] > '9')) {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
 	}
-	// 前端表单序列化可能产生 JSON 字符串数字（如 "7" / "19.9"），先解引用再解析。
-	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
-		var unquoted string
-		if uerr := json.Unmarshal(raw, &unquoted); uerr != nil {
-			return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
-		}
-		s = strings.TrimSpace(unquoted)
-		if s == "" {
-			return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
-		}
-	}
-	f, ferr := strconv.ParseFloat(s, 64)
-	if ferr != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+	// 规则参数是结构化 JSON，只接受严格 JSON 数值；表单字符串在 DTO 边界转换。
+	var f float64
+	if uerr := json.Unmarshal([]byte(s), &f); uerr != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
 	}
 	return f, nil
