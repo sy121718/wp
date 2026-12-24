@@ -178,7 +178,10 @@ func newTemplateEditorRouter(t *testing.T, f *mailFixture) *web.Router {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	page := mailhttp.NewHandle(f.svc, nil, nil)
 	api := mailhttp.NewHandle(f.svc, nil, nil)
-	router.Page().GET("/admin/mail/templates/editor", page.MailTemplateEditor)
+	router.GET("/admin/mail/templates/editor", page.MailTemplateEditor).Page(mailhttp.TemplateEditorPageTemplate)
+	if err := router.Group("/admin/mail/templates/editor").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.POST("/api/mail/template/save", api.TemplateSave)
 	return router
 }

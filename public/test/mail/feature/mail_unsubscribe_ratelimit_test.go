@@ -7,9 +7,9 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/queue"
-	mailrender "go_wp/internal/module/mail/render"
 )
 
 func TestUnsubscribeByTokenFallsBackToLogRecipient(t *testing.T) {

@@ -34,14 +34,17 @@ func TestMailPageWriteFragments(t *testing.T) {
 		"ids": {strconv.FormatUint(row.ID, 10)}, "status": {mailmodel.ContactStatusUnsubscribed},
 	})
 	if rec.Code != http.StatusOK {
-		t.Fatalf("批量改状态应回 200 片段，实际 %d：%s", rec.Code, firstN(rec.Body.String(), 300))
+		t.Fatalf("批量改状态应回 200 动作 JSON，实际 %d：%s", rec.Code, firstN(rec.Body.String(), 300))
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-		t.Fatalf("批量改状态的响应必须是 HTML 片段，实际 %q", ct)
+	if rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("批量改状态应携带 X-UI-Action: 1，实际 %q", rec.Header().Get("X-UI-Action"))
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Fatalf("批量改状态的响应必须是 JSON，实际 %q", ct)
 	}
 	// 批量成功也只播报公共一句，不再逐条给数量/明细。
-	if body := rec.Body.String(); !strings.Contains(body, `role="status"`) || strings.Contains(body, "data-ui-error") {
-		t.Fatalf("成功应走公共提示组件，实际：%s", firstN(body, 400))
+	if body := rec.Body.String(); !strings.Contains(body, `"code":200`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("成功应走动作成功 JSON：%s", firstN(body, 400))
 	}
 	if loc := rec.Header().Get("Location"); loc != "" {
 		t.Fatalf("写响应不该带 Location：%q", loc)
@@ -55,22 +58,22 @@ func TestMailPageWriteFragments(t *testing.T) {
 		t.Fatalf("批量改状态应落库，实际 %q", moved.Status)
 	}
 
-	// 非法目标状态必须给失败片段，不能静默成功。
+	// 非法目标状态必须给失败动作 JSON，不能静默成功。
 	rec = mailCrudPagePost(t, router, "/admin/mail/contacts/bulk-status", url.Values{
 		"ids": {strconv.FormatUint(row.ID, 10)}, "status": {"bogus"},
 	})
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("非法目标状态应 400，实际 %d：%s", rec.Code, firstN(rec.Body.String(), 300))
 	}
-	if body := rec.Body.String(); !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("非法目标状态应渲染错误区，实际：%s", firstN(body, 400))
+	if body := rec.Body.String(); !strings.Contains(body, `"code":400`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("非法目标状态应返回动作错误 JSON，实际：%s", firstN(body, 400))
 	}
 
 	// 空勾选不再静默成功：整批无法定位任何行，按参数失败处理。
 	rec = mailCrudPagePost(t, router, "/admin/mail/contacts/bulk-status", url.Values{
 		"status": {mailmodel.ContactStatusSubscribed},
 	})
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "data-ui-error") {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"code":400`) {
 		t.Fatalf("空勾选应整批 400，实际 %d：%s", rec.Code, firstN(rec.Body.String(), 300))
 	}
 
@@ -101,10 +104,10 @@ func TestMailPageWriteFragments(t *testing.T) {
 		"consent_source":   {"片段验收"},
 	})
 	if rec.Code != http.StatusOK {
-		t.Fatalf("导入应回 200 片段，实际 %d：%s", rec.Code, firstN(rec.Body.String(), 300))
+		t.Fatalf("导入应回 200 动作 JSON，实际 %d：%s", rec.Code, firstN(rec.Body.String(), 300))
 	}
-	if body := rec.Body.String(); !strings.Contains(body, `role="status"`) || strings.Contains(body, "data-ui-error") {
-		t.Fatalf("导入成功应走公共提示组件（不另写模块成功句），实际：%s", firstN(body, 400))
+	if body := rec.Body.String(); rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":200`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("导入成功应返回动作成功 JSON（不另写模块成功句），实际：%s", firstN(body, 400))
 	}
 	if _, err := mailmodel.NewMailModel(f.db).GetContactByEmail(ctx, email); err != nil {
 		t.Fatalf("导入后联系人应已落库：%v", err)

@@ -93,13 +93,16 @@ var mailListCases = []mailListCase{
 func mailListRouter(t *testing.T, h *mailhttp.Handle) *web.Router {
 	t.Helper()
 	r := mailSplitEngine(t)
-	pages := r.Scene("mail").Page()
-	pages.GET("/admin/mail", h.MailPage)
-	pages.GET("/admin/mail/templates", h.MailTemplatesPage)
-	pages.GET("/admin/mail/contacts", h.MailContactsPage)
-	pages.GET("/admin/mail/campaigns", h.MailCampaignsPage)
-	pages.GET("/admin/mail/automation", h.MailAutomationPage)
-	pages.GET("/admin/mail/automation/runs", h.MailAutomationRunsPage)
+	pages := r.Scene("mail")
+	pages.GET("/admin/mail", h.MailPage).Page(mailhttp.AccountsPageTemplate)
+	pages.GET("/admin/mail/templates", h.MailTemplatesPage).Page(mailhttp.TemplatesPageTemplate)
+	pages.GET("/admin/mail/contacts", h.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
+	pages.GET("/admin/mail/campaigns", h.MailCampaignsPage).Page(mailhttp.CampaignsPageTemplate)
+	pages.GET("/admin/mail/automation", h.MailAutomationPage).Page(mailhttp.AutomationPageTemplate)
+	pages.GET("/admin/mail/automation/runs", h.MailAutomationRunsPage).Page(mailhttp.AutomationRunsPageTemplate)
+	if err := r.Group("/admin/mail").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return r
 }
 
@@ -201,7 +204,10 @@ func TestMailSplitLegacyMarketingRedirectsToContacts(t *testing.T) {
 			engine := mailSplitEngine(t)
 			engine.GET(mailSplitLegacyPath, handle.MailMarketingRedirect)
 
-			engine.Page().GET("/admin/mail/contacts", handle.MailContactsPage)
+			engine.GET("/admin/mail/contacts", handle.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
+			if err := engine.Group("/admin/mail/contacts").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 
 			rec := mailSplitGET(t, engine, mailSplitLegacyPath+tc.query)
 			if rec.Code != http.StatusFound {

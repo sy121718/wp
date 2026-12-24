@@ -14,88 +14,110 @@ import (
 )
 
 // SegmentList 是分群数据接口（/api/mail/segment/list）。
-func (h *Handle) SegmentList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SegmentList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.PageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, serr := h.svc.ListSegmentsPage(c.Request().Context(), "", parseInt(query.Page, 1), 200)
+
+	ctx := c.Request().Context()
+	res, serr := h.svc.ListSegmentsPage(ctx, "", parseInt(query.Page, 1), 200)
 	if serr != nil {
 		return nil, serr
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // SegmentSaveAPI 是分群创建/编辑数据接口（JSON 输入）。
-func (h *Handle) SegmentSaveAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SegmentSaveAPI(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.SaveSegmentReq](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	res, serr := h.svc.SaveSegment(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+	res, serr := h.svc.SaveSegment(ctx, req)
 	if serr != nil {
 		return nil, serr
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // SegmentPreviewAPI 是分群人数预览接口。
-func (h *Handle) SegmentPreviewAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SegmentPreviewAPI(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.SegmentPreviewReq](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	res, serr := h.svc.PreviewSegment(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+	res, serr := h.svc.PreviewSegment(ctx, req)
 	if serr != nil {
 		return nil, serr
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // SegmentDeleteAPI 是分群删除数据接口。
-func (h *Handle) SegmentDeleteAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SegmentDeleteAPI(c *web.Ctx) (any, error) {
 	req, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	if derr := h.svc.DeleteSegment(c.Request().Context(), mailIDOfText(req.ID)); derr != nil {
+
+	ctx := c.Request().Context()
+	derr := h.svc.DeleteSegment(ctx, mailIDOfText(req.ID))
+	if derr != nil {
 		return nil, derr
 	}
-	return web.OK(map[string]any{"deleted": true}), nil
+
+	return map[string]any{"deleted": true}, nil
 }
 
 // ListListAPI 是订阅列表数据接口。
-func (h *Handle) ListListAPI(c *web.Ctx) (web.Result, error) {
-	list, err := h.svc.ListLists(c.Request().Context(), false)
+func (h *Handle) ListListAPI(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	list, err := h.svc.ListLists(ctx, false)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(list), nil
+
+	return list, nil
 }
 
 // ListSaveAPI 是订阅列表保存接口。
-func (h *Handle) ListSaveAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListSaveAPI(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.SaveListReq](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	res, serr := h.svc.SaveList(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+	res, serr := h.svc.SaveList(ctx, req)
 	if serr != nil {
 		return nil, serr
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // ListDeleteAPI 是订阅列表删除接口。
-func (h *Handle) ListDeleteAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListDeleteAPI(c *web.Ctx) (any, error) {
 	req, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	if derr := h.svc.DeleteList(c.Request().Context(), mailIDOfText(req.ID)); derr != nil {
+
+	ctx := c.Request().Context()
+	derr := h.svc.DeleteList(ctx, mailIDOfText(req.ID))
+	if derr != nil {
 		return nil, derr
 	}
-	return web.OK(map[string]any{"deleted": true}), nil
+
+	return map[string]any{"deleted": true}, nil
 }
 
 // ContactExport 导出联系人个人数据（GDPR，JSON 下载）。
@@ -115,42 +137,51 @@ func (h *Handle) ContactExport(c *web.Ctx) (web.Result, error) {
 }
 
 // ContactErase 彻底删除联系人（GDPR，保留哈希邮箱的抑制记录）。
-func (h *Handle) ContactErase(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ContactErase(c *web.Ctx) (any, error) {
 	req, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	if derr := h.svc.EraseContactData(c.Request().Context(), mailIDOfText(req.ID),
-		builtin.CurrentUserIDText(c), builtin.OperatorName(c)); derr != nil {
+
+	ctx := c.Request().Context()
+	derr := h.svc.EraseContactData(ctx, mailIDOfText(req.ID),
+		builtin.CurrentUserIDText(c), builtin.OperatorName(c))
+	if derr != nil {
 		return nil, derr
 	}
-	return web.OK(map[string]any{"erased": true}), nil
+
+	return map[string]any{"erased": true}, nil
 }
 
 // TemplatePresetsAPI 返回内置模板预设（body_json 可直接用于新建模板）。
-func (h *Handle) TemplatePresetsAPI(c *web.Ctx) (web.Result, error) {
-	items, err := h.svc.ListTemplatePresets(c.Request().Context())
+func (h *Handle) TemplatePresetsAPI(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	items, err := h.svc.ListTemplatePresets(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(items), nil
+
+	return items, nil
 }
 
 // TemplateVersionsAPI 列出模板最近 20 个历史版本。
-func (h *Handle) TemplateVersionsAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TemplateVersionsAPI(c *web.Ctx) (any, error) {
 	q, perr := binding.Query[maildto.TemplateVersionQuery](c)
 	if perr != nil {
 		return nil, perr
 	}
-	items, serr := h.svc.ListTemplateVersions(c.Request().Context(), q.TemplateID)
+
+	ctx := c.Request().Context()
+	items, serr := h.svc.ListTemplateVersions(ctx, q.TemplateID)
 	if serr != nil {
 		return nil, serr
 	}
-	return web.OK(items), nil
+
+	return items, nil
 }
 
 // TemplateRollbackAPI 把模板回滚到指定历史版本。
-func (h *Handle) TemplateRollbackAPI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TemplateRollbackAPI(c *web.Ctx) (any, error) {
 	req, err := binding.Form[maildto.TemplateRollbackForm](c)
 	if err != nil {
 		return nil, err
@@ -159,17 +190,23 @@ func (h *Handle) TemplateRollbackAPI(c *web.Ctx) (web.Result, error) {
 	if ver <= 0 {
 		return nil, mailInvalidParamErr()
 	}
-	if serr := h.svc.RollbackTemplate(c.Request().Context(), req.TemplateKey, req.Locale, ver); serr != nil {
+
+	ctx := c.Request().Context()
+	serr := h.svc.RollbackTemplate(ctx, req.TemplateKey, req.Locale, ver)
+	if serr != nil {
 		return nil, serr
 	}
-	return web.OK(map[string]any{"rolledBack": true}), nil
+
+	return map[string]any{"rolledBack": true}, nil
 }
 
 // VariableCatalogAPI 返回编辑器「插入变量」目录。
-func (h *Handle) VariableCatalogAPI(c *web.Ctx) (web.Result, error) {
-	catalog, err := h.svc.VariableCatalog(c.Request().Context())
+func (h *Handle) VariableCatalogAPI(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	catalog, err := h.svc.VariableCatalog(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(catalog), nil
+
+	return catalog, nil
 }

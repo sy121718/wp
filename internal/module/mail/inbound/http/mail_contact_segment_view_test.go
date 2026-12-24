@@ -54,12 +54,15 @@ func TestMailContactSegmentViews(t *testing.T) {
 	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	group := r.Group("/admin/mail").Scene("mail")
-	group.Page().GET("/contacts", h.MailContactsPage).Name("admin.mail.contacts")
-	group.Page().GET("/contacts/new", h.MailContactNewPage)
-	group.Page().GET("/contacts/edit", h.MailContactEditPage)
-	group.Page().GET("/segments", h.MailSegmentsPage)
-	group.Fragment().GET("/segments/form", h.MailSegmentEditDrawer)
-	group.Fragment().POST("/segment/preview", h.MailSegmentPreview)
+	group.GET("/contacts", h.MailContactsPage).Page(ContactsPageTemplate).Name("admin.mail.contacts")
+	group.GET("/contacts/new", h.MailContactNewPage).Page(ContactNewPageTemplate)
+	group.GET("/contacts/edit", h.MailContactEditPage).Page(ContactEditPageTemplate)
+	group.GET("/segments", h.MailSegmentsPage).Page(SegmentsPageTemplate)
+	group.GET("/segments/form", h.MailSegmentEditDrawer).Fragment(SegmentFormDrawerTemplate)
+	group.POST("/segment/preview", h.MailSegmentPreview).Fragment("admin/mail/components/mail_segment_preview.html")
+	if err := group.BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		path, condition string
 		status          int

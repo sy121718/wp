@@ -121,7 +121,7 @@ func newMailContactWriteEngine(h *Handle) *web.Router {
 		c.Set("user_id", mailContactWriteUserID)
 		c.Next()
 	})
-	api := r.Group("/api/mail").Scene(mailErrScene).Fragment()
+	api := r.Group("/api/mail").Scene(mailErrScene)
 	api.POST("/contact/save", h.ContactSave)
 	api.POST("/contact/delete", h.ContactDelete)
 	api.POST("/contact/tag", h.ContactTag)
@@ -143,12 +143,15 @@ func postMailContactForm(t *testing.T, r *web.Router, path string, form url.Valu
 func assertMailWriteHTML(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	body := rec.Body.String()
-	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("界面响应必须是 HTML，实际 %q，正文：%s", rec.Header().Get("Content-Type"), body)
+	if rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("动作响应必须携带 X-UI-Action: 1，实际 %q，正文：%s", rec.Header().Get("X-UI-Action"), body)
+	}
+	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("动作响应必须是 JSON，实际 %q，正文：%s", rec.Header().Get("Content-Type"), body)
 	}
 	for _, forbidden := range []string{"<!DOCTYPE", "<html", "<body", "SQLSTATE", "mail_contacts"} {
 		if strings.Contains(body, forbidden) {
-			t.Fatalf("局部响应不得携带整页或内部细节 %q：%s", forbidden, body)
+			t.Fatalf("动作响应不得携带整页或内部细节 %q：%s", forbidden, body)
 		}
 	}
 	for _, header := range []string{"Location", "HX-Redirect", "HX-Location", "HX-Refresh"} {
@@ -196,8 +199,8 @@ func TestMailContactSaveCreateAndUpdate(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("新建应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	if body := assertMailWriteHTML(t, rec); !strings.Contains(body, "data-write-result") && !strings.Contains(body, "role=\"status\"") {
-		t.Fatalf("成功应答应是 Jet 片段：%s", body)
+	if body := assertMailWriteHTML(t, rec); !strings.Contains(body, `"code":200`) {
+		t.Fatalf("成功应答应是 Action JSON code=200：%s", body)
 	}
 	if len(stub.created) != 1 || len(stub.updated) != 0 {
 		t.Fatalf("id 缺省应走新建，实际 created=%d updated=%d", len(stub.created), len(stub.updated))
@@ -307,8 +310,8 @@ func TestMailContactDeleteSingleMissingRowIsNotReportedAsSuccess(t *testing.T) {
 		t.Fatalf("单条删 0 行应 404（不许说「删除成功」），实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	body := assertMailWriteHTML(t, rec)
-	if !strings.Contains(body, "NOT-FOUND-EN") || !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("单条失败应给具体业务原因并落在错误区，实际：%s", body)
+	if !strings.Contains(body, "NOT-FOUND-EN") || !strings.Contains(body, `"code":404`) {
+		t.Fatalf("单条失败应给具体业务原因与 code=404，实际：%s", body)
 	}
 
 	ok := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}, nil, nil))

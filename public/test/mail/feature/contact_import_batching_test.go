@@ -16,8 +16,8 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
 
-	"go_wp/public/test/support"
 	mailrender "go_wp/internal/module/mail/render"
+	"go_wp/public/test/support"
 )
 
 type sqlCounter struct {

@@ -18,7 +18,7 @@ const (
 )
 
 // MailTemplatesPage 渲染邮件模板列表页。
-func (h *Handle) MailTemplatesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailTemplatesPage(c *web.Ctx) (any, error) {
 	tq, err := binding.Query[maildto.MailTemplateQuery](c)
 	if err != nil {
 		return nil, err
@@ -33,7 +33,7 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(TemplatesPageTemplate, &maildto.TemplatesPageResp{
+	return &maildto.TemplatesPageResp{
 		Templates:     utils.AnySlice(rows),
 		TemplateTotal: pg.Total,
 		Keyword:       filter.Keyword,
@@ -42,16 +42,17 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) (web.Result, error) {
 		HasFilter:     filter.HasFilter,
 		LocaleOptions: locales,
 		Pagination:    pg,
-	}), nil
+	}, nil
 }
 
-// MailTemplateSave 保存邮件模板（HTML 片段出口）。
-func (h *Handle) MailTemplateSave(c *web.Ctx) (web.Result, error) {
+// MailTemplateSave 保存邮件模板。
+func (h *Handle) MailTemplateSave(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailTemplateSaveForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	req := &maildto.SaveTemplateReq{
 		TemplateKey: form.TemplateKey,
 		Locale:      form.Locale,
@@ -63,49 +64,63 @@ func (h *Handle) MailTemplateSave(c *web.Ctx) (web.Result, error) {
 		OperatorID:  builtin.CurrentUserID(c),
 		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
-	if _, err := h.svc.UpsertTemplate(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.UpsertTemplate(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MailTemplateDelete 删除邮件模板（HTML 片段出口）。
-func (h *Handle) MailTemplateDelete(c *web.Ctx) (web.Result, error) {
+// MailTemplateDelete 删除邮件模板。
+func (h *Handle) MailTemplateDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailTemplateDeleteForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
-	if err := h.svc.DeleteTemplate(c.Request().Context(), form.TemplateKey, form.Locale); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.DeleteTemplate(ctx, form.TemplateKey, form.Locale)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MailTemplatesBulkDelete 批量删除邮件模板（HTML 片段出口）。
-func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) (web.Result, error) {
+// MailTemplatesBulkDelete 批量删除邮件模板。
+func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	ids, err := mailBatchIDs(form.IDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.DeleteTemplates(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.DeleteTemplates(ctx, &maildto.DeleteIDsReq{IDs: ids})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // MailTemplateEditor 渲染模板编辑器。
-func (h *Handle) MailTemplateEditor(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailTemplateEditor(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailTemplateKeyQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	item, meta, err := h.svc.TemplateForEditor(c.Request().Context(), query.TemplateKey, query.Locale)
+	ctx := c.Request().Context()
+	item, meta, err := h.svc.TemplateForEditor(ctx, query.TemplateKey, query.Locale)
 	if err != nil {
 		return nil, err
 	}
@@ -113,5 +128,5 @@ func (h *Handle) MailTemplateEditor(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(TemplateEditorPageTemplate, &maildto.TemplateEditorPageResp{T: item, MetaJSON: string(raw)}), nil
+	return &maildto.TemplateEditorPageResp{T: item, MetaJSON: string(raw)}, nil
 }

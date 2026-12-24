@@ -38,7 +38,10 @@ func TestMailAutomationRunNestedLanguageOutlets(t *testing.T) {
 	h := NewHandle(mailRunStub{}, nil, nil)
 	r := web.New(templates.NewJetHTMLRender("", false))
 	pageview.InstallOnRouter(r)
-	r.Page().GET("/admin/run", h.MailAutomationRunDetail)
+	r.GET("/admin/run", h.MailAutomationRunDetail).Page(AutomationRunPageTemplate)
+	if err := r.Group("/admin/run").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	r.JSON().GET("/api/run", h.AutomationRunDetail)
 	for lang, want := range map[string]string{"en-US": "Stopped: Missing node <node>", "zh-CN": "已停止：缺失节点 <node>"} {
 		for _, path := range []string{"/admin/run", "/api/run"} {

@@ -18,7 +18,7 @@ const (
 )
 
 // MailCampaignAssignForm 渲染邮件活动分配抽屉。
-func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[maildto.MailCampaignAssignQueryReq](c)
 	if err != nil {
 		return nil, err
@@ -32,27 +32,34 @@ func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(MailCampaignAssignFormTemplate, &assignment.FormView{RecordID: recordID, Admins: admins, Roles: roles}), nil
+	return &assignment.FormView{RecordID: recordID, Admins: admins, Roles: roles}, nil
 }
 
 // MailCampaignAssignSave 整体替换邮件活动的分配。
-func (h *Handle) MailCampaignAssignSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailCampaignAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[maildto.MailCampaignAssignFormReq](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	recordID := strings.TrimSpace(form.RecordID)
 	campaignID, perr := strconv.ParseUint(recordID, 10, 64)
 	if recordID == "" || perr != nil || campaignID == 0 {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
-	if _, gerr := h.svc.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
-		return nil, gerr
+
+	ctx := c.Request().Context()
+	_, gerr := h.svc.GetCampaign(ctx, campaignID)
+	if gerr != nil {
+		return gerr
 	}
-	if err := h.assignments.Replace(c.Request().Context(), mailservice.CampaignAssignModule,
+
+	err = h.assignments.Replace(ctx, mailservice.CampaignAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
-		builtin.CurrentUserID(c)); err != nil {
-		return nil, err
+		builtin.CurrentUserID(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

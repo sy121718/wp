@@ -39,8 +39,11 @@ func newMarketingPageRouter(t *testing.T) (*web.Router, *mailFixture) {
 
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := mailhttp.NewHandle(f.svc, nil, nil)
-	router.Page().GET("/admin/mail/contacts", handle.MailContactsPage)
-	router.Page().GET("/admin/mail/campaigns", handle.MailCampaignsPage)
+	router.GET("/admin/mail/contacts", handle.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
+	router.GET("/admin/mail/campaigns", handle.MailCampaignsPage).Page(mailhttp.CampaignsPageTemplate)
+	if err := router.Group("/admin/mail").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.GET("/admin/mail/marketing", handle.MailMarketingRedirect)
 	return router, f
 }

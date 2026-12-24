@@ -30,7 +30,10 @@ func TestMailCanvasSavedDataAndAssetVersion(t *testing.T) {
 	r := mailSplitEngine(t)
 	view.SetAdminPort(view.AdminPort{AssetVersion: func() string { return "assets-test" }, CanAccess: func(*web.Ctx, string, string) bool { return true }})
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	r.Page().GET("/canvas", h.MailAutomationCanvas)
+	r.GET("/canvas", h.MailAutomationCanvas).Page(mailhttp.AutomationCanvasTemplate)
+	if err := r.Group("/canvas").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := mailSplitGET(t, r, "/canvas?id="+strconv.FormatUint(id, 10))
 	body := rec.Body.String()
 	if rec.Code != 200 || !strings.Contains(body, `"out":{"next":"n2"}`) || !strings.Contains(body, "automation/index.js?v=assets-test") || strings.Contains(body, "活动</script>内容") {
@@ -64,9 +67,14 @@ func TestMailCampaignAssignmentScope(t *testing.T) {
 	r := mailSplitEngine(t)
 	r.Use(func(c *web.Ctx) { c.Set("user_id", int64(81)); c.Next() })
 	h := mailhttp.NewHandle(f.svc, store, campaignDirectory{})
-	r.Page().GET("/admin/my/mail-campaigns", h.MyMailCampaignsPage)
-	r.Page().GET("/admin/mail/campaigns", h.MailCampaignsPage)
-	r.Fragment().GET("/assign", h.MailCampaignAssignForm)
+	r.GET("/admin/my/mail-campaigns", h.MyMailCampaignsPage).Page(mailhttp.CampaignsPageTemplate)
+	r.GET("/admin/mail/campaigns", h.MailCampaignsPage).Page(mailhttp.CampaignsPageTemplate)
+	r.GET("/assign", h.MailCampaignAssignForm).Fragment(mailhttp.MailCampaignAssignFormTemplate)
+	for _, prefix := range []string{"/admin/my/mail-campaigns", "/admin/mail/campaigns", "/assign"} {
+		if err := r.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	list := func(ids []uint64, want int) *maildto.CampaignListResp {
 		t.Helper()
 		rows, err := f.svc.ListCampaigns(ctx, &maildto.CampaignListReq{IDs: ids})
@@ -108,13 +116,18 @@ func TestMailCampaignAndAutomationReadFailures(t *testing.T) {
 	}
 	r := mailSplitEngine(t)
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	r.Page().GET("/campaign", h.MailCampaignPage)
-	r.Page().GET("/new", h.MailCampaignNewPage)
-	r.Page().GET("/canvas", h.MailAutomationCanvas)
-	r.Page().GET("/run", h.MailAutomationRunDetail)
-	r.Page().GET("/runs", h.MailAutomationRunsPage)
-	r.Fragment().GET("/plan", h.MailCampaignPlanDrawer)
-	r.Fragment().GET("/assign", h.MailCampaignAssignForm)
+	r.GET("/campaign", h.MailCampaignPage).Page(mailhttp.CampaignPageTemplate)
+	r.GET("/new", h.MailCampaignNewPage).Page(mailhttp.CampaignFormPageTemplate)
+	r.GET("/canvas", h.MailAutomationCanvas).Page(mailhttp.AutomationCanvasTemplate)
+	r.GET("/run", h.MailAutomationRunDetail).Page(mailhttp.AutomationRunPageTemplate)
+	r.GET("/runs", h.MailAutomationRunsPage).Page(mailhttp.AutomationRunsPageTemplate)
+	r.GET("/plan", h.MailCampaignPlanDrawer).Fragment(mailhttp.CampaignPlanDrawerTemplate)
+	r.GET("/assign", h.MailCampaignAssignForm).Fragment(mailhttp.MailCampaignAssignFormTemplate)
+	for _, prefix := range []string{"/campaign", "/new", "/canvas", "/run", "/runs", "/plan", "/assign"} {
+		if err := r.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	check := func(path string, status int) {
 		t.Helper()
 		rec := mailSplitGET(t, r, path)

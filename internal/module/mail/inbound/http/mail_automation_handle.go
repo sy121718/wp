@@ -26,98 +26,120 @@ const (
 )
 
 // MailAutomationPage 渲染自动化流程列表页。
-func (h *Handle) MailAutomationPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailAutomationPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[maildto.PageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.ListAutomations(c.Request().Context(), &maildto.AutomationListReq{
+	ctx := c.Request().Context()
+	data, err := h.svc.ListAutomations(ctx, &maildto.AutomationListReq{
 		Page: mailservice.ListPageNumber(q.Page), PageSize: mailAutomationPageSize,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return c.View(AutomationPageTemplate, data), nil
+	return data, nil
 }
 
-// MailAutomationStatus 切换自动化流程状态（HTML 片段出口）。
-func (h *Handle) MailAutomationStatus(c *web.Ctx) (web.Result, error) {
+// MailAutomationStatus 切换自动化流程状态。
+func (h *Handle) MailAutomationStatus(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailAutomationStatusForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	status := strings.TrimSpace(form.Status)
-	if err := h.svc.SetAutomationStatus(c.Request().Context(), &maildto.SetAutomationStatusReq{
+
+	ctx := c.Request().Context()
+	err = h.svc.SetAutomationStatus(ctx, &maildto.SetAutomationStatusReq{
 		ID: mailIDOfText(form.ID), Status: status,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MailAutomationDelete 删除自动化流程（HTML 片段出口）。
-func (h *Handle) MailAutomationDelete(c *web.Ctx) (web.Result, error) {
+// MailAutomationDelete 删除自动化流程。
+func (h *Handle) MailAutomationDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
-	if err := h.svc.DeleteAutomation(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.DeleteAutomation(ctx, mailIDOfText(form.ID))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MailAutomationsBulkDelete 批量删除自动化流程（HTML 片段出口）。
-func (h *Handle) MailAutomationsBulkDelete(c *web.Ctx) (web.Result, error) {
+// MailAutomationsBulkDelete 批量删除自动化流程。
+func (h *Handle) MailAutomationsBulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	ids, err := mailBatchIDs(form.IDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.DeleteAutomations(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.DeleteAutomations(ctx, &maildto.DeleteIDsReq{IDs: ids})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // MailAutomationRunDetail 渲染自动化运行详情页。
-func (h *Handle) MailAutomationRunDetail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailAutomationRunDetail(c *web.Ctx) (any, error) {
 	q, err := binding.Query[maildto.RequiredIDQuery](c)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.NoticeRunIDRequired)
 	}
-	detail, err := h.svc.AutomationRunDetail(c.Request().Context(), q.ID)
+	ctx := c.Request().Context()
+	detail, err := h.svc.AutomationRunDetail(ctx, q.ID)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(AutomationRunPageTemplate, &maildto.AutomationRunPageResp{D: detail}), nil
+	return &maildto.AutomationRunPageResp{D: detail}, nil
 }
 
-// MailAutomationTick 推进一次到期运行（HTML 片段出口）。
-func (h *Handle) MailAutomationTick(c *web.Ctx) (web.Result, error) {
+// MailAutomationTick 推进一次到期运行。
+func (h *Handle) MailAutomationTick(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
-	if _, err := binding.Form[maildto.MailAutomationTickForm](c); err != nil {
-		return nil, mailInvalidParamErr()
+	_, err := binding.Form[maildto.MailAutomationTickForm](c)
+	if err != nil {
+		return mailInvalidParamErr()
 	}
-	if _, err := h.svc.EnqueueDueRuns(c.Request().Context(), 500); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.EnqueueDueRuns(ctx, 500)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // MailAutomationRunsPage 渲染自动化运行列表页。
-func (h *Handle) MailAutomationRunsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailAutomationRunsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[maildto.AutomationRunQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	runs, err := h.svc.ListAutomationRuns(c.Request().Context(), &maildto.AutomationRunListReq{
+	ctx := c.Request().Context()
+	runs, err := h.svc.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{
 		AutomationID: q.ID, Statuses: q.RunStatuses,
 		Page: mailservice.ListPageNumber(q.Page), PageSize: mailAutomationRunsPageSize,
 	})
@@ -125,11 +147,11 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	runs.FilterID = q.AutomationID
-	return c.View(AutomationRunsPageTemplate, runs), nil
+	return runs, nil
 }
 
 // MailAutomationCanvas 按请求选择新草稿或已保存流程，并加载画布所需的元数据。
-func (h *Handle) MailAutomationCanvas(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailAutomationCanvas(c *web.Ctx) (any, error) {
 	q, err := binding.Query[maildto.AutomationCanvasQuery](c)
 	if err != nil {
 		return nil, err
@@ -158,10 +180,10 @@ func (h *Handle) MailAutomationCanvas(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	everyTime, once := h.svc.AutomationFrequencyFacts(item.TriggerFrequency)
-	return c.View(AutomationCanvasTemplate, &maildto.AutomationCanvasPageResp{
+	return &maildto.AutomationCanvasPageResp{
 		A: item, NodesJSON: string(nodesJSON), MetaJSON: string(metaJSON),
 		IsNew: meta.IsNew, HasMarketingAccount: meta.HasMarketingAccount,
 		Triggers: mailenums.AutomationTriggers, NodeTypes: mailenums.AutomationNodeTypes,
 		FrequencyEveryTime: everyTime, FrequencyOnce: once,
-	}), nil
+	}, nil
 }

@@ -63,8 +63,11 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(stub, nil, nil)
-	r.Page().GET("/admin/mail/segments", h.MailSegmentsPage)
-	r.Group("").Fragment().POST("/admin/mail/segments/bulk-delete", h.MailSegmentsBulkDelete)
+	r.GET("/admin/mail/segments", h.MailSegmentsPage).Page(SegmentsPageTemplate)
+	if err := r.Group("/admin/mail/segments").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	r.POST("/admin/mail/segments/bulk-delete", h.MailSegmentsBulkDelete)
 
 	recPage := httptest.NewRecorder()
 	r.ServeHTTP(recPage, httptest.NewRequest(http.MethodGet, "/admin/mail/segments", nil))

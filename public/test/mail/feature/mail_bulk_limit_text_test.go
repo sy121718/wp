@@ -37,7 +37,7 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := mailhttp.NewHandle(nil, nil, nil)
-	engine.Group("").Fragment().POST("/admin/mail/accounts/bulk-delete", handle.MailAccountsBulkDelete)
+	engine.POST("/admin/mail/accounts/bulk-delete", handle.MailAccountsBulkDelete)
 
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",
@@ -55,8 +55,8 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine.ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	if rec.Code != http.StatusBadRequest || !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("超限应渲染 400 错误片段：%d %s", rec.Code, firstN(body, 300))
+	if rec.Code != http.StatusBadRequest || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":400`) {
+		t.Fatalf("超限应返回 400 动作错误 JSON：%d %s", rec.Code, firstN(body, 300))
 	}
 	over := strconv.Itoa(bulkids.MaxIDs + 1)
 	if !strings.Contains(body, strconv.Itoa(bulkids.MaxIDs)) {

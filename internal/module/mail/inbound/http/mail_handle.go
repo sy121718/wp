@@ -172,17 +172,18 @@ func mailInvalidParamErr() error {
 // ---------------------------------------------------------------- API 出口
 
 // AutomationSave 保存自动化流程定义。
-func (h *Handle) AutomationSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AutomationSave(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.SaveAutomationReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
-	item, err := h.svc.SaveAutomation(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	item, err := h.svc.SaveAutomation(ctx, req)
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(item), nil
+	return item, nil
 }
 
 // AutomationLayout 保存自动化画布节点位置。
@@ -198,12 +199,13 @@ func (h *Handle) AutomationLayout(c *web.Ctx) (web.Result, error) {
 }
 
 // AutomationList 列出自动化流程。
-func (h *Handle) AutomationList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AutomationList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailAutomationListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListAutomations(c.Request().Context(), &maildto.AutomationListReq{
+	ctx := c.Request().Context()
+	res, err := h.svc.ListAutomations(ctx, &maildto.AutomationListReq{
 		Status:   query.Status,
 		Page:     parseInt(query.Page, 1),
 		PageSize: parseInt(query.PageSize, 20),
@@ -211,20 +213,21 @@ func (h *Handle) AutomationList(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // AutomationGet 取一条自动化流程。
-func (h *Handle) AutomationGet(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AutomationGet(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	item, err := h.svc.GetAutomation(c.Request().Context(), parseID(query.ID))
+	ctx := c.Request().Context()
+	item, err := h.svc.GetAutomation(ctx, parseID(query.ID))
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(item), nil
+	return item, nil
 }
 
 // AutomationStatus 切换自动化流程状态。
@@ -278,12 +281,13 @@ func jsonOutletTr(c *web.Ctx) func(string, string) string {
 }
 
 // AutomationRunList 列出自动化运行记录。
-func (h *Handle) AutomationRunList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AutomationRunList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailAutomationRunListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListAutomationRuns(c.Request().Context(), &maildto.AutomationRunListReq{
+	ctx := c.Request().Context()
+	res, err := h.svc.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{
 		AutomationID: parseID(query.AutomationID),
 		Status:       query.Status,
 		Page:         parseInt(query.Page, 1),
@@ -293,25 +297,26 @@ func (h *Handle) AutomationRunList(c *web.Ctx) (web.Result, error) {
 		return nil, mailBadReq(err)
 	}
 	jsonRunTexts(jsonOutletTr(c), res.Items)
-	return web.OK(res), nil
+	return res, nil
 }
 
 // AutomationRunDetail 取一条自动化运行详情。
-func (h *Handle) AutomationRunDetail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AutomationRunDetail(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.AutomationRunDetail(c.Request().Context(), parseID(query.ID))
+	ctx := c.Request().Context()
+	res, err := h.svc.AutomationRunDetail(ctx, parseID(query.ID))
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
 	jsonRunDetailTexts(jsonOutletTr(c), res)
-	return web.OK(res), nil
+	return res, nil
 }
 
 // AutomationTick 推进一次到期运行。
-func (h *Handle) AutomationTick(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AutomationTick(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailTickQuery](c)
 	if err != nil {
 		return nil, err
@@ -320,24 +325,26 @@ func (h *Handle) AutomationTick(c *web.Ctx) (web.Result, error) {
 	if limit <= 0 {
 		limit = 200
 	}
-	n, err := h.svc.EnqueueDueRuns(c.Request().Context(), limit)
+	ctx := c.Request().Context()
+	n, err := h.svc.EnqueueDueRuns(ctx, limit)
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(map[string]any{"queued": n}), nil
+	return map[string]any{"queued": n}, nil
 }
 
 // AccountList 列出邮件账户。
-func (h *Handle) AccountList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AccountList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailAccountListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListAccounts(c.Request().Context(), query.Purpose)
+	ctx := c.Request().Context()
+	list, err := h.svc.ListAccounts(ctx, query.Purpose)
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(list), nil
+	return list, nil
 }
 
 // AccountSave 保存邮件账户。
@@ -405,16 +412,17 @@ func (h *Handle) AccountTestSend(c *web.Ctx) (web.Result, error) {
 }
 
 // TemplateList 列出邮件模板。
-func (h *Handle) TemplateList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TemplateList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailTemplateListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListTemplates(c.Request().Context(), query.TemplateKey)
+	ctx := c.Request().Context()
+	list, err := h.svc.ListTemplates(ctx, query.TemplateKey)
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(list), nil
+	return list, nil
 }
 
 // TemplateSave 保存邮件模板。
@@ -446,7 +454,7 @@ func (h *Handle) TemplateDelete(c *web.Ctx) (web.Result, error) {
 }
 
 // ContactList 列出联系人。
-func (h *Handle) ContactList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ContactList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailContactListQuery](c)
 	if err != nil {
 		return nil, err
@@ -460,11 +468,12 @@ func (h *Handle) ContactList(c *web.Ctx) (web.Result, error) {
 	if tags := strings.TrimSpace(query.Tags); tags != "" {
 		req.Tags = splitCSV(tags)
 	}
-	res, err := h.svc.ListContacts(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.ListContacts(ctx, req)
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ContactImport 导入联系人。
@@ -508,12 +517,13 @@ func (h *Handle) ContactStatus(c *web.Ctx) (web.Result, error) {
 }
 
 // CampaignList 列出群发活动。
-func (h *Handle) CampaignList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CampaignList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailCampaignListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListCampaigns(c.Request().Context(), &maildto.CampaignListReq{
+	ctx := c.Request().Context()
+	res, err := h.svc.ListCampaigns(ctx, &maildto.CampaignListReq{
 		Status:   query.Status,
 		Page:     parseInt(query.Page, 1),
 		PageSize: parseInt(query.PageSize, 20),
@@ -521,20 +531,21 @@ func (h *Handle) CampaignList(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // CampaignGet 取一条群发活动。
-func (h *Handle) CampaignGet(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CampaignGet(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.GetCampaign(c.Request().Context(), parseID(query.ID))
+	ctx := c.Request().Context()
+	res, err := h.svc.GetCampaign(ctx, parseID(query.ID))
 	if err != nil {
 		return nil, mailBadReq(err)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // CampaignSave 保存群发活动。

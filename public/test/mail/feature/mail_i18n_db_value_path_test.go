@@ -40,9 +40,12 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 
 	engine := mailSplitEngine(t)
 	handle := mailhttp.NewHandle(f.svc, nil, nil)
-	engine.Page().GET("/admin/mail/contacts", handle.MailContactsPage)
-	engine.Page().GET("/admin/mail/templates", handle.MailTemplatesPage)
-	engine.Page().GET("/admin/mail/campaign", handle.MailCampaignPage)
+	engine.GET("/admin/mail/contacts", handle.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
+	engine.GET("/admin/mail/templates", handle.MailTemplatesPage).Page(mailhttp.TemplatesPageTemplate)
+	engine.GET("/admin/mail/campaign", handle.MailCampaignPage).Page(mailhttp.CampaignPageTemplate)
+	if err := engine.Group("/admin/mail").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	cases := []mailI18nSentinelCase{
 		{

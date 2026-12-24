@@ -71,13 +71,16 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	engine.Page().GET("/admin/mail", h.MailPage)
-	engine.Page().GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
-	engine.Page().GET("/admin/mail/templates/editor", h.MailTemplateEditor)
-	engine.Page().GET("/admin/mail/contacts", h.MailContactsPage)
-	engine.Page().GET("/admin/mail/automation", h.MailAutomationPage)
-	engine.Group("").Fragment().POST("/admin/mail/account/save", h.MailAccountSave)
-	engine.Group("").Fragment().POST("/admin/mail/template/save", h.MailTemplateSave)
+	engine.GET("/admin/mail", h.MailPage).Page(mailhttp.AccountsPageTemplate)
+	engine.GET("/admin/mail/accounts/edit", h.MailAccountEditPage).Page(mailhttp.MailAccountFormPageTemplate)
+	engine.GET("/admin/mail/templates/editor", h.MailTemplateEditor).Page(mailhttp.TemplateEditorPageTemplate)
+	engine.GET("/admin/mail/contacts", h.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
+	engine.GET("/admin/mail/automation", h.MailAutomationPage).Page(mailhttp.AutomationPageTemplate)
+	if err := engine.Group("/admin/mail").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	engine.POST("/admin/mail/account/save", h.MailAccountSave)
+	engine.POST("/admin/mail/template/save", h.MailTemplateSave)
 	return engine
 }
 
@@ -161,8 +164,8 @@ func TestMailAccountSaveRedirectHidesInternalError(t *testing.T) {
 	})
 	body := rec.Body.String()
 	assertMailLeakFree(t, "保存发信账号的错误片段", body)
-	if rec.Code != http.StatusInternalServerError || !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("基础设施错误应渲染 500 错误片段：%d %s", rec.Code, mailHead(body))
+	if rec.Code != http.StatusInternalServerError || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":500`) {
+		t.Fatalf("基础设施错误应返回 500 动作错误 JSON：%d %s", rec.Code, mailHead(body))
 	}
 }
 
@@ -255,7 +258,10 @@ func (*mailTemplateReader) TemplateLocales(context.Context) ([]string, error) {
 func TestMailTemplateLocaleFailureAndFilter(t *testing.T) {
 	svc := &mailTemplateReader{}
 	r := mailSplitEngine(t)
-	r.Page().GET("/admin/mail/templates", mailhttp.NewHandle(svc, nil, nil).MailTemplatesPage)
+	r.GET("/admin/mail/templates", mailhttp.NewHandle(svc, nil, nil).MailTemplatesPage).Page(mailhttp.TemplatesPageTemplate)
+	if err := r.Group("/admin/mail/templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		query string
 		want  maildto.TemplateFilter

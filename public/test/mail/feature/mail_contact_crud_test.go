@@ -43,18 +43,21 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := mailhttp.NewHandle(svc, nil, nil)
-	router.Page().GET("/admin/mail/contacts", page.MailContactsPage)
+	router.GET("/admin/mail/contacts", page.MailContactsPage).Page(mailhttp.ContactsPageTemplate)
+	if err := router.Group("/admin/mail/contacts").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	api := router.Group("/api/mail")
 	write := mailhttp.NewHandle(svc, nil, nil)
-	api.Group("").Fragment().POST("/contact/save", write.ContactSave)
-	api.Group("").Fragment().POST("/contact/delete", write.ContactDelete)
-	api.Group("").Fragment().POST("/contact/tag", write.ContactTag)
+	api.POST("/contact/save", write.ContactSave)
+	api.POST("/contact/delete", write.ContactDelete)
+	api.POST("/contact/tag", write.ContactTag)
 	api.Group("").Fragment().POST("/contact/status", write.ContactStatus)
-	router.Group("").Fragment().POST("/admin/mail/contact/status", page.MailContactStatus)
+	router.POST("/admin/mail/contact/status", page.MailContactStatus)
 
-	router.Group("").Fragment().POST("/admin/mail/contacts/bulk-status", page.MailContactsBulkStatus)
-	router.Group("").Fragment().POST("/admin/mail/contact/import", page.MailContactImport)
+	router.POST("/admin/mail/contacts/bulk-status", page.MailContactsBulkStatus)
+	router.POST("/admin/mail/contact/import", page.MailContactImport)
 	return router
 }
 
@@ -67,8 +70,7 @@ func mailCrudPagePost(t *testing.T, router *web.Router, path string, form url.Va
 	return rec
 }
 
-// mailCrudWrite 提交标准表单并返回状态码与 HTML 正文；
-// 写端点已改为 Jet 片段出口，JSON 断言的旧通道不再存在。
+// mailCrudWrite 提交标准表单并返回状态码与 Action JSON 正文。
 func mailCrudWrite(t *testing.T, router *web.Router, path string, form url.Values) (int, string) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
@@ -77,8 +79,11 @@ func mailCrudWrite(t *testing.T, router *web.Router, path string, form url.Value
 	router.ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("%s：界面响应必须是 HTML，实际 %q", path, rec.Header().Get("Content-Type"))
+	if rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("%s：动作响应必须携带 X-UI-Action: 1，实际 %q，正文：%s", path, rec.Header().Get("X-UI-Action"), firstN(body, 300))
+	}
+	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("%s：动作响应必须是 JSON，实际 %q", path, rec.Header().Get("Content-Type"))
 	}
 	for _, token := range mailCrudLeakTokens {
 		if strings.Contains(body, token) {
@@ -131,7 +136,7 @@ func TestMailContactCrudSaveCreatesThenUpdates(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("新建联系人应 200，实际 %d（%s）", code, body)
 	}
-	mailCrudContains(t, body, "新建联系人", `role="status"`)
+	mailCrudContains(t, body, "新建联系人", `"code":200`)
 
 	row, err := m.GetContactByEmail(ctx, "qa.new@example.invalid")
 	if err != nil {
@@ -384,7 +389,7 @@ func TestMailContactCrudStatusMissingIDIsNotReportedAsSuccess(t *testing.T) {
 		t.Fatalf("不存在的 id 必须走失败片段并给 404（不能报成功），实际 %d（%s）", rec.Code, firstN(rec.Body.String(), 300))
 	}
 	page := rec.Body.String()
-	if !strings.Contains(page, `data-ui-error`) || !strings.Contains(page, "联系人不存在") {
+	if !strings.Contains(page, `"code":404`) || !strings.Contains(page, "联系人不存在") {
 		t.Fatalf("不存在的 id 必须给失败事实，报成功就是运营看到「已更新」而谁都没动：%s", firstN(page, 400))
 	}
 	if cc := rec.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
@@ -400,8 +405,8 @@ func TestMailContactCrudStatusMissingIDIsNotReportedAsSuccess(t *testing.T) {
 	if recBulk.Code != http.StatusNotFound {
 		t.Fatalf("整批都不存在必须失败并给 404（不能报 0 条成功），实际 %d（%s）", recBulk.Code, firstN(recBulk.Body.String(), 300))
 	}
-	if !strings.Contains(recBulk.Body.String(), "data-ui-error") {
-		t.Fatalf("整批拒绝应落在错误区：%s", firstN(recBulk.Body.String(), 400))
+	if !strings.Contains(recBulk.Body.String(), `"code":404`) {
+		t.Fatalf("整批拒绝应返回 404 动作错误 JSON：%s", firstN(recBulk.Body.String(), 400))
 	}
 
 	if got := countOf("mail_contacts"); got != contactsBefore {
@@ -438,7 +443,7 @@ func TestMailContactCrudStatusMissingIDIsNotReportedAsSuccess(t *testing.T) {
 	rec = mailCrudPagePost(t, router, "/admin/mail/contact/status", url.Values{
 		"id": {strconv.FormatUint(row.ID, 10)}, "status": {mailmodel.ContactStatusSubscribed},
 	})
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `role="status"`) {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"code":200`) {
 		t.Fatalf("真实 id 必须返回成功片段：%d %s", rec.Code, firstN(rec.Body.String(), 400))
 	}
 	after, err := m.GetContact(ctx, row.ID)
@@ -555,7 +560,7 @@ func TestMailContactCrudBulkDelete(t *testing.T) {
 		strconv.FormatUint(drop1.ID, 10),
 		strconv.FormatUint(drop2.ID, 10),
 	}})
-	if code != http.StatusOK || !strings.Contains(body, `role="status"`) {
+	if code != http.StatusOK || !strings.Contains(body, `"code":200`) {
 		t.Fatalf("合法批量删除应 200 公共提示，实际 %d（%s）", code, firstN(body, 400))
 	}
 
@@ -572,7 +577,7 @@ func TestMailContactCrudBulkDelete(t *testing.T) {
 		missing,
 		"qa-not-a-number",
 	}})
-	if code != http.StatusBadRequest || !strings.Contains(body, "data-ui-error") {
+	if code != http.StatusBadRequest || !strings.Contains(body, `"code":400`) {
 		t.Fatalf("混合批次应整批 400，实际 %d（%s）", code, firstN(body, 400))
 	}
 	// 明细必须可定位：非法 id 要出现在本响应里。
@@ -624,7 +629,7 @@ func TestMailContactCrudBulkTag(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("批量打标签应 200，实际 %d（%s）", code, body)
 	}
-	if !strings.Contains(body, `role="status"`) {
+	if !strings.Contains(body, `"code":200`) {
 		t.Fatalf("批量打标签成功应走公共提示，实际：%s", firstN(body, 400))
 	}
 	if strings.Contains(body, "已删除") {

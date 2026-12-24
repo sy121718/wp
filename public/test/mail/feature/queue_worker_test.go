@@ -7,9 +7,9 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/queue"
-	mailrender "go_wp/internal/module/mail/render"
 )
 
 // TestQueueWorkerDeliversCampaignMail 启动真实队列 worker，让 DispatchCampaign 展开的投递任务

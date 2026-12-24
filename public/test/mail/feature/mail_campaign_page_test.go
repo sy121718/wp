@@ -36,7 +36,10 @@ func TestMailCampaignPageRenders(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
-	router.Page().GET("/admin/mail/campaign", mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage)
+	router.GET("/admin/mail/campaign", mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage).Page(mailhttp.CampaignPageTemplate)
+	if err := router.Group("/admin/mail/campaign").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/mail/campaign?id="+strconv.FormatUint(cps.Items[0].ID, 10), nil)

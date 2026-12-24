@@ -14,8 +14,8 @@ import (
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/facing"
 
-	"go_wp/public/test/support"
 	mailrender "go_wp/internal/module/mail/render"
+	"go_wp/public/test/support"
 )
 
 type fixture struct {

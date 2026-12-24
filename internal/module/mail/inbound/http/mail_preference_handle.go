@@ -78,16 +78,20 @@ func (h *preferenceHandle) Confirm(c *web.Ctx) (web.Result, error) {
 }
 
 // Subscribe 是公共订阅表单接口（站点前台可嵌入）。
-func (h *preferenceHandle) Subscribe(c *web.Ctx) (web.Result, error) {
+func (h *preferenceHandle) Subscribe(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.SubscribeReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	req.ConsentIP = c.ClientIP()
-	res, err := h.svc.Subscribe(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+	res, err := h.svc.Subscribe(ctx, req)
 	if err != nil {
 		mailVisitorLogError(c, err, "公共订阅失败")
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }

@@ -30,70 +30,74 @@ const (
 )
 
 // MailContactsPage 渲染联系人列表页。
-func (h *Handle) MailContactsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailContactsPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.ContactListQuery](c)
 	if err != nil {
 		return nil, err
 	}
+	ctx := c.Request().Context()
 	filter, hasFilter := mailservice.ContactListFilter(query)
-	contacts, err := h.svc.ListContacts(c.Request().Context(), filter)
+	contacts, err := h.svc.ListContacts(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	tags, err := h.svc.ListContactTags(c.Request().Context())
+	tags, err := h.svc.ListContactTags(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ContactsPageTemplate, &maildto.ContactsPageResp{
+	return &maildto.ContactsPageResp{
 		Contacts: contacts.Items, Pagination: contacts.Pagination,
 		Keyword: filter.Keyword, Statuses: filter.Statuses, Tags: query.Tags,
 		TagOptions: tags, HasFilter: hasFilter,
-	}), nil
+	}, nil
 }
 
 // MailContactNewPage 渲染联系人新建页。
-func (h *Handle) MailContactNewPage(c *web.Ctx) (web.Result, error) {
-	tags, err := h.svc.ListContactTags(c.Request().Context())
+func (h *Handle) MailContactNewPage(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	tags, err := h.svc.ListContactTags(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ContactNewPageTemplate, &maildto.ContactFormPageResp{
+	return &maildto.ContactFormPageResp{
 		TagOptions: tags,
-	}), nil
+	}, nil
 }
 
 // MailContactEditPage 渲染联系人编辑页。
-func (h *Handle) MailContactEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MailContactEditPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.RequiredIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	contact, err := h.svc.GetContact(c.Request().Context(), query.ID)
+	ctx := c.Request().Context()
+	contact, err := h.svc.GetContact(ctx, query.ID)
 	if err != nil {
 		c.SetScene("mail.contactEdit")
 		return nil, err
 	}
-	tags, err := h.svc.ListContactTags(c.Request().Context())
+	tags, err := h.svc.ListContactTags(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ContactEditPageTemplate, &maildto.ContactFormPageResp{
+	return &maildto.ContactFormPageResp{
 		Contact: contact, TagOptions: tags,
-	}), nil
+	}, nil
 }
 
 // MailContactImportPage 渲染联系人导入页。
-func (h *Handle) MailContactImportPage(c *web.Ctx) (web.Result, error) {
-	return c.View(ContactImportPageTemplate, &maildto.ContactFormPageResp{}), nil
+func (h *Handle) MailContactImportPage(c *web.Ctx) (any, error) {
+	return &maildto.ContactFormPageResp{}, nil
 }
 
-// MailContactImport 导入联系人（HTML 片段出口）。
-func (h *Handle) MailContactImport(c *web.Ctx) (web.Result, error) {
+// MailContactImport 导入联系人。
+func (h *Handle) MailContactImport(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailContactImportForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	req := &maildto.ImportContactsReq{
 		Content:         []byte(form.Content),
 		ConsentDeclared: form.ConsentDeclared == "1" || form.ConsentDeclared == "on" || form.ConsentDeclared == "true",
@@ -101,55 +105,69 @@ func (h *Handle) MailContactImport(c *web.Ctx) (web.Result, error) {
 		UpdateExisting:  form.UpdateExisting == "1" || form.UpdateExisting == "on" || form.UpdateExisting == "true",
 		DefaultTags:     splitTagInput(form.Tags),
 	}
-	if _, err := h.svc.ImportContacts(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.ImportContacts(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MailContactStatus 改单条联系人状态（HTML 片段出口）。
-func (h *Handle) MailContactStatus(c *web.Ctx) (web.Result, error) {
+// MailContactStatus 改单条联系人状态。
+func (h *Handle) MailContactStatus(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailContactStatusForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	req := &maildto.UpdateContactStatusReq{
 		ID:     mailIDOfText(form.ID),
 		Status: form.Status,
 		Note:   form.Note,
 	}
-	if err := h.svc.UpdateContactStatus(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.UpdateContactStatus(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// MailContactsBulkStatus 批量改联系人状态（HTML 片段出口）。
-func (h *Handle) MailContactsBulkStatus(c *web.Ctx) (web.Result, error) {
+// MailContactsBulkStatus 批量改联系人状态。
+func (h *Handle) MailContactsBulkStatus(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailContactBulkStatusForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	target := strings.TrimSpace(form.Status)
 	switch target {
 	case "subscribed", "pending", "unsubscribed":
 	default:
-		return nil, mailBadReq(facing.New(mailenums.NoticeContactStatusBad))
+		return mailBadReq(facing.New(mailenums.NoticeContactStatusBad))
 	}
 
 	ids, err := mailBatchIDs(form.IDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	// 一次 service 调用：整批同一事务，任一条不存在或写库失败都整批回滚。
-	if err := h.svc.UpdateContactsStatus(c.Request().Context(), &maildto.UpdateContactsStatusReq{
+	ctx := c.Request().Context()
+	err = h.svc.UpdateContactsStatus(ctx, &maildto.UpdateContactsStatusReq{
 		IDs: ids, Status: target,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // MailMarketingRedirect 把历史入口 /admin/mail/marketing 跳到联系人页。
@@ -200,17 +218,19 @@ func mailContactUintOfText(text string) (uint64, error) {
 	return strconv.ParseUint(text, 10, 64)
 }
 
-// ContactSave 保存单条联系人（HTML 片段出口）。
-func (h *Handle) ContactSave(c *web.Ctx) (web.Result, error) {
+// ContactSave 保存单条联系人。
+func (h *Handle) ContactSave(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailContactSaveForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	id, err := mailContactUintOfText(form.ID)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	req := &maildto.SaveContactReq{
 		ID:            id,
 		Email:         form.Email,
@@ -221,84 +241,101 @@ func (h *Handle) ContactSave(c *web.Ctx) (web.Result, error) {
 		Status:        form.Status,
 		OperatorID:    mailContactOperator(c),
 	}
+
+	ctx := c.Request().Context()
 	if req.ID > 0 {
-		if err := h.svc.UpdateContact(c.Request().Context(), req); err != nil {
-			return nil, err
-		}
-	} else if _, err := h.svc.CreateContact(c.Request().Context(), req); err != nil {
-		return nil, err
+		err = h.svc.UpdateContact(ctx, req)
+	} else {
+		_, err = h.svc.CreateContact(ctx, req)
 	}
-	return web.Success(), nil
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-// ContactDelete 删除单条或批量联系人（HTML 片段出口）。
-func (h *Handle) ContactDelete(c *web.Ctx) (web.Result, error) {
+// ContactDelete 删除单条或批量联系人。
+func (h *Handle) ContactDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailContactDeleteForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	hasIDs := len(form.IDs) > 0
 	id := mailIDOfText(form.ID)
 	hasID := strings.TrimSpace(form.ID) != ""
 	if hasIDs == hasID {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	operator := mailContactOperator(c)
+	ctx := c.Request().Context()
 
 	if hasID {
 		if id == 0 {
-			return nil, mailInvalidParamErr()
+			return mailInvalidParamErr()
 		}
-		deleted, err := h.svc.DeleteContacts(c.Request().Context(), &maildto.DeleteContactsReq{
+		deleted, err := h.svc.DeleteContacts(ctx, &maildto.DeleteContactsReq{
 			IDs: []uint64{id}, OperatorID: operator,
 		})
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if deleted == 0 {
-			return nil, mailBadReq(mailenums.Err(mailenums.ErrContactNotFound))
+			return mailBadReq(mailenums.Err(mailenums.ErrContactNotFound))
 		}
-		return web.Success(), nil
+		return nil
 	}
 
 	ids, err := mailBatchIDs(form.IDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	// 一次 service 调用：整批同一事务，任一条失败整批回滚。
-	if _, err := h.svc.DeleteContacts(c.Request().Context(), &maildto.DeleteContactsReq{
+	_, err = h.svc.DeleteContacts(ctx, &maildto.DeleteContactsReq{
 		IDs: ids, OperatorID: operator,
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-// ContactTag 给联系人批量加/减标签（HTML 片段出口）。
-func (h *Handle) ContactTag(c *web.Ctx) (web.Result, error) {
+// ContactTag 给联系人批量加/减标签。
+func (h *Handle) ContactTag(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailContactTagForm](c)
 	if err != nil {
-		return nil, mailInvalidParamErr()
+		return mailInvalidParamErr()
 	}
+
 	addTags, removeTags := splitTagInput(form.Add), splitTagInput(form.Remove)
 	if len(addTags) == 0 && len(removeTags) == 0 {
-		return nil, mailBadReq(mailenums.Err(mailenums.ErrContactTagEmpty))
+		return mailBadReq(mailenums.Err(mailenums.ErrContactTagEmpty))
 	}
+
 	ids, err := mailBatchIDs(form.IDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	operator := mailContactOperator(c)
+	ctx := c.Request().Context()
+
 	// 一次 service 调用：加与减、整批联系人在同一事务里完成。
-	if _, terr := h.svc.TagContacts(c.Request().Context(), &maildto.TagContactsReq{
+	_, terr := h.svc.TagContacts(ctx, &maildto.TagContactsReq{
 		IDs:        ids,
 		Add:        addTags,
 		Remove:     removeTags,
 		OperatorID: operator,
-	}); terr != nil {
-		return nil, terr
+	})
+	if terr != nil {
+		return terr
 	}
-	return web.Success(), nil
+
+	return nil
 }
