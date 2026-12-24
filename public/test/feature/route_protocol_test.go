@@ -12,6 +12,7 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
@@ -110,7 +111,7 @@ func TestAssembledRouteProtocols(t *testing.T) {
 		{"GET", "/admin/inventory/reasons/edit", "fragment", true, "", 400, ""},
 		{"GET", "/api/inventory/reason/list?projectId=" + projectID, "json", true, "", 200, ""},
 		{"GET", "/admin/pages", "page", false, "", 401, ""},
-		{"POST", "/admin/menus/update", "fragment", false, "", 401, ""},
+		{"POST", "/admin/menus/update", "action", false, "", 401, ""},
 		{"GET", "/admin", "page", false, "", 401, ""},
 		{"GET", "/workbench", "page", false, "", 401, ""},
 		{"POST", "/workbench/inspector", "fragment", false, "", 401, ""},
@@ -133,7 +134,7 @@ func TestAssembledRouteProtocols(t *testing.T) {
 		{"GET", "/workbench/preview?id=" + page.ID, "document", true, "", 200, "独立草稿正文"},
 		{"GET", "/workbench", "page", true, "", 400, "缺少页面 id"},
 		{"POST", "/workbench/history", "fragment", true, "pageId=" + page.ID, 200, `data-wb-restore="1"`},
-		{"POST", "/admin/menus/update", "fragment", true, "title=draft", 400, "请求参数错误"},
+		{"POST", "/admin/menus/update", "action", true, "title=draft", 400, "请求参数错误"},
 		{"POST", "/workbench/seo-score", "json", true, "", 400, "草稿文档为空"},
 		{"POST", "/workbench/seo-score", "json", true, "draftDocument=%7B%7D", 200, `"Grade"`},
 	} {
@@ -141,7 +142,7 @@ func TestAssembledRouteProtocols(t *testing.T) {
 			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			req.Header.Set("Accept", "application/json")
-			if tc.protocol == "json" {
+			if tc.protocol == "json" || tc.protocol == "action" {
 				req.Header.Set("Accept", "text/html")
 			}
 			req.Header.Set("HX-Request", "true")
@@ -155,10 +156,21 @@ func TestAssembledRouteProtocols(t *testing.T) {
 			if rec.Code != tc.status || !strings.Contains(body, tc.want) {
 				t.Fatalf("期望 %d %q，得到 %d %s", tc.status, tc.want, rec.Code, body)
 			}
-			if tc.protocol == "json" {
+			if tc.protocol == "json" || tc.protocol == "action" {
 				envelope, err := support.ParseStandardResponse(rec)
 				if !strings.HasPrefix(ct, "application/json") || err != nil || envelope.Code != rec.Code || envelope.Message == "" {
 					t.Fatalf("数据响应不是对应状态的 JSON 信封：%s %s", ct, body)
+				}
+				if tc.protocol == "action" {
+					if rec.Header().Get("X-UI-Action") != "1" {
+						t.Fatal("操作回执缺少 X-UI-Action 标记")
+					}
+					if tc.status == http.StatusBadRequest {
+						var details struct{ Fields map[string]string }
+						if err := jsonx.Unmarshal(envelope.Data, &details); err != nil || details.Fields["id"] == "" || details.Fields["type"] == "" {
+							t.Fatalf("菜单更新缺少字段错误：%s", body)
+						}
+					}
 				}
 				return
 			}
