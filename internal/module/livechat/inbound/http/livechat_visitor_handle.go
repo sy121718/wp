@@ -67,82 +67,104 @@ func (h *Handle) readVisitorKey(r *http.Request) string {
 	return key
 }
 
-func (h *Handle) VisitorConfig(c *web.Ctx) (web.Result, error) {
+func (h *Handle) VisitorConfig(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ProjectQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	pid, err := resolveLivechatSiteProject(c, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := h.svc.PublicConfig(c.Request().Context(), pid)
+	ctx := c.Request().Context()
+
+	cfg, err := h.svc.PublicConfig(ctx, pid)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(cfg), nil
+
+	return cfg, nil
 }
 
-func (h *Handle) VisitorOpenSession(c *web.Ctx) (web.Result, error) {
+func (h *Handle) VisitorOpenSession(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[livechatdto.VisitorSessionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if req.ProjectID, err = resolveLivechatSiteProject(c, req.ProjectID); err != nil {
-		return nil, err
-	}
-	resp, err := h.svc.OpenOrResumeSession(c.Request().Context(), h.ensureVisitorCookie(c), req)
+
+	req.ProjectID, err = resolveLivechatSiteProject(c, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(resp), nil
+	ctx := c.Request().Context()
+
+	resp, err := h.svc.OpenOrResumeSession(ctx, h.ensureVisitorCookie(c), req)
+	if err != nil {
+		return nil, err
+	}
+
+	return resp, nil
 }
 
-func (h *Handle) VisitorMessages(c *web.Ctx) (web.Result, error) {
+func (h *Handle) VisitorMessages(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ProjectQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	pid, err := resolveLivechatSiteProject(c, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := h.svc.VisitorListMessages(c.Request().Context(), pid, h.readVisitorKey(c.Request()), c.Param("id"))
+	ctx := c.Request().Context()
+
+	resp, err := h.svc.VisitorListMessages(ctx, pid, h.readVisitorKey(c.Request()), c.Param("id"))
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(resp), nil
+
+	return resp, nil
 }
 
-func (h *Handle) VisitorSendMessage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) VisitorSendMessage(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[livechatdto.VisitorMessageReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if req.ProjectID, err = resolveLivechatSiteProject(c, req.ProjectID); err != nil {
-		return nil, err
-	}
-	resp, err := h.svc.VisitorSendMessage(c.Request().Context(), h.ensureVisitorCookie(c), c.Param("id"), req)
+
+	req.ProjectID, err = resolveLivechatSiteProject(c, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(resp), nil
+	ctx := c.Request().Context()
+
+	resp, err := h.svc.VisitorSendMessage(ctx, h.ensureVisitorCookie(c), c.Param("id"), req)
+	if err != nil {
+		return nil, err
+	}
+
+	return resp, nil
 }
 
-func (h *Handle) VisitorHandoff(c *web.Ctx) (web.Result, error) {
+func (h *Handle) VisitorHandoff(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[livechatdto.VisitorHandoffReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	pid, err := resolveLivechatSiteProject(c, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := h.svc.VisitorRequestHandoff(c.Request().Context(), pid, h.readVisitorKey(c.Request()), c.Param("id"))
+	ctx := c.Request().Context()
+
+	resp, err := h.svc.VisitorRequestHandoff(ctx, pid, h.readVisitorKey(c.Request()), c.Param("id"))
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(resp), nil
+
+	return resp, nil
 }
 
 func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {

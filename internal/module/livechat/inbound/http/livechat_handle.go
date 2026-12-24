@@ -34,113 +34,163 @@ func (h *Handle) perms(c *web.Ctx) livechatservice.PermissionsSnapshot {
 	return livechatservice.PermissionsFromCodes(codes)
 }
 
-func (h *Handle) ConversationsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ConversationsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ConvListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.ConversationsPageData(c.Request().Context(), builtin.CurrentUserID(c), q, h.perms(c)))
+
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+	perms := h.perms(c)
+
+	data, err := h.svc.ConversationsPageData(ctx, uid, q, perms)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) SettingsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ProjectQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.SettingsPageData(c.Request().Context(), q.ProjectID, h.perms(c)))
+
+	ctx := c.Request().Context()
+	perms := h.perms(c)
+
+	data, err := h.svc.SettingsPageData(ctx, q.ProjectID, perms)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) ListConversations(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListConversations(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ConvListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	res, _, err := h.svc.ListConversations(c.Request().Context(), q)
+
+	ctx := c.Request().Context()
+
+	res, _, err := h.svc.ListConversations(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) ConversationDetailFragment(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ConversationDetailFragment(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ConvDetailQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := q.Validate(); err != nil {
-		return nil, err
-	}
-	detail, err := h.svc.GetConversationDetail(c.Request().Context(), q.ProjectID, q.ID)
+
+	err = q.Validate()
 	if err != nil {
 		return nil, err
 	}
+	ctx := c.Request().Context()
+
+	detail, err := h.svc.GetConversationDetail(ctx, q.ProjectID, q.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	applyDetailPerms(detail, h.perms(c))
-	return c.Respond(detail, nil)
+	return detail, nil
 }
 
-func (h *Handle) AdminReply(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminReply(c *web.Ctx) (any, error) {
 	req, err := binding.Form[livechatdto.AgentReplyReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.AdminReply(c.Request().Context(), builtin.CurrentUserID(c), req)
+
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+
+	detail, err := h.svc.AdminReply(ctx, uid, req)
 	if err != nil {
 		return nil, err
 	}
+
 	applyDetailPerms(detail, h.perms(c))
-	return c.Respond(detail, nil)
+	return detail, nil
 }
 
-func (h *Handle) AdminTakeover(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminTakeover(c *web.Ctx) (any, error) {
 	req, err := binding.Form[livechatdto.ConvActionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.AdminTakeover(c.Request().Context(), builtin.CurrentUserID(c), req)
+
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+
+	detail, err := h.svc.AdminTakeover(ctx, uid, req)
 	if err != nil {
 		return nil, err
 	}
+
 	applyDetailPerms(detail, h.perms(c))
-	return c.Respond(detail, nil)
+	return detail, nil
 }
 
-func (h *Handle) AdminReleaseToAI(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminReleaseToAI(c *web.Ctx) (any, error) {
 	req, err := binding.Form[livechatdto.ConvActionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.AdminReleaseToAI(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	detail, err := h.svc.AdminReleaseToAI(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+
 	applyDetailPerms(detail, h.perms(c))
-	return c.Respond(detail, nil)
+	return detail, nil
 }
 
-func (h *Handle) AdminClose(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminClose(c *web.Ctx) (any, error) {
 	req, err := binding.Form[livechatdto.ConvActionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.AdminClose(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	detail, err := h.svc.AdminClose(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+
 	applyDetailPerms(detail, h.perms(c))
-	return c.Respond(detail, nil)
+	return detail, nil
 }
 
-func (h *Handle) AdminDissolveRoom(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminDissolveRoom(c *web.Ctx) (any, error) {
 	req, err := binding.Form[livechatdto.ConvActionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.AdminDissolveRoom(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	detail, err := h.svc.AdminDissolveRoom(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+
 	applyDetailPerms(detail, h.perms(c))
-	return c.Respond(detail, nil)
+	return detail, nil
 }
 
 func (h *Handle) SetPresence(c *web.Ctx) (web.Result, error) {
@@ -163,16 +213,20 @@ func (h *Handle) SetPresence(c *web.Ctx) (web.Result, error) {
 	}
 }
 
-func (h *Handle) GetSettings(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetSettings(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ProjectQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.svc.GetSettings(c.Request().Context(), q.ProjectID)
+
+	ctx := c.Request().Context()
+
+	st, err := h.svc.GetSettings(ctx, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(st), nil
+
+	return st, nil
 }
 
 func (h *Handle) SaveSettings(c *web.Ctx) (web.Result, error) {
