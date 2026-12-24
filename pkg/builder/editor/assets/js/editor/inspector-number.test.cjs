@@ -207,3 +207,35 @@ test('同ID当前节点外部更新后继续输入保留其它字段', () => {
     assert.equal(wb.findNode(node.id).props.title, '外部更新');
     assert.equal(wb.history.length, 2);
 });
+
+test('属性面板延迟写入仅提交末值，销毁和脱离面板后不再回写', async t => {
+    const { deferredFieldWrite } = await import('./methods/controls/base.js');
+    const originalWindow = global.window;
+    t.after(() => {
+        if (originalWindow === undefined) delete global.window;
+        else global.window = originalWindow;
+    });
+    const owner = new AbortController();
+    const field = { isConnected: true };
+    global.window = { WBUI: { mount(el, flag, setup) {
+        assert.equal(el, field);
+        setup(owner.signal);
+    } } };
+    const pending = deferredFieldWrite(field);
+    const calls = [];
+    const tick = () => new Promise(resolve => setTimeout(resolve, 5));
+    pending.schedule(() => calls.push('old'), 0);
+    pending.schedule(() => calls.push('new'), 0);
+    await tick();
+    pending.schedule(() => calls.push('cancelled'), 0);
+    pending.cancel();
+    await tick();
+    pending.schedule(() => calls.push('disposed'), 0);
+    owner.abort();
+    await tick();
+    global.window = {};
+    field.isConnected = false;
+    deferredFieldWrite(field).schedule(() => calls.push('detached'), 0);
+    await tick();
+    assert.deepEqual(calls, ['new']);
+});

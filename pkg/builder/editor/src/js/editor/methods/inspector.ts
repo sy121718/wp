@@ -407,6 +407,17 @@ export const inspectorMethods = {
                         && el.hasAttribute('data-wb-path') ? el : null;
                 }
                 panel.oninput = function (e) {
+                    // 面板更新会复用输入框，校验跟随当前选中节点，不给复用的节点叠加监听。
+                    const media = e.target as HTMLInputElement | null;
+                    const key = media?.getAttribute?.('data-wb-media-url');
+                    if (media && key && boundNode && self.selectedId === boundNode.id) {
+                        const ctx = { panel: panel!, node: boundNode, self: self as unknown as EditorInstance };
+                        const path = 'props.' + key;
+                        const err = fieldContractError(boundNode, path, media.value);
+                        if (err) { media.setAttribute('aria-invalid', 'true'); showFieldError(ctx, path, err); }
+                        else { media.removeAttribute('aria-invalid'); clearFieldError(ctx, path); }
+                        return;
+                    }
                     var part = ratioPart(e);
                     if (part) { commitRatio(part); return; }
                     var slider = rangeSlider(e);
@@ -706,8 +717,6 @@ export const inspectorMethods = {
                     self.arrangeInspector(ctx);
                     fillInspectorSlots(ctx);
                     attachDynamicBindings(ctx);
-                    // 原生字段与复杂字段使用同一个公共下拉。
-                    upgradeNativeSelects(ctx);
                     renderInspectorExtras(ctx);
                     renderHeadingLink(ctx as unknown as InspectorContext);
                     renderActionTargets(ctx as unknown as InspectorContext, meta);
@@ -735,11 +744,6 @@ export const inspectorMethods = {
                     ctx.panel.querySelectorAll<HTMLElement>('[data-wb-path][data-wb-kind="media"]').forEach(function (input) {
                         var key = input.getAttribute('data-wb-path') || '';
                         input.setAttribute('data-wb-media-url', key);
-                        input.addEventListener('input', function () {
-                            var err = fieldContractError(node!, 'props.' + key, (input as HTMLInputElement).value);
-                            if (err) { input.setAttribute('aria-invalid', 'true'); showFieldError(ctx, 'props.' + key, err); }
-                            else { input.removeAttribute('aria-invalid'); clearFieldError(ctx, 'props.' + key); }
-                        });
                     });
                     // P1-3：图集/轮播数组项批量粘贴入口：一次填入多行 URL，追加为图项。
                     // 挂在已有的图集面板前面，不动服务端片段也不重建面板 DOM。
@@ -767,6 +771,8 @@ export const inspectorMethods = {
                     }
                     // 联动后仍非法的字段给出就地提示（如 native 动作缺号码）。
                     renderFieldHints(ctx);
+                    // 所有字段和标签就绪后统一增强，再恢复已展开的下拉。
+                    upgradeNativeSelects(ctx);
                     window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
                     self.bindInspector();
                     if (focusRequest && textFocusRequests.get(self) === focusRequest) {

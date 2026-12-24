@@ -4,7 +4,7 @@ import { effective, effectiveWithSource } from '../../geometry.js';
 // 三端数据有两种形状：字符串（旧的单值，视为桌面值）与对象 {desktop,tablet,mobile}。
 // 读时归一，写时把字符串就地迁移成对象，保证旧文档不必先迁移也能编辑。
 
-import { get, commit, segmentFriendly } from './base.js';
+import { get, commit, segmentFriendly, deferredFieldWrite } from './base.js';
 import type { ControlContext } from './base.ts';
 import type { Control } from '../../contracts.ts';
 import type { Device } from '../../instance.ts';
@@ -266,20 +266,16 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 
     function write(v: string): void { io.write(io.device, v); }
 
-    var timer: ReturnType<typeof setTimeout> | null = null;
-    function commitDebounced(v: string): void {
-        if (timer) { clearTimeout(timer); timer = null; }
-        timer = setTimeout(function () { timer = null; write(v); }, 120);
-    }
-
+    const pending = deferredFieldWrite(slider);
     // 滑块：回填文本，120ms 防抖提交；松手立即提交。
     slider.addEventListener('input', function () {
         input.value = slider.value;
         setFilled(true);
-        commitDebounced(slider.value + unitSel.value);
+        const value = slider.value + unitSel.value;
+        pending.schedule(() => write(value), 120);
     });
     slider.addEventListener('change', function () {
-        if (timer) { clearTimeout(timer); timer = null; }
+        pending.cancel();
         input.value = slider.value;
         setFilled(true);
         write(slider.value + unitSel.value);
@@ -291,6 +287,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     // 手输的单位会被丢弃并同步下拉 —— 否则同一个值会出现「框里写 2rem、下拉显示 px」
     // 这种自相矛盾的状态，下次拖滑块就按下拉的单位写回去了。
     input.addEventListener('change', function () {
+        pending.cancel();
         var v = input.value.trim();
         if (v === '') {
             write('');
@@ -328,6 +325,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     };
 
     unitSel.addEventListener('change', function () {
+        pending.cancel();
         var nextUnit = unitSel.value;
         var v = input.value.trim();
         var num = Number(v);
@@ -446,25 +444,24 @@ export function responsiveNumberField(
     input.value = cur === '' || !isFinite(cur as number) ? '' : String(cur);
     input.setAttribute('aria-label', label);
 
-    var timer: ReturnType<typeof setTimeout> | null = null;
+    window.WBUI?.scrub?.attach(input);
+    window.WBUI?.vernier?.attach(slider);
+    const pending = deferredFieldWrite(slider);
     function write(v: number | null): void {
         writeResponsiveNumber(ctx, path, device, v);
         if (opts.onChange) opts.onChange(device, v);
     }
-    function flush(v: number, delay: number): void {
-        if (timer) { clearTimeout(timer); timer = null; }
-        timer = setTimeout(function () { timer = null; write(v); }, delay);
-    }
     slider.addEventListener('input', function () {
         var n = Number(slider.value);
         input.value = slider.value;
-        flush(n, 120);
+        pending.schedule(() => write(n), 120);
     });
     slider.addEventListener('change', function () {
-        if (timer) { clearTimeout(timer); timer = null; }
+        pending.cancel();
         write(Number(slider.value));
     });
     input.addEventListener('change', function () {
+        pending.cancel();
         if (input.value === '') { write(null); return; }
         var n = Number(input.value);
         if (!isFinite(n)) return;

@@ -270,6 +270,26 @@ export function segmentFriendly(choices: SegmentChoice[]): boolean {
     return width <= SEGMENT_WIDTH_MAX;
 }
 
+// 数值输入和滑块共用延迟写入，面板销毁或立即提交时取消旧值。
+export function deferredFieldWrite(el: HTMLElement) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function cancel() {
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
+    }
+    window.WBUI?.mount?.(el, 'InspectorWrite', signal => signal.addEventListener('abort', cancel, { once: true }));
+    return {
+        cancel,
+        schedule(write: () => void, delay: number) {
+            cancel();
+            timer = setTimeout(() => {
+                timer = undefined;
+                if (el.isConnected !== false) write();
+            }, delay);
+        }
+    };
+}
+
 export function field(
     ctx: ControlContext, label: string, path: string, kind: string,
     choices?: SegmentChoice[] | null, after?: AfterCommit | null, extra?: FieldExtra | null,
@@ -382,20 +402,19 @@ export function field(
         if (same) { return; }
         commit(ctx, path, value, after);
     };
-    var numberTimer: number | null = null;
+    const pending = kind === 'number' ? deferredFieldWrite(input) : null;
     var flushNumber = function (): void {
-        if (numberTimer !== null) { window.clearTimeout(numberTimer); numberTimer = null; }
+        pending?.cancel();
         commitNumber(clampValue());
     };
     input.addEventListener('input', function () {
         if (kind !== 'number') { return; }
         // 300ms 防抖：连续键入只在停顿后落盘一次，避免中间值进历史栈与整页重编译。
-        if (numberTimer !== null) { window.clearTimeout(numberTimer); }
-        numberTimer = window.setTimeout(function () { numberTimer = null; commitNumber(clampValue()); }, 300);
+        pending?.schedule(() => commitNumber(clampValue()), 300);
     });
     input.addEventListener('change', flushNumber);
     // 数值字段可选并联滑块（ct:"slider" 声明的字段）：拖动即时回填数字框，
-    // 120ms 防抖合并提交，松手立即提交 —— 避免每一帧都进 undo 栈与整树重渲染。
+    // 松手立即提交 —— 避免每一帧都进 undo 栈与整树重渲染。
     if (kind === 'number' && extra && extra.range && extra.min !== undefined && extra.max !== undefined) {
         var slider = document.createElement('input');
         slider.type = 'range';
@@ -406,8 +425,8 @@ export function field(
         slider.value = input.value === '' ? String(extra.min) : String(Number(input.value));
         // 拖动过程中只回填数字框（不提交）：滑条的值天然在 [min,max] 内，
         // 但每帧提交会把整棵文档编译一遍；松手（change）才落盘一次。
-        slider.addEventListener('input', function () { input.value = slider.value; });
-        slider.addEventListener('change', function () { input.value = slider.value; commitNumber(Number(slider.value)); });
+        slider.addEventListener('input', function () { pending?.cancel(); input.value = slider.value; });
+        slider.addEventListener('change', function () { pending?.cancel(); input.value = slider.value; commitNumber(Number(slider.value)); });
         input.addEventListener('input', function () {
             if (input.value !== '' && Number(input.value) >= Number(slider.min) && Number(input.value) <= Number(slider.max)) {
                 slider.value = input.value;
