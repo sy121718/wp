@@ -27,18 +27,20 @@
         <section class="card card-body">
             <h2 class="card-title">{{ t("oeOvLoss", "亏损订单（已结算）") }}</h2>
             {{if len(.LossOrders) == 0}}<p class="hint">{{ t("oeOvNoLoss", "没有亏损订单。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("oeOvOrderNo", "订单号") }}</th><th>{{ t("oeOvProfit", "利润") }}</th>{{if canOrderDetail}}<th class="col-actions"></th>{{end}}</tr></thead>
-                <tbody>
+            <table x-table class="data-table" :actions="canOrderDetail">
+<template x-slot="head">
+    <th t="oeOvOrderNo">订单号</th>
+    <th t="oeOvProfit">利润</th>
+</template>
+
                 {{range _, r := .LossOrders}}
                 <tr>
                     <td data-label="{{ t("oeOvOrderNo", "订单号") }}"><code>{{r.Label}}</code> <span class="move-meta">{{r.Sub}}</span></td>
                     <td data-label="{{ t("oeOvProfit", "利润") }}">{{ money(r.Value, cur) }}</td>
-                    {{if canOrderDetail}}<td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ route("admin.order.detail", "project", selectedProject, "orderId", r.OrderID) }}">{{ t("oeOvOpen", "查看") }}</a></td>{{end}}
+                    <td x-row-actions><a class="btn btn-sm btn-ghost" href="{{ route("admin.order.detail", "project", selectedProject, "orderId", r.OrderID) }}">{{ t("oeOvOpen", "查看") }}</a></td>
                 </tr>
                 {{end}}
-                </tbody>
-            </table>
+                </table>
             {{end}}
         </section>
     </div>
