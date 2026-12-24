@@ -159,8 +159,9 @@ func TestProductsBulkPricing(t *testing.T) {
 		"note":       "批量改价：成本翻倍",
 	})
 	benv := decodeJSONEnvelope(t, blockedRec)
-	if benv.Code != http.StatusConflict {
-		t.Fatalf("含不可处理条目应整批拒绝（409），实际 %d：%s", benv.Code, benv.Message)
+	if blockedRec.Code != http.StatusConflict || benv.Code != blockedRec.Code ||
+		!strings.HasPrefix(blockedRec.Header().Get("Content-Type"), "application/json") || blockedRec.Header().Get("X-UI-Action") != "" {
+		t.Fatalf("含不可处理条目应整批拒绝（409），实际 HTTP %d：%s", blockedRec.Code, blockedRec.Body.String())
 	}
 	blockedItems, _ := benv.Data["items"].([]any)
 	seenGhost := false
@@ -200,8 +201,10 @@ func TestProductsBulkPricing(t *testing.T) {
 		"rounding":   productenums.PricingRoundingNone,
 		"note":       "批量改价：成本翻倍",
 	})
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("批量改价应返回 HTML 成功片段，实际 %d：%s", rec.Code, rec.Body.String())
+	env := decodeJSONEnvelope(t, rec)
+	if rec.Code != http.StatusOK || env.Code != rec.Code || env.Message != "操作成功" || env.Data != nil ||
+		!strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") || rec.Header().Get("X-UI-Action") != "" {
+		t.Fatalf("批量改价应返回 JSON 成功消息，实际 HTTP %d：%s", rec.Code, rec.Body.String())
 	}
 
 	got1, serr := f.svc.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p1.ID})
