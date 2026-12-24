@@ -1,2 +1,3 @@
+{* @route POST /api/comment/review *}
 {* 评论审核结果：完整参数句，数量由具名参数承载。 *}
 {{if .Status == "approved"}}{{t("cmtDoneApprove", "已通过 {count} 条评论。", map("count", .Affected))}}{{else if .Status == "rejected"}}{{t("cmtDoneReject", "已驳回 {count} 条评论。", map("count", .Affected))}}{{else if .Status == "spam"}}{{t("cmtDoneSpam", "已将 {count} 条评论标记为垃圾。", map("count", .Affected))}}{{else}}{{t("cmtDoneMixed", "已审核 {count} 条评论。", map("count", .Affected))}}{{end}}

@@ -36,7 +36,7 @@ func TestCommentAdminListOverflowProjection(t *testing.T) {
 	view.SetAdminPort(view.AdminPort{CanAccess: func(*web.Ctx, string, string) bool { return false }})
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	h := commenthttp.NewHandle(svc, boundaryProjects{}, nil)
-	r.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage).Page(commenthttp.CommentsPageTemplate)
+	r.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage)
 	if err := r.Group("/admin/comments").BindViews(); err != nil {
 		t.Fatal(err)
 	}

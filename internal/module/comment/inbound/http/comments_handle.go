@@ -16,9 +16,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// CommentsPageTemplate 是评论管理整页模板。
-const CommentsPageTemplate = "admin/comment/comments.html"
-
 type commentProjectLister interface {
 	List(ctx context.Context) ([]projectdto.ProjectResp, error)
 }

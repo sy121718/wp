@@ -55,6 +55,9 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 			pageview.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(17)); c.Next() })
 			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(stub, nil, nil).Review)
+			if err := r.Group("/api/comment/review").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			form := url.Values{"projectId": {"p-1"}, "ids": {"12", "13"}, "status": {tc.status}}
 			req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -93,6 +96,9 @@ func TestCommentReviewRejectsInvalidForm(t *testing.T) {
 			pageview.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(svc, nil, nil).Review)
+			if err := r.Group("/api/comment/review").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(tc.form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -112,6 +118,9 @@ func TestCommentReviewHidesInternalError(t *testing.T) {
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}, nil, nil).Review)
+	if err := r.Group("/api/comment/review").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	form := url.Values{"ids": {"1"}, "status": {"approved"}}
 	req := httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
