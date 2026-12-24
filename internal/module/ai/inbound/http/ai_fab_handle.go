@@ -203,16 +203,17 @@ func fabDoneNote(c *web.Ctx, res *aidto.SendMessageResult, truncated bool) strin
 }
 
 // FabHistory 返回当前登录人的最近对话。
-func (h *Handle) FabHistory(c *web.Ctx) (web.Result, error) {
+func (h *Handle) FabHistory(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
-	turns, err := h.sessions.RecentDialogue(c.Request().Context(), fabSessionKeyOf(uid), 0, uid)
+	ctx := c.Request().Context()
+	turns, err := h.sessions.RecentDialogue(ctx, fabSessionKeyOf(uid), 0, uid)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
 	if turns == nil {
 		turns = []aidto.DialogueTurn{}
 	}
-	return web.OK(aidto.FabHistoryResp{Items: turns}), nil
+	return aidto.FabHistoryResp{Items: turns}, nil
 }
 
 func writeFabStreamError(c *web.Ctx, text string) {

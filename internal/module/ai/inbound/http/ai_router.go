@@ -106,7 +106,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	frag.POST("/provider/status", handle.SetProviderStatus)
 	frag.POST("/provider/models/save", handle.SaveModels)
 	frag.POST("/provider/models/restore", handle.RestoreDefaultModels)
-	g.POST("/provider/models/fetch", handle.FetchAvailableModels)
+	gJSON.POST("/provider/models/fetch", handle.FetchAvailableModels)
 
 	// 候选与追加各有独立权限点：前者会解密密钥打远端 /models，后者会改写目录。
 	frag.POST("/provider/models/candidates", handle.ModelCandidates)
@@ -116,10 +116,10 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	gJSON.GET("/session/get", sessionHandle.Get)
 	gJSON.GET("/session/events", sessionHandle.Events)
 	gJSON.POST("/session/fold/plan", sessionHandle.FoldPlan)
-	g.POST("/session/append", sessionHandle.Append)
-	g.POST("/session/rename", sessionHandle.Rename)
-	g.POST("/session/archive", sessionHandle.Archive)
-	g.POST("/session/fold", sessionHandle.Fold)
+	gJSON.POST("/session/append", sessionHandle.Append)
+	gJSON.POST("/session/rename", sessionHandle.Rename)
+	gJSON.POST("/session/archive", sessionHandle.Archive)
+	gJSON.POST("/session/fold", sessionHandle.Fold)
 	RegisterSessionSendRoute(g, sessionHandle)
 
 	gJSON.POST("/chat", handle.Chat)
@@ -190,7 +190,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	// 支持多模态图片 data URI，需放行上传体上限（BUG-375）。
 	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
 
-	adminPages.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
+	adminPages.JSON().GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
 
 	if pendingSvc != nil {
 		ah := &aiActionHandle{pending: pendingSvc}
