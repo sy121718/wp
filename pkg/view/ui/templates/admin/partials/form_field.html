@@ -1,5 +1,6 @@
 {* 原生 input、select、textarea 上的 x-field 自动调用下方两个块。
    控件的 id 用于标签、提示和错误区，required 保留浏览器校验并显示必填号。
+   x-field 合并已有 aria-describedby 和实际显示的提示、错误 ID，初始报错时标记 aria-invalid。
    label、help、error 接收已取词的文本，wide 让字段在网格中占满一行。
    多元素字段可显式调用 fieldOpen 和 fieldClose，把相同的控件 id 传给两个块。
    用法见 docs/ui-components.md 第 2.2 节。 *}

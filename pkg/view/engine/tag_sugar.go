@@ -702,11 +702,11 @@ func (p *sugarParser) splitWrapperAttrs(cc *compiledSugarComponent, attrs []pars
 			continue
 		}
 		key := strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:")
-		if _, ok := cc.allowed[key]; !ok && a.rawName != "x-if" {
+		if _, ok := cc.allowed[kebabToCamel(key)]; !ok && a.rawName != "x-if" {
 			inner = append(inner, a)
 			continue
 		}
-		if slices.Contains(cc.bindProps, key) {
+		if slices.Contains(cc.bindProps, key) && !slices.Contains(cc.spec.CloseProps, key) {
 			if strings.HasPrefix(a.rawName, "t:") {
 				return nil, nil, p.lineErr(a.line, "%s 的共用属性 %s 不支持取词", cc.spec.Tag, key)
 			}
@@ -940,6 +940,19 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		for i, a := range elementAttrs {
 			if key, ok := strings.CutPrefix(a.rawName, ":"); ok && slices.Contains(cc.bindProps, key) {
 				elementAttrs[i].rawValue = props[key]
+			}
+		}
+		for _, rule := range spec.WrappedAttrs {
+			expr := rule.Value(props, propOrDefault(props, kebabToCamel(rule.Name), `""`))
+			if expr == "" {
+				continue
+			}
+			// 内层组件按自己的属性声明处理；普通元素仅输出有值的属性。
+			if innerComponent != nil {
+				elementAttrs = append(elementAttrs, parsedAttr{rawName: ":" + rule.Name, rawValue: expr, hasValue: true})
+			} else {
+				text := fmt.Sprintf(`{{if __wrapped := (%s); __wrapped != ""}} %s="{{ __wrapped }}"{{end}}`, expr, rule.Name)
+				elementAttrs = append(elementAttrs, parsedAttr{rawText: text})
 			}
 		}
 		var element string

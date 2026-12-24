@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/url"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +25,7 @@ func injectGlobals(set *jet.Set) {
 	// 独立语言的模板片段可在局部绑定 t，不改变外层的请求语言。
 	set.AddGlobal("tFor", TranslateFunc)
 	set.AddGlobal("tableLayout", jet.Func(newTableLayout))
+	set.AddGlobal("fieldDescription", fieldDescription)
 	set.AddGlobal("money", money)
 	set.AddGlobal("fixed", fixed)
 	set.AddGlobal("percent", percent)
@@ -653,4 +655,24 @@ func slotKindKey(kind string) string {
 	default:
 		return ""
 	}
+}
+
+// fieldDescription 保留调用方的描述顺序，再补充本次实际显示的提示和错误。
+func fieldDescription(id string, help, message, existing any) string {
+	var refs []string
+	add := func(ref string) {
+		if !slices.Contains(refs, ref) {
+			refs = append(refs, ref)
+		}
+	}
+	for _, ref := range strings.Fields(stringify(existing)) {
+		add(ref)
+	}
+	if stringify(help) != "" {
+		add(id + "-hint")
+	}
+	if stringify(message) != "" {
+		add(id + "-error")
+	}
+	return strings.Join(refs, " ")
 }

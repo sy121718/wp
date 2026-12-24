@@ -234,16 +234,20 @@ func adminSugarComponents() []engine.SugarComponent {
 		{
 			Tag:          "x-field",
 			WrapElements: []string{"input", "textarea", "select"},
-			BindProps:    []string{"required"},
-			BoolProps:    []string{"wide"},
-			Import:       "/admin/partials/form_field.html",
-			Kind:         engine.SugarPair,
-			Block:        "fieldOpen",
-			CloseBlock:   "fieldClose",
-			Props:        []string{"label", "required", "wide"},
-			CloseProps:   []string{"help", "error"},
-			SharedProps:  []string{"id"},
-			Required:     []string{"id", "label"},
+			WrappedAttrs: []engine.WrappedAttr{
+				{Name: "aria-describedby", Value: fieldDescriptionExpr},
+				{Name: "aria-invalid", Value: fieldInvalidExpr},
+			},
+			BindProps:   []string{"required"},
+			BoolProps:   []string{"wide"},
+			Import:      "/admin/partials/form_field.html",
+			Kind:        engine.SugarPair,
+			Block:       "fieldOpen",
+			CloseBlock:  "fieldClose",
+			Props:       []string{"label", "required", "wide"},
+			CloseProps:  []string{"help", "error"},
+			SharedProps: []string{"id"},
+			Required:    []string{"id", "label"},
 		},
 		// 特殊语义组件：foot 插槽需解包并前置 {{yield modalFoot()}}
 		{
@@ -422,4 +426,28 @@ func adminSugarComponents() []engine.SugarComponent {
 			},
 		},
 	}
+}
+
+func fieldDescriptionExpr(props map[string]string, current string) string {
+	help, message := props["help"], props["error"]
+	if help == "" && message == "" && current == `""` {
+		return ""
+	}
+	if help == "" {
+		help = `""`
+	}
+	if message == "" {
+		message = `""`
+	}
+	return fmt.Sprintf("fieldDescription(%s,%s,%s,%s)", props["id"], help, message, current)
+}
+
+func fieldInvalidExpr(props map[string]string, current string) string {
+	if message := props["error"]; message != "" {
+		return fmt.Sprintf(`(%s != "" ? "true" : %s)`, message, current)
+	}
+	if current == `""` {
+		return ""
+	}
+	return current
 }

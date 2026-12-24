@@ -39,6 +39,13 @@ type SugarSlotSpec struct {
 	Prefix string
 }
 
+// WrappedAttr 根据容器参数与原生属性的原值表达式生成可选的属性值表达式。
+// 返回空表达式或求值为空串时省略该属性。
+type WrappedAttr struct {
+	Name  string
+	Value func(props map[string]string, current string) string
+}
+
 // SugarComponent 定义原生元素增强指令或独立组件标签的展开契约。
 //
 // 通用引擎只按本结构做属性校验、别名归一化、插槽提取与 import 注入，
@@ -56,6 +63,7 @@ type SugarComponent struct {
 	// WrapElements 指定保留原生元素的容器指令。SharedProps 和 BindProps 与元素共用，
 	// 其余块参数只传给容器，未声明的属性仍由原生元素处理。
 	WrapElements []string
+	WrappedAttrs []WrappedAttr
 	// FixedAttr 和 FixedValue 声明增强器固定输出的原生属性，例如 method="post"。
 	FixedAttr, FixedValue string
 	// ImplicitFixed 允许省略固定属性，守卫仍按组件实际输出的值编译。
@@ -222,6 +230,13 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			cc.closeProps[p] = struct{}{}
 			cc.allowed[p] = struct{}{}
 		}
+		for _, a := range d.WrappedAttrs {
+			key := kebabToCamel(a.Name)
+			if _, conflict := cc.allowed[key]; conflict || len(d.WrapElements) == 0 || a.Value == nil || !forwardedName.MatchString(a.Name) {
+				return nil, fmt.Errorf("组件 %s 的容器属性 %q 无效或重复", d.Tag, a.Name)
+			}
+			cc.allowed[key] = struct{}{}
+		}
 		for _, p := range d.OptionProps {
 			if p == "" {
 				return nil, fmt.Errorf("sugar: 组件 <%s> OptionProps 包含空名称", d.Tag)
@@ -274,6 +289,10 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			cc.slotOrder = append(cc.slotOrder, sl.Name)
 		}
 		cc.bindProps = append(append([]string(nil), d.SharedProps...), d.BindProps...)
+		if len(d.WrappedAttrs) != 0 {
+			// 闭块与元素可能共用动态值，避免重复执行表达式。
+			cc.bindProps = append(cc.bindProps, d.CloseProps...)
+		}
 		for _, key := range d.BindProps {
 			if _, ok := cc.openProps[key]; !ok {
 				return nil, fmt.Errorf("%s 绑定的属性 %s 未声明", d.Tag, key)
@@ -340,6 +359,7 @@ func sortStrings(ss []string) {
 
 func cloneSugarComponent(d SugarComponent) SugarComponent {
 	d.WrapElements = append([]string(nil), d.WrapElements...)
+	d.WrappedAttrs = append([]WrappedAttr(nil), d.WrappedAttrs...)
 	d.Props = append([]string(nil), d.Props...)
 	d.CloseProps = append([]string(nil), d.CloseProps...)
 	d.BindProps = append([]string(nil), d.BindProps...)

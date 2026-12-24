@@ -111,7 +111,7 @@ func TestNativeFieldRendersWithFormFieldBlocks(t *testing.T) {
 <textarea x-field :label=".Label" id="remarks" class="form-textarea" name="remarks" rows="4" required>{{.Remarks}}</textarea>`
 	const explicit = `{{import "partials/form_field.html"}}
 {{yield fieldOpen(id="wh-name", label=t("invLabelName", "仓库名称"), required=true, wide=true)}}
-<input class="form-input" id="wh-name" type="text" name="name" :value=".Name" required maxlength="50" aria-describedby="wh-name-hint wh-name-error">
+<input class="form-input" id="wh-name" type="text" name="name" :value=".Name" required maxlength="50" aria-describedby="wh-name-hint wh-name-error" aria-invalid="true">
 {{yield fieldClose(id="wh-name", help=.Hint, error=.Error)}}
 {{yield fieldOpen(id="direction", label="方向")}}
 <select id="direction" name="direction" class="form-select" data-mode="manual">

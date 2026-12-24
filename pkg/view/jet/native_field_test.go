@@ -31,7 +31,7 @@ func TestNativeFieldRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{`class="form-field form-field--wide"`, `for="name">名称`, `id="name" required`, `value="&lt;正文&gt;" readonly`, `aria-describedby="name-hint name-error" data-custom="keep"`, `id="name-hint">请填写`, `id="name-error" role="alert">&lt;重复&gt;`, `<select id="choice" multiple><option selected value="a">&lt;正文&gt;</option></select>`, `<textarea id="memo" rows="4" disabled>&lt;正文&gt;</textarea>`} {
+	for _, want := range []string{`class="form-field form-field--wide"`, `for="name">名称`, `id="name" required`, `value="&lt;正文&gt;" readonly`, `aria-describedby="name-hint name-error"`, `data-custom="keep"`, `aria-invalid="true"`, `id="name-hint">请填写`, `id="name-error" role="alert">&lt;重复&gt;`, `<select id="choice" multiple><option selected value="a">&lt;正文&gt;</option></select>`, `<textarea id="memo" rows="4" disabled>&lt;正文&gt;</textarea>`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("缺少 %s：%s", want, got)
 		}
@@ -130,5 +130,43 @@ func TestNativeFieldDynamicAttributes(t *testing.T) {
 		if !strings.Contains(got, value) || !strings.Contains(got, `for="ve-price-A"`) || !strings.Contains(got, `id="ve-price-A"`) || !strings.Contains(got, `id="ve-price-A-error"`) || strings.Contains(got, " readonly") != edit || strings.Contains(got, " required") == edit || strings.Contains(got, `class="req"`) == edit {
 			t.Fatalf("IsEdit=%t 时控件与外层字段不一致：%s", edit, got)
 		}
+	}
+}
+
+func TestNativeFieldDescriptions(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "ui/select.jet"}), false, []string{"", ".html"})
+	calls := 0
+	set.AddGlobal("message", func(s string) string { calls++; return s })
+	tpl, err := set.Parse("field.html", `<input x-field :id=".ID" label="名称" :help="message(.Help)" :error="message(.Error)" :aria-describedby=".Existing" :aria-invalid="false">
+ <textarea x-field id="memo" label="备注" :error=".Error"></textarea>
+ <select x-field x-options :current=".ID" name="pick" id="choice" label="选项" :help=".Help"></select>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, show := range []bool{true, false} {
+		var out strings.Builder
+		value := ""
+		if show {
+			value = "<test>"
+		}
+		if err = tpl.Execute(&out, nil, map[string]any{"ID": "name", "Help": value, "Error": value, "Existing": "other other name-hint"}); err != nil {
+			t.Fatal(err)
+		}
+		got := out.String()
+		if show {
+			for _, want := range []string{`aria-describedby="other name-hint name-error"`, `aria-describedby="memo-error"`, `aria-describedby="choice-hint"`} {
+				if !strings.Contains(got, want) {
+					t.Errorf("缺少 %q：%s", want, got)
+				}
+			}
+			if strings.Count(got, `aria-invalid="true"`) != 2 || strings.Count(got, "aria-invalid=") != 2 {
+				t.Errorf("错误状态：%s", got)
+			}
+		} else if strings.Count(got, "aria-describedby=") != 1 || !strings.Contains(got, `aria-invalid="false"`) || strings.Count(got, "aria-invalid=") != 1 {
+			t.Errorf("空状态：%s", got)
+		}
+	}
+	if calls != 4 {
+		t.Fatalf("重复求值 %d", calls)
 	}
 }
