@@ -935,19 +935,58 @@
         if (title) { title.setAttribute('data-list-view-title', ''); }
     }
 
-    function decorateRows(table: HTMLTableElement) {
-        var headers = headerCells(table).map(function (cell) {
-            return (cell.textContent || '').trim();
-        });
-        dataRows(table).forEach(function (row) {
-            var cells = Array.prototype.slice.call(row.cells) as HTMLTableCellElement[];
-            cells.forEach(function (cell, index) {
-                if (!cell.hasAttribute('data-label')) {
-                    cell.setAttribute('data-label', headers[index] || '');
-                }
-            });
-            markTitle(cells);
-        });
+    // 只更新自己补过的标签，保留模板或后续交互显式写入的值（包括空串）。
+    const inferredLabels = new WeakMap<HTMLTableCellElement, string>();
+    function syncLabel(cell: HTMLTableCellElement, label: string) {
+        const current = cell.getAttribute('data-label');
+        if (current !== null && current !== inferredLabels.get(cell)) {
+            inferredLabels.delete(cell);
+            return;
+        }
+        if (label) {
+            if (current !== label) cell.setAttribute('data-label', label);
+            inferredLabels.set(cell, label);
+        } else if (current !== null) {
+            cell.removeAttribute('data-label');
+            inferredLabels.delete(cell);
+        }
+    }
+
+    function decorateRows(table: HTMLTableElement, only?: HTMLTableRowElement) {
+        const headers: string[] = [];
+        // 合并表头只占列位，后续独立列仍可准确对应。多行表头需显式标注。
+        if (table.tHead?.rows.length === 1) {
+            for (const head of headerCells(table)) {
+                const simple = head.colSpan === 1 && head.rowSpan === 1 && !head.classList.contains('col-check');
+                headers.push(simple ? (head.textContent || '').trim() : '');
+                for (let i = 1; i < head.colSpan; i++) headers.push('');
+            }
+        }
+        for (const body of Array.from(table.tBodies)) {
+            if (only && only.parentElement !== body) continue;
+            const grouped = !!body.querySelector(':scope > tr > [rowspan]:not([rowspan="1"])');
+            for (const row of only && !grouped ? [only] : Array.from(body.rows)) {
+                const cells = Array.from(row.cells);
+                const regular = !grouped && !cells.some(cell => cell.hasAttribute('colspan'));
+                const aligned = regular && cells.length === headers.length;
+                cells.forEach((cell, index) => {
+                    syncLabel(cell, aligned && !cell.classList.contains('col-check') ? headers[index] : '');
+                });
+                if (regular) markTitle(cells);
+            }
+        }
+    }
+
+    function decorateTables(scope: Element | Document) {
+        // 插入单行时只处理该行，表头变化则重算本表。内表按自己的表头独立扫描。
+        if ('closest' in scope) {
+            const table = scope.closest('table');
+            if (table?.hasAttribute('data-list-view-table')) {
+                const row = scope.closest('tr');
+                decorateRows(table, row?.parentElement?.tagName === 'TBODY' && row.closest('table') === table ? row : undefined);
+            }
+        }
+        scope.querySelectorAll<HTMLTableElement>('table[data-list-view-table]').forEach(t => decorateRows(t));
     }
 
     /* ── 字段显示：按列序保存隐藏下标，表头与单元格一起隐藏 ───────────────── */
@@ -1299,7 +1338,6 @@
             broadcastRescan(host);
         }
 
-        decorateRows(st.table);
         applyHidden(st.table, storedColumns(st.table));
         appended.forEach(broadcastRescan);
 
@@ -1784,7 +1822,6 @@
         if (!table) { return; }
         card.setAttribute('data-list-view-ready', '1');
         table.setAttribute('data-list-view-table', '');
-        decorateRows(table);
         applyHidden(table, storedColumns(table));
         applyPins(table);
         bindTableWrap(table);
@@ -2177,10 +2214,11 @@
         }
     }
 
-    function initAll() {
+    function initAll(event?: Event) {
         pruneDetachedStates();
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.filter-card'), setupMobileFilter);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card'), initCard);
+        decorateTables((event as CustomEvent<WBRescanDetail> | undefined)?.detail?.el || document);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLTableElement>('table.data-table'), function (table: HTMLTableElement) {
             applyPins(table);
             bindTableWrap(table);

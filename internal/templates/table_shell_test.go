@@ -204,6 +204,9 @@ func TestListCardOpenOptionalTitle(t *testing.T) {
 func TestTableShellPinDefaults(t *testing.T) {
 	defHTML := renderShell(t, "admin/partials/table_shell.html",
 		`{{import "shell.html"}}{{yield tableOpen(cls="data-table", selectable=true)}}<th>名称</th><th class="col-actions">操作</th>{{yield tableHeadClose()}}{{yield tableClose()}}`)
+	if !strings.Contains(defHTML, "data-list-view-table") {
+		t.Errorf("公共表格需要标记以便独立扫描表头及移动端标签：%s", defHTML)
+	}
 	if strings.Contains(defHTML, `data-pin-check`) || strings.Contains(defHTML, `data-pin-actions`) {
 		t.Errorf("默认 tableOpen 不应输出多余 data-pin-* 属性，实际：%s", defHTML)
 	}
