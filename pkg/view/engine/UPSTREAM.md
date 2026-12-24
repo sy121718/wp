@@ -35,8 +35,8 @@
 | `(value, error)` 双返回值传播（T62-H） | `evalPipeCallExpression` 在第二个返回值为非 nil error 时让表达式失败，由 `node.error` 转成模板错误；上游 v6.3.3 只取第一个返回值、静默丢弃 error。模板全局 `route()` 的反查失败即依赖这条路径。 |
 | 缺键安全的 `??` 空值合并 | `NodeCoalesceExpr` 对未定义标识符、`nil` 链及 `map` 缺键安全回落到右侧操作数（保留 `""`、`0`、`false` 非空语义，且强类型 `struct` 字段拼写错误仍报错）。 |
 | 块级插槽捕获与选项归一化内置函数 | `slotOpen` / `slotClose` 通过栈式 `Writer` 捕获块级 HTML 进 `pendingSlots`（内部动态插值仍自动经 `escapee` HTML 转义）；`filterOpts` / `optMatch` 统一归一化字符串/数值/结构体选项切片并比对选中态。 |
-| `ExpandSugar` 编译期标签与属性语法糖 | `Set.parse` 在词法分析前执行 1:1 保行号展开：支持 `<x-*>` 组件标签与 `<template x-slot="...">` 块插槽（自动按需注入 `/admin/partials/*.html` 的 `import`）、`:attr="expr"`（URL 属性自动包 `safeURL`、布尔属性条件输出）、`t="key"` / `t:attr="key|兜底"` 原生取词糖与 `x-if="cond"` 条件指令。 |
+| `ExpandSugar` 编译期标签与属性语法糖 | `Set.parse` 在词法分析前执行 1:1 保行号展开：支持原生元素上的组件指令、通用注册表的独立组件标签与 `<template x-slot="...">` 块插槽（自动按需注入 `/admin/partials/*.html` 的 `import`）、`:attr="expr"`（URL 属性自动包 `safeURL`、布尔属性条件输出）、`t="key"` / `t:attr="key|兜底"` 原生取词糖与 `x-if="cond"` 条件指令。 |
 | `io/ioutil` 与 `interface{}` | 非测试文件改用 `io` 与 `any`；上游测试文件保持原样（除 `dump_test.go` 的 dev 模式适配）。 |
 | 渲染缓冲池化（上游之外） | 收益在 `pkg/view/jet`：`BenchmarkJetInstanceRender` 4836→2755 ns/op、1837→1598 B/op、22→19 allocs/op（不同批次 5000 次 A/B：2929→2766 ns/op，分配数一致改善 3 次）。 |
 | 组件签名发现和元素指令 | `DiscoverComponents` 读取显式导出的 Jet 块，推断参数与默认类型。`x-for`、`x-if` 和 `ElementDirective` 在编译期展开。应用的授权、资源显示和交互规则在引擎外注册。动态共享参数只求值一次，调用参数和透传属性取调用处作用域。 |
-| 原生标签增强 | 注册表中声明 `Element` 的组件通过 HTML 布尔属性启用，检查固定属性、透传与插槽冲突。未声明指令的原生标签无需组件注册。 |
+| 原生标签增强 | 注册表中声明 `Element` 的组件通过 HTML 布尔属性启用，非空元素要求显式闭合，检查固定属性、透传与插槽冲突。`WrapElements` 在原生元素外展开一对块。后台仅使用这两种声明，未标记的普通 HTML 无需注册。 |

@@ -3,7 +3,7 @@
 本手册是后台页面（`internal/templates/admin/**`）的**唯一标准写法字典**。新模块一律按本手册写；存量页面按业务迭代分批迁移。
 规则来源是 [AGENTS.md](../AGENTS.md) 与 [internal/templates/CLAUDE.md](../internal/templates/CLAUDE.md)，本手册只给可复制的最小用法。
 
-黄金样板：`internal/templates/admin/ai/sessions.html`（新 `<x-...>` 声明式标签语法 + 筛选栏 + 列表卡插槽）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`（抽屉表单）。
+黄金样板：`internal/templates/admin/ai/sessions.html`（原生控件、筛选栏与列表卡插槽）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`（抽屉表单）。
 
 > 所有片段实体属主在 `pkg/view/ui/templates/admin/partials/`，业务目录不保留副本。
 > 取词只有两个出口：模板里的请求级 `t(key, 兜底)`（或编译期语法糖 `t="key"` / `t:attr="key|兜底"`），与 JSON 出口的 `pkg/response`。
@@ -38,7 +38,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ## 零、原生控件和 Jet 编译期增强
 
-基础控件使用 HTML 原生标签。Jet 在编译期识别增强属性，普通表单沿用浏览器默认行为。需要多块结构、具名插槽的区域可使用 Jet 组合部件。
+页面用原生 HTML 元素承载 `x-` 属性。Jet 在编译时展开公共部件，浏览器收到普通 HTML。除 `input` 等空元素外，调用方都应写完整的结束标签。具名插槽放在宿主内部。可参考[组件陈列页](../internal/templates/admin/system/ui_kit.html)。
 
 | 语法 | 编译期行为与示例 |
 |---|---|
@@ -47,12 +47,18 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
 | `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，与表格共用多选设置 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
-| `<x-card>` / `<x-modal>` | 卡片与对话框 |
+| `<section x-card>` / `<dialog x-modal>` | 卡片与对话框 |
+| `<span x-badge>` / `<span x-selection-count>` / `<span x-thumb>` | 徽标、勾选数量和缩略图 |
+| `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
+| `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-cell>` | 键值列表、纯文本项和带正文的项 |
+| `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
+| `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<div x-dot-bars>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
+| `<td x-row-check>` / `<td x-row-check-for>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
 | `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
 | `<form x-write method="post">` / `<form x-drawer method="post">` | 提供 id 与 action，自动加入 CSRF、局部反馈、保存操作和提交权限判断 |
 | `<table x-table>` | 统一列表表头、行选择与滚动容器 |
-| `<x-widget>` | 独立区域按需加载。示例为 `<x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter" />`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
+| `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
 | `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
@@ -91,7 +97,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 公共部件在 `pkg/view/ui/templates` 中用声明导出。`+on:tag` 将声明限制在对应原生标签，`+method:post`、`+type:button` 等要求固定属性。带 `+content` 的控件把子节点传给 Jet 正文插槽。块签名独占一行，参数没有默认值时必填。布尔和整数默认值参与静态校验。`+attrs` 允许受限透传，模板在开始标签中用 `{{yield content}}` 接收属性。成对部件另写结束块名，具名插槽用 `+open:名称` 或 `+close:名称` 指定捕获位置。
 
 ```jet
-{* @component x-note note +attrs *}
+{* @component x-note note +on:p +attrs *}
 {{block note(label, className="form-hint")}}
 <p class="{{className}}"{{yield content}}>{{label}}</p>
 {{end}}
@@ -182,7 +188,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
     {{else}}
     {{range _, sg := .Segments}}
     <tr>
-        <x-row-check :value="sg.ID" :selectable="canDelete" />
+        <td x-row-check :value="sg.ID" :selectable="canDelete"></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
     </tr>
@@ -230,49 +236,45 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `{{badge(...)}}` 或链接 |
 
 ```jet
-{{import "../partials/alert_shell.html"}}
-{{import "../partials/stat_shell.html"}}
-{{import "../partials/data_list_shell.html"}}
-
-{{yield alertOpen(tone="warning", title=t("uiKitAlert", "语义提示"), live="polite")}}
+<div x-alert tone="warning" :title='t("uiKitAlert", "语义提示")' live="polite">
     <p>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</p>
-    {{slotRaw("actions", sprintf(`<a class="btn btn-sm" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitTitle", "组件陈列"))))}}
-{{yield alertClose()}}
+    <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></template>
+</div>
 
-{{yield statGridOpen(cols="three")}}
-    {{yield statCard(label=t("uiKitStat", "指标概览"), value="1,284", delta="+12.4%", deltaTone="up")}}
-{{yield statGridClose()}}
+<div x-stat-grid cols="three">
+    <div x-stat :label='t("uiKitStat", "指标概览")' value="1,284" delta="+12.4%" deltaTone="up"></div>
+</div>
 
-{{yield dataListOpen(density="compact", bordered=true)}}
-    {{yield dataListItem(label="ID", value="ORD-1001")}}
-    {{yield dataListItemOpen(label=t("uiKitStat", "指标概览"), wide=true)}}{{badge("success", "OK")}}{{yield dataListItemClose()}}
-{{yield dataListClose()}}
+<dl x-data-list density="compact" bordered>
+    <div x-data-item label="ID" value="ORD-1001"></div>
+    <div x-data-cell :label='t("uiKitStat", "指标概览")' wide>
+        <span x-badge tone="success">OK</span>
+    </div>
+</dl>
 ```
 
 ### 1.6 操作菜单 / 轻浮层 / 骨架屏（`dropdown_menu_shell` / `popover_shell` / `skeleton`）
 
 | 部件 | 块与参数（默认值） | 说明 |
 |---|---|---|
-| `dropdown_menu_shell.html` | `dropdownOpen(id, label, triggerCls="btn btn-sm", align="end")`、`dropdownItem(label, href="", danger=false)`、`dropdownSep()`、`dropdownClose()` | 声明式操作下拉菜单（`role="menu"`/`menuitem`）；底层走 `WBUI.popover` 原生 Top-Layer，不会被表格或卡片裁切，支持方向键/Esc 键盘导航 |
+| `dropdown_menu_shell.html` | `dropdownOpen(id, label, triggerCls="btn btn-sm", align="end")`、`dropdownLink(label, href, danger=false)`、`dropdownItem(label, danger=false)`、`dropdownSep()`、`dropdownClose()` | 声明式操作下拉菜单（`role="menu"`/`menuitem`）；底层走 `WBUI.popover` 原生 Top-Layer，不会被表格或卡片裁切，支持方向键/Esc 键盘导航 |
 | `popover_shell.html` | `popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")`、`popoverClose()` | 轻浮层（口径说明、行内预览）；走原生 Top-Layer，支持 `data-popover-close` |
 | `skeleton.html` | `skeletonLine(width="full")`、`skeletonBlock(height="md")`、`skeletonCard(lines=3)` | 局部加载占位（统一 `aria-hidden="true"` 与 `data-slot="skeleton"`） |
 
+菜单内的跳转写在 `a x-dropdown-link` 上，`href` 由公共块用 `safeURL` 过滤。点击动作使用 `button x-dropdown-item`，固定 `type="button"`，需要执行的操作由页面接线。分隔线用 `div x-dropdown-separator`。
+
 ```jet
-{{import "../partials/dropdown_menu_shell.html"}}
-{{import "../partials/popover_shell.html"}}
-{{import "../partials/skeleton.html"}}
+<div x-dropdown id="row-act" :label='t("uiKitDropdown", "操作菜单")'>
+    <a x-dropdown-link href="/admin/dev/ui-kit" :label='t("uiKitParts", "插槽部件")'></a>
+    <div x-dropdown-separator></div>
+    <button x-dropdown-item type="button" :label='t("uiKitTitle", "组件陈列")' danger></button>
+</div>
 
-{{yield dropdownOpen(id="row-act", label=t("uiKitDropdown", "操作菜单"))}}
-    {{yield dropdownItem(label=t("uiKitParts", "插槽部件"), href="/admin/dev/ui-kit")}}
-    {{yield dropdownSep()}}
-    {{yield dropdownItem(label=t("uiKitTitle", "组件陈列"), danger=true)}}
-{{yield dropdownClose()}}
+<span x-popover id="kpi-help" label="?" :title='t("uiKitPopover", "轻量浮层")'>
+    <span>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</span>
+</span>
 
-{{yield popoverOpen(id="kpi-help", label="?", title=t("uiKitPopover", "轻量浮层"))}}
-    <p>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</p>
-{{yield popoverClose()}}
-
-{{yield skeletonCard(lines=3)}}
+<div x-skeleton :lines="3"></div>
 ```
 
 ---
@@ -349,7 +351,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 ### 2.4 CSRF
 
 - `form_shell` / `drawer_shell` 已统一渲染 `<input type="hidden" name="csrf_token">`，页面不再手写、也不重复 `import csrf_field.html`。
-- 非表单壳的零散写请求用全局短标签 `{{csrfField()}}`（从执行期页面上下文取 token，转义仍由 Jet 完成）。
+- 手写的后台提交表单在表单内放一个 `<input x-csrf type="hidden">`，或使用全局短标签 `{{csrfField()}}`。两者共用请求级令牌与 HTML 转义，每个表单只选一种。
 
 ---
 
@@ -572,14 +574,14 @@ pageview.FailScene(c, "inventory", err)
 - 对话框的 `header` 放标题旁的内容，`footer` 放底栏说明，`foot` 放底栏按钮。
 
 ```jet
-<x-modal id="details" :title='t("uiKitParts", "插槽部件")'>
+<dialog x-modal id="details" :title='t("uiKitParts", "插槽部件")'>
     <template x-slot="header">{{.Heading}}</template>
     <p>{{.Content}}</p>
     <template x-slot="footer">{{.Hint}}</template>
     <template x-slot="foot">
         <button type="button" class="btn" data-modal-close>{{t("wbActionClose", "关闭")}}</button>
     </template>
-</x-modal>
+</dialog>
 ```
 
 公共块内部用 `hasSlot(name)` 控制可选容器，用 `yieldSlot(name)` 输出内容。直接调用块时，`slot(name, text)` 紧贴消费它的 `yield` 之前，插入其他块会让插槽被提前取走。只有受信任的本站 HTML 才能传给 `slotRaw(name, html)`。
