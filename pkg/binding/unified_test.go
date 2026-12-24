@@ -2,7 +2,9 @@ package binding
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,6 +13,7 @@ import (
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 )
@@ -163,5 +166,97 @@ func TestParseEntrancesSetNoStoreAndRunValidate(t *testing.T) {
 	_, err = ParseQuery[unifiedQueryDTO](c)
 	if fact, ok := facing.FactOf(err); !ok || fact.Key != "test.badPage" {
 		t.Fatalf("ParseQuery 必须执行 Validate()，实际 err=%v", err)
+	}
+}
+
+var errWrongBody = errors.New("字段只应来自表单正文")
+
+type orderedForm struct {
+	Count int                   `form:"count"`
+	File  *multipart.FileHeader `form:"upload"`
+	steps []string
+}
+
+func (r *orderedForm) ValidatePresence(vals url.Values) error {
+	if vals.Has("fromQuery") || vals.Get("count") != "3" {
+		return errWrongBody
+	}
+	r.steps = append(r.steps, fmt.Sprintf("presence:%d", r.Count))
+	return nil
+}
+
+func (r *orderedForm) BindForm(vals url.Values) error {
+	if vals.Has("fromQuery") || vals.Get("count") != "3" {
+		return errors.New("自定义绑定混入查询串")
+	}
+	r.steps = append(r.steps, fmt.Sprintf("bind:%d", r.Count))
+	return nil
+}
+
+func TestFormPresenceOnceAndBodyOnly(t *testing.T) {
+	for _, multipartBody := range []bool{false, true} {
+		body, contentType := "count=3", "application/x-www-form-urlencoded"
+		if multipartBody {
+			var buf strings.Builder
+			w := multipart.NewWriter(&buf)
+			if err := w.WriteField("count", "3"); err != nil {
+				t.Fatal(err)
+			}
+			part, err := w.CreateFormFile("upload", "demo.txt")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = io.WriteString(part, "test"); err != nil {
+				t.Fatal(err)
+			}
+			if err = w.Close(); err != nil {
+				t.Fatal(err)
+			}
+			body, contentType = buf.String(), w.FormDataContentType()
+		}
+		for _, tc := range []struct {
+			name, order string
+			bind        func(*web.Ctx) (*orderedForm, error)
+		}{
+			{"Form", "presence:0,bind:3", Form[orderedForm]},
+			{"ParseForm", "bind:3,presence:3", ParseForm[orderedForm]},
+		} {
+			t.Run(fmt.Sprintf("%s/multipart=%v", tc.name, multipartBody), func(t *testing.T) {
+				c, _ := newContext(http.MethodPost, "/?fromQuery=1&count=7", body)
+				c.Request().Header.Set("Content-Type", contentType)
+				r, err := tc.bind(c)
+				if err != nil || strings.Join(r.steps, ",") != tc.order {
+					t.Fatalf("绑定顺序 %v, err=%v", r.steps, err)
+				}
+				if multipartBody && (r.File == nil || r.File.Filename != "demo.txt" || r.File.Size != 4) {
+					t.Fatalf("文件未绑定 %+v", r.File)
+				}
+				c, rec := newContext(http.MethodPost, "/", body)
+				c.Request().Header.Set("Content-Type", contentType)
+				c.Request().Body = http.MaxBytesReader(rec, c.Request().Body, 4)
+				r, err = tc.bind(c)
+				var limit *http.MaxBytesError
+				if !errors.As(err, &limit) || limit.Limit != 4 || response.ErrorStatus(err) != http.StatusRequestEntityTooLarge || len(r.steps) != 0 {
+					t.Fatalf("超限应在校验前返回 413 原因，步骤 %v, err=%v", r.steps, err)
+				}
+			})
+		}
+	}
+}
+
+// 字段内容非法时，主入口优先返回存在性事实，ParseForm 保留底层类型转换错误。
+func TestFormPresenceBeforeConversionAndParseFormRawError(t *testing.T) {
+	ctx := func() *web.Ctx {
+		c, _ := newContext(http.MethodPost, "/", "count=invalid")
+		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return c
+	}
+	_, err := Form[orderedForm](ctx())
+	if err == nil || response.ErrorStatus(err) != http.StatusBadRequest || !errors.Is(err, errWrongBody) {
+		t.Fatalf("类型转换前未拒绝字段: %v", err)
+	}
+	_, err = ParseForm[orderedForm](ctx())
+	if err == nil || errors.As(err, new(*bindError)) || errors.Is(err, errWrongBody) || !strings.Contains(err.Error(), "invalid") {
+		t.Fatalf("期望原始类型转换错误: %v", err)
 	}
 }

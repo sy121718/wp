@@ -16,13 +16,6 @@ import (
 	"go_wp/pkg/validate"
 )
 
-// 本文件的绑定是 S0 的自足实现：pkg/binding 目前以 *gin.Context 为入参，
-// 切换阶段（S1）会把 pkg/binding 改到底座上、由它委托这里或反过来。
-// 在此之前，底座自己保证三条入口的语义与现有实现一致：
-//   - Form：只读 body，urlencoded 与 multipart 都接受，其余编码直接报错；
-//   - JSON：空体报错，不静默得零值，绑定成功后执行 binding tag 校验；
-//   - Query：只读查询串，不把 body 混进来。
-
 // ErrFormContentType 表示请求声明的编码不是表单。
 var ErrFormContentType = errors.New("web: 表单端点只接受 application/x-www-form-urlencoded 或 multipart/form-data")
 
@@ -32,31 +25,40 @@ var ErrEmptyJSONBody = errors.New("web: JSON 端点请求体为空")
 // defaultMultipartMemory 与 gin 的默认值一致（32 MiB），超出落磁盘临时文件。
 const defaultMultipartMemory = 32 << 20
 
-func bindForm(req *http.Request, dst any) error {
-	if req == nil {
-		return ErrFormContentType
-	}
+func bindForm(req *http.Request, dst any, multipartOnly bool, before ...func(url.Values) error) error {
 	mt, ok := formMediaType(req)
+	if multipartOnly && mt != "multipart/form-data" {
+		return ErrNotMultipart
+	}
 	if !ok {
 		return ErrFormContentType
 	}
 	var values url.Values
+	var files map[string][]*multipart.FileHeader
 	if mt == "multipart/form-data" {
 		if err := req.ParseMultipartForm(defaultMultipartMemory); err != nil {
 			return err
 		}
 		if req.MultipartForm != nil {
-			values = url.Values(req.MultipartForm.Value)
-			if err := bindMultipartFiles(dst, req.MultipartForm.File); err != nil {
-				return err
-			}
+			values = req.MultipartForm.Value
+			files = req.MultipartForm.File
 		}
 	} else {
 		if err := req.ParseForm(); err != nil {
 			return err
 		}
-		// PostForm 只含 body：ParseForm 会把 query 并进 Form，那正是要避免的。
+		// PostForm 只含正文，Form 还会混入查询串。
 		values = req.PostForm
+	}
+	for _, check := range before {
+		if err := check(values); err != nil {
+			return err
+		}
+	}
+	if files != nil {
+		if err := bindMultipartFiles(dst, files); err != nil {
+			return err
+		}
 	}
 	return fillStruct(dst, values, "form")
 }
@@ -110,6 +112,9 @@ func validateJSONTarget(dst any) error {
 // `application/x-www-form-urlencoded+json` 当成表单，于是非表单请求体
 // 退回零值表单并静默成功。
 func formMediaType(req *http.Request) (string, bool) {
+	if req == nil {
+		return "", false
+	}
 	raw := strings.TrimSpace(req.Header.Get("Content-Type"))
 	if raw == "" {
 		return "", false

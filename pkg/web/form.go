@@ -13,12 +13,5 @@ var ErrNotMultipart = errors.New("web: 请求体不是 multipart/form-data")
 // 这里若也接受，`file=sample` 这样的普通字段会被绑成一个非 nil 的假文件头，
 // service 拿到的是坏文件而不是「没上传」。
 func (c *Ctx) FormMultipart(dst any) error {
-	if c.req == nil {
-		return ErrNotMultipart
-	}
-	mt, ok := formMediaType(c.req)
-	if !ok || mt != "multipart/form-data" {
-		return ErrNotMultipart
-	}
-	return bindForm(c.req, dst)
+	return bindForm(c.req, dst, true)
 }
