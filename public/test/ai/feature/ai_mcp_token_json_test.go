@@ -25,8 +25,6 @@ import (
 
 const tokenPanelTestUserID int64 = 7
 
-// 这两个写动作只有 /api 一条入口：生成与撤销都回 JSON 事实，页面侧的 POST 双轨
-// 已经清退（见 ai_page_router.go）。测试因此直接打真实 API 路径与真实 handler。
 func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessTokenService, *gorm.DB) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
@@ -49,8 +47,12 @@ func serveTokenPanel(t *testing.T, th *aihttp.TokenHandle, target, body string) 
 		c.Set("user_id", tokenPanelTestUserID)
 		c.Next()
 	})
-	engine.Group("").Fragment().POST("/api/ai/token/create", th.Create)
-	engine.Group("").Fragment().POST("/api/ai/token/revoke", th.Revoke)
+	tokens := engine.Group("/api/ai/token").Fragment()
+	tokens.POST("/create", th.Create)
+	tokens.POST("/revoke", th.Revoke)
+	if err := tokens.BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
