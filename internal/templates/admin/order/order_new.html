@@ -107,7 +107,7 @@
                                     <select class="form-select" name="variantId" aria-label="{{ t("ordNewColVar", "变体（商品 · SKU）") }}">
                                         <option value="">{{t("ordNewOptChoose", "请选择 SKU")}}</option>
                                         {{range _, o := candidates}}
-                                        <option value="{{o.ID}}" {{if o.ID == row.VariantID}}selected{{end}}>{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{tf("ordNewOptAvail", "可用 {n}", "n", o.Available)}}）{{end}}</option>
+                                        <option value="{{o.ID}}" {{if o.ID == row.VariantID}}selected{{end}}>{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
                                         {{end}}
                                     </select>
                                 </td>
@@ -139,7 +139,7 @@
                                 <select class="form-select" name="variantId" aria-label="{{ t("ordNewColVar", "变体（商品 · SKU）") }}">
                                     <option value="">{{t("ordNewOptChoose", "请选择 SKU")}}</option>
                                     {{range _, o := candidates}}
-                                    <option value="{{o.ID}}">{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{tf("ordNewOptAvail", "可用 {n}", "n", o.Available)}}）{{end}}</option>
+                                    <option value="{{o.ID}}">{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
                                     {{end}}
                                 </select>
                             </td>
