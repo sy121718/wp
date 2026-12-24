@@ -181,6 +181,15 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 		}
 
 		lowerTag := strings.ToLower(tagName)
+		if lowerTag == "template" && len(attrs) == 1 && attrs[0].rawName == "x-switch" {
+			rendered, next, err := p.expandSwitch(i, openEnd, end, attrs[0], selfClosing, optCtx)
+			if err != nil {
+				return "", err
+			}
+			out.WriteString(rendered)
+			i = next
+			continue
+		}
 		// 只接管显式标记的原生元素。未标记的表单和控件保留浏览器行为。
 		var native, wrapper *compiledSugarComponent
 		for _, a := range attrs {
@@ -188,7 +197,12 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			if len(name) < 2 || !strings.EqualFold(name[:2], "x-") {
 				continue
 			}
-			if name == "x-slot" {
+			switch name {
+			case "x-switch":
+				return "", p.lineErr(a.line, `%s 必须单独用于 <template x-switch="表达式">`, a.rawName)
+			case "x-case", "x-default":
+				return "", p.lineErr(a.line, "%s 只能用于 x-switch 的直接子级 <template>", a.rawName)
+			case "x-slot":
 				return "", p.lineErr(a.line, "具名插槽必须是组件直接子级的 <template x-slot=\"名称\">")
 			}
 			if name != a.rawName || lowerTag == "script" || lowerTag == "style" {

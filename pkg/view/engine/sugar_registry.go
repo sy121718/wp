@@ -140,6 +140,9 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 	byTag := make(map[string]*compiledSugarComponent, len(defs))
 	for i := range defs {
 		d := defs[i]
+		if builtInDirective(d.Tag) {
+			return nil, fmt.Errorf("组件 %s 与内置指令重名", d.Tag)
+		}
 		if !strings.HasPrefix(d.Tag, "x-") || len(d.Tag) <= 2 || strings.HasPrefix(d.Tag, "x-slot:") {
 			return nil, fmt.Errorf("sugar: 第 %d 项标签名 %q 非法（必须以 x- 开头且不能为 x-slot:*）", i, d.Tag)
 		}
@@ -276,6 +279,11 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 	ds, err := compileDirectives(directives)
 	if err != nil {
 		return nil, err
+	}
+	for _, d := range directives {
+		if byTag[d.Name] != nil {
+			return nil, fmt.Errorf("组件 %s 与扩展指令重名", d.Name)
+		}
 	}
 	return &SugarRegistry{byTag: byTag, directives: ds}, nil
 }

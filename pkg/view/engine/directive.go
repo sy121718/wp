@@ -106,10 +106,18 @@ func (p *sugarParser) elementScope(tag string, attrs []parsedAttr) (elementScope
 	return sc, keep, nil
 }
 
+func builtInDirective(name string) bool {
+	switch name {
+	case "x-if", "x-for", "x-slot", "x-switch", "x-case", "x-default":
+		return true
+	}
+	return false
+}
+
 func compileDirectives(ds []ElementDirective) (map[string]ElementDirective, error) {
 	out := make(map[string]ElementDirective, len(ds))
 	for _, d := range ds {
-		if !strings.HasPrefix(d.Name, "x-") || d.Name == "x-if" || d.Name == "x-for" || d.Compile == nil || out[d.Name].Compile != nil {
+		if !strings.HasPrefix(d.Name, "x-") || builtInDirective(d.Name) || d.Compile == nil || out[d.Name].Compile != nil {
 			return nil, fmt.Errorf("无效或重复的模板指令 %q", d.Name)
 		}
 		out[d.Name] = d
