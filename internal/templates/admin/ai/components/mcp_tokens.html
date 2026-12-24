@@ -5,6 +5,7 @@
 
    上下文：Tokens（tokenRow 列表）/ csrf_token / oob（可选）。 *}
 
+{{import "mcp_token_row.html"}}
 {{block mcpTokensPanel(tokens=.Tokens, csrf=.csrf_token, oob=(isset(.oob) && .oob), hasRevoked=(isset(.HasRevoked) && .HasRevoked), hideRevoked=(isset(.HideRevoked) && .HideRevoked), mineOnly=(!isset(.MineOnly) || .MineOnly), panelURL=(isset(.PanelURL) && .PanelURL != "" ? .PanelURL : "/admin/ai/tokens"))}}
 {{anyRevoked := hasRevoked}}
 {{range _, tok := tokens}}{{if tok.Status == 0}}{{anyRevoked = true}}{{end}}{{end}}
@@ -50,7 +51,7 @@
                 </tr></thead>
                 <tbody id="mcp-token-rows">
                 {{range _, tok := tokens}}
-                    {{include "mcp_token_row.html" map("Token", tok, "csrf_token", csrf)}}
+                    {{yield mcpTokenRow(token=tok, csrf=csrf)}}
                 {{end}}
                 </tbody>
             </table>

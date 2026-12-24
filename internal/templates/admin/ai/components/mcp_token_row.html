@@ -4,7 +4,8 @@
    点上下文是 map：Token（行事实：ID / Name / Prefix / Scopes / Status / Revoked /
    LastUsed / ExpiresAt）与 csrf_token。状态词、分隔符与时刻格式都在这里按请求语言取词，
    Go 不产出展示句。 *}
-{{r := .Token}}
+{{block mcpTokenRow(token=(isset(.Token) ? .Token : nil), csrf=(isset(.csrf_token) ? .csrf_token : ""))}}
+{{r := token}}
 
 <tr id="mcp-token-row-{{r.ID}}" data-row>
     <td>{{r.Name}}</td>
@@ -17,7 +18,7 @@
         {{if !r.Revoked && canAccess("/api/ai/token/revoke", "POST")}}
         {* 撤销成功后这一行换回「已撤销」事实：写端点回的是同一份行模板。 *}
         <form data-write method="post" action="/api/ai/token/revoke" data-write-target="#mcp-token-row-{{r.ID}}" data-write-swap="outerHTML" data-confirm="{{t("aiTokRevokeAsk", "确定撤销这把令牌？撤销后立刻失效且无法恢复。")}}">
-            <input type="hidden" name="csrf_token" value="{{.csrf_token}}">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{r.ID}}">
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" data-requires-js hidden disabled class="btn btn-danger btn-sm">{{t("aiTokRevoke", "撤销")}}</button>
@@ -25,3 +26,4 @@
         {{end}}
     </td>
 </tr>
+{{end}}

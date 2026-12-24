@@ -11,6 +11,7 @@
    上下文需要：Endpoint / ScopeOptions（Code + Label），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
 {{extends "../layout.html"}}
 {{import "components/mcp_tokens.html"}}
+{{import "components/scope_picker.html"}}
 
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
 {{block body()}}
@@ -73,10 +74,7 @@
                只把提交字段名换成 scopes。 *}
             <details class="scope-picker" open>
                 <summary>{{t("aiTokNewScopes", "选择权限点")}}（{{len(.ScopeOptions)}}）</summary>
-                {{include "components/scope_picker.html" map(
-                    "Groups", .ScopeGroups,
-                    "PickerLabel", t("aiTokNewScopes", "选择权限点"),
-                    "SearchPh", t("aiTokScopeFind", "搜索权限码或权限名"))}}
+                {{yield scopePicker(groups=.ScopeGroups, pickerLabel=t("aiTokNewScopes", "选择权限点"), searchPh=t("aiTokScopeFind", "搜索权限码或权限名"))}}
             </details>
             {{else}}
             <p class="form-hint">{{t("aiTokNoScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>

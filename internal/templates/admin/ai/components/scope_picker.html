@@ -4,18 +4,19 @@
    差别只有两处：提交字段名固定 scopes，分组来自工具注册表算出的 scope 候选。
    字段名必须写字面量：写端点契约按真实 name 对账，动态 name 会被判「未检查」。 *}
 
+{{block scopePicker(pickerLabel=(isset(.PickerLabel) ? .PickerLabel : ""), searchPh=(isset(.SearchPh) ? .SearchPh : ""), groups=(isset(.Groups) ? .Groups : nil))}}
 <div class="form-group">
-    <label class="form-label">{{.PickerLabel}}</label>
+    <label class="form-label">{{pickerLabel}}</label>
     <div class="perm-picker" data-perm-picker>
         <div class="perm-picker-tools">
-            <input class="form-input" type="search" data-perm-picker-search autocomplete="off" :placeholder='.SearchPh' :aria-label='.SearchPh'>
+            <input class="form-input" type="search" data-perm-picker-search autocomplete="off" :placeholder='searchPh' :aria-label='searchPh'>
             <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
             <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
         </div>
-        {{if len(.Groups) > 0}}
+        {{if len(groups) > 0}}
         <div class="perm-picker-list">
-            {{range _, g := .Groups}}
+            {{range _, g := groups}}
             <div class="perm-picker-group" data-perm-picker-group>
                 <div class="perm-picker-group-head">
                     <button type="button" class="perm-picker-group-title" data-perm-picker-toggle aria-expanded="true">
@@ -42,3 +43,4 @@
         <p class="perm-picker-empty" data-perm-picker-empty hidden>{{t("menuPermsEmpty", "没有匹配的权限点。")}}</p>
     </div>
 </div>
+{{end}}
