@@ -1,3 +1,4 @@
+{* @route GET /admin/knowledge/search *}
 <h3>{{t("kbSearchResult", "检索结果")}}{{if .Query}} · {{.Query}}{{end}}{{if .Mode == "hybrid"}} · {{t("kbModeHybrid", "混合检索")}}{{else if .Mode == "keyword_fallback"}} · {{t("kbModeFallback", "关键词回退")}}{{else}} · {{t("kbModeKeyword", "关键词")}}{{end}}</h3>
 {{if .Hits}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbSearchResult", "检索结果")}}">
