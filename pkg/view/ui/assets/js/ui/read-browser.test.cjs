@@ -111,6 +111,50 @@ test('原生局部读取独立运行', async t => {
         return page;
     }
 
+    await t.test('并发读取共享离页监听，按发起控件定位错误区，离页后进度及调试逐项收尾', async t => {
+        const page = await setup(t, `<div data-request-progress hidden></div>
+            <button id="a" data-read-src="/hold?a" data-read-target="#ra">甲</button><div id="ra">甲</div>
+            <button id="b" data-read-src="/hold?b" data-read-target="#rb">乙</button><div id="rb">乙</div>`);
+        for (const name of ['request-progress','interaction-debug'])
+            await page.addScriptTag({path:path.join(__dirname,name+'.js')});
+        await page.evaluate(() => {
+            window.overhead = {listeners:0, targetLookups:0};
+            const listen = window.addEventListener;
+            window.addEventListener = function (type, ...args) {
+                if (type === 'pagehide') window.overhead.listeners++;
+                return listen.call(this,type,...args);
+            };
+            for (const el of document.querySelectorAll('#ra,#rb')) {
+                const query = el.querySelector;
+                el.querySelector = function (selector) {
+                    if (selector === '[data-write-status]') window.overhead.targetLookups++;
+                    return query.call(this,selector);
+                };
+            }
+        });
+        const headers = ['a','b'].map(key => page.waitForResponse(r => r.url() === origin+'/hold?'+key));
+        await page.evaluate(() => { document.querySelector('#a').click(); document.querySelector('#b').click(); });
+        await Promise.all(headers);
+        assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('[aria-busy]').length,
+            document.querySelector('[data-request-progress]').hidden]), [2,false]);
+        await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+        await page.waitForFunction(() => window.interactionDebug.records().filter(r => r.stage === 'finish').length === 2);
+        for (const key of ['?a','?b']) holds.get(key)();
+        assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('[aria-busy],[data-read-error]').length,
+            document.querySelector('[data-request-progress]').hidden,
+            window.interactionDebug.records().filter(r => r.stage === 'discarded').length,
+            document.querySelector('#ra').textContent,document.querySelector('#rb').textContent]), [0,true,2,'甲','乙']);
+        assert.deepEqual(await page.evaluate(() => window.overhead), {listeners:0,targetLookups:0});
+        await page.evaluate(() => {
+            window.dispatchEvent(new Event('pageshow'));
+            const source = document.querySelector('#a');
+            source.dataset.readSrc = '/refresh';
+            source.click();
+        });
+        await page.waitForSelector('#ra [data-refresh]');
+        assert.equal(await page.$eval('[data-request-progress]', el => el.hidden), true);
+    });
+
     await t.test('同一目标的旧读取、已重绑来源和写操作不再影响新内容，完成后释放按钮和忙态', async t => {
         const page = await setup(t, `<button id="read" data-read-src="/hold?read" data-read-target="#out">读取</button>
             <form id="save" data-write method="post" action="/hold?write" data-write-target="#out" data-write-swap="innerHTML">

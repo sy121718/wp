@@ -16,10 +16,9 @@
         discarded?: boolean;
         owner: Element;
         submitter: Element | null;
-        target?: Element;
+        target: Element;
         errorBox: Element | null;
         write?: boolean;
-        scope?: Element;
         error?: string;
         visitor?: boolean;
         session?: WBSiteSessionApi | null;
@@ -37,6 +36,11 @@
 
     var generations = new WeakMap<Element, number>();
     var active = new WeakMap<Element, number>();
+    // 所有请求共享一次离页监听。只取消离页瞬间仍在途的请求，恢复页面后可继续发起。
+    const inFlight = new Set<() => void>();
+    window.addEventListener('pagehide', () => {
+        for (const discard of [...inFlight]) discard();
+    });
     var builders: Record<string, (owner: HTMLFormElement, submitter: Element | null) => unknown> = Object.create(null);
 
     function attr(state: WriteState, name: string): string {
@@ -64,8 +68,8 @@
     }
 
     function stale(state: WriteState): boolean {
-        const obsolete = state.discarded || (state.isCurrent && !state.isCurrent()) || !state.owner.isConnected || generations.get(state.scope as Element) !== state.generation ||
-            (!!state.target && !state.target.isConnected) ||
+        const obsolete = state.discarded || generations.get(state.target) !== state.generation ||
+            !state.owner.isConnected || !state.target.isConnected || (state.isCurrent && !state.isCurrent()) ||
             (state.visitor && state.session !== global.WPSiteSession) ||
             (state.regions && Array.from(state.regions).some(([id, region]) =>
                 document.getElementById(id) !== region.target || generations.get(region.target) !== region.generation));
@@ -190,11 +194,11 @@
     // 先在离线片段上验证并拆分整批更新。缺失、重复或嵌套的区域一律拒绝。
     type RegionSwap = {target: Element; swap: 'innerHTML' | 'outerHTML' | 'delete' | 'morph'; fragment: DocumentFragment};
     function planWrite(state: WriteState, fragment: DocumentFragment, swap: RegionSwap['swap']): RegionSwap[] | null {
-        const swaps: RegionSwap[] = [{target:state.target!, swap, fragment}];
+        const swaps: RegionSwap[] = [{target:state.target, swap, fragment}];
         const regions = state.regions;
-        const updates = fragment.querySelectorAll<HTMLElement>('[data-write-oob]');
-        if (updates.length !== (regions?.size ?? 0) || (regions && swap === 'delete')) return null;
-        if (fragment.querySelector('[data-ui-error], [data-write-auto], hx-partial, [hx-swap-oob], [data-hx-swap-oob]')) return null;
+        const forbidden = '[data-ui-error], [data-write-auto], hx-partial, [hx-swap-oob], [data-hx-swap-oob]';
+        if (fragment.querySelector(regions ? forbidden : forbidden + ', [data-write-oob]')) return null;
+        if (regions && swap === 'delete') return null;
         if (swap === 'morph') {
             if (!ui.morphHTML || regions || !fragment.firstElementChild || !safeWriteContent(fragment, true)) return null;
             return swaps;
@@ -204,6 +208,8 @@
             return swaps;
         }
         if (!safeWriteContent(fragment)) return null;
+        const updates = regions ? fragment.querySelectorAll<HTMLElement>('[data-write-oob]') : [];
+        if (updates.length !== (regions?.size ?? 0)) return null;
         const seen = new Set<string>();
         for (const node of updates) {
             const mode = node.getAttribute('data-write-oob');
@@ -260,7 +266,7 @@
     }
 
     function succeed(state: WriteState): void {
-        if (state.done || state.discarded || generations.get(state.scope as Element) !== state.generation) return;
+        if (state.done || state.discarded || generations.get(state.target) !== state.generation) return;
         state.trace?.('success');
         state.done = true;
         if (state.errorBox?.isConnected) {
@@ -306,19 +312,17 @@
         var submitter = independent ? null : button;
         const drawer = button?.closest?.('[data-drawer]');
         const local = drawer && !drawer.contains(form) && button ? statusOf(button) : null;
-        var state: WriteState = { owner, submitter, target: options.target, errorBox: local || statusOf(form || owner) };
+        // 先确定错误区的归属，避免读取目标内的表单和抽屉上一步的错误区。
+        let errorBox: Element | null;
+        if (!unsafe && options.source) {
+            errorBox = options.source.matches('[data-read-trigger]') ? null : statusOf(options.source);
+        } else if (!unsafe && options.target.matches('[data-drawer-body]')) {
+            errorBox = options.target.closest('[data-drawer]')?.querySelector(':scope > [data-write-status]') || null;
+        } else errorBox = local || statusOf(form || owner);
+        // 同一区域可由不同表单或读入口更新，按目标分配代数。
+        const state: WriteState = { owner, submitter, target: options.target, errorBox, write:unsafe,
+            isCurrent:options.isCurrent, onError:unsafe ? undefined : options.onError };
         if (unsafe && !form?.hasAttribute('data-write')) state.error = '缺少写入声明';
-        state.write = unsafe;
-        // 抽屉入口在外壳之外，错误区仍由目标所在的 Jet 宿主明确提供。
-        if (!unsafe && state.target?.matches('[data-drawer-body]')) {
-            // 步骤切换期间保留上一份表单，其内部的状态区不属于抽屉宿主。
-            state.errorBox = state.target.closest('[data-drawer]')?.querySelector(':scope > [data-write-status]') || null;
-        }
-        // 迟到判定按**目标区域**，不按表单：同一块区域可以有几个不同表单在写
-        // （工作台的页面设置与「设置访问密码」就是两个表单写同一个面板）。
-        // 按表单隔离时，慢的旧响应会把快的新结果覆盖掉，用户看到的是过期面板。
-        // 目标未声明时退回表单自身（与只提交、不换区域的行为一致）。
-        state.scope = options.target || owner;
         state.trace = global.interactionDebug?.begin(options.method);
         request.headers.Accept = 'text/html';
         var url = new URL(options.action, document.baseURI);
@@ -343,8 +347,8 @@
     function beginRequest(state: WriteState, request: WriteRequest) {
         if (state.discarded) return false;
         state.trace?.('start');
-        state.generation = (generations.get(state.scope as Element) || 0) + 1;
-        generations.set(state.scope as Element, state.generation);
+        state.generation = (generations.get(state.target) || 0) + 1;
+        generations.set(state.target, state.generation);
         if (state.error) throw new Error(state.error);
         var name = state.write && attr(state, 'data-write-builder');
         if (name) {
@@ -369,8 +373,9 @@
             state.successDetail = {requestBody:snapshot.toString()};
         }
         state.started = true;
-        active.set(state.owner, (active.get(state.owner) || 0) + 1);
-        state.owner.setAttribute('aria-busy', 'true');
+        const count = active.get(state.owner) || 0;
+        active.set(state.owner, count + 1);
+        if (!count) state.owner.setAttribute('aria-busy', 'true');
     }
 
     function readHeaders(state: WriteState, response: Response) {
@@ -400,7 +405,7 @@
             return false;
         }
         try {
-            if (state.target?.matches('[data-drawer-body]') && !drawerFragmentOf(fragment)) {
+            if (state.target.matches('[data-drawer-body]') && !drawerFragmentOf(fragment)) {
                 fail(state, '接口未返回有效抽屉片段');
                 return false;
             }
@@ -416,8 +421,11 @@
         if (!state.started) return;
         state.started = false;
         var count = Math.max(0, (active.get(state.owner) || 1) - 1);
-        active.set(state.owner, count);
-        if (!count) state.owner.removeAttribute('aria-busy');
+        if (count) active.set(state.owner, count);
+        else {
+            active.delete(state.owner);
+            state.owner.removeAttribute('aria-busy');
+        }
     }
 
     ui.writeBase = {
@@ -428,11 +436,6 @@
             if (signal?.aborted || !source.isConnected || !target.isConnected) return false;
             const request: WriteRequest = {headers: {}, body: options.method === 'POST' ? options.body : undefined};
             const state = configure(options, request);
-            state.isCurrent = options.isCurrent;
-            if (options.method === 'GET' && options.source) {
-                state.onError = options.onError;
-                state.errorBox = options.source.matches('[data-read-trigger]') ? null : statusOf(options.source);
-            }
             if (options.method === 'POST' && !state.error) reserveRegions(state);
             const controller = new AbortController();
             const discard = () => {
@@ -443,7 +446,7 @@
                 }
             };
             const timeout = setTimeout(() => controller.abort(), 30000);
-            window.addEventListener('pagehide', discard);
+            inFlight.add(discard);
             signal?.addEventListener('abort', discard);
             let receiving = false;
             document.dispatchEvent(new Event('wb:request-start'));
@@ -505,7 +508,7 @@
                 return false;
             } finally {
                 clearTimeout(timeout);
-                window.removeEventListener('pagehide', discard);
+                inFlight.delete(discard);
                 signal?.removeEventListener('abort', discard);
                 finishRequest(state);
                 document.dispatchEvent(new Event('wb:request-end'));
