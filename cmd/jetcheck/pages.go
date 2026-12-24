@@ -13,13 +13,13 @@ package main
 //  4. 反过来说，正则也分不清「tpl 是模板名」还是「第二个参数是别的字符串」——
 //     位置由函数签名决定，而不是由引号出现顺序决定。
 //
-// 本轮边界：只校验顶层（dot 仍是渲染根）的字段引用。`{{ range .Orders }}` 块内
-// dot 变成元素，元素类型推断留待后续，块内引用一律计为「未校验」而不是猜。
+// 沿路由绑定直接返回的数据和显式渲染调用追踪字段，包含可推断的 range 元素。
 
 import (
 	"fmt"
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 	"os"
 	"path/filepath"
@@ -57,7 +57,6 @@ func defaultRenderShapes() map[string]renderShape {
 		"go_wp/pkg/web.(*Ctx).View":           {TplArg: 0, DataArg: 1},
 		"go_wp/pkg/web.(*Ctx).Fragment":       {TplArg: 0, DataArg: 1},
 		"go_wp/pkg/web.(*Ctx).BareView":       {TplArg: 0, DataArg: 1},
-		"go_wp/pkg/web.(*Ctx).ViewStatus":     {TplArg: 1, DataArg: 2},
 		"go_wp/pkg/web.(*Ctx).FragmentStatus": {TplArg: 1, DataArg: 2},
 		"go_wp/pkg/web.(*Ctx).Block":          {TplArg: 0, DataArg: 2},
 	}
@@ -115,6 +114,20 @@ type pageDataSource struct {
 	TemplateName string // 相对于实际命中的加载根，用于引擎解析相对引用。
 }
 
+// 只认当前函数的返回语句。回调内部的 return 不提供路由的模板数据。
+func enclosingHandler(info *types.Info, stack []ast.Node) *types.Func {
+	for i := len(stack) - 1; i >= 0; i-- {
+		switch d := stack[i].(type) {
+		case *ast.FuncLit:
+			return nil
+		case *ast.FuncDecl:
+			handler, _ := info.Defs[d.Name].(*types.Func)
+			return handler
+		}
+	}
+	return nil
+}
+
 // checkPageFields 加载包 → 收集渲染调用 → 建「模板 → data 类型」映射 → 校验模板字段。
 func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	report := &pageFieldReport{}
@@ -149,59 +162,67 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 		return nil, err
 	}
 
+	record := func(pos token.Position, tpl string, named *types.Named, viaRoute bool) {
+		report.CallSites++
+		path, name, ok := resolveTemplatePath(opt.Roots, tpl)
+		if tpl == "" || !ok {
+			if viaRoute {
+				reason := "无法确定唯一整页模板（动态路由、多模板或局部块）"
+				if tpl != "" {
+					reason = "未找到绑定模板 " + tpl
+				}
+				report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s", pos, reason))
+			}
+			report.UncoveredCalls++
+			return
+		}
+		if named == nil {
+			unreliable[path] = true
+			report.UncoveredCalls++
+			return
+		}
+		typesByFile[path] = append(typesByFile[path], pageDataSource{Named: named, Type: typeDisplay(named), TemplateName: name})
+	}
 	for _, pkg := range pkgs {
-		if pkg.TypesInfo == nil {
+		info := pkg.TypesInfo
+		if info == nil {
 			continue
 		}
 		for _, file := range pkg.Syntax {
-			var handler *types.Func
-			ast.Inspect(file, func(node ast.Node) bool {
-				if d, ok := node.(*ast.FuncDecl); ok {
-					handler, _ = pkg.TypesInfo.Defs[d.Name].(*types.Func)
+			ast.PreorderStack(file, nil, func(node ast.Node, stack []ast.Node) bool {
+				if ret, ok := node.(*ast.ReturnStmt); ok {
+					if len(ret.Results) > 0 && info.Types[ret.Results[0]].IsNil() {
+						return true
+					}
+					handler := enclosingHandler(info, stack)
+					view, registered := bound[handler]
+					if !registered || view.nonViewOnly {
+						return true
+					}
+					if _, data := directHandler(handler); data {
+						named, _ := dataStructType(info, 0, ret.Results)
+						record(pkg.Fset.Position(ret.Pos()), view.template, named, true)
+					}
+					return true
 				}
 				call, ok := node.(*ast.CallExpr)
 				if !ok {
 					return true
 				}
-				shape, matched := renderShapeOf(call, pkg.TypesInfo, opt.Renders)
+				shape, matched := renderShapeOf(call, info, opt.Renders)
 				if !matched {
 					return true
 				}
-				tpl, ok := constStringValue(pkg.TypesInfo, shape.TplArg, call)
+				tpl, _ := constStringValue(info, shape.TplArg, call)
 				if shape.TplArg < 0 {
-					view := bound[handler]
+					view := bound[enclosingHandler(info, stack)]
 					if view.nonViewOnly {
 						return true
 					}
 					tpl = view.template
-					ok = tpl != ""
-					if !ok {
-						report.Skipped = append(report.Skipped, fmt.Sprintf("%s：Respond 无法确定唯一整页模板（动态路由、多模板、局部块或非 HTML 协议）", pkg.Fset.Position(call.Pos())))
-					}
 				}
-				report.CallSites++
-				if !ok {
-					report.UncoveredCalls++
-					return true
-				}
-				path, templateName, ok := resolveTemplatePath(opt.Roots, tpl)
-				if !ok {
-					if shape.TplArg < 0 {
-						report.Skipped = append(report.Skipped, fmt.Sprintf("%s：Respond 未找到绑定模板 %s", pkg.Fset.Position(call.Pos()), tpl))
-					}
-					report.UncoveredCalls++
-					return true
-				}
-				named, ok := dataStructType(pkg.TypesInfo, shape.DataArg, call)
-				if !ok {
-					// 同一模板还有别的出口传 map[string]any 时，那个出口提供的键
-					// 静态看不到；只按结构体判会把整页字段全报成缺陷，因此整块放弃。
-					unreliable[path] = true
-					report.UncoveredCalls++
-					return true
-				}
-				src := pageDataSource{Named: named, Type: typeDisplay(named), TemplateName: templateName}
-				typesByFile[path] = append(typesByFile[path], src)
+				named, _ := dataStructType(info, shape.DataArg, call.Args)
+				record(pkg.Fset.Position(call.Pos()), tpl, named, shape.TplArg < 0)
 				return true
 			})
 		}
@@ -366,15 +387,15 @@ func constStringValue(info *types.Info, index int, call *ast.CallExpr) (string, 
 }
 
 // dataStructType 取第 index 个实参的静态类型，且要求它（解引用后）是结构体。
-func dataStructType(info *types.Info, index int, call *ast.CallExpr) (*types.Named, bool) {
-	if index < 0 || index >= len(call.Args) {
+func dataStructType(info *types.Info, index int, args []ast.Expr) (*types.Named, bool) {
+	if index < 0 || index >= len(args) {
 		return nil, false
 	}
-	tv, ok := info.Types[call.Args[index]]
+	tv, ok := info.Types[args[index]]
 	if !ok || tv.Type == nil {
 		return nil, false
 	}
-	if tuple, ok := tv.Type.(*types.Tuple); ok && tuple.Len() == 2 && len(call.Args) == 1 {
+	if tuple, ok := tv.Type.(*types.Tuple); ok && tuple.Len() == 2 && len(args) == 1 {
 		return asNamedStruct(tuple.At(0).Type())
 	}
 	return asNamedStruct(tv.Type)

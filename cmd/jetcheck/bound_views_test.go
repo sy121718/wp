@@ -20,6 +20,7 @@ func (*Router) Group(string) *Router{return nil}
 func (*Router) Scene(string) *Router{return nil}
 func (*Router) GET(string,...any) *RouteHandle{return nil}
 func (*Router) POST(string,...any) *RouteHandle{return nil}
+func (*Router) Page() *Router{return nil}
 func (*Router) Fragment() *Router{return nil}
 func (*Router) Action() *Router{return nil}
 func (*Router) JSON() *Router{return nil}
@@ -31,7 +32,7 @@ func (*RouteHandle) JSON() *RouteHandle{return nil}
 func (*RouteHandle) Name(string) *RouteHandle{return nil}`,
 		"pkg/platform/platform.go": `package platform
 import "go_wp/pkg/web"
-type Platform struct{ API, BaseAPI, Router, AdminPages *web.Router }`,
+type Platform struct{ API, BaseAPI, Router, AdminPages, OpenAPI *web.Router }`,
 		"page/handler.go": `package page
 import ("go_wp/pkg/web"; plat "go_wp/pkg/platform")
 type Handle struct{}
@@ -39,6 +40,18 @@ func read() (*OrdersData,error){ return nil,nil }
 func (*Handle) Detail(c *web.Ctx){ c.Respond(read()) }
 func (*Handle) Reply(c *web.Ctx){ c.Respond(read()) }
 func (*Handle) Other(c *web.Ctx){ c.Respond(read()) }
+func (*Handle) Data(c *web.Ctx)(any,error) {
+ ignored:=func()(any,error){return map[string]any{},nil}
+ _=ignored
+ if c==nil{return nil,nil}
+ return read()
+}
+func (*Handle) Data2(c *web.Ctx)(interface{},error) {
+ data,err:=read()
+ if err!=nil{return nil,err}
+ return data,nil
+}
+func (*Handle) Write(c *web.Ctx) error {return nil}
 func mount(p *plat.Platform, h *Handle, prefix string) {
 ` + mounts + `
 }`,
@@ -163,5 +176,54 @@ func TestRespondActionIsNotHTML(t *testing.T) {
 	}
 	if report.CallSites != 1 || report.MappedTemplates != 1 || report.UncoveredCalls != 0 {
 		t.Fatalf("操作协议与片段归属错误: %+v", report)
+	}
+}
+
+func TestDirectReturnsUseServiceResult(t *testing.T) {
+	report, err := checkGroupedRespond(t, `
+ p.AdminPages.GET("/list",h.Data)
+ p.AdminPages.GET("/drawer",h.Data2).Fragment("drawer.html")
+ p.API.JSON().GET("/list",h.Data)
+ p.AdminPages.POST("/save",h.Write)
+ `, map[string]string{
+		"list.html":   "{* @route GET /admin/list *}\n{{.Orders}}{{.MissingList}}",
+		"drawer.html": "{{.MissingDrawer}}",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	warnings := strings.Join(report.Warnings, "\n")
+	if report.MappedTemplates != 2 || len(report.Warnings) != 2 || !strings.Contains(warnings, "MissingList") || !strings.Contains(warnings, "MissingDrawer") {
+		t.Fatalf("未检查业务结果实际类型: %+v", report)
+	}
+}
+func TestDirectReturnsRejectActionTemplate(t *testing.T) {
+	_, err := checkGroupedRespond(t, `p.AdminPages.Page().POST("/save",h.Write)`, map[string]string{"bad.html": "{* @route POST /admin/save *}\n{{.Orders}}"})
+	if err == nil || !strings.Contains(err.Error(), "POST /admin/save") {
+		t.Fatalf("错误签名被当成 HTML: %v", err)
+	}
+}
+func TestDirectReturnsInferFragmentBlock(t *testing.T) {
+	_, err := checkGroupedRespond(t, `p.AdminPages.Page().GET("/rows",h.Data)`, map[string]string{"rows.html": "{* @route GET /admin/rows block=rows *}\n{{block rows()}}{{.Orders}}{{end}}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDirectReturnsCheckStaticBindingOnly(t *testing.T) {
+	_, err := checkGroupedRespond(t, `p.AdminPages.GET("/missing",h.Data)`, nil)
+	if err == nil || !strings.Contains(err.Error(), "GET /admin/missing") {
+		t.Fatalf("未拒绝缺少绑定的数据路由: %v", err)
+	}
+	_, err = checkGroupedRespond(t, `
+ p.AdminPages.Group(prefix).GET("/unknown",h.Data)
+ p.OpenAPI.GET("/records",h.Data2)
+ `, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = checkGroupedRespond(t, `p.AdminPages.GET("/rows",h.Data).Page()`, map[string]string{"rows.html": "{* @route GET /admin/rows block=rows *}\n{{block rows()}}{{.Orders}}{{end}}"})
+	if err == nil || !strings.Contains(err.Error(), "block") {
+		t.Fatalf("显式 Page 与 block 不应同时生效: %v", err)
 	}
 }

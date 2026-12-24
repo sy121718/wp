@@ -20,6 +20,28 @@ type handlerView struct {
 	nonViewOnly bool
 }
 
+// 只看 web 路由末尾的真实处理器，不把同名方法、内部闭包或 web.Result 当数据返回。
+func directHandler(fn *types.Func) (action, data bool) {
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok || sig.Params().Len() != 1 {
+		return false, false
+	}
+	ptr, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Pointer)
+	if !ok {
+		return false, false
+	}
+	ctx, ok := types.Unalias(ptr.Elem()).(*types.Named)
+	if !ok || ctx.Obj().Pkg() == nil || ctx.Obj().Pkg().Path() != "go_wp/pkg/web" || ctx.Obj().Name() != "Ctx" {
+		return false, false
+	}
+	results := sig.Results()
+	n := results.Len()
+	if n == 0 || !types.Identical(results.At(n-1).Type(), types.Universe.Lookup("error").Type()) {
+		return false, false
+	}
+	return n == 1, n == 2 && types.Identical(results.At(0).Type(), types.Universe.Lookup("any").Type())
+}
+
 // boundPageTemplates 把路由末尾的处理器方法对象关联到模板。多模板共用同一个
 // 方法时放弃推断，具名块也不能用整页字段集校验。运行时绑定只由 Router 决定。
 func boundPageTemplates(pkgs []*packages.Package, roots []string) (map[*types.Func]handlerView, error) {
@@ -128,11 +150,16 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 		}
 	}
 	for _, route := range routes {
-		last, ok := route.Args[len(route.Args)-1].(*ast.SelectorExpr)
-		if !ok {
+		var last *ast.Ident
+		switch arg := ast.Unparen(route.Args[len(route.Args)-1]).(type) {
+		case *ast.SelectorExpr:
+			last = arg.Sel
+		case *ast.Ident:
+			last = arg
+		default:
 			continue
 		}
-		handler, ok := info.Uses[last.Sel].(*types.Func)
+		handler, ok := info.Uses[last].(*types.Func)
 		if !ok {
 			continue
 		}
@@ -174,6 +201,19 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 			key = reg.Sel.Name + " " + path
 			view, declared = declarations[key]
 		}
+		action, data := directHandler(handler)
+		if action {
+			if binding != nil || (protocol != "" && protocol != "Action" && protocol != "Page") {
+				return fmt.Errorf("%s 纯消息处理器与 %s 协议冲突", key, protocol)
+			}
+			protocol = "Action"
+		}
+		if data && key != "" && !group.adminRoot && protocol != "JSON" && binding == nil && !declared {
+			return fmt.Errorf("%s 数据处理器缺少视图声明或 JSON 协议", key)
+		}
+		if data && (protocol == "Action" || protocol == "Stream") {
+			return fmt.Errorf("%s 数据处理器与 %s 协议冲突", key, protocol)
+		}
 		if protocol == "Action" || protocol == "JSON" || protocol == "Stream" {
 			if declared || binding != nil {
 				return fmt.Errorf("%s 不是 HTML 路由", key)
@@ -195,7 +235,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 		case declared:
 			if view.Block == "" {
 				tpl = view.Template
-			} else if protocol == "Page" {
+			} else if protocol == "Page" && (!data || binding != nil) {
 				return fmt.Errorf("%s 仅局部响应可绑定 block", key)
 			}
 		case binding != nil && key != "":
@@ -232,7 +272,14 @@ func routeGroupOf(info *types.Info, expr ast.Expr, locals map[types.Object]ast.E
 	case *ast.SelectorExpr:
 		if named, ok := asNamedStruct(info.TypeOf(x.X)); ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go_wp/pkg/platform" && named.Obj().Name() == "Platform" {
 			prefix, known := platformRoots[x.Sel.Name]
-			return routeGroup{prefix: prefix, known: known}
+			group := routeGroup{prefix: prefix, known: known}
+			switch x.Sel.Name {
+			case "OpenAPI":
+				group.protocol = "JSON"
+			case "AdminPages":
+				group.protocol = "Page"
+			}
+			return group
 		}
 	case *ast.CallExpr:
 		sel := routeSelector(info, x)
