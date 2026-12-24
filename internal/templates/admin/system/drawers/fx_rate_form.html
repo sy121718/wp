@@ -1,3 +1,4 @@
+{* @route GET /admin/system/fx/rate-form *}
 {* admin/system/drawers/fx_rate_form.html — 「手工新增汇率」抽屉片段（drawer_shell + form_field；追加式：只新增，不改历史）。 *}
 <form x-drawer method="post" id="fx-rate-form" action="/admin/system/fx/rate" :saveLabel='t("fxAddRate", "手工新增汇率")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .Project }}">

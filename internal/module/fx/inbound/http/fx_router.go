@@ -1,6 +1,8 @@
 package fxhttp
 
 import (
+	"net/http"
+
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxtasks "go_wp/internal/module/fx/inbound/tasks"
 	fxservice "go_wp/internal/module/fx/service"
@@ -10,7 +12,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
-	"net/http"
 )
 
 // FxDeps 是 fx 模块装配依赖。
@@ -53,13 +54,14 @@ func (m *FxModule) Setup() {
 	// 设置页需要工程列表：由组合根持有的 Projects（同时满足 Resolver 与 Lister）注入。
 	m.Service.Link(fxservice.FxLinkDeps{PageProjects: m.projects})
 	h := NewFxSettingsHandle(m.Service)
-	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
-	p.AdminPages.Fragment().GET("/system/fx/rate-form",
+	pages := p.AdminPages.Scene("fx")
+	pages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage).Page()
+	pages.GET("/system/fx/rate-form",
 		mw.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),
-		h.FxRateForm)
-	p.AdminPages.Fragment().POST("/system/fx/settings", mw.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
-	p.AdminPages.Fragment().POST("/system/fx/rate", mw.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
-	p.AdminPages.Fragment().POST("/system/fx/pending", mw.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
+		h.FxRateForm).Fragment()
+	pages.Fragment().POST("/system/fx/settings", mw.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
+	pages.Fragment().POST("/system/fx/rate", mw.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
+	pages.Fragment().POST("/system/fx/pending", mw.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
 }
 
 // Tasks 交出汇率同步后台循环。
