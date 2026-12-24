@@ -1,3 +1,4 @@
+{* @route GET /admin/traffic/index/crawl-form *}
 {* admin/traffic/drawers/index_crawl.html — 抓取体检抽屉：起始 URL / 页面上限 / 链接深度。 *}
 <form x-drawer method="post" id="crawl-start-form" action="/admin/traffic/index/crawl" reload close="[data-drawer]" :saveLabel='t("trfCrawlStart", "开始抓取")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="project" value="{{.ProjectID}}">

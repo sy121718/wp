@@ -1,3 +1,4 @@
+{* @route GET /admin/traffic/index/crawl *}
 {{pid := .ProjectID}}
 {{canCancel := canAccess("/admin/traffic/index/crawl/cancel", "POST")}}
 {{hasActions := canCancel}}

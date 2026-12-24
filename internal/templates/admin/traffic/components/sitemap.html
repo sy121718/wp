@@ -1,3 +1,4 @@
+{* @route GET /admin/traffic/index/sitemap *}
 {{canSync := canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
 {{hasSite := isset(.SiteID) && .SiteID != ""}}
 <h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>

@@ -1,3 +1,4 @@
+{* @route GET /admin/traffic/index/crawl/evidence *}
 <div id="crawl-evidence" class="stack"{{if .Running}}
      :data-read-src='queryURL("/admin/traffic/index/crawl/evidence", "project", .ProjectID)'
      data-read-trigger="poll" data-read-interval="3000" data-read-target="this" data-read-swap="outerHTML"{{end}}>

@@ -15,14 +15,6 @@ import (
 	"go_wp/pkg/web/sitehttps"
 )
 
-const (
-	googleSettingsTemplate     = "admin/system/google.html"
-	dataForSEOSettingsTemplate = "admin/system/dataforseo.html"
-	extensionsTemplate         = "admin/system/extensions.html"
-	// connTestTemplate 是连通性自检的结果片段：两页共用（只说通不通、看到几个资源）。
-	connTestTemplate = "admin/system/components/conn_test_result.html"
-)
-
 // SettingsHandle 是系统配置下 SEO/流量连接页面。
 type SettingsHandle struct {
 	svc *seoservice.Service
@@ -88,15 +80,19 @@ func connTestData(res *seodto.ConnTestResp, err error) map[string]any {
 //
 // 为什么不用表单里刚填的值：自检回答的是「现在这套配置能不能用」；
 // 要试新凭据，先保存再测 —— 否则「测通了但没保存」是最容易骗过自己的那种通过。
-func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) (web.Result, error) {
-	res, err := h.svc.TestDataForSEOWithSaved(c.Request().Context())
-	return c.Fragment(connTestTemplate, connTestData(res, err)), nil
+func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	res, err := h.svc.TestDataForSEOWithSaved(ctx)
+	return connTestData(res, err), nil
 }
 
 // GoogleTest 探活 GSC / GA4 并回报各自可见的资源数。
-func (h *SettingsHandle) GoogleTest(c *web.Ctx) (web.Result, error) {
-	res, err := h.svc.TestGoogleConnection(c.Request().Context())
-	return c.Fragment(connTestTemplate, connTestData(res, err)), nil
+func (h *SettingsHandle) GoogleTest(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	res, err := h.svc.TestGoogleConnection(ctx)
+	return connTestData(res, err), nil
 }
 
 // DataForSEOPage 渲染 DataForSEO 凭据配置。

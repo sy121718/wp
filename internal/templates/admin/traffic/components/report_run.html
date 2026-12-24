@@ -1,3 +1,4 @@
+{* @route GET /admin/traffic/report-runs *}
 <div id="report-run-panel" class="stack"{{if .Running}}
      :data-read-src='queryURL("/admin/traffic/report-runs", "project", .ProjectID, "run", .ID)'
      data-read-trigger="poll" data-read-interval="2000" data-read-target="this" data-read-swap="outerHTML"{{end}}>
