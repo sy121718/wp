@@ -12,6 +12,7 @@ import (
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"io"
 	"net/http"
@@ -139,6 +140,7 @@ func TestPaymentExternalReportLandsOrderAndFeeOnce(t *testing.T) {
 		return &outbound.RawWebhookReq{Direction: "external_report", Body: payload, Header: header}
 	}
 	engine := web.New(nil)
+	view.InstallOnRouter(engine)
 	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Platform: &platform.Platform{Router: engine}}}
 	module.Setup()
 	report := func(raw *outbound.RawWebhookReq) *httptest.ResponseRecorder {
@@ -464,6 +466,7 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
 	engine := web.New(nil)
 	engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
+	view.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { viewjet.AttachScope(c); c.Next() })
 	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Platform: &platform.Platform{Router: engine}}}
 	module.Setup()

@@ -11,6 +11,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -103,6 +104,7 @@ func TestHostScopeMiddlewareRejectsUnknownHost(t *testing.T) {
 
 func TestHostScopeMiddlewarePaymentProtocol(t *testing.T) {
 	r := web.New(nil)
+	view.InstallOnRouter(r)
 	paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{Platform: &platform.Platform{Router: r}, PublicMiddleware: []web.Middleware{HostScopeMiddleware(stubHostResolver{})}}).Setup()
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/checkout/payment-methods", nil))

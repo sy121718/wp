@@ -41,24 +41,25 @@ func (m *PaymentModule) Setup() {
 	p := m.Deps.Platform
 	h := &paymentHandle{service: m.Service, projects: m.Deps.Projects}
 	limit := mw.RequestRateLimitMiddleware(90, time.Minute)
-	g := p.Router.Group("/api/site")
+	g := p.Router.Group("/api/site").Scene("payment")
 	methodsChain := make([]any, 0, len(m.Deps.PublicMiddleware)+2)
 	for _, mid := range m.Deps.PublicMiddleware {
 		methodsChain = append(methodsChain, mid)
 	}
 	methodsChain = append(methodsChain, limit, h.Methods)
-	g.GET("/checkout/payment-methods", methodsChain...)
-	g.POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
+	g.JSON().GET("/checkout/payment-methods", methodsChain...)
+	g.JSON().POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
 	g.Group("").Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
 	g.Group("").Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)
 	g.Group("").Page().POST("/payments/mock/complete", limit, h.MockComplete)
-	g.POST("/payments/external/report", limit, h.Report)
+	g.JSON().POST("/payments/external/report", limit, h.Report)
 	if p.AdminPages != nil {
 		setupAdmin(p.AdminPages, h)
 	}
 }
 
 func setupAdmin(group *web.Router, h *paymentHandle) {
+	group = group.Scene("payment")
 	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
 	group.Group("").Fragment().GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), h.page("form"))
 	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))

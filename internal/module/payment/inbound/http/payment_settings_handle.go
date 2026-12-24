@@ -9,7 +9,6 @@ import (
 	"go_wp/internal/module/payment/service"
 	"go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -18,26 +17,23 @@ type paymentHandle struct {
 	projects projectcontract.ProjectLister
 }
 
-func (h *paymentHandle) page(kind string) web.Middleware {
-	return func(c *web.Ctx) { h.render(c, kind) }
+func (h *paymentHandle) page(kind string) web.ResultHandler {
+	return func(c *web.Ctx) (web.Result, error) { return h.render(c, kind) }
 }
 
-func (h *paymentHandle) render(c *web.Ctx, kind string) {
-	q, err := binding.ParseQuery[paymentdto.AdminQuery](c)
+func (h *paymentHandle) render(c *web.Ctx, kind string) (web.Result, error) {
+	q, err := binding.Query[paymentdto.AdminQuery](c)
 	if err != nil {
-		view.FailParam(c, "payment")
-		return
+		return nil, err
 	}
 	data, err := h.pageData(c.Request().Context(), q, kind)
 	if err != nil {
-		view.FailScene(c, "payment", err)
-		return
+		return nil, err
 	}
 	if kind == "form" {
-		view.RenderFragment(c, "admin/payment/drawers/channel_config_form.html", data)
-		return
+		return c.Fragment("admin/payment/drawers/channel_config_form.html", data), nil
 	}
-	view.RenderPage(c, "admin/payment/"+kind+".html", data)
+	return c.View("admin/payment/"+kind+".html", data), nil
 }
 
 func (h *paymentHandle) pageData(ctx context.Context, q *paymentdto.AdminQuery, kind string) (*paymentservice.AdminData, error) {
@@ -50,19 +46,17 @@ func (h *paymentHandle) pageData(ctx context.Context, q *paymentdto.AdminQuery, 
 
 // detail 渲染单条流水 / 回调日志的只读详情抽屉。
 // 两种记录共用一份 detail 模板数据（service.AdminDetail），模板按 Kind 分支取字段。
-func (h *paymentHandle) detail(kind string) web.Middleware {
-	return func(c *web.Ctx) {
-		q, err := binding.ParseQuery[paymentdto.DetailQuery](c)
+func (h *paymentHandle) detail(kind string) web.ResultHandler {
+	return func(c *web.Ctx) (web.Result, error) {
+		q, err := binding.Query[paymentdto.DetailQuery](c)
 		if err != nil {
-			view.FailParam(c, "payment")
-			return
+			return nil, err
 		}
 		data, err := h.service.Detail(c.Request().Context(), q.ProjectID, kind, q.ID)
 		if err != nil {
-			view.FailScene(c, "payment", err)
-			return
+			return nil, err
 		}
-		view.RenderFragment(c, "admin/payment/drawers/"+kind+"_detail.html", data)
+		return c.Fragment("admin/payment/drawers/"+kind+"_detail.html", data), nil
 	}
 }
 
