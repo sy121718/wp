@@ -63,30 +63,45 @@
         });
     }
 
+    function isRecord(v: unknown): v is Record<string, unknown> {
+        return v !== null && typeof v === 'object' && !Array.isArray(v);
+    }
+
+    function isJSON(resp: Response): boolean {
+        var ct = resp.headers && typeof resp.headers.get === 'function' ? (resp.headers.get('content-type') || '') : '';
+        return ct === '' || ct.toLowerCase().indexOf('application/json') !== -1;
+    }
+
     var refreshing = false;
     function refreshCaptcha(): void {
         if (refreshing) return;
         refreshing = true;
         captchaImg!.classList.add('is-refreshing');
-        fetch('/api/captcha')
-            .then(function (resp) {
+        fetch('/api/captcha', { redirect: 'error', headers: { Accept: 'application/json' } })
+            .then(function (resp): Promise<unknown> {
                 if (resp.status === 429) {
                     showError(msgOf(captchaImg!, 'msgBusy', '验证码刷新过于频繁，请稍后再试'));
-                    return null;
+                    return Promise.resolve(null);
                 }
-                if (!resp.ok) {
+                if (!resp.ok || !isJSON(resp)) {
                     throw new Error('HTTP ' + resp.status);
                 }
-                return resp.json();
+                return resp.json().catch(function (): never { throw new Error('invalid json'); });
             })
-            .then(function (body) {
-                if (!body) return;
-                var data = (body && body.data) || {};
-                if (data.captcha_image) captchaImg!.src = data.captcha_image;
-                if (data.captcha_id) captchaIdInput!.value = data.captcha_id;
-                if (data.expire_seconds) {
+            .then(function (raw: unknown) {
+                if (raw === null) return;
+                if (!isRecord(raw) || (typeof raw['code'] === 'number' && raw['code'] >= 400)) {
+                    throw new Error('bad captcha envelope');
+                }
+                var data = isRecord(raw['data']) ? raw['data'] : null;
+                if (!data || typeof data['captcha_image'] !== 'string' || typeof data['captcha_id'] !== 'string') {
+                    throw new Error('missing captcha fields');
+                }
+                if (data['captcha_image']) captchaImg!.src = data['captcha_image'];
+                if (data['captcha_id']) captchaIdInput!.value = data['captcha_id'];
+                if (typeof data['expire_seconds'] === 'number' || typeof data['expire_seconds'] === 'string') {
                     var ttlTpl = msgOf(captchaImg!, 'msgTtl', '点击刷新（%s 秒内有效）');
-                    captchaImg!.title = ttlTpl.replace('%s', data.expire_seconds);
+                    captchaImg!.title = ttlTpl.replace('%s', String(data['expire_seconds']));
                 }
             })
             .catch(function () {
@@ -121,19 +136,28 @@
         };
         fetch('/api/admin/login', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            redirect: 'error',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify(payload),
-        }).then(function (resp) {
-            return resp.json().then(function (body) { return { ok: resp.ok, body: body }; });
+        }).then(function (resp): Promise<{ ok: boolean; body: unknown }> {
+            if (!isJSON(resp)) return Promise.resolve({ ok: false, body: null });
+            return resp.json()
+                .then(function (body: unknown) { return { ok: resp.ok, body: body }; })
+                .catch(function () { return { ok: false, body: null }; });
         }).then(function (result) {
-            if (!result.ok) {
-                showError((result.body && result.body.message) || msgOf(formEl!, 'msgFailed', '登录失败'));
+            var env = isRecord(result.body) ? result.body : null;
+            var code = env ? env['code'] : undefined;
+            if (!result.ok || !env || (typeof code === 'number' && code >= 400)) {
+                var errMsg = env && typeof env['message'] === 'string' && env['message'] ? env['message'] : msgOf(formEl!, 'msgFailed', '登录失败');
+                showError(errMsg);
                 if (captcha) captcha.value = '';
                 refreshCaptcha();
                 return;
             }
-            var data = (result.body && result.body.data) || {};
-            if (data.csrf_token) sessionStorage.setItem('csrf_token', data.csrf_token);
+            var data = isRecord(env['data']) ? env['data'] : null;
+            if (data && typeof data['csrf_token'] === 'string' && data['csrf_token']) {
+                sessionStorage.setItem('csrf_token', data['csrf_token']);
+            }
             window.location.href = '/admin';
         }).catch(function () {
             showError(msgOf(formEl!, 'msgNetwork', '网络异常，请重试'));

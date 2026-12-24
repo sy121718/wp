@@ -141,6 +141,25 @@ interface ChatMessage {
     statusEl.textContent = msg;
   }
 
+  function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  async function parseChatEnvelope(res: Response): Promise<Record<string, unknown> | null> {
+    const ct = res.headers && typeof res.headers.get === "function" ? (res.headers.get("content-type") || "") : "";
+    if (ct !== "" && !ct.toLowerCase().includes("application/json")) return null;
+    let raw: unknown;
+    try {
+      raw = await res.json();
+    } catch {
+      return null;
+    }
+    if (!isRecord(raw)) return null;
+    if (typeof raw["code"] === "number" && raw["code"] >= 400) return null;
+    const data = isRecord(raw["data"]) ? raw["data"] : null;
+    return data;
+  }
+
   async function ensureSession() {
     if (sessionId) return;
     if (pendingSession) {
@@ -153,9 +172,11 @@ interface ChatMessage {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Accept: "application/json",
             ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
           },
           credentials: "same-origin",
+          redirect: "error",
           body: JSON.stringify({
             projectId,
             sourceUrl: window.location.href,
@@ -167,15 +188,16 @@ interface ChatMessage {
           showChatNotice("连接失败，请稍后重试");
           return;
         }
-        const body = await res.json();
-        const data = body?.data || body;
-        if (data && data.sessionId) {
-          sessionId = data.sessionId;
-          currentStatus = data.status || "bot_auto";
-          messages = Array.isArray(data.messages) ? data.messages : [];
+        const data = await parseChatEnvelope(res);
+        if (data && typeof data["sessionId"] === "string" && data["sessionId"]) {
+          sessionId = data["sessionId"];
+          currentStatus = typeof data["status"] === "string" && data["status"] ? data["status"] : "bot_auto";
+          messages = Array.isArray(data["messages"]) ? (data["messages"] as ChatMessage[]) : [];
           renderMessages();
           updateStatusUI();
           connectStream();
+        } else {
+          showChatNotice("连接失败，请稍后重试");
         }
       } catch {
         showChatNotice("网络异常，连接失败");
@@ -202,9 +224,11 @@ interface ChatMessage {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Accept: "application/json",
             ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
           },
           credentials: "same-origin",
+          redirect: "error",
           body: JSON.stringify({ projectId, content: text }),
         }
       );
@@ -215,13 +239,17 @@ interface ChatMessage {
         showChatNotice("消息发送失败，请重试");
         return;
       }
-      const body = await res.json();
-      const data = body?.data || body;
-      if (data && Array.isArray(data.messages)) {
-        data.messages.forEach(appendUniqueMessage);
+      const data = await parseChatEnvelope(res);
+      if (!data) {
+        if (!inputEl.value) inputEl.value = text;
+        showChatNotice("消息发送失败，请重试");
+        return;
       }
-      if (data && data.status) {
-        currentStatus = data.status;
+      if (Array.isArray(data["messages"])) {
+        (data["messages"] as ChatMessage[]).forEach(appendUniqueMessage);
+      }
+      if (typeof data["status"] === "string" && data["status"]) {
+        currentStatus = data["status"];
         updateStatusUI();
       }
     } catch {
@@ -242,9 +270,11 @@ interface ChatMessage {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Accept: "application/json",
             ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
           },
           credentials: "same-origin",
+          redirect: "error",
           body: JSON.stringify({ projectId }),
         }
       );
@@ -254,13 +284,16 @@ interface ChatMessage {
         showChatNotice("转人工失败，请稍后重试");
         return;
       }
-      const body = await res.json();
-      const data = body?.data || body;
-      if (data && Array.isArray(data.messages)) {
-        data.messages.forEach(appendUniqueMessage);
+      const data = await parseChatEnvelope(res);
+      if (!data) {
+        showChatNotice("转人工失败，请稍后重试");
+        return;
       }
-      if (data && data.status) {
-        currentStatus = data.status;
+      if (Array.isArray(data["messages"])) {
+        (data["messages"] as ChatMessage[]).forEach(appendUniqueMessage);
+      }
+      if (typeof data["status"] === "string" && data["status"]) {
+        currentStatus = data["status"];
         updateStatusUI();
       }
     } catch {
@@ -403,14 +436,22 @@ interface ChatMessage {
   async function init() {
     try {
       const url = `/api/site/chat/config?projectId=${encodeURIComponent(projectId)}`;
-      const res = await fetch(url, { credentials: "same-origin" });
+      const res = await fetch(url, { credentials: "same-origin", redirect: "error", headers: { Accept: "application/json" } });
       const tokenHeader = res.headers.get("X-CSRF-Token");
       if (tokenHeader) csrfToken = tokenHeader;
       if (!res.ok) return;
-      const body = await res.json();
-      const data = (body?.data || body) as WidgetConfig;
-      if (!data || !data.enabled) return;
-      mountWidget(data);
+      const data = await parseChatEnvelope(res);
+      if (!data || data["enabled"] !== true) return;
+      const widgetCfg: WidgetConfig = {
+        projectId: typeof data["projectId"] === "string" ? data["projectId"] : projectId,
+        enabled: true,
+        widgetTitle: typeof data["widgetTitle"] === "string" ? data["widgetTitle"] : "",
+        welcomeText: typeof data["welcomeText"] === "string" ? data["welcomeText"] : "",
+        themeColor: typeof data["themeColor"] === "string" ? data["themeColor"] : "",
+        position: typeof data["position"] === "string" ? data["position"] : "right",
+        handoffEnabled: data["handoffEnabled"] === true,
+      };
+      mountWidget(widgetCfg);
     } catch {
       // 悬浮球加载失败不影响主站浏览
     }

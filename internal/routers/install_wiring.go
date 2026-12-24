@@ -301,7 +301,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
 	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
-	w.platform.NewRouteGroup().GET("/captcha",
+	w.platform.NewRouteGroup().JSON().GET("/captcha",
 		mw.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
 
