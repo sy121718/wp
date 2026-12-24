@@ -1,6 +1,6 @@
 {{if .Order}}
 {{o := .Order}}
-<x-drawer id="aftersale-form" action="/admin/returns/create" dirtyGuard :saveLabel='t("owCreateAs", "新建售后单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="aftersale-form" action="/admin/returns/create" dirtyGuard :saveLabel='t("owCreateAs", "新建售后单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.Project}}">
     <input type="hidden" name="orderId" value="{{o.ID}}">
     <h2>{{o.OrderNo}} · {{o.CustomerName}}</h2>
@@ -13,7 +13,7 @@
         </select>
         </x-field>
         <x-field id="as-refund" :label='t("owRefundCents", "退款金额（原币分）")'>
-        <x-input id="as-refund" name="refundAmount" type="number" min="0" value="0" />
+        <input class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
         </x-field>
         {{if o.Frozen}}
         <x-field id="as-date" :label='t("owBookDate", "记账日")'>
@@ -26,7 +26,7 @@
         <div class="form-field"><label>{{t("owVouchers", "凭证")}}</label>
             <div class="attach-pick" data-attach-pick>
                 <div data-attach-grid></div>
-                <x-button class="btn btn-sm" data-attach-add>{{t("owPickVoucher", "选择凭证")}}</x-button>
+                <button type="button" class="btn btn-sm" data-attach-add>{{t("owPickVoucher", "选择凭证")}}</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
@@ -41,22 +41,22 @@
         {{end}}</tbody>
     </table></div>
     {{end}}
-</x-drawer>
+</form>
 {{else}}
 <div class="form-stack" data-drawer-fragment>
-    <form method="get" action="/admin/returns/new" hx-get="/admin/returns/new"
-          hx-trigger="submit, input changed delay:300ms from:#as-lookup" hx-sync="this:replace"
-          hx-target="#as-lookup-results" hx-select="#as-lookup-results > *" hx-swap="innerHTML" class="form-stack">
+    <form method="get" action="/admin/returns/new"
+          data-read-search="#as-lookup" data-read-delay="300"
+          data-read-target="#as-lookup-results" data-read-select="#as-lookup-results" data-read-swap="innerHTML" class="form-stack">
         <input type="hidden" name="project" value="{{.Project}}">
         <div class="form-field">
             <label for="as-lookup">{{t("owSearchOrder", "搜索订单")}}</label>
-            <x-input id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results" />
+            <input class="form-input" id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
         </div>
     </form>
     {{project := .Project}}
     <div id="as-lookup-results" class="stack" aria-live="polite">
         {{range _, o := .Matches}}
-        <button type="button" class="btn" hx-get="/admin/returns/new?project={{project}}&amp;orderId={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML">{{o.OrderNo}} · {{o.CustomerName}} · {{money(o.Total, currencyPrefix(o.Currency))}}</button>
+        <button type="button" class="btn" data-drawer-src="/admin/returns/new?project={{project}}&amp;orderId={{o.ID}}">{{o.OrderNo}} · {{o.CustomerName}} · {{money(o.Total, currencyPrefix(o.Currency))}}</button>
         {{else}}{{if .Keyword}}{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}{{end}}{{end}}
     </div>
 </div>

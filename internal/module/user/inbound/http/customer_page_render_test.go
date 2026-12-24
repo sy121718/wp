@@ -243,7 +243,7 @@ func TestCustomersListTemplateRenders(t *testing.T) {
 		"/admin/customers/detail?id=42", "/api/customer/status",
 		"邮箱已验证 1",
 
-		`hx-post="/api/customer/bulk-status"`, `hx-post="/api/customer/bulk-unlock"`,
+		`method="post" action="/api/customer/bulk-status"`, `formaction="/api/customer/bulk-unlock"`,
 		"data-check-all", "data-check-item", "data-bulk-bar", `name="ids" value="42"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -251,7 +251,7 @@ func TestCustomersListTemplateRenders(t *testing.T) {
 		}
 	}
 
-	bulkForm := strings.Index(body, `hx-post="/api/customer/bulk-status"`)
+	bulkForm := strings.Index(body, `method="post" action="/api/customer/bulk-status"`)
 	table := strings.Index(body, `customers-page-table`)
 	rowForm := strings.Index(body, `id="customer-status-42"`)
 	if bulkForm < 0 || table < 0 || rowForm < 0 || !(bulkForm < table && table < rowForm) {

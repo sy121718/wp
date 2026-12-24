@@ -60,7 +60,7 @@ func TestCustomerOverviewLazyRfmDoesNotPrefetch(t *testing.T) {
 	if rfm.call != 0 {
 		t.Fatalf("首屏不应预取 RFM：rfm.call=%d", rfm.call)
 	}
-	if !strings.Contains(recPage.Body.String(), `data-widget-trigger="tab"`) ||
+	if !strings.Contains(recPage.Body.String(), `data-read-trigger="tab"`) ||
 		!strings.Contains(recPage.Body.String(), `/admin/customers/overview/rfm`) {
 		t.Fatalf("客户概览页缺少 RFM tab 懒加载占位")
 	}
@@ -123,14 +123,14 @@ func TestCustomerOverviewRfmFollowsRenderedURLWithSecondProject(t *testing.T) {
 	if recPage.Code != http.StatusOK {
 		t.Fatalf("概览页应 200，实际 %d", recPage.Code)
 	}
-	reHxGet := regexp.MustCompile(`hx-get="([^"]*/admin/customers/overview/rfm[^"]*)"`)
-	m := reHxGet.FindStringSubmatch(recPage.Body.String())
+	readURL := regexp.MustCompile(`data-read-src="([^"]*/admin/customers/overview/rfm[^"]*)"`)
+	m := readURL.FindStringSubmatch(recPage.Body.String())
 	if len(m) < 2 {
-		t.Fatalf("未从渲染 HTML 提取到 RFM hx-get 地址")
+		t.Fatalf("未从渲染 HTML 提取到 RFM data-read-src 地址")
 	}
 	fragURL := html.UnescapeString(m[1])
 
-	// 2. 原样跟随提取的 hx-get 地址（测试不手工补 project 参数）。
+	// 2. 原样跟随提取的 data-read-src 地址（测试不手工补 project 参数）。
 	recFrag := httptest.NewRecorder()
 	engine.ServeHTTP(recFrag, httptest.NewRequest(http.MethodGet, fragURL, nil))
 	if recFrag.Code != http.StatusOK {

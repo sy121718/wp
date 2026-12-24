@@ -56,8 +56,8 @@
                         {{end}}
                     </select>
                 </div>
-                <x-search id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cpnPhKwShort", "券码 / 名称")' :label='t("uiFieldKeyword", "关键词")' />
-                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(.FilterStatus != "" || .FilterKeyword != "")' />
+                <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cpnPhKwShort", "券码 / 名称")' :label='t("uiFieldKeyword", "关键词")'>
+                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(.FilterStatus != "" || .FilterKeyword != "")'></a>
             </form>
     </x-list-filter>
     {{end}}
@@ -76,8 +76,7 @@
         {{end}}
         {{if selectedProject}}{{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                hx-get="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
                 data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
         {{end}}{{end}}
     </x-slot:actions>
@@ -85,7 +84,7 @@
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan = 11：勾选 / 券码 / 名称 / 折扣 / 门槛 / 已用上限 /
            每人限次 / 时间窗 / 状态 / 备注 / 操作）。 *}
-        {* 两个批量动作各有一个表单承载自己的字段；按钮用 hx-include 把勾选行所在的
+        {* 两个批量动作各有一个表单承载自己的字段；提交表单用 data-write-include 把勾选行所在的
            列表表单一起带上（勾选框在表格里，不在批量表单里）。结果区只有一个，两个动作共用。 *}
         <form method="post" id="cp-list-form">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -97,21 +96,15 @@
                     <option value="1">{{t("cpnFormEnabled", "启用")}}</option>
                     <option value="0">{{t("cpnFormDisabled", "停用")}}</option>
                 </select>
-                {* 批量启停与批量删除的端点不同：各自一个表单承载字段，按钮用 hx-include
+                {* 批量启停与批量删除的端点不同：各自一个表单承载字段，提交表单用 data-write-include
                    把勾选行所在的列表表单一起带上。 *}
-                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
+                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
                         form="cp-bulk-toggle-form"
-                        hx-post="/api/order/coupon/update" hx-include="#cp-list-form, #cp-bulk-toggle-form"
-                        hx-target="#cp-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")}}">{{t("cpnBulkToggle", "批量启停")}}</button>
                 {{end}}
                 {{if canDelete}}
-                <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
+                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                         form="cp-bulk-delete-form"
-                        hx-post="/api/order/coupon/delete" hx-include="#cp-list-form, #cp-bulk-delete-form"
-                        hx-target="#cp-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
                 {{end}}
             </x-bulk-bar>
@@ -143,8 +136,7 @@
                 {{else}}
                 {{if canCreate}}
                 <button type="button" class="btn btn-primary" data-drawer-open
-                        hx-get="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
                         data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
@@ -161,8 +153,7 @@
                 {{if canBulk}}<td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
                 <td data-label="{{t("cpnColCode", "券码")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}"><code>{{cp.Code}}</code></a></td>
                 <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                        hx-get="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-src="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
                         data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</button>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
@@ -180,8 +171,7 @@
                 <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
                     {{if canUpdate}}
                     <button type="button" class="btn btn-sm" data-drawer-open
-                            hx-get="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
                             data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{t("cpnActionEdit", "修改")}}</button>
                     {{end}}
                     <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnRedemptions", "核销记录")}}</a>
@@ -204,12 +194,12 @@
         </div>
         </form>
         {{if canUpdate}}
-        <form id="cp-bulk-toggle-form" hidden>
+        <form id="cp-bulk-toggle-form" data-write method="post" action="/api/order/coupon/update" data-write-target="#cp-bulk-result" data-write-swap="innerHTML" data-write-include="cp-list-form" hidden>
             {{csrfField()}}
         </form>
         {{end}}
         {{if canDelete}}
-        <form id="cp-bulk-delete-form" hidden>
+        <form id="cp-bulk-delete-form" data-write method="post" action="/api/order/coupon/delete" data-write-target="#cp-bulk-result" data-write-swap="innerHTML" data-write-include="cp-list-form" hidden>
             {{csrfField()}}
         </form>
         {{end}}
@@ -228,8 +218,7 @@
     {{range _, cp := coupons}}
     {{if canUpdate}}
     <form data-dirty-guard id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
-          hx-post="/api/order/coupon/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          method="post" action="/api/order/coupon/update" data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{if cp.Status == 1}}{{t("cpnOffAsk", "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。")}}{{else}}{{t("cpnOnAsk", "启用这张优惠码？启用后前台可以开始使用。")}}{{end}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -248,8 +237,7 @@
     {{end}}
     {{if canDelete}}
     <form data-dirty-guard id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
-          hx-post="/api/order/coupon/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          method="post" action="/api/order/coupon/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("cpnDelConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
         <div data-write-result></div>

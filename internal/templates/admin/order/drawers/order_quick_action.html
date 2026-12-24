@@ -2,7 +2,7 @@
     <h2>{{.OrderNo}}</h2>
     {{if .Action == "pay"}}
     {{if canAccess("/api/order/status", "POST")}}
-    <form data-write data-dirty-guard method="post" action="/api/order/status" hx-post="/api/order/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/api/order/status" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}"><input type="hidden" name="toStatus" value="paid">
         <div data-write-result></div>
@@ -11,7 +11,7 @@
     {{end}}
     {{else if .Action == "cancel"}}
     {{if canAccess("/api/order/cancel", "POST")}}
-    <form data-write data-dirty-guard method="post" action="/api/order/cancel" hx-post="/api/order/cancel" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/api/order/cancel" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}">
         <label for="ow-cancel-reason">{{t("owReason", "原因")}}</label><textarea class="form-textarea" id="ow-cancel-reason" name="reason" required></textarea>
@@ -21,7 +21,7 @@
     {{end}}
     {{else if .Action == "address"}}
     {{if canAccess("/admin/orders/shipping-address", "POST")}}
-    <form data-write data-dirty-guard method="post" action="/admin/orders/shipping-address" hx-post="/admin/orders/shipping-address" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/admin/orders/shipping-address" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}"><input type="hidden" name="projectId" value="{{.ProjectID}}">
         <div data-write-result></div><p class="form-hint" data-write-status role="status" hidden></p>
@@ -40,7 +40,7 @@
     {{end}}
     {{else}}
     {{if canAccess("/api/order/note", "POST")}}
-    <form data-write data-dirty-guard method="post" action="/api/order/note" hx-post="/api/order/note" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/api/order/note" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}">
         <label for="ow-order-note">{{t("owAdminNote", "后台备注")}}</label><textarea class="form-textarea" id="ow-order-note" name="adminNote">{{.AdminNote}}</textarea>

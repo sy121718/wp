@@ -29,8 +29,7 @@
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                hx-get="{{ route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1") }}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
+                data-drawer-src="{{ route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1") }}"
                 data-drawer-title="{{ t("tierCreate", "新建等级") }}">＋ {{ t("tierCreate", "新建等级") }}</button>
         {{end}}
         {{if len(.Projects) > 1}}
@@ -75,8 +74,7 @@
                 <td class="col-actions">
                     {{if canUpdate}}
                     <button type="button" class="btn btn-sm" data-drawer-open
-                            hx-get="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1") }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
+                            data-drawer-src="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1") }}"
                             data-drawer-title="{{ t("tierEditTitle", "编辑等级") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
                     {{if !r.IsDefault}}
@@ -96,8 +94,8 @@
         <div data-write-host>
         {{range _, r := .Tiers}}
         {{if !r.IsDefault}}
-        <form id="tier-del-{{r.ID}}" data-write hx-post="/api/membership/tier/delete"
-              hx-target="#tier-del-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+        <form id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
+              data-write-target="#tier-del-result" data-write-swap="innerHTML" data-write-reload
               data-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">

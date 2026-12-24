@@ -10,11 +10,11 @@
 <div class="form-grid">
     <div class="form-field">
         <label class="form-label req" for="coupon-create-code">{{t("cpnColCode", "券码")}}</label>
-        <x-input type="text" id="coupon-create-code" name="code" required autocomplete="off" maxlength="64" :placeholder='t("cpnNewPhCode", "如 SAVE20（工程内唯一）")' />
+        <input class="form-input" type="text" id="coupon-create-code" name="code" required autocomplete="off" maxlength="64" :placeholder='t("cpnNewPhCode", "如 SAVE20（工程内唯一）")'>
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-name">{{t("cpnColName", "名称")}}</label>
-        <x-input type="text" id="coupon-create-name" name="name" autocomplete="off" maxlength="120" :placeholder='t("cpnNewPhName", "如 双十一全场券")' />
+        <input class="form-input" type="text" id="coupon-create-name" name="name" autocomplete="off" maxlength="120" :placeholder='t("cpnNewPhName", "如 双十一全场券")'>
     </div>
     <div class="form-field">
         <label class="form-label req" for="coupon-create-discount-type">{{t("cpnColDiscount", "折扣")}}</label>
@@ -25,20 +25,20 @@
     </div>
     <div class="form-field">
         <label class="form-label req" for="coupon-create-discount-value">{{t("cpnEditValHint", "折扣值")}}</label>
-        <x-input type="number" id="coupon-create-discount-value" name="discountValue" inputmode="numeric" step="1" min="1" required :placeholder='t("cpnNewValHint", "折扣值（必填）")' />
+        <input class="form-input" type="number" id="coupon-create-discount-value" name="discountValue" inputmode="numeric" step="1" min="1" required :placeholder='t("cpnNewValHint", "折扣值（必填）")'>
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-min-subtotal">{{t("cpnEditMinHint", "使用门槛（分）")}}</label>
-        <x-input type="number" id="coupon-create-min-subtotal" name="minSubtotal" value="0" inputmode="numeric" step="1" min="0" />
+        <input class="form-input" type="number" id="coupon-create-min-subtotal" name="minSubtotal" value="0" inputmode="numeric" step="1" min="0">
         <p class="hint">{{t("cpnNewMinHint", "0 = 无门槛；金额单位是分。")}}</p>
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-max-uses">{{t("cpnMaxUsesHint", "总次数上限（0 = 不限）")}}</label>
-        <x-input type="number" id="coupon-create-max-uses" name="maxUses" value="0" inputmode="numeric" step="1" min="0" />
+        <input class="form-input" type="number" id="coupon-create-max-uses" name="maxUses" value="0" inputmode="numeric" step="1" min="0">
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-per-user">{{t("cpnUserCapHint", "每人限次（0 = 不限）")}}</label>
-        <x-input type="number" id="coupon-create-per-user" name="perUserLimit" value="0" inputmode="numeric" step="1" min="0" />
+        <input class="form-input" type="number" id="coupon-create-per-user" name="perUserLimit" value="0" inputmode="numeric" step="1" min="0">
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-status">{{t("cpnColStatus", "状态")}}</label>
@@ -49,14 +49,14 @@
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-starts-at">{{t("cpnPhStartsAt", "开始时间（留空 = 不限）")}}</label>
-        <x-input type="datetime-local" step="1" id="coupon-create-starts-at" name="startsAt" />
+        <input class="form-input" type="datetime-local" step="1" id="coupon-create-starts-at" name="startsAt">
     </div>
     <div class="form-field">
         <label class="form-label" for="coupon-create-ends-at">{{t("cpnPhEndsAt", "结束时间（留空 = 不限）")}}</label>
-        <x-input type="datetime-local" step="1" id="coupon-create-ends-at" name="endsAt" />
+        <input class="form-input" type="datetime-local" step="1" id="coupon-create-ends-at" name="endsAt">
     </div>
     <div class="form-field form-field--wide">
         <label class="form-label" for="coupon-create-remark">{{t("cpnColRemark", "备注")}}</label>
-        <x-input type="text" id="coupon-create-remark" name="remark" autocomplete="off" maxlength="255" :placeholder='t("cpnPhRemark", "备注（活动说明 / 内部口径）")' />
+        <input class="form-input" type="text" id="coupon-create-remark" name="remark" autocomplete="off" maxlength="255" :placeholder='t("cpnPhRemark", "备注（活动说明 / 内部口径）")'>
     </div>
 </div>

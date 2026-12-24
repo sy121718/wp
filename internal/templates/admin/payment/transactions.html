@@ -12,8 +12,8 @@
     {{else}}
     <input type="hidden" name="project" value="{{.Query.ProjectID}}">
     {{end}}
-    <x-search id="payment-tx-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")' />
-    <x-search id="payment-tx-code" name="code" :value=".Query.Code" :label='t("payChannel", "通道")' />
+    <input x-search type="search" class="form-input" id="payment-tx-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")'>
+    <input x-search type="search" class="form-input" id="payment-tx-code" name="code" :value=".Query.Code" :label='t("payChannel", "通道")'>
     <div class="filter-field">
         <label for="payment-tx-status">{{t("payStatus", "状态")}}</label>
         <select class="form-select" id="payment-tx-status" name="status">
@@ -25,7 +25,7 @@
             <option value="cancelled"{{if .Query.Status == "cancelled"}} selected{{end}}>{{t("payStCancel", "已取消")}}</option>
         </select>
     </div>
-    <x-filter-reset :href='queryURL("/admin/payments/transactions", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != "")' />
+    <a x-filter-reset :href='queryURL("/admin/payments/transactions", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != "")'></a>
 </form>
 </x-list-filter>
 
@@ -55,8 +55,7 @@
                 <td data-label="{{t("payAmount", "金额")}}">{{row.Currency}} {{row.AmountText}}</td>
                 <td class="col-actions">
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            hx-get="{{ safeURL(sprintf("/admin/payments/transactions/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
+                            data-drawer-src="{{ safeURL(sprintf("/admin/payments/transactions/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
                             data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
                 </td>
             </tr>

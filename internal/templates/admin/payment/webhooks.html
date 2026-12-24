@@ -13,9 +13,9 @@
     {{else}}
     <input type="hidden" name="project" value="{{.Query.ProjectID}}">
     {{end}}
-    <x-search id="payment-wh-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")' />
-    <x-search id="payment-wh-driver" name="driver" :value=".Query.Driver" :label='t("payChannel", "通道")' />
-    <x-filter-reset :href='queryURL("/admin/payments/webhooks", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Driver != "")' />
+    <input x-search type="search" class="form-input" id="payment-wh-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")'>
+    <input x-search type="search" class="form-input" id="payment-wh-driver" name="driver" :value=".Query.Driver" :label='t("payChannel", "通道")'>
+    <a x-filter-reset :href='queryURL("/admin/payments/webhooks", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Driver != "")'></a>
 </form>
 </x-list-filter>
 
@@ -55,8 +55,7 @@
                 <td data-label="{{t("payLatency", "耗时（毫秒）")}}">{{row.LatencyMS}}</td>
                 <td class="col-actions">
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            hx-get="{{ safeURL(sprintf("/admin/payments/webhooks/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
+                            data-drawer-src="{{ safeURL(sprintf("/admin/payments/webhooks/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
                             data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
                 </td>
             </tr>

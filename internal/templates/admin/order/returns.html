@@ -56,8 +56,8 @@
                 {* 状态维度已由上面的徽章表达，这里只把它原样带回：条件筛选提交时若丢掉 status，
                    保留筛选状态不因关键词触发而丢失。 *}
                 <input type="hidden" name="status" value="{{.FilterStatus}}">
-                <x-search id="returns-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("retPhKwShort", "退货单号 / 订单号 / 客户邮箱")' :label='t("uiFieldKeyword", "关键词")' />
-                <x-filter-reset :href='route("admin.order.returns", "project", selectedProject)' :active='(.FilterKeyword != "" || .FilterStatus != "" || .FilterOrderID > 0 || .FilterProductID != "")' />
+                <input x-search type="search" class="form-input" id="returns-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("retPhKwShort", "退货单号 / 订单号 / 客户邮箱")' :label='t("uiFieldKeyword", "关键词")'>
+                <a x-filter-reset :href='route("admin.order.returns", "project", selectedProject)' :active='(.FilterKeyword != "" || .FilterStatus != "" || .FilterOrderID > 0 || .FilterProductID != "")'></a>
             </form>
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
@@ -88,27 +88,21 @@
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan = 8：勾选 / 退货单号 / 订单号 / 客户 / 状态 /
            退款金额 / 申请时间 / 操作）。 *}
-        {* 两个批量动作各有一个表单承载自己的字段；按钮用 hx-include 把勾选行所在的
+        {* 两个批量动作各有一个表单承载自己的字段；提交表单用 data-write-include 把勾选行所在的
            列表表单一起带上。批量拒绝的理由必填由服务端判（缺 / 空 → 400）。
            没有 action 是刻意的：禁用 JS 时按钮是 hidden 的（下方 noscript 说明原因）。 *}
         <form method="post" id="ret-list-form">
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(returns) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-                <x-input type="text" name="remark" autocomplete="off" :placeholder='t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")' />
+                <input class="form-input" type="text" name="remark" autocomplete="off" :placeholder='t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")'>
                 {{if canApprove}}
-                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
-                        form="ret-bulk-approve-form"
-                        hx-post="/api/order/return/approve" hx-include="#ret-list-form, #ret-bulk-approve-form"
-                        hx-target="#ret-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">{{t("retBulkApprove", "批量同意")}}</button>
+                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                        form="ret-bulk-approve-form">{{t("retBulkApprove", "批量同意")}}</button>
                 {{end}}
                 {{if canReject}}
-                <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
+                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                         form="ret-bulk-reject-form"
-                        hx-post="/api/order/return/reject" hx-include="#ret-list-form, #ret-bulk-reject-form"
-                        hx-target="#ret-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("retBulkDenyAsk", "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。")}}">{{t("retBulkReject", "批量拒绝")}}</button>
                 {{end}}
             </x-bulk-bar>
@@ -170,12 +164,12 @@
         </div>
         </form>
         {{if canApprove}}
-        <form id="ret-bulk-approve-form" hidden>
+        <form id="ret-bulk-approve-form" data-write method="post" action="/api/order/return/approve" data-write-target="#ret-bulk-result" data-write-swap="innerHTML" data-write-include="ret-list-form" hidden>
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{end}}
         {{if canReject}}
-        <form id="ret-bulk-reject-form" hidden>
+        <form id="ret-bulk-reject-form" data-write method="post" action="/api/order/return/reject" data-write-target="#ret-bulk-result" data-write-swap="innerHTML" data-write-include="ret-list-form" hidden>
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{end}}

@@ -152,8 +152,7 @@
                     </h2>
         {{if canStatus}}
         {{if .Actionable}}
-        <form data-write hx-post="/api/customer/status" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" data-write-reload class="form-inline">
+        <form data-write method="post" action="/api/customer/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
@@ -174,13 +173,12 @@
         {{end}}
         {{if canUnlock}}
         {{if .Locked}}
-        <form data-write hx-post="/api/customer/unlock" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" data-write-reload class="form-inline">
+        <form data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
             <input type="hidden" name="customerId" value="{{.ID}}">
-            <button data-requires-js hidden type="submit" class="btn">{{ t("custDtlUnlock", "解除锁定") }}</button>
+            <button class="btn" data-requires-js hidden type="submit">{{ t("custDtlUnlock", "解除锁定") }}</button>
         </form>
         {{else}}
         <p class="hint">
@@ -188,13 +186,12 @@
             {{if .LoginFailureCount}}{{ t("custFailLead", "（但还有 ") }}{{.LoginFailureCount}}{{ t("custFailTail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ t("custDtlPeriod", "。") }}
         </p>
         {{if .LoginFailureCount}}
-        <form data-write hx-post="/api/customer/unlock" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" data-write-reload class="form-inline">
+        <form data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
             <input type="hidden" name="customerId" value="{{.ID}}">
-            <button data-requires-js hidden type="submit" class="btn">{{ t("custDtlUnlock", "解除锁定") }}</button>
+            <button class="btn" data-requires-js hidden type="submit">{{ t("custDtlUnlock", "解除锁定") }}</button>
         </form>
         {{end}}
         {{end}}

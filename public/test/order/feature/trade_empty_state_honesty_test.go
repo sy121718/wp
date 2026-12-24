@@ -450,7 +450,7 @@ func TestAdminOrderCreatePageKeepsFieldSemantics(t *testing.T) {
 
 	page := env.get(t, "/admin/orders/new?project="+env.project+"&keyword=回填商品&rows=3")
 	for _, want := range []string{
-		`hx-post="/admin/orders/create"`,
+		`method="post" action="/admin/orders/create"`,
 		`name="variantId"`,
 		`name="quantity"`,
 		`data-write-result`,

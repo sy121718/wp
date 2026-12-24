@@ -96,8 +96,8 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	body := recPage.Body.String()
 	for _, want := range []string{
 		`data-check-all`,
-		`hx-post="/admin/order-carriers/bulk-status"`,
-		`hx-post="/admin/order-carriers/bulk-delete"`,
+		`method="post" action="/admin/order-carriers/bulk-status"`,
+		`action="/admin/order-carriers/bulk-delete"`, `data-write-include="carriers-bulk-form:ids"`,
 		`批量启用`, `批量停用`, `批量删除`,
 	} {
 		if !strings.Contains(body, want) {

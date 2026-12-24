@@ -28,15 +28,14 @@
         {{if action == "approve"}}
             {{if r.Status == "requested"}}
                 {{if canAccess("/api/order/return/approve", "POST")}}
-                <form data-write data-dirty-guard hx-post="/api/order/return/approve" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                <form data-write data-dirty-guard method="post" action="/api/order/return/approve" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <div class="form-field">
                             <label class="form-label" for="return-approve-remark">{{t("retReviewNotePh", "审核意见（可选，客户可见）")}}</label>
-                            <x-input id="return-approve-remark" type="text" name="remark" autocomplete="off" />
+                            <input class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="return-approve-warehouse">{{t("retDtlWarehouse", "原发货仓")}}</label>
@@ -49,7 +48,7 @@
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="return-approve-txn">{{t("retDtlTxn", "退款流水号")}}</label>
-                            <x-input id="return-approve-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off" />
+                            <input class="form-input" id="return-approve-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="checkbox"><input type="checkbox" name="autoReceive" value="1"> {{t("retAutoRecvMini", "同意并立即完成入库 + 退款")}}</label>
@@ -69,15 +68,14 @@
         {{else if action == "reject"}}
             {{if r.Status == "requested"}}
                 {{if canAccess("/api/order/return/reject", "POST")}}
-                <form data-write data-dirty-guard hx-post="/api/order/return/reject" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                <form data-write data-dirty-guard method="post" action="/api/order/return/reject" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <div class="form-field form-field--wide">
                             <label class="form-label req" for="return-reject-remark">{{t("retDenyNoteHint", "拒绝原因（必填，客户要知道为什么）")}}</label>
-                            <x-input id="return-reject-remark" type="text" name="remark" required autocomplete="off" />
+                            <input class="form-input" id="return-reject-remark" type="text" name="remark" required autocomplete="off">
                         </div>
                     </div>
                     <div class="form-actions">
@@ -94,8 +92,7 @@
         {{else if action == "receive"}}
             {{if r.Status == "approved"}}
                 {{if canAccess("/api/order/return/receive", "POST")}}
-                <form data-write data-dirty-guard hx-post="/api/order/return/receive" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -111,12 +108,12 @@
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="return-receive-txn">{{t("retDtlTxn", "退款流水号")}}</label>
-                            <x-input id="return-receive-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off" />
+                            <input class="form-input" id="return-receive-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
                         </div>
                         <label><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
                         <div class="form-field form-field--wide">
                             <label class="form-label" for="return-receive-remark">{{t("ordColRemark", "备注")}}</label>
-                            <x-input id="return-receive-remark" type="text" name="remark" :placeholder='t("retOptNoteHint", "备注（可选，如「外箱破损已拍照」）")' autocomplete="off" />
+                            <input class="form-input" id="return-receive-remark" type="text" name="remark" :placeholder='t("retOptNoteHint", "备注（可选，如「外箱破损已拍照」）")' autocomplete="off">
                         </div>
                     </div>
                     <div class="form-actions">
@@ -133,19 +130,18 @@
         {{else}}
             {{if r.Status == "received"}}
                 {{if canAccess("/api/order/return/receive", "POST")}}
-                <form data-write data-dirty-guard hx-post="/api/order/return/receive" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <div class="form-field">
                             <label class="form-label" for="return-retry-txn">{{t("retDtlTxn", "退款流水号")}}</label>
-                            <x-input id="return-retry-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off" />
+                            <input class="form-input" id="return-retry-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="return-retry-remark">{{t("ordColRemark", "备注")}}</label>
-                            <x-input id="return-retry-remark" type="text" name="remark" :placeholder='t("retPhRemarkMini", "备注（可选）")' autocomplete="off" />
+                            <input class="form-input" id="return-retry-remark" type="text" name="remark" :placeholder='t("retPhRemarkMini", "备注（可选）")' autocomplete="off">
                         </div>
                     </div>
                     <div class="form-actions">

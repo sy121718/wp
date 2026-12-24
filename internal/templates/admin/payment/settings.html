@@ -56,13 +56,11 @@
             </dl>
             <div class="payment-channel-actions">
                 <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                        hx-get="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&code=%s", selectedProject, ch.Code)) }}"
+                        data-drawer-src="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&code=%s", selectedProject, ch.Code)) }}"
                         data-drawer-title="{{t(ch.LabelKey, ch.Title)}}">{{t("payConfigure", "配置")}}</button>
                 {{if canAccess("/admin/payments/settings/test", "POST")}}
                 <form method="post" action="/admin/payments/settings/test" data-write
-                      hx-post="/admin/payments/settings/test" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                      data-write-target="result" data-write-swap="innerHTML">
                     {{csrfField()}}
                     <input type="hidden" name="projectId" value="{{selectedProject}}">
                     <input type="hidden" name="code" value="{{ch.Code}}">
@@ -89,8 +87,7 @@
                     <code class="payment-channel-code">{{driver.Driver}}</code>
                 </header>
                 <button class="btn btn-sm" type="button" data-drawer-open data-drawer-size="wide"
-                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                        hx-get="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&driver=%s", selectedProject, driver.Driver)) }}"
+                        data-drawer-src="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&driver=%s", selectedProject, driver.Driver)) }}"
                         data-drawer-title="{{t(driver.LabelKey, driver.Title)}}">{{t("payConfigure", "配置")}}</button>
             </article>
             {{end}}

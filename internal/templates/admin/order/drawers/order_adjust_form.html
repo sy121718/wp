@@ -1,6 +1,6 @@
 {* admin/order/drawers/order_adjust_form.html — 完结后调整单抽屉：晚到退款/费用按独立记账日入账，不改原订单冻结利润。 *}
 {{o := .Order}}
-<x-drawer id="order-adjust-form" action="/admin/orders/post-adjustment" dirtyGuard :saveLabel='t("odAdjNew", "记调整单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="order-adjust-form" action="/admin/orders/post-adjustment" dirtyGuard :saveLabel='t("odAdjNew", "记调整单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <dl class="kv">
@@ -10,7 +10,7 @@
     <div class="form-grid">
         <input type="hidden" name="kind" value="fee">
         <x-field id="adj-amount" :label='t("oeOvValue", "金额")' required>
-        <x-input id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required />
+        <input class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required>
         </x-field>
         <x-field id="adj-day" :label='t("oeAdjDay", "记账日")'>
         <input class="form-input" id="adj-day" type="date" name="adjustDay">
@@ -20,4 +20,4 @@
         </x-field>
     </div>
     <p class="hint">{{ t("oeAdjHint", "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。") }}</p>
-</x-drawer>
+</form>

@@ -214,7 +214,7 @@ func TestOrderBulkFinishRequiresOwnPermission(t *testing.T) {
 			}
 		}
 		body := workbenchGet(t, e, path, 200)
-		if strings.Contains(body, `hx-post="/admin/orders/bulk-finish"`) != granted || !strings.Contains(body, `hx-post="/api/order/status"`) {
+		if strings.Contains(body, `data-write action="/admin/orders/bulk-finish"`) != granted || !strings.Contains(body, `method="post" action="/api/order/status"`) {
 			t.Fatalf("批量完结必须独立于通用流转权限 granted=%v", granted)
 		}
 		_, selectBody, found := strings.Cut(body, `name="toStatus"`)

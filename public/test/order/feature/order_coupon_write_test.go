@@ -326,7 +326,7 @@ func TestOrderCouponBulkShapeViolationsHaveNoSideEffects(t *testing.T) {
 	}
 }
 
-func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
+func TestOrderCouponTemplatesDeclareWriteForms(t *testing.T) {
 	const dir = "../../../../internal/templates/admin/order/"
 	cases := []struct {
 		file string
@@ -348,7 +348,7 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 		}
 		if tc.drawer {
 			body := string(raw)
-			for _, want := range []string{"<x-drawer", `:action='action'`, "</x-drawer>"} {
+			for _, want := range []string{"<form x-drawer", `:action='action'`, "</form>"} {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s：抽屉片段缺少 %s", tc.file, want)
 				}
@@ -365,17 +365,16 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 		}
 		for _, want := range []string{
 			`data-write`,
-			`hx-post="` + tc.path + `"`,
-			`hx-target="find [data-write-result]"`,
-			`hx-swap="innerHTML"`,
-			`hx-sync="this:drop"`,
+			`method="post" action="` + tc.path + `"`,
+			`data-write-target="result"`,
+			`data-write-swap="innerHTML"`,
 		} {
 			if !strings.Contains(block, want) {
 				t.Errorf("%s：表单缺少 %s", tc.file, want)
 			}
 		}
 		// 退役属性不得回流。
-		for _, retired := range []string{"data-write-url", "data-write-outcome", "data-write-extra", "data-msg-failed"} {
+		for _, retired := range []string{"hx-post=", "hx-sync=", "data-write-url", "data-write-outcome", "data-write-extra", "data-msg-failed"} {
 			if strings.Contains(block, retired) {
 				t.Errorf("%s：表单仍带已退役属性 %s", tc.file, retired)
 			}
@@ -387,9 +386,9 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 		t.Fatalf("读 coupons.html 失败: %v", err)
 	}
 	for _, want := range []string{
-		`hx-post="/api/order/coupon/update"`,
-		`hx-post="/api/order/coupon/delete"`,
-		`hx-include="#cp-list-form`,
+		`method="post" action="/api/order/coupon/update"`,
+		`method="post" action="/api/order/coupon/delete"`,
+		`data-write-include="cp-list-form"`, `form="cp-bulk-toggle-form"`, `form="cp-bulk-delete-form"`,
 		`data-confirm=`,
 		`data-requires-js hidden`,
 	} {

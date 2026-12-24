@@ -151,7 +151,7 @@ func TestMembershipTiersPageRenders(t *testing.T) {
 
 		"免运费", "5%",
 
-		`hx-get="/admin/membership/tiers/new?drawer=1&amp;project=p-1"`,
+		`data-drawer-src="/admin/membership/tiers/new?drawer=1&amp;project=p-1"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("渲染结果缺少 %q", want)

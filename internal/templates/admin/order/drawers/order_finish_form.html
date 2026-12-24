@@ -1,6 +1,6 @@
 {* admin/order/drawers/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
 {{o := .Order}}{{statusLabels := .OrderStatusLabels}}
-<x-drawer id="order-finish-form" action="/admin/orders/finish" dirtyGuard :saveLabel='t("odFinishSubmit", "完结并冻结")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="order-finish-form" action="/admin/orders/finish" dirtyGuard :saveLabel='t("odFinishSubmit", "完结并冻结")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <dl class="kv">
@@ -12,4 +12,4 @@
     <x-field id="finish-remark" :label='t("odFinishRemark", "备注（可空）")'>
     <textarea class="form-textarea" id="finish-remark" name="remark" rows="3" maxlength="255"></textarea>
     </x-field>
-</x-drawer>
+</form>

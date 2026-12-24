@@ -35,27 +35,17 @@ func TestOrderBulkTargetFieldMatchesTemplate(t *testing.T) {
 		t.Errorf("批量流转下拉的字段名应为 toStatus（与 OrderStatusForm.ToStatus 对齐），实际 %q", tmplField)
 	}
 
-	// 承载表单本身就在模板里，且没有 action：提交由 HTMX 声明。
+	// 流转表单只额外读取勾选的订单与备注，不得混入其他批量动作的字段。
 	formRe := regexp.MustCompile(`<form[^>]*id="` + regexp.QuoteMeta(ownerForm) + `"[^>]*>`)
 	formTag := formRe.FindString(src)
-	if formTag == "" {
-		t.Fatalf("模板里找不到下拉声明的承载表单 #%s", ownerForm)
+	for _, required := range []string{`method="post"`, `action="/api/order/status"`, `data-write-include="ord-list-form:ids ord-bulk-remark-form:remark"`, `data-write-target="#ord-bulk-result"`} {
+		if !strings.Contains(formTag, required) {
+			t.Errorf("承载表单 #%s 缺少 %s：%s", ownerForm, required, formTag)
+		}
 	}
-	if strings.Contains(formTag, "action=") {
-		t.Errorf("批量写表单不应有 action（提交由 HTMX 声明）：%s", formTag)
-	}
-
-	// 批量流转按钮必须把勾选行所在的列表表单一起带上。
-	buttonRe := regexp.MustCompile(`<button[^>]*hx-post="/api/order/status"[^>]*>`)
-	buttonTag := buttonRe.FindString(src)
-	if buttonTag == "" {
-		t.Fatalf("模板里找不到 hx-post=\"/api/order/status\" 的批量流转按钮")
-	}
-	if !regexp.MustCompile(`hx-include="[^"]*#ord-list-form`).MatchString(buttonTag) {
-		t.Errorf("批量按钮必须用 hx-include 带上勾选行所在的列表表单（#ord-list-form）：%s", buttonTag)
-	}
-	if !regexp.MustCompile(`hx-include="[^"]*#` + regexp.QuoteMeta(ownerForm)).MatchString(buttonTag) {
-		t.Errorf("批量按钮必须用 hx-include 带上自己的承载表单 #%s：%s", ownerForm, buttonTag)
+	submit := regexp.MustCompile(`<button[^>]*\sform="` + regexp.QuoteMeta(ownerForm) + `"[^>]*>`).FindString(src)
+	if !strings.Contains(submit, `type="submit"`) || strings.Contains(submit, `formaction=`) {
+		t.Errorf("流转按钮必须提交下拉框所在的承载表单 #%s：%s", ownerForm, submit)
 	}
 
 	// 控制器读的字段名必须是同一个字面量。

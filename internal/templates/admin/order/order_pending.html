@@ -14,28 +14,28 @@
             </select>
         </div>
         <noscript><div class="filter-actions">
-            <button class="btn btn-sm" type="submit" name="status" value="{{.Status}}">{{t("owFilter", "筛选")}}</button>
+            <button class="btn btn-sm" type="submit" name="status" :value='.Status'>{{t("owFilter", "筛选")}}</button>
         </div></noscript>
         {{else}}
         <input type="hidden" name="project" value="{{project}}">
         {{end}}
     </form>
     <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
-        <button form="pending-filters" type="submit" name="status" value="" class="{{ classList("btn btn-sm", "btn-primary", .Status == "") }}" aria-pressed="{{.Status == ""}}">{{t("owPendingAll", "全部待处理")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="pending" class="{{ classList("btn btn-sm", "btn-primary", .Status == "pending") }}" aria-pressed="{{.Status == "pending"}}">{{t("owUnpaid", "待付款")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="paid" class="{{ classList("btn btn-sm", "btn-primary", .Status == "paid") }}" aria-pressed="{{.Status == "paid"}}">{{t("owUnshipped", "未发货 / 待分包")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="shipping" class="{{ classList("btn btn-sm", "btn-primary", .Status == "shipping") }}" aria-pressed="{{.Status == "shipping"}}">{{t("owShipping", "发货中")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="shipped" class="{{ classList("btn btn-sm", "btn-primary", .Status == "shipped") }}" aria-pressed="{{.Status == "shipped"}}">{{t("owAwaitFinish", "已发待完结")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="" :class='classList("btn btn-sm", "btn-primary", .Status == "")' :aria-pressed='.Status == ""'>{{t("owPendingAll", "全部待处理")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="pending" :class='classList("btn btn-sm", "btn-primary", .Status == "pending")' :aria-pressed='.Status == "pending"'>{{t("owUnpaid", "待付款")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="paid" :class='classList("btn btn-sm", "btn-primary", .Status == "paid")' :aria-pressed='.Status == "paid"'>{{t("owUnshipped", "未发货 / 待分包")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="shipping" :class='classList("btn btn-sm", "btn-primary", .Status == "shipping")' :aria-pressed='.Status == "shipping"'>{{t("owShipping", "发货中")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="shipped" :class='classList("btn btn-sm", "btn-primary", .Status == "shipped")' :aria-pressed='.Status == "shipped"'>{{t("owAwaitFinish", "已发待完结")}}</button>
     </div>
     </x-list-filter>
     <x-list-card>
-    <form data-write data-dirty-guard method="post" action="/admin/orders/bulk-finish" hx-post="/admin/orders/bulk-finish"
-          hx-target="#pending-finish-result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+    <form data-write data-dirty-guard method="post" action="/admin/orders/bulk-finish"
+          data-write-target="#pending-finish-result" data-write-swap="innerHTML">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{project}}">
         {{if .CanBulkFinish}}
         <x-bulk-bar :count='t("owBulkCount", "已选 {n} 项")'>
-        <x-bulk-btn :label='t("owBulkFinish", "批量确认完结")' :confirm='t("owBulkConfirm", "确认完结选中的订单？")' />
+        <button x-bulk-btn type="submit" :label='t("owBulkFinish", "批量确认完结")' :confirm='t("owBulkConfirm", "确认完结选中的订单？")'></button>
         </x-bulk-bar>
         {{end}}
         <div id="pending-finish-result" data-write-result role="status"></div>

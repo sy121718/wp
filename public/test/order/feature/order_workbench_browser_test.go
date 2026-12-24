@@ -11,6 +11,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -25,7 +26,13 @@ func TestWorkbenchAftersaleBrowser(t *testing.T) {
 	order := f.workbenchOrder(t, variant, true)
 	f.finishWorkbenchOrder(t, order.ID)
 	user := int64(1)
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: workbenchBrowserCSRF{}.Get})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CSRFToken: workbenchBrowserCSRF{}.Get,
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+			return err == nil && ok
+		},
+	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine := workbenchEngine(t, f, &user, builtin.CSRFMiddlewareWith(workbenchBrowserCSRF{}))
 	assets, err := templates.EmbeddedStaticFS()
@@ -56,6 +63,7 @@ func (workbenchBrowserCSRF) Save(*web.Ctx, string) error { return nil }
 
 const workbenchAftersaleBrowserFlow = `
 import sys
+from urllib.parse import urlsplit, parse_qs
 from playwright.sync_api import sync_playwright, expect
 
 url, order_no, attachment = sys.argv[1:]
@@ -63,14 +71,19 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     for width in (1440, 768, 375):
         page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=(width == 375))
-        page.goto(url)
-        open_drawer = page.locator('button[hx-get^="/admin/returns/new"]').first
+        requests = []
+        page.on("request", lambda request: requests.append(request))
+        assert page.goto(url).ok
+        open_drawer = page.locator('button[data-drawer-src^="/admin/returns/new"]').first
+        expect(open_drawer).to_have_count(1)
         if width == 375:
             open_drawer.tap()
         else:
             open_drawer.click()
         drawer = page.locator('#admin-drawer-body')
         search = drawer.get_by_role('searchbox')
+        initial = page.url
+        assert parse_qs(urlsplit(initial).query)['drawer-url'] == [open_drawer.get_attribute('data-drawer-src')]
         search.fill(order_no)
         result = drawer.locator('#as-lookup-results button').first
         expect(result).to_contain_text(order_no)
@@ -79,6 +92,11 @@ with sync_playwright() as pw:
         result.press('Enter')
         expect(drawer.locator('h2')).to_contain_text(order_no)
         expect(drawer.locator('input[name="adjustDay"]')).to_be_visible()
+        assert page.url == initial
+        loads = [req for req in requests if urlsplit(req.url).path == '/admin/returns/new'
+                 and 'q' not in parse_qs(urlsplit(req.url).query)]
+        assert len(loads) == 2, len(loads)
+        assert all(req.method == 'GET' and 'hx-request' not in req.headers and 'x-csrf-token' not in req.headers for req in loads)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         if width != 1440:
             page.close()
@@ -99,6 +117,9 @@ with sync_playwright() as pw:
             submit.click()
         assert saved.value.ok, saved.value.status
         expect(drawer).not_to_be_visible()
+        posts = [req for req in requests if req.method == 'POST' and req.url.endswith('/admin/returns/create')]
+        assert len(posts) == 2, len(posts)
+        assert all('hx-request' not in req.headers and 'x-csrf-token' in req.headers for req in posts)
         expect(page.get_by_role('row').filter(has_text=order_no)).to_have_count(1)
         page.close()
     browser.close()

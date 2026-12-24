@@ -33,7 +33,7 @@
                 <option value="completed"{{if .Status == "completed"}} selected{{end}}>{{ t("crtAdvCompleted", "已下单") }}</option>
             </select>
         </div>
-        <x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")' />
+        <a x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")'></a>
     </form>
     </x-list-filter>
 
@@ -76,8 +76,8 @@
                     <div class="action-row">
                         {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if canCoupon && recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
                         <form data-write method="post" action="/admin/cart/abandoned/coupon"
-                              hx-post="/admin/cart/abandoned/coupon" hx-target="find [data-write-result]"
-                              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                              data-write-target="result"
+                              data-write-swap="innerHTML" data-write-reload>
                             {{csrfField()}}
                             <input type="hidden" name="projectId" value="{{selectedProject}}">
                             <input type="hidden" name="snapshotId" value="{{r.ID}}">
@@ -91,8 +91,8 @@
                         <span class="hint">{{ t("crtRcvSent", "已发邮件") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
                         {{else if canEmail && r.Email}}
                         <form data-write method="post" action="/admin/cart/abandoned/email"
-                              hx-post="/admin/cart/abandoned/email" hx-target="find [data-write-result]"
-                              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                              data-write-target="result"
+                              data-write-swap="innerHTML" data-write-reload>
                             {{csrfField()}}
                             <input type="hidden" name="projectId" value="{{selectedProject}}">
                             <input type="hidden" name="snapshotId" value="{{r.ID}}">
@@ -121,7 +121,7 @@
 
 {{if canSettings}}
 <template id="tpl-cart-settings">
-    <x-drawer id="cart-settings-form" action="/admin/cart/abandoned/settings/save" :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
+    <form x-drawer method="post" id="cart-settings-form" action="/admin/cart/abandoned/settings/save" :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <div class="form-grid">
         <div class="form-field form-field--wide">
@@ -130,7 +130,7 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="crt-adv-min">{{ t("crtSetMinutes", "判定弃购时长（分钟）") }}</label>
-            <x-input id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required />
+            <input class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required>
             <p class="hint">{{ t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。") }}</p>
         </div>
         <div class="form-field form-field--wide">
@@ -148,11 +148,11 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="crt-rec-amount">{{ t("crtSetRecAmount", "券面额") }}</label>
-            <x-input id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount' />
+            <input class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
         </div>
         <div class="form-field">
             <label class="form-label" for="crt-rec-days">{{ t("crtSetRecDays", "有效期（天）") }}</label>
-            <x-input id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required />
+            <input class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
         </div>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" {{if st.RecoveryEmailEnabled}}checked{{end}}> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
@@ -167,7 +167,7 @@
             <p class="hint">{{ t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。") }}</p>
         </div>
     </div>
-    </x-drawer>
+    </form>
 </template>
 {{end}}
 {{end}}

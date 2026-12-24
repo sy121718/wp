@@ -70,7 +70,7 @@
                             </div>
             <form method="get" action="/admin/customers" class="filter-fields" data-auto-filter>
                 {{if .FilterProject}}<input type="hidden" name="project" value="{{.FilterProject}}">{{end}}
-                <x-search id="customers-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名")' :label='t("uiFieldKeyword", "关键词")' />
+                <input x-search type="search" class="form-input" id="customers-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名")' :label='t("uiFieldKeyword", "关键词")'>
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
@@ -86,7 +86,7 @@
                     <option :value="tier.ID" :checked="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">{{tier.Name}}</option>
                     {{end}}
                 </x-multiselect>
-                <x-filter-reset href="/admin/customers" :active=".FilterActive" />
+                <a x-filter-reset href="/admin/customers" :active=".FilterActive"></a>
 
                 {* 高级筛选折叠：低频维度（复购次数 / RFM / 下单时间 / 注册时间）默认收起。
                    折叠块里的控件仍属于同一个 GET 表单 —— 收起不等于不提交：
@@ -155,8 +155,7 @@
  <p data-write-status role="status" aria-live="polite"></p>
         {{if canCreate}}
         <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                hx-get="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
+                data-drawer-src="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
         {{end}}
  </x-slot:actions>
         {{if canAccess("/api/user/customer/export", "GET")}}
@@ -169,8 +168,7 @@
            提交时浏览器直接带上所有勾中的 ids（admin.js 只做计数与显隐，不注入字段）。
            行内写操作表单必须留在 </form> 之后 —— HTML 不允许 form 嵌套。 *}
         {{if canBulk}}
-        <form data-write hx-post="/api/customer/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <form data-write method="post" action="/api/customer/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
  <div id="customers-bulk-result" data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
  <noscript><p>{{t("custWriteNoJs", "修改客户状态和解除锁定需要 JavaScript。")}}</p></noscript>
@@ -180,16 +178,14 @@
             {{if len(rows) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
-                    解除锁定用独立 hx-post 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
+                    解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 {{if canBulkStatus}}
-                <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1"
-                        data-confirm="{{t("custBulkOnAsk", "批量启用选中的客户？")}}">{{t("custBulkEnable", "批量启用")}}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="0"
-                        data-confirm="{{t("custBulkOffAsk", "批量停用选中的客户？")}}">{{t("custBulkDisable", "批量停用")}}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1" :data-confirm='t("custBulkOnAsk", "批量启用选中的客户？")'>{{t("custBulkEnable", "批量启用")}}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="0" :data-confirm='t("custBulkOffAsk", "批量停用选中的客户？")'>{{t("custBulkDisable", "批量停用")}}</button>
                 {{end}}
                 {{if canBulkUnlock}}
-                <button data-requires-js hidden type="button" class="btn btn-sm" data-write data-write-reload
-                        hx-post="/api/customer/bulk-unlock" hx-include="closest form" hx-target="#customers-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
+                <button data-requires-js hidden type="submit" class="btn btn-sm" data-write-reload
+                        formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
                         data-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
                 {{end}}
             </x-bulk-bar>
@@ -296,8 +292,8 @@
         {{if hasActions}}
         {{range _, r := rows}}
         {{if canStatus && r.Actionable}}
-        <form id="customer-status-{{r.ID}}" class="hidden-form" data-write hx-post="/api/customer/status"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form id="customer-status-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/status"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="customerId" value="{{r.ID}}">
@@ -305,8 +301,8 @@
         </form>
         {{end}}
         {{if canUnlock && r.Locked}}
-        <form id="customer-unlock-{{r.ID}}" class="hidden-form" data-write hx-post="/api/customer/unlock"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form id="customer-unlock-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/unlock"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="customerId" value="{{r.ID}}">

@@ -49,7 +49,7 @@
                     <div class="customer-pick-results wbs-menu" data-customer-results role="listbox" hidden></div>
                 </div>
             </div>
-            <x-filter-reset :href='route("admin.membership.assignments", "project", selectedProject)' :active="(.HasFilter ?? false)" />
+            <a x-filter-reset :href='route("admin.membership.assignments", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>
     </x-list-filter>
 
@@ -104,8 +104,8 @@
                 <td class="col-actions">
                     {{if r.Source == sourceManual}}
                     {{if canUnlock}}
-                    <form data-write hx-post="/api/membership/assign/unlock" hx-target="find [data-write-result]"
-                          hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                    <form data-write method="post" action="/api/membership/assign/unlock" data-write-target="result"
+                          data-write-swap="innerHTML" data-write-reload>
                         {{csrfField()}}
                         <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -134,8 +134,7 @@
 
 {{if canSet}}
 <template id="tpl-assign-set">
-    <form data-write hx-post="/api/membership/assign/set" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+    <form data-write method="post" action="/api/membership/assign/set" data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-write-close="[data-drawer]" class="form-stack">
         {{csrfField()}}
         <div data-write-result></div>
@@ -145,7 +144,7 @@
             <label class="form-label req" for="ma-user">{{ t("mbrAsnColUser", "访客账号") }}</label>
             <div class="customer-pick" data-customer-pick data-customer-empty="{{ t("mbrAsnPickEmpty", "没有匹配的客户") }}">
                 <input type="hidden" data-customer-value name="userId" required>
-                <x-input type="text" id="ma-user" data-customer-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" :placeholder='t("mbrAsnPickPh", "按姓名 / 邮箱搜索客户")' />
+                <input class="form-input" type="text" id="ma-user" data-customer-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" :placeholder='t("mbrAsnPickPh", "按姓名 / 邮箱搜索客户")'>
                 <div class="customer-pick-results wbs-menu" data-customer-results role="listbox" hidden></div>
             </div>
             <p class="hint">{{ t("mbrAsnPickHint", "先搜到人再指定等级：输入姓名或邮箱，从结果里选一个。") }}</p>

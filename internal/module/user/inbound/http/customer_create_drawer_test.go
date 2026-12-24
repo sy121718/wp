@@ -49,7 +49,7 @@ func TestCustomerCreateTemplatesContract(t *testing.T) {
 	}
 	body := string(drawer)
 	for _, want := range []string{
-		`<x-drawer`, `</x-drawer>`,
+		`<form x-drawer`, `</form>`,
 		`action="/api/customer/create"`,
 		`name="email"`, `name="username"`, `name="displayName"`, `name="phone"`, `name="password"`, `name="remark"`,
 	} {
@@ -57,8 +57,8 @@ func TestCustomerCreateTemplatesContract(t *testing.T) {
 			t.Errorf("抽屉模板缺少 %q", want)
 		}
 	}
-	if strings.Contains(body, "<form") {
-		t.Error("抽屉片段必须单根 form（由 drawer_shell 提供），模板里不再自己写 <form>")
+	if strings.Count(body, "<form") != 1 || strings.Count(body, "</form>") != 1 {
+		t.Error("抽屉必须只有一个原生表单")
 	}
 
 	result, err := os.ReadFile("../../../../templates/admin/user/components/customer_created.html")

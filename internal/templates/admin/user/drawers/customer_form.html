@@ -1,11 +1,11 @@
 {* admin/user/drawers/customer_form.html — 新建客户的右抽屉。
    抽屉片段只有一个根表单（drawer_shell 提供），字段全在这里；
    成功后整页刷新（data-write-reload），回执里的**一次性口令**走独立的成功片段。 *}
-<x-drawer id="customer-create-form" action="/api/customer/create" close="[data-drawer]" :saveLabel='t("custCreateSave", "创建客户")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/customer/create", "POST")'>
+<form x-drawer method="post" id="customer-create-form" action="/api/customer/create" close="[data-drawer]" :saveLabel='t("custCreateSave", "创建客户")' :cancelLabel='t("uiActionCancel", "取消")'>
     <div class="form-grid">
         <div class="form-field form-field--wide">
             <label class="form-label req" for="customer-create-email">{{t("admFieldEmail", "邮箱")}}</label>
-            <x-input type="email" id="customer-create-email" name="email" required maxlength="100" autocomplete="off" />
+            <input class="form-input" type="email" id="customer-create-email" name="email" required maxlength="100" autocomplete="off">
             <p class="hint">{{t("custMailHint", "邮箱是账号的唯一标识，也是客户登录用的账号。")}}</p>
         </div>
         <div class="form-field">
@@ -23,7 +23,7 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="customer-create-password">{{t("custPwdLabel", "初始密码")}}</label>
-            <x-input type="password" id="customer-create-password" name="password" minlength="8" maxlength="72" autocomplete="new-password" />
+            <input class="form-input" type="password" id="customer-create-password" name="password" minlength="8" maxlength="72" autocomplete="new-password">
             <p class="hint">{{t("custPwdHint", "留空由系统生成 16 位口令，创建结果显示一次。")}}</p>
         </div>
         <div class="form-field form-field--wide">
@@ -31,4 +31,4 @@
             <textarea class="form-input" id="customer-create-remark" name="remark" rows="3" maxlength="500"></textarea>
         </div>
     </div>
-</x-drawer>
+</form>

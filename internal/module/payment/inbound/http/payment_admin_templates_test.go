@@ -57,9 +57,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		},
 		{
 			file:     "drawers/channel_config_form.html",
-			contains: []string{`<x-drawer`, `</x-drawer>`, `name="fieldKey"`, `name="fieldValue"`},
-			// 抽屉片段必须单根 form（drawer_shell 提供），模板里不再自己写 <form>。
-			absent: []string{`<form`},
+			contains: []string{`<form x-drawer`, `</form>`, `name="fieldKey"`, `name="fieldValue"`},
 		},
 	}
 
@@ -70,6 +68,9 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 				t.Fatalf("读取模板 %s: %v", tc.file, err)
 			}
 			body := string(raw)
+			if tc.file == "drawers/channel_config_form.html" && (strings.Count(body, "<form") != 1 || strings.Count(body, "</form>") != 1) {
+				t.Error("渠道抽屉必须只有一个原生表单")
+			}
 			for _, want := range tc.contains {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s 缺少 %q", tc.file, want)

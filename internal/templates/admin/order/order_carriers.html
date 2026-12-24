@@ -33,8 +33,7 @@
     <x-slot:actions>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                hx-get="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
                 data-drawer-title="{{t("carrierCreate", "新建承运商")}}">＋ {{t("carrierCreate", "新建承运商")}}</button>
         {{end}}
         {{if len(.Projects) > 1}}
@@ -49,7 +48,7 @@
         {{end}}
     </x-slot:actions>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
-        <form{{if canBulk}} data-write data-dirty-guard id="carriers-bulk-form" method="post" hx-post="/admin/order-carriers/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload{{else}} id="carriers-bulk-form"{{end}}>
+        <form id="carriers-bulk-form"{{if canBulk}} data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
         {{if canBulk}}
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -57,15 +56,13 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{if len(carriers) > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-            <button type="submit" name="status" value="active" class="btn btn-sm" data-requires-js hidden
-                    data-confirm="{{t("carBulkOnAsk", "启用选中的承运商？")}}">{{t("carrierBulkOn", "批量启用")}}</button>
-            <button type="submit" name="status" value="disabled" class="btn btn-sm" data-requires-js hidden
-                    data-confirm="{{t("carBulkOffAsk", "停用选中的承运商？停用后不会删除历史记录。")}}">{{t("carrierBulkOff", "批量停用")}}</button>
+            <button type="submit" name="status" value="active" class="btn btn-sm" data-requires-js hidden :data-confirm='t("carBulkOnAsk", "启用选中的承运商？")'>{{t("carrierBulkOn", "批量启用")}}</button>
+            <button type="submit" name="status" value="disabled" class="btn btn-sm" data-requires-js hidden :data-confirm='t("carBulkOffAsk", "停用选中的承运商？停用后不会删除历史记录。")'>{{t("carrierBulkOff", "批量停用")}}</button>
             <button type="submit" form="carriers-bulk-del" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDelete", "批量删除")}}</button>
         </x-bulk-bar>
         {{end}}
         {{end}}
-        <x-table cls="data-table data-table-wide" :selectable='canBulk'>
+        <table x-table class="data-table data-table-wide" :selectable='canBulk'>
 <x-slot:head><th>{{t("carrierColName", "名称")}}</th>
                 <th>{{t("carrierColCode", "代码")}}</th>
                 <th>{{t("carrierStatus", "状态")}}</th>
@@ -81,8 +78,7 @@
                 <td data-label="{{t("carrierColName", "名称")}}">
                     {{if canManage}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                            hx-get="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
                             data-drawer-title="{{c.Name}}">{{c.Name}}</button>
                     {{else}}
                     {{c.Name}}
@@ -98,8 +94,7 @@
                 {{if hasActions}}
                 <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                            hx-get="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
                             data-drawer-title="{{c.Name}}">{{t("uiActionEdit", "编辑")}}</button>
                     {* 停用 / 启用：一个表单一个端点（update），按钮只切 status。 *}
                     <button type="submit" form="carrier-toggle-{{c.ID}}" class="btn btn-sm">
@@ -112,14 +107,13 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
         </form>
     </x-list-card>
 
     {{if canBulk}}{{if len(carriers) > 0}}
     <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
-          hx-post="/admin/order-carriers/bulk-delete" hx-target="#carrier-write-result" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#carriers-bulk-form" data-write-reload
+          action="/admin/order-carriers/bulk-delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-include="carriers-bulk-form:ids" data-write-reload
           data-confirm="{{t("carBulkDelAsk", "删除选中的承运商？有历史发货单引用的会被保留。")}}">
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -134,8 +128,7 @@
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}
     <form data-dirty-guard id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
-          hx-post="/api/order/carrier/update" hx-target="#carrier-write-result" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          method="post" action="/api/order/carrier/update" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{if c.Status == "disabled"}}{{t("carrierOnAsk", "启用这家承运商？启用后发货表单里就能选到它。")}}{{else}}{{t("carrierOffAsk", "停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。")}}{{end}}">
         <div data-write-result role="status"></div>
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
@@ -144,8 +137,7 @@
         <input type="hidden" name="status" value="{{if c.Status == "disabled"}}active{{else}}disabled{{end}}">
     </form>
     <form data-dirty-guard id="carrier-del-{{c.ID}}" class="hidden-form" data-write
-          hx-post="/admin/order-carriers/delete" hx-target="#carrier-write-result" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          method="post" action="/admin/order-carriers/delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("carrierDelAsk", "删除这家承运商？有历史发货单引用时会被拒绝，请改用停用。")}}">
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">

@@ -189,7 +189,7 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 		t.Fatalf("列表页应 200，实际 %d", res.StatusCode)
 	}
 
-	// ① 批量表单：下拉挂在承载表单上，按钮用 hx-include 带上列表表单与勾选行。
+	// ① 批量表单：下拉挂在承载表单上，流转表单只额外读取勾选行和备注。
 	bulkForm := orderFormBlock(t, html, "ord-bulk-status-form")
 	statusValues := orderSelectOptionValues(t, html, "toStatus")
 	targetStatus := statusValues[0]

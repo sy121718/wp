@@ -4,7 +4,7 @@
    写入统一走 /api/membership/tier/{create,update}，保存后整页刷新回列表。 *}
 {{isEdit := isset(.IsEdit) && .IsEdit}}
 {{tier := .Tier}}
-<x-drawer id="membership-tier-form" :action='sprintf("/api/membership/tier/%s", isEdit ? "update" : "create")' close="[data-drawer]" :saveLabel='isEdit ? t("uiActionSave", "保存") : t("tierCreate", "新建等级")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="membership-tier-form" :action='sprintf("/api/membership/tier/%s", isEdit ? "update" : "create")' close="[data-drawer]" :saveLabel='isEdit ? t("uiActionSave", "保存") : t("tierCreate", "新建等级")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     {{if isEdit}}<input type="hidden" name="tierId" value="{{tier.ID}}">{{end}}
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
 
@@ -59,4 +59,4 @@
                    placeholder="{{ t("mbrPctShortHint", "留空 = 不设折扣") }}">
         </div>
     </div>
-</x-drawer>
+</form>

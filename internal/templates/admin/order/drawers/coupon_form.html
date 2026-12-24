@@ -10,7 +10,7 @@
 {{isEdit := isset(.HasCoupon) && .HasCoupon}}
 {{action := "/api/order/coupon/create"}}{{if isEdit}}{{action = "/api/order/coupon/update"}}{{end}}
 {{saveLabel := t("cpnCreateSubmit", "新建优惠码")}}{{if isEdit}}{{saveLabel = t("cpnDetailSubmit", "保存修改")}}{{end}}
-<x-drawer id="coupon-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='saveLabel' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="coupon-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='saveLabel' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     {{if isEdit}}{{include "../components/coupon_edit_form.html" .}}{{else}}{{include "../components/coupon_create_form.html" .}}{{end}}
-</x-drawer>
+</form>

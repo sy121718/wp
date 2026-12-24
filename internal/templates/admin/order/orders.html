@@ -69,7 +69,7 @@
                         "hint", "",
                         "showActions", "0")}}
                 </div>
-                <x-search id="orders-filter-keyword" name="keyword" :value=".FilterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")' :ariaLabel='t("uiFieldKeyword", "关键词")' />
+                <input x-search type="search" class="form-input" id="orders-filter-keyword" name="keyword" :value=".FilterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")' :aria-label='t("uiFieldKeyword", "关键词")'>
                 {* 来源维度（B7）：orders.created_via 与 orders.source_site_id 都是真实列，
                    分别筛选下单方式与来源站点（含无来源的后台手工单）。 *}
                 <div class="filter-field">
@@ -95,9 +95,9 @@
                 </div>
                 <div class="filter-field">
                     <label for="orders-filter-payment">{{t("ordColPayment", "支付方式")}}</label>
-                    <x-input type="text" id="orders-filter-payment" name="paymentMethod" :value='.FilterPayment' :placeholder='t("ordPhPayShort", "如 paypal")' autocomplete="off" />
+                    <input class="form-input" type="text" id="orders-filter-payment" name="paymentMethod" :value='.FilterPayment' :placeholder='t("ordPhPayShort", "如 paypal")' autocomplete="off">
                 </div>
-                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active="(.HasFilter ?? false)" />
+                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active="(.HasFilter ?? false)"></a>
             </form>
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
@@ -131,9 +131,8 @@
         {* 勾选行归列表表单。完结只提交勾选项和提交按钮携带的工程；
            流转和取消共享备注，备注与目标状态均不进入原生完结提交。 *}
         <form method="post" id="ord-list-form"
-              {{if canBulkFinish}}data-write hx-post="/admin/orders/bulk-finish"
-              hx-target="#ord-bulk-result" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{end}}>
+              {{if canBulkFinish}} data-write action="/admin/orders/bulk-finish"
+              data-write-target="#ord-bulk-result" data-write-swap="innerHTML"{{end}}>
             {{csrfField()}}
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(orders) > 0}}
@@ -147,32 +146,24 @@
                 </select>
                 {{end}}
                 {{if canBulkStatus || canBulkCancel}}
-                <x-input type="text" name="remark" form="ord-bulk-remark-form" autocomplete="off" :placeholder='t("ordPhBulkRemark", "备注（可选；批量取消时作为取消原因，必填）")' />
+                <input class="form-input" type="text" name="remark" form="ord-bulk-remark-form" autocomplete="off" :placeholder='t("ordPhBulkRemark", "备注（可选；批量取消时作为取消原因，必填）")'>
                 {{end}}
                 {* 批量动作是真实写入：data-write 交给写基座做 CSRF、HTML/状态校验与迟到隔离。
                    批量动作是 action-only（只有勾选与备注，没有需要保留的编辑表单），失败由基座
                    toast 提示；它们的共同祖先在 list form 内，host 级 status 会被 closest('form')
                    过滤，不能在这里伪造一个“失败区”。成功片段仍换进结果区。 *}
                 {{if canBulkStatus}}
-                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
+                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
                         form="ord-bulk-status-form"
-                        hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-remark-form, #ord-bulk-status-form"
-                        hx-target="#ord-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("ordBulkConfirm", "确认批量流转订单？任一订单不允许流转时，整批都不会变更。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
                 {{end}}
                 {{if canBulkCancel}}
-                <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
+                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                         form="ord-bulk-remark-form"
-                        hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-remark-form"
-                        hx-target="#ord-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
                 {{end}}
                 {{if canBulkFinish}}
-                <button type="submit" class="btn btn-sm" data-requires-js hidden
-                        name="projectId" value="{{selectedProject}}"
-                        data-confirm="{{t("owBulkConfirm", "确认完结选中的订单？")}}">{{t("owBulkFinish", "批量确认完结")}}</button>
+                <button type="submit" class="btn btn-sm" data-requires-js hidden name="projectId" :value='selectedProject' :data-confirm='t("owBulkConfirm", "确认完结选中的订单？")'>{{t("owBulkFinish", "批量确认完结")}}</button>
                 {{end}}
             </x-bulk-bar>
             {{end}}
@@ -180,6 +171,7 @@
             {* 批量结果区（三个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
                刻意不自动刷新 —— 自动刷新会让「谁失败、为什么」一闪而过看不完；刷新入口由基座追加。 *}
             <div id="ord-bulk-result" role="status"></div>
+            <div data-write-status role="alert" hidden></div>
             <noscript><p class="form-hint">{{t("ordWriteNoJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
@@ -253,10 +245,10 @@
         </div>
         </form>
         {{if canBulkStatus}}
-        <form id="ord-bulk-status-form" hidden></form>
+        <form id="ord-bulk-status-form" data-write method="post" action="/api/order/status" data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids ord-bulk-remark-form:remark" hidden>{{csrfField()}}</form>
         {{end}}
         {{if canBulkStatus || canBulkCancel}}
-        <form id="ord-bulk-remark-form" hidden></form>
+        <form id="ord-bulk-remark-form"{{if canBulkCancel}} data-write method="post" action="/api/order/cancel" data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids"{{end}} hidden>{{csrfField()}}</form>
         {{end}}
         <x-pagination :page='.["Pagination"]' :path='queryURL(sprintf("%s?%s", base, listQuery), "status", .FilterStatus)' />
     </x-list-card>

@@ -1,6 +1,6 @@
 {* admin/order/drawers/order_dispatch_form.html — 分包推单宽抽屉：给每行订单项指定包裹序号与件数，订单转待出库，不扣库存。 *}
 {{o := .Order}}
-<x-drawer id="order-dispatch-form" action="/admin/orders/dispatch" dirtyGuard :saveLabel='t("odDispatchOK", "确认分包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="order-dispatch-form" action="/admin/orders/dispatch" dirtyGuard :saveLabel='t("odDispatchOK", "确认分包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <p class="hint">{{ t("odDispatchHint", "给每个订单行指定包裹序号（相同的归入同一包）与该包内件数；为每包建一张出库单，订单转待出库。仓库发包时才扣库存。") }}</p>
@@ -19,11 +19,11 @@
                 <td data-label="{{ t("ordColProduct", "商品") }}">{{it.ProductName}}</td>
                 <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
                 <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
-                <td data-label="{{ t("odDispatchPkg", "包裹序号") }}"><input type="hidden" name="lineItemId" value="{{it.ID}}"><x-input type="number" name="linePackage" value="1" min="1" step="1" :aria-label='t("odDispatchPkg", "包裹序号")' /></td>
-                <td data-label="{{ t("odDispatchQty", "本包件数") }}"><x-input type="number" name="lineQuantity" :value='it.Quantity' min="0" :max='it.Quantity' step="1" :aria-label='t("odDispatchQty", "本包件数")' /></td>
+                <td data-label="{{ t("odDispatchPkg", "包裹序号") }}"><input type="hidden" name="lineItemId" value="{{it.ID}}"><input class="form-input" type="number" name="linePackage" value="1" min="1" step="1" :aria-label='t("odDispatchPkg", "包裹序号")'></td>
+                <td data-label="{{ t("odDispatchQty", "本包件数") }}"><input class="form-input" type="number" name="lineQuantity" :value='it.Quantity' min="0" :max='it.Quantity' step="1" :aria-label='t("odDispatchQty", "本包件数")'></td>
             </tr>
             {{end}}
             </tbody>
         </table>
     </div>
-</x-drawer>
+</form>

@@ -12,7 +12,7 @@
        键盘可用的搜索（`ui/select.js`），不再用 GET 表单刷新整页。
      · **账单地址默认同收货**（`sameBilling` 默认勾选，账单地址块折叠）；取消勾选才展开，
        展开后才参与提交（`ui/showif.js` 未命中时给块内输入挂 disabled）。
-     · **失败不重渲整页**：写请求是 HTMX，失败经 `pkg/view` 的失败出口落进
+     · **失败不重渲整页**：原生写表单提交失败经 `pkg/view` 的失败出口落进
        `[data-write-status]` / `[data-write-result]`，页面顶部只保留一条装载失败提示。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("ordNewHeading", "代客建单") }}{{end}}
@@ -59,8 +59,7 @@
     {{canCreate := .FormReady}}
 
     <form data-dirty-guard class="stack" data-write
-          hx-post="/admin/orders/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+          method="post" action="/admin/orders/create" data-write-target="result" data-write-swap="innerHTML"
           data-write-nav="[data-order-next]">
         <div data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -76,15 +75,15 @@
                     <div class="form-grid">
                         <div class="form-field form-field--wide">
                             <label class="form-label req" for="order-new-email">{{ t("ordNewEmail", "客户邮箱（必填）") }}</label>
-                            <x-input type="email" id="order-new-email" name="customerEmail" :value='formValue(.Echo, "customerEmail", .Form.Email)' :placeholder='t("ordNewPhEmail", "客户联系用邮箱，如 customer@example.com")' autocomplete="off" required />
+                            <input class="form-input" type="email" id="order-new-email" name="customerEmail" :value='formValue(.Echo, "customerEmail", .Form.Email)' :placeholder='t("ordNewPhEmail", "客户联系用邮箱，如 customer@example.com")' autocomplete="off" required>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-name">{{ t("ordNewCustName", "客户姓名") }}</label>
-                            <x-input type="text" id="order-new-name" name="customerName" :value='formValue(.Echo, "customerName", .Form.CustomerName)' :placeholder='t("ordCustNamePh", "电话单 / 线下单建议填上，列表的「客户」列才认得出人")' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-name" name="customerName" :value='formValue(.Echo, "customerName", .Form.CustomerName)' :placeholder='t("ordCustNamePh", "电话单 / 线下单建议填上，列表的「客户」列才认得出人")' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-phone">{{ t("ordNewCustPhone", "客户电话") }}</label>
-                            <x-input type="text" id="order-new-phone" name="customerPhone" :value='formValue(.Echo, "customerPhone", .Form.CustomerPhone)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-phone" name="customerPhone" :value='formValue(.Echo, "customerPhone", .Form.CustomerPhone)' autocomplete="off">
                         </div>
                     </div>
                 </section>
@@ -113,11 +112,11 @@
                                     </select>
                                 </td>
                                 <td data-label="{{t("ordNewColQty", "数量")}}">
-                                    <x-input type="number" name="quantity" min="1" max="100000" :value='row.Quantity' placeholder="1" :aria-label='t("ordNewColQty", "数量")' />
+                                    <input class="form-input" type="number" name="quantity" min="1" max="100000" :value='row.Quantity' placeholder="1" :aria-label='t("ordNewColQty", "数量")'>
                                 </td>
                                 {{if canCreate}}
                                 <td class="col-actions">
-                                    <x-button class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</x-button>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</button>
                                 </td>
                                 {{end}}
                             </tr>
@@ -130,7 +129,7 @@
                     {{end}}
                     {{if canCreate}}
                     <div class="action-row">
-                        <x-button class="btn btn-sm" data-order-line-add>＋ {{ t("ordLinesAddRow", "添加明细行") }}</x-button>
+                        <button type="button" class="btn btn-sm" data-order-line-add>＋ {{ t("ordLinesAddRow", "添加明细行") }}</button>
                         <span class="hint">{{ t("ordLineMaxLead", "一次最多 ") }}{{.MaxRows}}{{ t("ordLineMaxTail", " 行明细，需要更多请分单建立。") }}</span>
                     </div>
                     {* 新增行的模板：与首行同一套下拉选项，克隆即可，不在 JS 里拼 option。 *}
@@ -145,10 +144,10 @@
                                 </select>
                             </td>
                             <td data-label="{{t("ordNewColQty", "数量")}}">
-                                <x-input type="number" name="quantity" min="1" max="100000" placeholder="1" :aria-label='t("ordNewColQty", "数量")' />
+                                <input class="form-input" type="number" name="quantity" min="1" max="100000" placeholder="1" :aria-label='t("ordNewColQty", "数量")'>
                             </td>
                             <td class="col-actions">
-                                <x-button class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</x-button>
+                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</button>
                             </td>
                         </tr>
                     </template>
@@ -166,31 +165,31 @@
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-name">{{ t("ordNewShipName", "收货人") }}</label>
-                            <x-input type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-phone">{{ t("ordNewShipPhone", "收货人电话") }}</label>
-                            <x-input type="text" id="order-new-ship-phone" name="shipPhone" :value='formValue(.Echo, "shipPhone", .Form.Ship.Phone)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-phone" name="shipPhone" :value='formValue(.Echo, "shipPhone", .Form.Ship.Phone)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-province">{{ t("ordNewProvince", "省") }}</label>
-                            <x-input type="text" id="order-new-ship-province" name="shipProvince" :value='formValue(.Echo, "shipProvince", .Form.Ship.Province)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-province" name="shipProvince" :value='formValue(.Echo, "shipProvince", .Form.Ship.Province)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-city">{{ t("ordNewCity", "市") }}</label>
-                            <x-input type="text" id="order-new-ship-city" name="shipCity" :value='formValue(.Echo, "shipCity", .Form.Ship.City)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-city" name="shipCity" :value='formValue(.Echo, "shipCity", .Form.Ship.City)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-district">{{ t("ordNewDistrict", "区 / 县") }}</label>
-                            <x-input type="text" id="order-new-ship-district" name="shipDistrict" :value='formValue(.Echo, "shipDistrict", .Form.Ship.District)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-district" name="shipDistrict" :value='formValue(.Echo, "shipDistrict", .Form.Ship.District)' autocomplete="off">
                         </div>
                         <div class="form-field form-field--wide">
                             <label class="form-label" for="order-new-ship-address">{{ t("ordNewAddress", "详细地址") }}</label>
-                            <x-input type="text" id="order-new-ship-address" name="shipAddress" :value='formValue(.Echo, "shipAddress", .Form.Ship.Address)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-address" name="shipAddress" :value='formValue(.Echo, "shipAddress", .Form.Ship.Address)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-zip">{{ t("ordNewZip", "邮编") }}</label>
-                            <x-input type="text" id="order-new-ship-zip" name="shipZip" :value='formValue(.Echo, "shipZip", .Form.Ship.Zip)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-ship-zip" name="shipZip" :value='formValue(.Echo, "shipZip", .Form.Ship.Zip)' autocomplete="off">
                         </div>
                     </div>
                 </section>
@@ -210,31 +209,31 @@
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-name">{{ t("ordNewBillName", "账单联系人") }}</label>
-                            <x-input type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-phone">{{ t("ordNewBillPhone", "账单电话") }}</label>
-                            <x-input type="text" id="order-new-bill-phone" name="billPhone" :value='formValue(.Echo, "billPhone", .Form.Bill.Phone)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-phone" name="billPhone" :value='formValue(.Echo, "billPhone", .Form.Bill.Phone)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-province">{{ t("ordNewProvince", "省") }}</label>
-                            <x-input type="text" id="order-new-bill-province" name="billProvince" :value='formValue(.Echo, "billProvince", .Form.Bill.Province)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-province" name="billProvince" :value='formValue(.Echo, "billProvince", .Form.Bill.Province)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-city">{{ t("ordNewCity", "市") }}</label>
-                            <x-input type="text" id="order-new-bill-city" name="billCity" :value='formValue(.Echo, "billCity", .Form.Bill.City)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-city" name="billCity" :value='formValue(.Echo, "billCity", .Form.Bill.City)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-district">{{ t("ordNewDistrict", "区 / 县") }}</label>
-                            <x-input type="text" id="order-new-bill-district" name="billDistrict" :value='formValue(.Echo, "billDistrict", .Form.Bill.District)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-district" name="billDistrict" :value='formValue(.Echo, "billDistrict", .Form.Bill.District)' autocomplete="off">
                         </div>
                         <div class="form-field form-field--wide">
                             <label class="form-label" for="order-new-bill-address">{{ t("ordNewAddress", "详细地址") }}</label>
-                            <x-input type="text" id="order-new-bill-address" name="billAddress" :value='formValue(.Echo, "billAddress", .Form.Bill.Address)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-address" name="billAddress" :value='formValue(.Echo, "billAddress", .Form.Bill.Address)' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-zip">{{ t("ordNewZip", "邮编") }}</label>
-                            <x-input type="text" id="order-new-bill-zip" name="billZip" :value='formValue(.Echo, "billZip", .Form.Bill.Zip)' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-bill-zip" name="billZip" :value='formValue(.Echo, "billZip", .Form.Bill.Zip)' autocomplete="off">
                         </div>
                     </div>
                 </section>
@@ -252,12 +251,12 @@
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-shipping-total">{{ t("ordNewShipYuan", "运费（元）") }}</label>
-                            <x-input type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' :placeholder='t("ordPhShipYuan", "如 15 或 15.50；留空按 0")' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' :placeholder='t("ordPhShipYuan", "如 15 或 15.50；留空按 0")' autocomplete="off">
                             <p class="hint">{{ t("ordShipYuanHint", "按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。") }}</p>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-coupon">{{ t("ordNewCoupon", "优惠码") }}</label>
-                            <x-input type="text" id="order-new-coupon" name="couponCode" :value='formValue(.Echo, "couponCode", .Form.CouponCode)' :placeholder='t("ordNewPhCoupon", "可选；填了以服务端试算为准")' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-coupon" name="couponCode" :value='formValue(.Echo, "couponCode", .Form.CouponCode)' :placeholder='t("ordNewPhCoupon", "可选；填了以服务端试算为准")' autocomplete="off">
                         </div>
                     </div>
                 </section>
@@ -267,11 +266,11 @@
                     <div class="form-stack">
                         <div class="form-field">
                             <label class="form-label" for="order-new-pay-method">{{ t("ordNewPayMethod", "支付方式（码）") }}</label>
-                            <x-input type="text" id="order-new-pay-method" name="paymentMethod" :value='formValue(.Echo, "paymentMethod", .Form.PayMethod)' :placeholder='t("ordPayWayPh", "如 paypal")' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-pay-method" name="paymentMethod" :value='formValue(.Echo, "paymentMethod", .Form.PayMethod)' :placeholder='t("ordPayWayPh", "如 paypal")' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-pay-title">{{ t("ordNewPayTitle", "支付方式（展示名）") }}</label>
-                            <x-input type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)' :placeholder='t("ordNewPhPayTtl", "如 PayPal（模拟）")' autocomplete="off" />
+                            <input class="form-input" type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)' :placeholder='t("ordNewPhPayTtl", "如 PayPal（模拟）")' autocomplete="off">
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="order-new-remark">{{ t("ordNewRemark", "客户备注") }}</label>
