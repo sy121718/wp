@@ -295,7 +295,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 await p.click('#save'); await settle(p);
                 const r = received.filter(r => r.path === '/save').at(-1);
                 assert.equal(r.headers['x-csrf-token'], 'form-token');
-                assert.equal(r.headers.accept, 'text/html');
+                assert.equal(r.headers.accept, 'text/html, application/json');
                 assert.match(r.headers['content-type'], /^application\/x-www-form-urlencoded/);
                 const values = new URLSearchParams(r.body);
                 assert.equal(values.get('title'), 'keep'); assert.deepEqual(values.getAll('tags'), ['a', 'b']);

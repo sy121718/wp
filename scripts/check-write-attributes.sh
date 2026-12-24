@@ -19,7 +19,7 @@ BASE = ROOT / 'pkg/view/ui/assets/js/ui/request.js'
 FLAGS = {'data-write-snapshot', 'data-write-auto', 'data-write-reload', 'data-write-status', 'data-write-host'}
 # result 是 Jet 结果区钩子。
 HOOKS = {'data-write-result'}
-VALUES = {'data-write-sync', 'data-write-include', 'data-write-regions', 'data-write-oob', 'data-write-target', 'data-write-swap', 'data-write-nav', 'data-write-next', 'data-write-close', 'data-write-builder', 'data-write-session'}
+VALUES = {'data-write-feedback', 'data-write-sync', 'data-write-include', 'data-write-regions', 'data-write-oob', 'data-write-target', 'data-write-swap', 'data-write-nav', 'data-write-next', 'data-write-close', 'data-write-builder', 'data-write-session'}
 REMOVED = {
     'data-write-' + name for name in (
         'url', 'api', 'mode', 'confirm', 'extra', 'outcome', 'number', 'float', 'bool',
@@ -150,6 +150,8 @@ def judge(kind, tag, admin=False):
             errors.append(('E5a', name, '行为开关与结果钩子必须写成裸属性'))
         elif name in VALUES and not (value or '').strip():
             errors.append(('E4', name, '必须声明非空值'))
+        if name == ':data-write-feedback' or (name == 'data-write-feedback' and value not in ('toast', 'inline', 'silent')):
+            errors.append(('E4', name, '操作成功提示仅支持 toast、inline 或 silent'))
         if name == 'data-write-session' and value != 'visitor':
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
         if name == 'data-json-type' or (name == 'hx-ext' and 'form-json' in re.split(r'[,\s]+', value or '')):
@@ -223,7 +225,7 @@ def judge(kind, tag, admin=False):
             if not (own.get(name) or '').strip():
                 errors.append(('E2', name, '原生写表单需要目标和交换方式'))
         names = [name for name, _ in attrs]
-        for name in ('action', 'formaction', 'method', 'data-write-target', 'data-write-swap', 'data-write-include', 'data-write-regions', 'data-write-sync', 'data-write-snapshot'):
+        for name in ('action', 'formaction', 'method', 'data-write-target', 'data-write-swap', 'data-write-include', 'data-write-regions', 'data-write-sync', 'data-write-snapshot', 'data-write-feedback'):
             if names.count(name) > 1:
                 errors.append(('E2', name, '原生写表单属性重复'))
         target = own.get('data-write-target') or ''

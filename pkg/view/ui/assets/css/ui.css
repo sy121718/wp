@@ -365,7 +365,7 @@ select.wbs-native.wbs-native {
 }
 .wb-confirm-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .wb-confirm-title { margin: 0; font-size: 15px; font-weight: 600; }
-.wb-confirm-msg { margin: 0; font-size: 13px; line-height: 1.6; color: var(--sky-c-text-mute, #6b7280); }
+.wb-confirm-msg { white-space: pre-line; overflow-wrap: anywhere; margin: 0; font-size: 13px; line-height: 1.6; color: var(--sky-c-text-mute, #6b7280); }
 .wb-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 /* 提示框（WBUI.alert）：只有一个按钮，取消位靠类隐去 —— 不用 [hidden]，
    因为 ui.css 要能单独引（不依赖其它样式表里的 hidden 规则）。 */
@@ -1519,11 +1519,13 @@ button.row-title-link {
     box-shadow: none;
 }
 /* 校验失败（服务端回填 aria-invalid 时）：边框与提示同一套语义色。 */
+.wbs-trigger[aria-invalid="true"],
 .form-input[aria-invalid="true"],
 .form-select[aria-invalid="true"],
 .form-textarea[aria-invalid="true"] {
     border-color: var(--sky-c-danger, #b34a4a);
 }
+.wbs-trigger[aria-invalid="true"]:focus,
 .form-input[aria-invalid="true"]:focus,
 .form-select[aria-invalid="true"]:focus,
 .form-textarea[aria-invalid="true"]:focus {
@@ -1575,6 +1577,8 @@ select.form-select {
 }
 .form-textarea { resize: vertical; min-height: 100px; }
 .form-hint { margin-top: var(--ui-sp-xs); font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+[data-write-status][data-tone="error"] { color: var(--sky-c-danger, #b34a4a); }
+[data-write-status] [role="listitem"] { overflow-wrap: anywhere; }
 .form-error { margin-top: var(--ui-sp-xs); font-size: 12px; color: var(--sky-c-danger, #b34a4a); }
 /* 批量/多条拒绝的逐条明细（id / 名称 / 原因），由共享失败模板渲染。 */
 .form-error-list { margin: var(--ui-sp-xs) 0 0; padding-left: 1.1em; font-size: 12px; color: var(--sky-c-danger, #b34a4a); }

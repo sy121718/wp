@@ -38,6 +38,14 @@ class AttributeTest(unittest.TestCase):
             self.assert_bad('form', tag.replace('/save', '//elsewhere') + '>', 'E3b')
         self.assert_bad('form', '<form data-write action="/save" data-write-target="result" data-write-swap="innerHTML">', 'E2')
 
+    def test_action_feedback_is_a_static_choice(self):
+        for base in ('<form x-write action="/save"', '<form x-drawer action="/save"', NATIVE):
+            for mode in ('inline', 'silent', 'toast'):
+                self.assert_ok('form', base + f' data-write-feedback="{mode}">')
+            self.assert_bad('form', base + ' data-write-feedback="html">', 'E4')
+            self.assert_bad('form', base + ' :data-write-feedback="value">', 'E4')
+            self.assert_bad('form', base + ' data-write-feedback="silent" data-write-feedback="toast">', 'E2')
+
     def test_panel_write_attributes(self):
         panel = NATIVE.replace('innerHTML', 'morph') + ' data-write-sync="replace"'
         self.assert_ok('form', panel + '>')

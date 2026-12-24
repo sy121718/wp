@@ -222,3 +222,109 @@ test('后台真实入口首屏按需加载一次微图表，新增根节点可�
     }), [1, 1, 1]);
     assert.deepEqual(imports, ['/static/js/ui/micro_charts.js?v=chart-v1']);
 });
+
+test('原生操作只接受明确的 Action，字段、明细和成功反馈不替换片段', {skip:skipReason}, async t => {
+    const page = await start(t, `
+      <meta name="csrf-token" content="token"><div data-request-progress data-msg-error="Please retry"></div>
+      <section id="panel"><form method="post" data-write action="/save" data-write-target="result" data-write-swap="innerHTML">
+      <div data-write-result>keep</div><p data-write-status hidden></p>
+      <div class="form-field"><input name="title" value="draft" aria-describedby="hint">
+      <p class="form-error" id="title-error" hidden></p></div><button>submit</button></form></section>
+      <div id="rows">existing</div>`, ['_util','interaction-debug','request','native-form']);
+    await page.evaluate(() => {
+        window.successes = 0; window.swaps = 0; window.notes = [];
+        document.addEventListener('write:success', () => successes++);
+        document.addEventListener('wb:before-swap', () => swaps++);
+        WBUI.toast = (message, opts) => notes.push([opts.type, message]);
+        window.form = document.querySelector('form');
+        window.box = form.querySelector('[data-write-status]');
+        window.field = form.querySelector('input');
+        window.send = (body, status = 200, marker = '1', type = 'application/json; charset=utf-8') => new Promise(resolve => {
+            window.fetch = () => Promise.resolve(new Response(JSON.stringify(body), {status, headers:{
+                'Content-Type':type, ...(marker ? {'X-UI-Action':marker} : {})
+            }}));
+            document.addEventListener('wb:request-end', () => setTimeout(resolve, 0), {once:true});
+            form.requestSubmit();
+        });
+    });
+    const bad = '<img src=x onerror=alert(1)>';
+    const failure = await page.evaluate(async bad => {
+        await send({code:422, message:'Invalid', data:{fields:{title:bad}, items:[{id:'4',name:'B',message:'Rejected'}]}},422);
+        return [successes,swaps,field.value,document.activeElement===field,field.getAttribute('aria-invalid'),
+            field.getAttribute('aria-describedby'),document.querySelector('.form-error').textContent,
+            box.textContent,document.querySelectorAll('img').length,notes.length];
+    }, bad);
+    assert.deepEqual(failure.slice(0,7), [0,0,'draft',true,'true','hint title-error',bad]);
+    assert.match(failure[7], /Invalid.*B.*Rejected/s);
+    assert.deepEqual(failure.slice(8), [0,0]);
+    assert.deepEqual(await page.evaluate(() => {
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        return [field.hasAttribute('aria-invalid'),field.getAttribute('aria-describedby'),document.querySelector('.form-error').hidden];
+    }), [false,'hint',true]);
+    const rejected = await page.evaluate(async () => {
+        const good = {code:200,message:'done'};
+        for (const args of [[good,200,''],[good,200,'0'],[good,200,'1','text/html'],[good,422],
+            [{code:200,message:' '}],[{...good,data:{next:'/bad'}}],[{...good,data:{fields:{title:'no'}}}],
+            [{...good,data:{items:[{message:1}]}}],[{...good,html:'<b>bad</b>'}]]) await send(...args);
+        for (const [key, value] of [['target','#rows'],['swap','outerHTML'],['nav','a'],['regions','rows']]) {
+            const name = 'data-write-' + key;
+            const old = form.getAttribute(name);
+            form.setAttribute(name,value);
+            await send(good);
+            if (old) form.setAttribute(name,old); else form.removeAttribute(name);
+        }
+        return [successes,swaps,document.querySelector('#rows').textContent,box.textContent];
+    });
+    assert.deepEqual(rejected,[0,0,'existing','Please retry']);
+    const accepted = await page.evaluate(async bad => {
+        notes.length = 0;
+        await send({code:200,message:'saved',data:null});
+        form.dataset.writeFeedback = 'inline';
+        await send({code:201,message:bad},201);
+        const inline = [box.hidden,box.textContent,box.querySelector('img') === null];
+        form.dataset.writeFeedback = 'silent';
+        form.dataset.writeClose = '#panel';
+        await send({code:200,message:'silent'});
+        return [successes,swaps,notes,inline,box.hidden,document.querySelector('#panel').hidden,
+            form.querySelector('[data-write-result]').textContent,field.value];
+    },bad);
+    assert.deepEqual(accepted,[3,0,[['success','saved']],[false,bad,true],true,true,'keep','draft']);
+});
+
+test('访客 Action 仅轮换当前会话凭证，丢弃过期结果；批量失败无错误区时可逐项阅读', {skip:skipReason}, async t => {
+    const page = await start(t, `
+        <form method="post" data-write action="/save" data-write-target="result" data-write-feedback="silent"
+              data-write-swap="innerHTML" data-write-session="visitor"><div data-write-result>keep</div><button>OK</button></form>`,
+        ['_util','request','native-form','confirm']);
+    const facts = await page.evaluate(async () => {
+        const form = document.querySelector('form');
+        const session = window.WPSiteSession = {csrfToken:'one'};
+        const calls = [];
+        let successes = 0;
+        document.addEventListener('write:success', () => successes++);
+        const submit = async (code, data, changeSession = false) => {
+            let answer;
+            window.fetch = (_, opts) => new Promise(resolve => {
+                calls.push(opts.headers['X-CSRF-Token']);
+                answer = resolve;
+            });
+            const end = new Promise(resolve => document.addEventListener('wb:request-end', () => setTimeout(resolve,0), {once:true}));
+            form.requestSubmit();
+            form.requestSubmit();
+            if (changeSession) window.WPSiteSession = {csrfToken:'new'};
+            answer(new Response(JSON.stringify({code, message:'Feedback', data}), {status:code, headers:{
+                'Content-Type':'application/json','X-UI-Action':'1','X-CSRF-Token':'rotated'
+            }}));
+            await end;
+        };
+        await submit(200);
+        await submit(200,undefined,true);
+        await submit(409,{items:[{id:'77',message:'<b>first</b>'},{name:'other',message:'second'}]});
+        const dialog = document.querySelector('dialog[open]');
+        return [successes,calls,session.csrfToken,window.WPSiteSession.csrfToken,
+            dialog?.textContent,dialog?.querySelector('b') === null,form.textContent];
+    });
+    assert.deepEqual(facts.slice(0,4), [1,['one','rotated','new'],'rotated','rotated']);
+    assert.match(facts[4], /77.*<b>first<\/b>.*other.*second/s);
+    assert.deepEqual(facts.slice(5), [true,'keepOK']);
+});

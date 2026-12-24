@@ -249,7 +249,152 @@
         return true;
     }
 
-    function nextURL(state: WriteState, fragment: DocumentFragment): string {
+    // 只有明确标记的操作响应进入此分支。字段名只与表单控件的实际 name 比较。
+    interface ActionResult {
+        code: number;
+        message: string;
+        data?: {
+            fields?: Record<string, string>;
+            items?: {id?: string; name?: string; message: string}[];
+        } | null;
+    }
+
+    function actionOf(response: Response, text: string): ActionResult | null {
+        if (response.headers.get('X-UI-Action') !== '1' ||
+            !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '')) return null;
+        const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+        const message = (v: unknown) => typeof v === 'string' && !!v.trim();
+        let body: unknown;
+        try { body = JSON.parse(text); } catch { return null; }
+        if (!record(body) || body.code !== response.status || !message(body.message) ||
+            Object.keys(body).some(k => !['code', 'message', 'data'].includes(k))) return null;
+        const data = body.data;
+        if (data != null) {
+            if (!record(data) || Object.keys(data).some(k => k !== 'fields' && k !== 'items')) return null;
+            const {fields, items} = data;
+            if (fields !== undefined && (!record(fields) || (response.ok && Object.keys(fields).length) ||
+                Object.entries(fields).some(([k,v]) => !k.trim() || !message(v)))) return null;
+            if (items !== undefined && (!Array.isArray(items) || items.some(item =>
+                !record(item) || !message(item.message) || Object.keys(item).some(k =>
+                    !['id','name','message'].includes(k) || typeof item[k] !== 'string')))) return null;
+        }
+        return body as unknown as ActionResult;
+    }
+
+    let fieldSequence = 0;
+    const fieldErrors = new WeakMap<HTMLFormElement, Set<() => void>>();
+    function showFields(form: HTMLFormElement, fields: Record<string, string>, details: string[]) {
+        const pending = new Set<() => void>();
+        fieldErrors.set(form, pending);
+        // 按文档顺序定位第一个可见错误，不依赖响应中字段的排列顺序。
+        const groups = new Map<string, HTMLElement[]>();
+        for (const el of Array.from(form.elements)) {
+            if (!(el instanceof HTMLElement) || !el.matches('input:not([type=hidden]), select, textarea')) continue;
+            const name = el.getAttribute('name');
+            if (!name || !Object.hasOwn(fields, name)) continue;
+            if (!groups.has(name)) groups.set(name, []);
+            groups.get(name)!.push(el);
+        }
+        for (const [name, message] of Object.entries(fields)) {
+            if (!groups.has(name)) details.push(message);
+        }
+        let focus: HTMLElement | undefined;
+        for (const [name, group] of groups) {
+            const first = group[0];
+            const host = first.closest('.form-field');
+            const slot = host?.querySelector<HTMLElement>('.form-error[hidden], [data-field-error][hidden]');
+            const hint = slot || document.createElement('span');
+            if (!slot) {
+                hint.className = 'form-error';
+                (first.closest('.wbs') || first).after(hint);
+            }
+            const prior = hint.textContent;
+            hint.id ||= 'action-field-' + (++fieldSequence);
+            hint.textContent = fields[name];
+            hint.hidden = false;
+            const undo: (() => void)[] = [];
+            const clear = () => {
+                pending.delete(clear);
+                for (const restore of undo) restore();
+                if (slot) { hint.textContent = prior; hint.hidden = true; }
+                else hint.remove();
+            };
+            pending.add(clear);
+            for (const control of group) {
+                const trigger = control.matches('.wbs-native') && control.closest('.wbs')?.querySelector<HTMLElement>('.wbs-trigger');
+                const visible = trigger || control;
+                if (!visible.matches(':disabled') && visible.getClientRects().length) focus ||= visible;
+                for (const el of trigger ? [control, trigger] : [control]) {
+                    const invalid = el.getAttribute('aria-invalid');
+                    const description = el.getAttribute('aria-describedby');
+                    el.setAttribute('aria-invalid', 'true');
+                    if (!description?.split(/\s+/).includes(hint.id))
+                        el.setAttribute('aria-describedby', [description, hint.id].filter(Boolean).join(' '));
+                    undo.push(() => {
+                        if (invalid === null) el.removeAttribute('aria-invalid'); else el.setAttribute('aria-invalid', invalid);
+                        if (description === null) el.removeAttribute('aria-describedby'); else el.setAttribute('aria-describedby', description);
+                    });
+                }
+                for (const event of ['input','change']) {
+                    control.addEventListener(event, clear);
+                    undo.push(() => control.removeEventListener(event, clear));
+                }
+            }
+        }
+        return focus;
+    }
+
+    function feedback(box: Element, message: string, details: string[], error: boolean) {
+        box.textContent = message;
+        if (details.length) {
+            const list = document.createElement('span');
+            list.setAttribute('role', 'list');
+            for (const detail of details) {
+                const row = document.createElement('span');
+                row.setAttribute('role', 'listitem');
+                row.textContent = detail;
+                list.append(document.createElement('br'), row);
+            }
+            box.append(list);
+        }
+        (box as HTMLElement).hidden = false;
+        box.setAttribute('role', error ? 'alert' : 'status');
+        box.setAttribute('data-tone', error ? 'error' : 'success');
+    }
+
+    function acceptAction(state: WriteState, options: WBHTMLRequest, response: Response, text: string): boolean {
+        if (stale(state)) return false;
+        const invalid = () => {
+            fail(state, 'protocol', failureText(state, 'error'));
+            return false;
+        };
+        if (options.method !== 'POST' || state.error) return invalid();
+        const result = actionOf(response, text);
+        if (!result) return invalid();
+        const details = (result.data?.items || []).map(item => [item.name || item.id, item.message].filter(Boolean).join(' — '));
+        if (!response.ok) {
+            const focus = result.data?.fields && showFields(options.form, result.data.fields, details);
+            state.trace?.('failed', undefined, undefined, 'http');
+            state.done = true;
+            if (state.errorBox) feedback(state.errorBox, result.message, details, true);
+            else if (details.length && ui.alert) {
+                ui.alert(details.join('\n'), {title: result.message, danger: true, onOk: () => focus?.focus()});
+                return false;
+            } else toast([result.message, ...details].join('\n'));
+            if (focus) focus.focus();
+            else state.errorBox?.scrollIntoView?.({block:'nearest'});
+            return false;
+        }
+        // 结构写入必须收到真正的 HTML。不能用一句成功消息替代行、面板、附加区域或动态链接。
+        if (!state.target.hasAttribute('data-write-result') || options.swap !== 'innerHTML' ||
+            state.regions || hasAttr(state, 'data-write-nav')) return invalid();
+        try { state.next = nextURL(state); } catch { return invalid(); }
+        state.successMessage = result.message;
+        succeed(state, details);
+        return true;
+    }
+
+    function nextURL(state: WriteState, fragment?: DocumentFragment): string {
         // 去向在提交前已知时由发起表单直接声明；返回片段只负责携带
         // 依赖保存后事实（如新实体 ID）的链接。
         var direct = attr(state, 'data-write-next');
@@ -260,14 +405,14 @@
         }
         var selector = attr(state, 'data-write-nav');
         if (!selector) return '';
-        var link = fragment.querySelector(selector);
+        var link = fragment?.querySelector(selector);
         if (!link?.matches('a[href]')) throw new Error('成功响应缺少声明的下一步链接');
         var url = new URL(link.getAttribute('href') as string, document.baseURI);
         if (url.origin !== location.origin) throw new Error('成功导航必须使用本站链接');
         return url.href;
     }
 
-    function succeed(state: WriteState): void {
+    function succeed(state: WriteState, details?: string[]): void {
         if (state.done || state.discarded || generations.get(state.target) !== state.generation) return;
         state.trace?.('success');
         state.done = true;
@@ -295,10 +440,17 @@
         var willLeave = !!(state.next || hasAttr(state, 'data-write-reload'));
         var toastApi = ui.toast as WBToastApi | undefined;
         var flashMsg = state.successMessage || (willLeave && typeof toastApi?.flash === 'function' ? '操作成功' : '');
-        if (willLeave) {
-            if (flashMsg && typeof toastApi?.flash === 'function') toastApi.flash(flashMsg, { type: 'success' });
-        } else if (state.successMessage && typeof toastApi === 'function') {
-            toastApi(state.successMessage, { type: 'success' });
+        const mode = details ? attr(state, 'data-write-feedback') : '';
+        if (mode !== 'silent' && flashMsg) {
+            if (willLeave) {
+                toastApi?.flash?.(flashMsg, { type: 'success' });
+            } else if (details && state.errorBox?.isConnected && !close && (mode === 'inline' || details.length || !toastApi)) {
+                feedback(state.errorBox, flashMsg, details, false);
+            } else if (details?.length && ui.alert) {
+                ui.alert(details.join('\n'), { title: flashMsg });
+            } else {
+                toastApi?.([flashMsg, ...(details || [])].join('\n'), { type: 'success' });
+            }
         }
         if (state.next) window.location.assign(state.next);
         else if (hasAttr(state, 'data-write-reload')) window.location.reload();
@@ -325,7 +477,7 @@
         const state: WriteState = { owner, submitter, target: options.target, errorBox, write:unsafe,
             isCurrent:options.isCurrent, onError:unsafe ? undefined : options.onError };
         if (unsafe && !form?.hasAttribute('data-write')) state.error = '缺少写入声明';
-        request.headers.Accept = 'text/html';
+        request.headers.Accept = unsafe ? 'text/html, application/json' : 'text/html';
         var url = new URL(options.action, document.baseURI);
         if (url.origin !== location.origin) state.error = '界面请求必须使用本站端点';
         if (global.WPSitePreview?.active && (unsafe || /^\/(?:api\/site|_fragments)\//.test(url.pathname))) {
@@ -396,7 +548,7 @@
         var html = /^text\/html(?:;|$)/i.test(response.headers.get('Content-Type') || '');
         var fragment = html && fragmentOf(text);
         if (state.error || !fragment) {
-            fail(state, state.error ? 'protocol' : html ? 'fragment' : 'content-type', state.error || '接口未返回有效 HTML 片段');
+            fail(state, state.error ? 'protocol' : html ? 'fragment' : 'content-type', state.error || (state.write ? failureText(state, 'error') : '接口未返回有效 HTML 片段'));
             return false;
         }
         if (!response.ok || fragment.firstElementChild?.hasAttribute?.('data-ui-error')) {
@@ -436,7 +588,10 @@
             if (signal?.aborted || !source.isConnected || !target.isConnected) return false;
             const request: WriteRequest = {headers: {}, body: options.method === 'POST' ? options.body : undefined};
             const state = configure(options, request);
-            if (options.method === 'POST' && !state.error) reserveRegions(state);
+            if (options.method === 'POST' && !state.error) {
+                for (const clear of fieldErrors.get(options.form) || []) clear();
+                reserveRegions(state);
+            }
             state.trace = global.interactionDebug?.begin(method);
             state.trace?.('start');
             const controller = new AbortController();
@@ -468,6 +623,7 @@
                     return false;
                 }
                 if (controller.signal.aborted) throw new Error('请求超时');
+                if (response.headers.has('X-UI-Action')) return acceptAction(state, options, response, text);
                 const fragment = acceptResponse(state, response, text);
                 if (!fragment) return false;
                 if (options.method === 'GET' && options.prepare && !options.prepare(fragment)) {

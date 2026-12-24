@@ -243,3 +243,39 @@ func TestGuardRejectsConflictingRequestAttributes(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteFeedbackUsesNativeFormTargets(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/form_actions.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
+	vars := engine.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	vars.Set("canAccess", func(path, method string) bool { return path == "/save" && method == "POST" })
+	vars.Set("csrf_token", "token")
+	for _, component := range []string{"x-write", "x-drawer"} {
+		for _, mode := range []string{"toast", "inline", "silent"} {
+			name := component + "-" + mode
+			tpl, err := set.Parse(name+".html", `<form `+component+` x-can id="entry" action="/save" data-write-feedback="`+mode+`"><input x-field id="title" name="title" label="标题"></form>`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out strings.Builder
+			if err := tpl.Execute(&out, vars, map[string]any{"csrf_token": "token"}); err != nil {
+				t.Fatal(err)
+			}
+			_, form, ok := strings.Cut(out.String(), "<form ")
+			head, contents, end := strings.Cut(form, ">")
+			if !ok || !end {
+				t.Fatalf("%s 缺少原生表单：%s", name, out.String())
+			}
+			for _, attr := range []string{`data-write `, `method="post"`, `action="/save"`, `data-write-feedback="` + mode + `"`, `data-write-target="result"`, `data-write-swap="innerHTML"`} {
+				if strings.Count(head, attr) != 1 {
+					t.Fatalf("%s 表单应有唯一的 %s：%s", name, attr, head)
+				}
+			}
+			for _, marker := range []string{"data-write-result", "data-write-status", `name="title"`, `id="title-error"`} {
+				if !strings.Contains(contents, marker) {
+					t.Fatalf("%s 缺少 %s：%s", name, marker, contents)
+				}
+			}
+		}
+	}
+}

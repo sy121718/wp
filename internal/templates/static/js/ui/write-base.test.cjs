@@ -9,12 +9,12 @@ test('请求基座公开原生请求与复杂请求对象注册，不提供结�
     assert.equal(e.window.WBFormBody, undefined);
 });
 
-test('本站写端点不限路径前缀；设置 CSRF、HTML Accept 与禁止跟随重定向', async () => {
+test('本站写端点不限路径前缀；设置 CSRF、HTML 和操作回执 Accept 与禁止跟随重定向', async () => {
     const e = env();
     for (const path of ['/write', '/admin/products', '/api/test']) {
         const call = e.start({action:path});
         assert.equal(call.request.headers['X-CSRF-Token'], 'csrf-token');
-        assert.equal(call.request.headers.Accept, 'text/html');
+        assert.equal(call.request.headers.Accept, 'text/html, application/json');
         assert.equal(call.request.redirect, 'error');
         assert.equal(call.request.mode, 'same-origin');
         assert.equal(await e.finish(call), true);
@@ -82,4 +82,33 @@ test('outerHTML 交换广播新节点，旧目标已脱离时仍通知内容就�
     assert.equal(await e.finish(e.start({swap:'outerHTML'})), true);
     assert.deepEqual(e.docEvents.map(ev => ev.type), ['wb:request-start','wb:rescan','wb:content-ready','wb:request-end']);
     assert.equal(e.docEvents[2].detail.el, card);
+});
+
+test('操作回执只按表单声明导航、刷新和转存提示，过期或拒绝时无成功动作', async () => {
+    const action = (call, code = 200) => {
+        call.resolve(new Response(JSON.stringify({code,message:'Saved'}), {status:code,
+            headers:{'Content-Type':'application/json', 'X-UI-Action':'1'}}));
+        return call.done;
+    };
+    for (const [attrs, expected] of [
+        [{'data-write-next':'/done'},'https://example.test/done'],
+        [{'data-write-reload':''},'reload'],
+        [{'data-write-next':'https://wrong.test'},null],
+        [{'data-write-nav':'a'},null],
+    ]) {
+        const e = env(attrs);
+        e.target.setAttribute('data-write-result','');
+        const flashed = [];
+        e.window.WBUI.toast.flash = text => flashed.push(text);
+        assert.equal(await action(e.start({isCurrent:() => false})), false);
+        assert.equal(await action(e.start(),403), false);
+        assert.equal(await action(e.start({method:'GET'})), false);
+        assert.deepEqual(e.nav, []);
+        assert.deepEqual(flashed, []);
+        assert.equal(await action(e.start()), !!expected);
+        assert.deepEqual(e.nav, expected ? [expected] : []);
+        assert.deepEqual(flashed, expected ? ['Saved'] : []);
+        assert.equal(e.docEvents.filter(event => event.type === 'wb:rescan').length,0);
+        assert.equal(e.events.filter(event => event.type === 'write:success').length,Number(!!expected));
+    }
 });
