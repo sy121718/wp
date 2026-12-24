@@ -366,19 +366,16 @@
                             </table>
                 </div>
                 {{end}}{{if .Overview.AnalyticsReady}}<div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage"{{if .Overview.OrdersReady}} hidden{{end}}>
-                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankTabPgs", "热门页面") }}">
-                        <table class="data-table dash-rank-table">
-                            <thead>
-                            <tr>
-                                <th class="col-num">{{ t("dashTopColRank", "名次") }}</th>
-                                <th>{{ t("dashPgsColPath", "路径") }}</th>
-                                <th class="col-num">{{ t("dashPgsColViews", "浏览量") }}</th>
-                            </tr>
-                            </thead>
-                            <tbody>
+                    <table x-table class="data-table dash-rank-table" :ariaLabel='t("dashRankTabPgs", "热门页面")'>
+<template x-slot="head">
+    <th class="col-num" t="dashTopColRank">名次</th>
+    <th t="dashPgsColPath">路径</th>
+    <th class="col-num" t="dashPgsColViews">浏览量</th>
+</template>
+
                             {{if len(.Overview.TopPages) == 0}}
                             <tr>
-                                <td colspan="3" class="cell-wrap">{{ emptyState(t("dashEmptyPages", "当前区间暂无页面访问")) }}</td>
+                                <td x-empty-cell>{{ emptyState(t("dashEmptyPages", "当前区间暂无页面访问")) }}</td>
                             </tr>
                             {{else}}
                             {{range _, it := .Overview.TopPages}}
@@ -398,9 +395,7 @@
                             </tr>
                             {{end}}
                             {{end}}
-                            </tbody>
-                        </table>
-                    </div>{{end}}
+                            </table>{{end}}
                 </div>
             </div>
         </section>
