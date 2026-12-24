@@ -23,10 +23,14 @@
             && el.getClientRects().length !== 0;
     }
 
+    function endpoint(source: HTMLElement) {
+        return source instanceof HTMLFormElement ? source.getAttribute('action') : source.dataset.readSrc ?? source.getAttribute('href');
+    }
+
     function urlOf(source: HTMLElement, submitter?: HTMLElement | null) {
         const form = source instanceof HTMLFormElement ? source : null;
         if (form && (form.getAttribute('method') || 'get').toLowerCase() !== 'get') return null;
-        const raw = form ? form.getAttribute('action') : source.dataset.readSrc ?? source.getAttribute('href');
+        const raw = endpoint(source);
         if (!raw || !/^\/(?![/\\])/.test(raw)) return null;
         const url = new URL(raw, document.baseURI);
         if (url.origin !== location.origin || url.username || url.password) return null;
@@ -172,11 +176,16 @@
             return;
         }
         const controller = new AbortController();
+        // 复用同一个 DOM 节点更新配置时，旧响应也不得按新声明交换或展示错误。
+        const address = endpoint(source);
+        const select = source.dataset.readSelect;
         pending.set(target, {source, action, controller});
         widget(target, 'loading');
         try {
             await ui.writeBase.request({
                 method:'GET', action, source, target, swap, signal:controller.signal,
+                isCurrent: () => source.isConnected && targetOf(source) === target && endpoint(source) === address
+                    && (source.dataset.readSwap ?? 'innerHTML') === swap && source.dataset.readSelect === select,
                 prepare: fragment => prepare(source, target, fragment),
                 onError: (message, box) => showError(target, box, message, again)
             });

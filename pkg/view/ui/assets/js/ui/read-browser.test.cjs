@@ -22,6 +22,7 @@ function multiSelect(extra) {
 // 真实浏览器加载原生请求脚本，所有片段经 HTTP 获取。
 test('原生局部读取独立运行', async t => {
     const received = [];
+    const holds = new Map();
     const calls = route => received.filter(r => r.pathname === route);
     let inFlight = 0, maxInFlight = 0;
     const server = http.createServer(async (req, res) => {
@@ -30,6 +31,12 @@ test('原生局部读取独立运行', async t => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         const n = calls(url.pathname).length;
         switch (url.pathname) {
+        case '/hold':
+            holds.set(url.search, () => {
+                if (url.searchParams.has('failure')) res.statusCode = 403;
+                res.end('<span>过时结果</span>');
+            });
+            return res.flushHeaders();
         case '/categories':
             return res.end(multiSelect(req.method === 'GET' ? 'c' : 'd'));
         case '/widget':
@@ -103,6 +110,47 @@ test('原生局部读取独立运行', async t => {
         assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
         return page;
     }
+
+    await t.test('同一目标的旧读取、已重绑来源和写操作不再影响新内容，完成后释放按钮和忙态', async t => {
+        const page = await setup(t, `<button id="read" data-read-src="/hold?read" data-read-target="#out">读取</button>
+            <form id="save" data-write method="post" action="/hold?write" data-write-target="#out" data-write-swap="innerHTML">
+                <input type="hidden" name="csrf_token" value="token"><button>保存</button>
+            </form><div id="out">原始</div><div id="other">其他</div>`);
+        await page.evaluate(() => {
+            window.ends = 0;
+            window.successes = 0;
+            document.addEventListener('wb:request-end', () => window.ends++);
+            document.addEventListener('write:success', () => window.successes++);
+        });
+        const hold = async (button, key) => {
+            const headers = page.waitForResponse(r => r.url() === origin+'/hold?'+key);
+            await page.click(button);
+            await headers;
+            return () => holds.get('?'+key)();
+        };
+        const read = await hold('#read', 'read');
+        await page.$eval('#read', el => el.dataset.readTarget = '#other');
+        read();
+        await page.waitForFunction(() => window.ends === 1);
+        assert.equal(await page.$eval('#out', el => el.textContent), '原始');
+
+        const write = await hold('#save button', 'write');
+        await page.$eval('#save', el => el.action = '/refresh');
+        write();
+        await page.waitForFunction(() => window.ends === 2);
+        assert.deepEqual(await page.evaluate(() => [window.successes,document.querySelector('#out').textContent,
+            document.querySelector('#save button').disabled]), [0,'原始',false]);
+
+        await page.$eval('#read', el => { el.dataset.readTarget = '#out'; el.dataset.readSrc = '/hold?failure'; });
+        const old = await hold('#read', 'failure');
+        await page.click('#save button');
+        await page.waitForSelector('#out [data-refresh]');
+        old();
+        await page.waitForFunction(() => window.ends === 4);
+        assert.deepEqual(await page.evaluate(() => [window.successes,document.querySelector('#out').textContent,
+            document.querySelector('#other').textContent,document.querySelectorAll('[data-read-error],[aria-busy]').length]),
+            [1,'完成','其他',0]);
+    });
 
     await t.test('点击、键盘和跳转各广播一次已激活页签，分析页两个表单同步读到新维度', async t => {
         const page = await setup(t, `<form><input type="hidden" data-view-input name="view"></form>

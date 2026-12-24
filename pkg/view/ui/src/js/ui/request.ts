@@ -423,19 +423,17 @@
     ui.writeBase = {
         async request(options) {
             const {target, method, action} = options;
-            const source = options.method === 'POST' ? options.form : target;
+            const source = options.method === 'POST' ? options.form : options.source || target;
             const signal = options.signal;
             if (signal?.aborted || !source.isConnected || !target.isConnected) return false;
             const request: WriteRequest = {headers: {}, body: options.method === 'POST' ? options.body : undefined};
             const state = configure(options, request);
+            state.isCurrent = options.isCurrent;
             if (options.method === 'GET' && options.source) {
                 state.onError = options.onError;
                 state.errorBox = options.source.matches('[data-read-trigger]') ? null : statusOf(options.source);
             }
-            if (options.method === 'POST') {
-                state.isCurrent = options.isCurrent;
-                if (!state.error) reserveRegions(state);
-            }
+            if (options.method === 'POST' && !state.error) reserveRegions(state);
             const controller = new AbortController();
             const discard = () => {
                 if (!state.done && !state.discarded) {

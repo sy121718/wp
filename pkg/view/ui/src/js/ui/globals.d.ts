@@ -116,6 +116,7 @@ interface WBDaterangeApi {
 /** 原生 HTML 请求。抽屉读取不携带表单写令牌，写入由提交表单约束交换方式。 */
 type WBHTMLRequest = {action: string; target: Element} & (
     {method: 'GET'; signal: AbortSignal; source?: HTMLElement; swap?: 'outerHTML' | 'innerHTML';
+        isCurrent?(): boolean;
         prepare?(fragment: DocumentFragment): boolean;
         onError?(message: string, box: Element | null): void} |
     {method: 'POST'; signal?: AbortSignal; form: HTMLFormElement; submitter: HTMLElement | null;

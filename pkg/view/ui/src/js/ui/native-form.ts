@@ -55,7 +55,8 @@
         const target = targetOf(form, source);
         const swap = source.getAttribute('data-write-swap');
         const replace = source.getAttribute('data-write-sync') === 'replace';
-        const action = source.getAttribute(source === form ? 'action' : 'formaction');
+        const actionAttr = source === form ? 'action' : 'formaction';
+        const action = source.getAttribute(actionAttr);
         const base = ui?.writeBase;
         if (!base || !target || !action || form.getAttribute('method')?.toLowerCase() !== 'post' || !/^\/(?![/\\])/.test(action) ||
             (swap !== 'innerHTML' && swap !== 'outerHTML' && swap !== 'delete' && !(swap === 'morph' && ui.morphHTML)) ||
@@ -78,7 +79,9 @@
             const pending = base.request({
                 method:'POST', action, form, submitter:button, target, body, swap, signal:controller?.signal,
                 isCurrent: () => form.isConnected && !form.closest('[data-drawer][aria-hidden="true"]')
-                    && (!button || button.isConnected && !button.closest('[data-drawer][aria-hidden="true"]'))
+                    && form.hasAttribute('data-write') && form.getAttribute('method')?.toLowerCase() === 'post'
+                    && (!button || button.isConnected && (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) && button.form === form && !button.closest('[data-drawer][aria-hidden="true"]'))
+                    && source.getAttribute(actionAttr) === action && source.getAttribute('data-write-swap') === swap
                     && targetOf(form, source) === target
             });
             if (controller) { await pending; return; }
