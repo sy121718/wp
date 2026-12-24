@@ -132,21 +132,8 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 	published := activeHTML(t, urlPath)
 	containsAll(t, published,
 		"<link rel=\"canonical\" href=\""+urlPath+"\">",
-		"<meta property=\"og:type\" content=\"article\">",
-		"<meta property=\"og:title\" content=\"夏季衬衫\">",
-		"<meta name=\"twitter:title\" content=\"夏季衬衫\">",
-		"<meta property=\"og:description\" content=\"轻薄透气\">",
-		"<script type=\"application/ld+json\">",
-		"\"@type\":\"Article\"",
-		"\"name\":\"夏季衬衫\"",
 		"\"url\":\""+urlPath+"\"",
 	)
-
-	for _, stale := range []string{"夏季衬衫｜官方商城", "轻薄透气，四季可穿"} {
-		if strings.Contains(published, stale) {
-			t.Fatalf("遗留 SEO 字段不该进产物（已与 title / excerpt 合并）：%q\n产物: %s", stale, published)
-		}
-	}
 
 	preview, err := f.pres.PreviewInstance(ctx, &presentationdto.PreviewInstanceReq{
 		ProjectID: f.projectID, EntityType: "article", EntityID: entityID, TemplateID: tplID,
@@ -157,10 +144,27 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 	if got := canonicalOf(preview.HTML); got != "" {
 		t.Fatalf("预览不应输出 canonical，实际 %q", got)
 	}
-	containsAll(t, preview.HTML,
-		"<meta property=\"og:type\" content=\"article\">",
-		"<script type=\"application/ld+json\">",
-	)
+	for _, html := range []string{published, preview.HTML} {
+		containsAll(t, html,
+			`<title>夏季衬衫｜官方商城</title>`,
+			`<meta name="description" content="轻薄透气，四季可穿">`,
+			`<meta property="og:type" content="article">`,
+			`<meta property="og:title" content="夏季衬衫｜官方商城">`,
+			`<meta name="twitter:title" content="夏季衬衫｜官方商城">`,
+			`<meta property="og:description" content="轻薄透气，四季可穿">`,
+			`<meta name="twitter:description" content="轻薄透气，四季可穿">`,
+			`<script type="application/ld+json">`,
+			`"@type":"Article"`,
+			`"name":"夏季衬衫｜官方商城"`,
+			`"headline":"夏季衬衫｜官方商城"`,
+			`"description":"轻薄透气，四季可穿"`,
+		)
+		for _, fallback := range []string{`<title>夏季衬衫</title>`, `content="夏季衬衫"`, `content="轻薄透气"`, `"name":"夏季衬衫"`, `"description":"轻薄透气"`} {
+			if strings.Contains(html, fallback) {
+				t.Fatalf("已设置文章 SEO，产物不应同时输出回退字段 %q\n产物: %s", fallback, html)
+			}
+		}
+	}
 
 	again, err := f.pres.PreviewInstance(ctx, &presentationdto.PreviewInstanceReq{
 		ProjectID: f.projectID, EntityType: "article", EntityID: entityID, TemplateID: tplID,
