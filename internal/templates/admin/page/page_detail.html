@@ -85,14 +85,14 @@
 
     <section class="card list-card">
         <div class="list-toolbar"><strong>{{t("pgListActLive", "线上")}}</strong></div>
-        <div class="table-wrap table-scroll">
-            <table class="data-table">
-                <thead>
-                <tr><th>{{t("pgLangsColLang", "语言")}}</th><th>{{t("pgListColPath", "路径")}}</th></tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th t="pgLangsColLang">语言</th>
+    <th t="pgListColPath">路径</th>
+</template>
+
                 {{if len(.Publications) == 0}}
-                <tr><td colspan="2" class="text-mute">{{t("pgImpactUnpub", "未上线")}}</td></tr>
+                <tr><td x-empty-cell>{{t("pgImpactUnpub", "未上线")}}</td></tr>
                 {{else}}
                 {{range _, pub := .Publications}}
                 <tr>
@@ -101,9 +101,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 </div>
 {{end}}
