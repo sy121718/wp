@@ -2,11 +2,14 @@ package feature
 
 import (
 	"bytes"
+	"errors"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"gorm.io/gorm"
 
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
@@ -57,13 +60,30 @@ func callNavErrRouter(h *navigationhttp.Handle, method, target string, body []by
 
 func TestNavigationListHidesInternalError(t *testing.T) {
 	injectNavErrorText(t)
-	_, _, navSvc, _ := newNavigationEnv(t)
+	db, _, navSvc, _ := newNavigationEnv(t)
 	h := navigationhttp.NewHandle(navSvc, nil, nil)
 
-	w := callNavErrRouter(h, http.MethodGet, "/api/navigation/list?projectId=not-a-uuid&kind=header", nil)
+	// 客户端非法 UUID 现由 service 明确校验并返回 400（不让驱动 22P02 透出为 500）。
+	bad := callNavErrRouter(h, http.MethodGet, "/api/navigation/list?projectId=not-a-uuid&kind=header", nil)
+	if bad.Code != http.StatusBadRequest {
+		t.Fatalf("非法工程 id 应在参数校验处被拒（400），实际 %d，body=%s", bad.Code, bad.Body.String())
+	}
+	assertNoInternalLeak(t, bad.Body.String())
 
+	// 真实内部查询失败仍必须返回 500 + 归口译文，且不泄漏内部 SQL/表名/裸 key。
+	const cbName = "test:nav_list_internal_err"
+	if err := db.Callback().Query().Before("gorm:query").Register(cbName, func(tx *gorm.DB) {
+		if tx.Statement.Table == "navigations" {
+			_ = tx.AddError(errors.New("ERROR: relation \"navigations\" constraint uq_nav (SQLSTATE 42P01)"))
+		}
+	}); err != nil {
+		t.Fatalf("注册查询故障注入回调失败: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Callback().Query().Remove(cbName) })
+
+	w := callNavErrRouter(h, http.MethodGet, "/api/navigation/list?projectId=00000000-0000-0000-0000-000000000001&kind=header", nil)
 	if w.Code != http.StatusInternalServerError {
-		t.Fatalf("非法工程 id 属内部错误，状态码应为 500，实际 %d，body=%s", w.Code, w.Body.String())
+		t.Fatalf("内部查询失败状态码应为 500，实际 %d，body=%s", w.Code, w.Body.String())
 	}
 	assertNoInternalLeak(t, w.Body.String())
 	if !strings.Contains(w.Body.String(), "操作失败，请稍后重试") {
