@@ -63,20 +63,17 @@
         <div class="card-header">
             <span class="card-title">{{ t("purColQty", "采购数量") }}</span>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
-                <thead>
-                <tr>
-                    <th>SKU</th>
-                    <th>{{ t("purColQty", "采购数量") }}</th>
-                    <th>{{ t("purColReceived", "已入库") }}</th>
-                    <th>{{ t("purOutstanding", "未入库") }}</th>
-                    <th>{{ t("purColUnitPrice", "单价") }}</th>
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide">
+<template x-slot="head">
+    <th>SKU</th>
+    <th t="purColQty">采购数量</th>
+    <th t="purColReceived">已入库</th>
+    <th t="purOutstanding">未入库</th>
+    <th t="purColUnitPrice">单价</th>
+</template>
+
                 {{if len(o.Lines) == 0}}
-                <tr><td colspan="5" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty><p class="empty-title" t="purRcptNoLines">这张采购单没有采购行。</p></div>
                 </td></tr>
                 {{else}}
@@ -90,9 +87,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section class="card card-body">

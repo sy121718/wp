@@ -52,7 +52,6 @@
     {{canDelete := canAccess("/api/inventory/source/delete", "POST")}}
     {{canBulk := canDelete}}
     {{hasActions := canUpdate || canDelete}}
-    {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
@@ -84,27 +83,18 @@
             </div>
             {{end}}
         {{end}}
-            <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide source-page-table"{{if canBulk}} data-selectable{{end}}>
-            <thead>
-            <tr>
-                {{if canBulk}}
-                <th class="col-check">
-                    <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
-                </th>
-                {{end}}
-                <th>{{ t("srcColName", "名称") }}</th>
-                <th>{{ t("srcColCode", "编码") }}</th>
-                <th>{{ t("srcStatsColType", "类型") }}</th>
-                <th>{{ t("srcStatsRelated", "关联方") }}</th>
-                <th>{{ t("srcColStatus", "状态") }}</th>
-                <th>{{ t("srcSettlePrice", "结算价") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
-            </tr>
-            </thead>
-            <tbody>
+            <table x-table class="data-table data-table-wide source-page-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")'>
+<template x-slot="head">
+    <th t="srcColName">名称</th>
+    <th t="srcColCode">编码</th>
+    <th t="srcStatsColType">类型</th>
+    <th t="srcStatsRelated">关联方</th>
+    <th t="srcColStatus">状态</th>
+    <th t="srcSettlePrice">结算价</th>
+</template>
+
             {{if len(.Sources) == 0}}
-            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+            <tr><td x-empty-cell>
                 <div x-empty>
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
@@ -128,11 +118,7 @@
             {{else}}
             {{range _, s := .Sources}}
             <tr>
-                {{if canBulk}}
-                <td class="col-check">
-                    <input type="checkbox" name="ids" value="{{s.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
-                </td>
-                {{end}}
+                <td x-row-check :value='s.ID'></td>
                 <td data-label="{{ t("srcColName", "名称") }}"><strong>{{s.Name}}</strong></td>
                 <td data-label="{{ t("srcColCode", "编码") }}"><code>{{s.Code}}</code></td>
                 <td data-label="{{ t("srcStatsColType", "类型") }}"><span x-badge tone="mute">{{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</span></td>
@@ -145,8 +131,7 @@
                     {{else}}{{badge("success", t("srcStatusActive", "启用中"))}}{{end}}
                 </td>
                 <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                <td x-row-actions>
                     {{if canUpdate}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                             data-drawer-title="{{s.Name}}"
@@ -157,13 +142,10 @@
                             data-confirm="{{ t("srcDelConfirm", "删除该货源？此操作不可撤销。") }}" data-confirm-danger>{{ t("invActionDelete", "删除") }}</button>
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{end}}
-            </tbody>
             </table>
-            </div>
         {{if canBulk}}
         </form>
         {{end}}
