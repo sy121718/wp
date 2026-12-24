@@ -10,7 +10,7 @@ import (
 func TestNativeControlsKeepFormSemantics(t *testing.T) {
 	loader := NewFSLoader(ui.TemplatesFS(), []string{
 		"admin/partials/date_range.html", "admin/partials/empty_state_shell.html",
-		"admin/partials/form_shell.html", "admin/partials/csrf_field.html", "admin/partials/form_actions.html",
+		"admin/partials/form_shell.html", "admin/partials/csrf_field.html",
 	})
 	set := NewJetSetFromLoader(loader, false, []string{"", ".html"})
 	set.AddGlobal("t", func(key, fallback string) string { return "译" + fallback })
@@ -31,7 +31,7 @@ func TestNativeControlsKeepFormSemantics(t *testing.T) {
 <div x-empty><p class="empty-title">{{.Text}}</p></div>
 <div x-form-actions form="editor" cancel-href="/items" :allowed=".Allow"></div>
 <div x-form-actions></div>
-{{include "admin/partials/form_actions.html" map("form", "external", "saveLabel", .Text, "allowed", .Allow)}}
+<div x-form-actions form="external" :save-label=".Text" :allowed=".Allow"></div>
 `)
 	if err != nil {
 		t.Fatal(err)

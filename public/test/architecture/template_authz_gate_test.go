@@ -30,19 +30,17 @@ var (
 
 // allowedTrueWriteGatedTemplates 记录已核验的写门禁专页 / 写抽屉：
 // 这些模板自身的 GET 路由在对应 router 中已使用 PageAuthzAs / GuardPageAs / GuardFragmentAs / CasbinMiddlewareForPathAs
-// 校验写权限（或属于用户自助改密页 /admin/my/password），因此允许在 formClose / drawerClose / form_actions 里传 allowed=true。
+// 校验写权限（或属于用户自助改密页 /admin/my/password），因此允许在 formClose / drawerClose / x-form-actions 里传 allowed=true。
 // 任何读门禁页面或抽屉一律禁止写死 allowed=true，必须改用 canAccess(path, method)。
 var allowedTrueWriteGatedTemplates = map[string]bool{
 	"internal/templates/admin/block/block_new.html":                                          true,
 	"internal/templates/admin/content/drawers/article_category_form.html":                    true,
 	"internal/templates/admin/contenttemplate/content_template_new.html":                     true,
-	"internal/templates/admin/contenttemplate/drawers/content_template_assign_form.html":     true,
 	"internal/templates/admin/contenttemplate/drawers/content_template_conditions_form.html": true,
 	"internal/templates/admin/inventory/drawers/inventory_cost_reval_form.html":              true,
 	"internal/templates/admin/inventory/drawers/inventory_outbound_ship.html":                true,
 	"internal/templates/admin/inventory/drawers/inventory_return_inbound_receive.html":       true,
 	"internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html":         true,
-	"internal/templates/admin/mail/drawers/mail_campaign_assign_form.html":                   true,
 	"internal/templates/admin/mail/mail_account_form.html":                                   true,
 	"internal/templates/admin/mail/mail_campaign_form.html":                                  true,
 	"internal/templates/admin/membership/drawers/membership_tier_form.html":                  true,
@@ -51,10 +49,8 @@ var allowedTrueWriteGatedTemplates = map[string]bool{
 	"internal/templates/admin/navigation/navigation_new.html":                                true,
 	"internal/templates/admin/order/drawers/aftersale_form.html":                             true,
 	"internal/templates/admin/order/drawers/carrier_form.html":                               true,
-	"internal/templates/admin/order/drawers/coupon_assign_form.html":                         true,
 	"internal/templates/admin/order/drawers/coupon_form.html":                                true,
 	"internal/templates/admin/order/drawers/order_adjust_form.html":                          true,
-	"internal/templates/admin/order/drawers/order_assign_form.html":                          true,
 	"internal/templates/admin/order/drawers/order_dispatch_form.html":                        true,
 	"internal/templates/admin/order/drawers/order_finish_form.html":                          true,
 	"internal/templates/admin/order/drawers/order_replace_form.html":                         true,
@@ -63,11 +59,9 @@ var allowedTrueWriteGatedTemplates = map[string]bool{
 	"internal/templates/admin/page/page_new.html":                                            true,
 	"internal/templates/admin/page/page_redirect_form.html":                                  true,
 	"internal/templates/admin/page/project_new.html":                                         true,
-	"internal/templates/admin/product/drawers/product_assign_form.html":                      true,
 	"internal/templates/admin/product/product_detail_template_new.html":                      true,
 	"internal/templates/admin/project/drawers/site_edit.html":                                true,
 	"internal/templates/admin/project/drawers/site_new.html":                                 true,
-	"internal/templates/admin/purchase/drawers/purchase_assign_form.html":                    true,
 	"internal/templates/admin/purchase/drawers/purchase_bill_form.html":                      true,
 	"internal/templates/admin/purchase/drawers/purchase_payment_form.html":                   true,
 	"internal/templates/admin/purchase/drawers/purchase_return_form.html":                    true,
@@ -202,7 +196,7 @@ func TestNativeFormActionsAllowedLiteral(t *testing.T) {
 		input     string
 		hardcoded bool
 	}{
-		{`{{include "../partials/form_actions.html" map(
+		{`{{include "../components/example.html" map(
 			"saveLabel", "保存",
 			"allowed", true)}}`, true},
 		{`{{yield formClose(

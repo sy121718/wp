@@ -1,31 +1,33 @@
-{* admin/partials/assign_fields.html — 业务记录可见分配的字段部分。
-   各模块在自己的表单外壳里 include 它：端点必须写成模块模板里的字面量。
-   上下文：assignment.FormView：Admins / Roles / LoadErr。 *}
-{{if .LoadErr}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
-<p class="form-hint">{{t("asnHint", "被分配的管理员和角色成员会在「我的」列表里看到这条记录；取消全部勾选等于收回分配。")}}</p>
+{* 邮件活动只按记录分配。工程内的记录还需提交工程标识。 *}
+{{block projectAssignFields()}}
+<input type="hidden" name="projectId" :value=".ProjectID">
+{{yield assignFields()}}
+{{end}}
+
+{{block assignFields()}}
+<input type="hidden" name="recordId" :value=".RecordID">
+<p x-if=".LoadErr" class="badge badge-warning" role="alert">{{.LoadErr}}</p>
+<p class="form-hint" t="asnHint">被分配的管理员和角色成员会在「我的」列表里看到这条记录；取消全部勾选等于收回分配。</p>
 
 <div class="form-field">
-    <span class="form-label">{{t("asnAdmins", "管理员")}}</span>
-    {{if len(.Admins) == 0}}
-    <p class="hint">{{t("asnNoAdmins", "没有可选的管理员。")}}</p>
-    {{else}}
-    <div class="form-grid">
-        {{range _, a := .Admins}}
-        <label class="checkbox"><input type="checkbox" name="adminIds" value="{{a.Key}}"{{if a.Checked}} checked{{end}}> {{a.Label}}</label>
-        {{end}}
+    <span class="form-label" t="asnAdmins">管理员</span>
+    <p x-if="len(.Admins) == 0" class="hint" t="asnNoAdmins">没有可选的管理员。</p>
+    <div x-if="len(.Admins) > 0" class="form-grid">
+        <label x-for="admin in .Admins" class="checkbox">
+            <input type="checkbox" name="adminIds" :value="admin.Key" :checked="admin.Checked">
+            {{admin.Label}}
+        </label>
     </div>
-    {{end}}
 </div>
 
 <div class="form-field">
-    <span class="form-label">{{t("asnRoles", "角色")}}</span>
-    {{if len(.Roles) == 0}}
-    <p class="hint">{{t("asnNoRoles", "没有可分配的角色。")}}</p>
-    {{else}}
-    <div class="form-grid">
-        {{range _, r := .Roles}}
-        <label class="checkbox"><input type="checkbox" name="roleCodes" value="{{r.Key}}"{{if r.Checked}} checked{{end}}> {{r.Label}}</label>
-        {{end}}
+    <span class="form-label" t="asnRoles">角色</span>
+    <p x-if="len(.Roles) == 0" class="hint" t="asnNoRoles">没有可分配的角色。</p>
+    <div x-if="len(.Roles) > 0" class="form-grid">
+        <label x-for="role in .Roles" class="checkbox">
+            <input type="checkbox" name="roleCodes" :value="role.Key" :checked="role.Checked">
+            {{role.Label}}
+        </label>
     </div>
-    {{end}}
 </div>
+{{end}}

@@ -1,6 +1,6 @@
 {* @route GET /admin/mail-campaigns/assign-form *}
-{* admin/mail/drawers/mail_campaign_assign_form.html — 邮件活动可见分配抽屉：drawer_shell + 公共字段片段。 *}
-<form x-drawer method="post" id="mail-campaign-assign-form" action="/admin/mail-campaigns/assign" dirtyGuard :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
-    <input type="hidden" name="recordId" value="{{.RecordID}}">
-    {{include "../../partials/assign_fields.html" .}}
+{{import "../../partials/assign_fields.html"}}
+<form x-drawer method="post" id="mail-campaign-assign-form" action="/admin/mail-campaigns/assign" dirtyGuard
+      :save-label='t("asnSave", "保存分配")'>
+    {{yield assignFields()}}
 </form>

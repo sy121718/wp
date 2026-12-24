@@ -1,7 +1,6 @@
 {* @route GET /admin/content-templates/assign-form *}
-{* admin/contenttemplate/drawers/content_template_assign_form.html — 内容模板可见分配抽屉：drawer_shell + 公共字段片段。 *}
-<form x-drawer method="post" id="content-template-assign-form" action="/admin/content-templates/assign" :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
-    <input type="hidden" name="projectId" value="{{.ProjectID}}">
-    <input type="hidden" name="recordId" value="{{.RecordID}}">
-    {{include "../../partials/assign_fields.html" .}}
+{{import "../../partials/assign_fields.html"}}
+<form x-drawer method="post" id="content-template-assign-form" action="/admin/content-templates/assign"
+      :save-label='t("asnSave", "保存分配")'>
+    {{yield projectAssignFields()}}
 </form>

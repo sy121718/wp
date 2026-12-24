@@ -1,7 +1,6 @@
 {* @route GET /admin/orders/assign-form *}
-{* admin/order/drawers/order_assign_form.html — 订单可见分配抽屉：表单外壳 + 公共字段片段。 *}
-<form x-drawer method="post" id="order-assign-form" action="/admin/orders/assign" dirtyGuard :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
-    <input type="hidden" name="projectId" value="{{.ProjectID}}">
-    <input type="hidden" name="recordId" value="{{.RecordID}}">
-    {{include "../../partials/assign_fields.html" .}}
+{{import "../../partials/assign_fields.html"}}
+<form x-drawer method="post" id="order-assign-form" action="/admin/orders/assign" dirtyGuard
+      :save-label='t("asnSave", "保存分配")'>
+    {{yield projectAssignFields()}}
 </form>

@@ -104,7 +104,7 @@
         return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
     }
 
-    // ---- 快捷区间：口径与 date_filter.html 的档位名一一对应 ----
+    // ---- 快捷区间：口径与 date_range.html 的档位名一一对应 ----
 
     // 近半年：同一日往前六个月，月末裁剪到目标月的最后一天（8 月 31 日 → 2 月 28/29 日）。
     function halfYearAgo(p: CalDate): CalDate {
