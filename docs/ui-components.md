@@ -44,7 +44,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 |---|---|
 | `<x-list-filter>...</x-list-filter>` | 自动引入 `list_shell.html` 并展开为筛选卡外壳 |
 | `<x-list-card>` + `<x-slot:actions>...</x-slot:actions>` | 自动展开 `listCardOpen/Tools/HeadClose/Close`；支持 `actions` / `toolbar` / `footer` 块级 HTML 插槽（插槽内动态变量自动 HTML 转义，无需 `sprintf`） |
-| `<x-card>` / `<x-field>` / `<x-modal>` / `<x-bulk-bar>` | 卡片、带标签和提示的字段、对话框与批量操作栏 |
+| `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
+| `<x-card>` / `<x-modal>` / `<x-bulk-bar>` | 卡片、对话框与批量操作栏 |
 | `<form x-write method="post">` / `<form x-drawer method="post">` | 提供 id 与 action，自动加入 CSRF、局部反馈、保存操作和提交权限判断 |
 | `<table x-table>` / `<button x-bulk-btn type="submit">` | 统一列表表头、批量确认和按钮 |
 | `<x-widget>` | 独立区域按需加载。示例为 `<x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter" />`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
@@ -276,27 +277,41 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 <form x-write method="post" id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)'
         :next="cancelHref" :cancel-href="cancelHref" t:save-label="invWhyCreate|新建自定义原因">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
-    <x-field id="rs-new-code" t:label="invWhyLabelCode|原因 code" required>
-        <input type="text" class="form-input" id="rs-new-code" name="code" required>
-    </x-field>
+    <input x-field :label='t("invWhyLabelCode", "原因 code")'
+           type="text" class="form-input" id="rs-new-code" name="code" required>
 </form>
 ```
 
 ### 2.2 字段 `form_field.html`
 
-| 块 | 参数（默认值） | 职责 |
-|---|---|---|
-| `fieldOpen(id, label, required=false, wide=false)` | `label` 已取词；`wide` 在 form-grid 里占满一行 | 字段容器 + label + 必填号 `*` |
-| `fieldClose(help="")` | `help` 已取词、可空 | 控件下方 help 提示 + 关闭容器 |
+给 `input`、`select` 或 `textarea` 加上 `x-field`，在控件上写一次 `id` 和标签。固定文本用 `label="SKU"`，需要翻译时用 `:label='t(...)'`。Jet 自动引入 `form_field.html`，在控件前后分别调用 `fieldOpen` 和 `fieldClose`。
 
-控件仍用原生元素 + 基座类（`form-input` / `form-select` / `form-textarea`），`required` 属性由调用点写在控件上。
-`pkg/view/ui/templates/ui/*.jet` 是**组件模板集**的控件（builder 组件引用），不带 label/必填/提示，后台表单不复用它们。
+```jet
+<input x-field :label='t("invLabelName", "仓库名称")' wide
+       :help='t("invPhName", "仓库名称（如 苏州仓）")' :error='nameError'
+       class="form-input" id="wh-name" name="name" type="text" :value="w.Name"
+       aria-describedby="wh-name-hint wh-name-error" required>
+<select x-field :label='t("invMoveColDir", "方向")' class="form-select" id="direction" name="direction">
+    <option value="in">{{t("invDirectionIn", "入库")}}</option>
+    <option value="out">{{t("invDirectionOut", "出库")}}</option>
+</select>
+```
+
+- `id` 留在控件上，同时用于标签的 `for`。原生 `required` 同时启用浏览器校验和标签上的必填星号。
+- `wide` 让字段在 `.form-grid` 中占满一行。`:help` 和 `:error` 接收文本。示例中的 `nameError` 是当前错误提示，无错误时传空串或省略 `:error`。
+- 有说明时输出 `<id>-hint`。错误区使用 `<id>-error`，内容为空时隐藏。按需在控件上写 `aria-describedby` 关联这些区域。
+- Jet 消耗 `x-field`、`label`、`wide`、`help`、`error`，保留其他原生属性和控件内容。选项照常写在 `select` 内，文本域初值写在 `textarea` 的开闭标签之间。
+
+需要在同一个字段内组合多个元素时，显式调用两个块。例如把候选短码列表和输入框放在一起，两个块共用控件的 `id`。手写时要分别指定标签的 `required=true` 和控件的 `required`。
 
 ```jet
 {{import "../partials/form_field.html"}}
-{{yield fieldOpen(id="wh-edit-name", label=t("admin.inventory.label.name", "仓库名称"), required=true)}}
-<input class="form-input" id="wh-edit-name" type="text" name="name" value="{{w.Name}}" required>
-{{yield fieldClose(help=t("whNameHint", "允许任意语言；短码另填。"))}}
+{{yield fieldOpen(id="wh-code", label=t("invLabelCode", "仓库短码"), required=true, wide=true)}}
+<input class="form-input" id="wh-code" name="code" list="wh-codes" aria-describedby="wh-code-hint" required>
+<datalist id="wh-codes">
+    {{range _, code := codes}}<option value="{{code}}"></option>{{end}}
+</datalist>
+{{yield fieldClose(id="wh-code", help=t("invPhCode", "仓库短码（如 SZ，大写字母数字）"))}}
 ```
 
 ### 2.3 底栏 `form_actions.html`
@@ -336,9 +351,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
           t:save-label="invListSave|保存仓库">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{w.ID}}">
-    <x-field id="wh-edit-code" t:label="invLabelCode|短码" required>
-        <input type="text" class="form-input" id="wh-edit-code" name="code" :value="w.Code" required>
-    </x-field>
+    <input x-field :label='t("invLabelCode", "仓库短码")'
+           type="text" class="form-input" id="wh-edit-code" name="code" :value="w.Code" required>
 </form>
 ```
 
