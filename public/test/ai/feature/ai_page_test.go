@@ -131,6 +131,9 @@ func serveAIPage(t *testing.T, h *aihttp.Handle, method, target, body string) *h
 	engine.Group("").Fragment().POST("/api/ai/provider/status", h.SetProviderStatus)
 	engine.Group("").Fragment().POST("/api/ai/provider/models/candidates", h.ModelCandidates)
 	engine.Group("").Fragment().POST("/api/ai/provider/models/append", h.AppendModels)
+	if err := engine.Group("/api/ai/provider/models").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	if body != "" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

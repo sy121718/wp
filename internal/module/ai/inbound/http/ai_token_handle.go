@@ -12,8 +12,6 @@ import (
 )
 
 const (
-	aiTokenCreatedTemplate = "admin/ai/components/mcp_token_created.html"
-	aiTokenRowTemplate     = "admin/ai/components/mcp_token_row.html"
 	// aiTokenPanelTemplate 是整块令牌面板：清理已撤销后按同一个片段换回，行数与提示自然同步。
 	aiTokenPanelTemplate = "admin/ai/components/mcp_tokens.html"
 )
@@ -64,7 +62,7 @@ func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 }
 
 // Create 签发一把令牌，并把一次性明文连同最新令牌列表回成片段。
-func (h *TokenHandle) Create(c *web.Ctx) (web.Result, error) {
+func (h *TokenHandle) Create(c *web.Ctx) (any, error) {
 	if h.svc == nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
@@ -78,7 +76,7 @@ func (h *TokenHandle) Create(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiTokenCreatedTemplate, data), nil
+	return data, nil
 }
 
 // createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
@@ -120,7 +118,7 @@ func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, min
 //
 // 普通管理员只能撤销自己的令牌；超管可撤销任意令牌。共享页能看到全站令牌，
 // 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
-func (h *TokenHandle) Revoke(c *web.Ctx) (web.Result, error) {
+func (h *TokenHandle) Revoke(c *web.Ctx) (any, error) {
 	ownerID := int64(userID(c))
 	if h.isSuperAdmin(c) {
 		ownerID = 0
@@ -128,7 +126,7 @@ func (h *TokenHandle) Revoke(c *web.Ctx) (web.Result, error) {
 	return h.revokeWithOwner(c, ownerID)
 }
 
-func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (web.Result, error) {
+func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 	if h.svc == nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
@@ -137,13 +135,14 @@ func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (web.Result, er
 	if err != nil {
 		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
 	}
-	item, err := h.svc.RevokeWithFact(c.Request().Context(), body.ID, ownerID)
+	ctx := c.Request().Context()
+	item, err := h.svc.RevokeWithFact(ctx, body.ID, ownerID)
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiTokenRowTemplate, map[string]any{
+	return map[string]any{
 		"Token": tokenRows([]aidto.TokenItem{item})[0],
-	}), nil
+	}, nil
 }
 
 // PurgeRevoked 物理清理已撤销令牌并把整块令牌面板换回来。

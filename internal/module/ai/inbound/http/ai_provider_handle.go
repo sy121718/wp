@@ -13,9 +13,7 @@ import (
 )
 
 const (
-	aiProviderCardTemplate   = "admin/ai/components/provider_card.html"
-	aiProviderPickerTemplate = "admin/ai/components/provider_picker.html"
-	aiModelsAppendedTemplate = "admin/ai/components/ai_models_appended.html"
+	aiProviderCardTemplate = "admin/ai/components/provider_card.html"
 )
 
 // Handle 是 AI 供应商与模型目录的控制器：读写入口共用同一份服务契约。
@@ -190,40 +188,42 @@ func (h *Handle) FetchAvailableModels(c *web.Ctx) (web.Result, error) {
 }
 
 // ModelCandidates 只探一次远端并回候选清单，不落库。
-func (h *Handle) ModelCandidates(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ModelCandidates(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.ProviderActionReq](c)
 	if err != nil {
 		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
 	}
 	req.UpdateBy = userID(c)
-	result, err := h.svc.FetchModelCandidates(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	result, err := h.svc.FetchModelCandidates(ctx, req)
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiProviderPickerTemplate, map[string]any{
+	return map[string]any{
 		"Provider":   result.Provider,
 		"Candidates": result.Candidates,
 		"Existing":   existingIDSet(result.Existing),
-	}), nil
+	}, nil
 }
 
 // AppendModels 把勾选的模型追加进目录，成功后回整张模型目录片段。
-func (h *Handle) AppendModels(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AppendModels(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.AppendModelsReq](c)
 	if err != nil {
 		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
 	}
+	ctx := c.Request().Context()
 	provider, _, err := h.svc.AppendModels(
-		c.Request().Context(), req.ProviderID, req.Version, userID(c), req.ModelIDs)
+		ctx, req.ProviderID, req.Version, userID(c), req.ModelIDs)
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiModelsAppendedTemplate, map[string]any{
+	return map[string]any{
 		"Models":   providerCardModels(c, *provider),
 		"Provider": *provider,
-	}), nil
+	}, nil
 }
 
 // bindID 绑定只读查询串里的 id，非正数按参数错处理。
