@@ -21,7 +21,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projects
 	handle := NewHandle(svc)
 
 	theme := &ThemeHandle{svc: svc}
-	themeGroup := g.Group("/theme", mw.SessionAuthMiddleware())
+	themeGroup := g.Group("/theme", mw.SessionAuthMiddleware()).Scene(projectErrScene)
 	themeGroup.JSON().GET("/list", theme.List)
 	themeGroup.JSON().POST("/create", theme.Create)
 	themeGroup.JSON().POST("/update", theme.Update)
@@ -31,7 +31,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projects
 	themeGroup.JSON().POST("/import", theme.Import)
 	themeGroup.JSON().POST("/copy", theme.Copy)
 
-	group := g.Group("/project", mw.SessionAuthMiddleware())
+	group := g.Group("/project", mw.SessionAuthMiddleware()).Scene(projectErrScene)
 	group.JSON().POST("/create", handle.Create)
 	group.JSON().GET("/list", handle.List)
 	group.JSON().GET("/detail", handle.Detail)
@@ -39,7 +39,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projects
 
 	if sites != nil {
 		sh := NewSiteHandle(sites)
-		sg := g.Group("/sites", mw.SessionAuthMiddleware())
+		sg := g.Group("/sites", mw.SessionAuthMiddleware()).Scene(projectErrScene)
 		sg.JSON().GET("/list", sh.List)
 		sg.JSON().GET("/{id}", sh.Get)
 		sg.JSON().POST("/create", sh.Create)
@@ -153,6 +153,7 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 	if adminPages == nil || sites == nil {
 		return
 	}
+	adminPages = adminPages.Scene(projectErrScene)
 	sa := &siteAdminHandle{projects: svc, sites: sites}
 	adminPages.Page().GET("/sites", mw.PageAuthz("/api/sites/list"), sa.SiteListPage).Name("admin.project.sites")
 	adminPages.Fragment().GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Name("admin.project.sitesNew")
@@ -177,6 +178,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort, presentations PresentationThemePort, blocks blockcontract.BlockService,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
+		adminPages = adminPages.Scene(projectErrScene)
 		setupSitePages(adminPages, svc, sites)
 		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations, blocks: blocks}
 		adminPages.Page().GET("/themes",

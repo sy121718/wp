@@ -14,7 +14,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -26,58 +25,51 @@ func NewHandle(svc projectcontract.ProjectService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func (h *Handle) Create(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.CreateReq](c)
+func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.CreateReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		projectError(c, err)
-		return
+		return nil, projectErr(err)
 	}
-	response.SuccessWithMessage(c, projectenums.MsgProjectCreated, res)
+	return web.OKMsg(projectenums.MsgProjectCreated, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) {
+func (h *Handle) List(c *web.Ctx) (web.Result, error) {
 	res, err := h.svc.List(c.Request().Context())
 	if err != nil {
-		projectError(c, err)
-		return
+		return nil, projectErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) Detail(c *web.Ctx) {
-	req, err := binding.ParseQuery[projectdto.DetailReq](c)
+func (h *Handle) Detail(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[projectdto.DetailReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.Detail(c.Request().Context(), req)
 	if err != nil {
-		projectError(c, err)
-		return
+		return nil, projectErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) Update(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.UpdateReq](c)
+func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.UpdateReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		projectError(c, err)
-		return
+		return nil, projectErr(err)
 	}
-	response.SuccessWithMessage(c, projectenums.MsgProjectUpdated, res)
+	return web.OKMsg(projectenums.MsgProjectUpdated, res), nil
 }
 
-func projectError(c *web.Ctx, err error) {
+func projectErr(err error) error {
 	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, projectservice.ErrProjectNotFound):
@@ -90,74 +82,66 @@ func projectError(c *web.Ctx, err error) {
 		logger.Scene("project").Error(err, "工程操作失败")
 		err = facing.New(projectenums.ErrProjectInternal)
 	}
-	view.FailStatus(c, status, projectErrScene, err)
+	return facing.WithStatus(err, status)
 }
 
 type ThemeHandle struct {
 	svc *projectservice.Service
 }
 
-func themeError(c *web.Ctx, err error) {
+func themeErr(err error) error {
 	status, key := projectErrStatusText(err, projectenums.ErrThemeInternal)
 	if status == http.StatusInternalServerError {
 		logger.Scene("theme").Error(err, "主题操作失败")
 	}
-	view.FailStatus(c, status, projectErrScene, facing.New(key))
+	return facing.WithStatus(facing.New(key), status)
 }
 
-func (h *ThemeHandle) List(c *web.Ctx) {
-	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
+func (h *ThemeHandle) List(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[projectdto.ThemeProjectQuery](c)
 	if err != nil {
-		view.FailMessage(c, projectErrScene, projectenums.ErrThemeProjectIDEmpty, "")
-		return
+		return nil, facing.WithStatus(facing.New(projectenums.ErrThemeProjectIDEmpty), http.StatusBadRequest)
 	}
 	res, err := h.svc.ListThemes(c.Request().Context(), query.ProjectID)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *ThemeHandle) Create(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeCreateReq](c)
+func (h *ThemeHandle) Create(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.ThemeCreateReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.CreateTheme(c.Request().Context(), req)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *ThemeHandle) Update(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeUpdateReq](c)
+func (h *ThemeHandle) Update(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.ThemeUpdateReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.UpdateTheme(c.Request().Context(), req)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *ThemeHandle) Delete(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
+func (h *ThemeHandle) Delete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if err := h.svc.DeleteTheme(c.Request().Context(), req.ID); err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, nil)
+	return web.OK(nil), nil
 }
 
 func projectErrStatusText(err error, fallbackKey string) (status int, key string) {
@@ -265,66 +249,54 @@ func projectTr(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 
-func projectJump(c *web.Ctx, ok bool, msg facing.Msg) {
-	if ok {
-		view.SuccessWith(c, view.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
-		return
-	}
-	view.FailMessage(c, projectErrScene, msg.Key, msg.Fallback, msg.Args...)
+func projectParamErr() error {
+	return facing.WithStatus(facing.New(projectenums.ErrInvalidParam), http.StatusBadRequest)
 }
 
-func (h *ThemeHandle) Preset(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemePresetReq](c)
+func (h *ThemeHandle) Preset(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.ThemePresetReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.ApplyThemePreset(c.Request().Context(), req.ID, req.Preset)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *ThemeHandle) Export(c *web.Ctx) {
+func (h *ThemeHandle) Export(c *web.Ctx) (web.Result, error) {
 	id := strings.TrimSpace(c.QueryValue("id"))
 	if id == "" {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, projectParamErr()
 	}
 	name, settings, err := h.svc.ExportTheme(c.Request().Context(), id)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, map[string]any{"name": name, "settings": settings})
+	return web.OK(map[string]any{"name": name, "settings": settings}), nil
 }
 
-func (h *ThemeHandle) Import(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeImportReq](c)
+func (h *ThemeHandle) Import(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.ThemeImportReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.ImportTheme(c.Request().Context(), req.ID, req.Settings)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *ThemeHandle) Copy(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeCopyReq](c)
+func (h *ThemeHandle) Copy(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.ThemeCopyReq](c)
 	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.CopyTheme(c.Request().Context(), req)
 	if err != nil {
-		themeError(c, err)
-		return
+		return nil, themeErr(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }

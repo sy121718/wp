@@ -65,14 +65,13 @@ func NewSiteSettingsAdminHandle(projects projectcontract.ProjectService, pages P
 	return &siteSettingsAdminHandle{projects: projects, pages: pages, dict: dict}
 }
 
-func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) {
-	query, err := binding.ParseQuery[projectdto.SiteSettingsQuery](c)
+func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[projectdto.SiteSettingsQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
-		return
+		return nil, err
 	}
 	data := h.buildSiteSettingsData(c, strings.TrimSpace(query.Project))
-	pageview.RenderPage(c, SiteSettingsPageTemplate, data)
+	return c.View(SiteSettingsPageTemplate, data), nil
 }
 
 func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {
@@ -270,11 +269,10 @@ func parseLocaleRows(form *projectdto.LocalesForm) []projectdto.LocaleRowResp {
 	return rows
 }
 
-func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.LocalesForm](c)
+func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.LocalesForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
+		return nil, err
 	}
 	rows := parseLocaleRows(form)
 	switch strings.TrimSpace(form.Action) {
@@ -310,19 +308,17 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) {
 			rows[i].ActiveRoutes = impacts[rows[i].Lang]
 		}
 	}
-	pageview.RenderBare(c, LocaleRowsFragmentTemplate, &projectdto.LocaleRowsView{Locales: rows})
+	return c.BareView(LocaleRowsFragmentTemplate, &projectdto.LocaleRowsView{Locales: rows}), nil
 }
 
-func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.LocalesForm](c)
+func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.LocalesForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"))
-		return
+		return nil, facing.WithStatus(facing.NewMessage(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"), http.StatusBadRequest)
 	}
 
 	ctx := c.Request().Context()
@@ -361,50 +357,55 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 	after, err := h.projects.SaveLocales(ctx, req)
 	if err != nil {
 		logger.Scene("settings").With("project", projectID).Error(err, "保存语言清单失败")
-		h.failSaveSiteLocales(c, err)
-		return
+		return nil, saveSiteLocalesErr(err)
 	}
 	modeChanged := modeRaw != "" && (beforeModeErr != nil || strings.TrimSpace(beforeMode) != modeRaw)
 	if beforeErr != nil || !localesEqual(before, after) || modeChanged {
 		h.markPagesStaleForLocaleChange(ctx, projectID, true)
 	}
-	projectJump(c, true, localesSavedMsg)
+	return web.SuccessMessage(localesSavedMsg.Key, localesSavedMsg.Fallback), nil
 }
 
-func (h *siteSettingsAdminHandle) failSaveSiteLocales(c *web.Ctx, err error) {
+func saveSiteLocalesErr(err error) error {
 	var retireNeeded *projectservice.LocaleRetireNeededError
 	if errors.As(err, &retireNeeded) {
 		key := projectenums.ErrLocaleRetireNeeded + "|" + strings.Join(retireNeeded.Langs, "、") + "|" + strconv.Itoa(retireNeeded.Total)
-		pageview.FailStatus(c, http.StatusConflict, projectErrScene,
-			facing.NewMessage(key, "禁用 %s 会让 %s 条已激活路径失去归属，请勾选确认下线后重试"))
-		return
+		return facing.WithStatus(
+			facing.NewMessage(key, "禁用 %s 会让 %s 条已激活路径失去归属，请勾选确认下线后重试"),
+			http.StatusConflict)
 	}
 	var retireFailed *projectservice.LocaleRetireFailedError
 	if errors.As(err, &retireFailed) {
 		key := projectenums.ErrLocaleRetireFailed + "|" + strings.Join(retireFailed.Langs, "、")
-		pageview.FailStatus(c, http.StatusInternalServerError, projectErrScene,
-			facing.NewMessage(key, "语言设置已保存，但 %s 的已激活路径下线失败，请重试或检查发布回执"))
-		return
+		return facing.WithStatus(
+			facing.NewMessage(key, "语言设置已保存，但 %s 的已激活路径下线失败，请重试或检查发布回执"),
+			http.StatusInternalServerError)
 	}
 	switch {
 	case errors.Is(err, projectservice.ErrLangURLModeInvalid):
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"))
+		return facing.WithStatus(
+			facing.NewMessage(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"),
+			http.StatusBadRequest)
 	case errors.Is(err, projectservice.ErrLocaleNoTranslations):
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.ErrLocaleNoTranslations, "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。"))
+		return facing.WithStatus(
+			facing.NewMessage(projectenums.ErrLocaleNoTranslations, "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。"),
+			http.StatusBadRequest)
 	case errors.Is(err, projectservice.ErrLocaleInvalid):
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.ErrLocaleInvalid, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符"))
+		return facing.WithStatus(
+			facing.NewMessage(projectenums.ErrLocaleInvalid, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符"),
+			http.StatusBadRequest)
 	case errors.Is(err, projectservice.ErrLocaleStateChanged):
-		pageview.FailStatus(c, http.StatusConflict, projectErrScene,
-			facing.NewMessage(projectenums.ErrLocaleInvalid, "站点语言配置已并发变更，请刷新后重试"))
+		return facing.WithStatus(
+			facing.NewMessage(projectenums.ErrLocaleInvalid, "站点语言配置已并发变更，请刷新后重试"),
+			http.StatusConflict)
 	case errors.Is(err, projectservice.ErrProjectNotFound):
-		pageview.FailStatus(c, http.StatusNotFound, projectErrScene,
-			facing.NewMessage(projectenums.ErrProjectNotFound, "站点工程不存在"))
+		return facing.WithStatus(
+			facing.NewMessage(projectenums.ErrProjectNotFound, "站点工程不存在"),
+			http.StatusNotFound)
 	default:
-		pageview.FailStatus(c, http.StatusInternalServerError, projectErrScene,
-			facing.NewMessage(projectenums.ErrProjectInternal, "工程服务内部错误"))
+		return facing.WithStatus(
+			facing.NewMessage(projectenums.ErrProjectInternal, "工程服务内部错误"),
+			http.StatusInternalServerError)
 	}
 }
 

@@ -68,6 +68,7 @@ func newCMS008Env(t *testing.T) *cms008Fixture {
 	handle := projecthttp.NewSiteSettingsAdminHandle(projects, pages, nil)
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -30,6 +30,7 @@ func newSiteLocalesEnv(t *testing.T) (*web.Router, *projectservice.Service, stri
 	handle := projecthttp.NewSiteSettingsAdminHandle(projects, nil, nil)
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

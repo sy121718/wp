@@ -15,7 +15,6 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -48,23 +47,20 @@ type themeSettingsJSON struct {
 	SlotTemplates    map[string]string `json:"slotTemplates,omitempty"`
 }
 
-func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) {
-	query, err := binding.ParseQuery[projectdto.ThemeSettingsQuery](c)
+func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[projectdto.ThemeSettingsQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
-		return
+		return nil, err
 	}
 	themeID := strings.TrimSpace(query.ID)
 	if themeID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
-		return
+		return nil, facing.WithStatus(facing.NewMessage(projectenums.ErrThemeIDRequired, "缺少主题 id"), http.StatusBadRequest)
 	}
 	data, loadErr := h.loadThemeSettings(c, themeID)
 	if loadErr != nil {
-		pageview.FailScene(c, projectErrScene, loadErr)
-		return
+		return nil, loadErr
 	}
-	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
+	return c.View(ThemeSettingsPageTemplate, data), nil
 }
 
 func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) (*projectdto.ThemeSettingsPageResp, error) {

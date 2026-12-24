@@ -27,7 +27,7 @@ type siteAdminHandle struct {
 	sites    *projectservice.SiteService
 }
 
-func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) {
+func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) web.Result {
 	ctx := c.Request().Context()
 	data := &projectdto.SiteManagePageResp{
 		CaddyBuiltIn: config.CaddyBuiltIn,
@@ -43,19 +43,18 @@ func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) {
 		data.Themes, _ = h.projects.ListThemes(ctx, selected)
 	}
 	if pageview.IsFragment(c) {
-		pageview.RenderFragment(c, siteManagePanelTemplate, data)
-		return
+		return c.Fragment(siteManagePanelTemplate, data)
 	}
-	pageview.RenderPage(c, SiteManagePageTemplate, data)
+	return c.View(SiteManagePageTemplate, data)
 }
 
-func (h *siteAdminHandle) SiteListPage(c *web.Ctx) {
-	h.renderSites(c, queryParam(c, "projectId"))
+func (h *siteAdminHandle) SiteListPage(c *web.Ctx) (web.Result, error) {
+	return h.renderSites(c, queryParam(c, "projectId")), nil
 }
 
-func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) {
+func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (web.Result, error) {
 	data := h.buildNewSiteDrawerData(c.Request().Context(), queryParam(c, "projectId"))
-	pageview.RenderFragment(c, siteNewDrawerTemplate, data)
+	return c.Fragment(siteNewDrawerTemplate, data), nil
 }
 
 func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID string) *projectdto.SiteManagePageResp {
@@ -71,43 +70,42 @@ func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID 
 	return data
 }
 
-func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) {
-	site, ok := h.loadSiteFromQuery(c)
-	if !ok {
-		return
+func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) (web.Result, error) {
+	site, err := h.loadSiteFromQuery(c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, siteEditDrawerTemplate, map[string]any{
+	return c.Fragment(siteEditDrawerTemplate, map[string]any{
 		"Site":             site,
 		"EnabledLangsText": strings.Join(site.EnabledLangs, ","),
-	})
+	}), nil
 }
 
-func (h *siteAdminHandle) loadSiteFromQuery(c *web.Ctx) (*projectdto.SiteResp, bool) {
+func (h *siteAdminHandle) loadSiteFromQuery(c *web.Ctx) (*projectdto.SiteResp, error) {
 	projectID, siteID := strings.TrimSpace(queryParam(c, "projectId")), strings.TrimSpace(queryParam(c, "siteId"))
 	if projectID == "" || siteID == "" {
-		pageview.FailParam(c, projectErrScene)
-		return nil, false
+		return nil, projectParamErr()
 	}
 	site, err := h.sites.GetSite(c.Request().Context(), projectID, siteID)
-	if err != nil || site == nil {
-		pageview.FailScene(c, projectErrScene, err)
-		return nil, false
+	if err != nil {
+		return nil, err
 	}
-	return site, true
+	if site == nil {
+		return nil, projectParamErr()
+	}
+	return site, nil
 }
 
-func (h *siteAdminHandle) UpdateSite(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteUpdateForm](c)
+func (h *siteAdminHandle) UpdateSite(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteUpdateForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	rawSettings, merr := json.Marshal(map[string]any{
 		"siteDesc": strings.TrimSpace(form.SiteDesc),
 	})
 	if merr != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, projectParamErr()
 	}
 	if _, uerr := h.sites.UpdateSite(c.Request().Context(), &projectdto.SiteUpdateReq{
 		ID:              strings.TrimSpace(form.SiteID),
@@ -118,21 +116,20 @@ func (h *siteAdminHandle) UpdateSite(c *web.Ctx) {
 		Settings:        rawSettings,
 		ExpectedVersion: form.ExpectedVersion,
 	}); uerr != nil {
-		pageview.FailScene(c, projectErrScene, uerr)
-		return
+		return nil, uerr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) {
-	site, ok := h.loadSiteFromQuery(c)
-	if !ok {
-		return
+func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) (web.Result, error) {
+	site, err := h.loadSiteFromQuery(c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, siteDomainsDrawerTemplate, map[string]any{
+	return c.Fragment(siteDomainsDrawerTemplate, map[string]any{
 		"Site":         site,
 		"CaddyBuiltIn": config.CaddyBuiltIn,
-	})
+	}), nil
 }
 
 func splitLangsCSV(raw string) []string {
@@ -145,11 +142,10 @@ func splitLangsCSV(raw string) []string {
 	return out
 }
 
-func (h *siteAdminHandle) CreateSite(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteCreateForm](c)
+func (h *siteAdminHandle) CreateSite(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteCreateForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	_, cerr := h.sites.CreateSite(c.Request().Context(), &projectdto.SiteCreateReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), Code: strings.TrimSpace(form.Code),
@@ -158,135 +154,116 @@ func (h *siteAdminHandle) CreateSite(c *web.Ctx) {
 		EnabledLangs: splitLangsCSV(form.EnabledLangs),
 	})
 	if cerr != nil {
-		pageview.FailScene(c, projectErrScene, cerr)
-		return
+		return nil, cerr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) ActivateSite(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if aerr := h.sites.ActivateSite(c.Request().Context(), form.ProjectID, form.SiteID); aerr != nil {
-		pageview.FailScene(c, projectErrScene, aerr)
-		return
+		return nil, aerr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) DisableSite(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) DisableSite(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if derr := h.sites.DisableSite(c.Request().Context(), form.ProjectID, form.SiteID); derr != nil {
-		pageview.FailScene(c, projectErrScene, derr)
-		return
+		return nil, derr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if derr := h.sites.SetDefaultSite(c.Request().Context(), form.ProjectID, form.SiteID); derr != nil {
-		pageview.FailScene(c, projectErrScene, derr)
-		return
+		return nil, derr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if derr := h.sites.DeleteDraftSite(c.Request().Context(), form.ProjectID, form.SiteID); derr != nil {
-		pageview.FailScene(c, projectErrScene, derr)
-		return
+		return nil, derr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) BindDomain(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) BindDomain(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	isPrimary := form.IsPrimary == "1" || form.IsPrimary == "true" || form.IsPrimary == "on"
 	if berr := h.sites.BindDomain(c.Request().Context(), &projectdto.SiteDomainBindReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
 		Domain: strings.TrimSpace(form.Domain), IsPrimary: isPrimary,
 	}); berr != nil {
-		pageview.FailScene(c, projectErrScene, berr)
-		return
+		return nil, berr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) CheckDomain(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) CheckDomain(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	res, cerr := h.sites.CheckDomainDNS(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain, c.Request().Host, nil)
 	if cerr != nil {
-		pageview.FailScene(c, projectErrScene, cerr)
-		return
+		return nil, cerr
 	}
-	pageview.RenderFragment(c, siteDomainCheckTemplate, map[string]any{
+	return c.Fragment(siteDomainCheckTemplate, map[string]any{
 		"Check": res,
-	})
+	}), nil
 }
 
-func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if verr := h.sites.VerifyDomainDNS(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain, nil); verr != nil {
-		pageview.FailScene(c, projectErrScene, verr)
-		return
+		return nil, verr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if uerr := h.sites.UnbindDomain(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain); uerr != nil {
-		pageview.FailScene(c, projectErrScene, uerr)
-		return
+		return nil, uerr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
-		pageview.FailParam(c, projectErrScene)
-		return
+		return nil, err
 	}
 	if _, aerr := h.sites.ApplyAppearance(c.Request().Context(), &projectdto.SiteAppearanceApplyReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
 		ThemeID: strings.TrimSpace(form.ThemeID),
 	}); aerr != nil {
-		pageview.FailScene(c, projectErrScene, aerr)
-		return
+		return nil, aerr
 	}
-	h.renderSites(c, form.ProjectID)
+	return h.renderSites(c, form.ProjectID), nil
 }
