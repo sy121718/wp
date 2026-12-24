@@ -13,6 +13,7 @@ import (
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -72,8 +73,9 @@ func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 	handle := NewHandle(changes, mdFailingProjects{})
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/masterdata/changes",
+	engine.Scene(masterDataErrScene).Page().GET("/admin/masterdata/changes",
 		handle.MasterDataChangesPage)
 
 	rec := httptest.NewRecorder()

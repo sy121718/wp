@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
@@ -546,11 +547,13 @@ func mentionsMasterDataError(body, errKey, zhText string) bool {
 
 func newMasterDataAPIEngine(f *mdFixture) *web.Router {
 	engine := web.New(nil)
+	view.InstallOnRouter(engine)
+	g := engine.Group("").Scene("masterdata").JSON()
 	handle := masterdatahttp.NewHandle(f.changes, nil)
-	engine.GET("/api/masterdata/change/list", handle.ListChanges)
-	engine.GET("/api/masterdata/change/count", handle.CountChanges)
-	engine.GET("/api/masterdata/change/entities", handle.ListEntities)
-	engine.GET("/api/masterdata/change/entity", handle.EntityTimeline)
+	g.GET("/api/masterdata/change/list", handle.ListChanges)
+	g.GET("/api/masterdata/change/count", handle.CountChanges)
+	g.GET("/api/masterdata/change/entities", handle.ListEntities)
+	g.GET("/api/masterdata/change/entity", handle.EntityTimeline)
 	return engine
 }
 

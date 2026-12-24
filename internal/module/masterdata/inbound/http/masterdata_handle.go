@@ -17,7 +17,6 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
 )
@@ -49,60 +48,52 @@ func NewHandle(svc masterdatacontract.MasterDataService, projects projectcontrac
 	return &Handle{svc: svc, projects: projects}
 }
 
-func (h *Handle) ListChanges(c *web.Ctx) {
-	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
+func (h *Handle) ListChanges(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[masterdatadto.ListChangeReq](c)
 	if err != nil {
-		pageview.FailParam(c, "masterdata")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListChanges(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, list)
+	return web.OKMsg(masterdataenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) CountChanges(c *web.Ctx) {
-	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
+func (h *Handle) CountChanges(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[masterdatadto.ListChangeReq](c)
 	if err != nil {
-		pageview.FailParam(c, "masterdata")
-		return
+		return nil, err
 	}
 	total, err := h.svc.CountChanges(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, map[string]any{"total": total})
+	return web.OKMsg(masterdataenums.MsgListSuccess, map[string]any{"total": total}), nil
 }
 
-func (h *Handle) ListEntities(c *web.Ctx) {
-	req, err := binding.ParseQuery[masterdatadto.ListEntityReq](c)
+func (h *Handle) ListEntities(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[masterdatadto.ListEntityReq](c)
 	if err != nil {
-		pageview.FailParam(c, "masterdata")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListEntities(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, list)
+	return web.OKMsg(masterdataenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) EntityTimeline(c *web.Ctx) {
-	req, err := binding.ParseQuery[masterdatadto.EntityTimelineReq](c)
+func (h *Handle) EntityTimeline(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[masterdatadto.EntityTimelineReq](c)
 	if err != nil {
-		pageview.FailParam(c, "masterdata")
-		return
+		return nil, err
 	}
 	res, err := h.svc.EntityTimeline(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, res)
+	return web.OKMsg(masterdataenums.MsgListSuccess, res), nil
 }
 
 func masterDataFilterOf(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
@@ -182,11 +173,10 @@ func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType
 }
 
 // MasterDataChangesPage 渲染变更记录页。
-func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[masterdatadto.ChangesPageQuery](c)
+func (h *Handle) MasterDataChangesPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[masterdatadto.ChangesPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "masterdata")
-		return
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
@@ -311,7 +301,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		LoadFailed: loadFailed,
 	}
 
-	pageview.RenderPage(c, MasterDataChangesTemplate, view)
+	return c.View(MasterDataChangesTemplate, view), nil
 }
 
 var masterDataFacingTexts = map[string]string{

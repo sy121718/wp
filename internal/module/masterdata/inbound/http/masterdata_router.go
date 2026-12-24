@@ -51,7 +51,7 @@ func setupMasterDataRoutes(api *web.Router, adminPages *web.Router,
 	}
 	handle := NewHandle(svc, project)
 
-	g := api.Group("/masterdata")
+	g := api.Group("/masterdata").Scene(masterDataErrScene).JSON()
 
 	g.GET("/change/list", handle.ListChanges)
 	g.GET("/change/count", handle.CountChanges)
@@ -69,7 +69,7 @@ func setupMasterDataPages(pages *web.Router, svc masterdatacontract.MasterDataSe
 	}
 	handle := NewHandle(svc, project)
 
-	pages.GET("/masterdata/changes",
+	pages.Scene(masterDataErrScene).GET("/masterdata/changes",
 		mw.PageAuthz("/api/masterdata/change/list"),
 		handle.MasterDataChangesPage).Name("admin.masterdata.changes")
 }
