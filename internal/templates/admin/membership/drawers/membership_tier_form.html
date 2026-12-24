@@ -11,27 +11,14 @@
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
 
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="tier-name">{{ t("tierFieldName", "等级名称") }}</label>
-            <input class="form-input" type="text" id="tier-name" name="name" maxlength="60" required autocomplete="off"
+        <input x-field :label='t("tierFieldName", "等级名称")' class="form-input" type="text" id="tier-name" name="name" maxlength="60" required autocomplete="off"
                    value="{{if isEdit}}{{tier.Name}}{{end}}" placeholder="{{ t("tierPhName", "如 白银会员") }}">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tier-threshold">{{ t("tierFieldLimit", "升级门槛（元）") }}</label>
-            <input class="form-input" type="text" id="tier-threshold" name="thresholdYuan" inputmode="decimal" autocomplete="off"
+        <input x-field :label='t("tierFieldLimit", "升级门槛（元）")' class="form-input" type="text" id="tier-threshold" name="thresholdYuan" inputmode="decimal" autocomplete="off"
                    value="{{if isEdit}}{{money(tier.ThresholdAmount, "")}}{{else}}0{{end}}">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tier-sort">{{ t("tierFieldSort", "等级高低") }}</label>
-            <input class="form-input" type="number" id="tier-sort" name="sortOrder" step="1" inputmode="numeric"
+        <input x-field :label='t("tierFieldSort", "等级高低")' :help='t("tierSortHint", "数字越大等级越高。")' class="form-input" type="number" id="tier-sort" name="sortOrder" step="1" inputmode="numeric"
                    value="{{if isEdit}}{{tier.SortOrder}}{{else}}0{{end}}">
-            <p class="hint">{{ t("tierSortHint", "数字越大等级越高。") }}</p>
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="tier-remark">{{ t("tierFieldRemark", "备注") }}</label>
-            <input class="form-input" type="text" id="tier-remark" name="remark" maxlength="200" autocomplete="off"
+        <input x-field :label='t("tierFieldRemark", "备注")' wide class="form-input" type="text" id="tier-remark" name="remark" maxlength="200" autocomplete="off"
                    value="{{if isEdit}}{{tier.Remark}}{{end}}">
-        </div>
         <div class="form-field form-field--wide">
             <label class="checkbox">
                 {{if isEdit}}{{if tier.IsDefault}}

@@ -150,14 +150,11 @@
             </div>
             <p class="hint">{{ t("mbrAsnPickHint", "先搜到人再指定等级：输入姓名或邮箱，从结果里选一个。") }}</p>
         </div>
-        <div class="form-group">
-            <label class="form-label req" for="ma-tier">{{ t("mbrAsnFieldTier", "等级") }}</label>
-            <select class="form-select" id="ma-tier" name="tierId" required>
+        <select x-field :label='t("mbrAsnFieldTier", "等级")' class="form-select" id="ma-tier" name="tierId" required>
                 {{range _, tier := .TierOptions}}
                 <option value="{{tier.Value}}">{{tier.Label}}</option>
                 {{end}}
             </select>
-        </div>
         <div class="action-row">
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("mbrAsnSet", "指定等级") }}</button>
         </div>
