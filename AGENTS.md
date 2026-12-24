@@ -63,7 +63,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - **Jet 定义界面，Go 不写界面**。标签、属性、文案、界面 URL 和更新目标归模板。业务 Go 不拼 HTML、成品属性串、DOM 选择器或导航配置。
 - **按服务结果选择控制器签名**。纯操作用 `func(c *web.Ctx) error`，绑定失败直接 `return err`，成功路径可直接 `return h.svc.Update(ctx, req)`。按原有守卫注册 `g.POST(path, guard, h.Update)` 即可，注册时确定 Action 协议，不需要模板或重复的成功包装。
 - 固定视图或数据响应使用 `func(c *web.Ctx) (any, error)`，绑定失败 `return nil, err`，服务结果可直接 `return h.svc.List(ctx, req)`。Go 允许在这里返回 `(*dto.ListResp, error)` 等具体类型的结果。注册时识别的是控制器签名，不接受任意具体返回类型的函数。数据接口明确声明 `.JSON()`，HTML 入口必须[绑定视图](pkg/web/view_binding.go)。
-- HTML 绑定可写在单条路由末尾 `.Page("路径.html")` / `.Fragment("路径.html")`，也可在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。模板头可直接绑定整页，`block=块名` 自动确定为局部响应。独立片段文件可用 `.Fragment()` 指定协议。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定。冲突、缺少绑定、无效目标和未注册声明在装配期拒绝。
+- HTML 绑定可写在单条路由末尾 `.Page("路径.html")` / `.Fragment("路径.html")`，也可在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。模板头默认绑定整页。可选 `block=块名` 或 `bare`，两者互斥，均确定为局部响应。`{* @route POST /workbench/diagnostics bare *}` 渲染独立片段，跳过后台导航与权限公共数据注入，保留原路由鉴权和请求语言。独立片段文件可用 `.Fragment()` 指定协议。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定。冲突、缺少绑定、无效目标和未注册声明在装配期拒绝。
 - 需要按请求显式选模板、定制成功结果或处理独立响应等情况再使用 `func(c *web.Ctx) (web.Result, error)`，例如 `c.View`、`c.Fragment` 或 `c.Block`。这种签名需要消息回执时显式声明 `.Action()`。所有签名的错误都由共享出口按协议处理。
 - `internal/routers` 一次装配视图端口。后台请求事实（CSRF、授权菜单树、资源名称和图标、权限判定等）经 `pkg/view.SetAdminPort` 提供。`pkg/view.InstallOnRouter` 接入公共数据准备、成功和失败出口，所有模块挂载后调用 `router.BindViews()`。独立测试按所用路由范围接线。业务模块不重复装配或另建直写、转发出口。
 - 路由按真实职责声明响应协议，在鉴权、CSRF、限流、请求体拒绝之前可识别。不按路径前缀或请求头猜测协议，不机械复制 HTML/JSON 双端点。
