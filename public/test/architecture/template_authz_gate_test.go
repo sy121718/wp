@@ -21,7 +21,7 @@ var (
 	submitActionRe     = regexp.MustCompile(`\sformaction\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
 	shellActionOpenRe  = regexp.MustCompile(`\b(?:formOpen|drawerOpen)\s*\([^)]*\baction\s*=\s*(?:"([^"]*)"|'([^']*)')`)
 	canAccessCallRe    = regexp.MustCompile(`\bcanAccess\s*\(\s*"([^"]+)"(?:\s*,\s*"([^"]+)")?\s*\)`)
-	allowedTrueRe      = regexp.MustCompile(`(?:\ballowed\s*=\s*true\b|:allowed\s*=\s*"true"|"allowed"\s*,\s*true\b)`)
+	allowedTrueRe      = regexp.MustCompile(`(?:\ballowed\s*=\s*true\b|:allowed\s*=\s*(?:"\s*true\s*"|'\s*true\s*')|"allowed"\s*,\s*true\b)`)
 	permCodeRemnantRe  = regexp.MustCompile(`(?:\bdata-perm\s*=|\bhasPerm\s*\(|\bwidgetSlot\s*\([^)]*\bperm\s*=)`)
 	jetExprSegmentRe   = regexp.MustCompile(`\{\{.*?\}\}`)
 	templateParamPermR = regexp.MustCompile(`(?:isset\(\.?(?:allowed|can[A-Z]\w*)\)|\.(?:Allowed|FormAllowed|Can[A-Z]\w*)|\b(?:allowed|canEdit|canWrite|canDelete|canManage|canCreate|canUpdate|canReply|canClose|canTransfer|canAssign|canRetry|canCancel|canRun|canSend|canAction)\b)`)
@@ -157,8 +157,28 @@ func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 	}
 }
 
+func TestNativeFormActionsAllowedLiteral(t *testing.T) {
+	for _, tc := range []struct {
+		input     string
+		hardcoded bool
+	}{
+		{`<div x-form-actions :allowed='true'></div>`, true},
+		{`<div x-form-actions :allowed  =  '  true  '></div>`, true},
+		{`<div x-form-actions :allowed="  true  "></div>`, true},
+		{`<div x-form-actions :allowed='canAccess("/admin/save", "POST")'></div>`, false},
+		{`<div x-form-actions :allowed="false"></div>`, false},
+	} {
+		if _, err := viewjet.ExpandAdminSugar("form.html", tc.input); err != nil {
+			t.Fatalf("测试模板展开失败 %s: %v", tc.input, err)
+		}
+		if allowedTrueRe.MatchString(tc.input) != tc.hardcoded {
+			t.Errorf("提交权限识别错误 %s", tc.input)
+		}
+	}
+}
+
 // TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates 双向锁死 allowed=true 的使用边界：
-// 1. 新增模板禁止在 formClose / drawerClose / <form x-write> / <form x-drawer> 中硬编码 allowed=true，必须走 canAccess；
+// 1. 新增模板禁止在 formClose / drawerClose / <form x-write> / <form x-drawer> / <div x-form-actions> 中硬编码 allowed=true，必须走 canAccess；
 // 2. 清单内已改用 canAccess 的模板须同步从 allowedTrueWriteGatedTemplates 移除（只减不增）。
 func TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates(t *testing.T) {
 	root := repoRoot(t)

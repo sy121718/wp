@@ -54,7 +54,7 @@ func TestEmptyStateMarkupStaysInPartial(t *testing.T) {
 	}
 	if count != emptyStateBudget {
 		t.Fatalf("手写空态容器 %d 处（%d 个文件），预算 %d 处：\n"+
-			"· 多出来 = 新写了一处空态 → 改用 {{include \"../partials/empty_state.html\" map(\"title\", …)}}\n"+
+			"· 多出来 = 新写了一处空态 → 改用 <div x-empty><p class=\"empty-title\">…</p></div>\n"+
 			"· 变少 = 已经收口 → 把本文件的 emptyStateBudget 改成 %d（预算只减不增）",
 			count, files, emptyStateBudget, count)
 	}
