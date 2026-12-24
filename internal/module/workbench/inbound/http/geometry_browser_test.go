@@ -47,7 +47,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		c.String(200, `{"code":200,"message":"","data":{"collections":[]}}`)
 	})
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	schemas, err := builder.ComponentSchemas()
@@ -276,7 +276,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		mu.Lock()
 		saved = raw
 		mu.Unlock()
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": 2}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}

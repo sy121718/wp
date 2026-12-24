@@ -78,7 +78,7 @@ func TestEditorTextPolishBrowser(t *testing.T) {
 	router.GET("/target", func(c *web.Ctx) { c.String(200, "正文链接目标") })
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
@@ -158,7 +158,7 @@ func TestEditorTextPolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	router.POST("/fixture/publish", func(c *web.Ctx) {
 		mu.Lock()

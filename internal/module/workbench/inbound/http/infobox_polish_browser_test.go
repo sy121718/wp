@@ -74,9 +74,9 @@ func TestEditorInfoboxPolishBrowser(t *testing.T) {
 	router.StaticFS("/static", assets)
 	router.GET("/fixture/compile-count", func(c *web.Ctx) { c.JSON(200, map[string]any{"count": compilations.Load()}) })
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
-	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
+	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}}) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{map[string]any{"id": "card-image", "url": base + "/image.svg?picked=1", "mime_type": "image/svg+xml", "file_name": "card-picked.svg"}}, "total": 1}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{map[string]any{"id": "card-image", "url": base + "/image.svg?picked=1", "mime_type": "image/svg+xml", "file_name": "card-picked.svg"}}, "total": 1}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
@@ -144,7 +144,7 @@ func TestEditorInfoboxPolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}

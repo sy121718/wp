@@ -100,10 +100,10 @@ func TestEditorVideoPolishBrowser(t *testing.T) {
 		c.Bytes(200, "video/mp4", clipMP4)
 	})
 	router.GET("/api/media/category/tree", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": []any{}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}})
 	})
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
@@ -179,7 +179,7 @@ func TestEditorVideoPolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	// 发布走真实链路：编译 → LocalStore(PutArtifact) → LocalPublicationStore(Activate) → ActiveArtifact 静态回读。
 	router.POST("/fixture/publish", func(c *web.Ctx) {

@@ -89,7 +89,7 @@ func TestEditorQuotePolishBrowser(t *testing.T) {
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/target", func(c *web.Ctx) { c.String(200, "引用出处到达") })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
@@ -145,7 +145,7 @@ func TestEditorQuotePolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	router.POST("/fixture/reset", func(c *web.Ctx) {
 		mu.Lock()

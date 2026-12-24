@@ -78,7 +78,7 @@ func TestFormPolishRealBrowser(t *testing.T) {
 	router.GET("/fixture/compile-count", func(c *web.Ctx) { c.JSON(200, map[string]any{"count": compileCount.Load()}) })
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
@@ -147,7 +147,7 @@ func TestFormPolishRealBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}
@@ -196,7 +196,7 @@ func TestFormPolishRealBrowser(t *testing.T) {
 	})
 	router.GET("/api/site/user/session", func(c *web.Ctx) {
 		c.SetHeader("X-CSRF-Token", "form-audit-csrf")
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{}})
 	})
 	router.POST("/api/site/form/submit", func(c *web.Ctx) {
 		c.Bytes(422, "text/html; charset=utf-8", []byte("<p data-ui-error role=alert>隔离字段校验失败</p>"))

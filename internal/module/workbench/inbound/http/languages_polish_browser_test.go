@@ -145,7 +145,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 	router.StaticFS("/static", assets)
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
@@ -221,7 +221,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		}
 		saved[lang] = append([]byte(nil), req.DraftDocument...)
 		versions[lang]++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": versions[lang]}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": versions[lang]}})
 	})
 	router.POST("/fixture/publish", func(c *web.Ctx) {
 		if e := publishSaved(); e != nil {

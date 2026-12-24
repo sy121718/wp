@@ -71,13 +71,13 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 	router.GET("/media/:name", func(c *web.Ctx) {
 		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="#2d6a74"/><circle cx="240" cy="160" r="80" fill="#e6b566"/></svg>`))
 	})
-	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
+	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}}) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
 		items := []any{}
 		for i, name := range []string{"one.svg", "two.svg", "three.svg"} {
 			items = append(items, map[string]any{"id": i + 1, "url": base + "/media/" + name, "file_name": name, "mime_type": "image/svg+xml", "file_type": "image"})
 		}
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": items, "total": len(items)}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": items, "total": len(items)}})
 	})
 	router.POST("/workbench/article-search", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}}) })
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
@@ -137,7 +137,7 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}

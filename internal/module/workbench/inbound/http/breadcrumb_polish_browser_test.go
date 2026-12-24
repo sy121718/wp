@@ -126,7 +126,7 @@ func TestEditorBreadcrumbPolishBrowser(t *testing.T) {
 	router.StaticFS("/static", assets)
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.GET("/target/:name", func(c *web.Ctx) {
 		c.Bytes(200, "text/html; charset=utf-8", []byte("<!doctype html><title>面包屑导航目标</title><p id=section>目标</p>"))
@@ -221,7 +221,7 @@ func TestEditorBreadcrumbPolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	router.POST("/fixture/publish", func(c *web.Ctx) {
 		mu.Lock()

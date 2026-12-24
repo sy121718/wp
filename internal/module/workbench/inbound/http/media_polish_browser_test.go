@@ -74,7 +74,7 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 	router.GET("/api/content/collections", func(c *web.Ctx) {
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"collections": []any{}}})
 	})
-	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
+	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}}) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
 		q, err := binding.Query[mediadto.ListReq](c)
 		if err != nil {
@@ -147,7 +147,7 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}
