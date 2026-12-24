@@ -14,12 +14,12 @@
         </thead>
         <tbody>{{end}}
 
-{* 多选列由表格控制，行级不可选时仍保留单元格。 *}
+{* 多选列由表格控制。行级 selectable=false 留空格，disabled 保留禁用的复选框。 *}
 {* @component x-row-check tableRowCheck +on:td *}
-{{block tableRowCheck(value, selectable=true)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="ids" value="{{value}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
+{{block tableRowCheck(value, selectable=true, name="ids", disabled=false)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}" data-check-item{{if disabled}} disabled{{end}} aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
 
 {* @component x-row-check-for tableRowCheckFor +on:td *}
-{{block tableRowCheckFor(value, form, selectable=true)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="ids" value="{{value}}" form="{{form}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
+{{block tableRowCheckFor(value, form, selectable=true, name="ids", disabled=false)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}" form="{{form}}" data-check-item{{if disabled}} disabled{{end}} aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>{{end}}
 
 {* @component x-row-actions tableRowActions +on:td +content *}
 {{block tableRowActions()}}<td class="col-actions" data-label="{{__table.Label}}">{{yield content}}</td>{{end}}

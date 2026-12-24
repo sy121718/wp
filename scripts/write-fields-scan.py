@@ -643,12 +643,22 @@ class FormParser(HTMLParser):
         vals = attrs.get('hx-vals')
         if vals is not None and not hx_vals_fields(vals):
             uncertain.add('hx-vals')
-        # table_shell.html 的行勾选控件输出 name="ids" 的复选框。
+        # table_shell.html 的行勾选默认提交 ids。动态禁用仍可能提交，只有明确禁用才排除。
         if tag == 'td' and ('x-row-check' in attrs or 'x-row-check-for' in attrs):
             external = 'x-row-check-for' in attrs
             if self.row_selectable(attrs, external):
                 self.elements.append(element)  # 保留 td 的闭合边界，避免嵌套表格误弹出外层单元格。
-                attrs = {'type': 'checkbox', 'name': 'ids', **({'form': attrs.get('form', '')} if external else {})}
+                name = attrs.get('name', 'ids')
+                if ':name' in attrs or 't:name' in attrs or not (name or '').strip():
+                    uncertain.add('name')
+                    name = '__JET_ROW_NAME__'
+                checkbox = {'type': 'checkbox', 'name': name}
+                if external:
+                    checkbox['form'] = attrs.get('form', '')
+                if (('disabled' in attrs and attrs['disabled'] != 'false')
+                        or (attrs.get(':disabled') or '').strip() == 'true'):
+                    checkbox['disabled'] = None
+                attrs = checkbox
                 tag = 'input'
         elif tag == 'input' and 'x-csrf' in attrs and attrs.get('type') == 'hidden':
             attrs = {'type': 'hidden', 'name': 'csrf_token'}

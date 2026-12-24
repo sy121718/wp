@@ -13,6 +13,11 @@ func TestTableScopeDiagnostics(t *testing.T) {
 		`<table x-table></table>`,
 		`<table x-table actions="off"><template x-slot="head"><th>A</th></template></table>`,
 		`<td x-row-actions></td>`,
+		`<td x-row-check value="1" name=""></td>`,
+		`<td x-row-check value="1" name="  "></td>`,
+		`<td x-row-check value="1" name="{{.Key}}"></td>`,
+		`<td x-row-check-for value="1" form="save" :name=".Key"></td>`,
+		`<td x-row-check value="1" t:name="label"></td>`,
 		`<td x-empty-cell></td>`,
 		`<tr x-empty-row title="空" cols="0"></tr>`,
 		`<table x-table><template x-slot="head"><td x-row-actions></td></template></table>`,
@@ -55,5 +60,36 @@ func TestTableLazySpanAndGuard(t *testing.T) {
 	}
 	if _, err := render("false", 1, false); err == nil {
 		t.Error("应拒绝非布尔条件")
+	}
+}
+
+func TestRowCheckFieldNamesAndDisabled(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/table_shell.html", "admin/partials/empty_state_shell.html"}), false, []string{"", ".html"})
+	set.AddGlobal("t", func(_, fallback string) string { return fallback })
+	tpl, err := set.Parse("rows.html", `<table x-table selectable>
+        <template x-slot="head"><th>名称</th></template>
+        <tr><td x-row-check value="1"></td><td>A</td></tr>
+        <tr><td x-row-check value="2" name="paths" disabled></td><td>B</td></tr>
+        <tr><td x-row-check-for value="3" name="modelIds" form="save" :disabled=".Locked"></td><td>C</td></tr>
+        <tr><td x-row-check value="4" :selectable="false" disabled></td><td>D</td></tr>
+    </table>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, locked := range []bool{true, false} {
+		var out strings.Builder
+		if err := tpl.Execute(&out, nil, map[string]any{"Locked": locked}); err != nil {
+			t.Fatal(err)
+		}
+		got := out.String()
+		ext := `name="modelIds" value="3" form="save" data-check-item`
+		if locked {
+			ext += " disabled"
+		}
+		for _, want := range []string{`name="ids" value="1" data-check-item aria-label=`, `name="paths" value="2" data-check-item disabled aria-label=`, ext + " aria-label=", `<td class="col-check"></td><td>D</td>`} {
+			if !strings.Contains(got, want) {
+				t.Errorf("缺少 %q：%s", want, got)
+			}
+		}
 	}
 }

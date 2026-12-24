@@ -24,6 +24,13 @@ func bindRowActions(parent string, _ map[string]string) (string, error) {
 }
 
 func bindRowCheck(parent string, props map[string]string) (string, error) {
+	// 提交字段要和写入契约静态对账，动态内容只绑定到 value。
+	if expr, ok := props["name"]; ok {
+		name, err := strconv.Unquote(strings.TrimSpace(expr))
+		if err != nil || name == "" || strings.TrimSpace(name) != name || strings.Contains(name, "{{") {
+			return "", fmt.Errorf("name 需要非空静态字段名")
+		}
+	}
 	if parent == "x-table" {
 		return "__table.Selectable", nil
 	}

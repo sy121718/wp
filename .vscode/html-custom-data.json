@@ -240,7 +240,7 @@
       "attributes": [
         {
           "name": "x-action",
-          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、reload、target。别名 class → class-name。独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单",
+          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、reload、target、id、swap。别名 class → class-name。独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id",
           "valueSet": "v"
         },
         {
@@ -425,12 +425,12 @@
         },
         {
           "name": "x-row-check",
-          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable。继承 x-table 的勾选列，行级 selectable 为假时保留空格",
+          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable、name、disabled。继承 x-table 的勾选列，行级 selectable 为假时保留空格。name 默认为 ids，需用静态字段名，disabled 保留禁用框",
           "valueSet": "v"
         },
         {
           "name": "x-row-check-for",
-          "description": "/admin/partials/table_shell.html · tableRowCheckFor。必填 value、form。可选 selectable。继承 x-table 的勾选列，行级 selectable 为假时保留空格",
+          "description": "/admin/partials/table_shell.html · tableRowCheckFor。必填 value、form。可选 selectable、name、disabled。继承 x-table 的勾选列，行级 selectable 为假时保留空格。name 默认为 ids，需用静态字段名，disabled 保留禁用框",
           "valueSet": "v"
         }
       ]

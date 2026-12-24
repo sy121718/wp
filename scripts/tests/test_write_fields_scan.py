@@ -395,6 +395,24 @@ class WriteFieldsScanTest(unittest.TestCase):
                        '<x-row-check :value="row.ID" :selectable="true" />'):
             self.assert_bad(contracts, {'list.html': form + markup + '</form>'}, 'ids')
 
+    def test_row_checkbox_name_and_disabled(self):
+        form = '<form id="save" method="post" action="/save">'
+        row = '<td x-row-check :value="row.Path" name="paths" selectable></td>'
+        external = '<td x-row-check-for :value="row.Path" name="paths" form="save"></td>'
+        contracts = {'POST /save': contract('paths')}
+        for page in (form + row + '</form>', form + '</form>' + external):
+            for flags in ('', 'disabled="false"', ':disabled="row.Locked"', ':disabled="false"'):
+                self.assert_ok(contracts, {'list.html': page.replace('<td ', f'<td {flags} ')})
+            for flags in ('disabled', 'disabled="true"', ':disabled="true"'):
+                self.assert_bad(contracts, {'list.html': page.replace('<td ', f'<td {flags} ')}, 'paths')
+            self.assert_bad({'POST /save': contract('ids')}, {'list.html': page}, 'paths')
+            self.assert_bad(contracts, {'list.html': page.replace('name="paths"', ':name=".Key"')}, 'name')
+        self.assert_bad(contracts, {'list.html': form + '</form>' + external.replace('form="save"', 'form="other"')}, 'paths')
+        source = '<form id="source">' + row + '</form>'
+        submit = '<form method="post" action="/save" data-write-include="source:paths"></form>'
+        self.assert_ok(contracts, {'list.html': source + submit})
+        self.assert_bad(contracts, {'list.html': source.replace('<td ', '<td disabled ') + submit}, 'data-write-include')
+
     def test_table_check_inherits_nearest_table_and_preserves_form_owner(self):
         contracts = {'POST /save': contract('ids')}
         form = '<form id="save" method="post" action="/save">'
