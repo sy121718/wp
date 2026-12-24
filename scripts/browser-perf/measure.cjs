@@ -9,6 +9,15 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const drawer = '[data-drawer-src^="/admin/inventory/warehouses/new"]';
 async function run(page, client, scenario, cache) {
     const warnings = [], resources = [];
+    // 导航在收到响应前可能已被 iframe 移动打断，响应列表无法覆盖这些请求。
+    let previewStarts = 0, previewAborts = 0;
+    const isPreview = req => req.method() === 'GET' && new URL(req.url()).pathname === '/workbench/preview';
+    const onRequest = req => { if (isPreview(req)) previewStarts++; };
+    const onFailure = req => {
+        if (isPreview(req) && req.failure()?.errorText === 'net::ERR_ABORTED') previewAborts++;
+    };
+    page.on('request', onRequest);
+    page.on('requestfailed', onFailure);
     const onError = err => warnings.push(err.message);
     const onResponse = res => {
         const url = new URL(res.url());
@@ -80,6 +89,8 @@ async function run(page, client, scenario, cache) {
         const field = '[data-wb-path="text"]';
         await page.waitForSelector(field);
         const row = await record('canvas',0);
+        row.previewStarts = previewStarts;
+        row.previewAborts = previewAborts;
         const start = await page.$eval(field, el => {
             const input = el.matches('input,textarea') ? el : el.querySelector('input,textarea');
             if(!input) throw Error(el.outerHTML.slice(0,450));
@@ -105,6 +116,8 @@ async function run(page, client, scenario, cache) {
         assert(await page.evaluate(()=> document.body.textContent.includes('标题0')));
         await record(scenario,0);
     }
+    page.off('request',onRequest);
+    page.off('requestfailed',onFailure);
     page.off('response',onResponse);
     page.off('pageerror',onError);
 }
