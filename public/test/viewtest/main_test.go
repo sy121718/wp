@@ -4,7 +4,6 @@ import (
 	"os"
 	"testing"
 
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	jetpkg "go_wp/pkg/view/jet"
 )
@@ -15,14 +14,11 @@ import (
 // 由应用装配期注入。测试用真实适配层，失败出口行为不是桩出来的。
 func TestMain(m *testing.M) {
 	pageview.SetRenderScope(pageview.RenderScope{
-		Attach:       jetpkg.AttachScope,
-		Inject:       jetpkg.Inject,
-		Translate:    jetpkg.RequestTranslateFunc,
-		LangRedirect: jetpkg.LangRedirect,
-		RequestURI:   jetpkg.RequestURI,
-		BuildFailureData: func(status int, fact facing.Fact, err error) any {
-			return jetpkg.BuildFailureData(status, fact, err)
-		},
+		Attach:           jetpkg.AttachScope,
+		Inject:           jetpkg.Inject,
+		Translate:        jetpkg.RequestTranslateFunc,
+		LangRedirect:     jetpkg.LangRedirect,
+		RequestURI:       jetpkg.RequestURI,
 		FactOf:           jetpkg.FactOf,
 		InternalKey:      jetpkg.InternalKey,
 		InternalFallback: jetpkg.InternalFallback,

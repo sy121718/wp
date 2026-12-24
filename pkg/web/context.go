@@ -26,9 +26,11 @@ const (
 	ProtocolJSON
 	// ProtocolStream 字节流（SSE、下载、编译预览），写出后不再重写。
 	ProtocolStream
+	// ProtocolAction 仅返回操作消息及安全的字段和批量明细。
+	ProtocolAction
 )
 
-// ProtocolDeclared 报告这条路由是否在注册处显式声明了 HTML 协议。
+// ProtocolDeclared 报告这条路由是否在注册处显式声明了响应协议。
 //
 // GET 的默认协议是 HTML 页面，但那只是缺省值；数据端点没有声明，失败必须走 JSON。
 func (c *Ctx) ProtocolDeclared() bool { return c.protocolDeclared }
@@ -51,6 +53,8 @@ func (p Protocol) String() string {
 		return "html_fragment"
 	case ProtocolJSON:
 		return "json"
+	case ProtocolAction:
+		return "action"
 	case ProtocolStream:
 		return "stream"
 	default:

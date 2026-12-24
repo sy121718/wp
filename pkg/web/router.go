@@ -245,6 +245,9 @@ func (r *Router) Page() *Router { return r.withProtocol(ProtocolHTMLPage) }
 // Fragment 返回默认协议为局部 HTML 片段的路由组视图，不修改原 Router 实例。
 func (r *Router) Fragment() *Router { return r.withProtocol(ProtocolHTMLFragment) }
 
+// Action 返回默认协议为操作消息的路由组，不改变原路由组。
+func (r *Router) Action() *Router { return r.withProtocol(ProtocolAction) }
+
 // JSON 返回默认协议为 JSON 信封的路由组视图，不修改原 Router 实例。
 func (r *Router) JSON() *Router { return r.withProtocol(ProtocolJSON) }
 
@@ -858,6 +861,14 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 		// 处理函数自己写了响应（流式下载、SSE、提前写出）：正文已发给客户端，
 		// 此时再渲染 Result 只会把错误片段追加到合法正文后面。
 		return
+	}
+	if c.Protocol == ProtocolAction {
+		// 只接受明确的操作结果，意外返回的业务对象、页面或空结果均不得冒充写入成功。
+		switch result.(type) {
+		case successResult, errResult:
+		default:
+			result = Err(http.StatusInternalServerError, FallbackMessage(http.StatusInternalServerError))
+		}
 	}
 	if result == nil {
 		writeFallback(c.Writer(), http.StatusNoContent, "")

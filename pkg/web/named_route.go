@@ -51,6 +51,9 @@ func (h *RouteHandle) Fragment(template ...string) *RouteHandle {
 	return h.bindView(ProtocolHTMLFragment, template)
 }
 
+// Action 显式声明此路由仅输出操作消息。
+func (h *RouteHandle) Action() *RouteHandle { return h.withProtocol(ProtocolAction) }
+
 // JSON 显式声明此路由响应 JSON 数据。
 func (h *RouteHandle) JSON() *RouteHandle { return h.withProtocol(ProtocolJSON) }
 

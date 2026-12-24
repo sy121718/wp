@@ -98,6 +98,8 @@ func (c *Ctx) Respond(data any, err error) (Result, error) {
 	switch c.Protocol {
 	case ProtocolJSON:
 		return OK(data), nil
+	case ProtocolAction:
+		return nil, fmt.Errorf("web: 操作消息不接收业务数据，请使用 Done 或 Success")
 	case ProtocolHTMLPage, ProtocolHTMLFragment:
 		if c.route == nil {
 			return nil, fmt.Errorf("web: 请求未匹配路由")

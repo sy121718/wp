@@ -131,6 +131,15 @@ func formMediaType(req *http.Request) (string, bool) {
 	}
 }
 
+// 字段转换失败时仅把已声明的输入名交给绑定层，不解析错误文本或回显输入值。
+type fieldBindError struct {
+	error
+	name string
+}
+
+func (e *fieldBindError) Unwrap() error     { return e.error }
+func (e *fieldBindError) InputName() string { return e.name }
+
 // fillStruct 把 url.Values 填进结构体：按 tag 名匹配，缺字段保持零值。
 func fillStruct(dst any, values url.Values, tagName string) error {
 	rv := reflect.ValueOf(dst)
@@ -165,7 +174,7 @@ func fillStruct(dst any, values url.Values, tagName string) error {
 			continue
 		}
 		if err := setField(elem.Field(i), raw); err != nil {
-			return fmt.Errorf("字段 %s: %w", field.Name, err)
+			return &fieldBindError{error: fmt.Errorf("字段 %s: %w", field.Name, err), name: name}
 		}
 	}
 	return nil

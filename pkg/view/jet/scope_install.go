@@ -15,14 +15,11 @@ import (
 // 装配期调用；重复调用是幂等的（覆盖同一组函数值）。
 func InstallRenderScope() {
 	pageview.SetRenderScope(pageview.RenderScope{
-		Attach:       AttachScope,
-		Inject:       Inject,
-		Translate:    RequestTranslateFunc,
-		LangRedirect: LangRedirect,
-		RequestURI:   RequestURI,
-		BuildFailureData: func(status int, fact facing.Fact, err error) any {
-			return BuildFailureData(status, fact, err)
-		},
+		Attach:           AttachScope,
+		Inject:           Inject,
+		Translate:        RequestTranslateFunc,
+		LangRedirect:     LangRedirect,
+		RequestURI:       RequestURI,
 		FactOf:           factOf,
 		InternalKey:      InternalKey,
 		InternalFallback: InternalFallback,

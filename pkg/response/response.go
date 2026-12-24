@@ -132,10 +132,10 @@ func ErrorAuto(c *web.Ctx, code int, scene string, err error) {
 			if showKey {
 				data["errorKey"] = fact.Key
 			}
-			ErrorWithData(c, code, businessText(c, scene, fact), data)
+			writeResponse(c, code, Response{Code: code, Message: businessText(c, scene, fact), Data: data})
 			return
 		}
-		ErrorWithMessage(c, code, businessText(c, scene, fact))
+		writeResponse(c, code, Response{Code: code, Message: businessText(c, scene, fact)})
 		return
 	}
 	if err != nil {
@@ -185,19 +185,10 @@ func blockedDataOf(c *web.Ctx, scene string, err error) (map[string]any, bool) {
 }
 
 func businessText(c *web.Ctx, scene string, fact facing.Fact) string {
-	out := translate(c, fact.Key)
-	if out == fact.Key {
-		if fact.Fallback != "" && fact.Fallback != fact.Key {
-			out = fact.Fallback
-		} else {
-			// 词库缺词、错误声明也没带兜底：给共享提示，不把裸 key 交出去。
-			// 前端只看到归口文案，缺哪条词只能靠这条日志定位 —— 只记 key / lang / scene / path，
-			// 不记请求参数与错误明细（那些可能带用户输入或内部原文）。
-			logMissingMessage(c, scene, fact.Key)
-			return InternalText(c)
-		}
+	if out := resolveText(c, scene, facing.Msg{Key: fact.Key, Fallback: fact.Fallback}); out != "" {
+		return out
 	}
-	return out
+	return InternalText(c)
 }
 
 // blockItemText 复用 businessText：主错误与拒绝回执的行都只走这一条取词出口。

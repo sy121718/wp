@@ -18,8 +18,8 @@ func TestInstallOnRouterEndToEnd(t *testing.T) {
 	mem := jet.NewInMemLoader()
 	mem.Set("admin/demo/page.html", `<div>{{.Greeting}}|{{.Title}}|{{.csrf_token}}</div>{{block part()}}<span>{{.Item}}</span>{{end}}`)
 	mem.Set("admin/partials/write_success.html", `<div data-success>{{.SuccessFallback}}</div>`)
-	mem.Set("admin/errors/page.html", `<html><body><main>{{.Fact.Fallback}}</main></body></html>`)
-	mem.Set("admin/errors/failure.html", `<div data-error>{{.Fact.Fallback}}</div>`)
+	mem.Set("admin/errors/page.html", `<html><body><main>{{.Message}}</main></body></html>`)
+	mem.Set("admin/errors/failure.html", `<div data-error>{{.Message}}</div>`)
 
 	set := jet.NewSet(mem, jet.InDevelopmentMode())
 	viewjet.InjectGlobalsForTest(set)

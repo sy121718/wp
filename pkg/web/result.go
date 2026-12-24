@@ -217,6 +217,9 @@ func (r successResult) Render(c *Ctx) error {
 		c.hooks.successHandler(c, r.key, r.fallback, r.args...)
 		return nil
 	}
+	if c.Protocol == ProtocolAction {
+		return fallbackAction(c, http.StatusOK, "操作成功")
+	}
 	return errors.New("web: 成功出口未装配")
 }
 
@@ -256,6 +259,15 @@ func Err(status int, message string) Result {
 // 局部交换的失败不能把已编辑的表单替换掉。
 func (r errResult) Render(c *Ctx) error {
 	switch c.Protocol {
+	case ProtocolAction:
+		if r.status < 400 || r.status > 599 {
+			r.status = http.StatusInternalServerError
+		}
+		if c.hooks != nil && c.hooks.errorHandler != nil {
+			c.hooks.errorHandler(c, c.Scene(), facing.WithStatus(errors.New("web: 操作失败"), r.status))
+			return nil
+		}
+		return fallbackAction(c, r.status, FallbackMessage(r.status))
 	case ProtocolJSON:
 		return writeJSON(c, r.status, envelope{Code: r.status, Message: r.message})
 	case ProtocolStream:
@@ -279,6 +291,12 @@ func writeErrorFragment(c *Ctx, status int, message string) {
 	_, _ = c.w.Write([]byte(`<div class="form-error" data-error>` + html.EscapeString(message) + `</div>`))
 }
 
+func fallbackAction(c *Ctx, status int, message string) error {
+	c.SetHeader("X-UI-Action", "1")
+	c.SetHeader("Cache-Control", "no-store")
+	return writeJSON(c, status, envelope{Code: status, Message: message})
+}
+
 func writeJSON(c *Ctx, status int, body any) error {
 	payload, err := json.MarshalCompat(body)
 	if err != nil {
@@ -293,6 +311,10 @@ func writeJSON(c *Ctx, status int, body any) error {
 // errorStatusOf 从错误事实里取 HTTP 状态：先看 facing 声明的状态，业务事实按参数错，
 // 其余按内部错误。
 func errorStatusOf(err error) int {
+	var limit *http.MaxBytesError
+	if errors.As(err, &limit) {
+		return http.StatusRequestEntityTooLarge
+	}
 	if status, ok := facing.StatusOf(err); ok && status > 0 {
 		return status
 	}

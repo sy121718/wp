@@ -55,6 +55,10 @@ func FailStatus(c *web.Ctx, status int, scene string, err error) {
 		status = http.StatusRequestEntityTooLarge
 		err = facing.New(enums.ErrRequestEntityTooLarge)
 	}
+	if c.Protocol == web.ProtocolAction {
+		response.Action(c, status, response.ResolveFailure(c, status, scene, err))
+		return
+	}
 	if raw, ok := c.Get(ctxFailureWriter); ok {
 		if write, ok := raw.(FailureWriter); ok && write != nil {
 			write(c, status, scene, err)

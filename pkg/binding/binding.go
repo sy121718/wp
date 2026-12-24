@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/go-playground/validator/v10"
+
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/validate"
@@ -45,7 +47,7 @@ func (e *bindError) Facing() (string, string) {
 	return e.fact.Facing()
 }
 
-func wrapBindErr(err error) error {
+func wrapBindErr(err error, req any, tag string) error {
 	if err == nil {
 		return nil
 	}
@@ -60,10 +62,55 @@ func wrapBindErr(err error) error {
 		return facing.WithStatus(err, http.StatusBadRequest)
 	}
 	return &bindError{
-		cause:  err,
+		cause:  facing.WithFields(err, inputFields(err, req, tag)),
 		fact:   facing.New(enums.ErrInvalidParams),
 		status: http.StatusBadRequest,
 	}
+}
+
+// inputFields 只认 DTO 显式声明的输入名。嵌套字段归属顶层输入，不回传 Go 字段名、规则与值。
+func inputFields(err error, req any, tag string) map[string]facing.Msg {
+	var input interface{ InputName() string }
+	invalid := facing.Msg{Key: enums.ErrInvalidParams}
+	if errors.As(err, &input) {
+		return map[string]facing.Msg{input.InputName(): invalid}
+	}
+	var failures validator.ValidationErrors
+	if !errors.As(err, &failures) {
+		return nil
+	}
+	typ := reflect.TypeOf(req).Elem()
+	if typ.Kind() != reflect.Struct {
+		return nil
+	}
+	fields := make(map[string]facing.Msg, len(failures))
+	for _, failure := range failures {
+		current := typ
+		path := strings.TrimPrefix(failure.StructNamespace(), typ.Name()+".")
+		for _, part := range strings.Split(path, ".") {
+			fieldName, _, _ := strings.Cut(part, "[")
+			field, ok := current.FieldByName(fieldName)
+			if !ok || !field.IsExported() {
+				break
+			}
+			name, _, _ := strings.Cut(field.Tag.Get(tag), ",")
+			if tag == "query" && name == "" {
+				name, _, _ = strings.Cut(field.Tag.Get("form"), ",")
+			}
+			if name == "-" {
+				break
+			}
+			if name != "" {
+				fields[name] = invalid
+				break
+			}
+			if !field.Anonymous || field.Type.Kind() != reflect.Struct {
+				break
+			}
+			current = field.Type
+		}
+	}
+	return fields
 }
 
 type QueryBinder interface {
@@ -74,7 +121,7 @@ type QueryBinder interface {
 func JSON[T any](c *web.Ctx) (*T, error) {
 	req, err := parseJSONRaw[T](c)
 	if err != nil {
-		return req, wrapBindErr(err)
+		return req, wrapBindErr(err, req, "json")
 	}
 	return req, nil
 }
@@ -107,7 +154,7 @@ func parseJSONRaw[T any](c *web.Ctx) (*T, error) {
 func Query[T any](c *web.Ctx) (*T, error) {
 	req, err := parseQueryRaw[T](c)
 	if err != nil {
-		return req, wrapBindErr(err)
+		return req, wrapBindErr(err, req, "query")
 	}
 	return req, nil
 }
@@ -154,7 +201,7 @@ var ErrFormContentType = errors.New("binding: 表单端点只接受 application/
 // 自动执行 ValidatePresence / FormBinder / binding tag 校验 / DTO Validate()，并将原始绑定错包装为 400 参数事实。
 func Form[T any](c *web.Ctx) (*T, error) {
 	req, err := parseFormRaw[T](c, true)
-	return req, wrapBindErr(err)
+	return req, wrapBindErr(err, req, "form")
 }
 
 // ParseForm 保留原始绑定错误，字段和自定义绑定完成后再做存在性检查。

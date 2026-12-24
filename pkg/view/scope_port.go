@@ -26,9 +26,6 @@ type RenderScope struct {
 	LangRedirect func(c *web.Ctx) string
 	// RequestURI 返回本请求的路径 + 查询串，供日志与回跳使用。
 	RequestURI func(c *web.Ctx) string
-	// BuildFailureData 把失败事实展开成失败模板的数据。
-	// 返回 any：具体结构属于引擎适配层，根包不认识它，只原样交给模板。
-	BuildFailureData func(status int, fact facing.Fact, err error) any
 	// FactOf 记录失败日志并返回错误事实。
 	FactOf func(c *web.Ctx, scene string, err error) facing.Fact
 	// InternalKey / InternalFallback 是归口错误的词条与兜底。
@@ -97,18 +94,6 @@ func ScopeRequestURI(c *web.Ctx) string {
 		return c.Request().URL.RequestURI()
 	}
 	return ""
-}
-
-// ScopeFailureData 展开失败事实；未装配时返回最小数据（只有状态码与事实）。
-func ScopeFailureData(status int, fact facing.Fact, err error) any {
-	if p := currentScope(); p.BuildFailureData != nil {
-		return p.BuildFailureData(status, fact, err)
-	}
-	return struct {
-		Status   int
-		Fact     facing.Fact
-		Fallback string
-	}{Status: status, Fact: fact, Fallback: fact.Fallback}
 }
 
 // ScopeFactOf 返回错误事实；未装配时用 facing 的通用事实。

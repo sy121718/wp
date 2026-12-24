@@ -1,0 +1,11 @@
+<div role="alert" data-ui-error{{if .RequestID}} data-request-id="{{.RequestID}}"{{end}}>
+    <p>{{.Message}}</p>
+    {{if len(.Items) > 0}}
+    <ul class="form-error-list">
+        {{range _, it := .Items}}
+        <li>{{if it.Name}}{{it.Name}}：{{else if it.ID}}{{it.ID}}：{{end}}{{it.Message}}</li>
+        {{end}}
+    </ul>
+    {{end}}
+    {{if .RequestID}}<small>{{.RequestID}}</small>{{end}}
+</div>

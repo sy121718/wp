@@ -38,15 +38,22 @@ func ArgsText(c *web.Ctx, key, fallback string, args []string) string {
 		logMissingMessage(c, "argsText", key)
 		return InternalText(c)
 	}
+	if out := formatArgs(text, args); out != "" {
+		return out
+	}
+	return InternalText(c)
+}
+
+func formatArgs(text string, args []string) string {
 	// 一句话能不能被这批参数填满，只问一处（i18n.StringPlaceholderCount）：
 	// 非 %s 动词、显式索引、宽度/精度、星号，都在那里一次判掉。
 	want, fillable := i18n.StringPlaceholderCount(text)
 	if !fillable {
-		return InternalText(c)
+		return ""
 	}
 	if want != len(args) {
 		// %s 个数与参数个数不等（含「有占位符却零参数」）：少参/多参都会漏出 fmt 的错误标记。
-		return InternalText(c)
+		return ""
 	}
 	values := make([]any, len(args))
 	for i, s := range args {

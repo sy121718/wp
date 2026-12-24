@@ -11,7 +11,9 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	"go_wp/pkg/view/ui"
 	"go_wp/pkg/web"
 )
 
@@ -405,26 +407,35 @@ func RenderFragmentStatus(c *web.Ctx, status int, tpl string, data any) {
 	renderPreparedHTML(c, status, tpl, prepareFragmentView(c, data))
 }
 
-// RenderFailure 只传失败事实给 Jet；错误模板不依赖登录态、菜单或业务查询。
+// RenderFailure 与操作消息共用错误解析，模板只显示已公开的消息和明细。
 func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 	if c.Written() {
 		return
 	}
 	AttachScope(c)
-	data := ViewMap(ScopeFailureData(status, ScopeFactOf(c, scene, err), err))
-	if _, ok := data["jsVer"]; !ok {
+	msg := response.ResolveFailure(c, status, scene, err)
+	data := map[string]any{
+		"Status": status, "Message": msg.Message, "Items": msg.Items,
+		"RequestID": logger.RequestIDFrom(c.Request().Context()),
+	}
+	page := !IsFragment(c)
+	tpl := "admin/errors/failure.html"
+	if page {
+		tpl = "admin/errors/page.html"
 		data["jsVer"] = AssetVersion()
 	}
 	c.SetHeader("Cache-Control", "no-store")
-	tpl := "admin/errors/page.html"
-	if IsFragment(c) {
-		tpl = "admin/errors/failure.html"
-	}
 	renderPreparedHTML(c, status, tpl, data)
-	if !c.Written() {
-		// 错误模板自身失败：不递归、不改回 JSON；浏览器基座负责空响应的通用反馈。
-		c.SetHeader("Content-Type", "text/html; charset=utf-8")
-		c.WriteHeader(http.StatusInternalServerError)
+	if c.Written() {
+		return
+	}
+	// 不再走渲染器或失败出口，保留原请求的状态与协议。
+	data["Page"] = page
+	data["Lang"] = response.RequestLanguage(c)
+	c.SetHeader("Content-Type", "text/html; charset=utf-8")
+	c.WriteHeader(status)
+	if err := ui.WriteFallback(c.Writer(), data); err != nil {
+		c.AddError(err)
 	}
 }
 
@@ -507,12 +518,16 @@ func InstallOnRouter(r *web.Router) {
 	r.SetErrorHandler(FailScene)
 	successWriter := NewSuccessWriter()
 	r.SetSuccessHandler(func(c *web.Ctx, key, fallback string, args ...string) {
+		fact := SuccessFact{Key: key, Fallback: fallback, Args: args}
+		if writeActionSuccess(c, fact) {
+			return
+		}
 		if c == nil || c.Written() || c.GetBool(ctxSuccessWritten) {
 			return
 		}
 		c.Set(ctxSuccessWritten, true)
 		c.SetHeader("Cache-Control", "no-store")
-		successWriter(c, SuccessFact{Key: key, Fallback: fallback, Args: args})
+		successWriter(c, fact)
 		if !c.Written() && len(c.Errors()) > 0 {
 			errs := c.Errors()
 			FailScene(c, "template", errs[len(errs)-1])
