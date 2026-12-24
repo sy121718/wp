@@ -1,7 +1,6 @@
 # 后台 UI 部件手册
 
-本手册是后台页面（`internal/templates/admin/**`）的**唯一标准写法字典**。新模块一律按本手册写；存量页面按业务迭代分批迁移。
-规则来源是 [AGENTS.md](../AGENTS.md) 与 [internal/templates/CLAUDE.md](../internal/templates/CLAUDE.md)，本手册只给可复制的最小用法。
+本手册提供后台页面（`internal/templates/admin/**`）的最小用法。项目规则见 [AGENTS.md](../AGENTS.md)。
 
 黄金样板：`internal/templates/admin/ai/sessions.html`（原生控件、筛选栏与列表卡插槽）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`（抽屉表单）。
 
@@ -56,7 +55,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<td x-row-check>` / `<td x-row-check-for>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
 | `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
-| `<form x-write method="post">` / `<form x-drawer method="post">` | 提供 id 与 action，自动加入 CSRF、局部反馈、保存操作和提交权限判断 |
+| `<form x-write>` / `<form x-drawer>` | 提供 `id` 和 `action`，Jet 输出 POST 表单、CSRF、局部反馈和带权限判断的保存按钮 |
 | `<table x-table>` | 统一列表表头、行选择与滚动容器 |
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
 | `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
@@ -76,17 +75,18 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ```jet
 <a x-resource href="/admin/inventory/warehouses"></a>
-<a x-resource class="settings-quick-link" href="/admin/sites"></a>
+<a x-resource class="settings-quick-link" :href='queryURL("/admin/sites", "projectId", selectedProject)'></a>
+<a x-can href="/admin/inventory/warehouses">{{t("navWarehouses", "仓库管理")}}</a>
 <button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' size="wide"></button>
 <form x-action method="post" x-if=".CanCancel" action="/admin/inventory/purchases/cancel"
           :params='map("projectId", selectedProject, "id", o.ID)'
           t:label="purCancel|取消单据" reload></form>
 ```
 
-- 空的 `a x-resource` 读取 GET 路由的授权结果与资源名称、译名和图标。查不到可用资源或未授权时，服务端不输出入口。精确入口的配置优先，同一授权目标下的其他路由可复用目标的名称和图标。局部动作可通过 `t:label` 和 `icon-name` 覆盖。
-- `x-drawer-trigger` 打开后台抽屉。`x-action` 自带独立 POST 表单、CSRF、确认和结果区，放在其他表单外。服务端仍会校验提交权限和业务状态。
-- 自定义正文用 `<a x-can href="/admin/sites">…</a>`。独立区块用 `<section x-can="POST /api/inventory/warehouse/create">…</section>`。动态请求用 `:href`、`:action` 或 `:data-read-src`、`:data-drawer-src` 等绑定。地址只求值一次。按 `x-for`、`x-if`、授权、正文的顺序执行。无权时正文和子组件不执行。
-- `form x-write`、`form x-drawer` 默认根据提交地址判断保存权限。明确指定 `:allowed` 会覆盖默认判断，复合条件要同时保留业务资格和路由授权。需要隐藏整个表单时用 `x-can`。
+- 使用资源配置的名称、译名和图标时，写空的 `<a x-resource href="…"></a>`。Jet 按 GET 地址读取授权资源，无权或找不到可用资源时不输出链接。已有 `x-resource` 的标签无需再写 `x-can`，重复声明会导致编译失败。
+- 自定义链接正文时写 `<a x-can href="…">…</a>`。独立区块可写 `<section x-can="POST /api/inventory/warehouse/create">…</section>`。元素已有请求地址时用无值的 `x-can`，动态地址用 `:href`、`:action`、`:data-read-src` 或 `:data-drawer-src` 绑定。Jet 依次执行 `x-for`、`x-if`、授权和正文，地址只求值一次。
+- `x-drawer-trigger` 打开后台抽屉。`x-action` 自带独立 POST 表单、CSRF、确认和结果区，放在其他表单外。两者都可通过 `t:label` 和 `icon-name` 自定义文案和图标。
+- `x-write` 和 `x-drawer` 默认按提交地址判断是否显示保存按钮。要让整个表单在无权时不渲染，加上 `x-can`。此时 `:allowed=".CanSave"` 可进一步控制保存按钮。单独使用 `:allowed` 会替换按钮的默认权限判断。
 - 编辑器工具栏、结构树和属性面板使用普通 `input`、`button` 和 `select`。样式由 CSS 决定，交互继续使用已有的 TypeScript 和 `data-*`、`aria-*`。图标用 `{{icon("warehouse")}}`。
 
 ```jet
@@ -303,7 +303,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 ### 2.1 表单壳 `form_shell.html`
 
 ```jet
-<form x-write method="post" id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)'
+<form x-write x-can id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)'
         :next="cancelHref" :cancel-href="cancelHref" t:save-label="invWhyCreate|新建自定义原因">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input x-field :label='t("invWhyLabelCode", "原因 code")'
@@ -376,7 +376,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 ### 3.2 抽屉片段 `drawer_shell.html`
 
 ```jet
-<form x-drawer method="post" id="warehouse-edit-form" :action='sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)'
+<form x-drawer x-can id="warehouse-edit-form" :action='sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)'
           t:save-label="invListSave|保存仓库">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{w.ID}}">
@@ -454,7 +454,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ## 五、原生写表单
 
-整页编辑用 `<form x-write>`，抽屉用 `<form x-drawer>`，带权限、参数和确认的独立操作用 `<form x-action>`。三者都写 `method="post"` 和一个 `action`。Jet 输出原生表单、CSRF 隐藏域和反馈区，后台常驻脚本通过事件委托处理提交。动态插入的表单无需单独初始化。
+整页编辑用 `<form x-write>`，抽屉用 `<form x-drawer>`。两者都可以省略 `method`，也可以显式写 `method="post"`。加上 `x-can` 后，Jet 按同一个 `action` 和 POST 方法鉴权。普通 `<form x-can action="…">` 省略方法时仍按 GET 鉴权。带参数和确认的独立操作用 `<form x-action method="post">`。Jet 输出原生表单、CSRF 隐藏域和反馈区，后台常驻脚本通过事件委托处理提交。动态插入的表单无需单独初始化。
 
 特殊布局可以直接声明原生表单。在模板中独立校验操作权限，服务端提交时再次鉴权。
 
