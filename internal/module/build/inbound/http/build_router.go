@@ -84,7 +84,7 @@ func (m *BuildModule) Setup() {
 		return
 	}
 	handle := NewHandle(m.Service)
-	build := m.platform.API.Group("/build", mw.SessionAuthMiddleware())
+	build := m.platform.API.Group("/build", mw.SessionAuthMiddleware()).Scene("build").JSON()
 	build.GET("/queue", handle.Queue)
 	build.GET("/jobs", handle.List)
 	build.POST("/retry", handle.Retry)

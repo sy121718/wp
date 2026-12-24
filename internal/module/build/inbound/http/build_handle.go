@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -34,78 +33,68 @@ func requireProjectUUID(raw string) (string, bool) {
 	return pid, true
 }
 
-func failBuild(c *web.Ctx, err error) {
-	if status, ok := facing.StatusOf(err); ok {
-		pageview.FailStatus(c, status, "build", err)
-		return
+func buildErr(err error) error {
+	if _, ok := facing.StatusOf(err); ok {
+		return err
 	}
 	switch err.Error() {
 	case buildenums.ErrJobNotFound:
-		pageview.FailStatus(c, http.StatusNotFound, "build", err)
+		return facing.WithStatus(err, http.StatusNotFound)
 	case buildenums.ErrJobPending:
-		pageview.FailStatus(c, http.StatusConflict, "build", err)
+		return facing.WithStatus(err, http.StatusConflict)
 	case buildenums.ErrInvalidParam, buildenums.ErrInvalidSource, buildenums.ErrInvalidMenuKind:
-		pageview.FailStatus(c, http.StatusBadRequest, "build", err)
+		return facing.WithStatus(err, http.StatusBadRequest)
 	default:
 		logger.Scene("build").Error(err, "build 接口内部错误")
-		pageview.FailStatus(c, http.StatusInternalServerError, "build", facing.New(response.InternalKey))
+		return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
 }
 
-func (h *Handle) Queue(c *web.Ctx) {
-	req, err := binding.ParseQuery[builddto.StatsReq](c)
+func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[builddto.StatsReq](c)
 	if err != nil {
-		pageview.FailParam(c, "build")
-		return
+		return nil, err
 	}
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok {
-		pageview.FailStatus(c, http.StatusBadRequest, "build", buildenums.Err(buildenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	res, err := h.svc.Stats(c.Request().Context(), projectID)
 	if err != nil {
-		failBuild(c, err)
-		return
+		return nil, buildErr(err)
 	}
-	response.SuccessWithMessage(c, buildenums.MsgQueueFound, res)
+	return web.OKMsg(buildenums.MsgQueueFound, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[builddto.ListReq](c)
+func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[builddto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "build")
-		return
+		return nil, err
 	}
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok {
-		pageview.FailStatus(c, http.StatusBadRequest, "build", buildenums.Err(buildenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req.ProjectID = projectID
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		failBuild(c, err)
-		return
+		return nil, buildErr(err)
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
-func (h *Handle) Retry(c *web.Ctx) {
-	req, err := binding.ParseJSON[builddto.RetryReq](c)
+func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[builddto.RetryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "build")
-		return
+		return nil, err
 	}
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok || strings.TrimSpace(req.ID) == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "build", buildenums.Err(buildenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 
 	if err := h.svc.Retry(c.Request().Context(), projectID, req.ID); err != nil {
-		failBuild(c, err)
-		return
+		return nil, buildErr(err)
 	}
-	response.SuccessWithMessage(c, buildenums.MsgJobRetried, nil)
+	return web.OKMsg(buildenums.MsgJobRetried, nil), nil
 }
