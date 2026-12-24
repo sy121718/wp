@@ -24,6 +24,7 @@ func TestRegisteredControlRoundTrip(t *testing.T) {
 	const kind = "sample.callout"
 	type props struct {
 		Text  string `json:"text" ct:"text,maxlen=30,sec=content,label=正文,placeholder=输入提示,help=简要说明" l10n:"text,maxRunes=30"`
+		Image string `json:"image,omitempty" ct:"media,sec=content,label=图片" l10n:"-"`
 		Mode  string `json:"mode" ct:"select,plain=普通,wide=宽幅,default=plain,sec=content,label=模式" l10n:"-"`
 		Width int    `json:"width" ct:"slider,min=2,max=12,step=2,unit=px,sec=style,label=宽度,showif=mode:wide"`
 	}
@@ -31,7 +32,7 @@ func TestRegisteredControlRoundTrip(t *testing.T) {
 	core.Register(widget, func(node *core.Node, top bool, ctx *core.RenderContext) (*core.NodeView, error) {
 		return core.AtomViewOf(node, top, ctx, kind, "callout", nil, func(p *props) props { return *p })
 	})
-	core.RegisterTemplate("callout", `<aside class="{{ .Classes }}"{{if .V.Mode == "wide"}} data-width="{{ .V.Width }}"{{end}}>{{ .V.Text }}</aside>`)
+	core.RegisterTemplate("callout", `<aside class="{{ .Classes }}"{{if .V.Mode == "wide"}} data-width="{{ .V.Width }}"{{end}}>{{ .V.Text }}{{if .V.Image}}<img src="{{ safeURL(.V.Image) }}" alt="">{{end}}</aside>`)
 	palette, err := ComponentPalette()
 	if err != nil {
 		t.Fatal(err)
@@ -42,16 +43,22 @@ func TestRegisteredControlRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	var fields []core.ControlSchema
-	if err = json.Unmarshal(schemas[kind], &fields); err != nil || len(fields) != 3 {
+	if err = json.Unmarshal(schemas[kind], &fields); err != nil || len(fields) != 4 {
 		t.Fatalf("属性定义: %s %v", schemas[kind], err)
 	}
-	text, mode, width := fields[0], fields[1], fields[2]
+	text, image, mode, width := fields[0], fields[1], fields[2], fields[3]
+	if image.Key != "image" || image.Kind != "media" || image.DynamicKind != "image" || image.Section != "content" || image.Label != "图片" {
+		t.Fatalf("图片控件元数据缺失: %+v", image)
+	}
 	if text.DynamicKind != "text" || text.Label != "正文" || text.MaxLen != 30 || text.Placeholder != "输入提示" || text.Help != "简要说明" || mode.Default != item.DefaultProps["mode"] || len(mode.Options) != 2 || width.Section != "style" || width.Min != 2 || width.Max != 12 || width.Step != 2 || width.Unit != "px" || core.ShowIfVisible(width.ShowIf, map[string]string{"mode": "plain"}) || !core.ShowIfVisible(width.ShowIf, map[string]string{"mode": "wide"}) {
 		t.Fatalf("属性元数据缺失: %s", schemas[kind])
 	}
 	set := crosscheckSet(t)
 	values := item.DefaultProps
+	store := publish.LocalStore{Root: t.TempDir()}
 	for _, stage := range []string{"plain", "wide"} {
+		url := "https://media.example.test/storage/" + stage + ".jpg"
+		values[image.Key] = url
 		values[mode.Key] = stage
 		values[text.Key] = "提示 <B>"
 		values[width.Key] = 8
@@ -69,13 +76,17 @@ func TestRegisteredControlRoundTrip(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		values = nil
+		if err := json.Unmarshal(reloaded.Root[0].Props, &values); err != nil || values[image.Key] != url {
+			t.Fatalf("重载后图片地址不一致: %s %v", reloaded.Root[0].Props, err)
+		}
 		for _, phase := range []CompileMode{CompileModePreview, CompileModePublish} {
 			cp, err := Compile(reloaded, WithComponentSet(set), WithCompileMode(phase))
 			if err != nil {
 				t.Fatal(err)
 			}
 			doc, err := RenderDocumentWithRuntime(cp, func(string) (string, error) { t.Fatal("纯展示组件不应引入脚本"); return "", nil })
-			if err != nil || !strings.Contains(doc, "提示 &lt;B&gt;") || strings.Contains(doc, `data-width="8"`) != (stage == "wide") {
+			if err != nil || !strings.Contains(doc, `<img src="`+url+`"`) || !strings.Contains(doc, "提示 &lt;B&gt;") || strings.Contains(doc, `data-width="8"`) != (stage == "wide") {
 				t.Fatalf("%s %s: %v %s", phase, stage, err, cp.HTML)
 			}
 			if phase == CompileModePreview {
@@ -85,7 +96,6 @@ func TestRegisteredControlRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			store := publish.LocalStore{Root: t.TempDir()}
 			loc, err := store.PutArtifact(a)
 			if err != nil {
 				t.Fatal(err)
