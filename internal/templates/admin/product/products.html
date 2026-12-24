@@ -23,7 +23,6 @@
 {{canBulk := canUpdate || canBulkDelete}}
 {{canExport := canAccess("/api/product/export", "GET")}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 12 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
@@ -113,33 +112,24 @@
             </div>
             {{end}}
             <div id="products-bulk-result" data-write-result role="status"></div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pListTitle", "商品列表") }}">
-            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>
-                    {{if canBulk}}
-                    <th class="col-check">
-                        <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                    </th>
-                    {{end}}
-                    <th>{{ t("pNameCol", "商品") }}</th>
-                    <th>{{ t("pStatus", "状态") }}</th>
-                    <th>{{ t("pVars", "变体数") }}</th>
-                    <th>{{ t("pAvailCol", "合计可售") }}</th>
-                    <th>{{ t("pPriceRange", "价格区间") }}</th>
-                    <th>{{ t("pStock", "库存") }}</th>
-                    <th>{{ t("pCats", "分类") }}</th>
-                    <th>{{ t("pBrand", "品牌") }}</th>
-                    <th>{{ t("pTagsTitle", "标签") }}</th>
-                    <th>{{ t("pRating", "评分") }}</th>
-                    <th>{{ t("pRatingHeader", "评分数") }}</th>
-                    <th>{{ t("pViewsCol", "浏览（30 天）") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("pActions", "操作") }}</th>{{end}}
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pActions", "操作")' :ariaLabel='t("pListTitle", "商品列表")'>
+<template x-slot="head">
+    <th t="pNameCol">商品</th>
+    <th t="pStatus">状态</th>
+    <th t="pVars">变体数</th>
+    <th t="pAvailCol">合计可售</th>
+    <th t="pPriceRange">价格区间</th>
+    <th t="pStock">库存</th>
+    <th t="pCats">分类</th>
+    <th t="pBrand">品牌</th>
+    <th t="pTagsTitle">标签</th>
+    <th t="pRating">评分</th>
+    <th t="pRatingHeader">评分数</th>
+    <th t="pViewsCol">浏览（30 天）</th>
+</template>
+
                 {{if len(.Result.Items) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         {{if hasActiveFilter}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
@@ -156,11 +146,7 @@
                 {{else}}
                 {{range _, p := .Result.Items}}
                 <tr>
-                    {{if canBulk}}
-                    <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                    </td>
-                    {{end}}
+                    <td x-row-check :value='p.ID'></td>
                     {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
                     <td data-label="{{ t("pNameCol", "商品") }}">
                         <div class="list-row-media">
@@ -264,8 +250,7 @@
                     <td data-label="{{ t("pRatingHeader", "评分数") }}">{{p.Rating.RatingCount}}</td>
                     <td data-label="{{ t("pViewsCol", "浏览（30 天）") }}">{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
 
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
                         {{if p.Status == "published"}}
@@ -281,13 +266,10 @@
                                 data-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}" data-confirm-danger>{{ t("uiActDel", "删除") }}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </form>
         {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 data-write-include 带上勾选行。 *}
         {{if canUpdate}}

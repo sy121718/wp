@@ -13,10 +13,13 @@
         {{end}}
     </div>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pRatingsAria", "商品评分")}}">
-        <table class="data-table">
-            <thead><tr><th>{{t("pRating", "评分")}}</th><th>{{t("pRatingsSrc", "来源")}}</th><th>{{t("pRatingsTime", "时间")}}</th>{{if canDelete}}<th class="col-actions">{{t("pActions", "操作")}}</th>{{end}}</tr></thead>
-            <tbody>
+    <table x-table class="data-table" :actions="canDelete" :actionsLabel='t("pActions", "操作")' :ariaLabel='t("pRatingsAria", "商品评分")'>
+<template x-slot="head">
+    <th t="pRating">评分</th>
+    <th t="pRatingsSrc">来源</th>
+    <th t="pRatingsTime">时间</th>
+</template>
+
             {{if len(rating.Items) == 0}}
             <tr><td colspan="{{if canDelete}}4{{else}}3{{end}}" class="text-mute text-sm">{{t("pRatingsEmpty", "这个商品还没有评分。")}}</td></tr>
             {{end}}
@@ -25,8 +28,7 @@
                 <td data-label="{{t("pRating", "评分")}}"><span data-product-rating="{{r.Score}}">{{amount(r.Score)}}</span></td>
                 <td data-label="{{t("pRatingsSrc", "来源")}}">{{r.Source}}</td>
                 <td data-label="{{t("pRatingsTime", "时间")}}">{{formatTime(r.CreatedAt)}}</td>
-                {{if canDelete}}
-                <td class="col-actions">
+                <td x-row-actions>
                     <form data-write data-dirty-guard method="post" action="/api/product/rating/delete" data-write-target="#product-ratings-{{rating.ProductID}}" data-write-swap="outerHTML"
                           data-confirm="{{t("pRatingDelAsk", "删除该条评分？商品的平均分与条数会随之重算。")}}">
                         {{csrfField()}}
@@ -35,12 +37,9 @@
                         <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{t("uiActDel", "删除")}}</button>
                     </form>
                 </td>
-                {{end}}
             </tr>
             {{end}}
-            </tbody>
-        </table>
-    </div>
+            </table>
     {{if canAdd}}
     <template id="tpl-rating-add-{{rating.ProductID}}">
         <form data-write data-dirty-guard method="post" action="/api/product/rating/add" data-write-target="#product-ratings-{{rating.ProductID}}" data-write-swap="outerHTML" data-write-close="[data-drawer]" class="form-stack">

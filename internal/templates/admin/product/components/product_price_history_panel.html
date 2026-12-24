@@ -7,19 +7,18 @@
         <span class="toolbar-spacer"></span>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}">{{ t("pdPriceHistAll", "查看全部调价记录") }}</a>
     </div>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pdPriceTitle", "调价历史") }}">
-        <table class="data-table">
-            <thead><tr>
-                <th>{{ t("prColTime", "时间") }}</th>
-                <th>{{ t("prColRule", "规则") }}</th>
-                <th>SKU</th>
-                <th>{{ t("pPrice", "价格") }}</th>
-                <th>{{ t("pdColDiff", "差额") }}</th>
-                <th>{{ t("prColNote", "备注") }}</th>
-            </tr></thead>
-            <tbody>
+    <table x-table class="data-table" :ariaLabel='t("pdPriceTitle", "调价历史")'>
+<template x-slot="head">
+    <th t="prColTime">时间</th>
+    <th t="prColRule">规则</th>
+    <th>SKU</th>
+    <th t="pPrice">价格</th>
+    <th t="pdColDiff">差额</th>
+    <th t="prColNote">备注</th>
+</template>
+
             {{if !isset(.PriceAdjustments) || len(.PriceAdjustments) == 0}}
-            <tr><td colspan="6" class="text-mute text-sm">{{ t("pdPriceEmpty", "这个商品还没有调价记录。") }}</td></tr>
+            <tr><td x-empty-cell>{{ t("pdPriceEmpty", "这个商品还没有调价记录。") }}</td></tr>
             {{else}}
             {{range _, a := .PriceAdjustments}}
             <tr>
@@ -32,7 +31,5 @@
             </tr>
             {{end}}
             {{end}}
-            </tbody>
-        </table>
-    </div>
+            </table>
 </section>

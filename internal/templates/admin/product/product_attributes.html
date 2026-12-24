@@ -14,7 +14,6 @@
 {{canBulkDelete := canAccess("/api/product/attribute/bulk-delete", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{baseHref := route("admin.product.attributes", "project", selectedProject)}}
 
 <div class="stack">
@@ -63,25 +62,16 @@
                 </div>
                 {{end}}
 
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("attrListTitle", "属性组列表") }}">
-                    <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                        <thead>
-                        <tr>
-                            {{if canBulk}}
-                            <th class="col-check">
-                                <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                            </th>
-                            {{end}}
-                            <th>{{ t("attrName", "属性组") }}</th>
-                            <th>{{ t("attrKeyCol", "标识") }}</th>
-                            <th>{{ t("attrVar", "变体") }}</th>
-                            <th>{{ t("attrValuesCol", "属性值") }}</th>
-                            {{if hasActions}}<th class="col-actions">{{ t("attrActions", "操作") }}</th>{{end}}
-                        </tr>
-                        </thead>
-                        <tbody>
+                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("attrActions", "操作")' :ariaLabel='t("attrListTitle", "属性组列表")'>
+<template x-slot="head">
+    <th t="attrName">属性组</th>
+    <th t="attrKeyCol">标识</th>
+    <th t="attrVar">变体</th>
+    <th t="attrValuesCol">属性值</th>
+</template>
+
                         {{if len(.Result.Items) == 0}}
-                        <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                        <tr><td x-empty-cell>
                             <div x-empty>
                                 {{if .Query.Keyword != "" || .Query.Variation != ""}}
                                 <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
@@ -96,11 +86,7 @@
                         {{else}}
                         {{range _, a := .Result.Items}}
                         <tr>
-                            {{if canBulk}}
-                            <td class="col-check">
-                                <input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                            </td>
-                            {{end}}
+                            <td x-row-check :value='a.ID'></td>
                             <td data-label="{{ t("attrName", "属性组") }}"><strong>{{a.Name}}</strong></td>
                             <td data-label="{{ t("attrKeyCol", "标识") }}">{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td data-label="{{ t("attrVar", "变体") }}">
@@ -111,8 +97,7 @@
                                 {{end}}
                             </td>
                             <td data-label="{{ t("attrValuesCol", "属性值") }}">{{a.ValueCount}}</td>
-                            {{if hasActions}}
-                            <td class="col-actions">
+                            <td x-row-actions>
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                 {{end}}
@@ -120,13 +105,10 @@
                                 <button data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                 {{end}}
                             </td>
-                            {{end}}
                         </tr>
                         {{end}}
                         {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                        </table>
             </form>
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>

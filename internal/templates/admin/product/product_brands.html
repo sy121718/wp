@@ -13,7 +13,6 @@
 {{canBulkDelete := canAccess("/api/product/brand/bulk-delete", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{baseHref := route("admin.product.brands", "project", selectedProject)}}
 
 <div class="stack">
@@ -57,25 +56,16 @@
                 </div>
                 {{end}}
 
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("brandListTitle", "品牌列表") }}">
-                    <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                        <thead>
-                        <tr>
-                            {{if canBulk}}
-                            <th class="col-check">
-                                <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                            </th>
-                            {{end}}
-                            <th>{{ t("brandNameCol", "品牌") }}</th>
-                            <th>{{ t("brandSlugCol", "URL 段") }}</th>
-                            <th>{{ t("brandSortCol", "排序") }}</th>
-                            <th>{{ t("brandEdit", "更新时间") }}</th>
-                            {{if hasActions}}<th class="col-actions">{{ t("brandActions", "操作") }}</th>{{end}}
-                        </tr>
-                        </thead>
-                        <tbody>
+                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("brandActions", "操作")' :ariaLabel='t("brandListTitle", "品牌列表")'>
+<template x-slot="head">
+    <th t="brandNameCol">品牌</th>
+    <th t="brandSlugCol">URL 段</th>
+    <th t="brandSortCol">排序</th>
+    <th t="brandEdit">更新时间</th>
+</template>
+
                         {{if len(.Result.Items) == 0}}
-                        <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                        <tr><td x-empty-cell>
                             <div x-empty>
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title">{{ t("brandNoMatches", "没有匹配的品牌") }}</p>
@@ -90,11 +80,7 @@
                         {{else}}
                         {{range _, b := .Result.Items}}
                         <tr>
-                            {{if canBulk}}
-                            <td class="col-check">
-                                <input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                            </td>
-                            {{end}}
+                            <td x-row-check :value='b.ID'></td>
                             <td data-label="{{ t("brandNameCol", "品牌") }}">
                                 <div class="list-row-media">
                                     <span x-thumb :src='b.Logo' :alt='b.Name' size="sm"></span>
@@ -106,8 +92,7 @@
                             <td data-label="{{ t("brandSlugCol", "URL 段") }}">{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td data-label="{{ t("brandSortCol", "排序") }}">{{b.Sort}}</td>
                             <td class="text-mute text-sm" data-label="{{ t("brandEdit", "更新时间") }}">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
-                            {{if hasActions}}
-                            <td class="col-actions">
+                            <td x-row-actions>
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                 {{end}}
@@ -115,13 +100,10 @@
                                 <button data-requires-js hidden type="submit" form="brand-del-{{b.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                 {{end}}
                             </td>
-                            {{end}}
                         </tr>
                         {{end}}
                         {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                        </table>
             </form>
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>

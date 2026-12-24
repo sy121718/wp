@@ -124,10 +124,17 @@
             {{badge("mute", p.VariantCount)}}
             <span class="toolbar-spacer"></span>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
-            <table class="data-table data-table-wide">
-                <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "折扣价") }}</th><th>{{ t("pComparePrice", "售价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pStockLink", "库存明细") }}</th>{{end}}</tr></thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide" :actions="hasVariantActions" :actionsLabel='t("pStockLink", "库存明细")' :ariaLabel='t("pVarsAria", "商品变体")'>
+<template x-slot="head">
+    <th>SKU</th>
+    <th t="pSpec">规格</th>
+    <th t="pPrice">折扣价</th>
+    <th t="pComparePrice">售价</th>
+    <th t="pCostPrice">成本价</th>
+    <th t="pOn">启用</th>
+    <th t="pStock">库存</th>
+</template>
+
                 {{if len(p.Variants) == 0}}
                 <tr><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
                 {{end}}
@@ -140,18 +147,14 @@
                     <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
                     <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                     <td data-label="{{ t("pStock", "库存") }}">{{v.StockTotal}}</td>
-                    {{if hasVariantActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canViewStock}}
                         <a class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
         </div>

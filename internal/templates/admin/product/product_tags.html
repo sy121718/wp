@@ -15,7 +15,6 @@
 {{canRecalc := canAccess("/api/product/tag/recalc", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete || canRecalc}}
-{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{baseHref := route("admin.product.tags", "project", selectedProject)}}
 
 <div class="stack">
@@ -70,27 +69,18 @@
                     </div>
                     {{end}}
 
-                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagListTitle", "标签列表") }}">
-                        <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                            <thead>
-                            <tr>
-                                {{if canBulk}}
-                                <th class="col-check">
-                                    <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                                </th>
-                                {{end}}
-                                <th>{{ t("tagNameCol", "标签") }}</th>
-                                <th>{{ t("tagSlugCol", "URL 段") }}</th>
-                                <th>{{ t("tagKindCol", "类型") }}</th>
-                                <th>{{ t("tagRuleCol", "规则") }}</th>
-                                <th>{{ t("tagHits", "命中") }}</th>
-                                <th>{{ t("tagRecalcAt", "重算时间") }}</th>
-                                {{if hasActions}}<th class="col-actions">{{ t("tagActions", "操作") }}</th>{{end}}
-                            </tr>
-                            </thead>
-                            <tbody>
+                    <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("tagActions", "操作")' :ariaLabel='t("tagListTitle", "标签列表")'>
+<template x-slot="head">
+    <th t="tagNameCol">标签</th>
+    <th t="tagSlugCol">URL 段</th>
+    <th t="tagKindCol">类型</th>
+    <th t="tagRuleCol">规则</th>
+    <th t="tagHits">命中</th>
+    <th t="tagRecalcAt">重算时间</th>
+</template>
+
                             {{if len(.Result.Items) == 0}}
-                            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                            <tr><td x-empty-cell>
                                 <div x-empty>
                                     {{if .Query.Keyword != ""}}
                                     <p class="empty-title">{{ t("tagNoMatches", "没有匹配的标签") }}</p>
@@ -105,11 +95,7 @@
                             {{else}}
                             {{range _, tag := .Result.Items}}
                             <tr>
-                                {{if canBulk}}
-                                <td class="col-check">
-                                    <input type="checkbox" name="ids" value="{{tag.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                                </td>
-                                {{end}}
+                                <td x-row-check :value='tag.ID'></td>
                                 <td data-label="{{ t("tagNameCol", "标签") }}">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td data-label="{{ t("tagSlugCol", "URL 段") }}">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td data-label="{{ t("tagKindCol", "类型") }}"><span x-badge :tone='(tag.Kind == "rule") ? "info" : "mute"'>{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}</span></td>
@@ -121,8 +107,7 @@
                                     {{else}}<span class="text-mute">{{t("tagHitCount", "{count} 个商品", map("count", 0))}}</span>{{end}}
                                 </td>
                                 <td data-label="{{ t("tagRecalcAt", "重算时间") }}">{{if tag.RecalcAt.TimeOrZero()}}{{formatTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
-                                {{if hasActions}}
-                                <td class="col-actions">
+                                <td x-row-actions>
                                     {{if canUpdate}}
                                     <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                     {{end}}
@@ -133,13 +118,10 @@
                                     <button data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                     {{end}}
                                 </td>
-                                {{end}}
                             </tr>
                             {{end}}
                             {{end}}
-                            </tbody>
-                        </table>
-                    </div>
+                            </table>
                 </form>
 
                 <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>

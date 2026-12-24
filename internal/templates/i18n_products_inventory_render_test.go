@@ -453,7 +453,7 @@ func TestGroupDEnglishSwitch(t *testing.T) {
 		t.Fatalf("products 英文渲染失败: %v", err)
 	}
 	for _, want := range []string{
-		"EN[pTitle]", "EN[pListTitle]", "EN[uiBulkSelectRow]",
+		"EN[pTitle]", "EN[pListTitle]", "EN[uiSelectListRow]",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("products 英文渲染缺少 %q", want)

@@ -13,7 +13,6 @@
 {{canBulkDelete := canAccess("/api/product/category/bulk-delete", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{baseHref := route("admin.product.categories", "project", selectedProject)}}
 
 <div class="stack">
@@ -59,24 +58,15 @@
                 </div>
                 {{end}}
 
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("catListTitle", "分类树") }}">
-                    <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                        <thead>
-                        <tr>
-                            {{if canBulk}}
-                            <th class="col-check">
-                                <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                            </th>
-                            {{end}}
-                            <th>{{ t("catNameCol", "分类") }}</th>
-                            <th>{{ t("catSlugCol", "URL 段") }}</th>
-                            <th>{{ t("catSortCol", "排序") }}</th>
-                            {{if hasActions}}<th class="col-actions">{{ t("catActions", "操作") }}</th>{{end}}
-                        </tr>
-                        </thead>
-                        <tbody>
+                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("catActions", "操作")' :ariaLabel='t("catListTitle", "分类树")'>
+<template x-slot="head">
+    <th t="catNameCol">分类</th>
+    <th t="catSlugCol">URL 段</th>
+    <th t="catSortCol">排序</th>
+</template>
+
                         {{if len(.Result.Items) == 0}}
-                        <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                        <tr><td x-empty-cell>
                             <div x-empty>
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title">{{ t("catNoMatches", "没有匹配的分类") }}</p>
@@ -92,18 +82,13 @@
                         {{range _, row := .Result.Items}}
                         {{rowDepth := row.Depth ?? 0}}
                         <tr data-category-row data-category-id="{{row.ID}}" data-category-parent="{{row.ParentID}}" aria-level="{{rowDepth + 1}}" {{if .Query.Keyword != ""}}{{if row.Matched}}data-category-match{{else}}data-category-ancestor{{end}}{{end}}>
-                            {{if canBulk}}
-                            <td class="col-check">
-                                <input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                            </td>
-                            {{end}}
+                            <td x-row-check :value='row.ID'></td>
                             <td class="tree-cell" data-tree-depth="{{rowDepth}}" data-label="{{ t("catNameCol", "分类") }}">{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if rowDepth == 0}}<strong>{{row.Name}}</strong>{{else}}{{row.Name}}{{end}}
                             {{parentPresent := row.ParentID == ""}}{{range _, candidate := .Categories}}{{if candidate.ID == row.ParentID}}{{parentPresent = true}}{{end}}{{end}}{{if !parentPresent}}{{badge("warning", t("catParentScope", "（不属于本工程）"))}}{{end}}
                             {{if .Query.Keyword != ""}}{{if row.Matched}}{{badge("info", t("catFindMatched", "匹配"))}}{{else}}<span class="text-mute">{{t("catFindAncestor", "上级路径")}}</span>{{end}}{{end}}</td>
                             <td data-label="{{ t("catSlugCol", "URL 段") }}">{{if row.Slug != ""}}<code>{{row.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td data-label="{{ t("catSortCol", "排序") }}">{{row.Sort}}</td>
-                            {{if hasActions}}
-                            <td class="col-actions">
+                            <td x-row-actions>
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                 {{end}}
@@ -111,13 +96,10 @@
                                 <button data-requires-js hidden type="submit" form="category-del-{{row.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                 {{end}}
                             </td>
-                            {{end}}
                         </tr>
                         {{end}}
                         {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                        </table>
             </form>
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
