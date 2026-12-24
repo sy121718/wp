@@ -117,26 +117,16 @@ func RunJetTestWithSet(t *testing.T, set *Set, variables VarMap, context interfa
 }
 
 func RunJetTestWithTemplate(t *testing.T, tt *Template, variables VarMap, context interface{}, testExpected string) {
-	if testing.RunTests(func(pat, str string) (bool, error) {
-		return true, nil
-	}, []testing.InternalTest{
-		{
-			Name: fmt.Sprintf("\tJetTest(%s)", tt.Name),
-			F: func(t *testing.T) {
-				var buf bytes.Buffer
-				err := tt.Execute(&buf, variables, context)
-				if err != nil {
-					t.Errorf("Eval error: %q executing %s", err.Error(), tt.Name)
-					return
-				}
-				result := strings.ReplaceAll(buf.String(), "\r\n", "\n")
-				if result != testExpected {
-					t.Errorf("Result error expected %q got %q on %s", testExpected, result, tt.Name)
-				}
-			},
-		},
-	}) == false {
-		t.Fail()
+	t.Helper()
+	// 直接在当前用例中执行，避免二次匹配 -run 和 -skip 时遗漏模板求值。
+	var buf bytes.Buffer
+	if err := tt.Execute(&buf, variables, context); err != nil {
+		t.Errorf("JetTest(%s) 模板执行失败：%v", tt.Name, err)
+		return
+	}
+	result := strings.ReplaceAll(buf.String(), "\r\n", "\n")
+	if result != testExpected {
+		t.Errorf("JetTest(%s) 期望 %q，实际 %q", tt.Name, testExpected, result)
 	}
 }
 
