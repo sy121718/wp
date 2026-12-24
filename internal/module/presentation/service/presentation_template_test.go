@@ -44,6 +44,10 @@ func (s *stubTemplateService) Get(context.Context, *contenttemplatedto.GetReq) (
 	return s.meta, s.metaErr
 }
 
+func (s *stubTemplateService) ListDetailVersions(context.Context, string, string) ([]contenttemplatecontract.DetailVersion, error) {
+	return nil, nil
+}
+
 func (s *stubTemplateService) List(context.Context, *contenttemplatedto.ListReq) ([]*contenttemplatedto.TemplateResp, error) {
 	return nil, nil
 }

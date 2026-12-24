@@ -52,10 +52,10 @@ func newUnionPageService(t *testing.T, db *gorm.DB, projects projectcontract.Pro
 	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 }
 
-func createUnionPage(t *testing.T, svc pagecontract.PageService, projectID, path, doc string) *pagedto.PageResp {
+func createUnionPage(t *testing.T, svc pagecontract.PageService, projectID, siteID, path, doc string) *pagedto.PageResp {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: path, DraftDocument: []byte(doc),
 	})
 	if err != nil {
@@ -120,7 +120,12 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 	if !ok {
 		t.Fatal("page service 未暴露 Link 注入点")
 	}
-	setter.Link(pageservice.PageLinkDeps{StructureTemplate: unionStructureTemplatePort{svc: tplSvc}})
+	sites := projectservice.NewSiteService(db, nil)
+	site, err := sites.GetDefaultSite(ctx, project.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	setter.Link(pageservice.PageLinkDeps{Sites: sites, StructureTemplate: unionStructureTemplatePort{svc: tplSvc}})
 
 	boundDoc := fmt.Sprintf(
 		`{"settings":{"layout":{"mode":"full"},"structure":{"headerTemplateId":%q}},"root":[{"id":"p-bound","type":"core.heading","props":{"text":"绑定模板"}}]}`,
@@ -128,7 +133,7 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 	unboundDoc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"p-bound","type":"core.heading","props":{"text":"草稿已解绑"}}]}`
 	plainDoc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"p-plain","type":"core.heading","props":{"text":"与模板无关"}}]}`
 
-	built := createUnionPage(t, pageSvc, project.ID, "/union-built", boundDoc)
+	built := createUnionPage(t, pageSvc, project.ID, site.ID, "/union-built", boundDoc)
 	if _, err := pageSvc.Build(ctx, &pagedto.BuildReq{ID: built.ID}); err != nil {
 		t.Fatalf("构建页面失败: %v", err)
 	}
@@ -152,12 +157,12 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 		t.Fatalf("解绑草稿不应清掉既有产物的依赖行（那正是依赖表那一半的依据）")
 	}
 
-	unbuilt := createUnionPage(t, pageSvc, project.ID, "/union-unbuilt", boundDoc)
+	unbuilt := createUnionPage(t, pageSvc, project.ID, site.ID, "/union-unbuilt", boundDoc)
 	if n := countUnionDepRows(t, db, unbuilt.ID, header.ID); n != 0 {
 		t.Fatalf("从未构建的页面不该有依赖行（这一页只能靠文档扫描捞到），实际 %d 行", n)
 	}
 
-	plain := createUnionPage(t, pageSvc, project.ID, "/union-plain", plainDoc)
+	plain := createUnionPage(t, pageSvc, project.ID, site.ID, "/union-plain", plainDoc)
 
 	tplSvc.Link(contenttemplateservice.ContentTemplateLinkDeps{
 		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc.(contenttemplatecontract.ImpactProvider)},

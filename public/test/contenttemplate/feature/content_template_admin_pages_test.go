@@ -92,6 +92,10 @@ func (e *contentTemplateAdminEnv) getPage(t *testing.T) string {
 }
 
 func TestContentTemplatesPageShowsStructureStateAndActivate(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodPost && (path == "/api/contenttemplate/activate" || path == "/api/contenttemplate/update")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	env := newContentTemplateAdminEnv(t)
 	if env == nil {
 		return
