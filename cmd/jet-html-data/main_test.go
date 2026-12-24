@@ -54,6 +54,21 @@ func TestNativeAttributes(t *testing.T) {
 	if lookup("a", "x-resource").ValueSet != "v" || !slices.ContainsFunc(data.Global, func(a attribute) bool { return a.Name == "x-can" }) {
 		t.Fatal("授权指令缺失")
 	}
+	for _, tc := range []struct{ host, name, term string }{
+		{"div", "x-tabs", "面板 ID"},
+		{"button", "x-tab", "正文"},
+		{"div", "x-tab-panel", "x-tabs"},
+		{"div", "x-date-range", "日期输入"},
+		{"input", "x-field", "aria-describedby"},
+		{"select", "x-field", "aria-describedby"},
+		{"textarea", "x-field", "aria-describedby"},
+		{"div", "x-bulk-bar", "{n}"},
+		{"button", "x-bulk-btn", "formaction"},
+	} {
+		if desc := lookup(tc.host, tc.name).Description; !strings.Contains(desc, tc.term) {
+			t.Errorf("%s 的 %s 缺少 %s 提示，实际为 %q", tc.host, tc.name, tc.term, desc)
+		}
+	}
 	table := lookup("table", "x-table")
 	if !strings.Contains(table.Description, "必填插槽 head") {
 		t.Error("公共表格需要 head 插槽提示")

@@ -159,6 +159,20 @@ func describe(spec engine.SugarComponent) string {
 	add("必填插槽 ", requiredSlots)
 	add("插槽 ", slots)
 	switch spec.Tag {
+	case "x-tabs":
+		parts = append(parts, "active 填初始面板 ID，按钮与面板共用这一选择")
+	case "x-tab":
+		parts = append(parts, "panel 对应面板 ID，正文可写文本、t 取词或子元素")
+	case "x-tab-panel":
+		parts = append(parts, "panel 与按钮一致，由最近的 x-tabs 指定初始选择")
+	case "x-field":
+		parts = append(parts, "自动将帮助与错误 ID 并入 aria-describedby")
+	case "x-date-range":
+		parts = append(parts, "按起止顺序放两个原生日期输入，分别保留字段名")
+	case "x-bulk-bar":
+		parts = append(parts, "默认使用已选数量词条，自定义 count 保留 {n}")
+	case "x-bulk-btn":
+		parts = append(parts, "保留原生 form、formaction、formmethod、name、value 和 disabled，正文支持 t 取词")
 	case "x-table":
 		parts = append(parts, "head 只写业务列，selectable 控制勾选列，actions 控制操作列")
 	case "x-row-actions":
