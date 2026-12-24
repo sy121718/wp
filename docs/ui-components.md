@@ -47,11 +47,13 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
 | `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，与表格共用多选设置 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
-| `<x-card>` / `<x-modal>` / `<x-bulk-bar>` | 卡片、对话框与批量操作栏 |
+| `<x-card>` / `<x-modal>` | 卡片与对话框 |
+| `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
+| `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
 | `<form x-write method="post">` / `<form x-drawer method="post">` | 提供 id 与 action，自动加入 CSRF、局部反馈、保存操作和提交权限判断 |
-| `<table x-table>` / `<button x-bulk-btn type="submit">` | 统一列表表头、批量确认和按钮 |
+| `<table x-table>` | 统一列表表头、行选择与滚动容器 |
 | `<x-widget>` | 独立区域按需加载。示例为 `<x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter" />`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
-| `<input x-search type="search">` / `<x-segmented>` / `<x-multiselect>` / `<select x-select>` / `<a x-filter-reset>` | 筛选控件单标签声明：`<x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys" t:label="aiSessColProv\|供应商" t:placeholder="aiSessAllProv\|全部供应商" />`（兼容 `[]string` 与 `{ID, Name}` 结构体切片，自动派生 `id` 与 `aria-label`） |
+| `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
 | `x-if="cond"` 与缺键安全 `??` | `<a x-if="!mineOnly" :href="...">` 自动外包 `{{if (!mineOnly)}}...{{end}}`；`.SessionsAction ?? "/admin/ai/sessions"` 对 `nil` 与 `map` 缺键安全回落 |
@@ -141,15 +143,15 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 1.3 批量条 `bulk_bar.html`
 
-`bulkBarOpen(count)` 打开外壳与计数行，中间写页面自己的按钮/字段，`bulkBarClose()` 关闭。
-`bulkBtn(label, cls, confirm, danger)` 是标准提交按钮（可省参数）。
+在列表的提交表单内用 `div x-bulk-bar` 包住批量操作。将权限条件同时用于操作栏和表格的 `:selectable`。Jet 只为可操作的用户输出操作栏，初始隐藏。选中行后，列表控件显示操作栏并把文案中的 `{n}` 替换为勾选数量。
 
 ```jet
-{{import "../partials/bulk_bar.html"}}
-{{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-    <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("admin.inventory.reasons.enable", "启用") }}</button>
-    {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.menus.confirm_delete", "确认删除？"), danger=true)}}
-{{yield bulkBarClose()}}
+{{if canBulk && len(.Rows) > 0}}
+<div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+    <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")'
+            :confirm='t("ruleConfirmDel", "确认删除？")' danger></button>
+</div>
+{{end}}
 ```
 
 ### 1.3.1 表格骨架 `table_shell.html`（声明式多选开关）
@@ -274,6 +276,25 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 ```
 
 ---
+
+### 1.7 标签页 `tabs_shell.html`
+
+按钮和面板使用相同的 `panel` 值。初始激活项在两处都写 `active`。Jet 生成标签角色和双向关联的 `aria-controls`、`aria-labelledby`，未激活的按钮带 `tabindex="-1"`，对应面板带 `hidden`。独立授权的内容要把按钮和面板放进同一个权限条件。下例中的 `canCrawlRead` 取自收录页的抓取记录读取权限。
+
+```jet
+<div x-tabs id="index-tabs">
+    <div x-tab-list>
+        <button x-tab type="button" panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active></button>
+        {{if canCrawlRead}}
+        <button x-tab type="button" panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")'></button>
+        {{end}}
+    </div>
+    <div x-tab-panel panel="ix-overview" active>…</div>
+    {{if canCrawlRead}}
+    <div x-tab-panel panel="ix-crawl">…</div>
+    {{end}}
+</div>
+```
 
 ## 二、表单与字段
 
@@ -683,12 +704,24 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 
 ## 10. 基础选择与自动筛选组件（`select_field.html` / `filter_controls.html`）
 
-统一封装单选下拉、多选下拉、独立搜索框、行内分段与筛选重置：
+筛选表单使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。手写选项时用 `selected` 或 `:selected` 表示选中。自动生成时用 `:options` 传候选项，用 `:value` 传当前值，多选传值列表。两种写法都要写完整的 `</select>`。
 
-- **基础选择部件**：[select_field.html](pkg/view/ui/templates/admin/partials/select_field.html) 提供通用的 `selectOpen / selectOpt / selectClose`（单选 `.wbs`）与 `multiSelectOpen / multiSelectOpt / multiSelectClose`（多选 `.wbms`），支持通过参数控制是否显示选项搜索框：
+```jet
+<select x-segmented name="status" :label='t("odColStatus", "状态")'>
+    <option value="" :selected='.Status == ""'>{{t("invFilterAll", "（全部）")}}</option>
+    <option value="pending" :selected='.Status == "pending"'>{{t("odStatusPending", "待处理")}}</option>
+    <option value="shipped" :selected='.Status == "shipped"'>{{t("odStatusShipped", "已发包")}}</option>
+</select>
+<select x-multiselect multiple name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys"
+        :label='t("aiSessColProv", "供应商")' :placeholder='t("aiSessAllProv", "全部供应商")'></select>
+```
+
+Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html) 把分段选项展开成同名单选按钮，把多选项展开成同名复选框。实际提交沿用控件的 `name` 和选项值。单选下拉用 `select x-select`，搜索框和重置链接分别用 `input x-search` 与 `a x-filter-reset`。
+
+- **基础选择部件**：[select_field.html](../pkg/view/ui/templates/admin/partials/select_field.html) 提供通用的 `selectOpen / selectOpt / selectClose`（单选 `.wbs`）与 `multiSelectOpen / multiSelectOpt / multiSelectClose`（多选 `.wbms`），支持通过参数控制是否显示选项搜索框：
   - `searchable="auto" | "always" | "none"`（对应 `data-wb-search`），默认 `"auto"`；
   - `threshold="4"`（对应 `data-wb-search-threshold`），选项数量达到阈值时自动显示搜索框（默认 4 项即出搜索，少于 4 项保持简洁）。
-- **筛选栏专用部件与 800ms 防抖**：[filter_controls.html](pkg/view/ui/templates/admin/partials/filter_controls.html) 提供 `searchField`、`segmentedOpen/Opt/Close`、`selectFilterOpen/Opt/Close`、`multiFilterOpen/Opt/Close`、`filterReset`：
+- **筛选栏专用部件与 800ms 防抖**：[filter_controls.html](../pkg/view/ui/templates/admin/partials/filter_controls.html) 提供 `searchField`、`segmentedOpen/Opt/Close`、`selectFilterOpen/Opt/Close`、`multiFilterOpen/Opt/Close`、`filterReset`：
   - 配合 `<form data-auto-filter>` 使用时，行内分段与单选点击即刷新；
   - 多选下拉支持「**停顿 800ms 局部刷新 + 点空白关闭立即合并提交**」（`debounce="800"`）：勾选期间弹层不闪关、多次勾选/连续点 `×` 合并为 1 次局部刷新并用 `AbortController` 中止在途旧请求，关闭弹层时若已通过局部防抖同步则不重复发请求。
 
