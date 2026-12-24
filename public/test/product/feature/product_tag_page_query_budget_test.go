@@ -92,7 +92,10 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
-	engine.Group("").Scene("product").Page().GET("/admin/product-tags", h.ProductTagsPage)
+	engine.Group("").Scene("product").GET("/admin/product-tags", h.ProductTagsPage).Page(producthttp.ProductTagsPageTemplate)
+	if err := engine.Group("/admin/product-tags").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
 	return &tagPageFixture{engine: engine, db: db, projects: projects, counter: counter}
 }

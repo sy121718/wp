@@ -40,8 +40,11 @@ func attributesPageRequest(t *testing.T, h *ProductHandle, target string) *httpt
 		})
 		c.Next()
 	})
-	admin := engine.Group("/admin").Scene("product").Page()
-	admin.GET("/product-attributes", h.ProductAttributesPage).Name("admin.product.attributes")
+	admin := engine.Group("/admin").Scene("product")
+	admin.GET("/product-attributes", h.ProductAttributesPage).Page(ProductAttributesPageTemplate).Name("admin.product.attributes")
+	if err := engine.Group("/admin/product-attributes").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	registerNamedStubs(engine, "/admin", map[string]string{
 		"admin.product.attributesNew":  "/product-attributes/new",
 		"admin.product.attributesEdit": "/product-attributes/edit",

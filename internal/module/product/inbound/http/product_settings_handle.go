@@ -14,24 +14,26 @@ import (
 const ProductSettingsPageTemplate = "admin/product/product_settings.html"
 
 // ProductSettingsPage 渲染商品设置页。
-func (h *ProductHandle) ProductSettingsPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductSettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[productdto.ProductSettingsQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.SettingsPageFacts(c.Request().Context(), q.Project)
+	ctx := c.Request().Context()
+	data, err := h.svc.SettingsPageFacts(ctx, q.Project)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductSettingsPageTemplate, data), nil
+	return data, nil
 }
 
 // ProductSettingsSave 保存商品设置。
-func (h *ProductHandle) ProductSettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductSettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[productdto.ProductSettingsFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	in := &productdto.ProductSettingsResp{
 		WarnBelowCost:           form.WarnBelowCost == "1",
 		DefaultBundleLayout:     strings.TrimSpace(form.DefaultBundleLayout),
@@ -42,11 +44,15 @@ func (h *ProductHandle) ProductSettingsSave(c *web.Ctx) (web.Result, error) {
 		CatalogMode:             form.CatalogMode == "1",
 		NewBadgeDays:            formInt(form.NewBadgeDays),
 	}
-	if err := h.svc.SaveProductSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
-		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.SaveProductSettings(ctx, strings.TrimSpace(form.ProjectID), in,
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // formInt 解析设置表单里的可选数字字段：空串或非法值归零（范围收敛归 service）。
@@ -59,13 +65,17 @@ func formInt(raw string) int {
 }
 
 // ProductSettingsTemplateBind 设默认商品详情/列表模板并写设置审计。
-func (h *ProductHandle) ProductSettingsTemplateBind(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductSettingsTemplateBind(c *web.Ctx) error {
 	form, err := binding.Form[productdto.ProductTemplateBindFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BindFrontTemplate(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c)); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.BindFrontTemplate(ctx, form, builtin.CurrentUserID(c), builtin.OperatorName(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

@@ -819,11 +819,16 @@ func newPricingPageEngine(t *testing.T) (*web.Router, *pricingFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/product-pricing", handle.ProductPricingPage)
-	engine.GET("/admin/product-pricing/history", handle.ProductPricingHistoryPage)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/preview", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).PreviewPricing)
+	engine.GET("/admin/product-pricing", handle.ProductPricingPage).Page(producthttp.ProductPricingPageTemplate)
+	engine.GET("/admin/product-pricing/history", handle.ProductPricingHistoryPage).Page(producthttp.ProductPricingHistoryPageTemplate)
+	engine.Group("").Scene("product").POST("/api/product/pricing/preview", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).PreviewPricing).Fragment("admin/product/components/pricing_preview_result.html")
 
-	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)
+	engine.Group("").Scene("product").POST("/api/product/pricing/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)
+	for _, prefix := range []string{"/admin/product-pricing", "/api/product/pricing"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return engine, f
 }
 
@@ -887,8 +892,8 @@ func TestPricingAdminPages(t *testing.T) {
 
 	form.Set("note", "后台改价")
 	rec = postForm(engine, "/api/product/pricing/apply", form)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("应用调价应返回 HTML 成功片段，实际 %d：%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), `"code":200`) {
+		t.Fatalf("应用调价应返回 Action JSON 200，实际 %d X-UI-Action=%q：%s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Body.String())
 	}
 	if got := pfPriceOf(t, f, pfGetProduct(t, f, p.ID).Variants[0].SKUCode); got != 66.99 {
 		t.Fatalf("应用后库里应为 66.99，实际 %v", got)
@@ -902,7 +907,7 @@ func TestPricingAdminPages(t *testing.T) {
 	}
 
 	rec = postForm(engine, "/api/product/pricing/apply", form)
-	if rec.Code == http.StatusOK || !strings.Contains(rec.Body.String(), "data-ui-error") || strings.TrimSpace(rec.Body.String()) == "" {
+	if rec.Code == http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || strings.TrimSpace(rec.Body.String()) == "" {
 		t.Fatalf("无改动时应用应回失败 + 可读文案，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 }
@@ -916,11 +921,11 @@ func mustPricingJSON(t *testing.T, data any) []byte {
 	return raw
 }
 
-// assertHTMLSuccess 断言写端点返回带状态区的 HTML 成功片段。
+// assertHTMLSuccess 断言写端点返回 Action JSON 成功响应。
 func assertHTMLSuccess(t *testing.T, rec *httptest.ResponseRecorder, action string) {
 	t.Helper()
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("%s应返回 HTML 成功片段，实际 %d：%s", action, rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), `"code":200`) {
+		t.Fatalf("%s应返回 Action JSON 成功响应，实际 %d X-UI-Action=%q：%s", action, rec.Code, rec.Header().Get("X-UI-Action"), rec.Body.String())
 	}
 }
 

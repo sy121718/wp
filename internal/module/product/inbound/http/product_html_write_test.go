@@ -94,6 +94,27 @@ func assertProductHTMLWrite(t *testing.T, rec *httptest.ResponseRecorder, status
 	}
 }
 
+func assertProductActionWrite(t *testing.T, rec *httptest.ResponseRecorder, status int, wantMsg string) {
+	t.Helper()
+	body := rec.Body.String()
+	if rec.Code != status || rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("Action 出口不符：%d X-UI-Action=%q %s %s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"), body)
+	}
+	if wantMsg != "" && !strings.Contains(body, wantMsg) {
+		t.Fatalf("Action 响应缺少 %q：%s", wantMsg, body)
+	}
+	for _, forbidden := range []string{"<!DOCTYPE", "<html", "<body", "SQLSTATE", "private-error"} {
+		if strings.Contains(body, forbidden) {
+			t.Fatalf("Action 响应含 HTML 或内部信息 %q：%s", forbidden, body)
+		}
+	}
+	for _, header := range []string{"Location", "HX-Redirect", "HX-Location", "HX-Refresh"} {
+		if rec.Header().Get(header) != "" {
+			t.Fatalf("后端不应控制导航：%s", header)
+		}
+	}
+}
+
 func TestProductCreateHTMLNativeForm(t *testing.T) {
 	for _, price := range []string{"absent", "0", "12.50"} {
 		t.Run(price, func(t *testing.T) {
@@ -129,7 +150,7 @@ func TestProductUpdateHTMLStructuredJSON(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	productHTMLWriteEngine(svc).ServeHTTP(rec, req)
-	assertProductHTMLWrite(t, rec, http.StatusOK, `role="status"`)
+	assertProductActionWrite(t, rec, http.StatusOK, `"code":200`)
 	got := svc.updated
 	if got == nil || got.ID != "body-id" || got.ProjectID != "body-project" || got.OperatorID != "trusted-operator" || got.DefaultPrice == nil || *got.DefaultPrice != 0 {
 		t.Fatalf("复杂编辑输入或可信操作人丢失：%+v", got)
@@ -143,7 +164,7 @@ func TestProductUpdateHTMLStructuredJSON(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		productHTMLWriteEngine(svc).ServeHTTP(rec, req)
-		assertProductHTMLWrite(t, rec, http.StatusBadRequest, "data-ui-error")
+		assertProductActionWrite(t, rec, http.StatusBadRequest, `"code":400`)
 		if svc.updated != nil {
 			t.Fatal("非法 JSON 不应进入 Service")
 		}
@@ -151,11 +172,14 @@ func TestProductUpdateHTMLStructuredJSON(t *testing.T) {
 }
 
 func TestProductHTMLWriteRejectsInvalidBody(t *testing.T) {
-	for _, tc := range []struct{ path, body, contentType string }{
-		{"/api/product/create?name=query-only", "", "application/x-www-form-urlencoded"},
-		{"/api/product/create", "name=bad&defaultPrice=not-a-price", "application/x-www-form-urlencoded"},
-		{"/api/product/create", `{"name":"json-is-not-form"}`, "application/json"},
-		{"/api/product/delete?id=query-only", "", "application/x-www-form-urlencoded"},
+	for _, tc := range []struct {
+		path, body, contentType string
+		action                  bool
+	}{
+		{"/api/product/create?name=query-only", "", "application/x-www-form-urlencoded", false},
+		{"/api/product/create", "name=bad&defaultPrice=not-a-price", "application/x-www-form-urlencoded", false},
+		{"/api/product/create", `{"name":"json-is-not-form"}`, "application/json", false},
+		{"/api/product/delete?id=query-only", "", "application/x-www-form-urlencoded", true},
 	} {
 		t.Run(tc.path+tc.body, func(t *testing.T) {
 			svc := &productHTMLWriteStub{}
@@ -163,7 +187,11 @@ func TestProductHTMLWriteRejectsInvalidBody(t *testing.T) {
 			req.Header.Set("Content-Type", tc.contentType)
 			rec := httptest.NewRecorder()
 			productHTMLWriteEngine(svc).ServeHTTP(rec, req)
-			assertProductHTMLWrite(t, rec, http.StatusBadRequest, "data-ui-error")
+			if tc.action {
+				assertProductActionWrite(t, rec, http.StatusBadRequest, `"code":400`)
+			} else {
+				assertProductHTMLWrite(t, rec, http.StatusBadRequest, "data-ui-error")
+			}
 			if svc.created != nil || svc.deleted != nil {
 				t.Fatal("绑定失败不应进入 Service")
 			}
@@ -175,12 +203,12 @@ func TestProductDeleteHTMLNativeForm(t *testing.T) {
 	svc := &productHTMLWriteStub{}
 	engine := productHTMLWriteEngine(svc)
 	rec := productHTMLForm(engine, "/api/product/delete?id=wrong&projectId=wrong", url.Values{"id": {"body-id"}, "projectId": {"body-project"}, "operatorId": {"forged"}})
-	assertProductHTMLWrite(t, rec, http.StatusOK, `role="status"`)
+	assertProductActionWrite(t, rec, http.StatusOK, `"code":200`)
 	if svc.deleted == nil || svc.deleted.ID != "body-id" || svc.deleted.ProjectID != "body-project" || svc.deleted.OperatorID != "trusted-operator" {
 		t.Fatalf("删除输入错误：%+v", svc.deleted)
 	}
 	rec = productHTMLForm(engine, "/api/product/bulk-delete?ids=query-id", url.Values{"ids": {"body-1", "body-2"}, "projectId": {"body-project"}})
-	assertProductHTMLWrite(t, rec, http.StatusOK, `role="status"`)
+	assertProductActionWrite(t, rec, http.StatusOK, `"code":200`)
 	if svc.bulk == nil || svc.bulk.ProjectID != "body-project" || !reflect.DeepEqual(svc.bulk.IDs, []string{"body-1", "body-2"}) {
 		t.Fatalf("批量重复字段绑定错误：%+v", svc.bulk)
 	}
@@ -192,10 +220,18 @@ func TestProductHTMLWriteErrorsAndEarlyCSRF(t *testing.T) {
 			svc := &productHTMLWriteStub{err: errors.New("SQLSTATE private-error")}
 			values := url.Values{"name": {"商品"}, "id": {"product-1"}, "ids": {"product-1"}}
 			rec := productHTMLForm(productHTMLWriteEngine(svc), "/api/product/"+path, values)
-			assertProductHTMLWrite(t, rec, http.StatusInternalServerError, "data-ui-error")
+			if path == "create" {
+				assertProductHTMLWrite(t, rec, http.StatusInternalServerError, "data-ui-error")
+			} else {
+				assertProductActionWrite(t, rec, http.StatusInternalServerError, `"code":500`)
+			}
 			svc = &productHTMLWriteStub{}
 			rec = productHTMLForm(productHTMLWriteEngine(svc, builtin.CSRFMiddleware()), "/api/product/"+path, values)
-			assertProductHTMLWrite(t, rec, http.StatusForbidden, "data-ui-error")
+			if path == "create" {
+				assertProductHTMLWrite(t, rec, http.StatusForbidden, "data-ui-error")
+			} else {
+				assertProductActionWrite(t, rec, http.StatusForbidden, `"code":403`)
+			}
 			if svc.created != nil || svc.deleted != nil || svc.bulk != nil {
 				t.Fatal("CSRF 拒绝后不应调用业务")
 			}

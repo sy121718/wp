@@ -31,21 +31,26 @@ func newCreateFlowEngine(t *testing.T, middleware ...web.Middleware) (*web.Route
 	engine.Use(middleware...)
 	grantProductPerms(engine)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/products", handle.ProductsPage)
-	engine.GET("/admin/products/new", handle.ProductNewPage)
-	engine.GET("/admin/products/detail", handle.ProductDetailPage)
+	engine.GET("/admin/products", handle.ProductsPage).Page(producthttp.ProductListPageTemplate)
+	engine.GET("/admin/products/new", handle.ProductNewPage).Page(producthttp.ProductNewPageTemplate)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage).Page(producthttp.ProductDetailPageTemplate)
 
 	write := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
 	engine.Group("").Scene("product").Fragment().POST("/api/product/create", write.Create)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/update", write.Update)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/delete", write.Delete)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/bulk-delete", write.BulkDelete)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/rating/add", write.AddRating)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/rating/delete", write.DeleteRating)
+	engine.Group("").Scene("product").POST("/api/product/update", write.Update)
+	engine.Group("").Scene("product").POST("/api/product/delete", write.Delete)
+	engine.Group("").Scene("product").POST("/api/product/bulk-delete", write.BulkDelete)
+	engine.Group("").Scene("product").POST("/api/product/rating/add", write.AddRating).Fragment("admin/product/components/product_rating_panel.html")
+	engine.Group("").Scene("product").POST("/api/product/rating/delete", write.DeleteRating).Fragment("admin/product/components/product_rating_panel.html")
 	engine.Group("").Scene("product").JSON().POST("/api/product/bulk-pricing", write.BulkPricing)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/seo-score", handle.SeoScore)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/category/seo-score", handle.CategorySeoScore)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/brand/seo-score", handle.BrandSeoScore)
+	engine.Group("").Scene("product").POST("/api/product/seo-score", handle.SeoScore).Fragment("admin/product/components/product_seo_panel.html")
+	engine.Group("").Scene("product").POST("/api/product/category/seo-score", handle.CategorySeoScore).Fragment("admin/product/components/product_seo_panel.html")
+	engine.Group("").Scene("product").POST("/api/product/brand/seo-score", handle.BrandSeoScore).Fragment("admin/product/components/product_seo_panel.html")
+	for _, prefix := range []string{"/admin/products", "/api/product"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return engine, f
 }
 

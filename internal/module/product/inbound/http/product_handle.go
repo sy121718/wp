@@ -119,16 +119,21 @@ func (h *ProductHandle) Create(c *web.Ctx) (web.Result, error) {
 }
 
 // Update 接收编辑器的结构化对象，交 Service 在同一事务内更新主体与投放账本。
-func (h *ProductHandle) Update(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) Update(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.UpdateReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.Update(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // Get 读取单个商品事实。
@@ -158,41 +163,55 @@ func (h *ProductHandle) List(c *web.Ctx) (web.Result, error) {
 }
 
 // Delete 只绑定写入 body，操作人始终取自当前登录态。
-func (h *ProductHandle) Delete(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) Delete(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.Delete(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // BulkDelete 保留 Service 的整批原子语义。
-func (h *ProductHandle) BulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[productdto.BulkDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.BulkDeleteProducts(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.BulkDeleteProducts(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // CreateVariant 绑定变体创建表单并注入可信操作人。
-func (h *ProductHandle) CreateVariant(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CreateVariant(c *web.Ctx) error {
 	req, err := binding.Form[productdto.CreateVariantReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if _, err := h.svc.CreateVariant(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateVariant(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // UpdateVariant 接收变体结构化对象并交 JSON 结果。
@@ -210,16 +229,21 @@ func (h *ProductHandle) UpdateVariant(c *web.Ctx) (web.Result, error) {
 }
 
 // DeleteVariant 删除变体并交统一成功出口。
-func (h *ProductHandle) DeleteVariant(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) DeleteVariant(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteVariantReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if err := h.svc.DeleteVariant(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.DeleteVariant(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // GenerateVariants 按属性组合生成变体并交 JSON 结果。
@@ -237,43 +261,50 @@ func (h *ProductHandle) GenerateVariants(c *web.Ctx) (web.Result, error) {
 }
 
 // SaveVariantList 保存编辑器提交的变体列表。
-func (h *ProductHandle) SaveVariantList(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) SaveVariantList(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.SaveVariantListReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if _, err := h.svc.SaveVariantList(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.SaveVariantList(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // AddRating 接收标准表单并返回完整评分区域，不替换商品编辑器。
-func (h *ProductHandle) AddRating(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) AddRating(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.AddRatingReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.AddRating(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.AddRating(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(productRatingPanelTemplate, ratingPanelData(res)), nil
+	return ratingPanelData(res), nil
 }
 
 // DeleteRating 将删除后的评分事实交同一 Jet 区域，失败保留当前输入。
-func (h *ProductHandle) DeleteRating(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) DeleteRating(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.DeleteRatingReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.DeleteRating(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.DeleteRating(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(productRatingPanelTemplate, ratingPanelData(res)), nil
+	return ratingPanelData(res), nil
 }
 
 // ratingPanelData 是评分区域唯一的数据形状：模板只认 Rating 一项。

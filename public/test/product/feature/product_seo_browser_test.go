@@ -98,13 +98,18 @@ func TestProductSEORealBrowser(t *testing.T) {
 	}
 
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.Group("").Page().GET("/admin/products/seo", handle.ProductSEOPage).Name("admin.product.seo")
-	engine.Group("").Page().GET("/admin/products/detail", handle.ProductDetailPage).Name("admin.product.detail")
-	engine.Group("").Page().GET("/admin/products/edit", handle.ProductEditPage).Name("admin.product.edit")
-	engine.Group("").Page().GET("/admin/product-categories", handle.ProductCategoriesPage).Name("admin.product.categories")
+	engine.Group("").GET("/admin/products/seo", handle.ProductSEOPage).Page(producthttp.ProductSEOPageTemplate).Name("admin.product.seo")
+	engine.Group("").GET("/admin/products/detail", handle.ProductDetailPage).Page(producthttp.ProductDetailPageTemplate).Name("admin.product.detail")
+	engine.Group("").GET("/admin/products/edit", handle.ProductEditPage).Page(producthttp.ProductEditPageTemplate).Name("admin.product.edit")
+	engine.Group("").GET("/admin/product-categories", handle.ProductCategoriesPage).Page(producthttp.ProductCategoriesPageTemplate).Name("admin.product.categories")
 	engine.Group("").Page().GET("/admin/product-categories/edit", handle.ProductCategoryEditPage).Name("admin.product.categoriesEdit")
-	engine.Group("").Page().GET("/admin/product-brands", handle.ProductBrandsPage).Name("admin.product.brands")
+	engine.Group("").GET("/admin/product-brands", handle.ProductBrandsPage).Page(producthttp.ProductBrandsPageTemplate).Name("admin.product.brands")
 	engine.Group("").Page().GET("/admin/product-brands/edit", handle.ProductBrandEditPage).Name("admin.product.brandsEdit")
+	for _, prefix := range []string{"/admin/products", "/admin/product-categories", "/admin/product-brands"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	mountStaticAssets(engine)
 
 	server := httptest.NewServer(engine)

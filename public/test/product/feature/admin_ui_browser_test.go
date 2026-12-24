@@ -67,18 +67,23 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 	})
 	router.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	pages := router.Group("").Scene("product").Page()
-	pages.GET("/admin/product-brands", h.ProductBrandsPage)
-	pages.GET("/admin/product-categories", h.ProductCategoriesPage)
-	pages.GET("/admin/product-tags", h.ProductTagsPage)
+	pages := router.Group("").Scene("product")
+	pages.GET("/admin/product-brands", h.ProductBrandsPage).Page(producthttp.ProductBrandsPageTemplate)
+	pages.GET("/admin/product-categories", h.ProductCategoriesPage).Page(producthttp.ProductCategoriesPageTemplate)
+	pages.GET("/admin/product-tags", h.ProductTagsPage).Page(producthttp.ProductTagsPageTemplate)
 
 	write := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
 	router.GET("/api/product/category/parents", write.ProductCategoryParents)
 	router.GET("/api/product/tag/products", write.ListTagProducts)
-	router.POST("/api/product/category/seo-score", h.CategorySeoScore)
-	router.POST("/api/product/brand/seo-score", h.BrandSeoScore)
+	router.POST("/api/product/category/seo-score", h.CategorySeoScore).Fragment("admin/product/components/product_seo_panel.html")
+	router.POST("/api/product/brand/seo-score", h.BrandSeoScore).Fragment("admin/product/components/product_seo_panel.html")
 	router.POST("/api/product/category/update", write.UpdateCategory)
 	router.POST("/api/product/brand/update", write.UpdateBrand)
+	for _, prefix := range []string{"/admin/product-brands", "/admin/product-categories", "/admin/product-tags", "/api/product"} {
+		if err := router.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	mountStaticAssets(router)
 	return router
 }

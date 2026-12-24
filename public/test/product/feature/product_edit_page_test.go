@@ -13,6 +13,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -251,10 +252,14 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	pageview.InstallOnRouter(engine)
 	grantProductPerms(engine)
 	failing := &failedAttributeListService{ProductService: f.svc}
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: failing, Reader: f.svc})
-	engine.GET("/admin/products/edit", handle.ProductEditPage)
+	engine.GET("/admin/products/edit", handle.ProductEditPage).Page(producthttp.ProductEditPageTemplate)
+	if err := engine.Group("/admin/products/edit").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	page := httptest.NewRecorder()
 	engine.ServeHTTP(page, httptest.NewRequest(http.MethodGet,
@@ -263,9 +268,10 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 		t.Fatalf("属性查询故障未在当前工程注入：calls=%d project=%q", failing.calls, failing.projectID)
 	}
 	if page.Code != http.StatusInternalServerError || !strings.HasPrefix(page.Header().Get("Content-Type"), "text/html") ||
-		!strings.Contains(page.Body.String(), "系统内部错误") || strings.Contains(page.Body.String(), "<html") ||
+		!strings.Contains(page.Body.String(), "data-ui-error") ||
+		!strings.Contains(page.Body.String(), "系统内部错误") ||
 		strings.Contains(page.Body.String(), "injected attribute list failure") || strings.Contains(page.Body.String(), "internal detail") {
-		t.Fatalf("属性取数失败应返回 500 错误片段且不泄露内部原文：%d %s", page.Code, page.Body.String())
+		t.Fatalf("属性取数失败应返回 500 错误页且不泄露内部原文：%d %s", page.Code, page.Body.String())
 	}
 
 }

@@ -50,8 +50,11 @@ func newScopeTransmitEngine(t *testing.T) (*web.Router, *scopeTransmitFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products})
-	engine.GET("/admin/products/detail", handle.ProductDetailPage)
-	engine.POST("/admin/products/variant/preview", handle.PreviewVariant)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage).Page(producthttp.ProductDetailPageTemplate)
+	engine.JSON().POST("/admin/products/variant/preview", handle.PreviewVariant)
+	if err := engine.Group("/admin/products").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, f
 }
 

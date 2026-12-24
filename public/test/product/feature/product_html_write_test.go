@@ -107,9 +107,9 @@ func TestProductUpdateHTTPPersistsEditorObject(t *testing.T) {
 		"brandId": brand.ID, "tagIds": []string{tag.ID},
 	}
 	response := postJSON(t, engine, "/api/product/update?name=query-only&projectId=forged-query", body)
-	html := assertProductHTMLResponse(t, response, http.StatusOK)
-	if !strings.Contains(html, `<p role="status">操作成功</p>`) {
-		t.Fatalf("成功必须返回真实 Jet 成功片段：%s", html)
+	actionBody := assertProductActionResponse(t, response, http.StatusOK)
+	if !strings.Contains(actionBody, `"code":200`) || !strings.Contains(actionBody, `"message":"操作成功"`) {
+		t.Fatalf("成功必须返回 Action JSON 成功响应：%s", actionBody)
 	}
 	got := get()
 	var storedDescription map[string]any
@@ -131,7 +131,7 @@ func TestProductUpdateHTTPPersistsEditorObject(t *testing.T) {
 		"attributeIds": []string{}, "categoryIds": []string{}, "tagIds": []string{},
 		"primaryCategoryId": "", "brandId": "", "defaultPrice": 0, "weight": 0,
 	}
-	assertProductHTMLResponse(t, postJSON(t, engine, "/api/product/update", body), http.StatusOK)
+	assertProductActionResponse(t, postJSON(t, engine, "/api/product/update", body), http.StatusOK)
 	got = get()
 	if err := json.Unmarshal(got.Description, &storedDescription); err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestProductUpdateHTTPPersistsEditorObject(t *testing.T) {
 		got.DefaultPrice == nil || *got.DefaultPrice != 0 || got.Weight == nil || *got.Weight != 0 {
 		t.Fatalf("空关联、全取消集合或数值零没有落库：%+v", got)
 	}
-	assertProductHTMLResponse(t, postJSON(t, engine, "/api/product/update", map[string]any{
+	assertProductActionResponse(t, postJSON(t, engine, "/api/product/update", map[string]any{
 		"projectId": f.projectID, "id": p.ID, "clearDefaultPrice": true, "clearWeight": true,
 	}), http.StatusOK)
 	got = get()
@@ -188,14 +188,14 @@ func TestProductUpdateHTTPRejectsInvalidAndForeign(t *testing.T) {
 			if _, ok := tc.body["projectId"]; !ok {
 				tc.body["projectId"] = f.projectID
 			}
-			assertProductHTMLResponse(t, postJSON(t, engine, "/api/product/update", tc.body), tc.status)
+			assertProductActionResponse(t, postJSON(t, engine, "/api/product/update", tc.body), tc.status)
 			got, err := f.svc.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
 			if err != nil || got.Name != p.Name || len(got.CategoryIDs) != 0 || got.Weight != nil || got.DefaultPrice != nil {
 				t.Fatalf("拒绝后商品不得被部分修改：%v %+v", err, got)
 			}
 		})
 	}
-	assertProductHTMLResponse(t, postProductHTMLForm(engine, "/api/product/update", url.Values{"projectId": {f.projectID}, "id": {p.ID}, "name": {"旧表单不得绑定"}}), http.StatusBadRequest)
+	assertProductActionResponse(t, postProductHTMLForm(engine, "/api/product/update", url.Values{"projectId": {f.projectID}, "id": {p.ID}, "name": {"旧表单不得绑定"}}), http.StatusBadRequest)
 }
 
 func TestProductCreateDeleteHTTPFailureAndAtomicity(t *testing.T) {
@@ -221,12 +221,12 @@ func TestProductCreateDeleteHTTPFailureAndAtomicity(t *testing.T) {
 	rec = postProductHTMLForm(engine, "/api/product/create", values)
 	assertProductHTMLResponse(t, rec, http.StatusConflict)
 	rec = postProductHTMLForm(engine, "/api/product/delete?id="+id, url.Values{"projectId": {f.projectID}})
-	assertProductHTMLResponse(t, rec, http.StatusBadRequest)
+	assertProductActionResponse(t, rec, http.StatusBadRequest)
 	if _, err := f.svc.Get(t.Context(), &productdto.GetReq{ProjectID: f.projectID, ID: id}); err != nil {
 		t.Fatalf("query 中的 ID 不得进入删除 body：%v", err)
 	}
 	rec = postProductHTMLForm(engine, "/api/product/delete", url.Values{"projectId": {f.projectID}, "id": {id}})
-	assertProductHTMLResponse(t, rec, http.StatusOK)
+	assertProductActionResponse(t, rec, http.StatusOK)
 	if _, err := f.svc.Get(t.Context(), &productdto.GetReq{ProjectID: f.projectID, ID: id}); err == nil {
 		t.Fatal("成功删除后仍可读取商品")
 	}

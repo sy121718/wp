@@ -40,9 +40,12 @@ func newAttrPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/product-attributes", handle.ProductAttributesPage)
+	engine.GET("/admin/product-attributes", handle.ProductAttributesPage).Page(producthttp.ProductAttributesPageTemplate)
 	engine.GET("/admin/product-attributes/edit", handle.ProductAttributeEditPage)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/attribute/set-values", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).SetAttributeValues)
+	engine.Group("").Scene("product").POST("/api/product/attribute/set-values", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).SetAttributeValues)
+	if err := engine.Group("/admin/product-attributes").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, f
 }
 
@@ -116,8 +119,8 @@ func TestAttributeValuesFormWritesHTML(t *testing.T) {
 		},
 	}
 	rec := postJSON(t, engine, "/api/product/attribute/set-values", body)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("保存应返回 HTML 200: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), `"code":200`) {
+		t.Fatalf("保存应返回 Action JSON 200: %d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Body.String())
 	}
 	got, err := f.svc.GetAttribute(t.Context(), &productdto.GetAttributeReq{ID: group.ID, ProjectID: f.projectID})
 	if err != nil {

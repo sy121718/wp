@@ -40,75 +40,99 @@ type ProductDetailTemplatePort interface {
 type ProductDetailTemplateModePort = presentationcontract.DetailTemplateModePort
 
 // ReapplyDetailTemplatePreset 重新套用详情模板预设文档。
-func (h *ProductHandle) ReapplyDetailTemplatePreset(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ReapplyDetailTemplatePreset(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DetailTemplateModeReapplyReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.ReapplyDetailTemplatePreset(c.Request().Context(), h.modePort, req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.ReapplyDetailTemplatePreset(ctx, h.modePort, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // RollbackDetailTemplateDocument 回滚详情模板文档到指定快照。
-func (h *ProductHandle) RollbackDetailTemplateDocument(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) RollbackDetailTemplateDocument(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DetailTemplateModeRollbackReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.RollbackDetailTemplateDocument(c.Request().Context(), h.modePort, req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.RollbackDetailTemplateDocument(ctx, h.modePort, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // CreateDetailTemplate 新建命名详情模板。
-func (h *ProductHandle) CreateDetailTemplate(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CreateDetailTemplate(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DetailTemplateCreateReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.CreateDetailTemplate(c.Request().Context(), h.templateDeps, req.ProjectID, req.Name, req.CopyFrom); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.CreateDetailTemplate(ctx, h.templateDeps, req.ProjectID, req.Name, req.CopyFrom)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // PublishDetailTemplate 发布详情模板到商品的路径。
-func (h *ProductHandle) PublishDetailTemplate(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) PublishDetailTemplate(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DetailTemplatePublishReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.PublishDetailTemplate(c.Request().Context(), h.templateDeps, req.ProjectID, req.SiteID, req.ProductID, req.TemplateID, req.URLPath); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.PublishDetailTemplate(ctx, h.templateDeps, req.ProjectID, req.SiteID, req.ProductID, req.TemplateID, req.URLPath)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // ApplyDetailTemplate 把模板绑定到商品。
-func (h *ProductHandle) ApplyDetailTemplate(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ApplyDetailTemplate(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DetailTemplateApplyReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.ApplyDetailTemplate(c.Request().Context(), h.templateDeps.Instances, req.ProjectID, req.ProductID, req.TemplateID); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.ApplyDetailTemplate(ctx, h.templateDeps.Instances, req.ProjectID, req.ProductID, req.TemplateID)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // UpdateDetailTemplateURL 改写商品详情页路径。
-func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DetailTemplateUpdateURLReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.UpdateDetailTemplateURL(c.Request().Context(), h.templateDeps.Instances, req.ProjectID, req.ProductID, req.NewPath, req.WithRedirect); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.UpdateDetailTemplateURL(ctx, h.templateDeps.Instances, req.ProjectID, req.ProductID, req.NewPath, req.WithRedirect)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
@@ -179,7 +203,7 @@ func resolveTemplatePageSites(ctx context.Context, sites projectcontract.SiteRea
 }
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。
-func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailTemplateNewPageReq](c)
 	if err != nil {
@@ -204,9 +228,9 @@ func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (web.Result, er
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductDetailTemplateNewPageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Product": product,
-		"Templates": candidates, "DefaultTemplateID": defaultID}), nil
+		"Templates": candidates, "DefaultTemplateID": defaultID}, nil
 }
 
 // ProductDetailTemplatePreview 预览详情模板（数据接口，成功仍交 JSON）。

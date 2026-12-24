@@ -69,14 +69,17 @@ func (f *fakeProductService) GetBrand(_ context.Context, req *productdto.GetBran
 	return nil, productenums.Err(productenums.ErrBrandNotFound)
 }
 
-func postScoreHTML(t *testing.T, handler func(c *web.Ctx) (web.Result, error), form url.Values) *httptest.ResponseRecorder {
+func postScoreHTML(t *testing.T, handler func(c *web.Ctx) (any, error), form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.SetErrorHandler(pageview.FailScene)
 	engine.Use(templates.FailedRenderMiddleware(pageview.Fail))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Scene("product").Fragment().POST("/score", handler)
+	engine.Group("").Scene("product").POST("/score", handler).Fragment(productSEOPanelTemplate)
+	if err := engine.Group("/score").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	req := httptest.NewRequest(http.MethodPost, "/score", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -102,7 +105,7 @@ func TestScorePanelsReturnEntityFacts(t *testing.T) {
 	h := NewProductHandle(ProductHandleDeps{Service: fake})
 	cases := []struct {
 		id, kind, profile, title, path string
-		handler                        func(c *web.Ctx) (web.Result, error)
+		handler                        func(c *web.Ctx) (any, error)
 	}{
 		{"p1", "product", "product", "纯棉T恤", "/tee", h.SeoScore},
 		{"c1", "category", "landing", "男装", "/men", h.CategorySeoScore},

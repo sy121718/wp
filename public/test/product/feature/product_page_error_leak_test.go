@@ -44,8 +44,8 @@ func newProductErrorLeakEnv(t *testing.T) (*web.Router, *attrFixture) {
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
-	engine.Group("").Scene("product").Fragment().POST("/api/product/delete", handle.Delete)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/bulk-delete", handle.BulkDelete)
+	engine.Group("").Scene("product").POST("/api/product/delete", handle.Delete)
+	engine.Group("").Scene("product").POST("/api/product/bulk-delete", handle.BulkDelete)
 	return engine, f
 }
 
@@ -70,11 +70,11 @@ func TestProductPageHidesInternalError(t *testing.T) {
 
 	rec := postForm(engine, "/api/product/delete", url.Values{"projectId": {f.projectID}, "id": {pid}})
 	body := rec.Body.String()
-	if rec.Code == http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("内部错误不该回成功：%d %s", rec.Code, body)
+	if rec.Code == http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("内部错误不该回成功且应为 Action JSON：%d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), body)
 	}
-	assertNoProductInternalLeak(t, "HTML 错误区", body)
-	if !strings.Contains(body, "data-ui-error") || !strings.Contains(body, "系统内部错误") {
+	assertNoProductInternalLeak(t, "Action JSON 错误区", body)
+	if !strings.Contains(body, "系统内部错误") {
 		t.Fatalf("内部错误应给归口文案：%s", body)
 	}
 }
@@ -87,10 +87,10 @@ func TestProductPageKeepsBusinessErrorText(t *testing.T) {
 
 	rec := postForm(engine, "/api/product/delete", url.Values{"projectId": {f.projectID}, "id": {"11111111-1111-1111-1111-111111111111"}})
 	body := rec.Body.String()
-	if rec.Code == http.StatusOK || !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("删不存在的商品应失败并渲染错误区：%d %s", rec.Code, body)
+	if rec.Code == http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("删不存在的商品应失败并返回 Action JSON：%d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), body)
 	}
-	assertNoProductInternalLeak(t, "HTML 错误区", body)
+	assertNoProductInternalLeak(t, "Action JSON 错误区", body)
 	if strings.Contains(body, productenums.ErrNotFound) || strings.TrimSpace(body) == "" {
 		t.Fatalf("业务错误应由 Jet 取词，不该输出裸 key：%s", body)
 	}
@@ -112,10 +112,10 @@ func TestProductPageKeepsBulkLimitText(t *testing.T) {
 	}
 	rec := postForm(engine, "/api/product/bulk-delete", values)
 	body := rec.Body.String()
-	if rec.Code == http.StatusOK || !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("超限应整批拒绝并渲染错误区：%d %s", rec.Code, body)
+	if rec.Code == http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("超限应整批拒绝并返回 Action JSON：%d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), body)
 	}
-	assertNoProductInternalLeak(t, "HTML 错误区", body)
+	assertNoProductInternalLeak(t, "Action JSON 错误区", body)
 	if !strings.Contains(body, "一次最多操作") {
 		t.Fatalf("受控提示应保持可见：%s", body)
 	}

@@ -25,7 +25,7 @@ func (*variantProtocolService) SaveVariantList(context.Context, *productdto.Save
 func TestVariantSaveRejectsWholeListWithJSONItems(t *testing.T) {
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
-	engine.Group("").Scene("product").JSON().POST("/api/product/variant/save", NewProductHandle(ProductHandleDeps{Service: &variantProtocolService{}, DetailDeps: productservice.DetailTemplateDeps{}}).SaveVariantList)
+	engine.Group("").Scene("product").POST("/api/product/variant/save", NewProductHandle(ProductHandleDeps{Service: &variantProtocolService{}, DetailDeps: productservice.DetailTemplateDeps{}}).SaveVariantList)
 	req := httptest.NewRequest(http.MethodPost, "/api/product/variant/save", strings.NewReader("{\"productId\":\"p1\",\"rows\":[]}"))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

@@ -60,7 +60,7 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
 	}})
 	engine.GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(nil))
-	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/create", api.CreateDetailTemplate)
+	engine.Group("").Scene("product").POST("/api/product/detail-template/create", api.CreateDetailTemplate)
 	return engine, scope, port
 }
 

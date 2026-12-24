@@ -57,11 +57,11 @@ func jsonProviderEngine(svc productcontract.ProductService) *web.Router {
 	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
 	h := NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}})
-	e.Group("").Scene("product").Fragment().POST("/api/product/tag/create", h.CreateTag)
-	e.Group("").Scene("product").Fragment().POST("/api/product/category/create", h.CreateCategory)
-	e.Group("").Scene("product").Fragment().POST("/api/product/attribute/create", h.CreateAttribute)
-	e.Group("").Scene("product").Fragment().POST("/api/product/attribute/set-values", h.SetAttributeValues)
-	e.Group("").Scene("product").Fragment().POST("/api/product/bulk-pricing", h.BulkPricing)
+	e.Group("").Scene("product").POST("/api/product/tag/create", h.CreateTag)
+	e.Group("").Scene("product").POST("/api/product/category/create", h.CreateCategory)
+	e.Group("").Scene("product").POST("/api/product/attribute/create", h.CreateAttribute)
+	e.Group("").Scene("product").POST("/api/product/attribute/set-values", h.SetAttributeValues)
+	e.Group("").Scene("product").JSON().POST("/api/product/bulk-pricing", h.BulkPricing)
 	return e
 }
 

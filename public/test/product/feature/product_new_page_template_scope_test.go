@@ -39,7 +39,10 @@ func newNewPageTemplateEngine(t *testing.T) (*web.Router, *detailFixture, string
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres})
-	engine.GET("/admin/products/new", handle.ProductNewPage)
+	engine.GET("/admin/products/new", handle.ProductNewPage).Page(producthttp.ProductNewPageTemplate)
+	if err := engine.Group("/admin/products/new").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, base, other.ID
 }
 

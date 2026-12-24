@@ -8,40 +8,55 @@ import (
 )
 
 // ProductStatusUpdate 是列表行内快捷上架 / 下架 / 归档。
-func (h *ProductHandle) ProductStatusUpdate(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductStatusUpdate(c *web.Ctx) error {
 	req, err := binding.Form[productdto.ProductStatusReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if err := h.svc.UpdateStatus(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = h.svc.UpdateStatus(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // BulkProductStatus 是批量上架 / 下架 / 归档。
-func (h *ProductHandle) BulkProductStatus(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkProductStatus(c *web.Ctx) error {
 	req, err := binding.Form[productdto.BulkProductStatusReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if _, err := h.svc.BulkUpdateStatus(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.BulkUpdateStatus(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // BulkProductCategory 是批量改分类。
-func (h *ProductHandle) BulkProductCategory(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkProductCategory(c *web.Ctx) error {
 	req, err := binding.Form[productdto.BulkProductCategoryReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	if _, err := h.svc.BulkUpdateCategory(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.BulkUpdateCategory(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

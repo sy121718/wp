@@ -432,15 +432,20 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 
-	engine.GET("/admin/product-categories", handle.ProductCategoriesPage)
+	engine.GET("/admin/product-categories", handle.ProductCategoriesPage).Page(producthttp.ProductCategoriesPageTemplate)
 
-	engine.GET("/admin/product-brands", handle.ProductBrandsPage)
-	engine.GET("/admin/products", handle.ProductsPage)
+	engine.GET("/admin/product-brands", handle.ProductBrandsPage).Page(producthttp.ProductBrandsPageTemplate)
+	engine.GET("/admin/products", handle.ProductsPage).Page(producthttp.ProductListPageTemplate)
 
-	engine.GET("/admin/products/detail", handle.ProductDetailPage)
-	engine.GET("/admin/products/edit", handle.ProductEditPage)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage).Page(producthttp.ProductDetailPageTemplate)
+	engine.GET("/admin/products/edit", handle.ProductEditPage).Page(producthttp.ProductEditPageTemplate)
 
-	engine.Group("").Scene("product").Fragment().POST("/api/product/update", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).Update)
+	engine.Group("").Scene("product").POST("/api/product/update", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).Update)
+	for _, prefix := range []string{"/admin/product-categories", "/admin/product-brands", "/admin/products"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return engine, f
 }
 
@@ -517,7 +522,7 @@ func TestTaxonomyAdminPages(t *testing.T) {
 		"categoryIds":       []string{rootID},
 		"primaryCategoryId": childID,
 	})
-	assertProductHTMLResponse(t, rec, http.StatusOK)
+	assertProductActionResponse(t, rec, http.StatusOK)
 	got, err := f.svc.Get(t.Context(), &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
 	if err != nil {
 		t.Fatalf("读商品失败: %v", err)

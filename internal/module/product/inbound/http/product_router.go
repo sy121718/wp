@@ -60,8 +60,9 @@ func setupProductRoutesWithSites(api *web.Router, router, pages *web.Router,
 
 // registerProductCoreAPI 挂商品主体（商品、变体、评分）的读写端点。
 func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gJSON := g.Scene(productScene).JSON()
+	gBase := g.Scene(productScene)
+	gHTML := gBase.Fragment()
+	gJSON := gBase.JSON()
 
 	gJSON.GET("/list", handle.List)
 	gJSON.GET("/get", handle.Get)
@@ -70,51 +71,51 @@ func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gJSON.POST("/variant/preview", handle.PreviewVariant)
 
 	gHTML.POST("/create", handle.Create)
-	gHTML.POST("/update", handle.Update)
-	gHTML.POST("/delete", handle.Delete)
-	gHTML.POST("/bulk-delete", handle.BulkDelete)
-	gHTML.POST("/variant/create", handle.CreateVariant)
-	gHTML.POST("/variant/save", handle.SaveVariantList)
-	gHTML.POST("/variant/delete", handle.DeleteVariant)
-	gHTML.POST("/rating/add", handle.AddRating)
-	gHTML.POST("/rating/delete", handle.DeleteRating)
+	gBase.POST("/update", handle.Update)
+	gBase.POST("/delete", handle.Delete)
+	gBase.POST("/bulk-delete", handle.BulkDelete)
+	gBase.POST("/variant/create", handle.CreateVariant)
+	gBase.POST("/variant/save", handle.SaveVariantList)
+	gBase.POST("/variant/delete", handle.DeleteVariant)
+	gBase.POST("/rating/add", handle.AddRating).Fragment(productRatingPanelTemplate)
+	gBase.POST("/rating/delete", handle.DeleteRating).Fragment(productRatingPanelTemplate)
 }
 
 // registerProductSeoScoreAPI 挂三个 SEO 评分入口（结果都是 Jet 片段）。
 func registerProductSeoScoreAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gHTML.POST("/seo-score", handle.SeoScore)
-	gHTML.POST("/category/seo-score", handle.CategorySeoScore)
-	gHTML.POST("/brand/seo-score", handle.BrandSeoScore)
+	gBase := g.Scene(productScene)
+	gBase.POST("/seo-score", handle.SeoScore).Fragment(productSEOPanelTemplate)
+	gBase.POST("/category/seo-score", handle.CategorySeoScore).Fragment(productSEOPanelTemplate)
+	gBase.POST("/brand/seo-score", handle.BrandSeoScore).Fragment(productSEOPanelTemplate)
 }
 
 func registerProductDetailTemplateAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gHTML.POST("/detail-template/reapply-preset", handle.ReapplyDetailTemplatePreset)
-	gHTML.POST("/detail-template/rollback-document", handle.RollbackDetailTemplateDocument)
-	gHTML.POST("/detail-template/create", handle.CreateDetailTemplate)
-	gHTML.POST("/detail-template/publish", handle.PublishDetailTemplate)
-	gHTML.POST("/detail-template/apply", handle.ApplyDetailTemplate)
-	gHTML.POST("/detail-template/update-url", handle.UpdateDetailTemplateURL)
+	gBase := g.Scene(productScene)
+	gBase.POST("/detail-template/reapply-preset", handle.ReapplyDetailTemplatePreset)
+	gBase.POST("/detail-template/rollback-document", handle.RollbackDetailTemplateDocument)
+	gBase.POST("/detail-template/create", handle.CreateDetailTemplate)
+	gBase.POST("/detail-template/publish", handle.PublishDetailTemplate)
+	gBase.POST("/detail-template/apply", handle.ApplyDetailTemplate)
+	gBase.POST("/detail-template/update-url", handle.UpdateDetailTemplateURL)
 }
 
 func registerProductAttributeAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gJSON := g.Scene(productScene).JSON()
+	gBase := g.Scene(productScene)
+	gJSON := gBase.JSON()
 
 	gJSON.GET("/attribute/list", handle.ListAttributes)
 	gJSON.GET("/attribute/get", handle.GetAttribute)
 
-	gHTML.POST("/attribute/create", handle.CreateAttribute)
-	gHTML.POST("/attribute/update", handle.UpdateAttribute)
-	gHTML.POST("/attribute/set-values", handle.SetAttributeValues)
-	gHTML.POST("/attribute/delete", handle.DeleteAttribute)
-	gHTML.POST("/attribute/bulk-delete", handle.BulkDeleteAttributes)
+	gBase.POST("/attribute/create", handle.CreateAttribute)
+	gBase.POST("/attribute/update", handle.UpdateAttribute)
+	gBase.POST("/attribute/set-values", handle.SetAttributeValues)
+	gBase.POST("/attribute/delete", handle.DeleteAttribute)
+	gBase.POST("/attribute/bulk-delete", handle.BulkDeleteAttributes)
 }
 
 func registerProductTaxonomyAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gJSON := g.Scene(productScene).JSON()
+	gBase := g.Scene(productScene)
+	gJSON := gBase.JSON()
 
 	gJSON.GET("/category/list", handle.ListCategories)
 	gJSON.GET("/category/parents", handle.ProductCategoryParents)
@@ -122,35 +123,35 @@ func registerProductTaxonomyAPI(g *web.Router, handle *ProductHandle) {
 	gJSON.GET("/brand/list", handle.ListBrands)
 	gJSON.GET("/brand/get", handle.GetBrand)
 
-	gHTML.POST("/category/create", handle.CreateCategory)
-	gHTML.POST("/category/update", handle.UpdateCategory)
-	gHTML.POST("/category/delete", handle.DeleteCategory)
-	gHTML.POST("/category/bulk-delete", handle.BulkDeleteCategories)
-	gHTML.POST("/brand/create", handle.CreateBrand)
-	gHTML.POST("/brand/update", handle.UpdateBrand)
-	gHTML.POST("/brand/delete", handle.DeleteBrand)
-	gHTML.POST("/brand/bulk-delete", handle.BulkDeleteBrands)
+	gBase.POST("/category/create", handle.CreateCategory)
+	gBase.POST("/category/update", handle.UpdateCategory)
+	gBase.POST("/category/delete", handle.DeleteCategory)
+	gBase.POST("/category/bulk-delete", handle.BulkDeleteCategories)
+	gBase.POST("/brand/create", handle.CreateBrand)
+	gBase.POST("/brand/update", handle.UpdateBrand)
+	gBase.POST("/brand/delete", handle.DeleteBrand)
+	gBase.POST("/brand/bulk-delete", handle.BulkDeleteBrands)
 }
 
 func registerProductTagAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gJSON := g.Scene(productScene).JSON()
+	gBase := g.Scene(productScene)
+	gJSON := gBase.JSON()
 
 	gJSON.GET("/tag/list", handle.ListTags)
 	gJSON.GET("/tag/get", handle.GetTag)
 	gJSON.GET("/tag/products", handle.ListTagProducts)
 	gJSON.GET("/tag/rule-types", handle.ListTagRuleTypes)
 
-	gHTML.POST("/tag/create", handle.CreateTag)
-	gHTML.POST("/tag/update", handle.UpdateTag)
-	gHTML.POST("/tag/delete", handle.DeleteTag)
-	gHTML.POST("/tag/bulk-delete", handle.BulkDeleteTags)
-	gHTML.POST("/tag/recalc", handle.RecalcTags)
+	gBase.POST("/tag/create", handle.CreateTag)
+	gBase.POST("/tag/update", handle.UpdateTag)
+	gBase.POST("/tag/delete", handle.DeleteTag)
+	gBase.POST("/tag/bulk-delete", handle.BulkDeleteTags)
+	gBase.POST("/tag/recalc", handle.RecalcTags)
 }
 
 func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
-	gHTML := g.Scene(productScene).Fragment()
-	gJSON := g.Scene(productScene).JSON()
+	gBase := g.Scene(productScene)
+	gJSON := gBase.JSON()
 
 	gJSON.GET("/pricing/rules", handle.ListPricingRuleTypes)
 	gJSON.GET("/pricing/roundings", handle.ListPricingRoundingOptions)
@@ -158,8 +159,8 @@ func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
 	gJSON.GET("/pricing/adjustment", handle.GetPriceAdjustment)
 	gJSON.POST("/bulk-pricing", handle.BulkPricing)
 
-	gHTML.POST("/pricing/preview", handle.PreviewPricing)
-	gHTML.POST("/pricing/apply", handle.ApplyPricing)
+	gBase.POST("/pricing/preview", handle.PreviewPricing).Fragment(pricingPreviewResultTemplate)
+	gBase.POST("/pricing/apply", handle.ApplyPricing)
 }
 
 // registerProductPublicRoutes 挂访客面商品数据接口（各自限流，JSON 出口）。
@@ -186,42 +187,42 @@ func registerProductPages(pages *web.Router, handle *ProductHandle, sites projec
 	registerProductTagPages(pages, handle)
 	registerProductPricingPages(pages, handle)
 	registerProductSettingsPages(pages, handle)
-	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), handle.ProductPublishRecordPage).Name("admin.product.publishRecords")
+	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), handle.ProductPublishRecordPage).Page(ProductPublishRecordPageTemplate).Name("admin.product.publishRecords")
 	// 列表行内 / 批量写碎片：沿用 /api/product/update 的既有权限码，不另造新权限。
-	pages.Fragment().POST("/products/status",
+	pages.POST("/products/status",
 		mw.CasbinMiddlewareForPath("/api/product/update"), handle.ProductStatusUpdate).Name("admin.product.status")
-	pages.Fragment().POST("/products/bulk-status",
+	pages.POST("/products/bulk-status",
 		mw.CasbinMiddlewareForPath("/api/product/update"), handle.BulkProductStatus).Name("admin.product.bulkStatus")
-	pages.Fragment().POST("/products/bulk-category",
+	pages.POST("/products/bulk-category",
 		mw.CasbinMiddlewareForPath("/api/product/update"), handle.BulkProductCategory).Name("admin.product.bulkCategory")
 }
 
 func registerProductListPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Name("admin.product.index")
+	pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Page(ProductListPageTemplate).Name("admin.product.index")
 	pages.GET("/products/export", mw.PageAuthz("/api/product/export"), h.ProductsExport).Name("admin.product.export")
-	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Name("admin.product.new")
-	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Name("admin.product.detail")
-	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
-	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
+	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Page(ProductNewPageTemplate).Name("admin.product.new")
+	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Page(ProductDetailPageTemplate).Name("admin.product.detail")
+	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Page(ProductListPageTemplate).Name("admin.product.mine")
+	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Page(ProductEditPageTemplate).Name("admin.product.edit")
 	pages.GET("/products/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
-		h.ProductAssignForm).Name("admin.product.assignForm")
+		h.ProductAssignForm).Fragment(ProductAssignFormTemplate).Name("admin.product.assignForm")
 	pages.POST("/products/assign",
 		mw.CasbinMiddlewareForPath("/admin/products/assign"),
 		h.ProductAssignSave).Name("admin.product.assign")
-	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Name("admin.product.seo")
-	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductRatingPage).Name("admin.product.rating")
+	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Page(ProductSEOPageTemplate).Name("admin.product.seo")
+	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductRatingPage).Page(ProductRatingPageTemplate).Name("admin.product.rating")
 	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
 }
 
 func registerProductTemplatePages(pages *web.Router, h *ProductHandle, sites projectcontract.SiteReader) {
 	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePageWithSites(sites)).Name("admin.product.template")
-	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), h.ProductDetailTemplateNewPage).Name("admin.product.templatesNew")
+	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), h.ProductDetailTemplateNewPage).Page(ProductDetailTemplateNewPageTemplate).Name("admin.product.templatesNew")
 	pages.POST("/products/template/preview", mw.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
 }
 
 func registerProductAttributePages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), h.ProductAttributesPage).Name("admin.product.attributes")
+	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), h.ProductAttributesPage).Page(ProductAttributesPageTemplate).Name("admin.product.attributes")
 	pages.GET("/product-attributes/new",
 		mw.PageAuthzAs("/api/product/attribute/create", http.MethodPost), h.ProductAttributeNewPage).Name("admin.product.attributesNew")
 	pages.GET("/product-attributes/edit",
@@ -229,30 +230,30 @@ func registerProductAttributePages(pages *web.Router, h *ProductHandle) {
 }
 
 func registerProductTaxonomyPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), h.ProductCategoriesPage).Name("admin.product.categories")
+	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), h.ProductCategoriesPage).Page(ProductCategoriesPageTemplate).Name("admin.product.categories")
 	pages.GET("/product-categories/new",
 		mw.PageAuthzAs("/api/product/category/create", http.MethodPost), h.ProductCategoryNewPage).Name("admin.product.categoriesNew")
 	pages.GET("/product-categories/edit",
 		mw.PageAuthzAs("/api/product/category/update", http.MethodPost), h.ProductCategoryEditPage).Name("admin.product.categoriesEdit")
-	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), h.ProductBrandsPage).Name("admin.product.brands")
+	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), h.ProductBrandsPage).Page(ProductBrandsPageTemplate).Name("admin.product.brands")
 	pages.GET("/product-brands/new",
 		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), h.ProductBrandNewPage).Name("admin.product.brandsNew")
 	pages.GET("/product-brands/edit",
 		mw.PageAuthzAs("/api/product/brand/update", http.MethodPost), h.ProductBrandEditPage).Name("admin.product.brandsEdit")
 	pages.GET("/product-taxonomy/preview",
 		mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.TaxonomyLandingPreview).Name("admin.product.taxonomyPreview")
-	pages.Fragment().POST("/product-taxonomy/apply-template",
+	pages.POST("/product-taxonomy/apply-template",
 		mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.TaxonomyLandingApplyTemplate).Name("admin.product.taxonomyApply")
-	pages.Fragment().POST("/product-taxonomy/publish",
+	pages.POST("/product-taxonomy/publish",
 		mw.CasbinMiddlewareForPath("/api/presentation/create"), h.TaxonomyLandingPublish).Name("admin.product.taxonomyPublish")
 	pages.Fragment().POST("/product-taxonomy/visual",
 		mw.CasbinMiddlewareForPath("/api/presentation/create"), h.TaxonomyLandingVisualOpen).Name("admin.product.taxonomyVisual")
-	pages.Fragment().POST("/product-taxonomy/reset",
+	pages.POST("/product-taxonomy/reset",
 		mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.TaxonomyLandingReset).Name("admin.product.taxonomyReset")
 }
 
 func registerProductTagPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), h.ProductTagsPage).Name("admin.product.tags")
+	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), h.ProductTagsPage).Page(ProductTagsPageTemplate).Name("admin.product.tags")
 	pages.GET("/product-tags/new",
 		mw.PageAuthzAs("/api/product/tag/create", http.MethodPost), h.ProductTagNewPage).Name("admin.product.tagsNew")
 	pages.GET("/product-tags/edit",
@@ -260,27 +261,27 @@ func registerProductTagPages(pages *web.Router, h *ProductHandle) {
 }
 
 func registerProductPricingPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), h.ProductPricingPage).Name("admin.product.pricing")
-	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), h.ProductPricingHistoryPage).Name("admin.product.pricingHistory")
-	mw.GuardFragment(pages.Fragment().GET("/products/detail/price-history", h.ProductPriceHistoryFragment).Name("admin.product.detailPriceHistory"), "/api/product/list")
+	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), h.ProductPricingPage).Page(ProductPricingPageTemplate).Name("admin.product.pricing")
+	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), h.ProductPricingHistoryPage).Page(ProductPricingHistoryPageTemplate).Name("admin.product.pricingHistory")
+	mw.GuardFragment(pages.GET("/products/detail/price-history", h.ProductPriceHistoryFragment).Fragment("admin/product/components/product_price_history_panel.html").Name("admin.product.detailPriceHistory"), "/api/product/list")
 }
 
 // registerProductSettingsPages 挂商品设置页与三条设置写入口：它们与工程无关，必须无条件注册。
 func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), h.ProductSettingsPage).Name("admin.product.settings")
-	pages.Fragment().POST("/products/settings/save",
+	pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), h.ProductSettingsPage).Page(ProductSettingsPageTemplate).Name("admin.product.settings")
+	pages.POST("/products/settings/save",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsSave).Name("admin.product.settingsSave")
-	pages.Fragment().POST("/products/variants/bulk-price",
+	pages.POST("/products/variants/bulk-price",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.BulkVariantPrice).Name("admin.product.variantsBulkPrice")
-	pages.Fragment().POST("/products/variants/update",
+	pages.POST("/products/variants/update",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.QuickUpdateVariant).Name("admin.product.variantUpdate")
-	pages.Fragment().POST("/products/bundle/config",
+	pages.POST("/products/bundle/config",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundleConfig).Name("admin.product.bundleConfig")
-	pages.Fragment().POST("/products/bundle/save",
+	pages.POST("/products/bundle/save",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundle).Name("admin.product.bundleSave")
-	pages.Fragment().POST("/products/variants/synthesize",
+	pages.POST("/products/variants/synthesize",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SynthesizeVariants).Name("admin.product.variantsSynthesize")
-	pages.Fragment().POST("/products/settings/template-bind",
+	pages.POST("/products/settings/template-bind",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsTemplateBind).Name("admin.product.settingsTemplateBind")
 	pages.GET("/products/settings/template-preview",
 		mw.PageAuthzAs("/api/presentation/preview", http.MethodPost),
@@ -310,15 +311,15 @@ func RegisterProductSources(entities core.EntitySourceRegistry, collections core
 
 // ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProductDeps struct {
-	Platform     *platform.Platform
-	Projects     projectcontract.ProjectReader
-	Sites        projectcontract.SiteReader
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
+	Sites    projectcontract.SiteReader
 	// Targets 是商品编辑页多站投放的可选端口，由组合根显式注入。
 	Targets       ProductPublishTargetPort
 	TargetService presentationcontract.PublishTargetService
-	MasterData   masterdatacontract.MasterDataService
-	Translator   l10n.SourceTranslator
-	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
+	MasterData    masterdatacontract.MasterDataService
+	Translator    l10n.SourceTranslator
+	L10nEnqueuer  l10ncontract.PreTranslateEnqueuer
 
 	Inventory             ProductInventoryLink
 	PurchaseChecker       productcontract.PurchaseChecker
@@ -349,11 +350,11 @@ type ProductModule struct {
 	platform         *platform.Platform
 	publicMiddleware []web.Middleware
 	tasks            []lifecycle.BackgroundTask
-	templates     contenttemplatecontract.ContentTemplateService
-	presentations presentationcontract.PresentationService
-	pages         ProductPagePort
-	content       contentcontract.ContentService
-	assignables   assignment.Directory
+	templates        contenttemplatecontract.ContentTemplateService
+	presentations    presentationcontract.PresentationService
+	pages            ProductPagePort
+	content          contentcontract.ContentService
+	assignables      assignment.Directory
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
 	l10n l10ncontract.EditReader
@@ -377,12 +378,12 @@ func NewProductModule(d ProductDeps) *ProductModule {
 		sites:            d.Sites,
 		targets:          d.Targets,
 		publicMiddleware: d.PublicMiddleware,
-		tasks:         producttasks.Tasks(svc),
-		templates:     d.Templates,
-		presentations: d.Presentations,
-		pages:         d.Pages,
-		content:       d.Content,
-		assignables:   d.Assignables,
+		tasks:            producttasks.Tasks(svc),
+		templates:        d.Templates,
+		presentations:    d.Presentations,
+		pages:            d.Pages,
+		content:          d.Content,
+		assignables:      d.Assignables,
 	}
 	return m
 }

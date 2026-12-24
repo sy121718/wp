@@ -89,7 +89,7 @@ func TestTaxonomyPagesLoadFailureRendersSamePage(t *testing.T) {
 	for _, p := range taxonomyPages {
 		t.Run(p.name, func(t *testing.T) {
 			rec := productPageRequestFor(t, taxonomyHandle(failTaxonomyView(p, errors.New(taxonomyDriverText))), p.route, p.path)
-			body := assertProductJSONFailure(t, p.name+"主数据没读到", rec, http.StatusInternalServerError, "内部错误")
+			body := assertProductHTMLFailure(t, p.name+"主数据没读到", rec, http.StatusInternalServerError)
 			for _, part := range []string{"42P01", `relation "`, "does not exist", "pq:"} {
 				if strings.Contains(body, part) {
 					t.Fatalf("%s：正文里出现了驱动原文 %q，body=%s", p.name, part, headOf(body))
@@ -104,7 +104,10 @@ func TestTaxonomyPagesUnknownProjectIsBadRequest(t *testing.T) {
 	for _, p := range taxonomyPages {
 		t.Run(p.name, func(t *testing.T) {
 			rec := productPageRequestFor(t, taxonomyHandle(failTaxonomyView(p, productenums.Err(productenums.ErrInvalidParam))), p.route, p.basePath+"?project=does-not-exist")
-			assertProductJSONFailure(t, p.name+"未知工程", rec, http.StatusBadRequest, "请求参数无效")
+			body := assertProductHTMLFailure(t, p.name+"未知工程", rec, http.StatusBadRequest)
+			if !strings.Contains(body, "请求参数无效") {
+				t.Fatalf("%s：错误文案缺少「请求参数无效」，body=%s", p.name, headOf(body))
+			}
 		})
 	}
 }
@@ -175,7 +178,7 @@ func TestTaxonomyPagesFailureIsNeverAPage(t *testing.T) {
 	for _, p := range taxonomyPages {
 		t.Run(p.name, func(t *testing.T) {
 			rec := productPageRequestFor(t, taxonomyHandle(failTaxonomyView(p, errors.New(taxonomyDriverText))), p.route, p.path)
-			body := assertProductJSONFailure(t, p.name+"失败形态", rec, http.StatusInternalServerError, "内部错误")
+			body := assertProductHTMLFailure(t, p.name+"失败形态", rec, http.StatusInternalServerError)
 			if strings.Contains(body, "empty-state") {
 				t.Fatalf("%s：失败报文里出现了空态容器，body=%s", p.name, headOf(body))
 			}

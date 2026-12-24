@@ -24,16 +24,16 @@ const (
 )
 
 // ProductsPage 渲染商品列表页。
-func (h *ProductHandle) ProductsPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductsPage(c *web.Ctx) (any, error) {
 	return h.productsPage(c, false)
 }
 
 // MyProductsPage 渲染分配给我的商品。
-func (h *ProductHandle) MyProductsPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) MyProductsPage(c *web.Ctx) (any, error) {
 	return h.productsPage(c, true)
 }
 
-func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
+func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Data, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductListPageReq](c)
 	if err != nil {
@@ -73,12 +73,12 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductListPageTemplate, web.Data{"Scope": scope, "Query": req,
+	return web.Data{"Scope": scope, "Query": req,
 		"Result": result, "Categories": categories, "Brands": brands,
 		"Tags": tags, "WarehouseOptions": warehouses,
 		"Rules":     h.svc.ListPricingRuleTypes(ctx),
 		"Roundings": h.svc.ListPricingRoundingOptions(ctx),
-		"MineOnly":  mineOnly}), nil
+		"MineOnly":  mineOnly}, nil
 }
 
 func attachProductSites(ctx context.Context, h *ProductHandle, projectID, productID string, data web.Data) web.Data {
@@ -97,7 +97,7 @@ func targetProductIDOf(fallback string, p *productdto.ProductResp) string {
 }
 
 // ProductNewPage 渲染新建商品页。
-func (h *ProductHandle) ProductNewPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductNewPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductNewPageReq](c)
 	if err != nil {
@@ -123,12 +123,12 @@ func (h *ProductHandle) ProductNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductNewPageTemplate, attachProductSites(ctx, h, scope.ProjectID, "", web.Data{"Scope": scope, "WarehouseOptions": warehouses,
-		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates})), nil
+	return attachProductSites(ctx, h, scope.ProjectID, "", web.Data{"Scope": scope, "WarehouseOptions": warehouses,
+		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates}), nil
 }
 
 // ProductEditPage 渲染商品编辑页。
-func (h *ProductHandle) ProductEditPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductEditPageReq](c)
 	if err != nil {
@@ -144,13 +144,13 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (web.Result, error) {
 	}
 	markBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, facts.Product.Variants), facts.Product)
 	editFacts := h.editFactsOf(ctx, scope.ProjectID, req.ProductID, req.Lang)
-	return c.View(ProductEditPageTemplate, attachProductSites(ctx, h, scope.ProjectID, targetProductIDOf(req.ProductID, facts.Product), web.Data{"Scope": scope, "Product": facts.Product,
+	return attachProductSites(ctx, h, scope.ProjectID, targetProductIDOf(req.ProductID, facts.Product), web.Data{"Scope": scope, "Product": facts.Product,
 		"L10n": editFacts, "Categories": facts.Categories,
 		"Brands": facts.Brands, "Tags": facts.Tags, "Attributes": facts.Attributes,
 		"WarehouseOptions": facts.WarehouseOptions, "WarehouseSKUOptions": facts.WarehouseSKUOptions, "TplPanel": facts.TplPanel,
 		"BundleItems": facts.BundleItems, "BundleCandidates": facts.BundleCandidates,
 		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows,
-		"BundleLayout": facts.BundleLayout})), nil
+		"BundleLayout": facts.BundleLayout}), nil
 }
 
 // productSitesAndTargets 读取当前工程可投放站点与商品已投放站点；新建商品默认勾选 IsDefault 站点。
@@ -206,7 +206,7 @@ func (h *ProductHandle) editFactsOf(ctx context.Context, projectID, productID, l
 }
 
 // ProductDetailPage 渲染商品详情页。
-func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {
@@ -229,8 +229,7 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductDetailPageTemplate,
-		h.detailPageViewData(ctx, scope, product, panel, candidates, defaultTemplateID)), nil
+	return h.detailPageViewData(ctx, scope, product, panel, candidates, defaultTemplateID), nil
 }
 
 func (h *ProductHandle) detailPageViewData(ctx context.Context, scope *productcontract.CatalogScope,
@@ -249,7 +248,7 @@ func (h *ProductHandle) detailPageViewData(ctx context.Context, scope *productco
 
 // ProductPriceHistoryFragment 渲染商品详情「调价历史」按需片段（非默认页签首次激活时加载）。
 // 明确区分空历史与查询失败：失败返回真实状态码供组件内联错误与重试。
-func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {
@@ -259,17 +258,18 @@ func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (web.Result, err
 	if err != nil {
 		return nil, err
 	}
-	if _, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID}); err != nil {
+	_, err = h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	if err != nil {
 		return nil, err
 	}
 	rows, err := h.svc.ProductPriceAdjustments(ctx, scope.ProjectID, req.ProductID, productPriceHistoryLimit)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/product/components/product_price_history_panel.html", web.Data{
+	return web.Data{
 		"SelectedProject":  scope.ProjectID,
 		"PriceAdjustments": rows,
-	}), nil
+	}, nil
 }
 
 // markBelowCostVariants 把低于成本的 SKU 命中事实写回变体对象，供模板显示提示。
@@ -290,7 +290,7 @@ func markBelowCostVariants(hits []string, product *productdto.ProductResp) {
 
 // productPriceAdjustments 取详情页「调价历史」Tab 的数据；读取失败不阻断详情页（其余事实仍可看）。
 // ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
-func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {
@@ -304,11 +304,11 @@ func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductSEOPageTemplate, web.Data{"Scope": scope, "Product": product}), nil
+	return web.Data{"Scope": scope, "Product": product}, nil
 }
 
 // ProductRatingPage 渲染商品的独立评分维护页。
-func (h *ProductHandle) ProductRatingPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductRatingPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {
@@ -322,21 +322,22 @@ func (h *ProductHandle) ProductRatingPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductRatingPageTemplate, web.Data{"Scope": scope, "Product": product}), nil
+	return web.Data{"Scope": scope, "Product": product}, nil
 }
 
 // PreviewVariant 预览变体组合。变体预览由 product_variant_write.js 以 FormData 提交；
 // 显式表单入口保留 DTO 的 BindForm 钩子（attr:<id> 重复键 → Selections）。
-func (h *ProductHandle) PreviewVariant(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) PreviewVariant(c *web.Ctx) (any, error) {
 	form, err := binding.Form[productdto.VariantPreviewFormReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.PreviewVariantCombinations(c.Request().Context(), form.ServiceReq())
+	ctx := c.Request().Context()
+	res, err := h.svc.PreviewVariantCombinations(ctx, form.ServiceReq())
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 // ProductPreviewFrame 渲染已保存商品的预览帧。
@@ -354,69 +355,79 @@ func (h *ProductHandle) ProductPreviewFrame(c *web.Ctx) (web.Result, error) {
 }
 
 // SynthesizeVariants 从 SKU 目录多选合成变量（每 SKU 一条变量）。
-func (h *ProductHandle) SynthesizeVariants(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) SynthesizeVariants(c *web.Ctx) error {
 	form, err := binding.Form[productdto.SynthesizeVariantsFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.SynthesizeVariantsFromSKUs(c.Request().Context(), form.ToReq()); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.SynthesizeVariantsFromSKUs(ctx, form.ToReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // SaveBundle 保存套装明细（文本行 productId|min|default|max）。
-func (h *ProductHandle) SaveBundle(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) SaveBundle(c *web.Ctx) error {
 	form, err := binding.Form[productdto.SaveBundleFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.SaveBundleItems(c.Request().Context(), form.ToReq()); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	err = h.svc.SaveBundleItems(ctx, form.ToReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // SaveBundleConfig 保存套装整体配置（定价方式/折扣、整套上下限、展示样式）。
-func (h *ProductHandle) SaveBundleConfig(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) SaveBundleConfig(c *web.Ctx) error {
 	form, err := binding.Form[productdto.BundleConfigFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.Update(c.Request().Context(), &productdto.UpdateReq{
+	ctx := c.Request().Context()
+	_, err = h.svc.Update(ctx, &productdto.UpdateReq{
 		ID: form.ProductID, ProjectID: form.ProjectID, BundleConfig: form.ToJSON(),
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // BulkVariantPrice 变量区批量设价。
-func (h *ProductHandle) BulkVariantPrice(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkVariantPrice(c *web.Ctx) error {
 	form, err := binding.Form[productdto.BulkVariantPriceFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BulkUpdateVariantPrices(c.Request().Context(), form.ToReq()); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	err = h.svc.BulkUpdateVariantPrices(ctx, form.ToReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // QuickUpdateVariant 保存单个变体的 SKU、价格、对比价与启用状态。
-func (h *ProductHandle) QuickUpdateVariant(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) QuickUpdateVariant(c *web.Ctx) error {
 	form, err := binding.Form[productdto.VariantQuickEditFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateVariant(c.Request().Context(), form.ToReq()); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateVariant(ctx, form.ToReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // ProductPublishRecordPage 渲染商品发布记录页。
-func (h *ProductHandle) ProductPublishRecordPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductPublishRecordPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductPublishRecordPageReq](c)
 	if err != nil {
@@ -431,8 +442,8 @@ func (h *ProductHandle) ProductPublishRecordPage(c *web.Ctx) (web.Result, error)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductPublishRecordPageTemplate, web.Data{
-		"Scope": scope, "Query": req, "Records": result}), nil
+	return web.Data{
+		"Scope": scope, "Query": req, "Records": result}, nil
 }
 
 // ProductPublishAttempts 渲染发布历史片段。

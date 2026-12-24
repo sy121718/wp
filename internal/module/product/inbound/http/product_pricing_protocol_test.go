@@ -48,8 +48,11 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
 	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
-	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/preview", pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/apply", handle.ApplyPricing)
+	engine.Group("").Scene("product").POST("/api/product/pricing/preview", handle.PreviewPricing).Fragment(pricingPreviewResultTemplate)
+	engine.Group("").Scene("product").POST("/api/product/pricing/apply", handle.ApplyPricing)
+	if err := engine.Group("/api/product/pricing").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	for _, action := range []string{"preview", "apply"} {
 		var body bytes.Buffer
 		writer := multipart.NewWriter(&body)
@@ -65,14 +68,17 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 		req.Header.Set("Content-Type", writer.FormDataContentType())
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, req)
-		if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
-			t.Fatalf("%s需返回HTML：%d %s", action, rec.Code, rec.Body.String())
-		}
-		if action == "preview" && !strings.Contains(rec.Body.String(), "data-pricing-preview-result") {
-			t.Fatal("预览结果应由 Jet 片段输出")
-		}
-		if action == "apply" && !strings.Contains(rec.Body.String(), `role="status"`) {
-			t.Fatal("应用成功应返回统一成功片段")
+		if action == "preview" {
+			if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
+				t.Fatalf("%s需返回HTML：%d %s", action, rec.Code, rec.Body.String())
+			}
+			if !strings.Contains(rec.Body.String(), "data-pricing-preview-result") {
+				t.Fatal("预览结果应由 Jet 片段输出")
+			}
+		} else {
+			if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), `"code":200`) {
+				t.Fatalf("应用成功应返回 Action JSON：%d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Body.String())
+			}
 		}
 	}
 	if service.preview == nil || service.apply == nil {
@@ -93,7 +99,10 @@ func TestPricingFormParamsAndFailure(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
-	engine.Group("").Scene("product").Fragment().POST("/preview", pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
+	engine.Group("").Scene("product").POST("/preview", handle.PreviewPricing).Fragment(pricingPreviewResultTemplate)
+	if err := engine.Group("/preview").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	for _, fail := range []bool{false, true} {
 		service.fail = fail
 		values := url.Values{"projectId": {"p1"}, "ruleType": {"fixed_price"}, "amount": {"12.5"}, "scope": {"product"}, "targetId": {"p2"}}

@@ -89,27 +89,35 @@ func (h *ProductHandle) TaxonomyLandingPreview(c *web.Ctx) (web.Result, error) {
 }
 
 // TaxonomyLandingApplyTemplate 选择并应用分类/品牌/标签落地页模板。
-func (h *ProductHandle) TaxonomyLandingApplyTemplate(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) TaxonomyLandingApplyTemplate(c *web.Ctx) error {
 	req, err := binding.Form[productdto.TaxonomyLandingActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.ApplyTaxonomyLandingTemplate(c.Request().Context(), h.templateDeps, h.modePort, req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.ApplyTaxonomyLandingTemplate(ctx, h.templateDeps, h.modePort, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // TaxonomyLandingPublish 构建并发布分类/品牌/标签静态落地页。
-func (h *ProductHandle) TaxonomyLandingPublish(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) TaxonomyLandingPublish(c *web.Ctx) error {
 	req, err := binding.Form[productdto.TaxonomyLandingActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.PublishTaxonomyLanding(c.Request().Context(), h.templateDeps, req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.PublishTaxonomyLanding(ctx, h.templateDeps, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // TaxonomyLandingVisualOpen 打开分类/品牌/标签的可视化画布工作台链接。
@@ -126,13 +134,17 @@ func (h *ProductHandle) TaxonomyLandingVisualOpen(c *web.Ctx) (web.Result, error
 }
 
 // TaxonomyLandingReset 将自定义可视化落地页恢复为模板归档模式。
-func (h *ProductHandle) TaxonomyLandingReset(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) TaxonomyLandingReset(c *web.Ctx) error {
 	req, err := binding.Form[productdto.TaxonomyLandingActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := productservice.ResetTaxonomyLandingTemplate(c.Request().Context(), h.templateDeps, h.modePort, req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	err = productservice.ResetTaxonomyLandingTemplate(ctx, h.templateDeps, h.modePort, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

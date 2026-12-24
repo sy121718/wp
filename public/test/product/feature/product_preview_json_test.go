@@ -166,8 +166,8 @@ func TestProductTemplateCopyRejectsOtherProjectSource(t *testing.T) {
 	beforeA := templateScopeTemplateCount(t, f, f.projectID)
 	beforeB := templateScopeTemplateCount(t, f, f.projectB)
 	rec := postForm(engine, "/api/product/detail-template/create", url.Values{"projectId": {f.projectID}, "productId": {f.productA}, "copyFrom": {f.tplB}, "name": {"跨工程复制不得创建"}})
-	if rec.Code != 404 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), "data-ui-error") || !strings.Contains(rec.Body.String(), "不存在") {
-		t.Fatalf("跨工程来源应404：%d %s", rec.Code, rec.Body.String())
+	if rec.Code != 404 || rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), "不存在") {
+		t.Fatalf("跨工程来源应404 Action JSON：%d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Body.String())
 	}
 	if templateScopeTemplateCount(t, f, f.projectID) != beforeA || templateScopeTemplateCount(t, f, f.projectB) != beforeB {
 		t.Fatal("拒绝复制时不能在任一工程创建模板")

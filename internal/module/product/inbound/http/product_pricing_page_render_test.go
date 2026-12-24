@@ -66,7 +66,10 @@ func pricingPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Page().GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), h.ProductPricingPage)
+	engine.Group("").GET("/admin/product-pricing", h.ProductPricingPage).Page(ProductPricingPageTemplate)
+	if err := engine.Group("/admin/product-pricing").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
@@ -106,7 +109,11 @@ func pricingHistoryRequest(t *testing.T, h *ProductHandle, target string) *httpt
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/product-pricing/history", pageview.UseRenderer(pageview.RenderPage), h.ProductPricingHistoryPage)
+	pageview.InstallOnRouter(engine)
+	engine.GET("/admin/product-pricing/history", h.ProductPricingHistoryPage).Page(ProductPricingHistoryPageTemplate)
+	if err := engine.Group("/admin/product-pricing/history").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec

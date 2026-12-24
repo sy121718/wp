@@ -45,7 +45,7 @@ func (h *ProductHandle) myProductIDs(c *web.Ctx) ([]string, error) {
 }
 
 // ProductAssignForm 渲染商品分配抽屉。
-func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[productdto.ProductAssignQueryReq](c)
 	if err != nil {
@@ -78,29 +78,35 @@ func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	form.Admins, form.Roles = assignment.FillOptions(catalog, checked)
-	return c.Fragment(ProductAssignFormTemplate, form), nil
+	return form, nil
 }
 
 // ProductAssignSave 整体替换商品的分配。
-func (h *ProductHandle) ProductAssignSave(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductAssignSave(c *web.Ctx) error {
 	ctx := c.Request().Context()
 	form, err := binding.Form[productdto.ProductAssignFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	if projectID == "" || recordID == "" {
-		return nil, paramErr()
+		return paramErr()
 	}
-	if _, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: recordID}); err != nil {
-		return nil, err
+
+	_, err = h.svc.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: recordID})
+	if err != nil {
+		return err
 	}
-	if err := h.assignments.Replace(ctx, productAssignModule,
-		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c)); err != nil {
-		return nil, err
+
+	err = h.assignments.Replace(ctx, productAssignModule,
+		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // seoTitleSources 交出 SEO 标题查重所需的外部来源。
@@ -109,31 +115,32 @@ func (h *ProductHandle) seoTitleSources() productservice.SeoTitleExtraSources {
 }
 
 // SeoScore 返回商品评分事实的 Jet HTML，不保存编辑内容。
-func (h *ProductHandle) SeoScore(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) SeoScore(c *web.Ctx) (any, error) {
 	return h.seoScorePanel(c, scoring.KindProduct)
 }
 
 // CategorySeoScore 返回分类评分事实的 Jet HTML。
-func (h *ProductHandle) CategorySeoScore(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CategorySeoScore(c *web.Ctx) (any, error) {
 	return h.seoScorePanel(c, scoring.KindCategory)
 }
 
 // BrandSeoScore 返回品牌评分事实的 Jet HTML。
-func (h *ProductHandle) BrandSeoScore(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BrandSeoScore(c *web.Ctx) (any, error) {
 	return h.seoScorePanel(c, scoring.KindBrand)
 }
 
 // seoScorePanel 是三个评分入口的唯一实现：实体类别是唯一差异。
-func (h *ProductHandle) seoScorePanel(c *web.Ctx, kind scoring.PageKind) (web.Result, error) {
+func (h *ProductHandle) seoScorePanel(c *web.Ctx, kind scoring.PageKind) (*productservice.SeoScoreFacts, error) {
 	req, err := binding.Form[productdto.ScorePanelReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := productservice.SeoScore(c.Request().Context(), h.svc, h.instances, h.seoTitleSources(), kind, req, response.RequestLanguage(c))
+	ctx := c.Request().Context()
+	res, err := productservice.SeoScore(ctx, h.svc, h.instances, h.seoTitleSources(), kind, req, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(productSEOPanelTemplate, res), nil
+	return res, nil
 }
 
 // paramErr 是控制器侧手工参数判定的唯一出口：与 binding 的绑定错同一条事实。

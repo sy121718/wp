@@ -93,8 +93,8 @@ func productTargetsWriteEngine(h *ProductHandle) *web.Router {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	g := e.Group("/api/product").Scene(productScene).Fragment()
-	g.POST("/create", h.Create)
+	g := e.Group("/api/product").Scene(productScene)
+	g.Fragment().POST("/create", h.Create)
 	g.POST("/update", h.Update)
 	return e
 }

@@ -217,7 +217,10 @@ func TestWave2DAttributeDeleteFormIncludesProjectID(t *testing.T) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Scene("product").Page().GET("/admin/product-attributes", h.ProductAttributesPage)
+	engine.Group("").Scene("product").GET("/admin/product-attributes", h.ProductAttributesPage).Page(ProductAttributesPageTemplate)
+	if err := engine.Group("/admin/product-attributes").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/product-attributes?project=proj-custom", nil))
 	if rec.Code != http.StatusOK {

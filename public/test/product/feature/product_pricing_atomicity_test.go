@@ -42,11 +42,11 @@ func TestPricingUnpriceableVariantRejectsEveryWrite(t *testing.T) {
 			engine := web.New(nil)
 			engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 			pageview.InstallOnRouter(engine)
-			engine.Group("").Scene("product").Fragment().POST("/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)
+			engine.Group("").Scene("product").POST("/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)
 			form := url.Values{"projectId": {f.projectID}, "ruleType": {productenums.PricingRuleCostMultiple}, "multiplier": {"2"}, "scope": {productenums.PricingScopeProduct}, "targetId": {p.ID}}
 			rec := postForm(engine, "/apply", form)
-			if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "data-ui-error") {
-				t.Fatalf("应整批拒绝并给出错误片段：%d %s", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusConflict || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), `"code":409`) {
+				t.Fatalf("应整批拒绝并给出 Action JSON 409：%d X-UI-Action=%q %s", rec.Code, rec.Header().Get("X-UI-Action"), rec.Body.String())
 			}
 			if strings.Contains(rec.Body.String(), "SQLSTATE") || strings.Contains(rec.Body.String(), "\"message\":\"ErrPricing") {
 				t.Fatal("不得透出内部错误原文")

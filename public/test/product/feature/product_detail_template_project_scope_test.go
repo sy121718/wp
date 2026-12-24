@@ -78,9 +78,9 @@ func newProjectScopeEngine(t *testing.T) (*web.Router, *projectScopeFixture) {
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
 	}})
-	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/update-url", api.UpdateDetailTemplateURL)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/apply", api.ApplyDetailTemplate)
-	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/publish", api.PublishDetailTemplate)
+	engine.Group("").Scene("product").POST("/api/product/detail-template/update-url", api.UpdateDetailTemplateURL)
+	engine.Group("").Scene("product").POST("/api/product/detail-template/apply", api.ApplyDetailTemplate)
+	engine.Group("").Scene("product").POST("/api/product/detail-template/publish", api.PublishDetailTemplate)
 	return engine, scope
 }
 

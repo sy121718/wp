@@ -90,8 +90,11 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	}
 	f.svc.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/products/edit", handle.ProductEditPage)
-	engine.GET("/admin/products/rating", handle.ProductRatingPage)
+	engine.GET("/admin/products/edit", handle.ProductEditPage).Page(producthttp.ProductEditPageTemplate)
+	engine.GET("/admin/products/rating", handle.ProductRatingPage).Page(producthttp.ProductRatingPageTemplate)
+	if err := engine.Group("/admin/products").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	mountStaticAssets(engine)
 	server := httptest.NewServer(engine)
 	defer server.Close()

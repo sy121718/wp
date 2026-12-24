@@ -302,9 +302,12 @@ func productPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 			}
 		}
 	})
-	engine.Group("").Scene("product").Page().GET("/admin/products", h.ProductsPage)
-	engine.Group("").Scene("product").Page().GET("/admin/products/new", h.ProductNewPage)
-	engine.Group("").Scene("product").Page().GET("/admin/products/detail", h.ProductDetailPage)
+	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage).Page(ProductListPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products/new", h.ProductNewPage).Page(ProductNewPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products/detail", h.ProductDetailPage).Page(ProductDetailPageTemplate)
+	if err := engine.Group("/admin/products").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
@@ -316,7 +319,10 @@ func productPageRequestWith(t *testing.T, h *ProductHandle, target string, mw ..
 	for _, m := range mw {
 		engine.Use(m)
 	}
-	engine.Group("").Scene("product").Page().GET("/admin/products", h.ProductsPage)
+	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage).Page(ProductListPageTemplate)
+	if err := engine.Group("/admin/products").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
@@ -341,15 +347,18 @@ func productPageRequestFor(t *testing.T, h *ProductHandle, route, target string)
 
 	switch route {
 	case "/admin/product-attributes":
-		engine.GET(route, h.ProductAttributesPage)
+		engine.GET(route, h.ProductAttributesPage).Page(ProductAttributesPageTemplate)
 	case "/admin/product-categories":
-		engine.GET(route, h.ProductCategoriesPage)
+		engine.GET(route, h.ProductCategoriesPage).Page(ProductCategoriesPageTemplate)
 	case "/admin/product-brands":
-		engine.GET(route, h.ProductBrandsPage)
+		engine.GET(route, h.ProductBrandsPage).Page(ProductBrandsPageTemplate)
 	case "/admin/product-tags":
-		engine.GET(route, h.ProductTagsPage)
+		engine.GET(route, h.ProductTagsPage).Page(ProductTagsPageTemplate)
 	default:
 		t.Fatalf("productPageRequestFor 不认识这条路由 %q", route)
+	}
+	if err := engine.Group(route).BindViews(); err != nil {
+		t.Fatal(err)
 	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))

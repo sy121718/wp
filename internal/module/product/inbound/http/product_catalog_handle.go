@@ -28,27 +28,31 @@ func (h *ProductHandle) ProductCategoryParents(c *web.Ctx) (web.Result, error) {
 }
 
 // CreateCategory 新建商品分类。
-func (h *ProductHandle) CreateCategory(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CreateCategory(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.CreateCategoryReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.CreateCategory(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateCategory(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // UpdateCategory 更新商品分类。
-func (h *ProductHandle) UpdateCategory(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) UpdateCategory(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.UpdateCategoryReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateCategory(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateCategory(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // GetCategory 读取单个分类事实。
@@ -78,46 +82,52 @@ func (h *ProductHandle) ListCategories(c *web.Ctx) (web.Result, error) {
 }
 
 // DeleteCategory 删除单个分类。
-func (h *ProductHandle) DeleteCategory(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) DeleteCategory(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteCategoryReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.DeleteCategory(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	err = h.svc.DeleteCategory(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // BulkDeleteCategories 批量删除分类（整批原子）。
-func (h *ProductHandle) BulkDeleteCategories(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkDeleteCategories(c *web.Ctx) error {
 	return h.bulkDelete(c, h.svc.BulkDeleteProductCategories)
 }
 
 // ---- 品牌 ----
 
 // CreateBrand 新建商品品牌。
-func (h *ProductHandle) CreateBrand(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CreateBrand(c *web.Ctx) error {
 	req, err := binding.Form[productdto.CreateBrandReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.CreateBrand(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateBrand(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // UpdateBrand 更新商品品牌。
-func (h *ProductHandle) UpdateBrand(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) UpdateBrand(c *web.Ctx) error {
 	req, err := binding.Form[productdto.UpdateBrandReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateBrand(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateBrand(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // GetBrand 读取单个品牌事实。
@@ -147,58 +157,66 @@ func (h *ProductHandle) ListBrands(c *web.Ctx) (web.Result, error) {
 }
 
 // DeleteBrand 删除单个品牌。
-func (h *ProductHandle) DeleteBrand(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) DeleteBrand(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteBrandReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.DeleteBrand(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	err = h.svc.DeleteBrand(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // BulkDeleteBrands 批量删除品牌（整批原子）。
-func (h *ProductHandle) BulkDeleteBrands(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkDeleteBrands(c *web.Ctx) error {
 	return h.bulkDelete(c, h.svc.BulkDeleteProductBrands)
 }
 
 // ---- 属性 ----
 
 // CreateAttribute 新建属性组。
-func (h *ProductHandle) CreateAttribute(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CreateAttribute(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.CreateAttributeReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.CreateAttribute(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateAttribute(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // UpdateAttribute 更新属性组。
-func (h *ProductHandle) UpdateAttribute(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) UpdateAttribute(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.UpdateAttributeReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateAttribute(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateAttribute(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // SetAttributeValues 整体替换属性值集合。
-func (h *ProductHandle) SetAttributeValues(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) SetAttributeValues(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.SetAttributeValuesReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.SetAttributeValues(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.SetAttributeValues(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // GetAttribute 读取单个属性组事实。
@@ -228,46 +246,52 @@ func (h *ProductHandle) ListAttributes(c *web.Ctx) (web.Result, error) {
 }
 
 // DeleteAttribute 删除单个属性组。
-func (h *ProductHandle) DeleteAttribute(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) DeleteAttribute(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteAttributeReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.DeleteAttribute(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	err = h.svc.DeleteAttribute(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // BulkDeleteAttributes 批量删除属性组（整批原子）。
-func (h *ProductHandle) BulkDeleteAttributes(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkDeleteAttributes(c *web.Ctx) error {
 	return h.bulkDelete(c, h.svc.BulkDeleteProductAttributes)
 }
 
 // ---- 标签 ----
 
 // CreateTag 新建商品标签。
-func (h *ProductHandle) CreateTag(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) CreateTag(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.CreateTagReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.CreateTag(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateTag(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // UpdateTag 更新商品标签。
-func (h *ProductHandle) UpdateTag(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) UpdateTag(c *web.Ctx) error {
 	req, err := binding.JSON[productdto.UpdateTagReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateTag(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateTag(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // GetTag 读取单个标签事实。
@@ -315,31 +339,35 @@ func (h *ProductHandle) ListTagRuleTypes(c *web.Ctx) (web.Result, error) {
 }
 
 // DeleteTag 删除单个标签。
-func (h *ProductHandle) DeleteTag(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) DeleteTag(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteTagReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.DeleteTag(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	err = h.svc.DeleteTag(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // RecalcTags 重算标签命中。
-func (h *ProductHandle) RecalcTags(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) RecalcTags(c *web.Ctx) error {
 	req, err := binding.Form[productdto.RecalcTagsReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.RecalcTags(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.RecalcTags(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // BulkDeleteTags 批量删除标签（整批原子）。
-func (h *ProductHandle) BulkDeleteTags(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) BulkDeleteTags(c *web.Ctx) error {
 	return h.bulkDelete(c, h.svc.BulkDeleteProductTags)
 }
 
@@ -356,30 +384,33 @@ func (h *ProductHandle) ListPricingRoundingOptions(c *web.Ctx) (web.Result, erro
 }
 
 // PreviewPricing 预览定价结果并交 Jet 片段。
-func (h *ProductHandle) PreviewPricing(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) PreviewPricing(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.PricingPreviewReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.PreviewPricing(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.PreviewPricing(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(pricingPreviewResultTemplate, web.Data{"Preview": res}), nil
+	return web.Data{"Preview": res}, nil
 }
 
 // ApplyPricing 应用定价规则。
-func (h *ProductHandle) ApplyPricing(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ApplyPricing(c *web.Ctx) error {
 	// 与预览共用同一份表单契约：规则参数由 PricingRuleReq.BindForm 从字段派生。
 	req, err := binding.Form[productdto.PricingApplyReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	if _, err := h.svc.ApplyPricing(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.ApplyPricing(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // BulkPricing 批量应用定价。
@@ -421,15 +452,17 @@ func (h *ProductHandle) GetPriceAdjustment(c *web.Ctx) (web.Result, error) {
 }
 
 // bulkDelete 是四类批量删除的唯一出口：绑定一次、原子删除一次、成功事实一次。
-func (h *ProductHandle) bulkDelete(c *web.Ctx, del func(context.Context, *productdto.BulkDeleteReq) (*productdto.BulkResultResp, error)) (web.Result, error) {
+func (h *ProductHandle) bulkDelete(c *web.Ctx, del func(context.Context, *productdto.BulkDeleteReq) (*productdto.BulkResultResp, error)) error {
 	req, err := binding.Form[productdto.BulkDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := del(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = del(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 const (
@@ -460,7 +493,7 @@ const (
 // ---- 分类页面 ----
 
 // ProductCategoriesPage 渲染商品分类页。
-func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -479,10 +512,10 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductCategoriesPageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Query": req,
 		"Result": result, "Categories": categories,
-		"EditItem": h.taxonomyEditCategory(ctx, scope.ProjectID, req.EditID)}), nil
+		"EditItem": h.taxonomyEditCategory(ctx, scope.ProjectID, req.EditID)}, nil
 }
 
 // ProductCategoryNewPage 渲染独立的分类新建页。
@@ -546,7 +579,7 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 // ---- 品牌页面 ----
 
 // ProductBrandsPage 渲染商品品牌页。
-func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -561,9 +594,9 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductBrandsPageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Query": req, "Result": result,
-		"EditItem": h.taxonomyEditBrand(ctx, scope.ProjectID, req.EditID)}), nil
+		"EditItem": h.taxonomyEditBrand(ctx, scope.ProjectID, req.EditID)}, nil
 }
 
 // ProductBrandNewPage 渲染独立的品牌新建页。
@@ -616,7 +649,7 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 // ---- 属性页面 ----
 
 // ProductAttributesPage 渲染商品属性页。
-func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -631,9 +664,9 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductAttributesPageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Query": req, "Result": result,
-		"EditItem": h.taxonomyEditAttribute(ctx, scope.ProjectID, req.EditID)}), nil
+		"EditItem": h.taxonomyEditAttribute(ctx, scope.ProjectID, req.EditID)}, nil
 }
 
 // ProductAttributeNewPage 渲染独立的属性组新建页。
@@ -684,7 +717,7 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 // ---- 标签页面 ----
 
 // ProductTagsPage 渲染商品标签页。
-func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -699,10 +732,10 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductTagsPageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Query": req,
 		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx),
-		"EditItem": h.taxonomyEditTag(ctx, scope.ProjectID, req.EditID)}), nil
+		"EditItem": h.taxonomyEditTag(ctx, scope.ProjectID, req.EditID)}, nil
 }
 
 // ProductTagNewPage 渲染独立的标签新建页。
@@ -759,7 +792,7 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 // ---- 定价页面 ----
 
 // ProductPricingPage 渲染商品定价页。
-func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductProjectReq](c)
 	if err != nil {
@@ -771,13 +804,13 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (web.Result, error) {
 	}
 	// 筛选集的三类条件用下拉而不是裸 id 输入：分页取一页够用的量（500）即可覆盖后台规模。
 	filterQuery := &productdto.CatalogTaxonomyReq{ProjectID: scope.ProjectID, Page: 1, Size: pricingFilterOptionLimit}
-	return c.View(ProductPricingPageTemplate, web.Data{
+	return web.Data{
 		"Scope":      scope,
 		"Rules":      h.svc.ListPricingRuleTypes(ctx),
 		"Roundings":  h.svc.ListPricingRoundingOptions(ctx),
 		"Categories": pricingCategoryItems(ctx, h, filterQuery),
 		"Brands":     pricingBrandItems(ctx, h, filterQuery),
-		"Tags":       pricingTagItems(ctx, h, filterQuery)}), nil
+		"Tags":       pricingTagItems(ctx, h, filterQuery)}, nil
 }
 
 // pricingFilterOptionLimit 是定价页筛选下拉一次取回的候选上限：后台分类学量级远小于它。
@@ -808,7 +841,7 @@ func pricingTagItems(ctx context.Context, h *ProductHandle, q *productdto.Catalo
 }
 
 // ProductPricingHistoryPage 渲染只读的调价留痕页：改价表单在 /admin/product-pricing。
-func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductProjectReq](c)
 	if err != nil {
@@ -825,7 +858,7 @@ func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (web.Result, error
 			return nil, err
 		}
 	}
-	return c.View(ProductPricingHistoryPageTemplate, web.Data{
+	return web.Data{
 		"Scope":   scope,
-		"History": history}), nil
+		"History": history}, nil
 }

@@ -51,7 +51,7 @@ func productErrStatusRequest(t *testing.T, err error, method, path, body string)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewProductHandle(ProductHandleDeps{Service: errStatusSvc{err: err}, DetailDeps: productservice.DetailTemplateDeps{}})
 	engine.GET("/product/get", h.Get)
-	engine.Group("").Fragment().POST("/product/update", h.Update)
+	engine.POST("/product/update", h.Update)
 	engine.Group("").Fragment().POST("/product/create", h.Create)
 	engine.POST("/product/variant/save", h.SaveVariantList)
 
@@ -128,8 +128,11 @@ func TestProductErrStatusComesFromDeclaration(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := productErrStatusRequest(t, tt.err, tt.method, tt.path, tt.body)
-			if tt.path == "/product/create" || tt.path == "/product/update" {
+			if tt.path == "/product/create" {
 				assertProductHTMLWrite(t, rec, tt.wantCode, "data-ui-error")
+			}
+			if tt.path == "/product/update" {
+				assertProductActionWrite(t, rec, tt.wantCode, tt.wantInMsg)
 			}
 			if rec.Code != tt.wantCode {
 				t.Fatalf("状态码 = %d，want %d（%s）", rec.Code, tt.wantCode, rec.Body.String())
