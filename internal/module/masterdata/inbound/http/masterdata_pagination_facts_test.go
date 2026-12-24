@@ -83,8 +83,11 @@ func mdPagRender(t *testing.T, changes *mdPagChanges, query string) string {
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.Scene(masterDataErrScene).Page().GET("/admin/masterdata/changes",
-		handle.MasterDataChangesPage)
+	engine.Scene(masterDataErrScene).GET("/admin/masterdata/changes",
+		handle.MasterDataChangesPage).Page(MasterDataChangesTemplate)
+	if err := engine.Group("/admin/masterdata/changes").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/masterdata/changes"+query, nil))
 	if rec.Code != http.StatusOK {

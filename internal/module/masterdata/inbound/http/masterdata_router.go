@@ -71,7 +71,7 @@ func setupMasterDataPages(pages *web.Router, svc masterdatacontract.MasterDataSe
 
 	pages.Scene(masterDataErrScene).GET("/masterdata/changes",
 		mw.PageAuthz("/api/masterdata/change/list"),
-		handle.MasterDataChangesPage).Name("admin.masterdata.changes")
+		handle.MasterDataChangesPage).Page(MasterDataChangesTemplate).Name("admin.masterdata.changes")
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。

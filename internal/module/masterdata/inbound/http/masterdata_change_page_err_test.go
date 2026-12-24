@@ -75,8 +75,11 @@ func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(masterDataErrScene).Page().GET("/admin/masterdata/changes",
-		handle.MasterDataChangesPage)
+	engine.Scene(masterDataErrScene).GET("/admin/masterdata/changes",
+		handle.MasterDataChangesPage).Page(MasterDataChangesTemplate)
+	if err := engine.Group("/admin/masterdata/changes").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/masterdata/changes", nil))

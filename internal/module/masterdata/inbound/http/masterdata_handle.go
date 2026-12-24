@@ -173,7 +173,7 @@ func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType
 }
 
 // MasterDataChangesPage 渲染变更记录页。
-func (h *Handle) MasterDataChangesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[masterdatadto.ChangesPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -301,7 +301,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (web.Result, error) {
 		LoadFailed: loadFailed,
 	}
 
-	return c.View(MasterDataChangesTemplate, view), nil
+	return view, nil
 }
 
 var masterDataFacingTexts = map[string]string{
