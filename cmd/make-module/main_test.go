@@ -81,6 +81,9 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if strings.Count(string(router), `g.Action().POST(`) != 3 {
+		t.Fatalf("纯写路由未全部声明 Action: %s", router)
+	}
 	if !strings.Contains(string(router), `.Fragment("admin/demo/drawers/demo_form.html")`) || !strings.Contains(string(router), `.Page("admin/demo/demo_list.html")`) {
 		t.Error("路由应声明列表和抽屉视图")
 	}

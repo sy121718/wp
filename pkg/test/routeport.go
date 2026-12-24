@@ -15,8 +15,8 @@ var (
 	// 只认后台页面组：pages / adminPages / g。workbenchPages 与其它组不参与。
 	// 组变量后面可以直接接 GET/POST，也可以先声明协议/场景再注册：
 	// `pages.Page().GET(...)`、`g.Scene("x").Fragment().POST(...)`。
-	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages|g)(?:\.(?:Group\(\s*"[^"]*"\s*\)|Scene\(\s*"[^"]*"\s*\)|Page\(\)|Fragment\(\)|JSON\(\)|Stream\(\)))*\.(?:GET|POST)\(\s*"([^"]+)"`)
-	routeNamePattern = regexp.MustCompile(`^(?:\s*\.(?:Page|Fragment|JSON|Stream)\(\s*\)|\s*\.Scene\(\s*"[^"]*"\s*\))*\s*\.Name\(\s*"([^"]+)"\s*\)`)
+	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages|g)(?:\.(?:Group\(\s*"[^"]*"\s*\)|Scene\(\s*"[^"]*"\s*\)|Page\(\)|Fragment\(\)|Action\(\)|JSON\(\)|Stream\(\)))*\.(?:GET|POST)\(\s*"([^"]+)"`)
+	routeNamePattern = regexp.MustCompile(`^(?:\s*\.(?:Page|Fragment|Action|JSON|Stream)\(\s*\)|\s*\.Scene\(\s*"[^"]*"\s*\))*\s*\.Name\(\s*"([^"]+)"\s*\)`)
 )
 
 // InstallNamedRoutePort 从模块路由源码解析 `pages.GET("/path", ...).Name("名")` 声明，

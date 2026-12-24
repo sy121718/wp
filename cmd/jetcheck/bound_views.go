@@ -16,8 +16,8 @@ import (
 )
 
 type handlerView struct {
-	template string
-	jsonOnly bool
+	template    string
+	nonViewOnly bool
 }
 
 // boundPageTemplates 把路由末尾的处理器方法对象关联到模板。多模板共用同一个
@@ -148,7 +148,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 				admin = strings.HasPrefix(value, "admin.")
 			case "Page", "Fragment":
 				binding, protocol = call, name
-			case "JSON", "Stream":
+			case "Action", "JSON", "Stream":
 				protocol = name
 			}
 		}
@@ -174,13 +174,13 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 			key = reg.Sel.Name + " " + path
 			view, declared = declarations[key]
 		}
-		if protocol == "JSON" || protocol == "Stream" {
+		if protocol == "Action" || protocol == "JSON" || protocol == "Stream" {
 			if declared || binding != nil {
 				return fmt.Errorf("%s 不是 HTML 路由", key)
 			}
-			// 同一处理器还可能挂到 HTML 路由，不能让 JSON 出口抹掉已知视图。
-			if _, seen := out[handler]; !seen && protocol == "JSON" {
-				out[handler] = handlerView{jsonOnly: true}
+			// 同一处理器还可能挂到 HTML 路由，不能让 JSON 或操作消息出口抹掉已知视图。
+			if _, seen := out[handler]; !seen && protocol != "Stream" {
+				out[handler] = handlerView{nonViewOnly: true}
 			}
 			continue
 		}
@@ -201,7 +201,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 		case binding != nil && key != "":
 			tpl = strings.TrimPrefix(path, "/") + ".html"
 		}
-		if old, seen := out[handler]; seen && !old.jsonOnly && old.template != tpl {
+		if old, seen := out[handler]; seen && !old.nonViewOnly && old.template != tpl {
 			tpl = ""
 		}
 		out[handler] = handlerView{template: tpl}
@@ -251,7 +251,7 @@ func routeGroupOf(info *types.Info, expr ast.Expr, locals map[types.Object]ast.E
 				}
 				group.prefix += strings.TrimSuffix(part, "/")
 			}
-		case "Page", "Fragment", "JSON", "Stream":
+		case "Page", "Fragment", "Action", "JSON", "Stream":
 			group.protocol = sel.Sel.Name
 		case "Scene", "With":
 		default:

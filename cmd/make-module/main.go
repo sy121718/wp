@@ -696,9 +696,9 @@ func setup__Name__Pages(pages *web.Router, h *Handle) {
 	g := pages.Group("/__NAME__").Scene("__NAME__")
 	g.GET("", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Page("admin/__NAME__/__NAME___list.html").Name("admin.__NAME__.index")
 	g.GET("/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Fragment("admin/__NAME__/drawers/__NAME___form.html").Name("admin.__NAME__.form")
-	g.Fragment().POST("/create", mw.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
-	g.Fragment().POST("/update", mw.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
-	g.Fragment().POST("/delete", mw.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
+	g.Action().POST("/create", mw.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
+	g.Action().POST("/update", mw.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
+	g.Action().POST("/delete", mw.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。

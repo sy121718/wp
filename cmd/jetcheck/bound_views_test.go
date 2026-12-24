@@ -21,10 +21,12 @@ func (*Router) Scene(string) *Router{return nil}
 func (*Router) GET(string,...any) *RouteHandle{return nil}
 func (*Router) POST(string,...any) *RouteHandle{return nil}
 func (*Router) Fragment() *Router{return nil}
+func (*Router) Action() *Router{return nil}
 func (*Router) JSON() *Router{return nil}
 type RouteHandle struct{}
 func (*RouteHandle) Page(...string) *RouteHandle{return nil}
 func (*RouteHandle) Fragment(...string) *RouteHandle{return nil}
+func (*RouteHandle) Action() *RouteHandle{return nil}
 func (*RouteHandle) JSON() *RouteHandle{return nil}
 func (*RouteHandle) Name(string) *RouteHandle{return nil}`,
 		"pkg/platform/platform.go": `package platform
@@ -123,6 +125,8 @@ func TestRespondGroupRejectsConflictingDeclarations(t *testing.T) {
 		`p.API.GET("/detail",h.Detail).Fragment("different.html")`,
 		`p.API.JSON().GET("/detail",h.Detail)`,
 		`p.API.GET("/detail",h.Detail).JSON()`,
+		`p.API.GET("/detail",h.Detail).Action()`,
+		`p.API.Action().GET("/detail",h.Detail)`,
 	} {
 		_, err := checkGroupedRespond(t, route, map[string]string{"detail.html": "{* @route GET /api/detail *}\n{{.Orders}}"})
 		if err == nil || !strings.Contains(err.Error(), "GET /api/detail") {
@@ -144,5 +148,20 @@ p.BaseAPI.GET("/reply",h.Reply).Fragment("reply.html")
 	// Detail 仅 JSON，Reply 同时用于 HTML，Other 无法证明是 JSON。
 	if report.CallSites != 2 || report.MappedTemplates != 1 || report.UncoveredCalls != 1 || report.CheckedFields != 1 {
 		t.Fatalf("JSON 归属不准确：%+v", report)
+	}
+}
+
+func TestRespondActionIsNotHTML(t *testing.T) {
+	report, err := checkGroupedRespond(t, `
+ p.API.Action().POST("/save",h.Detail)
+ p.API.POST("/reply",h.Reply).Action()
+ p.API.POST("/mixed",h.Other).Action()
+ p.API.GET("/mixed",h.Other).Fragment("other.html")
+ `, map[string]string{"other.html": "{{.Orders}}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.CallSites != 1 || report.MappedTemplates != 1 || report.UncoveredCalls != 0 {
+		t.Fatalf("操作协议与片段归属错误: %+v", report)
 	}
 }

@@ -170,7 +170,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 				tpl, ok := constStringValue(pkg.TypesInfo, shape.TplArg, call)
 				if shape.TplArg < 0 {
 					view := bound[handler]
-					if view.jsonOnly {
+					if view.nonViewOnly {
 						return true
 					}
 					tpl = view.template
