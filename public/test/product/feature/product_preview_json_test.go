@@ -58,7 +58,7 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 			h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: tc.port})
 			engine := web.New(nil)
 			engine.GET("/admin/products/preview-frame", h.ProductPreviewFrame)
-			engine.POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)
+			engine.JSON().POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)
 			for _, method := range []string{http.MethodGet, http.MethodPost} {
 				var req *http.Request
 				if method == http.MethodGet {
@@ -69,8 +69,15 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 				}
 				rec := httptest.NewRecorder()
 				engine.ServeHTTP(rec, req)
-				if rec.Code != tc.status || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), "data-error") {
-					t.Fatalf("%s 状态或文案错误：%d %s", method, rec.Code, rec.Body.String())
+				wantCT := "text/html"
+				if method == http.MethodPost {
+					wantCT = "application/json"
+				}
+				if rec.Code != tc.status || !strings.HasPrefix(rec.Header().Get("Content-Type"), wantCT) {
+					t.Fatalf("%s 状态或类型错误：%d %s %s", method, rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+				}
+				if method == http.MethodGet && !strings.Contains(rec.Body.String(), "data-error") {
+					t.Fatalf("%s 缺少 data-error：%s", method, rec.Body.String())
 				}
 				if strings.Contains(rec.Body.String(), "private SQLSTATE") || rec.Header().Get("Location") != "" {
 					t.Fatalf("%s 泄露内部原文或暗示导航：%s", method, rec.Body.String())

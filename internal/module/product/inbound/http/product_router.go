@@ -218,7 +218,7 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 func registerProductTemplatePages(pages *web.Router, h *ProductHandle, sites projectcontract.SiteReader) {
 	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePageWithSites(sites)).Name("admin.product.template")
 	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), h.ProductDetailTemplateNewPage).Page(ProductDetailTemplateNewPageTemplate).Name("admin.product.templatesNew")
-	pages.POST("/products/template/preview", mw.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
+	pages.JSON().POST("/products/template/preview", mw.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
 }
 
 func registerProductAttributePages(pages *web.Router, h *ProductHandle) {
