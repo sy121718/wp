@@ -20,7 +20,6 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -232,64 +231,55 @@ func (h *Handle) ArticleCreate(c *web.Ctx) (web.Result, error) {
 	return c.Fragment(ArticleCreatedTemplate, created), nil
 }
 
-func (h *Handle) ArticleUpdate(c *web.Ctx) {
+func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
+	form, err := binding.Form[contentdto.ArticleFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := contentservice.UpdateArticle(c.Request().Context(), h.svc, h.projects, form); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
 	// 编辑是普通表单写：成功交共享成功出口（单根状态节点），失败进入发起宿主的错误区。
 	// 不再回 JSON —— 同一页面里的新建已是 HTML 结论，更新没有理由是另一种协议。
-	pageview.SuccessMessage(c, contentenums.OkSaved, "已保存。")
+	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
 }
 
-func (h *Handle) ArticleDelete(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleDeleteReq](c)
+func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleDeleteReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrMissingID))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrMissingID), http.StatusBadRequest)
 	}
 	if req.ID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrMissingID))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrMissingID), http.StatusBadRequest)
 	}
 	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.OkDeleted, "文章已删除。")
+	return web.SuccessMessage(contentenums.OkDeleted, "文章已删除。"), nil
 }
 
-func (h *Handle) ArticlesBulkDelete(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
+func (h *Handle) ArticlesBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
 	if err := h.svc.BulkDeleteArticles(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) ArticlesBulkCategory(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleBulkCategoryReq](c)
+func (h *Handle) ArticlesBulkCategory(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleBulkCategoryReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.BulkUpdateArticleCategory(c.Request().Context(), req.ProjectID, req.IDs, req.CategoryID); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.OkSaved, "已保存。")
+	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
 }
 
 const staleImpactPageLimit = 8

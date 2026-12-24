@@ -11,7 +11,7 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -66,24 +66,20 @@ func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) (web.Result, error) {
 }
 
 // ArticleSettingsSave 保存文章设置（文章列表默认每页条数）。
-func (h *Handle) ArticleSettingsSave(c *web.Ctx) {
-	form, err := binding.ParseForm[contentdto.ContentSettingsFormReq](c)
+func (h *Handle) ArticleSettingsSave(c *web.Ctx) (web.Result, error) {
+	c.SetScene(articleSettingsErrScene)
+	form, err := binding.Form[contentdto.ContentSettingsFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
-			contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	size, aerr := strconv.Atoi(strings.TrimSpace(form.ArticlePageSize))
 	if aerr != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
-			contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if serr := h.svc.SaveContentSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID),
 		&contentdto.ContentSettingsResp{ArticlePageSize: size, AllowComments: form.AllowComments == "1"},
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
-		pageview.FailScene(c, articleSettingsErrScene, serr)
-		return
+		return nil, serr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

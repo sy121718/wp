@@ -12,7 +12,6 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -31,43 +30,37 @@ func (h *Handle) resolveSiteID(ctx context.Context, projectID, siteID string) st
 	return strings.TrimSpace(defSite.ID)
 }
 
-func (h *Handle) ArticlePublish(c *web.Ctx) {
-	form, err := binding.ParseForm[contentdto.ArticlePublishReq](c)
+func (h *Handle) ArticlePublish(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contentdto.ArticlePublishReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Request().Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
 
 	if h.publishInstances == nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
 	}
 	if key, missing := articlePublishMissing(projectID, siteID, urlPath); missing {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(key))
-		return
+		return nil, facing.WithStatus(contentenums.Err(key), http.StatusBadRequest)
 	}
 	inst, err := h.publishInstances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
 		URLPath: urlPath, ProjectID: projectID, SiteID: siteID, TemplateID: templateID,
 	})
 	if err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
 	var paths []presentationdto.ActiveInstancePath
 	if inst != nil && len(inst.Publications) != 0 {
 		paths, err = h.publishInstances.ActiveInstancePaths(siteID, inst.Publications)
 		if err != nil {
-			pageview.FailScene(c, articleErrScene, err)
-			return
+			return nil, err
 		}
 	}
 	if len(paths) == 0 {
-		pageview.FailScene(c, articleErrScene, presentationenums.Err(presentationenums.ErrBuildFailed))
-		return
+		return nil, presentationenums.Err(presentationenums.ErrBuildFailed)
 	}
-	pageview.SuccessMessage(c, contentenums.PublishOkPublished, "已发布。")
+	return web.SuccessMessage(contentenums.PublishOkPublished, "已发布。"), nil
 }
 
 func (h *Handle) ArticlesBulkPublish(c *web.Ctx) (web.Result, error) {
@@ -135,41 +128,35 @@ func articlePublishMissing(projectID, siteID, urlPath string) (key string, missi
 	return "", false
 }
 
-func (h *Handle) ArticleRebuild(c *web.Ctx) {
-	form, err := binding.ParseForm[contentdto.ArticleRebuildReq](c)
+func (h *Handle) ArticleRebuild(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contentdto.ArticleRebuildReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if h.publishInstances == nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
 	}
 	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{
 		EntityID: form.ID, ProjectID: form.ProjectID, SiteID: form.SiteID,
 	}); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.PublishOkRebuilt, "已重新发布。")
+	return web.SuccessMessage(contentenums.PublishOkRebuilt, "已重新发布。"), nil
 }
 
 // ArticleSwitchTemplate 切换文章详情模板并重新发布；templateId 为空表示回到绑定默认模板。
-func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) {
-	form, err := binding.ParseForm[contentdto.ArticleSwitchTemplateReq](c)
+func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contentdto.ArticleSwitchTemplateReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if h.publishInstances == nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
 	}
 	if err := articleSwitchTemplate(c.Request().Context(), h, form); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.PublishOkSwitched, "已切换详情模板并重新发布。")
+	return web.SuccessMessage(contentenums.PublishOkSwitched, "已切换详情模板并重新发布。"), nil
 }
 
 // articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
@@ -186,19 +173,16 @@ func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.Arti
 	return err
 }
 
-func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
-	form, err := binding.ParseForm[contentdto.ArticleURLReq](c)
+func (h *Handle) ArticleUpdateURL(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contentdto.ArticleURLReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if h.publishInstances == nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
 	}
 	if form.NewPath == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrNewPathRequired))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrNewPathRequired), http.StatusBadRequest)
 	}
 	if _, err := h.publishInstances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
@@ -208,10 +192,9 @@ func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
 		NewPath:      form.NewPath,
 		WithRedirect: form.WithRedirect,
 	}); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.PublishOkURLUpdated, "已改 URL。")
+	return web.SuccessMessage(contentenums.PublishOkURLUpdated, "已改 URL。"), nil
 }
 
 func articlePublishUnavailable(hint facing.Msg) contentdto.ArticlePublishBlockResp {

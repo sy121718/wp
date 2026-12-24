@@ -16,7 +16,6 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -74,87 +73,75 @@ func NewHandle(svc contentcontract.ContentService, collections core.CollectionSc
 	return h
 }
 
-func (h *Handle) Create(c *web.Ctx) {
-	req, err := binding.ParseJSON[contentdto.CreateReq](c)
+func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[contentdto.CreateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "content")
-		return
+		return nil, err
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, contentenums.MsgCreateSuccess, res)
+	return web.OKMsg(contentenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) Update(c *web.Ctx) {
-	req, err := binding.ParseJSON[contentdto.UpdateReq](c)
+func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[contentdto.UpdateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "content")
-		return
+		return nil, err
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, contentenums.MsgUpdateSuccess, res)
+	return web.OKMsg(contentenums.MsgUpdateSuccess, res), nil
 }
 
 // Get / List 是 GET 读端点：参数在查询串上。ParseForm 只读 body，
 // 用在 GET 上只会得到零值（带 required 的直接 400、列表静默返回空集）。
-func (h *Handle) Get(c *web.Ctx) {
-	req, err := binding.ParseQuery[contentdto.GetReq](c)
+func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contentdto.GetReq](c)
 	if err != nil {
-		pageview.FailParam(c, "content")
-		return
+		return nil, err
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "content", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusNotFound)
 	}
-	response.SuccessWithMessage(c, contentenums.MsgDetailSuccess, res)
+	return web.OKMsg(contentenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[contentdto.ListReq](c)
+func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contentdto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "content")
-		return
+		return nil, err
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, contentenums.MsgListSuccess, list)
+	return web.OKMsg(contentenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) Collections(c *web.Ctx) {
+func (h *Handle) Collections(c *web.Ctx) (web.Result, error) {
 	if h.collections != nil {
 		items, err := h.collections.CollectionSchemas(c.Request().Context())
 		if err != nil {
-			pageview.FailStatus(c, http.StatusBadRequest, "content", err)
-			return
+			return nil, facing.WithStatus(err, http.StatusBadRequest)
 		}
-		response.SuccessWithMessage(c, contentenums.MsgCollectionsSuccess,
-			contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)})
-		return
+		return web.OKMsg(contentenums.MsgCollectionsSuccess,
+			contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}), nil
 	}
 	provider, ok := h.svc.(core.CollectionSchemaProvider)
 	if !ok {
-		pageview.FailStatus(c, http.StatusBadRequest, "content", facing.New(contentenums.ErrCollectionUnsupported))
-		return
+		return nil, facing.WithStatus(facing.New(contentenums.ErrCollectionUnsupported), http.StatusBadRequest)
 	}
 	items, err := provider.CollectionSchemas(c.Request().Context())
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, contentenums.MsgCollectionsSuccess,
-		contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)})
+	return web.OKMsg(contentenums.MsgCollectionsSuccess,
+		contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}), nil
 }
 
 // collectionSchemasForJSON 交编辑器 JSON 消费方的集合目录。
@@ -176,15 +163,13 @@ func collectionSchemasForJSON(c *web.Ctx, items []core.CollectionSchema) []core.
 	return out
 }
 
-func (h *Handle) Delete(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.DeleteReq](c)
+func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.DeleteReq](c)
 	if err != nil {
-		pageview.FailParam(c, "content")
-		return
+		return nil, err
 	}
 	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	response.SuccessWithMessage(c, contentenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(contentenums.MsgDeleteSuccess, nil), nil
 }

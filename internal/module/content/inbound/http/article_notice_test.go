@@ -99,6 +99,7 @@ func (s *articleBulkDeleteStub) BulkDeleteArticles(_ context.Context, _ string, 
 
 func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
@@ -193,6 +194,7 @@ func TestArticlesBulkDeleteLimitRendersControlledText(t *testing.T) {
 
 func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -217,6 +219,7 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 
 func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

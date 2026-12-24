@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils/export"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -44,18 +43,17 @@ func articleRequestOrigin(r *http.Request) string {
 }
 
 // ArticlesExport 按当前筛选条件或勾选 ID 导出文章列表（xlsx / json / csv）。
-func (h *Handle) ArticlesExport(c *web.Ctx) {
-	q, err := binding.ParseQuery[contentdto.ArticleListQuery](c)
+func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[contentdto.ArticleListQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "article_export", contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Request().Context(), c.Request().URL.Query(), articleRequestOrigin(c.Request()), q)
 	if err != nil {
-		pageview.FailScene(c, "article_export", err)
-		return
+		return nil, err
 	}
 	writeArticlesExport(c.Writer(), projectID, format, cols, rows)
+	return nil, nil
 }
 
 func (h *Handle) prepareArticlesExport(ctx context.Context, qs url.Values, origin string, q *contentdto.ArticleListQuery) (string, []export.Column[contentservice.ArticleExportRow], string, []contentservice.ArticleExportRow, error) {

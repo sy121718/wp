@@ -179,7 +179,7 @@ func registerContentAPI(api *web.Router, svc contentcontract.ContentService,
 	}
 	handle := NewHandle(svc, collections)
 
-	g := api.Group("/content")
+	g := api.Group("/content").Scene("content").JSON()
 	g.POST("/create", handle.Create)
 	g.POST("/update", handle.Update)
 	g.GET("/get", handle.Get)
@@ -333,7 +333,7 @@ func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicS
 	handlers = append(handlers,
 		mw.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
-	engine.Page().GET("/api/site/search", handlers...)
+	engine.Scene("content").JSON().GET("/api/site/search", handlers...)
 }
 
 // CommentEntityType 声明内容模块可挂载评论的实体类型，由组合根登记给 comment 模块（AGENTS.md 不变量 9）。

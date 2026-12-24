@@ -11,7 +11,6 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -157,30 +156,26 @@ func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
 }
 
-func (h *Handle) ArticleCategoryDelete(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleCategoryActionReq](c)
+func (h *Handle) ArticleCategoryDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.OkDeleted, "已删除。")
+	return web.SuccessMessage(contentenums.OkDeleted, "已删除。"), nil
 }
 
-func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) {
-	req, err := binding.ParseForm[contentdto.ArticleCategoryBulkDeleteReq](c)
+func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contentdto.ArticleCategoryBulkDeleteReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
-		pageview.FailScene(c, articleErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.SuccessMessage(c, contentenums.OkDeleted, "已删除。")
+	return web.SuccessMessage(contentenums.OkDeleted, "已删除。"), nil
 }
 
 func (h *Handle) ensureArticleCategoryArchive(ctx context.Context, req *contentdto.ArticleCategoryActionReq) (string, string, error) {

@@ -41,6 +41,7 @@ func (s *articleUpdateContentStub) Update(_ context.Context, req *contentdto.Upd
 
 func articleUpdateTestEngine(s *articleUpdateContentStub) *web.Router {
 	e := web.New(nil)
+	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
