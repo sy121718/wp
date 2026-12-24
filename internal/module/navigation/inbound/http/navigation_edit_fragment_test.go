@@ -91,7 +91,10 @@ func editRouter(t *testing.T, h *Handle) *web.Router {
 		}
 		c.Next()
 	})
-	r.GET("/admin/navigations/edit", h.NavigationEditPage)
+	r.GET("/admin/navigations/edit", h.NavigationEditPage).Page(NavigationEditPageTemplate)
+	if err := r.Group("/admin/navigations/edit").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	r.Group("").Fragment().POST("/admin/navigations/update", h.NavigationUpdate)
 	r.Group("").Fragment().POST("/admin/navigations/panel", h.PanelSet)
 	r.Group("").Fragment().POST("/admin/navigations/panel/create", h.PanelCreate)

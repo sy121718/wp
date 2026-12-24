@@ -69,11 +69,11 @@ func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationServi
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Scene(navigationErrScene).Fragment().POST("/create", h.Create)
-	r.Scene(navigationErrScene).Fragment().POST("/update", h.Update)
+	r.Scene(navigationErrScene).POST("/create", h.Create)
+	r.Scene(navigationErrScene).POST("/update", h.Update)
 	r.Scene(navigationErrScene).JSON().GET("/get", h.Get)
 	r.Scene(navigationErrScene).JSON().GET("/list", h.List)
-	r.Scene(navigationErrScene).Fragment().POST("/delete", h.Delete)
+	r.Scene(navigationErrScene).POST("/delete", h.Delete)
 	return r
 }
 

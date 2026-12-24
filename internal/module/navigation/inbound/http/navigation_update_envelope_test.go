@@ -47,8 +47,8 @@ func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewHandle(svc, nil, nil)
-	router.Group("").Fragment().POST("/api/navigation/update", h.Update)
-	router.Group("").Fragment().POST("/api/navigation/move", h.Move)
+	router.POST("/api/navigation/update", h.Update)
+	router.POST("/api/navigation/move", h.Move)
 	return router
 }
 
@@ -104,8 +104,8 @@ func TestNavigationUpdateLegacyUsesForm(t *testing.T) {
 			if len(stub.updateCalls) != before {
 				t.Fatal("required 不满足时不许走到 service")
 			}
-			if !strings.Contains(rec.Body.String(), `data-ui-error`) {
-				t.Fatalf("失败应渲染 Jet 错误片段：%s", rec.Body.String())
+			if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
+				t.Fatalf("失败应返回 Action JSON 400：hdr=%q body=%s", rec.Header().Get("X-UI-Action"), rec.Body.String())
 			}
 		})
 	}
@@ -162,9 +162,9 @@ func TestNavigationUpdateRouterRegistersSplitEndpoints(t *testing.T) {
 	}
 	src := string(raw)
 	for _, want := range []string{
-		`g.Fragment().POST("/update", handle.Update)`,
-		`g.Fragment().POST("/move", handle.Move)`,
-		`g.Fragment().POST("/sources", handle.CreateFromSource)`,
+		`g.POST("/update", handle.Update)`,
+		`g.POST("/move", handle.Move)`,
+		`g.POST("/sources", handle.CreateFromSource)`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Fatalf("路由必须独立注册：缺少 %s", want)

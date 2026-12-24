@@ -201,8 +201,8 @@ func TestNavigationDeleteWriteAuthzChain(t *testing.T) {
 		t.Fatalf("补上策略后普通管理员应 200（说明 403 由该条 Casbin 路径决定），实际 %d: %s",
 			allowed.Code, allowed.Body.String())
 	}
-	if body := allowed.Body.String(); !strings.Contains(body, `role="status"`) {
-		t.Fatalf("整批成功应只播报公共一句，实际 %s", body)
+	if body := allowed.Body.String(); allowed.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":200`) {
+		t.Fatalf("整批成功应返回 Action JSON 成功信封，实际 hdr=%q %s", allowed.Header().Get("X-UI-Action"), body)
 	}
 	if navItemExists(t, env, batchA) || navItemExists(t, env, batchB) {
 		t.Fatal("补策略后的批量删除应真的删掉两行")
@@ -303,8 +303,8 @@ func TestNavigationDeleteBulkMixedIDsRejectsWholeBatch(t *testing.T) {
 		t.Fatalf("混合不存在 id 应整批 404，实际 %d: %s", recorder.Code, recorder.Body.String())
 	}
 	body := recorder.Body.String()
-	if !strings.Contains(body, `data-ui-error`) {
-		t.Fatalf("整批拒绝应渲染共享错误片段：%s", body)
+	if recorder.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":404`) {
+		t.Fatalf("整批拒绝应返回 Action JSON 404 信封：%s", body)
 	}
 	// 明细必须可定位：HTML 响应里就要看到缺失的 id。
 	if !strings.Contains(body, missing) {
@@ -319,8 +319,8 @@ func TestNavigationDeleteBulkMixedIDsRejectsWholeBatch(t *testing.T) {
 	// 纯合法批次一次删净，只播报公共成功。
 	ok := navWriteAuthzPost(t, env, env.Super, navDeleteBulkAPIPath,
 		map[string]interface{}{"ids": []string{goneA, goneB}}, true)
-	if ok.Code != http.StatusOK || !strings.Contains(ok.Body.String(), `role="status"`) {
-		t.Fatalf("纯合法整批应 200 公共提示，实际 %d: %s", ok.Code, ok.Body.String())
+	if ok.Code != http.StatusOK || ok.Header().Get("X-UI-Action") != "1" || !strings.Contains(ok.Body.String(), `"code":200`) {
+		t.Fatalf("纯合法整批应 200 Action JSON，实际 %d hdr=%q: %s", ok.Code, ok.Header().Get("X-UI-Action"), ok.Body.String())
 	}
 	if navItemExists(t, env, goneA) || navItemExists(t, env, goneB) {
 		t.Fatal("合法整批应真的删掉两行")

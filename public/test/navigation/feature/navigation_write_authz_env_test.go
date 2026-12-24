@@ -125,11 +125,14 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 			blocks := blockservice.NewService(db, projects, nil)
 			navPage := navigationhttp.NewHandle(navSvc, projects, blocks)
-			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage)
+			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage).Page(navigationhttp.NavigationsPageTemplate)
 			adminPages.GET("/navigations/new", mw.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
-				navPage.NavigationNewPage)
+				navPage.NavigationNewPage).Page(navigationhttp.NavigationsNewPageTemplate)
 			adminPages.GET("/navigations/edit", mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-				navPage.NavigationEditPage)
+				navPage.NavigationEditPage).Page(navigationhttp.NavigationEditPageTemplate)
+			if err := adminPages.Group("/navigations").BindViews(); err != nil {
+				t.Fatalf("BindViews 失败: %v", err)
+			}
 			adminPages.Group("").Fragment().POST("/navigations/panel", mw.CasbinMiddlewareForPath("/api/navigation/update"),
 				navPage.PanelSet)
 			adminPages.Group("").Fragment().POST("/navigations/panel/create", mw.CasbinMiddlewareForPath("/api/block/create"),
@@ -138,14 +141,14 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 				navPage.NavigationUpdate)
 
 			ng := authorizedAPI.Group("/navigation")
-			ng.Group("").Fragment().POST("/create", navHandle.Create)
-			ng.Group("").Fragment().POST("/update", navHandle.Update)
-			ng.Group("").Fragment().POST("/move", navHandle.Move)
-			ng.Group("").Fragment().POST("/sources", navHandle.CreateFromSource)
-			ng.GET("/get", navHandle.Get)
+			ng.POST("/create", navHandle.Create)
+			ng.POST("/update", navHandle.Update)
+			ng.POST("/move", navHandle.Move)
+			ng.POST("/sources", navHandle.CreateFromSource)
+			ng.JSON().GET("/get", navHandle.Get)
 			ng.GET("/list", navHandle.List)
-			ng.Group("").Fragment().POST("/delete", navHandle.Delete)
-			ng.Group("").Fragment().POST("/delete-bulk", navHandle.DeleteBulk)
+			ng.POST("/delete", navHandle.Delete)
+			ng.POST("/delete-bulk", navHandle.DeleteBulk)
 
 			ports = attachNavWritePorts(t, navImpl, db, projects)
 		},

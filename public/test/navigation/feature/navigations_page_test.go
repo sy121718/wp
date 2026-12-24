@@ -20,7 +20,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func renderNavigationsPage(t *testing.T, page web.ResultHandler, projectID string, perms map[string]bool) string {
+func renderNavigationsPage(t *testing.T, page func(*web.Ctx) (any, error), projectID string, perms map[string]bool) string {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
@@ -30,7 +30,10 @@ func renderNavigationsPage(t *testing.T, page web.ResultHandler, projectID strin
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.Page().GET("/admin/navigations", page)
+	router.GET("/admin/navigations", page).Page(navigationhttp.NavigationsPageTemplate)
+	if err := router.Group("/admin/navigations").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/navigations?project="+projectID+"&kind=header", nil)
@@ -41,7 +44,7 @@ func renderNavigationsPage(t *testing.T, page web.ResultHandler, projectID strin
 	return recorder.Body.String()
 }
 
-func renderNavigationNewPage(t *testing.T, page web.ResultHandler, projectID string, perms map[string]bool) string {
+func renderNavigationNewPage(t *testing.T, page func(*web.Ctx) (any, error), projectID string, perms map[string]bool) string {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
@@ -51,7 +54,10 @@ func renderNavigationNewPage(t *testing.T, page web.ResultHandler, projectID str
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.Page().GET("/admin/navigations/new", page)
+	router.GET("/admin/navigations/new", page).Page(navigationhttp.NavigationsNewPageTemplate)
+	if err := router.Group("/admin/navigations/new").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/navigations/new?project="+projectID+"&kind=header", nil)
 	router.ServeHTTP(recorder, req)

@@ -50,7 +50,7 @@ func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.Navigatio
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().POST("/api/navigation/sources", NewHandle(svc, nil, nil).CreateFromSource)
+	engine.POST("/api/navigation/sources", NewHandle(svc, nil, nil).CreateFromSource)
 	return engine
 }
 
@@ -82,8 +82,8 @@ func TestNavigationAddSourceCallsServiceOnceWithRawIDs(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("来源批量应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-		t.Fatalf("应回 HTML 片段，实际 Content-Type=%q", ct)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("应回 X-UI-Action JSON，实际 hdr=%q Content-Type=%q", rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"))
 	}
 	if len(stub.calls) != 1 {
 		t.Fatalf("整批必须一次调用 service，实际 %d 次", len(stub.calls))
@@ -96,8 +96,8 @@ func TestNavigationAddSourceCallsServiceOnceWithRawIDs(t *testing.T) {
 	if got := strings.Join(req.IDs, ","); got != "pg-1,pg-2,pg-2," {
 		t.Fatalf("id 必须原样整批转交（含空串与重复项），实际 %q", got)
 	}
-	if body := rec.Body.String(); !strings.Contains(body, `role="status"`) || strings.Contains(body, "data-ui-error") {
-		t.Fatalf("成功应走公共提示组件，实际：%s", body)
+	if body := rec.Body.String(); !strings.Contains(body, `"code":200`) || strings.Contains(body, "data-ui-error") {
+		t.Fatalf("成功应回 Action 成功信封，实际：%s", body)
 	}
 }
 
@@ -130,8 +130,8 @@ func TestNavigationAddSourceMultiRejectionUsesBatchMessage(t *testing.T) {
 			t.Fatalf("%s：多项拒绝含缺失项应 404，实际 %d", tc.lang, rec.Code)
 		}
 		body := rec.Body.String()
-		if !strings.Contains(body, "data-ui-error") {
-			t.Fatalf("%s：失败应渲染共享错误片段：%s", tc.lang, body)
+		if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"message"`) {
+			t.Fatalf("%s：失败应返回 Action JSON 信封：%s", tc.lang, body)
 		}
 		if !strings.Contains(body, tc.want) {
 			t.Fatalf("%s：多项请求的主消息应是公共整批文案 %q，实际 %s", tc.lang, tc.want, body)
@@ -206,8 +206,8 @@ func TestNavigationAddSourceInternalErrorIsOpaque(t *testing.T) {
 		t.Fatalf("内部错误应 500，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染 Jet 错误片段：%s", body)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":500`) {
+		t.Fatalf("失败应返回 Action JSON 500：%s", body)
 	}
 	for _, leak := range []string{"navigations", "SQLSTATE", "42P01"} {
 		if strings.Contains(body, leak) {
@@ -241,8 +241,8 @@ func TestNavigationAddSourceShapeRejections(t *testing.T) {
 			if len(stub.calls) != 0 {
 				t.Fatalf("形状错不该调用 service，实际 %+v", stub.calls)
 			}
-			if !strings.Contains(rec.Body.String(), `data-ui-error`) {
-				t.Fatalf("失败应渲染 Jet 错误片段：%s", rec.Body.String())
+			if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
+				t.Fatalf("形状错应返回 Action JSON 400：hdr=%q %s", rec.Header().Get("X-UI-Action"), rec.Body.String())
 			}
 		})
 	}

@@ -73,7 +73,7 @@ func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navOverLimitService{}, nil, nil).DeleteBulk)
+	engine.POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navOverLimitService{}, nil, nil).DeleteBulk)
 
 	i18n.InjectForTest(map[string]map[string]string{
 		bulkids.MsgTooMany: {"zh-CN": "一次最多操作 %s 项，当前 %s 项，请分批进行"},
@@ -103,8 +103,8 @@ func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 		t.Fatalf("超限应整批拒绝（400，不部分执行），实际 %d，body=%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, `data-ui-error`) {
-		t.Fatalf("超限应回错误片段：%s", body)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":400`) {
+		t.Fatalf("超限应回 Action JSON 错误信封：hdr=%q body=%s", rec.Header().Get("X-UI-Action"), body)
 	}
 	if !strings.Contains(body, strconv.Itoa(bulkids.MaxIDs)) || !strings.Contains(body, over) {
 		t.Fatalf("受控提示应带上限 %d 与本次条数 %s，实际 %q", bulkids.MaxIDs, over, body)

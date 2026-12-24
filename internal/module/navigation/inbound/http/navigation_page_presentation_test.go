@@ -145,7 +145,10 @@ func newNavigationsPageTestRouter(t *testing.T,
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(nav, projects, nil)
-	router.Group("").Page().GET("/admin/navigations", h.NavigationsPage)
+	router.Group("").GET("/admin/navigations", h.NavigationsPage).Page(NavigationsPageTemplate)
+	if err := router.Group("/admin/navigations").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 

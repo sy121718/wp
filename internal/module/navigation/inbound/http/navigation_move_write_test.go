@@ -61,7 +61,7 @@ func newMoveWriteRouter(svc navigationcontract.NavigationService) *web.Router {
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.Group("").Fragment().POST("/api/navigation/move", NewHandle(svc, nil, nil).Move)
+	router.POST("/api/navigation/move", NewHandle(svc, nil, nil).Move)
 	return router
 }
 
@@ -140,8 +140,8 @@ func TestNavigationMoveShapeIsStrict(t *testing.T) {
 			if len(stub.calls) != 0 {
 				t.Fatalf("形状不对不得落 service，实际 %+v", stub.calls)
 			}
-			if !strings.Contains(rec.Body.String(), `data-ui-error`) {
-				t.Fatalf("失败应渲染 Jet 错误片段：%s", rec.Body.String())
+			if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
+				t.Fatalf("失败应返回 Action JSON 400：hdr=%q body=%s", rec.Header().Get("X-UI-Action"), rec.Body.String())
 			}
 		})
 	}
@@ -162,9 +162,9 @@ func TestNavigationUpdateMoveCallsSwapMoveOnce(t *testing.T) {
 	if got.ID != "nav-9" || got.ProjectID != "p-1" || got.Dir != "down" {
 		t.Fatalf("请求字段被改动：%+v", got)
 	}
-	// 成功回 Jet 片段（不再是 JSON 回执）；交换已由 stub 断言。
-	if body := rec.Body.String(); !strings.Contains(body, `role="status"`) {
-		t.Fatalf("成功应回 Jet 成功片段，实际 %s", body)
+	// 成功回 Action JSON 信封。
+	if body := rec.Body.String(); rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":200`) {
+		t.Fatalf("成功应回 Action JSON 200，实际 hdr=%q %s", rec.Header().Get("X-UI-Action"), body)
 	}
 
 	stub.calls = nil

@@ -71,7 +71,7 @@ func navAddSourceSuccess(t *testing.T, rec *httptest.ResponseRecorder) string {
 		t.Fatalf("应 200，实际 %d: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, `role="status"`) || strings.Contains(body, "data-ui-error") {
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":200`) || strings.Contains(body, "data-ui-error") {
 		t.Fatalf("成功应走公共提示组件，实际：%s", body)
 	}
 	return body
@@ -141,8 +141,8 @@ func TestNavigationAddSourceMixedBatchRejectedWhole(t *testing.T) {
 		t.Fatalf("含无公开路径项应整批 400，实际 %d: %s", recorder.Code, recorder.Body.String())
 	}
 	body := recorder.Body.String()
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("整批拒绝应渲染共享错误片段：%s", body)
+	if recorder.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"message"`) {
+		t.Fatalf("整批拒绝应返回 Action JSON 错误信封：%s", body)
 	}
 	// 整批拒绝要能定位到具体对象：明细必须出现在本响应里，不能只藏在 data.items。
 	// 明细按真实对象的名称定位（模板显示 Label/Title，不显示内部 id）。
@@ -228,7 +228,7 @@ func TestNavigationAddSourceOverLimitIsRejected(t *testing.T) {
 		t.Fatalf("超限应 400，实际 %d: %s", recorder.Code, recorder.Body.String())
 	}
 	body := recorder.Body.String()
-	if !strings.Contains(body, `data-ui-error`) {
+	if recorder.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":400`) {
 		t.Fatalf("超限应回错误片段：%s", body)
 	}
 	if !strings.Contains(body, strconv.Itoa(bulkids.MaxIDs)) {

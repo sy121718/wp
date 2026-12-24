@@ -6,6 +6,7 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/public/test/support"
@@ -41,12 +42,15 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	t.Cleanup(func() { _ = casbin.Close() })
 
 	svc := &editPermissionNavigation{}
-	r := web.New(nil)
+	r := web.New(templates.NewJetHTMLRender("../../../../templates", true))
 	pages := r.Group("/admin", func(c *web.Ctx) { c.Set("user_id", int64(987654321)) })
 	handle := navigationhttp.NewHandle(svc, projectcontract.ProjectService(nil), nil)
 	pages.GET("/navigations/edit",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		handle.NavigationEditPage)
+		handle.NavigationEditPage).Page(navigationhttp.NavigationEditPageTemplate)
+	if err := r.Group("/admin/navigations/edit").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	request := func() int {
 		rec := httptest.NewRecorder()

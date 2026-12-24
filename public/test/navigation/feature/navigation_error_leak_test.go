@@ -45,9 +45,9 @@ func assertNoInternalLeak(t *testing.T, body string) {
 func callNavErrRouter(h *navigationhttp.Handle, method, target string, body []byte) *httptest.ResponseRecorder {
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
-	api := r.Group("/api/navigation").Scene("navigation").JSON()
-	api.GET("/list", h.List)
-	api.GET("/get", h.Get)
+	api := r.Group("/api/navigation").Scene("navigation")
+	api.JSON().GET("/list", h.List)
+	api.JSON().GET("/get", h.Get)
 	api.POST("/create", h.Create)
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(method, target, bytes.NewReader(body))

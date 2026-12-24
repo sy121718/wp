@@ -112,14 +112,14 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 	}
 	g := api.Group("/navigation").Scene(navigationErrScene)
 	handle := NewHandle(svc, nil, nil)
-	g.Fragment().POST("/create", handle.Create)
-	g.Fragment().POST("/update", handle.Update)
-	g.Fragment().POST("/move", handle.Move)
-	g.Fragment().POST("/sources", handle.CreateFromSource)
+	g.POST("/create", handle.Create)
+	g.POST("/update", handle.Update)
+	g.POST("/move", handle.Move)
+	g.POST("/sources", handle.CreateFromSource)
 	g.JSON().GET("/get", handle.Get)
 	g.JSON().GET("/list", handle.List)
-	g.Fragment().POST("/delete", handle.Delete)
-	g.Fragment().POST("/delete-bulk", handle.DeleteBulk)
+	g.POST("/delete", handle.Delete)
+	g.POST("/delete-bulk", handle.DeleteBulk)
 }
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
@@ -133,17 +133,17 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 	pageHandle := NewHandle(navigations, projects, blocks)
 	pageHandle.sites = sites
 	pageHandle.l10n = l10nEditor
-	adminPages.Page().GET("/navigations",
+	adminPages.GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),
-		pageHandle.NavigationsPage).Name("admin.navigation.navigations")
+		pageHandle.NavigationsPage).Page(NavigationsPageTemplate).Name("admin.navigation.navigations")
 
-	adminPages.Page().GET("/navigations/new",
+	adminPages.GET("/navigations/new",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
-		pageHandle.NavigationNewPage).Name("admin.navigation.navigationsNew")
+		pageHandle.NavigationNewPage).Page(NavigationsNewPageTemplate).Name("admin.navigation.navigationsNew")
 
-	adminPages.Page().GET("/navigations/edit",
+	adminPages.GET("/navigations/edit",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		pageHandle.NavigationEditPage).Name("admin.navigation.navigationsEdit")
+		pageHandle.NavigationEditPage).Page(NavigationEditPageTemplate).Name("admin.navigation.navigationsEdit")
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。

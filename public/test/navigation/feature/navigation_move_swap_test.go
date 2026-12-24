@@ -548,8 +548,8 @@ func TestNavigationMoveRouteKeepsPermissionGuardAndWritesThroughChain(t *testing
 	if allowed.Code != http.StatusOK {
 		t.Fatalf("补上策略后应 200，实际 %d: %s", allowed.Code, allowed.Body.String())
 	}
-	if !strings.Contains(allowed.Body.String(), `role="status"`) {
-		t.Fatalf("回执应带 moved:true：%s", allowed.Body.String())
+	if allowed.Header().Get("X-UI-Action") != "1" || !strings.Contains(allowed.Body.String(), `"code":200`) {
+		t.Fatalf("成功应返回 Action JSON 200：hdr=%q %s", allowed.Header().Get("X-UI-Action"), allowed.Body.String())
 	}
 	afterFirst := readNavSwapState(t, env.DB, first)
 	afterSecond := readNavSwapState(t, env.DB, second)
@@ -580,8 +580,8 @@ func TestNavigationMoveRouteBoundaryIsSuccessWithoutWrite(t *testing.T) {
 	}
 	// 边界项由模板按首末项禁用按钮；若请求仍到达，服务端是合法无写结果，
 	// 成功只需公共一句提示，不再另造 moved/reason 结果协议。
-	if !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("边界移动应走公共成功提示：%s", rec.Body.String())
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":200`) {
+		t.Fatalf("边界移动应返回 Action JSON 200：hdr=%q %s", rec.Header().Get("X-UI-Action"), rec.Body.String())
 	}
 	if got := readNavSwapState(t, env.DB, edge); got != before {
 		t.Fatalf("边界移动不得写库：%+v → %+v", before, got)

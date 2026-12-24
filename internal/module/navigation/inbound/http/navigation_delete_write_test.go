@@ -60,8 +60,8 @@ func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationSe
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewHandle(svc, nil, nil)
-	engine.Group("").Fragment().POST("/api/navigation/delete", h.Delete)
-	engine.Group("").Fragment().POST("/api/navigation/delete-bulk", h.DeleteBulk)
+	engine.POST("/api/navigation/delete", h.Delete)
+	engine.POST("/api/navigation/delete-bulk", h.DeleteBulk)
 	return engine
 }
 
@@ -110,14 +110,14 @@ func postNavigationDeleteLang(t *testing.T, engine *web.Router, lang string, for
 func navigationDeleteOK(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	if rec.Code != http.StatusOK {
-		t.Fatalf("应 200 + HTML 片段，实际 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("应 200 + Action JSON，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-		t.Fatalf("应回 HTML 片段，实际 Content-Type=%q", ct)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("应回 X-UI-Action JSON，实际 hdr=%q Content-Type=%q", rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"))
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, `role="status"`) {
-		t.Fatalf("成功应回 Jet 成功片段：%s", body)
+	if !strings.Contains(body, `"code":200`) {
+		t.Fatalf("成功应回 Action 成功信封：%s", body)
 	}
 	return body
 }
@@ -173,8 +173,8 @@ func TestNavigationDeleteBulkShape(t *testing.T) {
 		t.Fatalf("任一条失败应整批拒绝（4xx），实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染共享错误片段，实际 %s", body)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"message"`) {
+		t.Fatalf("失败应返回 Action JSON 标准错误信封，实际 hdr=%q body=%s", rec.Header().Get("X-UI-Action"), body)
 	}
 	if strings.Contains(body, "<ul>") {
 		t.Fatalf("失败明细不得渲染成列表（属业务数据），实际 %s", body)
@@ -282,8 +282,8 @@ func TestNavigationDeleteShapeRejections(t *testing.T) {
 			if len(stub.calls) != 0 {
 				t.Fatalf("形状错的请求不该调用 service，实际 %v", stub.calls)
 			}
-			if !strings.Contains(rec.Body.String(), `data-ui-error`) {
-				t.Fatalf("失败应渲染 Jet 错误片段：%s", rec.Body.String())
+			if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
+				t.Fatalf("失败应返回 Action JSON 400：hdr=%q body=%s", rec.Header().Get("X-UI-Action"), rec.Body.String())
 			}
 		})
 	}
