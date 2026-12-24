@@ -18,10 +18,10 @@
             {{csrfField()}}
             <input type="hidden" name="id" value="0">
             {{if len(.Accounts) == 0}}
-            <x-alert tone="warning" :title='t("mlCampNoAccT", "还没有发信账号")' live="polite">
+            <div x-alert tone="warning" :title='t("mlCampNoAccT", "还没有发信账号")' live="polite">
                 <p>{{t("mlCampNoAccB", "活动要靠发信账号才发得出去。先配置一个 SMTP 或 SES 账号，再回来新建活动。")}}</p>
                 <template x-slot="actions"><a class="btn btn-sm btn-primary" href="{{route("admin.mail.accountsNew")}}">{{t("mlCampNoAccGo", "去配置发信账号")}}</a></template>
-            </x-alert>
+            </div>
             {{end}}
             <div class="form-grid">
                 <div class="form-field">

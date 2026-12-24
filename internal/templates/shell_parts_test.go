@@ -388,6 +388,12 @@ func TestUIKitPageRendersSlotDemos(t *testing.T) {
 		t.Fatalf("ui-kit 渲染失败：%v", err)
 	}
 	assertContainsAll(t, "ui-kit 插槽示范", out, []string{
+		`<a class="wb-menu-item" role="menuitem" data-slot="dropdown-item" href="/admin/dev/ui-kit">`,
+		`<button type="button" class="wb-menu-item is-danger" role="menuitem" data-slot="dropdown-item">`,
+		`id="uikit-popover" class="wb-popover-panel"`,
+		`<div class="ui-skeleton-card" data-slot="skeleton" aria-hidden="true">`,
+		`<dialog class="wb-modal" id="uikit-modal"`,
+		`<dl class="kv kv--compact kv--bordered">`, `<div class="stat-grid`,
 		// cardShell：actions 落在标题行内，footer 落在卡底
 		`<div class="action-row"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">`,
 		`<footer class="action-row" data-slot="card-footer"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">`,
@@ -575,8 +581,8 @@ func TestDataListShellRendersSemanticDLAndRichItem(t *testing.T) {
 func TestDropdownMenuShellRendersMenuAndSafeURL(t *testing.T) {
 	caller := `{{import "shell.html"}}` +
 		`{{yield dropdownOpen(id="row-menu", label="更多")}}` +
-		`{{yield dropdownItem(label="编辑", href="/admin/edit/1")}}` +
-		`{{yield dropdownItem(label="恶意", href="javascript:alert(1)")}}` +
+		`{{yield dropdownLink(label="编辑", href="/admin/edit/1")}}` +
+		`{{yield dropdownLink(label="恶意", href="javascript:alert(1)")}}` +
 		`{{yield dropdownSep()}}` +
 		`{{yield dropdownItem(label="删除", danger=true)}}` +
 		`{{yield dropdownClose()}}`
@@ -634,12 +640,12 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 		InjectGlobalsForTest(set)
 		out, err := render(t, set, "/admin/probe_page.html", ctx)
 		if err != nil {
-			t.Fatalf("渲染 <x-widget> 失败: %v", err)
+			t.Fatalf("渲染 div x-widget 失败: %v", err)
 		}
 		return out
 	}
 
-	page := `<x-widget id="orders-w" :src=".URL" trigger="intersect" lines="4" include="#flt" class="span-2" />`
+	page := `<div x-widget id="orders-w" :src=".URL" trigger="intersect" lines="4" include="#flt" class="span-2"></div>`
 	allowAll := func(string, ...string) bool { return true }
 	html := renderPage(page, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
@@ -664,7 +670,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	})
 
 	// 未注入 canAccess 时必须 fail-closed 不渲染，防止权限 port 缺位时误暴露。
-	missingPort := renderPage(`<x-widget src="/admin/orders/widgets/recent" />`, map[string]any{
+	missingPort := renderPage(`<div x-widget src="/admin/orders/widgets/recent"></div>`, map[string]any{
 		"t": func(_ string, fb string, _ ...any) string { return fb },
 	})
 	if strings.TrimSpace(missingPort) != "" {
@@ -672,7 +678,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	}
 
 	// 危险协议即使放行也应被拦截（生产 CanAccess 会直接拒掉，且 safeURL 兜底）。
-	badURL := renderPage(`<x-widget src="javascript:alert(1)" />`, map[string]any{
+	badURL := renderPage(`<div x-widget src="javascript:alert(1)"></div>`, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
 		"canAccess": func(raw string, _ ...string) bool { return !strings.HasPrefix(raw, "javascript:") },
 	})
@@ -681,17 +687,17 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	}
 
 	// 默认按 src 路径鉴权；指定 authz 时改为校验 authz 路径（与权限 code 修改解耦）。
-	defaultPage := `<x-widget src="/admin/orders/widgets/recent?range=7d" />`
+	defaultPage := `<div x-widget src="/admin/orders/widgets/recent?range=7d"></div>`
 	denied := renderPage(defaultPage, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
 		"canAccess": func(string, ...string) bool { return false },
 	})
 	if strings.TrimSpace(denied) != "" {
-		t.Fatalf("无权限时不应对用户渲染 <x-widget>，实际：%s", denied)
+		t.Fatalf("无权限时不应对用户渲染 div x-widget，实际：%s", denied)
 	}
 
 	var checkedPath string
-	authzPage := `<x-widget src="/admin/orders/widgets/recent?range=7d" authz="/api/order/overview" />`
+	authzPage := `<div x-widget src="/admin/orders/widgets/recent?range=7d" authz="/api/order/overview"></div>`
 	allowed := renderPage(authzPage, map[string]any{
 		"t": func(_ string, fb string, _ ...any) string { return fb },
 		"canAccess": func(raw string, _ ...string) bool {
@@ -746,5 +752,58 @@ func TestCanAccessSupportsOptionalMethodInJet(t *testing.T) {
 	readWrite := renderProbe(true)
 	if readWrite != "READWRITE" {
 		t.Fatalf("读写权限应渲染 READWRITE，实际：%q", readWrite)
+	}
+}
+
+func TestNativeComponentHostsRender(t *testing.T) {
+	tpl, err := newAdminTestSet().Parse("admin/native-components.html", `
+<form method="post">
+ <input x-csrf type="hidden">
+ <table><tbody>
+  <tr><td x-row-check value="row-1" selectable></td><td><span x-badge tone="info">{{.Title}}</span></td></tr>
+  <tr><td x-row-check-for value="row-2" form="outside"></td><td><span x-thumb :src=".Image" alt="占位"></span></td></tr>
+ </tbody></table>
+ <span x-selection-count label="已选 {n} 项"></span>
+</form>
+<div x-dropdown id="row-menu" label="操作">
+ <a x-dropdown-link :href=".Href" :label=".Title"></a>
+ <a x-dropdown-link href="javascript:alert(1)" label="恶意"></a>
+ <div x-dropdown-separator></div>
+ <button x-dropdown-item type="button" danger label="删除"></button>
+</div>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := groupDRenderScope().VarMap()
+	vars.Set("csrf_token", `test"<`)
+	var out strings.Builder
+	if err := tpl.Execute(&out, vars, map[string]any{"Title": "<编辑>", "Image": "", "Href": "/admin/edit?q=a&lang=zh"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	assertContainsAll(t, "原生宿主", got, []string{
+		`<input type="hidden" name="csrf_token" value="test&#34;&lt;">`,
+		`<td class="col-check"><input type="checkbox" name="ids" value="row-1" data-check-item`,
+		`name="ids" value="row-2" form="outside"`,
+		`<span class="badge badge-info">&lt;编辑&gt;</span>`, `list-thumb--empty`,
+		`data-selected-count data-selected-template="已选 {n} 项"`,
+		`<a class="wb-menu-item" role="menuitem" data-slot="dropdown-item" href="/admin/edit?q=a&amp;lang=zh">&lt;编辑&gt;</a>`,
+		`<div class="wb-menu-sep" role="separator"`,
+		`<button type="button" class="wb-menu-item is-danger" role="menuitem" data-slot="dropdown-item">删除</button>`,
+	})
+	if strings.Count(got, `name="csrf_token"`) != 1 || strings.Contains(got, "javascript:") || strings.Contains(got, "<编辑>") || strings.Count(got, "<td") != 4 {
+		t.Fatalf("原生宿主重复或转义错误：%s", got)
+	}
+}
+
+func TestDropdownActionAndLinkRejectMixedAttributes(t *testing.T) {
+	for _, src := range []string{
+		`<button x-dropdown-item type="button" label="详情" href="/admin/orders"></button>`,
+		`<button x-dropdown-item type="submit" label="编辑"></button>`,
+		`<a x-dropdown-link label="详情"></a>`,
+	} {
+		if _, err := viewjet.ExpandAdminSugar("admin/menu-probe.html", src); err == nil {
+			t.Errorf("菜单项不应接受无效属性：%s", src)
+		}
 	}
 }

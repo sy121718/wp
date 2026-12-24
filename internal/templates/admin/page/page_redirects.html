@@ -138,7 +138,7 @@
                         {{targetHref := ""}}{{if isExternal}}{{targetHref = it.TargetPath}}{{else}}{{targetHref = sprintf("/site%s", (it.TargetPath))}}{{end}}
                         <a href="{{ safeURL((targetHref)) }}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
                         {{if it.MultiHop}}
-                        <x-badge tone="warning">{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code></x-badge>
+                        <span x-badge tone="warning">{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
                         {{end}}
                         {{else}}
                         <span class="text-mute text-sm">{{t("redirTargetNone", "访问面上没有重定向产物")}}</span>

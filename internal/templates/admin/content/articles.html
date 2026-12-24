@@ -195,7 +195,7 @@
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    <x-row-check :value='r.ID' :selectable='canBulk' />
+                    <td x-row-check :value='r.ID' :selectable='canBulk'></td>
                     <td><a class="row-title-link" href="{{if canUpdate}}{{ safeURL((r.EditURL)) }}{{else}}{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}{{end}}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
                     <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
                     <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>

@@ -110,7 +110,7 @@
                                 {{end}}
                                 <td data-label="{{ t("tagNameCol", "标签") }}">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td data-label="{{ t("tagSlugCol", "URL 段") }}">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                                <td data-label="{{ t("tagKindCol", "类型") }}"><x-badge :tone='(tag.Kind == "rule") ? "info" : "mute"'>{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}</x-badge></td>
+                                <td data-label="{{ t("tagKindCol", "类型") }}"><span x-badge :tone='(tag.Kind == "rule") ? "info" : "mute"'>{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}</span></td>
                                 <td data-label="{{ t("tagRuleCol", "规则") }}">{{if tag.Kind == "rule"}}{{include "components/tag_rule_text.html" map("rt", tag.RuleType, "rv", tag.RuleValues)}}{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td data-label="{{ t("tagHits", "命中") }}">
                                     {{if tag.ProductCount > 0}}

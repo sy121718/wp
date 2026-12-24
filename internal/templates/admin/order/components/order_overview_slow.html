@@ -2,11 +2,11 @@
 <section class="card card-body">
     <h2 class="card-title">{{ t("oeOvSlow", "滞销榜（销量最低）") }}</h2>
     {{if len(.SlowProducts) == 0}}<p class="hint">{{ t("oeSlowEmpty", "这段时间没有可统计销量的商品。") }}</p>{{else}}
-    <x-dot-bars :title='t("oeOvSlow", "滞销榜（销量最低）")'>
+    <div x-dot-bars :title='t("oeOvSlow", "滞销榜（销量最低）")'>
         {{range _, r := .SlowProducts}}
         <li data-bar-item data-label="{{r.Label}}" data-value="{{r.Value}}">{{r.Label}}</li>
         {{end}}
-    </x-dot-bars>
+    </div>
     <table class="data-table">
         <thead><tr><th>{{ t("oeOvProduct", "商品") }}</th><th>{{ t("oeOvUnits", "销量") }}</th></tr></thead>
         <tbody>

@@ -120,23 +120,23 @@
     </div>
 
     <div x-tab-panel panel="oe-wf">
-    <x-widget id="oe-wf-widget"
+    <div x-widget id="oe-wf-widget"
               :src='queryURL("/admin/orders/overview/waterfall", "project", selectedProject, "from", .From, "to", .To, "grain", grain, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
-              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
+              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4"></div>
     </div>
 
     {* ===== 预估与异常：按需切 Tab 加载 ===== *}
     <div x-tab-panel panel="oe-risk">
-    <x-widget id="oe-risk-widget"
+    <div x-widget id="oe-risk-widget"
               :src='queryURL("/admin/orders/overview/risk", "project", selectedProject, "from", .From, "to", .To, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
-              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
+              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4"></div>
     </div>
 
     {* ===== 滞销：按需切 Tab 加载 ===== *}
     <div x-tab-panel panel="oe-slow">
-    <x-widget id="oe-slow-widget"
+    <div x-widget id="oe-slow-widget"
               :src='queryURL("/admin/orders/overview/slow", "project", selectedProject, "from", .From, "to", .To)'
-              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
+              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4"></div>
     </div>
     </div>
 </div>

@@ -1,6 +1,6 @@
-{* admin/partials/widget_shell.html — 独立懒加载业务组件声明式外壳（`<x-widget>` 目标块）。
+{* admin/partials/widget_shell.html — 独立懒加载业务组件声明式外壳（`div x-widget` 目标块）。
 
-   搭配 `<x-widget ... />` 语法糖使用（或直接 import 后 yield）：
+   在 div 上声明 x-widget，指定已注册的片段地址。
      - 占位态：内置 skeletonCard(lines) 与 data-widget-state="loading"；
      - 成功态：按 swap 选择替换占位区域或其中的内容；
      - 失败态：隐藏骨架，显示内联错误条与重试按钮。

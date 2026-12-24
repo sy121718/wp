@@ -55,7 +55,7 @@
             <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
             <div class="kv-item"><dt>{{ t("pVars", "变体数") }}</dt><dd>{{p.VariantCount}}</dd></div>
             <div class="kv-item"><dt>{{ t("pPriceRange", "价格区间") }}</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}<x-badge :tone='(a.IsVariation) ? "info" : "mute"'>{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}</x-badge>{{end}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}<span x-badge :tone='(a.IsVariation) ? "info" : "mute"'>{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}</span>{{end}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pCats", "分类") }}</dt><dd>{{if len(p.Categories) > 0}}{{range i, c := p.Categories}}{{if i > 0}}、{{end}}{{c.Name}}{{end}}{{else}}—{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pBrand", "品牌") }}</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
         </dl>
@@ -157,7 +157,7 @@
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pRating", "评分") }}</span>
-            <x-badge tone="mute">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</x-badge>
+            <span x-badge tone="mute">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
             <span class="toolbar-spacer"></span>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.rating", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageRating", "维护评分") }}</a>
         </div>
@@ -182,7 +182,7 @@
 
         </div>
         <div x-tab-panel panel="pd-pricehist">
-        <x-widget id="pd-pricehist-widget" :src='queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID)' trigger="tab" swap="innerHTML" :lines="3" />
+        <div x-widget id="pd-pricehist-widget" :src='queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
         </div>
     </div>
 

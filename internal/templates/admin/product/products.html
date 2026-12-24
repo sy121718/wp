@@ -162,7 +162,7 @@
                     {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
                     <td data-label="{{ t("pNameCol", "商品") }}">
                         <div class="list-row-media">
-                            <x-thumb :src='pThumb' :alt='p.Name' />
+                            <span x-thumb :src='pThumb' :alt='p.Name'></span>
                             <div class="list-row-media-body">
                                 <a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}"><strong>{{p.Name}}</strong></a>
                             </div>

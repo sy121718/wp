@@ -54,10 +54,10 @@
             {{end}}
             {{end}}
             {{if !.DataForSEOReady}}
-            <x-alert tone="warning" :title='t("kwNoCredT", "还没有配置 DataForSEO")' live="polite">
+            <div x-alert tone="warning" :title='t("kwNoCredT", "还没有配置 DataForSEO")' live="polite">
                 <p>{{t("kwNoCredB", "关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。")}}</p>
                 <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">{{t("kwGoCred", "去配置 DataForSEO")}}</a></template>
-            </x-alert>
+            </div>
             {{end}}
             <div class="form-grid">
                 <div class="form-field">

@@ -38,7 +38,7 @@ type SugarSlotSpec struct {
 	Prefix string
 }
 
-// SugarComponent 定义一个声明式 <x-*> 标签组件的全部展开契约。
+// SugarComponent 定义原生元素增强指令或独立组件标签的展开契约。
 //
 // 通用引擎只按本结构做属性校验、别名归一化、插槽提取与 import 注入，
 // 不包含具体业务/UI 组件名或模板路径。

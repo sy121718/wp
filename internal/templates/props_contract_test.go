@@ -721,12 +721,12 @@ func TestNativeListSlotsAndPaginationRender(t *testing.T) {
  <template x-slot="footer"><button id="end"></button></template>
 </section>
 <section x-list-card><div x-empty><p id="empty">{{.Title}}</p></div></section>
-<x-modal id="example" title="确认">
+<dialog x-modal id="example" title="确认">
  <template x-slot="header"><span id="header"></span></template>
  <p id="body"></p>
  <template x-slot="footer"><span id="note"></span></template>
  <template x-slot="foot"><button id="close"></button></template>
-</x-modal>`)
+</dialog>`)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -89,7 +89,7 @@
             {{else}}
             {{range _, r := rows}}
             <tr>
-                <x-row-check :value='r.ID' :selectable='canBulk' />
+                <td x-row-check :value='r.ID' :selectable='canBulk'></td>
                 <td data-label="{{t("invTrColNo", "单号")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
                 <td data-label="{{t("invTrColRoute", "仓库")}}">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>

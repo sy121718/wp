@@ -11,7 +11,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Batch 1：三页四处懒加载占位改为声明式 <x-widget> 后的真实渲染契约。
+// Batch 1：三页四处懒加载占位改为声明式 div x-widget 后的真实渲染契约。
 func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 	seoData := func() map[string]any {
 		return defectPageData(&analyticsdto.SEOOverview{

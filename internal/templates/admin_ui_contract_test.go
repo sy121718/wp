@@ -267,3 +267,16 @@ func TestMigratedAdminPagesDoNotUseLegacyClasses(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminTemplatesUseNativeComponentHosts(t *testing.T) {
+	retired := regexp.MustCompile(`(?i)</?x-[a-z]`)
+	for _, name := range pageTemplateFiles(t) {
+		if !strings.HasPrefix(name, "admin/") {
+			continue
+		}
+		src := stripJetComments(layeredTemplateSource(t, name))
+		if match := retired.FindStringIndex(src); match != nil {
+			t.Errorf("%s:%d 应在原生 HTML 元素上使用 x- 属性", name, 1+strings.Count(src[:match[0]], "\n"))
+		}
+	}
+}

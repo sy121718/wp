@@ -310,8 +310,8 @@
     {{end}}
     {{end}}
 
-    <x-widget x-if='.Selected != ""'
+    <div x-widget x-if='.Selected != ""'
               :src='queryURL("/admin/system/traffic-bindings", "project", .Selected)'
-              class="card card-body" swap="innerHTML" />
+              class="card card-body" swap="innerHTML"></div>
 </div>
 {{end}}

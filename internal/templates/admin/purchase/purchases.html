@@ -111,7 +111,7 @@
             {{else}}
             {{range _, o := .Orders}}
             <tr>
-                <x-row-check :value='o.ID' :selectable='canBulk' />
+                <td x-row-check :value='o.ID' :selectable='canBulk'></td>
                 <td data-label="{{ t("purColCode", "采购单号") }}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
                 <td data-label="{{ t("purColSource", "货源") }}">{{o.SourceName}}</td>
                 <td data-label="{{ t("srcStatsColType", "类型") }}">{{if o.SourceType == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>

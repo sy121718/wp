@@ -1,3 +1,3 @@
 {* 嵌套片段沿用请求级令牌。直接执行模板时可从当前 map 取值，缺失时由服务端拒绝提交。 *}
-{* @component x-csrf csrfField *}
+{* @component x-csrf csrfField +on:input +type:hidden *}
 {{block csrfField()}}<input type="hidden" name="csrf_token" value="{{csrf_token ?? (isset(.csrf_token) ? .csrf_token : "")}}">{{end}}

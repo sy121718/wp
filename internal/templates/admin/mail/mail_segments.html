@@ -38,7 +38,7 @@
       {{else}}
       {{range _, sg := .Segments}}
       <tr>
-        <x-row-check :value='sg.ID' :selectable='canBulk' />
+        <td x-row-check :value='sg.ID' :selectable='canBulk'></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         {{if hasActions}}

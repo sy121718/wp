@@ -134,7 +134,7 @@
                 {{end}}
                 <td data-label="{{ t("srcColName", "名称") }}"><strong>{{s.Name}}</strong></td>
                 <td data-label="{{ t("srcColCode", "编码") }}"><code>{{s.Code}}</code></td>
-                <td data-label="{{ t("srcStatsColType", "类型") }}"><x-badge tone="mute">{{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</x-badge></td>
+                <td data-label="{{ t("srcStatsColType", "类型") }}"><span x-badge tone="mute">{{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</span></td>
                 <td data-label="{{ t("srcStatsRelated", "关联方") }}">
                     {{if s.RelatedParty}}{{badge("info", t("srcHasRelation", "关联方"))}}
                     {{else}}{{badge("mute", t("srcNoRelation", "非关联方"))}}{{end}}

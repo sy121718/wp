@@ -65,8 +65,8 @@
       {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}
       {{if isset(.Reasons)}}{{if .Reasons}}<section class="card card-body">{{include "components/index_reasons.html" .Reasons}}</section>{{end}}{{end}}
 
-      <x-widget :src='(selectedSiteID != "" ? queryURL("/admin/traffic/index/sitemap", "project", sel, "siteId", selectedSiteID) : queryURL("/admin/traffic/index/sitemap", "project", sel))'
-                class="card card-body" swap="innerHTML" />
+      <div x-widget :src='(selectedSiteID != "" ? queryURL("/admin/traffic/index/sitemap", "project", sel, "siteId", selectedSiteID) : queryURL("/admin/traffic/index/sitemap", "project", sel))'
+                class="card card-body" swap="innerHTML"></div>
     </div>
     </div>
 
@@ -74,10 +74,10 @@
     <div x-tab-panel panel="ix-crawl">
     <div class="stack">
     {* 非默认页签初始 hidden（display:none），intersect 仅在首次激活页签可见时拉取一次，默认页签下零请求/零查询/零轮询。 *}
-    <x-widget id="crawl-panel"
+    <div x-widget id="crawl-panel"
               :src='(.Run != 0 ? queryURL("/admin/traffic/index/crawl", "project", sel, "run", .Run) : queryURL("/admin/traffic/index/crawl", "project", sel))'
               trigger="intersect"
-              class="card card-body" />
+              class="card card-body"></div>
     </div>
     </div>
     {{end}}

@@ -12,12 +12,12 @@
    · cols 支持 ""（自适应）/ "three"（三列）/ "six"（六列）；
    · deltaTone 支持 up / down / flat（默认与未知值兜底 flat）；
    · 具名插槽 header（落在 label 旁）与 footer（落在卡底），须写在 {{yield statCard(...)}} 紧邻之前。 *}
-{* @component x-stat-grid statGridOpen statGridClose *}
+{* @component x-stat-grid statGridOpen statGridClose +on:div *}
 {{block statGridOpen(cols="")}}<div class="{{classList("stat-grid", "stat-grid-three", cols == "three", "stat-grid-six", cols == "six")}}">{{end}}
 
 {{block statGridClose()}}</div>{{end}}
 
-{* @component x-stat statCard *}
+{* @component x-stat statCard +on:div *}
 {{block statCard(label, value, note="", delta="", deltaTone="flat", href="")}}{{- if deltaTone != "up" && deltaTone != "down" && deltaTone != "flat" }}{{ deltaTone = "flat" }}{{- end -}}
 {{if href != ""}}<a class="card stat-card stat-card-link" href="{{safeURL(href)}}">{{else}}<div class="card stat-card">{{end}}
     <div class="stat-label"><span>{{label}}</span>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>

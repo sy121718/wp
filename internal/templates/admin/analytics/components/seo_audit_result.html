@@ -4,13 +4,13 @@
 <div data-seo-audit-state="empty">{{emptyState(t("seoNoArtifacts", "当前站点还没有可检查的产物。"))}}</div>
 {{else if result.Count == 0}}
 <div class="stack" data-seo-audit-state="clean">
-    <div class="action-row"><x-scan-ring progress="100" state="done" :label='t("seoClean", "未发现 SEO 问题。")' /></div>
+    <div class="action-row"><div x-scan-ring progress="100" state="done" :label='t("seoClean", "未发现 SEO 问题。")'></div></div>
     {{emptyState(t("seoClean", "未发现 SEO 问题。"))}}
 </div>
 {{else}}
 <div class="stack" data-seo-audit-state="issues">
     <div class="action-row">
-        <x-scan-ring progress="100" state="warn" :label='t("seoAuditTitle", "产物 SEO 体检")' />
+        <div x-scan-ring progress="100" state="warn" :label='t("seoAuditTitle", "产物 SEO 体检")'></div>
         <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", result.Scanned, "count", result.Count))}}</p>
     </div>
     <div class="table-wrap table-scroll" tabindex="0">

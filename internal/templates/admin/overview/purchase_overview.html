@@ -120,9 +120,9 @@
     </div>
 
     <div x-tab-panel panel="po-ov-bills" :active='false'>
-    <x-widget id="po-ov-bills-widget"
+    <div x-widget id="po-ov-bills-widget"
               :src='queryURL("/admin/inventory/purchases/overview/bills", "project", selectedProject)'
-              trigger="tab" swap="innerHTML" authz="/api/inventory/purchase/list" :lines="4" />
+              trigger="tab" swap="innerHTML" authz="/api/inventory/purchase/list" :lines="4"></div>
     </div>
     </div>
     {{end}}

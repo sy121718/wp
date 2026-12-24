@@ -7,7 +7,7 @@
         <button type="button" class="btn btn-sm btn-ghost" data-perm-none>{{t("rolePermActNone", "清空")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-expand>{{t("rolePermExpand", "展开全部")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse>{{t("rolePermFold", "折叠全部")}}</button>
-        <x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")' />
+        <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
     </div>
 </div>
 {{if len(.Rows) == 0}}

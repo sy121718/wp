@@ -13,7 +13,7 @@
 <div id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
 <details class="card ai-provider">
     <summary class="card-header ai-provider-head">
-        <x-badge :tone='(p.Status == 1) ? "ok" : "warn"'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</x-badge>
+        <span x-badge :tone='(p.Status == 1) ? "ok" : "warn"'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</span>
         <span class="card-title">{{p.DisplayName}}</span>
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">

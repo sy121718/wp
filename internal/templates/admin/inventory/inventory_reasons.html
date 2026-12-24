@@ -64,7 +64,7 @@
             {{else}}
             {{range _, r := .Reasons}}
             <tr>
-                <x-row-check :value='r.ID' :selectable='canBulk && !r.IsBuiltin' />
+                <td x-row-check :value='r.ID' :selectable='canBulk && !r.IsBuiltin'></td>
                 <td>{{if r.Direction == "in"}}{{ t("invDirectionIn", "入库") }}{{else if r.Direction == "out"}}{{ t("invDirectionOut", "出库") }}{{else if r.Direction == "adjust"}}{{ t("invDirectionAdj", "调整") }}{{else}}{{r.Direction}}{{end}}</td>
                 <td>{{ t(r.Name, r.Code) }}</td>
                 <td><code>{{r.Code}}</code></td>

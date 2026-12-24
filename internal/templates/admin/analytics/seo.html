@@ -51,7 +51,7 @@
             <div class="stack" data-seo-audit-result data-write-result role="region" aria-live="polite">
                 {{placeholderTitle := t("seoAuditPh", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
                 {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
-                <div class="action-row"><x-scan-ring progress="0" state="scanning" :label='t("seoAuditTitle", "产物 SEO 体检")' /></div>
+                <div class="action-row"><div x-scan-ring progress="0" state="scanning" :label='t("seoAuditTitle", "产物 SEO 体检")'></div></div>
                 {{include "../partials/empty_state.html" map("title", placeholderTitle)}}
             </div>
         </form>
@@ -86,8 +86,8 @@
         {{end}}
     </section>
 
-    <x-widget x-if='selectedProject != ""'
+    <div x-widget x-if='selectedProject != ""'
               :src='queryURL("/admin/traffic/index/crawl/evidence", "project", selectedProject)'
-              class="card card-body" swap="innerHTML" />
+              class="card card-body" swap="innerHTML"></div>
 </div>
 {{end}}

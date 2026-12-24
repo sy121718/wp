@@ -16,7 +16,7 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 	if len(tags) < 30 {
 		t.Fatalf("expected built-in admin/ui sugar components, got %d: %v", len(tags), tags)
 	}
-	got, err := ExpandAdminSugar("/admin/product/products.html", `<x-widget src="/admin/seo/widget" class="span-2" lines="3" />`)
+	got, err := ExpandAdminSugar("/admin/product/products.html", `<div x-widget src="/admin/seo/widget" class="span-2" lines="3"></div>`)
 	if err != nil {
 		t.Fatalf("ExpandAdminSugar: %v", err)
 	}
@@ -41,8 +41,8 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<input x-field>`, "id"},
 		{`<input x-field id="f1">`, "label"},
 		{`<input x-field id="" label="名称">`, "id"},
-		{`<x-modal></x-modal>`, "id"},
-		{`<x-modal id="   "></x-modal>`, "id"},
+		{`<dialog x-modal></dialog>`, "id"},
+		{`<dialog x-modal id="   "></dialog>`, "id"},
 		{`<form x-write method="post"></form>`, "id"},
 		{`<form x-write method="post" id="f1"></form>`, "action"},
 		{`<form x-write method="post" id="f1" action=""></form>`, "action"},
@@ -50,16 +50,16 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<button x-bulk-btn type="submit"></button>`, "label"},
 		{`<select x-select></select>`, "name"},
 		{`<select x-multiselect multiple></select>`, "name"},
-		{`<x-hold-btn />`, "label"},
+		{`<button x-hold-btn></button>`, "label"},
 	}
 	for _, tc := range badCalls {
 		if _, err := ExpandAdminSugar("admin/probe.html", tc.src); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s 应因必填属性 %q 报错，实际 err=%v", tc.src, tc.want, err)
 		}
 	}
-	// 容器态 <x-hold-btn> 允许不传 label
-	if _, err := ExpandAdminSugar("admin/probe.html", `<x-hold-btn><span>按住删除</span></x-hold-btn>`); err != nil {
-		t.Errorf("容器态 <x-hold-btn> 不应要求 label，实际 err=%v", err)
+	// 容器态 <button x-hold-btn> 允许不传 label
+	if _, err := ExpandAdminSugar("admin/probe.html", `<button x-hold-btn><span>按住删除</span></button>`); err != nil {
+		t.Errorf("容器态 <button x-hold-btn> 不应要求 label，实际 err=%v", err)
 	}
 	// 动态表达式与 bare 共享属性应通过
 	gotForm, err := ExpandAdminSugar("admin/probe.html", `<form x-write method="post" id="f1" :action=".SaveURL" bare></form>`)
@@ -174,6 +174,53 @@ func TestNativeFilterElementContract(t *testing.T) {
 		`<select x-multiselect multiple name="ids"><option value="b" :checked=".Check">正文</option></select>`,
 	} {
 		if _, err := ExpandAdminSugar("filters.html", bad); err == nil {
+			t.Errorf("应拒绝 %s", bad)
+		}
+	}
+}
+
+func TestAdminRequiresNativeHosts(t *testing.T) {
+	reg := AdminSugarRegistry()
+	for _, tag := range reg.Tags() {
+		spec, ok := reg.Lookup(tag)
+		if !ok || spec.Element == "" && len(spec.WrapElements) == 0 {
+			t.Errorf("%s 未声明原生宿主", tag)
+			continue
+		}
+		if _, err := ExpandAdminSugar("legacy.html", "<"+tag+"></"+tag+">"); err == nil || !strings.Contains(err.Error(), "未知或未注册") {
+			t.Errorf("%s 不应再作为独立组件标签，实际 %v", tag, err)
+		}
+	}
+}
+
+func TestNativeHoldButtonAndInputs(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"ui/hold_button.jet", "ui/vernier_range.jet", "ui/reset_dot.jet"}), false, []string{"", ".jet"})
+	set.AddGlobal("t", func(key, fallback string) string { return fallback })
+	src := `<button x-hold-btn :label=".Label" type="submit" disabled></button>
+<button x-hold-btn t="hold">按住</button>
+<button x-hold-btn duration="320"><span>{{.Label}}</span></button>
+<input x-vernier type="range" name="zoom">
+<button x-reset-dot type="button" label="复位"></button>`
+	tpl, err := set.Parse("native.jet", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]any{"Label": "<删除>"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{`<button type="submit"`, `disabled>&lt;删除&gt;</button>`, `>按住</button>`, `data-hold-confirm="320"><span>&lt;删除&gt;</span></button>`, `<input type="range"`, `name="zoom"`, `data-wb-reset-dot="1"`, `>复位</button>`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
+	}
+	for _, bad := range []string{
+		`<input x-vernier>`, `<input x-vernier type="text">`, `<button x-reset-dot type="submit"></button>`, `<button x-reset-dot></button>`,
+		`<div x-widget src="/w" />`, `<button x-hold-btn label="按住" />`, `<button x-hold-btn label="按住" t="hold">按住</button>`, `<span x-count-ring max="10" />`, `<nav x-pagination :page=".Page" />`,
+		`<span x-scan-ring></span>`, `<div x-count-ring></div>`, `<div x-modal id="m"></div>`,
+	} {
+		if _, err := ExpandAdminSugar("invalid.html", bad); err == nil {
 			t.Errorf("应拒绝 %s", bad)
 		}
 	}

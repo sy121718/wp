@@ -31,12 +31,12 @@
     <div class="grid-split">
         {{if u.HitRateReady}}
         <section class="card card-body">
-            <x-budget-gauge :value="u.HitRatePct" warn="95" danger="99" :label='t("aiStatHitRate", "前缀缓存命中率")' :sub='t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%")' />
+            <div x-budget-gauge :value="u.HitRatePct" warn="95" danger="99" :label='t("aiStatHitRate", "前缀缓存命中率")' :sub='t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%")'></div>
         </section>
         {{end}}
         {{if u.Tokens > 0}}
         <section class="card card-body">
-            <x-budget-gauge :value="u.CompactCostPct" warn="2" danger="5" :label='t("aiStatCtxCost", "摘要占用上下文")' :sub='t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")' />
+            <div x-budget-gauge :value="u.CompactCostPct" warn="2" danger="5" :label='t("aiStatCtxCost", "摘要占用上下文")' :sub='t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")'></div>
         </section>
         {{end}}
     </div>

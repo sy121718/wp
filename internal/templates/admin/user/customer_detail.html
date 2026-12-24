@@ -83,7 +83,7 @@
             </select>
         </form>
         {{else}}
-        <p><x-badge tone="mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</x-badge></p>
+        <p><span x-badge tone="mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</span></p>
         {{end}}
         {{end}}
         {{if .SummaryFailed}}

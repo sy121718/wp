@@ -126,11 +126,11 @@
     </div>
 
     <div x-tab-panel panel="pd-finance" :active='false'>
-    <x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3" />
+    <div x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
     </div>
 
     <div x-tab-panel panel="pd-extra" :active='false'>
-    <x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3" />
+    <div x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
     </div>
     </div>
 

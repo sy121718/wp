@@ -79,7 +79,7 @@
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    <x-row-check :value='r.ID' :selectable='canBulk' />
+                    <td x-row-check :value='r.ID' :selectable='canBulk'></td>
                     <td>
                         <span class="tree-cell-label" data-depth="{{r.Depth}}"><strong>{{r.Title}}</strong></span>
                         {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}

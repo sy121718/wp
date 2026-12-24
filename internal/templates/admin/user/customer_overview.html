@@ -119,7 +119,7 @@
     </div>
 
     <div x-tab-panel panel="co-rfm">
-    <x-widget id="co-rfm-widget" :src='queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To)' trigger="tab" swap="innerHTML" :lines="4" />
+    <div x-widget id="co-rfm-widget" :src='queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To)' trigger="tab" swap="innerHTML" :lines="4"></div>
     </div>
 
     </div>

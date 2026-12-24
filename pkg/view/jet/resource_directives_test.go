@@ -68,7 +68,12 @@ func TestReadAccessUsesBoundURL(t *testing.T) {
 }
 
 func TestRejectInvalidElementDirectives(t *testing.T) {
-	for _, src := range []string{`<a x-can></a>`, `<a x-can href="/a" hx-post="/b"></a>`, `<button x-can type="submit" formaction="/save"></button>`, `<button x-can type="submit" formaction="/save" formmethod="get"></button>`, `<button x-can type="submit" :formaction="path" :formmethod="verb"></button>`, `<a x-can formaction="/save"></a>`, `<button x-can formaction="/save" formmethod="post" type="button"></button>`, `<form x-can action="/a" method="bad"></form>`, `<a x-can href="{{url}}"></a>`, `<a x-can x-can href="/x"></a>`, `<div x-for="a .Items"></div>`, `<x-card x-for="a in "></x-card>`, `<a x-resource href="/a">重复</a>`} {
+	for _, src := range []string{`<div x-for="a .Items"></div>`, `<section x-card x-for="a in "></section>`} {
+		if _, err := ExpandAdminSugar("bad.html", src); err == nil || !strings.Contains(err.Error(), "x-for") {
+			t.Errorf("应因 x-for 语法拒绝 %s，实际 %v", src, err)
+		}
+	}
+	for _, src := range []string{`<a x-can></a>`, `<a x-can href="/a" hx-post="/b"></a>`, `<button x-can type="submit" formaction="/save"></button>`, `<button x-can type="submit" formaction="/save" formmethod="get"></button>`, `<button x-can type="submit" :formaction="path" :formmethod="verb"></button>`, `<a x-can formaction="/save"></a>`, `<button x-can formaction="/save" formmethod="post" type="button"></button>`, `<form x-can action="/a" method="bad"></form>`, `<a x-can href="{{url}}"></a>`, `<a x-can x-can href="/x"></a>`, `<a x-resource href="/a">重复</a>`} {
 		if _, err := ExpandAdminSugar("bad.html", src); err == nil {
 			t.Errorf("应拒绝 %s", src)
 		}

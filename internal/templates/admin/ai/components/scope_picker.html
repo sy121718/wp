@@ -11,7 +11,7 @@
             <input class="form-input" type="search" data-perm-picker-search autocomplete="off" :placeholder='.SearchPh' :aria-label='.SearchPh'>
             <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
-            <x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")' />
+            <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
         </div>
         {{if len(.Groups) > 0}}
         <div class="perm-picker-list">

@@ -48,10 +48,10 @@
     {{if r.NeedsSearch}}{{limitIDs = limitIDs + r.ID + ","}}{{imprIDs = imprIDs + r.ID + ","}}{{end}}
     {{end}}
     {{if !.GoogleBound}}
-    <x-alert tone="info" :title='t("rptNoGoogleT", "还没有连接 Google 数据源")' live="polite">
+    <div x-alert tone="info" :title='t("rptNoGoogleT", "还没有连接 Google 数据源")' live="polite">
         <p>{{t("rptNoGoogleB", "搜索表现类报告依赖 Search Console 或 GA4；现在只能跑站内信号（收录覆盖、单页体检）。")}}</p>
         <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system/google">{{t("trfGoGoogle", "去连接 Google")}}</a></template>
-    </x-alert>
+    </div>
     {{end}}
     {{if canRun}}
     <details class="card section-fold">

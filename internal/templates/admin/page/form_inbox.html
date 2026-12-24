@@ -87,7 +87,7 @@
                 {{range _, row := box.Rows}}
                     {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
                     <tr>
-                        <x-row-check :value='row.ID' :selectable='canBulk' />
+                        <td x-row-check :value='row.ID' :selectable='canBulk'></td>
                         {{if box.PageID == ""}}
                         <td><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         {{end}}

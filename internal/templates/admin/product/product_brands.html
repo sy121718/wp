@@ -96,7 +96,7 @@
                             {{end}}
                             <td data-label="{{ t("brandNameCol", "品牌") }}">
                                 <div class="list-row-media">
-                                    <x-thumb :src='b.Logo' :alt='b.Name' size="sm" />
+                                    <span x-thumb :src='b.Logo' :alt='b.Name' size="sm"></span>
                                     <div class="list-row-media-body">
                                         {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
                                     </div>

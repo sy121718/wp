@@ -716,7 +716,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 	if spec.Element != "" {
-		if explicitClose && spec.Kind == SugarPair {
+		if explicitClose && !void {
 			return "", 0, p.syntaxErr(tagStart, "<%s %s> 不能自闭合，请使用 </%s>", tagName, spec.Tag, tagName)
 		}
 		if sc.guard.BodyBlock != "" {
@@ -816,40 +816,24 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	}
 
 	wrapXIf := func(s string) string { return sc.wrap(s, xIfExpr) }
-	applyLabelFromBody := func() error {
-		if innerTKey == "" {
-			return nil
-		}
+	p.requireImport(spec.Import)
+	// 先将正文取词写入 label，再校验必填属性。双态组件也只处理一次。
+	if innerTKey != "" && ((spec.Kind == SugarLeaf && spec.AllowBodyT) || spec.DualMode) {
 		if _, hasLbl := props["label"]; hasLbl {
-			return p.lineErr(innerTLine, "%s 不能同时使用 label/t:label 与 t=%q 标签体取词", tagLabel, innerTKey)
+			return "", 0, p.lineErr(innerTLine, "%s 不能同时使用 label/t:label 与 t=%q 标签体取词", tagLabel, innerTKey)
 		}
 		if selfClosing {
-			return p.lineErr(innerTLine, `%s 自闭合标签不能使用 t=%q 标签体取词，请改用 t:label="key|兜底"`, tagLabel, innerTKey)
+			return "", 0, p.lineErr(innerTLine, `%s 自闭合标签不能使用 t=%q 标签体取词，请改用 t:label="key|兜底"`, tagLabel, innerTKey)
 		}
 		rawBody := p.src[bodyRawStart:bodyRawEnd]
 		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
-			return p.lineErr(innerTLine, `%s t=%q 标签体内只允许纯文本默认兜底文案`, tagLabel, innerTKey)
+			return "", 0, p.lineErr(innerTLine, `%s t=%q 标签体内只允许纯文本默认兜底文案`, tagLabel, innerTKey)
 		}
 		fallback := strings.TrimSpace(rawBody)
 		if fallback == "" {
-			return p.lineErr(innerTLine, `%s t=%q 标签体必须提供非空默认文案`, tagLabel, innerTKey)
+			return "", 0, p.lineErr(innerTLine, `%s t=%q 标签体必须提供非空默认文案`, tagLabel, innerTKey)
 		}
 		props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
-		return nil
-	}
-
-	p.requireImport(spec.Import)
-
-	// 检查必填属性与默认表达式（先处理 body t="key" 写入 label）
-	if spec.Kind == SugarLeaf && spec.AllowBodyT {
-		if err := applyLabelFromBody(); err != nil {
-			return "", 0, err
-		}
-	}
-	if spec.DualMode && innerTKey != "" {
-		if err := applyLabelFromBody(); err != nil {
-			return "", 0, err
-		}
 	}
 
 	for _, req := range cc.required {
@@ -909,7 +893,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		return wrapXIf(prefix + element + suffix), next, nil
 	}
 
-	// 双态组件（如 x-hold-btn）：自闭合、纯 t= 或空白正文走叶子 Block，否则走 OpenBlock/CloseBlock
+	// 双态组件：纯 t= 或空白正文走叶子 Block，否则走 OpenBlock/CloseBlock
 	if spec.DualMode {
 		if innerTKey != "" || selfClosing || strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) == "" {
 			if spec.RequireLabelIfLeaf {

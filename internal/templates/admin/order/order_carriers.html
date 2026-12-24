@@ -74,7 +74,7 @@
             {{else}}
             {{range _, c := carriers}}
             <tr>
-                <x-row-check :value='c.ID' :selectable='canBulk' />
+                <td x-row-check :value='c.ID' :selectable='canBulk'></td>
                 <td data-label="{{t("carrierColName", "名称")}}">
                     {{if canManage}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open

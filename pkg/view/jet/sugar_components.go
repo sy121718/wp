@@ -13,7 +13,7 @@ var (
 	adminSugarReg  *engine.SugarRegistry
 )
 
-// AdminSugarRegistry 返回后台与公共 UI 内置声明式标签组件的不可变注册表。
+// AdminSugarRegistry 返回后台与公共 UI 内置原生元素增强组件的不可变注册表。
 //
 // 具体组件名、属性契约、插槽与模板路径归 pkg/view/jet 装配层持有，
 // 通用引擎 pkg/view/engine 只按 SugarComponent 规则执行展开与校验。
@@ -212,7 +212,7 @@ func adminSugarComponents() []engine.SugarComponent {
 		},
 		// 特殊语义组件：foot 插槽需解包并前置 {{yield modalFoot()}}
 		{
-			Tag:        "x-modal",
+			Tag: "x-modal", Element: "dialog",
 			Import:     "/admin/partials/modal_shell.html",
 			Kind:       engine.SugarPair,
 			Block:      "modalOpen",
@@ -226,9 +226,9 @@ func adminSugarComponents() []engine.SugarComponent {
 			},
 		},
 		// ---- 通用微交互控件 (/ui/*.jet) ----
-		// 特殊语义组件：双态按钮（自闭合/纯 t= 走 holdButton，含内部子节点走 holdButtonOpen/Close）
+		// 特殊语义组件：双态按钮（空正文或 t= 走 holdButton，自定义正文走 holdButtonOpen/Close）
 		{
-			Tag:                "x-hold-btn",
+			Tag: "x-hold-btn", Element: "button",
 			Import:             "/ui/hold_button.jet",
 			Kind:               engine.SugarLeaf,
 			DualMode:           true,
@@ -240,21 +240,21 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:              []string{"label", "type", "className", "duration", "name", "value", "disabled", "ariaLabel"},
 		},
 		{
-			Tag:    "x-stepper",
+			Tag: "x-stepper", Element: "div",
 			Import: "/ui/stepper.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "numberStepper",
 			Props:  []string{"name", "id", "value", "min", "max", "step", "className", "inputClass", "placeholder", "ariaLabel", "decLabel", "incLabel", "disabled", "required"},
 		},
 		{
-			Tag:    "x-vernier",
+			Tag: "x-vernier", Element: "input", FixedAttr: "type", FixedValue: "range",
 			Import: "/ui/vernier_range.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "vernierRange",
 			Props:  []string{"name", "id", "value", "min", "max", "step", "unit", "className", "ariaLabel", "disabled"},
 		},
 		{
-			Tag:        "x-reset-dot",
+			Tag: "x-reset-dot", Element: "button", FixedAttr: "type", FixedValue: "button",
 			Import:     "/ui/reset_dot.jet",
 			Kind:       engine.SugarLeaf,
 			Block:      "resetDot",
@@ -262,7 +262,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:      []string{"label", "dirty", "className", "ariaLabel"},
 		},
 		{
-			Tag:        "x-guarded-switch",
+			Tag: "x-guarded-switch", Element: "div",
 			Import:     "/ui/guarded_switch.jet",
 			Kind:       engine.SugarLeaf,
 			Block:      "guardedSwitch",
@@ -270,21 +270,21 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:      []string{"name", "id", "label", "checked", "value", "lidLabel", "className", "disabled"},
 		},
 		{
-			Tag:    "x-count-ring",
+			Tag: "x-count-ring", Element: "span",
 			Import: "/ui/count_ring.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "countRing",
 			Props:  []string{"forId", "max", "className", "ariaLabel"},
 		},
 		{
-			Tag:    "x-inline-edit",
+			Tag: "x-inline-edit", Element: "span",
 			Import: "/ui/inline_edit.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "inlineEdit",
 			Props:  []string{"name", "value", "placeholder", "type", "className", "ariaLabel"},
 		},
 		{
-			Tag:          "x-dismiss-chip",
+			Tag: "x-dismiss-chip", Element: "span",
 			Import:       "/ui/dismiss_chip.jet",
 			Kind:         engine.SugarLeaf,
 			Block:        "dismissChip",
@@ -293,7 +293,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:        []string{"label", "value", "undoLabel", "removeLabel", "className"},
 		},
 		{
-			Tag:               "x-split-btn",
+			Tag: "x-split-btn", Element: "div",
 			Import:            "/ui/split_button.jet",
 			Kind:              engine.SugarPair,
 			Block:             "splitButtonOpen",
@@ -302,42 +302,42 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:             []string{"label", "type", "className", "name", "value", "disabled", "toggleLabel"},
 		},
 		{
-			Tag:    "x-push-range",
+			Tag: "x-push-range", Element: "div",
 			Import: "/ui/push_range.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "pushRange",
 			Props:  []string{"nameLow", "nameHigh", "min", "max", "step", "gap", "low", "high", "unit", "className"},
 		},
 		{
-			Tag:    "x-aspect-lock",
+			Tag: "x-aspect-lock", Element: "div",
 			Import: "/ui/aspect_lock.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "aspectLock",
 			Props:  []string{"nameW", "nameH", "width", "height", "locked", "presets", "className"},
 		},
 		{
-			Tag:    "x-token-search",
+			Tag: "x-token-search", Element: "div",
 			Import: "/ui/token_search.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "tokenSearch",
 			Props:  []string{"name", "value", "placeholder", "suggestions", "className"},
 		},
 		{
-			Tag:    "x-private-val",
+			Tag: "x-private-val", Element: "span",
 			Import: "/ui/private_value.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "privateValue",
 			Props:  []string{"value", "timeout", "toggleLabel", "className"},
 		},
 		{
-			Tag:    "x-budget-gauge",
+			Tag: "x-budget-gauge", Element: "div",
 			Import: "/ui/budget_gauge.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "budgetGauge",
 			Props:  []string{"value", "warn", "danger", "segments", "label", "sub", "className"},
 		},
 		{
-			Tag:        "x-spending-donut",
+			Tag: "x-spending-donut", Element: "div",
 			Import:     "/ui/spending_donut.jet",
 			Kind:       engine.SugarPair,
 			Block:      "spendingDonutOpen",
@@ -345,7 +345,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:      []string{"title", "total", "className"},
 		},
 		{
-			Tag:        "x-dot-bars",
+			Tag: "x-dot-bars", Element: "div",
 			Import:     "/ui/dot_bars.jet",
 			Kind:       engine.SugarPair,
 			Block:      "dotBarsOpen",
@@ -353,14 +353,14 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:      []string{"title", "unit", "className"},
 		},
 		{
-			Tag:    "x-forecast-band",
+			Tag: "x-forecast-band", Element: "div",
 			Import: "/ui/forecast_band.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "forecastBand",
 			Props:  []string{"actual", "forecast", "low", "high", "label", "unit", "className"},
 		},
 		{
-			Tag:    "x-scan-ring",
+			Tag: "x-scan-ring", Element: "div",
 			Import: "/ui/scan_ring.jet",
 			Kind:   engine.SugarLeaf,
 			Block:  "scanRing",
@@ -368,7 +368,7 @@ func adminSugarComponents() []engine.SugarComponent {
 		},
 		// ---- 按需业务区块外壳 ----
 		{
-			Tag:      "x-widget",
+			Tag: "x-widget", Element: "div",
 			Import:   "/admin/partials/widget_shell.html",
 			Kind:     engine.SugarLeaf,
 			Block:    "widgetSlot",

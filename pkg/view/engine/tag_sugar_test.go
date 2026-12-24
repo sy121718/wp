@@ -12,14 +12,14 @@ func testSugarRegistry(t *testing.T) *SugarRegistry {
 	t.Helper()
 	reg, err := NewSugarRegistry([]SugarComponent{
 		{
-			Tag:    "x-search",
+			Tag: "x-search", Element: "input",
 			Import: "/admin/partials/filter_controls.html",
 			Kind:   SugarLeaf,
 			Block:  "searchField",
 			Props:  []string{"id", "name", "value", "placeholder", "ariaLabel", "label", "btnMode", "debounce"},
 		},
 		{
-			Tag:      "x-filter-reset",
+			Tag: "x-filter-reset", Element: "a",
 			Import:   "/admin/partials/filter_controls.html",
 			Kind:     SugarLeaf,
 			Block:    "filterReset",
@@ -70,7 +70,7 @@ func testSugarRegistry(t *testing.T) *SugarRegistry {
 			},
 		},
 		{
-			Tag:        "x-card",
+			Tag: "x-card", Element: "section",
 			Import:     "/admin/partials/card_shell.html",
 			Kind:       SugarPair,
 			Block:      "cardOpen",
@@ -83,7 +83,7 @@ func testSugarRegistry(t *testing.T) *SugarRegistry {
 			},
 		},
 		{
-			Tag:      "x-widget",
+			Tag: "x-widget", Element: "div",
 			Import:   "/admin/partials/widget_shell.html",
 			Kind:     SugarLeaf,
 			Block:    "widgetSlot",
@@ -197,7 +197,7 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 `)
 
 	pageSrc := `<section x-list-filter>
-<x-search name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题" />
+<input x-search name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题" />
 <select x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
     <option value="-1" t="aiSessStatusAll">全部状态</option>
     <option value="1"  t="aiSessStActive">进行中</option>
@@ -206,7 +206,7 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
                t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部供应商"></select>
 <select x-multiselect multiple x-if="!.MineOnly" name="user" :options=".Creators" :value="f.CreateBys"
                t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人"></select>
-<x-filter-reset :href='.SessionsAction ?? "/admin/ai/sessions"' :active="f.HasFilter" />
+<a x-filter-reset :href='.SessionsAction ?? "/admin/ai/sessions"' :active="f.HasFilter"></a>
 </section>
 <section x-list-card>
     <template x-slot='actions'>
@@ -312,93 +312,93 @@ func TestTagSugarStrictAttributeValidationAndLines(t *testing.T) {
 		{
 			name:     "unknown attribute typo placehoder on x-search",
 			file:     "admin/list.html",
-			src:      "<div>\n<x-search\n  name=\"q\"\n  placehoder=\"bad\" />\n</div>",
+			src:      "<div>\n<input x-search\n  name=\"q\"\n  placehoder=\"bad\" />\n</div>",
 			wantLine: 4,
-			wantSubs: []string{"<x-search>", "placehoder"},
+			wantSubs: []string{"<input x-search>", "placehoder"},
 		},
 		{
 			name:     "duplicate attribute name on x-search",
 			file:     "admin/list.html",
-			src:      "<x-search name=\"a\" name=\"b\" />",
+			src:      "<input x-search name=\"a\" name=\"b\" />",
 			wantLine: 1,
-			wantSubs: []string{"<x-search>", "name"},
+			wantSubs: []string{"<input x-search>", "name"},
 		},
 		{
 			name:     "static value and dynamic :value conflict",
 			file:     "admin/list.html",
-			src:      "<x-search\n  value=\"a\"\n  :value=\".B\" />",
+			src:      "<input x-search\n  value=\"a\"\n  :value=\".B\" />",
 			wantLine: 3,
-			wantSubs: []string{"<x-search>", ":value", "value"},
+			wantSubs: []string{"<input x-search>", ":value", "value"},
 		},
 		{
 			name:     "static placeholder and t:placeholder conflict",
 			file:     "admin/list.html",
-			src:      "<x-search placeholder=\"a\" t:placeholder=\"k|fb\" />",
+			src:      "<input x-search placeholder=\"a\" t:placeholder=\"k|fb\" />",
 			wantLine: 1,
-			wantSubs: []string{"<x-search>", "t:placeholder", "placeholder"},
+			wantSubs: []string{"<input x-search>", "t:placeholder", "placeholder"},
 		},
 		{
 			name:     "normalized aria-label and ariaLabel conflict",
 			file:     "admin/list.html",
-			src:      "<x-search aria-label=\"a\" ariaLabel=\"b\" />",
+			src:      "<input x-search aria-label=\"a\" ariaLabel=\"b\" />",
 			wantLine: 1,
-			wantSubs: []string{"<x-search>", "ariaLabel", "aria-label"},
+			wantSubs: []string{"<input x-search>", "ariaLabel", "aria-label"},
 		},
 		{
 			name:     "alias conflict class and className on x-widget",
 			file:     "admin/dash.html",
-			src:      "<x-widget src=\"/w\"\n  class=\"a\"\n  className=\"b\" />",
+			src:      "<div x-widget src=\"/w\"\n  class=\"a\"\n  className=\"b\"></div>",
 			wantLine: 3,
-			wantSubs: []string{"<x-widget>", "className", "class"},
+			wantSubs: []string{"<div x-widget>", "className", "class"},
 		},
 		{
 			name:     "alias conflict include and include-sel on x-widget",
 			file:     "admin/dash.html",
-			src:      "<x-widget src=\"/w\" include=\"#a\" include-sel=\"#b\" />",
+			src:      "<div x-widget src=\"/w\" include=\"#a\" include-sel=\"#b\"></div>",
 			wantLine: 1,
-			wantSubs: []string{"<x-widget>", "include-sel", "include"},
+			wantSubs: []string{"<div x-widget>", "include-sel", "include"},
 		},
 		{
 			name:     "empty dynamic expression",
 			file:     "admin/list.html",
-			src:      "line1\n<x-search :value=\"   \" />",
+			src:      "line1\n<input x-search :value=\"   \" />",
 			wantLine: 2,
-			wantSubs: []string{"<x-search>", ":value"},
+			wantSubs: []string{"<input x-search>", ":value"},
 		},
 		{
 			name:     "missing required href on x-filter-reset",
 			file:     "admin/list.html",
-			src:      "a\nb\n<x-filter-reset :active=\"true\" />",
+			src:      "a\nb\n<a x-filter-reset :active=\"true\"></a>",
 			wantLine: 3,
-			wantSubs: []string{"<x-filter-reset>", "href"},
+			wantSubs: []string{"<a x-filter-reset>", "href"},
 		},
 		{
 			name:     "unsupported t= on leaf component",
 			file:     "admin/list.html",
-			src:      "<x-search t=\"k\">文本</x-search>",
+			src:      "<input x-search t=\"k\">",
 			wantLine: 1,
-			wantSubs: []string{"<x-search>", "t"},
+			wantSubs: []string{"<input x-search>", "t"},
 		},
 		{
 			name:     "duplicate named slot reports line",
 			file:     "admin/list.html",
-			src:      "<x-card title=\"a\">\n<template x-slot='actions'>1</template>\n<template x-slot='actions'>2</template>\n</x-card>",
+			src:      "<section x-card title=\"a\">\n<template x-slot='actions'>1</template>\n<template x-slot='actions'>2</template>\n</section>",
 			wantLine: 3,
-			wantSubs: []string{"<x-card>", "actions"},
+			wantSubs: []string{"<section>", "actions"},
 		},
 		{
 			name:     "unknown named slot reports line",
 			file:     "admin/list.html",
-			src:      "<x-card title=\"a\">\n<template x-slot='bogus'>1</template>\n</x-card>",
+			src:      "<section x-card title=\"a\">\n<template x-slot='bogus'>1</template>\n</section>",
 			wantLine: 2,
-			wantSubs: []string{"<x-card>", "bogus"},
+			wantSubs: []string{"<section>", "bogus"},
 		},
 		{
 			name:     "error after slot preserves exact original line",
 			file:     "admin/list.html",
-			src:      "<x-card title=\"a\">\n<template x-slot='actions'>\n  <span>ok</span>\n</template>\n<x-search placehoder=\"x\" />\n</x-card>",
+			src:      "<section x-card title=\"a\">\n<template x-slot='actions'>\n  <span>ok</span>\n</template>\n<input x-search placehoder=\"x\" />\n</section>",
 			wantLine: 5,
-			wantSubs: []string{"<x-search>", "placehoder"},
+			wantSubs: []string{"<input x-search>", "placehoder"},
 		},
 		{
 			name:     "normal html duplicate static and dynamic attr rejected",
@@ -442,10 +442,10 @@ func TestTagSugarStrictAttributeValidationAndLines(t *testing.T) {
 func TestTagSugarNormalHTMLAndScriptNotFalsePositive(t *testing.T) {
 	reg := testSugarRegistry(t)
 	src := `<!-- <x-fake bogus="1"> -->
-{* <x-search placehoder="1" /> import "/admin/partials/list_shell.html" *}
+{* <input x-search placehoder="1" /> import "/admin/partials/list_shell.html" *}
 <div data-custom="v" aria-live="polite" :data-id=".ID">ok</div>
 <script>
-const tpl = '<x-search placehoder="1" /> {{import "/admin/partials/filter_controls.html"}}';
+const tpl = '<input x-search placehoder="1" /> {{import "/admin/partials/filter_controls.html"}}';
 </script>
 <a
 :href=".URL">go</a>`
@@ -582,10 +582,10 @@ func TestSugarRegistryValidationAndSetIsolation(t *testing.T) {
 func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 	reg := testSugarRegistry(t)
 	t.Run("unclosed component tag reports exact opening line", func(t *testing.T) {
-		src := "line1\nline2\n<x-card title=\"a\">\n<div>ok</div>"
+		src := "line1\nline2\n<section x-card title=\"a\">\n<div>ok</div>"
 		_, err := ExpandSugar("probe.html", src, reg)
 		if err == nil {
-			t.Fatal("expected unclosed <x-card> error")
+			t.Fatal("expected unclosed <section x-card> error")
 		}
 		var te *TemplateError
 		if !errors.As(err, &te) || te.Line != 3 {
@@ -617,7 +617,7 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 		loader.Set("/admin/partials/filter_controls.html", `{{block searchField(id="", name="keyword", value="", placeholder="", ariaLabel="", label="", btnMode="none", debounce="800")}}{{end}}`)
 		src := strings.Join([]string{
 			`<div>`,
-			`<x-search name="k"`,
+			`<input x-search name="k"`,
 			`          :value=".K"`,
 			`          placeholder="p" />`,
 			`{{ if }}`,
@@ -638,8 +638,8 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 
 func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 	reg := testSugarRegistry(t)
-	t.Run("minimal self-closing x-widget", func(t *testing.T) {
-		got, err := ExpandSugar("/admin/dashboard.html", `<x-widget src="/admin/orders/widgets/recent" />`, reg)
+	t.Run("minimal div x-widget", func(t *testing.T) {
+		got, err := ExpandSugar("/admin/dashboard.html", `<div x-widget src="/admin/orders/widgets/recent"></div>`, reg)
 		if err != nil {
 			t.Fatalf("ExpandSugar: %v", err)
 		}
@@ -655,7 +655,7 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 
 	t.Run("full options with dynamic :src, lines integer, authz and x-if preserve newlines", func(t *testing.T) {
 		src := strings.Join([]string{
-			`<x-widget`,
+			`<div x-widget`,
 			`  :src=".RecentOrdersURL"`,
 			`  trigger="intersect once"`,
 			`  lines="4"`,
@@ -663,7 +663,7 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 			`  class="span-2"`,
 			`  authz="/api/order/overview"`,
 			`  x-if=".ShowOrders"`,
-			`/>`,
+			`></div>`,
 		}, "\n")
 		got, err := ExpandSugar("/admin/dashboard.html", src, reg)
 		if err != nil {
@@ -689,13 +689,13 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 	})
 
 	t.Run("missing src, non-empty body, or deprecated perm attribute fails at compile time", func(t *testing.T) {
-		if _, err := ExpandSugar("probe.html", `<x-widget trigger="load" />`, reg); err == nil {
+		if _, err := ExpandSugar("probe.html", `<div x-widget trigger="load"></div>`, reg); err == nil {
 			t.Fatal("expected error when src is missing")
 		}
-		if _, err := ExpandSugar("probe.html", `<x-widget src="/x">inner</x-widget>`, reg); err == nil {
+		if _, err := ExpandSugar("probe.html", `<div x-widget src="/x">inner</div>`, reg); err == nil {
 			t.Fatal("expected error when body is non-empty")
 		}
-		if _, err := ExpandSugar("probe.html", `<x-widget src="/x" perm="order.view" />`, reg); err == nil {
+		if _, err := ExpandSugar("probe.html", `<div x-widget src="/x" perm="order.view"></div>`, reg); err == nil {
 			t.Fatal("expected error when perm attribute is used on x-widget")
 		}
 	})
@@ -704,7 +704,7 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 	reg, err := NewSugarRegistry([]SugarComponent{
 		{
-			Tag:        "x-table",
+			Tag: "x-table", Element: "table",
 			Import:     "/parts/table.html",
 			Kind:       SugarPair,
 			Block:      "tableOpen",
@@ -716,7 +716,7 @@ func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 			},
 		},
 		{
-			Tag:        "x-modal",
+			Tag: "x-modal", Element: "dialog",
 			Import:     "/parts/modal.html",
 			Kind:       SugarPair,
 			Block:      "modalOpen",
@@ -736,10 +736,10 @@ func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 	loader := NewInMemLoader()
 	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead>{{end}}{{block tableHeadClose()}}</thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
 	loader.Set("/parts/modal.html", `{{block modalOpen(id)}}<dialog id="{{id}}"><header>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</header><main>{{end}}{{block modalFoot()}}</main><footer>{{if hasSlot("footer")}}{{yieldSlot("footer")}}{{end}}{{end}}{{block modalClose()}}</footer></dialog>{{end}}`)
-	loader.Set("/page.html", `<x-table id="t1"><template x-slot='head' x-if="true"><th>HEAD1</th></template><tr><td>R1</td></tr></x-table>
-<x-table id="t2"><template x-slot='head' x-if="false"><th>HEAD2</th></template><tr><td>R2</td></tr></x-table>
-<x-table id="t3"><template x-slot='head' x-if=".ShowHead"><th>HEAD3</th></template><tr><td>R3</td></tr></x-table>
-<x-modal id="m1"><template x-slot='header'>H1</template><p>BODY</p><template x-slot='footer'>FNOTE</template><template x-slot='foot' x-if=".ShowFoot"><button>OK</button></template></x-modal>`)
+	loader.Set("/page.html", `<table x-table id="t1"><template x-slot='head' x-if="true"><th>HEAD1</th></template><tr><td>R1</td></tr></table>
+<table x-table id="t2"><template x-slot='head' x-if="false"><th>HEAD2</th></template><tr><td>R2</td></tr></table>
+<table x-table id="t3"><template x-slot='head' x-if=".ShowHead"><th>HEAD3</th></template><tr><td>R3</td></tr></table>
+<dialog x-modal id="m1"><template x-slot='header'>H1</template><p>BODY</p><template x-slot='footer'>FNOTE</template><template x-slot='foot' x-if=".ShowFoot"><button>OK</button></template></dialog>`)
 
 	set := NewSet(loader, WithSugarRegistry(reg))
 	tpl, err := set.GetTemplate("/page.html")

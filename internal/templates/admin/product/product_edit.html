@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" aria-label="{{ t("pEditNav", "页面导航") }}">
-    <x-badge tone="mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</x-badge>
+    <span x-badge tone="mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</span>
     <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pTaxMediaTitle", "分类与媒体") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-desc">{{ t("pDesc", "商品描述") }}</a>
@@ -183,14 +183,14 @@
                 <div class="form-field">
                     <div class="wb-field-label-row">
                         <label class="form-label" for="product-edit-seo-title">{{ t("pSEOTitleF", "SEO 标题") }}</label>
-                        <x-count-ring forId="product-edit-seo-title" max="200" />
+                        <span x-count-ring forId="product-edit-seo-title" max="200"></span>
                     </div>
                     <input type="text" class="form-input" id="product-edit-seo-title" name="seoTitle" value="{{p.SEOTitle}}" maxlength="200" autocomplete="off">
                 </div>
                 <div class="form-field">
                     <div class="wb-field-label-row">
                         <label class="form-label" for="product-edit-seo-desc">{{ t("pSEODescF", "SEO 描述") }}</label>
-                        <x-count-ring forId="product-edit-seo-desc" max="400" />
+                        <span x-count-ring forId="product-edit-seo-desc" max="400"></span>
                     </div>
                     <textarea class="form-input" id="product-edit-seo-desc" name="seoDescription" rows="3" maxlength="400">{{p.SEODescription}}</textarea>
                 </div>

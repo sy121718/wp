@@ -121,7 +121,7 @@
             {{else}}
             {{range _, r := rows}}
             <tr>
-                <x-row-check :value='r.ID' :selectable='canBulk' />
+                <td x-row-check :value='r.ID' :selectable='canBulk'></td>
                 <td data-label="{{ t("skuColItem", "货品") }}">
                     <div class="cell-stack">
                         {{if r.ImageURL}}<img class="cell-thumb" src="{{ safeURL((r.ImageURL)) }}" alt="" loading="lazy">{{end}}

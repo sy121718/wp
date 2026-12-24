@@ -15,7 +15,7 @@
                 <span class="form-hint">{{ t("lcMyStatus", "我的客服状态") }}：</span>
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    <x-csrf />
+                    <input x-csrf type="hidden">
                     <input type="hidden" name="presence" value="online">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "online"}}btn-primary{{end}}">{{ t("lcAgentOn", "在线") }}</button>
                     <div data-write-result hidden></div>
@@ -23,7 +23,7 @@
                 </form>
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    <x-csrf />
+                    <input x-csrf type="hidden">
                     <input type="hidden" name="presence" value="busy">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "busy"}}btn-primary{{end}}">{{ t("lcAgentBusy", "忙碌") }}</button>
                     <div data-write-result hidden></div>
@@ -31,7 +31,7 @@
                 </form>
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    <x-csrf />
+                    <input x-csrf type="hidden">
                     <input type="hidden" name="presence" value="offline">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "offline"}}btn-danger{{end}}">{{ t("lcAgentOff", "下线") }}</button>
                     <div data-write-result hidden></div>
