@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	fxservice "go_wp/internal/module/fx/service"
+	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	orderservice "go_wp/internal/module/order/service"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
@@ -15,6 +17,7 @@ import (
 func (f *orderFixture) withCurrencyDict() {
 	f.orders = orderservice.NewService(orderservice.ServiceDeps{
 		DB:        f.db,
+		FX:        fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 		Product:   f.products,
 		Inventory: f.inventory,
 		Guest:     f.users,
@@ -49,6 +52,9 @@ func TestCreateOrderRejectsUnknownCurrency(t *testing.T) {
 
 	good := f.createBaseReq(vid, 1)
 	good.Currency = "usd"
+	if _, err := f.orders.SetRate(ctx, &orderdto.SetRateReq{BaseCode: "USD", QuoteCode: "CNY", Rate: "7.20"}); err != nil {
+		t.Fatalf("设置美元测试汇率失败: %v", err)
+	}
 	res, err := f.orders.CreateOrder(ctx, good)
 	if err != nil {
 		t.Fatalf("合法币种建单失败: %v", err)
@@ -85,7 +91,11 @@ func TestCreateOrderSkipsCurrencyCheckWithoutDict(t *testing.T) {
 
 	req := f.createBaseReq(vid, 1)
 	req.Currency = "ZZZ"
-	if _, err := f.orders.CreateOrder(context.Background(), req); err != nil {
+	ctx := context.Background()
+	if _, err := f.orders.SetRate(ctx, &orderdto.SetRateReq{BaseCode: "ZZZ", QuoteCode: "CNY", Rate: "7.20"}); err != nil {
+		t.Fatalf("设置无字典场景测试汇率失败: %v", err)
+	}
+	if _, err := f.orders.CreateOrder(ctx, req); err != nil {
 		t.Fatalf("未接字典时不该拦单，实际 %v", err)
 	}
 }

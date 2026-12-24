@@ -87,6 +87,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := web.New(nil)
+	view.InstallOnRouter(r)
 	r.Static(publish.RuntimeAssetURLDir, filepath.Join(publish.SharedAssetRoot(), publish.RuntimeAssetURLDir))
 	r.Use(routers.HostContextMiddleware(registry))
 	jet.InstallRenderScope()

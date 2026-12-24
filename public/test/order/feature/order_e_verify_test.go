@@ -204,7 +204,7 @@ func TestReturnInboundAndFulfillmentSyncClosedLoop(t *testing.T) {
 	}
 	var pending int64
 	if qerr := f.db.Raw(`SELECT COUNT(*) FROM inventory_return_inbounds WHERE source_ref = ? AND status = 'pending'`,
-		created.OrderNo+"/R").Scan(&pending).Error; qerr != nil {
+		created.OrderNo+"/R/"+ret.ReturnNo).Scan(&pending).Error; qerr != nil {
 		t.Fatalf("查退货入库单失败: %v", qerr)
 	}
 	if pending != 1 {
