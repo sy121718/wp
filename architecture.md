@@ -8,7 +8,7 @@
 
 ## 技术栈
 
-Go 1.27 · `pkg/web` · 内化 Jet · PostgreSQL（RLS 与分区）· Redis · HTMX · Casbin。模块和请求路径参见 [框架入口索引](docs/framework-contracts.md)。
+Go 1.27 · `pkg/web` · 内化 Jet · PostgreSQL（RLS 与分区）· Redis · 原生 HTML / CSS / TypeScript · Casbin。模块和请求路径参见 [框架入口索引](docs/framework-contracts.md)。
 
 ## 拓扑
 

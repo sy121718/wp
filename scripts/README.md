@@ -22,7 +22,7 @@ bash scripts/check-workbench.sh
 bash scripts/check-permission-gaps.sh   # 需要本地数据库
 ```
 
-`check-permission-gaps.sh` 做「运行时路由 ↔ 数据库鉴权策略」双向对账。鉴权只看数据库：`sys_casbin_rule` 的 p 策略用 (路径, 方法) enforce；代码里不写任何权限码。因此方向 A 查「/api 下注册了但没有策略行」的入口（那对任何角色都是 403，含超管），方向 B 查「权限目录指向不存在端点」的权限码（授权界面勾得上、勾了没用）。唯一的访客前缀是 `/api/site/`，写死在脚本顶部并注明理由。
+`check-permission-gaps.sh` 做「运行时路由 ↔ 数据库鉴权策略」双向对账。鉴权只看数据库：`sys_casbin_rule` 的 p 策略用 (路径, 方法) enforce；代码里不写任何权限码。因此方向 A 查「/api 下注册了但没有策略行」的入口（那对任何角色都是 403，含超管），方向 B 查指向已失效内部端点的资源（授权界面勾得上、勾了没用）。唯一的访客前缀是 `/api/site/`，写死在脚本顶部并注明理由。
 
 `check-workbench.sh` 要求开发环境有 Node：检查 Go 生成契约是否漂移、工作台 ESM 能否解析及加载、公共控件资产和实际面板编辑链路。Node 不参与生产资产构建。修改对齐重复项声明后，在仓库根目录运行 `go run ./cmd/workbench-contracts` 更新生成文件。
 
@@ -34,7 +34,7 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 
 | 脚本 | 拦什么 | 依赖 |
 |---|---|---|
-| `check-permission-gaps.sh` | 运行时路由与数据库策略不同步：有路由无策略（**含超管全员 403**）、有权限码无端点（勾了没用） | 本地数据库 |
+| `check-permission-gaps.sh` | 运行时路由与数据库策略不同步：有路由无策略（**含超管全员 403**）、内部资源无端点（勾了没用） | 本地数据库 |
 | `check-i18n-coverage.sh` | 后台模板里的硬编码中文超出基线（基线数值在 `i18n-coverage-baseline.txt`） | 无 |
 | `check-multidevice-css.sh` | 组件产出里的裸 `:hover`、写死宽度等违反多端硬规则的写法（`SKY_CSS_GUARD=error` 时是硬门禁） | 无 |
 | `check-htmx-api.sh` | 禁止在 Jet、HTML、TypeScript 与组件脚本中重新引入 HTMX 请求属性、事件、调用或运行时文件。 |

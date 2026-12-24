@@ -1,5 +1,7 @@
 # 框架入口索引
 
+界面请求从 [视图绑定](../pkg/web/view_binding.go) 与 [请求处理](../pkg/view/ui/src/js/ui/request.ts) 两端核对，示例见 [请求指南](guide/http-and-writes.md)。
+
 架构判断见 [AGENTS.md](../AGENTS.md)。本文按调用关系定位源码。想了解旧接口为何消失，见 [架构演进与重构复盘](architecture-evolution.md)。
 
 ## 从启动到一次请求

@@ -41,7 +41,7 @@ go test ./public/test/<mod>/feature
 | DTO 文件命名 | `go test ./public/test/architecture -run TestDTO` | 文件名不是 `<mod>_req.go`/`<mod>_resp.go` → 改名，不拆包 |
 | Controller 职责 | `-run 'Test(ControllerFileNames\|ControllerNoInfraImport\|ControllerNoPaginationMath\|ControllerHandlersStayOrchestrationOnly)'` | 按 [分层判据](../../AGENTS.md#分层判据) 检查数据库访问与分页计算的归属 |
 | 写表单属性 | `bash scripts/check-write-attributes.sh` | 旧 `data-write-*` / 多个 hx 方法 / 缺 target+swap → 按 [docs/ui-components.md](../ui-components.md) 标准写 |
-| htmx API | `bash scripts/check-htmx-api.sh` | v2 属性/驼峰事件/未登记 hx-* → 用 vendored 4.0.0 真实属性与冒号事件 |
+| 原生交互 | `bash scripts/check-htmx-api.sh` | 检查是否重新引入旧请求属性、事件、运行时调用或文件 |
 | 模板文案 key | `bash scripts/check-i18n-keys-seeded.sh` | key 超 15 字符 / 缺 zh-CN 或 en-US / 动态拼接 → 改短语义 key 并补 seed |
 | 裸 SQL | `go test ./public/test/architecture -run TestNoNewRawSQL` | 新增 `db.Raw/Exec` → 用 GORM 链式；只减不增 |
 | 事务边界 | `-run TestServiceWritePathsHaveTransactionBoundary` | 两次以上写入不在同一事务 → service 内 `database.WithTx`/`…Tx` |

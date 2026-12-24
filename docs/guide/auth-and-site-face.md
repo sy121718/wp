@@ -41,22 +41,23 @@ bash scripts/check-permission-gaps.sh
 - A. 受保护面每条运行时路由必须命中策略 `(obj, act)`，或在源码里由 `CasbinMiddlewareForPath` 显式指向别的鉴权对象；
 - B. `sys_resource` 中带地址的内部入口必须匹配已注册的路由及其实际授权目标。
 
-> 典型失败：接口在、点一下 403 → 库里缺策略行；目录里有权限码但端点已删 → B 报红。
+> 典型失败包括缺少策略导致 403，以及内部资源仍指向已删除的端点。
 
 ## 访客面 `/api/site/**`
 
 - 访问面与控制面分离：普通访客整页请求不查控制面数据库、不运行 Jet 渲染任意页面文档；明确注册的访客业务端点按自身鉴权、CSRF、限流与模块契约处理。
 - 访客会话与后台管理员会话隔离：不得仅按 URL 前缀混用身份。
-- 界面写请求遵循 `wp-htmx` 的访客会话声明：发起元素写 `data-write-session="visitor"`，CSRF 从访客会话取并消费轮换。
+- 核对 [原生表单](../../pkg/view/ui/src/js/ui/native-form.ts) 与 [请求层](../../pkg/view/ui/src/js/ui/request.ts) 的访客会话声明，分别检验 CSRF 获取与轮换。
 - 数据消费者输出 JSON `{code,message,data}` + 真实状态码；实时业务区域只执行固定受控 Jet 模板，不回读页面/区块 AST。
 - `POST /analytics/collect` 是既有特例（只写一条、恒 204），不是新例外的许可。
 
 ```html
 <!-- 访客写请求：会话类型显式声明，令牌由共享基座从访客会话取 -->
 <form data-write data-write-session="visitor"
-      hx-post="/api/site/cart/ui/quantity"
-      hx-target="find [data-write-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      method="post" action="/api/site/cart/ui/quantity"
+      data-write-target="result" data-write-swap="innerHTML">
+  <!-- 业务字段、提交按钮和 data-write-result 区域 -->
+</form>
 ```
 
 ## 静态访问守卫（公开 / 密码 / 会员）

@@ -25,7 +25,7 @@
 
 ## 配套资源
 
-- [docs/ui-components.md](../ui-components.md)：后台列表壳、表单壳、字段、抽屉、短标签与 HTMX 标准配对。
+- [docs/ui-components.md](../ui-components.md)：后台列表壳、表单壳、字段、抽屉、原生交互与区域更新。
 - [docs/quickstart.md](../quickstart.md)：组件、跨模块依赖、后台页面与已有库受控升级。
 - [internal/module/CLAUDE.md](../../internal/module/CLAUDE.md)：模块目录的真实局部约定。
 - [internal/templates/CLAUDE.md](../../internal/templates/CLAUDE.md)：模板侧落地契约。

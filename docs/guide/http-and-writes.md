@@ -8,7 +8,7 @@
 
 文件上传另看 [严格 multipart 入口](../../pkg/web/form.go) 的 `c.FormMultipart(&req)`。核对路由请求体上限、解析错误和必需文件是否到达。普通文本字段与真实文件部分分别测试。
 
-`Form[T]`、`Query[T]`、`JSON[T]` 与对应的 `Parse*` 都返回 `(*T, error)`。实际的错误包装、存在性校验、DTO 方法和响应头要沿选中入口核对。当前差异见根规则「写操作」的待实施说明。
+`Form[T]`、`Query[T]`、`JSON[T]` 与对应的 `Parse*` 都返回 `(*T, error)`。主入口包装绑定错误，`Parse*` 返回原始错误。`Form` 在字段解析前检查 `ValidatePresence`，`ParseForm` 在字段和自定义绑定后检查。JSON 和查询不执行该检查。表单与 JSON 设置 `no-store`，查询绑定不主动设置。
 
 ## 沿响应查消费者
 
@@ -27,8 +27,8 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 }
 ```
 
-这个例子对应界面通用成功提示。要更新业务区域，看实际 Jet 模板是否与整页共用同一结构。即便编辑器提交 JSON，对应结果也可能是 HTML。确认真正由程序消费的数据时，再查 JSON 响应与错误消息。
+这个例子对应界面通用成功提示。页面和片段可由控制器显式返回 `c.View`、`c.Fragment` 或 `c.Block`。固定视图也可通过[路由绑定](../../pkg/web/view_binding.go) 或模板头 `@route` 指定，再由 `return c.Respond(h.svc.List(ctx, req))` 转交服务结果。要更新业务区域，看实际 Jet 模板是否与整页共用同一结构。即便编辑器提交 JSON，对应结果也可能是 HTML。确认真正由程序消费的数据时，再查 JSON 响应与错误消息。
 
 - 共享视图接线看 [InstallOnRouter](../../pkg/view/admin_page.go)、[应用注入端口](../../internal/routers/view_ports.go) 和 [失败出口](../../pkg/view/failure.go)。独立文档或字节流检查何时已开始写入。
-- 浏览器侧从 [HTMX 协议层](../../pkg/view/ui/src/js/ui/wp-htmx.ts) 对照最终表单宿主、成功区域、失败区域与成功动作。分别验证首次成功、拒绝后保留输入和修正重试。
+- 浏览器侧从 [共享请求](../../pkg/view/ui/src/js/ui/request.ts) 与 [原生表单](../../pkg/view/ui/src/js/ui/native-form.ts) 核对发起者、目标、错误区和成功动作。分别验证首次成功、拒绝后保留输入和修正重试。
 - 字段对账以方法和路径找到真实处理器。运行 `go run ./cmd/write-contracts -check` 检查漂移，确认输入契约有意变化才重新生成。按目标模块运行 `bash scripts/check-write-fields.sh 模块名`，查看条件控件和未检查分支。

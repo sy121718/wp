@@ -9,12 +9,12 @@
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | **唯一规则源**：架构（MVC + Service）、分层判据、响应协议、取词规则、架构不变量、迁移与 seed 纪律、RLS 顺序 |
 | [`internal/module/CLAUDE.md`](internal/module/CLAUDE.md) | 模块目录骨架与落地细节：控制器渲染两种等价写法、service 不取词、service 不得持 `*gorm.DB` |
-| [`internal/templates/CLAUDE.md`](internal/templates/CLAUDE.md) | Jet 模板约定：取词写法、可选键必须 `isset`、写基座 `data-write-*`、htmx v4 属性、多端硬规则、前端模板统一封装待实施清单 |
+| [模板工作索引](internal/templates/CLAUDE.md) | Jet 部件、原生交互、表单、媒体、画布与多端验收入口 |
 | [`public/test/CLAUDE.md`](public/test/CLAUDE.md) | 测试目录组织、命名约定、测试配置与执行边界 |
 
 ## 1.1 架构一句话
 
-**MVC + Service**：Controller 选模板并带业务 data → Jet 渲染；Service 承载业务规则、事务与查询；Model 管本模块表；View 是 Jet 模板 + HTMX。
+**MVC + Service** 的分工及两种视图出口见 [AGENTS.md](AGENTS.md#响应协议)，后台工作流见 [admin-ui-jet-native](.agents/skills/admin-ui-jet-native/SKILL.md)。
 响应协议（页面 GET 成功回模板，其余回 JSON `{code, message, data}`）与全部分层判据见 [`AGENTS.md`](AGENTS.md)「架构」「响应协议」两节，本文不复制。
 
 ## 2. 本地起步

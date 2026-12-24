@@ -406,8 +406,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 3.4 写成功 / 写失败反馈
 
-- 成功：`pageview.Success(c)` / `pageview.SuccessMessage(c, key, fallback)`，响应体是 `write_success.html` 片段，交换目标由表单声明。
-- 失败：`pageview.FailParam(c, scene)` / `pageview.FailStatus(c, status, scene, err)` / `pageview.FailScene(c, scene, err)`；HTML 失败只进入声明的错误区，不替换已编辑表单。
+- 成功用 `web.Success()` 或 `web.SuccessMessage(key, fallback)`，交换目标由表单声明。
+- 失败直接 `return nil, err`，共享出口给出真实状态。局部错误进入声明的错误区并保留输入。
 
 ---
 
@@ -543,22 +543,11 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ## 六、Controller 侧配套（`pkg/view`）
 
-```go
-// 整页：控制器选真实模板 + 交业务事实；CSRF/权限/菜单由 prepareView 注入。
-pageview.RenderPage(c, InventoryReasonNewPageTemplate, &inventorydto.ReasonFormPageResp{ /* 业务事实 */ })
+选择出口时对照 [AGENTS.md](../AGENTS.md#响应协议) 和 [请求指南](guide/http-and-writes.md)。处理器统一返回 `(web.Result, error)`。
 
-// 局部片段（抽屉 / 行结果）：与整页共用同一份请求事实注入。
-pageview.RenderFragment(c, InventoryWarehouseEditTemplate, view)
-
-// 失败：HTML 出口给真实状态码 + Jet 错误模板；错误事实由模板取词。
-pageview.FailParam(c, "inventory")
-pageview.FailStatus(c, http.StatusConflict, "inventory", err)
-pageview.FailScene(c, "inventory", err)
-```
-
-- 不把已取词句子、`gin.H`、DOM 选择器塞进业务 data；模板只拿业务事实。
-- 页面标题与文案在 Jet 里 `t(key, 兜底)`；Controller 不传翻译函数。
-- 业务错误在模块 `enums` 声明 key + 状态码，HTML 出口传错误事实。
+- 显式选择时，整页可写 `return c.View(pageTemplate, data), nil`，局部可写 `return c.Fragment(fragmentTemplate, data), nil`。返回模板内的指定区块用 `c.Block`。
+- 固定视图可用 [路由绑定](../pkg/web/view_binding.go) 或模板头 `{* @route GET /admin/example *}`，控制器直接 `return c.Respond(h.svc.List(ctx, req))`。检查实际路由协议、绑定结果和模板字段。
+- 绑定或服务失败时 `return nil, err`。对照成功、拒绝和重试的真实 HTML，检查错误区、输入与焦点。
 
 ---
 

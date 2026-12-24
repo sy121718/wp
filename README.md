@@ -38,7 +38,7 @@ ArtifactStore → PublicationStore 激活 → Static Server / CDN
 
 Page 是手工页面；PresentationInstance 是由内容与展示模板生成的自动发布实例。两者共享编译与发布管线。Blueprint 只初始化页面，后续修改不传播。
 
-技术栈包括 Go 1.27、仓内 HTTP 底座 `pkg/web`、内化 Jet 引擎、PostgreSQL、Redis 与 Casbin。后台采用 MVC + Service，Jet 与 HTMX 协作完成整页和局部交互。输入编码和响应形态分别见 [请求与响应指南](docs/guide/http-and-writes.md)。
+技术栈包括 Go 1.27、仓内 HTTP 底座 `pkg/web`、内化 Jet 引擎、PostgreSQL、Redis 与 Casbin。后台采用 MVC + Service，Jet 输出原生 HTML，共享 TypeScript 处理局部交互。输入编码和响应形态分别见 [请求与响应指南](docs/guide/http-and-writes.md)。
 
 ## 快速开始
 

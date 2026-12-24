@@ -104,7 +104,7 @@ pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/a
 
 - 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
 - 协议由路由链式声明：`.Page()`（整页 HTML）/`.Fragment()`（局部 HTML）/`.JSON()`（数据消费者）/`.Stream()`；Handler 统一 `func(c *web.Ctx) (web.Result, error)`。
-- **代码里不写权限码**：新入口在 `public/schema/tables/sys_resource.sql` 与 `sys_casbin_rule.sql` 各补一行。
+- **代码里不写权限码**：需要独立策略的入口核对 `sys_resource` 与 `sys_casbin_rule`，详见[资源与授权](auth-and-site-face.md)。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
 
 ### 后台路由命名与模板 `route()`
@@ -128,7 +128,7 @@ pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetail
 - 门禁：`go run ./cmd/jetcheck -url-only` 放行 `queryURL`/`pageBase`/`route` 并把模板里 `route("…")` 的名字与 `.Name(...)` 声明对账，拼错即报红。
 - 同一路径上的页面 GET 与写 POST 不能同名：写端点加 `Save` 后缀（`admin.block.blocksEdit` / `admin.block.blocksEditSave`），否则装配期 panic。
 - 测试：包级 `TestMain` 调 `testkit.InstallNamedRoutePortForPackage("/admin", "../../../*/inbound/http/*_router.go")` 装配真实反查表（支持 glob，跨模块是因为渲染测试常断言别的模块页面链接）；渲染测试断言的链接因此与生产同源，路由改名后自动跟随。`internal/templates` 用 `../module/*/inbound/http/*_router.go`。
-- 写端点（`hx-post` / form `action`）保持静态字面量：字段门禁要靠 `METHOD+PATH` 对账；需要动态 query 的地方继续用 `queryURL` / `sprintf`（整段 `?%s` 的 `listQuery`/`FilterQuery` 不能当 route 参数）。
+- 写端点（form `action`）保持静态字面量：字段门禁要靠 `METHOD+PATH` 对账；需要动态 query 的地方继续用 `queryURL` / `sprintf`（整段 `?%s` 的 `listQuery`/`FilterQuery` 不能当 route 参数）。
 
 ## 自包含协议（`pkg/modulekit`）
 
