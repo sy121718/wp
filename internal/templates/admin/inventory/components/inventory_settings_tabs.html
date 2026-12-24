@@ -1,8 +1,6 @@
 {* admin/inventory/components/inventory_settings_tabs.html — 仓库设置与变动原因字典统一标签栏（路由式，保留各自权限与工程参数）。
-   用法：{{include "components/inventory_settings_tabs.html" map("active", "settings", "project", selectedProject)}}
    active 可选：settings | reasons *}
-{{act := ""}}{{if isset(.active)}}{{act = .active}}{{end}}
-{{proj := ""}}{{if isset(.project)}}{{proj = .project}}{{end}}
+{{block inventorySettingsTabs(act="", proj="")}}
 {{setHref := "/admin/inventory/settings"}}{{if proj != ""}}{{setHref = queryURL("/admin/inventory/settings", "project", proj)}}{{end}}
 {{rsHref := "/admin/inventory/reasons"}}{{if proj != ""}}{{rsHref = queryURL("/admin/inventory/reasons", "project", proj)}}{{end}}
 <nav class="system-hub-tabs" aria-label="{{ t("invSetTitle", "仓库设置") }}">
@@ -13,3 +11,4 @@
     <a class="system-hub-tab{{if act == "reasons"}} is-active{{end}}" href="{{ safeURL(rsHref) }}"{{if act == "reasons"}} aria-current="page"{{end}}>{{ t("invWhyTitle", "变动原因字典") }}</a>
     {{end}}
 </nav>
+{{end}}

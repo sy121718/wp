@@ -1,7 +1,6 @@
 {* admin/system/components/system_tabs.html — 系统设置跨模块统一标签栏（路由式，保持各自模块权限与表单边界）。
-   用法：{{include "components/system_tabs.html" map("active", "settings")}}
    active 可选：settings | google | dataforseo | extensions | fx | diagnostics *}
-{{act := ""}}{{if isset(.active)}}{{act = .active}}{{end}}
+{{block systemTabs(act="")}}
 <nav class="system-hub-tabs" aria-label="{{ t("sysTitle", "系统设置") }}">
     {{if canAccess("/api/sysconfig/get", "GET")}}
     <a class="system-hub-tab{{if act == "settings"}} is-active{{end}}" href="/admin/system"{{if act == "settings"}} aria-current="page"{{end}}>{{ t("sysTabCore", "通用设置") }}</a>
@@ -16,3 +15,4 @@
     <a class="system-hub-tab{{if act == "diagnostics"}} is-active{{end}}" href="/admin/system/diagnostics"{{if act == "diagnostics"}} aria-current="page"{{end}}>{{ t("diagTitle", "运行诊断") }}</a>
     {{end}}
 </nav>
+{{end}}

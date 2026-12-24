@@ -1,11 +1,12 @@
 {* @route GET /admin/system/google *}
 {{extends "../layout.html"}}
+{{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
 {{canSaveGoogle := canAccess("/api/sysconfig/system/save", "POST")}}
 <div class="stack">
-    {{include "components/system_tabs.html" map("active", "google")}}
+    {{yield systemTabs(act="google")}}
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">

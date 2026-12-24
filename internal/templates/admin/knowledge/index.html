@@ -1,5 +1,6 @@
 {* @route GET /admin/knowledge *}
 {{extends "../layout.html"}}
+{{import "components/nav.html"}}
 {{block pageTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block body()}}
 {{canSaveDoc := canAccess("/admin/knowledge/documents/save", "POST")}}
@@ -29,7 +30,7 @@
     {{end}}
 
     {{if sel}}
-    {{include "components/nav.html" map("active", "docs", "project", sel)}}
+    {{yield knowledgeNav(active="docs", project=sel)}}
     <section x-list-card :title='t("kbDocuments", "文档库")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">
             <table class="data-table">

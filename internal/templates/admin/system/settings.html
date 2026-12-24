@@ -4,6 +4,7 @@
      I18N / Trade / Appearance（groupView：Key / Version / Data）、LangOptions / CurrencyOptions /
      CountryOptions、ModeOptions。 *}
 {{extends "../layout.html"}}
+{{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
 {{block body()}}
 {{curLang := "zh-CN"}}{{if isset(.I18N) && .I18N.Data["default_lang"]}}{{curLang = .I18N.Data["default_lang"]}}{{end}}
@@ -34,7 +35,7 @@
     {{if .CDN.Data["cf_debounce"]}}{{curCfDeb = .CDN.Data["cf_debounce"]}}{{end}}
 {{end}}
 <div class="stack settings-page">
-    {{include "components/system_tabs.html" map("active", "settings")}}
+    {{yield systemTabs(act="settings")}}
 
     {* 顶部生效概览：一眼看出「系统设置」管哪几块全站默认值及覆盖优先级。 *}
     <div class="settings-summary-grid" role="region" aria-label="{{ t("sysSumRegion", "全站默认值概览") }}">

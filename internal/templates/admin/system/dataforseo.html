@@ -1,10 +1,11 @@
 {* @route GET /admin/system/dataforseo *}
 {{extends "../layout.html"}}
+{{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{t("seoDfs", "DataForSEO")}}{{end}}
 {{block body()}}
 {{canSaveDfs := canAccess("/api/sysconfig/system/save", "POST")}}
 <div class="stack">
-    {{include "components/system_tabs.html" map("active", "dataforseo")}}
+    {{yield systemTabs(act="dataforseo")}}
 
     <section class="card card-body">
         {* 用途写在最上面：这一页要填的是第三方凭据，「它是干什么的、花不花钱」比字段更该先看到。 *}

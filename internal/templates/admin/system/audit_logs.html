@@ -1,6 +1,7 @@
 {* @route GET /admin/system/audit-logs *}
 {* admin/system/audit_logs.html — 审计与日志中心：控制面操作流水（sys_audit_logs）与跨模块设置变更（setting_audit_logs）。 *}
 {{extends "../layout.html"}}
+{{import "components/audit_tabs.html"}}
 {{import "components/audit_labels.html"}}
 {{block pageTitle()}}{{ t("auditLogTitle", "操作日志") }}{{end}}
 {{block body()}}
@@ -13,7 +14,7 @@
 {{isSetTab := tab != "ops" && (tab == "settings" || setsFiltered || sf.Page != "")}}
 <div class="stack">
 
-    {{include "components/audit_tabs.html" map("active", (isSetTab ? "settings" : "ops"))}}
+    {{yield auditTabs(act=(isSetTab ? "settings" : "ops"))}}
 
     {{if !.InvalidProject}}
     <div class="settings-summary-grid" role="region" aria-label="{{ t("auditSumRegion", "审计统计概览") }}">

@@ -2,13 +2,14 @@
 {* admin/inventory/inventory_settings.html — 仓库设置：动态预警参数 / 统计口径 / 凭证要求 / 试算预览。
    顶部页签分组（WooCommerce 式），每组带字段说明与底部保存；保存写设置审计。 *}
 {{extends "../layout.html"}}
+{{import "components/inventory_settings_tabs.html"}}
 {{block pageTitle()}}{{ t("invSetTitle", "仓库设置") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 {{canSave := canAccess("/api/inventory/warehouse/update", "POST")}}
 <div class="stack settings-page">
-    {{include "components/inventory_settings_tabs.html" map("active", "settings", "project", selectedProject)}}
+    {{yield inventorySettingsTabs(act="settings", proj=selectedProject)}}
     <form data-write method="post" action="/admin/inventory/settings/save"
           data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>

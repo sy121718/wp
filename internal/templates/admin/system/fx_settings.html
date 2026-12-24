@@ -1,6 +1,7 @@
 {* @route GET /admin/system/fx *}
 {* admin/system/fx_settings.html — 「币种与汇率」设置页：三张卡片（同步参数 / 汇率历史 / 同步日志与待确认）。 *}
 {{extends "../layout.html"}}
+{{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block body()}}
 {{canSaveSettings := canAccess("/api/fx/settings/save", "POST")}}
@@ -13,7 +14,7 @@
 {{quote := .QuoteCurrency}}
 {{st := .Settings}}
 <div class="stack">
-    {{include "components/system_tabs.html" map("active", "fx")}}
+    {{yield systemTabs(act="fx")}}
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">

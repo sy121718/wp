@@ -1,5 +1,6 @@
 {* @route GET /admin/knowledge/retrieval *}
 {{extends "../layout.html"}}
+{{import "components/nav.html"}}
 {{block pageTitle()}}{{t("kbSearch", "检索测试")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
@@ -20,7 +21,7 @@
     {{end}}
 
     {{if sel}}
-    {{include "components/nav.html" map("active", "retrieval", "project", sel)}}
+    {{yield knowledgeNav(active="retrieval", project=sel)}}
     <section class="card card-body">
         <h2>{{t("kbSearch", "检索测试")}}</h2>
         <form method="get" action="/admin/knowledge/search" data-read-target="#knowledge-search" data-read-swap="innerHTML" class="form-inline">

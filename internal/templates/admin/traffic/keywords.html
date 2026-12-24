@@ -1,10 +1,11 @@
 {* @route GET /admin/traffic/keywords *}
 {{extends "../layout.html"}}
+{{import "components/seo_opps_tabs.html"}}
 {{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
 <div class="stack">
-    {{include "components/seo_opps_tabs.html" map("active", "keywords", "project", sel)}}
+    {{yield seoOppsTabs(act="keywords", proj=sel)}}
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">

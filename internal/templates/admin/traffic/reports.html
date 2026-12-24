@@ -1,5 +1,6 @@
 {* @route GET /admin/traffic/reports *}
 {{extends "../layout.html"}}
+{{import "components/seo_opps_tabs.html"}}
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
@@ -10,7 +11,7 @@
 {{hasActions := canCancel}}
 {{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
-    {{include "components/seo_opps_tabs.html" map("active", "reports", "project", sel)}}
+    {{yield seoOppsTabs(act="reports", proj=sel)}}
     {{if len(.Projects) > 1 || hasSites}}
     <header class="page-head">
         <div class="page-actions">

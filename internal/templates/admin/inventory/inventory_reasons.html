@@ -3,6 +3,7 @@
    列表页标准部件：list_shell（筛选/卡头/工具栏）+ bulk_bar（批量条）+ emptyState（空态）。
    新建页与编辑页是 form_shell + form_field 的黄金样板。 *}
 {{extends "../layout.html"}}
+{{import "components/inventory_settings_tabs.html"}}
 {{block pageTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -16,7 +17,7 @@
 {{emptyLabel := ""}}
 {{if canCreate}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
 <div class="stack">
-    {{include "components/inventory_settings_tabs.html" map("active", "reasons", "project", selectedProject)}}
+    {{yield inventorySettingsTabs(act="reasons", proj=selectedProject)}}
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>

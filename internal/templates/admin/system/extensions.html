@@ -1,9 +1,10 @@
 {* @route GET /admin/system/extensions *}
 {{extends "../layout.html"}}
+{{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{t("seoDbExt", "数据库扩展")}}{{end}}
 {{block body()}}
 <div class="stack">
-    {{include "components/system_tabs.html" map("active", "extensions")}}
+    {{yield systemTabs(act="extensions")}}
 
     <section x-list-card :title='t("seoDbExt", "数据库扩展")'>
         <div class="card-body">

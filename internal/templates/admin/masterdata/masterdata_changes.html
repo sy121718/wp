@@ -6,6 +6,7 @@
      · 标签切换是纯前端行为，两张表都由服务端渲染好（URL 的 view 参数只决定初始选中）。 *}
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
+{{import "../system/components/audit_tabs.html"}}
 {{block pageTitle()}}{{ t("mdTitle", "变更记录") }}{{end}}
 {{block body()}}
 
@@ -13,7 +14,7 @@
 {{resetHref := queryURL("/admin/masterdata/changes", "project", selectedProject)}}
 {{showEntities := .ViewMode == "entities"}}
 <div class="stack masterdata-page">
-    {{include "../system/components/audit_tabs.html" map("active", "masterdata")}}
+    {{yield auditTabs(act="masterdata")}}
     {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}{{if .Current}}
     <p class="stat-note">
         {{if .Current.EntityTypeKey}}{{ t(.Current.EntityTypeKey, .Current.EntityTypeFallback) }}{{else}}{{.Current.EntityTypeFallback}}{{end}}{{ t("mdCurParenOpen", "（") }}{{.Current.EntityType}}{{ t("mdCurParenClose", "）") }}·

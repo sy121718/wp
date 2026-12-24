@@ -1,5 +1,6 @@
 {* @route GET /admin/knowledge/vectors *}
 {{extends "../layout.html"}}
+{{import "components/nav.html"}}
 {{block pageTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
 {{canSaveSpace := canAccess("/admin/knowledge/spaces/save", "POST")}}
@@ -24,7 +25,7 @@
     {{end}}
 
     {{if sel}}
-    {{include "components/nav.html" map("active", "vectors", "project", sel)}}
+    {{yield knowledgeNav(active="vectors", project=sel)}}
     {{if canSaveSpace && .VectorAvailable && .Providers}}
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">＋ {{t("kbSave", "保存")}} · {{t("kbVector", "向量空间")}}</span></summary>
