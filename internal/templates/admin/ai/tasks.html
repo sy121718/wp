@@ -137,39 +137,34 @@
             </div>
         </form>
         {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiBudgetTitle", "预算")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiBudgetCur", "币种")}}</th>
-                    <th>{{t("aiBudgetLimit", "上限")}}</th>
-                    <th>{{t("aiBudgetHold", "预留")}}</th>
-                    <th>{{t("aiBudgetSpent", "已花费")}}</th>
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :ariaLabel='t("aiBudgetTitle", "预算")'>
+<template x-slot="head">
+    <th t="aiBudgetCur">币种</th>
+    <th t="aiBudgetLimit">上限</th>
+    <th t="aiBudgetHold">预留</th>
+    <th t="aiBudgetSpent">已花费</th>
+</template>
+
                     {{range _, b := .Budgets}}
                     <tr><td data-label="{{t("aiBudgetCur", "币种")}}">{{b.Currency}}</td><td data-label="{{t("aiBudgetLimit", "上限")}}">{{b.Limit}}</td><td data-label="{{t("aiBudgetHold", "预留")}}">{{b.Reserved}}</td><td data-label="{{t("aiBudgetSpent", "已花费")}}">{{b.Spent}}</td></tr>
                     {{else}}
-                    <tr><td colspan="4"><div x-empty><p class="empty-title" t="aiBudgetEmpty">还没有预算</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiBudgetEmpty">还没有预算</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section x-list-card :title='t("aiReportTasks", "报告任务")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiTasksColTitle", "任务")}}</th>
-                    <th>{{t("aiTaskReport", "报告")}}</th>
-                    <th>{{t("aiTaskSeverity", "严重度")}}</th>
-                    <th>{{t("aiTaskStatus", "状态")}}</th>
-                    <th>{{t("aiTaskNote", "审批说明")}}</th>
-                    <th>{{t("aiTasksColURL", "URL")}}</th>
-                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    {{if hasTaskActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :actions="hasTaskActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("aiReportTasks", "报告任务")'>
+<template x-slot="head">
+    <th t="aiTasksColTitle">任务</th>
+    <th t="aiTaskReport">报告</th>
+    <th t="aiTaskSeverity">严重度</th>
+    <th t="aiTaskStatus">状态</th>
+    <th t="aiTaskNote">审批说明</th>
+    <th t="aiTasksColURL">URL</th>
+    <th t="aiTaskCreatedAt">创建</th>
+</template>
+
                     {{range _, task := .Tasks}}
                     <tr>
                         <td data-label="{{t("aiTasksColTitle", "任务")}}">{{task.Title}}</td>
@@ -185,8 +180,7 @@
                         <td data-label="{{t("aiTaskNote", "审批说明")}}">{{if task.ApprovalNote}}{{task.ApprovalNote}}{{else}}—{{end}}</td>
                         <td data-label="{{t("aiTasksColURL", "URL")}}">{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{task.CreatedAt}}</td>
-                        {{if hasTaskActions}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             {{if task.CanComplete}}
                             <form data-write method="post" action="/admin/ai/tasks/done" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload>
@@ -199,14 +193,11 @@
                             </form>
                             {{end}}
                         </td>
-                        {{end}}
                     </tr>
                     {{else}}
                     <tr><td colspan="{{reportTaskCols}}"><div x-empty><p class="empty-title" t="aiTasksEmpty">还没有任务</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>

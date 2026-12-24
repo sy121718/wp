@@ -63,16 +63,15 @@
     </section>
 
     <section x-list-card :title='t("aiVerdicts", "复核结论")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiVerdicts", "复核结论")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiReviewJob", "任务")}}</th>
-                    <th>{{t("aiReviewVerdict", "结论")}}</th>
-                    <th>{{t("aiReviewActors", "writer / reviewer")}}</th>
-                    <th>{{t("aiReviewNote", "审批说明")}}</th>
-                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :ariaLabel='t("aiVerdicts", "复核结论")'>
+<template x-slot="head">
+    <th t="aiReviewJob">任务</th>
+    <th t="aiReviewVerdict">结论</th>
+    <th t="aiReviewActors">writer / reviewer</th>
+    <th t="aiReviewNote">审批说明</th>
+    <th t="aiTaskCreatedAt">创建</th>
+</template>
+
                     {{range _, verdict := .Verdicts}}
                     <tr>
                         <td data-label="{{t("aiReviewJob", "任务")}}"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID) }}"><code>{{verdict.JobID}}</code></a></td>
@@ -82,23 +81,19 @@
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{verdict.CreatedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="5"><div x-empty><p class="empty-title" t="aiVerdictsNone">还没有复核结论</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiVerdictsNone">还没有复核结论</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section x-list-card :title='t("aiReportTasks", "报告任务")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiTasksColTitle", "任务")}}</th>
-                    <th>{{t("aiTaskEvidence", "证据")}}</th>
-                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    {{if canVerdict}}<th class="col-actions">{{t("aiTaskAction", "处理")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :actions="canVerdict" :actionsLabel='t("aiTaskAction", "处理")' :ariaLabel='t("aiReportTasks", "报告任务")'>
+<template x-slot="head">
+    <th t="aiTasksColTitle">任务</th>
+    <th t="aiTaskEvidence">证据</th>
+    <th t="aiTaskCreatedAt">创建</th>
+</template>
+
                     {{range _, task := .Tasks}}
                     <tr>
                         <td data-label="{{t("aiTasksColTitle", "任务")}}">
@@ -108,8 +103,7 @@
                         </td>
                         <td data-label="{{t("aiTaskEvidence", "证据")}}">{{task.Evidence}}</td>
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{task.CreatedAt}}</td>
-                        {{if canVerdict}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             <form data-write method="post" action="/admin/ai/review/verdict" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload class="form-stack">
                                 {{csrfField()}}
@@ -124,14 +118,11 @@
                                 </div>
                             </form>
                         </td>
-                        {{end}}
                     </tr>
                     {{else}}
                     <tr><td colspan="{{taskCols}}"><div x-empty><p class="empty-title" t="aiReviewEmpty">没有待审核任务</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>

@@ -87,15 +87,14 @@
     {{end}}
 
     <section x-list-card :title='t("skRecent", "最近运行")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skRecent", "最近运行")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("skColName", "技能")}}</th>
-                    <th>{{t("skColStatus", "状态")}}</th>
-                    <th>{{t("skColStarted", "开始")}}</th>
-                    <th>{{t("skColError", "错误")}}</th>
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :ariaLabel='t("skRecent", "最近运行")'>
+<template x-slot="head">
+    <th t="skColName">技能</th>
+    <th t="skColStatus">状态</th>
+    <th t="skColStarted">开始</th>
+    <th t="skColError">错误</th>
+</template>
+
                     {{range _, run := .Runs}}
                     <tr>
                         <td data-label="{{t("skColName", "技能")}}">{{run.SkillKey}}</td>
@@ -108,11 +107,9 @@
                         <td data-label="{{t("skColError", "错误")}}">{{run.Error}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="4"><div x-empty><p class="empty-title" t="skNoRuns">还没有运行记录</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="skNoRuns">还没有运行记录</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
