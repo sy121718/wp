@@ -28,6 +28,6 @@ func (m *ArtifactModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil || m.platform.API == nil {
 		return
 	}
-	group := m.platform.API.Group("/artifact", mw.SessionAuthMiddleware())
+	group := m.platform.API.Group("/artifact", mw.SessionAuthMiddleware()).Scene("artifact").JSON()
 	group.GET("/detail", ArtifactDetail(m.Service))
 }
