@@ -43,6 +43,9 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 |---|---|
 | `<section x-list-filter>` / `<section x-list-card>` | 筛选卡和列表卡复用 `list_shell.html`，列表卡自带视图切换、列设置和刷新 |
 | `<template x-slot="actions">…</template>` | 将内容放进宿主的具名位置，见 [插槽](#71-具名插槽) |
+| `<div x-date-range>` | 增强两个原生日期输入，保留各自的字段名、值和标签 |
+| `<div x-form-actions>` | 在独立操作条中渲染取消链接和获准的提交按钮 |
+| `<template x-switch>` | 同一字符串表达式按 `x-case` 选取分支，可在末尾提供 `x-default` |
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
 | `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，与表格共用多选设置 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
@@ -64,6 +67,50 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `x-if="cond"` 与缺键安全 `??` | `<a x-if="!mineOnly" :href="...">` 自动外包 `{{if (!mineOnly)}}...{{end}}`；`.SessionsAction ?? "/admin/ai/sessions"` 对 `nil` 与 `map` 缺键安全回落 |
 
 ---
+
+### 日期区间与独立空态
+
+日期区间只增强当前容器中的两个原生日期输入。以下示例使用商品概览的查询字段，重置时保留工程。未加载脚本时，标签、日期输入与提交按钮仍可直接使用。
+
+```html
+<form method="get" action="/admin/products/overview" data-auto-filter>
+    <input type="hidden" name="project" :value=".SelectedProject">
+    <div x-date-range>
+        <label class="sr-only" for="sales-from" t="uiFilterFrom">开始日期</label>
+        <input type="date" id="sales-from" name="from" :value=".From" class="form-input date-filter-date">
+        <label class="sr-only" for="sales-to" t="uiFilterTo">结束日期</label>
+        <input type="date" id="sales-to" name="to" :value=".To" class="form-input date-filter-date">
+        <input type="hidden" name="preset" value="custom" data-wb-preset-value>
+        <a class="btn btn-sm btn-ghost" t="uiFilterReset"
+           :href='queryURL("/admin/products/overview", "project", .SelectedProject)'>重置</a>
+    </div>
+    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+</form>
+```
+
+每组日期使用独立的 `id` 和 `for`。按 DTO 保留 `from/to`、`since/until` 等原有字段名。接口接收预设时，隐藏字段的 `name` 使用该接口的参数名，值为 `custom`。不接收预设时可省去这个隐藏字段。多个日期组可以共用表单的提交和重置操作。
+
+空态中可直接写标题和链接。容器自带 `role="status"`。
+
+```html
+<div x-empty>
+    <p class="empty-title" t="mailSegEmpty">还没有分群</p>
+</div>
+```
+
+### 同一字段的多分支显示
+
+检查器分组标题可以按当前分组的 `s.Key` 选择文案。Jet 对表达式求值一次，只渲染匹配的内容，控制用的 `template` 不进入页面。
+
+```html
+<template x-switch="s.Key">
+    <template x-case="content"><span t="wbInsSectionCnt">内容</span></template>
+    <template x-case="style"><span t="wbSecStyle">基础</span></template>
+    <template x-default>{{s.Key}}</template>
+</template>
+```
+
+每个 `x-case` 填一个不重复的字符串字面量。至少写一个分支。可选的 `x-default` 放在最后。分支之间仅放空白和注释。
 
 ### 原生增强与浏览器组件的边界
 
@@ -171,7 +218,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `tableRowCheck` | `value`, `selectable=false` | `selectable=true` 时输出 `<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" data-check-item></td>` |
 | `tableRowCheckFor` | `value`, `form`, `selectable=true` | 勾选框位于表单外部时，显式绑定 `form="<form-id>"` |
 | `tableEmptyOpen` / `tableEmptyClose` | `cols`, `selectable=false` | 只输出一个 `td`，由调用方包上 `tr`。`cols` 只传**业务列数**，开启 `selectable` 时自动 `colspan+1` |
-| `tableEmptyRow` | `cols`, `title`, `selectable=false` | 单行标准空态快捷块（内置 `empty_state.html`，`cols` 只传业务列数） |
+| `tableEmptyRow` | `cols`, `title`, `selectable=false` | 单行标准空态快捷块（使用 `div x-empty`，`cols` 只传业务列数） |
 | `tableClose` | — | 闭合 `</tbody></table></div>` |
 | `tableThumb` | `src`, `alt=""`, `size="md"` | 列表通用缩略图 + 悬浮四向自适应大图预览（`size="sm"` 为 28px、`size="md"` 为 36px，卡片态自动放大为 44px；无图时输出等宽占位图标）；配合 `.list-row-media` 与标题左对齐混排 |
 
@@ -343,10 +390,18 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 {{yield fieldClose(id="wh-code", help=t("invPhCode", "仓库短码（如 SZ，大写字母数字）"))}}
 ```
 
-### 2.3 底栏 `form_actions.html`
+### 2.3 表单操作条
 
-`include` 参数：`form`（按钮关联的表单 id，可空）、`cancelHref`、`cancelLabel`、`saveLabel`、`allowed`。
-`form_shell.formClose` 已内联这一份；只有自定义底栏时才单独 include。
+`form x-write` 已含操作条。独立操作条使用下面的写法，`form` 对应目标表单的 `id`，在表单内部可省略。
+
+```html
+<div x-form-actions form="contact-edit-form"
+     cancel-href="/admin/mail/contacts"
+     :allowed='canAccess("/api/mail/contact/save", "POST")'
+     t:save-label="mlCtFormSave|保存"></div>
+```
+
+默认隐藏保存按钮，提供 `:allowed` 时按权限与业务条件显示。省略 `cancel-href` 时不显示取消链接。保存和取消均有默认取词，按需用 `t:save-label`、`t:cancel-label` 覆盖。
 
 ### 2.4 CSRF
 
@@ -650,8 +705,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 | 模板结构配平 | `internal/templates/admin_template_integrity_test.go` |
 | 片段唯一属主 | `internal/templates/props_contract_test.go` / `ui_mount_test.go` |
 
-**待实施**：存量 200+ 页面尚未一次性迁移；`date_filter.html` 仍是 include 形态（参数多，未做短标签）。
-新页面按本手册写，存量页面在业务迭代时按批次迁移，不为此保留旧写法或兼容层。
+迁移存量日期筛选和表单操作条时，分别使用 `div x-date-range` 和 `div x-form-actions`，对照渲染结果核验字段、权限和提交目标。
 
 ## 九、云模板与前端模板绑定（T63）
 
