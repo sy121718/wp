@@ -67,6 +67,6 @@ func setupAdmin(group *web.Router, h *paymentHandle) {
 	// 只读详情抽屉：复用各自列表页的鉴权对象，不新造权限码。
 	group.Group("").Fragment().GET("/payments/transactions/detail", mw.PageAuthz("/admin/payments/transactions"), h.detail("transaction"))
 	group.Group("").Fragment().GET("/payments/webhooks/detail", mw.PageAuthz("/admin/payments/webhooks"), h.detail("webhook"))
-	group.Group("").Fragment().POST("/payments/settings/save", mw.CasbinMiddlewareForPath("/admin/payments/settings/save"), h.Save)
-	group.Group("").Fragment().POST("/payments/settings/test", mw.CasbinMiddlewareForPath("/admin/payments/settings/test"), h.Test)
+	group.POST("/payments/settings/save", mw.CasbinMiddlewareForPath("/admin/payments/settings/save"), h.Save)
+	group.POST("/payments/settings/test", mw.CasbinMiddlewareForPath("/admin/payments/settings/test"), h.Test)
 }

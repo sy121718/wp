@@ -60,25 +60,36 @@ func (h *paymentHandle) detail(kind string) web.ResultHandler {
 	}
 }
 
-func (h *paymentHandle) Save(c *web.Ctx) (web.Result, error) {
+func (h *paymentHandle) Save(c *web.Ctx) error {
 	in, err := binding.Form[paymentdto.ChannelWriteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	in.OperatorID, in.OperatorName = strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c)
-	if err := h.service.SaveChannel(c.Request().Context(), in); err != nil {
-		return nil, err
+
+	in.OperatorID = strconv.FormatUint(builtin.CurrentUserID(c), 10)
+	in.OperatorName = builtin.OperatorName(c)
+	ctx := c.Request().Context()
+
+	err = h.service.SaveChannel(ctx, in)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *paymentHandle) Test(c *web.Ctx) (web.Result, error) {
+func (h *paymentHandle) Test(c *web.Ctx) error {
 	r, err := binding.Form[paymentdto.ChannelTestReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.service.TestConnection(c.Request().Context(), r.ProjectID, r.Code); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.service.TestConnection(ctx, r.ProjectID, r.Code)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }

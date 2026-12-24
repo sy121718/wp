@@ -25,20 +25,24 @@ func enforcePaymentSiteProject(c *web.Ctx, projectID *string) bool {
 	return true
 }
 
-func (h *paymentHandle) Methods(c *web.Ctx) (web.Result, error) {
+func (h *paymentHandle) Methods(c *web.Ctx) (any, error) {
 	q, err := binding.Query[paymentdto.AvailableQuery](c)
 	if err != nil {
 		return nil, paymentenums.Err(paymentenums.Invalid)
 	}
+
 	if !enforcePaymentSiteProject(c, &q.ProjectID) {
 		return nil, nil
 	}
-	data, err := h.service.ListAvailableChannels(c.Request().Context(), q)
+	ctx := c.Request().Context()
+
+	data, err := h.service.ListAvailableChannels(ctx, q)
 	if err != nil {
 		return nil, err
 	}
+
 	c.SetHeader("Cache-Control", "no-store")
-	return web.OK(data), nil
+	return data, nil
 }
 
 func (h *paymentHandle) Webhook(c *web.Ctx) (web.Result, error) { return h.receive(c, "webhook") }
