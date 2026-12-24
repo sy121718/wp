@@ -69,12 +69,13 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     function isCheckoutChannel(value: unknown): value is CheckoutChannel {
         if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
         const row = value as Record<string, unknown>;
-        return typeof row['code'] === 'string' && typeof row['driver'] === 'string' &&
+        return typeof row['code'] === 'string' && row['code'].trim() !== '' && typeof row['driver'] === 'string' &&
             typeof row['title'] === 'string' && typeof row['description'] === 'string' &&
             typeof row['icon_url'] === 'string' && typeof row['action_mode'] === 'string' &&
             (row['iframe_js_url'] === undefined || typeof row['iframe_js_url'] === 'string') &&
             (row['client_token'] === undefined || typeof row['client_token'] === 'string') &&
-            (row['sdk_params'] === undefined || (row['sdk_params'] !== null && typeof row['sdk_params'] === 'object' && !Array.isArray(row['sdk_params'])));
+            (row['sdk_params'] === undefined || (row['sdk_params'] !== null && typeof row['sdk_params'] === 'object' && !Array.isArray(row['sdk_params']) &&
+                Object.values(row['sdk_params']).every(value => typeof value === 'string')));
     }
     interface CardSDK {
         elements(): { create(kind: string, options: { token: string }): { mount(host: HTMLElement): void } };
@@ -153,18 +154,27 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             card.replaceChildren();
             const channel = checkoutChannels.get(form!)?.find((item) => item.code === select.value);
             if (!channel?.iframe_js_url || !channel.client_token) return;
+            const current = version;
             const chosen = select.value;
             await loadCardScript(channel.iframe_js_url);
             if (channel.sdk_params?.shield_script_url) await loadCardScript(channel.sdk_params.shield_script_url);
-            if (select.value !== chosen || !cardSDK()) return;
+            if (current !== version || select.value !== chosen || !cardSDK()) return;
             cardSDK()!.elements().create('card', { token: channel.client_token }).mount(card);
         }
-        async function refresh(): Promise<void> {
-            const current = ++version;
-            if (inflight) inflight.abort();
+        const loadFailed = global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.';
+        function resetSelection(): void {
+            ++version;
+            inflight?.abort();
+            inflight = null;
+            checkoutChannels.delete(form!);
+            select.replaceChildren();
+            select.disabled = true;
+            card.replaceChildren();
+        }
+        async function refresh(current: number): Promise<void> {
             inflight = typeof AbortController === 'function' ? new AbortController() : null;
             if (!Number.isSafeInteger(data.total)) {
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
+                showCheckoutError(loadFailed);
                 return;
             }
             const query = new URLSearchParams({
@@ -176,39 +186,35 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             const init: RequestInit = inflight ? { cache: 'no-store', signal: inflight.signal } : { cache: 'no-store' };
             const response = await global.fetch(paymentMethodsPath + '?' + query, init);
             if (current !== version) return;
-            if (!response.ok) {
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
+            if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+                showCheckoutError(loadFailed);
                 return;
             }
             const payload: unknown = await response.json().catch(() => null);
             if (current !== version) return;
-            if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
+            if (!payload || typeof payload !== 'object' || !('code' in payload) || payload.code !== response.status ||
+                !('message' in payload) || typeof payload.message !== 'string' ||
+                !('data' in payload) || !Array.isArray(payload.data) || !payload.data.every(isCheckoutChannel)) {
+                showCheckoutError(loadFailed);
                 return;
             }
-            const envelope = payload as Record<string, unknown>;
-            if (typeof envelope['code'] === 'number' && envelope['code'] >= 400) {
-                showCheckoutError(typeof envelope['message'] === 'string' && envelope['message'] ? envelope['message'] : (global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.'));
-                return;
-            }
-            const rawChannels = envelope['data'];
-            if (!Array.isArray(rawChannels) || !rawChannels.every(isCheckoutChannel)) return;
-            const channels: CheckoutChannel[] = rawChannels;
-            checkoutChannels.set(form!, channels);
+            const channels: CheckoutChannel[] = payload.data;
             if (channels.length === 0) {
-                select.replaceChildren();
-                select.disabled = true;
-                card.replaceChildren();
                 showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '当前暂无可用支付方式。' : 'No payment methods available.');
                 return;
             }
+            checkoutChannels.set(form!, channels);
             select.disabled = false;
             clearCheckoutError();
             select.replaceChildren(...channels.map((channel) => new Option(channel.title, channel.code)));
             await renderCard();
         }
         const refreshSelection = () => {
-            void refresh().catch((err) => {
+            resetSelection();
+            if (data.empty || data.total === 0) return;
+            const current = version;
+            void refresh(current).catch((err) => {
+                if (current !== version) return;
                 if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') return;
                 showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '网络异常，无法更新支付方式，请重试。' : 'Network error while updating payment methods.');
             });
@@ -216,8 +222,8 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         paymentFields.set(form, (snapshot) => {
             const changed = snapshot.currency !== data.currency || snapshot.total !== data.total || snapshot.empty !== data.empty;
             data = snapshot;
-            wrapper.hidden = select.disabled = snapshot.empty || snapshot.total === 0;
-            if (select.disabled) { ++version; if (inflight) { inflight.abort(); inflight = null; } card.replaceChildren(); }
+            wrapper.hidden = snapshot.empty || snapshot.total === 0;
+            if (wrapper.hidden) resetSelection();
             else if (changed) refreshSelection();
         });
         country?.addEventListener('change', refreshSelection);
@@ -229,6 +235,11 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         form.addEventListener('submit', (event) => {
             if (approvedCard.delete(form)) return;
             const channel = checkoutChannels.get(form)?.find((item) => item.code === select.value);
+            if (!data.empty && data.total !== 0 && !channel) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             if (!channel?.iframe_js_url) { setCheckoutField(form, 'paymentToken', ''); return; }
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -238,7 +249,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 return;
             }
             void sdk.confirmPay().then((result) => {
-                if (channel.code !== select.value) return;
+                if (!checkoutChannels.get(form)?.includes(channel) || channel.code !== select.value) return;
                 if (!result.token) {
                     showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付授权未完成，请核对银行卡信息后重试。' : 'Payment authorization did not complete. Please verify your card details.');
                     return;

@@ -37,7 +37,7 @@ function env() {
  const views={},previews={},events={},actions=[],refreshed=[];
  const document={activeElement:null,addEventListener:(name,fn)=>{events[name]=fn;},querySelectorAll:()=>[]};
  const window={document,WPSiteSession:{csrfToken:'ready'},WPSiteActions:{run:(form,key)=>actions.push({form,key})},crypto:{randomUUID:()=> 'generated-request'},WPSiteData:{register:(name,fn)=>{views[name]=fn;},registerPreview:(name,fn)=>{previews[name]=fn;},refresh:r=>refreshed.push(r)}};
- vm.runInNewContext(fs.readFileSync(__dirname+'/site-commerce.js','utf8'),{window,Element,HTMLFormElement,CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}}});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/site-commerce.js','utf8'),{window,Element,HTMLFormElement,URLSearchParams,AbortController,Option:class {constructor(text,value){this.text=text;this.value=value;}},CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}}});
  return {window,views,previews,events,actions,document,refreshed};
 }
 function cartRoot() {
@@ -128,4 +128,88 @@ test('模拟预览展示示例与错误，不生成请求键、发送读取或�
  const status=node(),result=node(),key=node(),root=Object.setPrototypeOf({querySelector:s=>({'[data-write-status]':status,'[data-checkout-result]':result,'[name="requestId"]':key})[s],querySelectorAll:s=>s==='[data-write-status]'?[status]:s==='[data-checkout-result]'?[result]:[]},HTMLFormElement.prototype);
  e.previews.cartState(root,'validation-error');assert.match(status.textContent,/检查必填/);e.previews.cartState(root,'success');assert.match(result.textContent,/PREVIEW-ORDER/);
  e.events['write:success']({target:root});assert.equal(key.value,'');assert.equal(e.refreshed.length,0);assert.equal(e.actions.length,0);
+});
+
+function checkoutFixture() {
+ const e=env(), form=formNode(), status=node(), country=node(), handlers={}, requests=[];
+ const root=node({'data-project-id':'shop'});
+ root.querySelector=s=>s==='form[data-cart-operation="checkout"]'?form:null;
+ root.querySelectorAll=()=>[];
+ let select;
+ e.document.documentElement={lang:'zh-CN'};
+ e.document.createElement=tag=>{
+  const el=Object.assign(node(),{
+   addEventListener(){},append(){},after(){},
+   replaceChildren(...children){this.options=children;this.value=children[0]?.value??'';}
+  });
+  if(tag==='select')select=el;
+  return el;
+ };
+ country.value='CN';
+ country.addEventListener=(key,fn)=>{handlers[key]=fn;};
+ form.addEventListener=country.addEventListener;
+ form.querySelector=s=>({
+  '[data-component-part="checkout"]':{prepend(){}},
+  '[name="country"]':country,
+  '[data-write-status]':status
+ })[s]??null;
+ e.window.fetch=(url,init)=>new Promise((resolve,reject)=>requests.push({url,init,resolve,reject}));
+ const refresh=()=>e.views.cartState(root,snapshot([item()],2468));
+ refresh();
+ const blocked=()=>{
+  let stopped=false,prevented=false;
+  handlers.submit({preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});
+  assert.ok(stopped&&prevented);
+ };
+ return {requests,status,select,change:handlers.change,refresh,blocked};
+}
+const bank={code:'bacs',title:'银行转账',description:'',driver:'',icon_url:'',action_mode:''};
+function methods(data,code=200) {return {code,message:'操作成功',data};}
+function reply(payload,status=200,type='application/json; charset=utf-8') {
+ return {ok:status===200,status,headers:{get:()=>type},json:async()=>payload};
+}
+test('支付方式只接受当前请求的有效信封，切换区域后丢弃旧请求的错误',async()=>{
+ const c=checkoutFixture();
+ assert.equal(c.requests[0].url,'/api/site/checkout/payment-methods?project=shop&currency=CNY&amount=2468&country=CN');
+ assert.equal(c.requests[0].init.cache,'no-store');
+ c.blocked();
+ c.change();
+ assert.equal(c.requests[0].init.signal.aborted,true);
+ c.requests[1].resolve(reply(methods([bank])));
+ await new Promise(setImmediate);
+ c.requests[0].reject(new Error('旧请求超时'));
+ await new Promise(setImmediate);
+ assert.equal(c.select.value,'bacs');
+ assert.equal(c.select.options[0].text,'银行转账');
+ assert.equal(c.select.disabled,false);
+ assert.equal(c.status.hidden,true);
+});
+test('支付方式响应异常时清空旧选择并阻止结账，重新加载成功才恢复',async()=>{
+ const c=checkoutFixture();
+ for(const response of [
+  reply(methods([bank]),503),reply(methods([bank]),200,'text/html'),reply(null),
+  reply({data:[bank]}),reply(methods([bank],401)),reply({code:200,data:[bank]}),
+  reply(methods(null)),reply(methods([bank,{...bank,code:1}])),
+  reply(methods([{...bank,sdk_params:{shield_script_url:123}}]))
+ ]){
+  c.requests.at(-1).resolve(reply(methods([bank])));
+  await new Promise(setImmediate);
+  assert.equal(c.select.value,'bacs');
+  assert.equal(c.status.hidden,true);
+  c.change();
+  assert.equal(c.select.value,'');
+  c.requests.at(-1).resolve(response);
+  await new Promise(setImmediate);
+  c.refresh();
+  assert.equal(c.select.options.length,0);
+  assert.equal(c.select.disabled,true);
+  assert.equal(c.status.hidden,false);
+  assert.equal(c.status.textContent,'支付方式加载失败，请稍后重试。');
+  c.blocked();
+  c.change();
+ }
+ c.requests.at(-1).resolve(reply(methods([])));
+ await new Promise(setImmediate);
+ assert.equal(c.status.textContent,'当前暂无可用支付方式。');
+ c.blocked();
 });
