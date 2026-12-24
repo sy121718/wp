@@ -82,13 +82,10 @@
                 <input type="hidden" name="entityType" value="{{etype}}">
                 <input type="hidden" name="entityId" value="{{eid}}">
                 <input type="hidden" name="lang" value="{{lang}}">
-                <div class="form-field">
-                    <label class="form-label" for="l10n-import-format">{{ t("l10nActImport", "导入") }}</label>
-                    <select id="l10n-import-format" name="format" class="form-select" aria-label="format">
+                <select x-field :label='t("l10nActImport", "导入")' id="l10n-import-format" name="format" class="form-select" aria-label="format">
                         <option value="json">JSON</option>
                         <option value="csv">CSV</option>
                     </select>
-                </div>
                 <div class="form-field">
                     <textarea class="form-textarea" name="payload" rows="5" placeholder="{{ t("l10nImportHint", "粘贴 JSON 或两列 CSV") }}"></textarea>
                 </div>
