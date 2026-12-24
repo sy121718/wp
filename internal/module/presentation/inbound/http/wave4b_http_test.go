@@ -9,6 +9,7 @@ import (
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -31,7 +32,8 @@ func TestWave4BPreviewBindsJSONDraftDocument(t *testing.T) {
 	svc := &stubWave4BPresSvc{}
 	h := NewHandle(svc)
 	router := web.New(nil)
-	router.POST("/api/presentation/preview", h.Preview)
+	pageview.InstallOnRouter(router)
+	router.Group("").Scene("presentation").JSON().POST("/api/presentation/preview", h.Preview)
 
 	w := httptest.NewRecorder()
 	body := `{"entityType":"product","entityId":"p1","draftDocument":{"settings":{},"root":[]},"lang":"en-US"}`
@@ -48,7 +50,8 @@ func TestWave4BFormInboxExportSetsNoStoreHeader(t *testing.T) {
 	svc := &stubWave4BPresSvc{}
 	h := NewHandle(svc)
 	router := web.New(nil)
-	router.GET("/admin/pages/form-inbox/export", h.FormInboxExport)
+	pageview.InstallOnRouter(router)
+	router.Group("").Scene("presentation").GET("/admin/pages/form-inbox/export", h.FormInboxExport)
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox/export", nil)

@@ -11,8 +11,8 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/publish"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -30,23 +30,21 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 }
 
 // Submit 绑定协议头和正文，字段声明由当前发布产物给出。
-func (h *SiteFormHandle) Submit(c *web.Ctx) {
+func (h *SiteFormHandle) Submit(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, honeypot, err := h.parseSubmit(c)
 	if err != nil {
-		pageview.FailParam(c, "presentation")
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if !honeypot {
 		if serr := h.svc.SubmitSiteForm(c.Request().Context(), req, func(guard *publish.GuardMeta, entry string) bool {
 			return builtin.GuardAllows(c, guard, entry)
 		}); serr != nil {
-			pageview.FailScene(c, "presentation", serr)
-			return
+			return nil, serr
 		}
 	}
 	// 蜜罐命中同样返回成功片段，但不落库、不通知、不暴露拦截事实。
-	pageview.RenderFragment(c, SiteFormSubmittedTemplate, nil)
+	return c.Fragment(SiteFormSubmittedTemplate, nil), nil
 }
 
 // siteFormInboxPageResp 是表单收件后台页的渲染数据；
@@ -56,61 +54,53 @@ type siteFormInboxPageResp struct {
 }
 
 // FormInbox 按后台独立读权限展示表单收件，不缓存联系人资料。
-func (h *Handle) FormInbox(c *web.Ctx) {
+func (h *Handle) FormInbox(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseQuery[presentationdto.SiteFormInboxQuery](c)
+	req, err := binding.Query[presentationdto.SiteFormInboxQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "presentation")
-		return
+		return nil, err
 	}
 	inbox, err := h.svc.FormInbox(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, "admin/page/form_inbox.html", &siteFormInboxPageResp{Inbox: inbox})
+	return c.View("admin/page/form_inbox.html", &siteFormInboxPageResp{Inbox: inbox}), nil
 }
 
 // FormInboxUpdateStatus 更新表单收件处理状态（已读 / 已处理 / 未读）。
-func (h *Handle) FormInboxUpdateStatus(c *web.Ctx) {
-	req, err := binding.ParseForm[presentationdto.SiteFormInboxStatusFormReq](c)
+func (h *Handle) FormInboxUpdateStatus(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[presentationdto.SiteFormInboxStatusFormReq](c)
 	if err != nil {
-		pageview.FailParam(c, "presentation")
-		return
+		return nil, err
 	}
 	if err := h.svc.UpdateFormSubmissionStatus(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
+		return nil, err
 	}
-	pageview.SuccessWith(c, pageview.SuccessFact{Key: "formStUpdated", Fallback: "收件状态已更新"})
+	return web.SuccessMessage("formStUpdated", "收件状态已更新"), nil
 }
 
 // FormInboxBulkStatus 批量更新站点表单收件处理状态。
-func (h *Handle) FormInboxBulkStatus(c *web.Ctx) {
-	req, err := binding.ParseForm[presentationdto.SiteFormInboxBulkStatusFormReq](c)
+func (h *Handle) FormInboxBulkStatus(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[presentationdto.SiteFormInboxBulkStatusFormReq](c)
 	if err != nil {
-		pageview.FailParam(c, "presentation")
-		return
+		return nil, err
 	}
 	if err := h.svc.BulkUpdateFormSubmissionStatus(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
+		return nil, err
 	}
-	pageview.SuccessWith(c, pageview.SuccessFact{Key: "formStUpdated", Fallback: "收件状态已更新"})
+	return web.SuccessMessage("formStUpdated", "收件状态已更新"), nil
 }
 
 // FormInboxBulkDelete 批量删除站点表单收件。
-func (h *Handle) FormInboxBulkDelete(c *web.Ctx) {
-	req, err := binding.ParseForm[presentationdto.SiteFormInboxBulkDeleteFormReq](c)
+func (h *Handle) FormInboxBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[presentationdto.SiteFormInboxBulkDeleteFormReq](c)
 	if err != nil {
-		pageview.FailParam(c, "presentation")
-		return
+		return nil, err
 	}
 	if err := h.svc.BulkDeleteFormSubmissions(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
+		return nil, err
 	}
-	pageview.SuccessWith(c, pageview.SuccessFact{Key: "MsgDeleteOk", Fallback: "已删除"})
+	return web.SuccessMessage("MsgDeleteOk", "已删除"), nil
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
@@ -172,18 +162,17 @@ func (h *SiteFormHandle) hashIP(ip string) string {
 }
 
 // FormInboxExport 把当前筛选下的表单收件导出为 CSV（列与组装在 service，控制器只做出口）。
-func (h *Handle) FormInboxExport(c *web.Ctx) {
-	req, err := binding.ParseQuery[presentationdto.SiteFormInboxQuery](c)
+func (h *Handle) FormInboxExport(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[presentationdto.SiteFormInboxQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "presentation")
-		return
+		return nil, err
 	}
 	data, err := h.svc.FormInboxExport(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
+		return nil, err
 	}
 	c.SetHeader("Cache-Control", "no-store")
 	c.SetHeader("Content-Disposition", "attachment; filename=form-inbox.csv")
 	c.Bytes(http.StatusOK, "text/csv; charset=utf-8", data)
+	return nil, nil
 }

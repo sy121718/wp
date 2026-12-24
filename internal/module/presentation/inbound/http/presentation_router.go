@@ -122,7 +122,7 @@ func (m *PresentationModule) Setup() {
 	p := m.platform
 	if p.API != nil {
 		handle := NewHandle(m.Service)
-		g := p.API.Group("/presentation")
+		g := p.API.Group("/presentation").Scene("presentation").JSON()
 		g.POST("/create", handle.CreateInstance)
 		g.POST("/rebuild", handle.Rebuild)
 		g.GET("/get", handle.Get)
@@ -134,21 +134,22 @@ func (m *PresentationModule) Setup() {
 	}
 	if p.AdminPages != nil {
 		formHandle := NewHandle(m.Service)
-		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
-		p.AdminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
+		adminPages := p.AdminPages.Scene("presentation")
+		adminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
+		adminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
+		adminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
+		adminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
+		adminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。
 	if p.Router != nil && len(m.siteMiddleware) > 0 {
-		siteForm := p.Router.Group("/api/site/form", m.siteMiddleware...)
+		siteForm := p.Router.Group("/api/site/form", m.siteMiddleware...).Scene("presentation")
 		siteForm.Fragment().POST("/submit", mw.RequestRateLimitMiddleware(10, time.Minute), NewSiteFormHandle(m.Service, m.siteFormPepper).Submit)
 	}
 	if p.API != nil && m.Targets != nil {
 		pth := NewPublishTargetHandle(m.Targets)
-		tg := p.API.Group("/presentation/targets", mw.SessionAuthMiddleware())
+		tg := p.API.Group("/presentation/targets", mw.SessionAuthMiddleware()).Scene("presentation")
 		tg.JSON().POST("/set", pth.Set)
 		tg.JSON().POST("/replace", pth.Replace)
 		tg.JSON().GET("/list", pth.ListByEntity)

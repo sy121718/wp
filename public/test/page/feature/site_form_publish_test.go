@@ -278,6 +278,7 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", false))
+	view.InstallOnRouter(router)
 	router.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.Use(templates.FailedRenderMiddleware(func(_ *web.Ctx, err error) { t.Errorf("真实模板渲染失败: %v", err) }))
 	// 测试中间件模拟 HostContextMiddleware 注入可信站点归属；X-Test-Omit-Site=1 用于负向校验。
@@ -290,7 +291,7 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 		c.Next()
 	})
 	forms := presentationservice.NewService(db, nil, nil, nil, nil, nil)
-	router.Group("").Fragment().POST("/api/site/form/submit", presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
+	router.Group("").Scene("presentation").Fragment().POST("/api/site/form/submit", presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
 	requestWithSite := func(k, lang string, omitSite bool) (int, string) {
 		t.Helper()
 		v := url.Values{"project": {project}, "page_path": {art.CanonicalPath}, "_form": {k}, "message": {"Hello"}}
