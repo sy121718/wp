@@ -129,44 +129,27 @@
             <label class="checkbox"><input type="checkbox" name="trackingEnabled" value="1" {{if st.TrackingEnabled}}checked{{end}}> {{ t("crtSetTrack", "启用购物车快照追踪（用于统计弃购）") }}</label>
             <p class="hint">{{ t("crtSetTrackHint", "关闭后不再写入新的购物车快照；已有快照保留。") }}</p>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="crt-adv-min">{{ t("crtSetMinutes", "判定弃购时长（分钟）") }}</label>
-            <input class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required>
-            <p class="hint">{{ t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。") }}</p>
-        </div>
+        <input x-field :label='t("crtSetMinutes", "判定弃购时长（分钟）")' :help='t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。")' class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryEnabled" value="1" {{if st.RecoveryEnabled}}checked{{end}}> {{ t("crtSetRecOn", "允许对弃购购物车发起挽回") }}</label>
         </div>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryCouponEnabled" value="1" {{if st.RecoveryCouponEnabled}}checked{{end}}> {{ t("crtSetRecCoupon", "允许生成召回优惠券") }}</label>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="crt-rec-type">{{ t("crtSetRecType", "召回券类型") }}</label>
-            <select class="form-select" id="crt-rec-type" name="recoveryCouponType">
+        <select x-field :label='t("crtSetRecType", "召回券类型")' class="form-select" id="crt-rec-type" name="recoveryCouponType">
                 <option value="fixed"{{if st.RecoveryCouponType != "percent"}} selected{{end}}>{{ t("crtSetRecFixed", "固定金额减免（分）") }}</option>
                 <option value="percent"{{if st.RecoveryCouponType == "percent"}} selected{{end}}>{{ t("crtSetRecPct", "按百分比折扣") }}</option>
             </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="crt-rec-amount">{{ t("crtSetRecAmount", "券面额") }}</label>
-            <input class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="crt-rec-days">{{ t("crtSetRecDays", "有效期（天）") }}</label>
-            <input class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
-        </div>
+        <input x-field :label='t("crtSetRecAmount", "券面额")' class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
+        <input x-field :label='t("crtSetRecDays", "有效期（天）")' class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" {{if st.RecoveryEmailEnabled}}checked{{end}}> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
         </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="crt-rec-tpl">{{ t("crtSetRecTpl", "挽回邮件模板") }}</label>
-            <select class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
+        <select x-field :label='t("crtSetRecTpl", "挽回邮件模板")' wide :help='t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。")' class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
                 {{range _, o := .TemplateOptions}}
                 <option value="{{o.Key}}"{{if o.Key == st.RecoveryEmailTemplateKey}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                 {{end}}
             </select>
-            <p class="hint">{{ t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。") }}</p>
-        </div>
     </div>
     </form>
 </template>
