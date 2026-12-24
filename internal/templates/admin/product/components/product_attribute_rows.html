@@ -1,7 +1,8 @@
 
 <div data-attribute-values>
 <div data-attribute-value-list>
-{{if isset(.Values)}}{{range _, value := .Values}}
+{{block productAttributeRows(values=(isset(.Values) ? .Values : nil))}}
+{{if isset(values)}}{{range _, value := values}}
 <div class="attr-value-row" data-attribute-value-row>
 <input data-attribute-field="id" type="hidden" value="{{value.ID}}">
 <input data-attribute-field="key" class="form-input" value="{{value.Key}}" aria-label="{{t("attrKeyCol", "标识")}}">
@@ -24,3 +25,4 @@
 </div>
 <button type="button" class="btn btn-sm" data-attribute-add>+ {{t("attrValsAdd", "添加值")}}</button>
 </div>
+{{end}}

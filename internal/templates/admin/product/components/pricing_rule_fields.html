@@ -15,13 +15,14 @@
    脚本也定位不到，同一张表单里因此并存两种行标签样式。
    id 带 pricing- 前缀且全仓唯一（片段在两个页面各渲染一次，页面上不会重复）；
    aria-label 保留，与调用点 scope / 筛选集两行的写法一致。 *}
+{{import "pricing_rule_name.html"}}
 {{pfRules := .Rules}}
 {{pfRoundings := .Roundings}}
 <div class="form-inline">
     <label class="form-label" for="pricing-rule-type">{{ t("prApplyRule", "规则") }}</label>
     <select class="form-select" id="pricing-rule-type" name="ruleType" aria-label="{{ t("prRuleAria", "定价规则类型") }}">
         {{range _, r := pfRules}}
-        <option value="{{r.Type}}">{{include "pricing_rule_name.html" map("rt", r.Type, "kind", "name")}}</option>
+        <option value="{{r.Type}}">{{yield pricingRuleName(rt=r.Type)}}</option>
         {{end}}
     </select>
     {* 参数按规则类型动态显隐：data-rule-param 由 pricing-page 脚本按当前规则切换，

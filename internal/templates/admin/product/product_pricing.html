@@ -7,6 +7,7 @@
    键盘（Tab 进组、回车提交）都可用。 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内访问外层值先存变量。 *}
 {{extends "../layout.html"}}
+{{import "components/pricing_rule_name.html"}}
 {{block pageTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
@@ -108,8 +109,8 @@
                 {{range _, r := rules}}
                 <tr>
                     <td data-label="{{ t("prType", "类型") }}"><code>{{r.Type}}</code></td>
-                    <td data-label="{{ t("prDesc", "说明") }}">{{include "components/pricing_rule_name.html" map("rt", r.Type, "kind", "name")}}{{if r.RequiresCost}}{{ t("prRulesNeedCost", "（需要成本价）") }}{{end}}</td>
-                    <td data-label="{{ t("prArgs", "参数") }}">{{include "components/pricing_rule_name.html" map("rt", r.Type, "kind", "params")}}</td>
+                    <td data-label="{{ t("prDesc", "说明") }}">{{yield pricingRuleName(rt=r.Type)}}{{if r.RequiresCost}}{{ t("prRulesNeedCost", "（需要成本价）") }}{{end}}</td>
+                    <td data-label="{{ t("prArgs", "参数") }}">{{yield pricingRuleArgs(rt=r.Type)}}</td>
                 </tr>
                 {{end}}
                 </tbody>

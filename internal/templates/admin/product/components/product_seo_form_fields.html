@@ -1,7 +1,10 @@
+{{block productSeoFormFields(projectID=(isset(.ProjectID) ? .ProjectID : ""), id=(isset(.ID) ? .ID : ""))}}
 {* SEO 评分表单的字段：三条端点分支共用同一份隐藏域与按钮。 *}
     {{csrfField()}}
-    <input type="hidden" name="projectId" value="{{.ProjectID}}">
-    <input type="hidden" name="id" value="{{.ID}}">
+    <input type="hidden" name="projectId" value="{{projectID}}">
+    <input type="hidden" name="id" value="{{id}}">
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="action-row"><button class="btn" type="submit" data-requires-js hidden>{{t("pRowSeoScore", "SEO 评分")}}</button></div>
     <div data-write-result></div>
+
+{{end}}

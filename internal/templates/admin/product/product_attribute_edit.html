@@ -1,6 +1,7 @@
 {* admin/product/product_attribute_edit.html — 编辑属性组（组字段与属性值各一张表单）。 *}
 {{extends "../layout.html"}}
 {{import "components/product_attribute_group_form.html"}}
+{{import "components/product_attribute_values_form.html"}}
 {{block pageTitle()}}{{ .Attribute.Name }}{{end}}
 {{block topbarTitle()}}{{if .Attribute && .Attribute.Name != ""}}{{ .Attribute.Name }}{{else}}{{ t("attrTitle", "商品属性") }}{{end}}{{end}}
 {{block body()}}
@@ -31,9 +32,7 @@
     {{if canValues}}
     <section class="card card-body">
         <h2 class="card-title mb-lg">{{ t("attrValuesCol", "属性值") }}</h2>
-        {{include "components/product_attribute_values_form.html" map(
-            "Entity", a,
-            "Project", selectedProject)}}
+        {{yield productAttributeValuesForm(entity=a, project=selectedProject)}}
     </section>
     {{end}}
 </div>

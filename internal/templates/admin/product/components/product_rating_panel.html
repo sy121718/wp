@@ -1,6 +1,6 @@
 {* @route POST /api/product/rating/add *}
 {* @route POST /api/product/rating/delete *}
-{{rating := .Rating}}
+{{block productRatingPanel(rating=(isset(.Rating) ? .Rating : nil))}}
 {{canAdd := canAccess("/api/product/rating/add", "POST")}}
 {{canDelete := canAccess("/api/product/rating/delete", "POST")}}
 <section id="product-ratings-{{rating.ProductID}}" class="card list-card" data-write-host>
@@ -59,3 +59,4 @@
     </template>
     {{end}}
 </section>
+{{end}}

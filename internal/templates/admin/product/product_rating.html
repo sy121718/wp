@@ -1,5 +1,6 @@
 {* @route GET /admin/products/rating *}
 {{extends "../layout.html"}}
+{{import "components/product_rating_panel.html"}}
 {{block pageTitle()}}{{ t("pRating", "评分") }}{{end}}
 {{block topbarTitle()}}{{ t("pRating", "评分") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
@@ -12,6 +13,6 @@
         </div>
     </header>
 
-    {{include "components/product_rating_panel.html" map("Rating", .Product.Rating, "csrf_token", .["csrf_token"])}}
+    {{yield productRatingPanel(rating=.Product.Rating)}}
 </div>
 {{end}}

@@ -1,5 +1,6 @@
 {* @route GET /admin/products/seo *}
 {{extends "../layout.html"}}
+{{import "components/product_seo_form.html"}}
 {{block pageTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{end}}
 {{block topbarTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
@@ -14,7 +15,7 @@
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</h2>
-        {{include "components/product_seo_form.html" map("Kind", "product", "ProjectID", selectedProject, "ID", .Product.ID, "CSRF", .["csrf_token"])}}
+        {{yield productSeoForm(kind="product", projectID=selectedProject, id=.Product.ID)}}
     </section>
 </div>
 {{end}}

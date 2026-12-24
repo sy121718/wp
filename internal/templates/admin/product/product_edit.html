@@ -1,5 +1,6 @@
 {* @route GET /admin/products/edit *}
 {{extends "../layout.html"}}
+{{import "components/tag_rule_text.html"}}
 {{import "../partials/media_gallery.html"}}
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
@@ -243,7 +244,7 @@
         <fieldset class="var-group">
             <legend>{{ t("pTagsAuto", "自动标签（按规则重算维护，不能手工改动）") }}</legend>
             {{range _, tag := p.Tags}}{{if tag.Kind == "rule"}}
-            <span class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{include "components/tag_rule_text.html" map("rt", tag.RuleType, "rv", tag.RuleValues)}}）{{end}}</span>
+            <span class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{yield tagRuleText(rt=tag.RuleType, rv=tag.RuleValues)}}）{{end}}</span>
             {{end}}{{end}}
         </fieldset>
         {{end}}

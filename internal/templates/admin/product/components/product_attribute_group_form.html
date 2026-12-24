@@ -1,5 +1,6 @@
 {* 属性组表单：新建页与编辑页共用。新建时连同属性值一起提交（服务端按 JSON 对象接收），
    编辑时只改组字段，属性值由独立的保存表单维护。 *}
+{{import "product_attribute_rows.html"}}
 {{block productAttributeGroupForm(entity=(isset(.Entity) ? .Entity : nil), project=(isset(.Project) ? .Project : ""), drawer=(isset(.Drawer) && .Drawer), cancelHref=(isset(.CancelHref) ? .CancelHref : ""), allowed=(isset(.Allowed) && .Allowed))}}
 {{gfCreate := entity == nil}}
 {{gfEntity := map("ID", "", "Name", "", "Key", "", "Sort", 0, "IsVariation", true)}}{{if !gfCreate}}{{gfEntity = entity}}{{end}}
@@ -36,7 +37,7 @@
 
     {{if gfCreate}}
     <div class="attr-values" id="attr-values-new">
-        {{include "product_attribute_rows.html"}}
+        {{yield productAttributeRows()}}
     </div>
     {{end}}
 

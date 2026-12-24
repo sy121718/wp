@@ -1,13 +1,13 @@
-{* 定价规则的名字与参数说明：数据是 map（t = 规则类型，t 取词函数按名字用 tr / 参数用 tp）。
-   名字（name）与参数说明（params）分开两个 include 调用，避免把两个函数塞进同一张 map。 *}
-{{rt := .["rt"]}}{{kind := .["kind"]}}
-{{if kind == "name"}}<template x-switch="rt">
+{* 定价规则的名字与参数说明：拆成两个具名块，名字与参数各自按规则类型取词。未知类型原样输出。 *}
+{{block pricingRuleName(rt=(isset(.rt) ? .rt : ""))}}<template x-switch="rt">
     <template x-case="cost_multiple">{{t("prMultipleName", "成本乘倍数")}}</template>
     <template x-case="cost_markup">{{t("prMarkupName", "成本加价")}}</template>
     <template x-case="target_margin">{{t("prMarginName", "目标毛利率")}}</template>
     <template x-case="fixed_price">{{t("prFixedName", "统一售价")}}</template>
     <template x-default>{{rt}}</template>
-</template>{{else}}<template x-switch="rt">
+</template>{{end}}
+
+{{block pricingRuleArgs(rt=(isset(.rt) ? .rt : ""))}}<template x-switch="rt">
     <template x-case="cost_multiple">{{t("prMultipleArgs", "multiplier：必填，0.01~100（售价 = 成本 × multiplier）")}}</template>
     <template x-case="cost_markup">{{t("prMarkupArgs", "amount：必填，0~1000000000（售价 = 成本 + amount）")}}</template>
     <template x-case="target_margin">{{t("prMarginArgs", "margin：必填，0.0001~0.95 的小数（售价 = 成本 ÷ (1 - margin)，如 0.3 表示毛利率 30%）")}}</template>

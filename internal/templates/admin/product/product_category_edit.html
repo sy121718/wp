@@ -2,6 +2,7 @@
 {{extends "../layout.html"}}
 {{import "components/taxonomy_landing_card.html"}}
 {{import "components/product_category_form.html"}}
+{{import "components/product_seo_form.html"}}
 {{block pageTitle()}}{{ .Category.Name }}{{end}}
 {{block topbarTitle()}}{{if .Category && .Category.Name != ""}}{{ .Category.Name }}{{else}}{{ t("catTitle", "商品分类") }}{{end}}{{end}}
 {{block body()}}
@@ -39,7 +40,7 @@
     {{if canSEO}}
     <section class="card card-body">
         <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
-        {{include "components/product_seo_form.html" map("Kind", "category", "ProjectID", selectedProject, "ID", cat.ID)}}
+        {{yield productSeoForm(kind="category", projectID=selectedProject, id=cat.ID)}}
     </section>
     {{end}}
 

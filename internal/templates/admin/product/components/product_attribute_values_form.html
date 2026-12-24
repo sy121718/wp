@@ -1,14 +1,16 @@
 {* 属性值表单：只在属性组编辑页渲染。值集合由 data-write-builder 组装成 JSON 对象提交，
    行增删仍由公共控件 product-attribute-values.js 负责。 *}
+{{import "product_attribute_rows.html"}}
+{{block productAttributeValuesForm(entity=(isset(.Entity) ? .Entity : nil), project=(isset(.Project) ? .Project : ""))}}
 <form data-write data-dirty-guard id="attribute-values-form" method="post" action="/api/product/attribute/set-values" data-write-target="result" data-write-swap="innerHTML" data-write-builder="product-attribute-values" class="form-stack">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfField()}}
-    <input type="hidden" name="projectId" value="{{.Project}}">
-    <input type="hidden" name="id" value="{{.Entity.ID}}">
+    <input type="hidden" name="projectId" value="{{project}}">
+    <input type="hidden" name="id" value="{{entity.ID}}">
 
-    <div class="attr-values" id="attr-values-{{.Entity.ID}}">
-        {{include "product_attribute_rows.html" map("Values", .Entity.Values)}}
+    <div class="attr-values" id="attr-values-{{entity.ID}}">
+        {{yield productAttributeRows(values=entity.Values)}}
     </div>
 
     {{if canAccess("/api/product/attribute/set-values", "POST")}}
@@ -17,3 +19,4 @@
     </div>
     {{end}}
 </form>
+{{end}}

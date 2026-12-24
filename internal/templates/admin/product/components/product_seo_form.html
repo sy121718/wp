@@ -3,25 +3,28 @@
    端点是三选一的**字面量**（不是拼接出来的）：三条分支各自是一份完整表单
    （隐藏域 + 按钮 + 结果区都在分支内）——静态门禁按 form 标签边界解析，
    字段与端点必须在同一段里才对得上账。 *}
-{{if .Kind == "category"}}
+{{import "product_seo_form_fields.html"}}
+{{block productSeoForm(kind=(isset(.Kind) ? .Kind : ""), projectID=(isset(.ProjectID) ? .ProjectID : ""), id=(isset(.ID) ? .ID : ""))}}
+{{if kind == "category"}}
 {{if canAccess("/api/product/category/seo-score", "POST")}}
 <form data-write data-dirty-guard method="post" action="/api/product/category/seo-score"
       data-write-target="result" data-write-swap="innerHTML">
-    {{include "product_seo_form_fields.html"}}
+    {{yield productSeoFormFields(projectID=projectID, id=id)}}
 </form>
 {{end}}
-{{else if .Kind == "brand"}}
+{{else if kind == "brand"}}
 {{if canAccess("/api/product/brand/seo-score", "POST")}}
 <form data-write data-dirty-guard method="post" action="/api/product/brand/seo-score"
       data-write-target="result" data-write-swap="innerHTML">
-    {{include "product_seo_form_fields.html"}}
+    {{yield productSeoFormFields(projectID=projectID, id=id)}}
 </form>
 {{end}}
 {{else}}
 {{if canAccess("/api/product/seo-score", "POST")}}
 <form data-write data-dirty-guard method="post" action="/api/product/seo-score"
-      data-write-target="result" data-write-swap="innerHTML"{{if .Kind == "product"}} data-write-auto {{end}}>
-    {{include "product_seo_form_fields.html"}}
+      data-write-target="result" data-write-swap="innerHTML"{{if kind == "product"}} data-write-auto {{end}}>
+    {{yield productSeoFormFields(projectID=projectID, id=id)}}
 </form>
+{{end}}
 {{end}}
 {{end}}
