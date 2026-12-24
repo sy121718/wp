@@ -250,7 +250,7 @@ func TestMailAccountTemplateCampaignBatchAtomic(t *testing.T) {
 	seedTemplate := func(key string) uint64 {
 		t.Helper()
 		item, err := f.svc.UpsertTemplate(ctx, &maildto.SaveTemplateReq{
-			TemplateKey: key, Locale: "zh-CN", Name: key, Subject: "主题",
+			TemplateKey: key, Locale: "zh-CN", Name: key, Subject: "主题", BodyText: "批量操作测试正文",
 		})
 		if err != nil {
 			t.Fatalf("造模板失败: %v", err)
