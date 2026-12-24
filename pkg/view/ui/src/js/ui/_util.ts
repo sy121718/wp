@@ -153,7 +153,7 @@
     //   · 同一 URL 并发共享同一个 Promise；失败后清缓存，下次交互可重试；
     //   · 模块加载完成后仅让新增控件接管 document，并行导入不重复初始化；
     //   · 支持两种触发模式：DOM 出现即加载（无 events）与真正交互时加载（带 events）。
-    var modulePromises: Record<string, Promise<void> | undefined> = {};
+    const modulePromises: Record<string, Promise<void> | undefined> = Object.create(null);
     var lazyDomSpecs: WBUILazySpec[] = [];
 
     // moduleKey 去掉 ?v= 版本参数，其余查询串保留：带版本与不带版本的同一模块
@@ -186,6 +186,25 @@
     }
 
     const scannedDocument = new WeakSet<WBControlInit>();
+    // 页面缓存保留已有控件。离页期间只完成模块登记，恢复时补挂新控件，旧交互不重放。
+    let suspended = false;
+    let pageEpoch = 0;
+    function activateModules(start: number) {
+        if (suspended) return;
+        checkLazyDom(document);
+        const additions = WBUI.controls.slice(start).filter(init => !scannedDocument.has(init));
+        runControls(document, additions);
+    }
+    global.addEventListener?.('pagehide', () => {
+        suspended = true;
+        pageEpoch++;
+    });
+    global.addEventListener?.('pageshow', () => {
+        if (!suspended) return;
+        suspended = false;
+        activateModules(0);
+    });
+
     WBUI.loadModule = function (url) {
         const key = moduleKey(url);
         const existing = modulePromises[key];
@@ -200,11 +219,9 @@
         async function load() {
             try {
                 await dynamicImport(target);
-                checkLazyDom(document);
                 // 并行导入不一定按注册顺序完成，不能用单个全局游标跳过较早的注册。
                 // 和显式 scan 一样按快照执行。控件初始化中发起的新导入由自己的 Promise 接管。
-                const additions = WBUI.controls.slice(start).filter(init => !scannedDocument.has(init));
-                runControls(document, additions);
+                activateModules(start);
                 resolve();
             } catch (err) {
                 delete modulePromises[key];
@@ -225,17 +242,19 @@
     }
 
     function checkLazyDom(scope: ParentNode) {
-        if (!lazyDomSpecs.length) { return; }
+        if (suspended || !lazyDomSpecs.length) { return; }
         for (var i = 0; i < lazyDomSpecs.length; i++) {
             var spec = lazyDomSpecs[i];
             var key = moduleKey(spec.url);
             if (modulePromises[key]) { continue; }
             if (matchesInScope(scope, spec.selector)) {
-                WBUI.loadModule(spec.url).then(function (s: WBUILazySpec) {
-                    return function () {
-                        if (s.onLoaded) { s.onLoaded(document.querySelector(s.selector)); }
-                    };
-                }(spec)).catch(function () { /* 已在 loadModule 内记录错误 */ });
+                const entry = spec;
+                const epoch = pageEpoch;
+                const trigger = entry.onLoaded && (scope instanceof Element && scope.matches(entry.selector)
+                    ? scope : scope.querySelector(entry.selector));
+                WBUI.loadModule(entry.url).then(() => {
+                    if (trigger?.isConnected && epoch === pageEpoch) entry.onLoaded?.(trigger);
+                }).catch(() => { /* 已在 loadModule 内记录错误 */ });
             }
         }
     }
@@ -246,7 +265,9 @@
             var shouldEager = false;
             try { shouldEager = !!spec.eagerWhen(); } catch (e) { shouldEager = false; }
             if (shouldEager) {
-                WBUI.loadModule(spec.url).catch(function () {});
+                WBUI.loadModule(spec.url).catch(() => {
+                    WBUI.lazy({...spec, eagerWhen: undefined});
+                });
                 return;
             }
         }
@@ -254,14 +275,24 @@
             var events = spec.events.slice();
             var handler = function (e: Event) {
                 var raw = e.target;
-                var target = raw instanceof Element ? raw.closest(spec.selector) : null;
-                if (!target) { return; }
+                const target = raw instanceof Element ? raw.closest(spec.selector) : null;
+                if (!(target instanceof HTMLElement) || suspended) return;
+                const epoch = pageEpoch;
+                let active = true;
+                let release = () => {};
+                WBUI.mount(target, 'Lazy:' + moduleKey(spec.url), (signal, dispose) => {
+                    release = dispose;
+                    signal.addEventListener('abort', () => { active = false; }, {once:true});
+                });
                 events.forEach(function (evt) {
                     document.removeEventListener(evt, handler, true);
                 });
                 WBUI.loadModule(spec.url).then(function () {
-                    if (spec.onLoaded) { spec.onLoaded(target, e); }
-                }).catch(function () {
+                    const replay = active && target.isConnected && epoch === pageEpoch;
+                    release();
+                    if (replay) spec.onLoaded?.(target, e);
+                }, function () {
+                    release();
                     // 加载失败时恢复监听，允许用户再次点击重试。
                     events.forEach(function (evt) {
                         document.addEventListener(evt, handler, true);

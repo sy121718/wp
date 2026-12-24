@@ -14,6 +14,7 @@ function createEnv(importImpl, opts) {
         constructor(selectorMatches) {
             this._matches = new Set(selectorMatches || []);
             this.clicked = 0;
+            this.isConnected = true;
         }
         matches(sel) {
             return sel.split(',').some(s => this._matches.has(s.trim()));
@@ -72,6 +73,7 @@ function createEnv(importImpl, opts) {
         document,
         Element: FakeElement,
         HTMLElement: FakeElement,
+        AbortController,
         CustomEvent: class { constructor(type, opts) { this.type = type; this.detail = opts && opts.detail; } },
         console: { error: () => {} },
         Promise,
@@ -271,4 +273,28 @@ test('微图表只在图表出现后按需加载，多种图表共用同一请�
         await new Promise(setImmediate);
         assert.deepEqual(loaded, ['/static/js/ui/micro_charts.js'], kind);
     }
+});
+
+test('交互模块完成时已移除的触发器不再重放点击', async () => {
+    let release;
+    const env = createEnv(() => new Promise(resolve => { release = resolve; }));
+    const toggle = new env.FakeElement(['[data-ai-fab-toggle]']);
+    toggle.isConnected = true;
+    env.document.dispatchEvent({ type:'click', target:toggle });
+    toggle.isConnected = false;
+    release();
+    await new Promise(setImmediate);
+    assert.equal(toggle.clicked, 0);
+});
+
+test('首屏主动加载失败后允许再次点击加载并只重放一次', async () => {
+    let attempts = 0, opened = 0;
+    const env = createEnv(() => { if (++attempts === 1) throw Error('offline'); });
+    env.WBUI.lazy({url:'eager', selector:'[data-on-demand]', eagerWhen:()=>true, events:['click'],
+        onLoaded:() => opened++});
+    await new Promise(setImmediate);
+    const target = new env.FakeElement(['[data-on-demand]']);
+    env.document.dispatchEvent({type:'click',target});
+    await new Promise(setImmediate);
+    assert.deepEqual([attempts,opened],[2,1]);
 });

@@ -264,7 +264,7 @@ test('原生操作只接受明确的 Action，字段、明细和成功反馈不�
     const rejected = await page.evaluate(async () => {
         const good = {code:200,message:'done'};
         for (const args of [[good,200,''],[good,200,'0'],[good,200,'1','text/html'],[good,422],
-            [{code:200,message:' '}],[{...good,data:{next:'/bad'}}],[{...good,data:{fields:{title:'no'}}}],
+            [{...good,data:null}],[{code:200,message:' '}],[{...good,data:{next:'/bad'}}],[{...good,data:{fields:{title:'no'}}}],
             [{...good,data:{items:[{message:1}]}}],[{...good,html:'<b>bad</b>'}]]) await send(...args);
         for (const [key, value] of [['target','#rows'],['swap','outerHTML'],['nav','a'],['regions','rows']]) {
             const name = 'data-write-' + key;
@@ -278,7 +278,7 @@ test('原生操作只接受明确的 Action，字段、明细和成功反馈不�
     assert.deepEqual(rejected,[0,0,'existing','Please retry']);
     const accepted = await page.evaluate(async bad => {
         notes.length = 0;
-        await send({code:200,message:'saved',data:null});
+        await send({code:200,message:'saved'});
         form.dataset.writeFeedback = 'inline';
         await send({code:201,message:bad},201);
         const inline = [box.hidden,box.textContent,box.querySelector('img') === null];
@@ -327,4 +327,32 @@ test('访客 Action 仅轮换当前会话凭证，丢弃过期结果；批量失
     assert.deepEqual(facts.slice(0,4), [1,['one','rotated','new'],'rotated','rotated']);
     assert.match(facts[4], /77.*<b>first<\/b>.*other.*second/s);
     assert.deepEqual(facts.slice(5), [true,'keepOK']);
+});
+
+test('懒加载期间原节点移除重挂或页面离开，不重放旧点击，恢复后只激活一次', {skip:skipReason}, async t => {
+    const page = await start(t, '<button id="switcher">开关</button>', ['_util','index']);
+    for (const suspend of [false,true]) {
+        const result = await page.evaluate(async suspend => {
+            const button = document.querySelector('#switcher');
+            let resolve, clicks = 0, runs = 0;
+            const url = '/static/js/ui/test-' + suspend + '.js';
+            window.__wbuiImport = () => new Promise(done => {
+                resolve = () => { WBUI.register(scope => {if (scope === document) runs++}); done(); };
+            });
+            WBUI.lazy({url,selector:'#switcher',events:['click'],onLoaded:() => clicks++});
+            button.click();
+            if (suspend) window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+            else {
+                button.remove();
+                await new Promise(done => setTimeout(done,0));
+                document.body.append(button);
+            }
+            resolve();
+            await WBUI.loadModule(url);
+            const before = runs;
+            if (suspend) window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+            return [clicks,before,runs];
+        },suspend);
+        assert.deepEqual(result,[0,suspend?0:1,1]);
+    }
 });
