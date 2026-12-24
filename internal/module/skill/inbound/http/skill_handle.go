@@ -5,7 +5,6 @@ import (
 	skilldto "go_wp/internal/module/skill/dto"
 	skillservice "go_wp/internal/module/skill/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -20,45 +19,39 @@ func NewSkillHandle(svc *skillservice.Service) *SkillHandle {
 }
 
 // Page 渲染 Skills 页。
-func (h *SkillHandle) Page(c *web.Ctx) {
-	query, err := binding.ParseQuery[skilldto.SkillPageQuery](c)
+func (h *SkillHandle) Page(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[skilldto.SkillPageQuery](c)
 	if err != nil {
-		view.FailParam(c, "skill")
-		return
+		return nil, err
 	}
 	data, err := h.svc.Page(c.Request().Context(), query.Project)
 	if err != nil {
-		view.FailScene(c, "skill", err)
-		return
+		return nil, err
 	}
-	view.RenderPage(c, "admin/ai/skills.html", data)
+	return c.View("admin/ai/skills.html", data), nil
 }
 
 // Toggle 启停技能。
-func (h *SkillHandle) Toggle(c *web.Ctx) {
-	req, err := binding.ParseForm[skilldto.SkillToggleReq](c)
+func (h *SkillHandle) Toggle(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[skilldto.SkillToggleReq](c)
 	if err != nil {
-		view.FailParam(c, "skill.write")
-		return
+		return nil, err
 	}
 	if err := h.svc.Toggle(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "skill.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // Run 执行原生技能。
-func (h *SkillHandle) Run(c *web.Ctx) {
-	req, err := binding.ParseForm[skilldto.SkillRunReq](c)
+func (h *SkillHandle) Run(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[skilldto.SkillRunReq](c)
 	if err != nil {
-		view.FailParam(c, "skill.write")
-		return
+		return nil, err
 	}
 	data, err := h.svc.Run(c.Request().Context(), req, builtin.CurrentUserID(c))
 	if err != nil {
-		view.FailScene(c, "skill.write", err)
-		return
+		return nil, err
 	}
-	view.RenderFragment(c, "admin/ai/components/skill_result.html", data)
+	return c.Fragment("admin/ai/components/skill_result.html", data), nil
 }

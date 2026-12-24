@@ -42,7 +42,8 @@ func (m *SkillModule) Setup() {
 		logger.Scene("skill").Error(err, "内置技能登记失败")
 	}
 	h := NewSkillHandle(m.Service)
-	p.AdminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
-	p.AdminPages.Group("").Fragment().POST("/ai/skills/toggle", mw.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
-	p.AdminPages.Group("").Fragment().POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run)
+	adminPages := p.AdminPages.Scene("skill")
+	adminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
+	adminPages.Group("").Scene("skill.write").Fragment().POST("/ai/skills/toggle", mw.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
+	adminPages.Group("").Scene("skill.write").Fragment().POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run)
 }
