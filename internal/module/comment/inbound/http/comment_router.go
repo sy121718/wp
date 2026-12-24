@@ -99,9 +99,9 @@ func (m *CommentModule) Setup() {
 	if p.Router != nil {
 		handle := NewHandle(m.Service, m.projects, m.lookup)
 		handle.pepper = m.pepper
-		pubRead := p.Router.Group("/api/site/comments", m.publicReadMiddleware...)
+		pubRead := p.Router.Scene("comment").JSON().Group("/api/site/comments", m.publicReadMiddleware...)
 		pubRead.GET("", mw.RequestRateLimitMiddleware(90, time.Minute), handle.PublicList)
-		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)
+		pubWrite := p.Router.Scene("comment").JSON().Group("/api/site/comments", m.publicMiddleware...)
 		pubWrite.POST("", mw.RequestRateLimitMiddleware(10, time.Minute), handle.PublicSubmit)
 	}
 }

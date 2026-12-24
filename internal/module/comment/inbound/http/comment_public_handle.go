@@ -12,8 +12,6 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -29,45 +27,39 @@ func resolvePublicCommentProjectID(c *web.Ctx, raw string) (string, bool) {
 }
 
 // PublicList 返回指定实体已过审的公开评论列表（访客只读接口）。
-func (h *Handle) PublicList(c *web.Ctx) {
-	req, err := binding.ParseQuery[commentdto.ListReq](c)
+func (h *Handle) PublicList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[commentdto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "comment")
-		return
+		return nil, err
 	}
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)
 	if !ok {
-		pageview.FailStatus(c, http.StatusForbidden, "comment", facing.New(commentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusForbidden)
 	}
 	req.ProjectID = projectID
 	res, err := h.svc.ListApproved(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "comment", err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // PublicSubmit 接收已登录访客提交的评论（需携带访客会话与 CSRF 令牌）。
-func (h *Handle) PublicSubmit(c *web.Ctx) {
-	req, err := binding.ParseJSON[commentdto.PublicSubmitReq](c)
+func (h *Handle) PublicSubmit(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[commentdto.PublicSubmitReq](c)
 	if err != nil {
-		pageview.FailStatus(c, 400, "comment", facing.New(commentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)
 	if !ok {
-		pageview.FailStatus(c, http.StatusForbidden, "comment", facing.New(commentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusForbidden)
 	}
 	req.ProjectID = projectID
 	res, err := h.svc.Submit(c.Request().Context(), buildPublicSubmitReq(c, req, h.pepper))
 	if err != nil {
-		pageview.FailScene(c, "comment", err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper string) *commentdto.SubmitReq {

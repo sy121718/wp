@@ -184,12 +184,12 @@ func TestCommentSettingsSwitchRatingSyncAndAnalyticsExport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("提交 3 星商品评论失败: %v", err)
 	}
-	// 回复不允许带评分。
+	// 未过审父评论即使带评分也必须先返回 ErrParentInvalid，避免探测未过审 commentId。
 	if _, err := cmtSvc.Submit(ctx, &commentdto.SubmitReq{
 		ProjectID: projectID, EntityType: "product", EntityID: productID, UserID: 102,
 		ParentID: c1.ID, Body: "赞同", Rating: &r5,
-	}); err == nil || err.Error() != commentenums.ErrRatingInvalid {
-		t.Fatalf("回复带评分应返回 %s，实际 %v", commentenums.ErrRatingInvalid, err)
+	}); err == nil || err.Error() != commentenums.ErrParentInvalid {
+		t.Fatalf("回复未过审评论应先返回 %s，实际 %v", commentenums.ErrParentInvalid, err)
 	}
 
 	// 4. 审核通过两条评论：应同步写入 product_ratings，公开列表含 ratingSummary、verifiedPurchase 与脱敏 authorName。
@@ -197,6 +197,13 @@ func TestCommentSettingsSwitchRatingSyncAndAnalyticsExport(t *testing.T) {
 		ProjectID: projectID, IDs: []int64{c1.ID, c2.ID}, Status: commentenums.StatusApproved, ReviewerID: 9,
 	}); err != nil {
 		t.Fatalf("审核通过失败: %v", err)
+	}
+	// 父评论已过审后，回复带评分必须返回 ErrRatingInvalid。
+	if _, err := cmtSvc.Submit(ctx, &commentdto.SubmitReq{
+		ProjectID: projectID, EntityType: "product", EntityID: productID, UserID: 102,
+		ParentID: c1.ID, Body: "赞同", Rating: &r5,
+	}); err == nil || err.Error() != commentenums.ErrRatingInvalid {
+		t.Fatalf("回复带评分应返回 %s，实际 %v", commentenums.ErrRatingInvalid, err)
 	}
 
 	var syncedCount int64

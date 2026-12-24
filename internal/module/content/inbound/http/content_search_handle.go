@@ -10,8 +10,6 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 
 	"go_wp/pkg/web"
 )
@@ -34,22 +32,19 @@ func resolvePublicSearchProjectID(c *web.Ctx, raw string) (string, bool) {
 	return reqProjectID, true
 }
 
-func (h *ContentPublicHandle) Search(c *web.Ctx) {
-	req, err := binding.ParseQuery[contentdto.PublicSearchReq](c)
+func (h *ContentPublicHandle) Search(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contentdto.PublicSearchReq](c)
 	if err != nil {
-		pageview.FailParam(c, "content")
-		return
+		return nil, err
 	}
 	projectID, ok := resolvePublicSearchProjectID(c, req.ProjectID)
 	if !ok {
-		pageview.FailStatus(c, http.StatusForbidden, "content", facing.New(contentenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(contentenums.ErrInvalidParam), http.StatusForbidden)
 	}
 	req.ProjectID = projectID
 	data, err := h.svc.PublicSearch(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "content", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }

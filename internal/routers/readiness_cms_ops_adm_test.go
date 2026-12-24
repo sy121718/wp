@@ -48,6 +48,8 @@ import (
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/storage/upload"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"go_wp/public/test/support"
 )
@@ -213,11 +215,16 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 	// 公开搜索：跨站 projectId=B → 403 且不调服务
 	searchStub := &captureSearchReader{}
 	searchHandle := contenthttp.NewContentPublicHandle(searchStub)
+	cmtStub := &captureCommentSvc{}
+	cmtHandle := commenthttp.NewHandle(cmtStub, nil, nil)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.Use(func(c *web.Ctx) { setHostScope(c); c.Next() })
+	r.Scene("content").JSON().GET("/api/public/search", searchHandle.Search)
+	r.Scene("comment").JSON().GET("/api/public/comments", cmtHandle.PublicList)
 	{
 		rec := httptest.NewRecorder()
-		c := webtest.Context(httptest.NewRequest(http.MethodGet, "/api/public/search?q=hi&projectId="+projB, nil), rec)
-		setHostScope(c)
-		searchHandle.Search(c)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/public/search?q=hi&projectId="+projB, nil))
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("搜索传跨站 projectId=B 应返回 403，实际 %d %s", rec.Code, rec.Body.String())
 		}
@@ -228,31 +235,23 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 	// 公开搜索：未传 projectId → 自动绑定 A
 	{
 		rec := httptest.NewRecorder()
-		c := webtest.Context(httptest.NewRequest(http.MethodGet, "/api/public/search?q=hi", nil), rec)
-		setHostScope(c)
-		searchHandle.Search(c)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/public/search?q=hi", nil))
 		if rec.Code != http.StatusOK || searchStub.got != projA {
 			t.Fatalf("搜索未传 projectId 应自动绑定 A(%s)，实际 code=%d got=%s body=%s", projA, rec.Code, searchStub.got, rec.Body.String())
 		}
 	}
 
 	// 公开评论列表：跨站 projectId=B → 403；未传 → 自动绑定 A
-	cmtStub := &captureCommentSvc{}
-	cmtHandle := commenthttp.NewHandle(cmtStub, nil, nil)
 	{
 		rec := httptest.NewRecorder()
-		c := webtest.Context(httptest.NewRequest(http.MethodGet, "/api/public/comments?entityType=article&entityId=e1&projectId="+projB, nil), rec)
-		setHostScope(c)
-		cmtHandle.PublicList(c)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/public/comments?entityType=article&entityId=e1&projectId="+projB, nil))
 		if rec.Code != http.StatusForbidden || cmtStub.listCalls != 0 {
 			t.Fatalf("评论列表跨站应返回 403 且不调服务，实际 code=%d calls=%d", rec.Code, cmtStub.listCalls)
 		}
 	}
 	{
 		rec := httptest.NewRecorder()
-		c := webtest.Context(httptest.NewRequest(http.MethodGet, "/api/public/comments?entityType=article&entityId=e1", nil), rec)
-		setHostScope(c)
-		cmtHandle.PublicList(c)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/public/comments?entityType=article&entityId=e1", nil))
 		if rec.Code != http.StatusOK || cmtStub.listProj != projA {
 			t.Fatalf("评论列表未传 projectId 应自动绑定 A(%s)，实际 code=%d got=%s", projA, rec.Code, cmtStub.listProj)
 		}

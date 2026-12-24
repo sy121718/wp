@@ -11,6 +11,7 @@ import (
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
 	usercontract "go_wp/internal/module/user/contract"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -58,13 +59,15 @@ func TestPublicListAndSubmit(t *testing.T) {
 	h := NewHandle(svc, nil, nil)
 
 	r := web.New(nil)
-	r.GET("/api/site/comments", h.PublicList)
-	r.POST("/api/site/comments", func(c *web.Ctx) {
+	view.InstallOnRouter(r)
+	api := r.Scene("comment").JSON()
+	api.GET("/api/site/comments", h.PublicList)
+	api.POST("/api/site/comments", func(c *web.Ctx) {
 		if c.GetHeader("X-Test-Visitor") == "1" {
 			c.Set(usercontract.VisitorContextKey, uint64(42))
 		}
-		h.PublicSubmit(c)
-	})
+		c.Next()
+	}, h.PublicSubmit)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/site/comments?projectId=p1&entityType=article&entityId=a1&page=2&pageSize=5", nil)
 	rec := httptest.NewRecorder()
