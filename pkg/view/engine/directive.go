@@ -19,6 +19,8 @@ type ElementDirective struct {
 }
 type ElementGuard struct {
 	Condition string
+	// GuardedAttr 表示本守卫已核验的原生属性，供组件设置默认值。
+	GuardedAttr string
 	// BindAttr 指向需要复用的动态属性，BoundValue 是条件内声明的局部变量。
 	BindAttr, BoundValue string
 	// 非空时，元素只能为空，内容由指定模板块渲染。

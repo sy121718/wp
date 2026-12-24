@@ -704,7 +704,10 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	void := htmlVoidElements[strings.ToLower(tagName)]
 	explicitClose := selfClosing
 	selfClosing = selfClosing || void
-	// 守卫先读取真实的 method、action，然后再剥离由公共块固定输出的属性。
+	// 补齐实际输出的固定属性，再交给守卫。显式冲突仍由下方的统一校验拒绝。
+	if spec.ImplicitFixed && !slices.ContainsFunc(attrs, func(a parsedAttr) bool { return strings.EqualFold(a.rawName, spec.FixedAttr) }) {
+		attrs = append(attrs, parsedAttr{rawName: spec.FixedAttr, rawValue: spec.FixedValue, hasValue: true})
+	}
 	sc, attrs, scopeErr := p.elementScope(tagName, attrs)
 	if scopeErr != nil {
 		return "", 0, scopeErr
@@ -741,6 +744,10 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 				}
 				fixed = true
 				continue
+			}
+			// 原生属性传入公共块时还会由 Jet 转义，先还原实体以匹配守卫读取的值。
+			if slices.Contains(cc.bindProps, a.rawName) {
+				a.rawValue = html.UnescapeString(a.rawValue)
 			}
 			keep = append(keep, a)
 		}
@@ -1028,7 +1035,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	openSeq := bindings + beforeOpen.String() + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
 	if spec.CloseDefaults != nil {
-		spec.CloseDefaults(props)
+		spec.CloseDefaults(props, sc.guard.GuardedAttr)
 	}
 	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps) + ends
 	closeCall := alignJetActionNewlines(closeSeq, closeNL+beforeCloseNL)

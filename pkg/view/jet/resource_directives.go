@@ -29,6 +29,16 @@ func validRequestMethod(s string) bool {
 func compileAccess(tag string, d engine.ElementAttribute, attrs []engine.ElementAttribute) (engine.ElementGuard, error) {
 	var g engine.ElementGuard
 	resource := d.Name == "x-resource"
+	for _, a := range attrs {
+		name := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(a.Name, "t:"), ":"))
+		_, request := requestMethods[name]
+		if a.Name == "" || (strings.HasPrefix(a.Name, "t:") && (request || name == "method" || name == "formmethod" || name == "type")) {
+			return g, fmt.Errorf("守卫不允许动态拼接请求属性")
+		}
+		if d.HasValue && request {
+			return g, fmt.Errorf("已有请求地址，请使用无值的 x-can")
+		}
+	}
 	if d.HasValue {
 		parts := strings.Fields(d.Value)
 		if len(parts) == 1 {
@@ -55,7 +65,7 @@ func compileAccess(tag string, d engine.ElementAttribute, attrs []engine.Element
 				return g, fmt.Errorf("表单需要静态方法")
 			}
 			formMethod = strings.ToUpper(a.Value)
-			if !validRequestMethod(formMethod) {
+			if formMethod != "GET" && formMethod != "POST" {
 				return g, fmt.Errorf("无效的方法 %q", a.Value)
 			}
 		}
@@ -83,6 +93,10 @@ func compileAccess(tag string, d engine.ElementAttribute, attrs []engine.Element
 		return g, fmt.Errorf("找不到请求地址")
 	}
 
+	if key == "action" && tag != "form" {
+		return g, fmt.Errorf("action 仅可用于 form")
+	}
+	g.GuardedAttr = key
 	if key == "action" && formMethod != "" {
 		method = formMethod
 	}

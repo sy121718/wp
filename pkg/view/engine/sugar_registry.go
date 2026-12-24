@@ -53,6 +53,8 @@ type SugarComponent struct {
 	WrapElements []string
 	// FixedAttr 和 FixedValue 声明增强器固定输出的原生属性，例如 method="post"。
 	FixedAttr, FixedValue string
+	// ImplicitFixed 允许省略固定属性，守卫仍按组件实际输出的值编译。
+	ImplicitFixed bool
 	// Tag 为组件标签名（必须以 "x-" 开头，且在同一个 Registry 内唯一）。
 	Tag string
 	// Import 为展开后自动补齐的模板路径（按加载器路径语义去重）。
@@ -75,7 +77,7 @@ type SugarComponent struct {
 	SharedProps []string
 	// BindProps 中的动态属性在开块前求值一次，可供结束块派生缺省参数。
 	BindProps     []string
-	CloseDefaults func(map[string]string)
+	CloseDefaults func(props map[string]string, guardedAttr string)
 	// Required 为必填的规范属性名列表（缺失或静态空白字符串字面量均报错）。
 	Required []string
 	// Aliases 将受支持的属性别名（归一化为 camelCase 后）映射到规范属性名；
@@ -147,7 +149,7 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 		if d.Content && (d.ForwardAttrs || d.Kind != SugarLeaf || d.DualMode) {
 			return nil, fmt.Errorf("组件 %s 的正文插槽有冲突", d.Tag)
 		}
-		if (d.FixedAttr == "") != (d.FixedValue == "") || (d.Element == "" && d.FixedAttr != "") || (htmlVoidElements[d.Element] && d.Kind == SugarPair) {
+		if (d.ImplicitFixed && d.FixedAttr == "") || (d.FixedAttr == "") != (d.FixedValue == "") || (d.Element == "" && d.FixedAttr != "") || (htmlVoidElements[d.Element] && d.Kind == SugarPair) {
 			return nil, fmt.Errorf("无效的原生增强声明 %s", d.Tag)
 		}
 		if _, exists := byTag[d.Tag]; exists {

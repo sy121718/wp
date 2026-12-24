@@ -190,3 +190,56 @@ func TestSubmitAccessChecksSameBoundActionOnce(t *testing.T) {
 		t.Fatalf("动态提交地址缺少 URL 安全处理：%s %v", expanded, err)
 	}
 }
+
+func TestWriteGuardUsesActualFormMethod(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/form_actions.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
+	tpl, err := set.Parse("guard.html", `<form x-write x-can id="create" action="/admin/create?a=1&amp;b=2" save-label="提交">创建</form><form x-can x-write id="update" :action="endpoint()" save-label="保存">编辑</form><form x-write x-can id="deny" action="/admin/deny">{{secret()}}</form><form x-can action="/search">查询</form>
+ <form x-drawer x-can id="drawer" :action="endpoint()" :allowed="false" save-label="不可提交">抽屉内容</form>
+ <form x-drawer method="post" x-can id="deny2" action="/admin/deny">{{secret()}}</form>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen []string
+	calls := 0
+	vars := engine.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	vars.Set("endpoint", func() string { calls++; return "/admin/update" })
+	vars.Set("secret", func() string { t.Fatal("拒绝的表单不应执行正文"); return "" })
+	vars.Set("canAccess", func(path, method string) bool { seen = append(seen, method+" "+path); return path != "/admin/deny" })
+	vars.Set("csrf_token", "token")
+	var out strings.Builder
+	if err := tpl.Execute(&out, vars, map[string]any{"csrf_token": "token"}); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 || strings.Join(seen, ",") != "POST /admin/create?a=1&b=2,POST /admin/update,POST /admin/deny,GET /search,POST /admin/update,POST /admin/deny" {
+		t.Fatalf("地址求值 %d 次，授权 %v", calls, seen)
+	}
+	for _, want := range []string{`method="post" action="/admin/create?a=1&amp;b=2"`, `method="post" action="/admin/update"`, "提交", "保存", "抽屉内容", `<form action="/search">查询</form>`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("缺少 %q：%s", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "/admin/deny") || strings.Contains(out.String(), "不可提交") || strings.Count(out.String(), "<form ") != 4 {
+		t.Fatal(out.String())
+	}
+}
+
+func TestGuardRejectsConflictingRequestAttributes(t *testing.T) {
+	for _, src := range []string{
+		`<form x-write x-can id="f" method="get" action="/save"></form>`,
+		`<form x-write x-can id="f" :method="verb" action="/save"></form>`,
+		`<form x-write x-can id="f" action="/save" :action="url"></form>`,
+		`<form x-write x-can="GET /save" id="f" action="/save"></form>`,
+		`<form x-write x-can="POST /save" id="f" :action="url"></form>`,
+		`<form x-can action="/save" method="get" METHOD="post"></form>`,
+		`<form x-can action="/save" t:method="verb|post"></form>`,
+		`<form x-can action="/save" {{if .Post}}method="post"{{end}}></form>`,
+		`<form x-can method="delete" action="/save"></form>`,
+		`<a x-resource x-can href="/x"></a>`,
+		`<a x-resource href="/x" t:href="link|/y"></a>`,
+	} {
+		if _, err := ExpandAdminSugar("bad.html", src); err == nil {
+			t.Errorf("未拒绝 %s", src)
+		}
+	}
+}

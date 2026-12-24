@@ -43,8 +43,12 @@ func WithAdminSugar() engine.Option {
 }
 
 // 复用开块实际提交的地址。显式 allowed 可声明复合动作资格。
-func defaultWriteAccess(props map[string]string) {
+func defaultWriteAccess(props map[string]string, guardedAttr string) {
 	if _, ok := props["allowed"]; !ok {
+		if guardedAttr == "action" {
+			props["allowed"] = "true"
+			return
+		}
 		props["allowed"] = `canAccess(` + props["action"] + `, "POST")`
 	}
 }
@@ -160,7 +164,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			Required: []string{"label"},
 		},
 		{
-			Tag: "x-write", Element: "form", FixedAttr: "method", FixedValue: "post", ForwardAttrs: true,
+			Tag: "x-write", Element: "form", FixedAttr: "method", FixedValue: "post", ImplicitFixed: true, ForwardAttrs: true,
 			Import:      "/admin/partials/form_shell.html",
 			Kind:        engine.SugarPair,
 			Block:       "formOpen",
@@ -177,7 +181,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			},
 		},
 		{
-			Tag: "x-drawer", Element: "form", FixedAttr: "method", FixedValue: "post", ForwardAttrs: true,
+			Tag: "x-drawer", Element: "form", FixedAttr: "method", FixedValue: "post", ImplicitFixed: true, ForwardAttrs: true,
 			Import:     "/admin/partials/drawer_shell.html",
 			Kind:       engine.SugarPair,
 			Block:      "drawerOpen",
