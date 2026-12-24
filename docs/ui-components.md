@@ -152,6 +152,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
 
+[折扣条件](../internal/templates/admin/order/discounts.html)的 `cn.Amount` 为空时按普通条件展示。金额条件先检查 `cn.Amount.Valid`，有效时用 `{{money(cn.Amount.Cents, "¥")}}`。例如 `9007199254740993` 分显示为 `¥90071992547409.93`。无效时使用 `fmsginvalid`，合法的零门槛显示为 `¥0.00`。精度要求见[分层判据](../AGENTS.md#分层判据)。
+
 ### 资源、控件与局部更新
 
 ```jet
@@ -480,6 +482,25 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 </form>
 ```
 
+#### 整页和抽屉共用表单
+
+[标签抽屉](../internal/templates/admin/product/drawers/product_tag_form.html)在片段根内直接定义 `productTagForm(drawer=true, cancelHref="")`，访问抽屉时在原位渲染。[新建页](../internal/templates/admin/product/product_tag_new.html)和[编辑页](../internal/templates/admin/product/product_tag_edit.html)通过 `{{import "drawers/product_tag_form.html"}}` 导入定义，再在内容区调用 `{{yield productTagForm(drawer=false, cancelHref=cancel)}}`。这样整页保留自己的返回链接，抽屉保留成功后关闭和刷新行为。新建和编辑都要提供 `.RuleTypes`，包括初始类型为手工、之后才切换为自动的情况。
+
+#### 分配抽屉只共享字段
+
+[商品分配](../internal/templates/admin/product/drawers/product_assign_form.html)在自己的表单里调用[分配字段](../pkg/view/ui/templates/admin/partials/assign_fields.html)。
+
+```jet
+{{import "../../partials/assign_fields.html"}}
+<form x-drawer method="post" id="product-assign-form" action="/admin/products/assign" dirtyGuard
+      :save-label='t("asnSave", "保存分配")'>
+    {{yield projectAssignFields()}}
+</form>
+```
+
+- `assignFields()` 使用当前作用域的 `.RecordID`、`.Admins`、`.Roles` 和 `.LoadErr`，输出 `recordId`、`adminIds`、`roleCodes`。[邮件活动](../internal/templates/admin/mail/drawers/mail_campaign_assign_form.html)使用这个块，表单不提交 `projectId`。
+- `projectAssignFields()` 先输出来自 `.ProjectID` 的 `projectId` 隐藏域，再调用 `assignFields()`。商品、订单、优惠券、采购和内容模板使用这个块。
+
 ### 3.3 局部读取
 
 局部 GET 使用浏览器原生控件和固定 Jet 片段。表单沿用 `method="get"` 和 `action`。链接默认读取 `href`，当完整页面和片段地址不同时额外声明 `data-read-src`。按钮直接声明 `data-read-src`。
@@ -745,7 +766,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 | 模板结构配平 | `internal/templates/admin_template_integrity_test.go` |
 | 片段唯一属主 | `internal/templates/props_contract_test.go` / `ui_mount_test.go` |
 
-迁移存量日期筛选和表单操作条时，分别使用 `div x-date-range` 和 `div x-form-actions`，对照渲染结果核验字段、权限和提交目标。
+旧的 `date_filter.html` 与 `form_actions.html` 已移除。日期筛选使用 [`div x-date-range`](../pkg/view/ui/templates/admin/partials/date_range.html)，独立操作条使用 [`div x-form-actions`](../pkg/view/ui/templates/admin/partials/form_shell.html)。
 
 ## 九、云模板与前端模板绑定（T63）
 

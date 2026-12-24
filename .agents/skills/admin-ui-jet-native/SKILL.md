@@ -18,6 +18,10 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 7. 检查[资源控件](../../../pkg/view/ui/templates/admin/partials/resource.html)的两种写法。空正文核对默认资源名称和图标，自定义正文核对按钮标题、字段、提交目标和权限拒绝。若抽屉可读而保存另有权限，再用只读账号验证编辑入口。确认页面无嵌套表单，失败时不刷新。
 8. 对照[只读时间区间](../../../pkg/view/ui/templates/admin/partials/time_range.html)复核起止端点、显示精度和空值。观察窄屏下独立表、同页多表、嵌套表及局部换行后各自的列名，禁用脚本再核对需要保留的显式标签。
 
+合并抽屉文件前，查模板头、路由绑定、显式模板常量和整页导入。按[抽屉示例](../../../docs/ui-components.md#32-抽屉片段-drawer_shellhtml)分别渲染抽屉和整页，核对片段根、返回链接、表单数量和成功动作。分配场景对比 `assignFields()` 与 `projectAssignFields()` 的真实提交字段，特别检查邮件活动没有工程隐藏域。
+
+遇到金额字符串，沿[折扣列表示例](../../../internal/templates/admin/order/discounts.html)追查服务交付的单位与有效状态，分别观察零值、非法值和大额的实际输出。
+
 按 [前端层与入口](../../../AGENTS.md#前端层与入口) 核对模板可读性。遇到长参数表，先追踪调用点是否已有原生表单和实际数据。对照 [日期区间](../../../pkg/view/ui/templates/admin/partials/date_range.html)、[空态](../../../pkg/view/ui/templates/admin/partials/empty_state_shell.html) 与[操作条](../../../pkg/view/ui/templates/admin/partials/form_shell.html)，用同页双区间、禁用脚本、无保存权限和外部表单提交验证结果。销毁并重挂同一个日期容器，再点快捷日期并重置表单，确认按钮、日期值和事件次数。
 
 保存模板后在 VS Code 的“任务 → 运行任务”选择“Jet 检查当前模板的原生指令与属性”，或在仓库根目录运行 `go run ./cmd/jetcheck -file internal/templates/admin/dashboard.html` 并换成目标路径。只展开这一个文件，首个错误按绝对路径、行、列定位，缺列信息时定位到行首。完整 Jet 语法、外部引用、动态 URL 和页面字段等检查另跑 `bash scripts/check-jetcheck.sh`，模板实际输出仍由渲染用例验证。

@@ -14,6 +14,8 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 ## 让断言指向需求
 
 - 用可独立观察的结果作比较，避免测试复写实现。失败分支同时看对外状态、内容与未发生的副作用。新增边界要能识别反例。
+- 改分配字段或合并抽屉时，用 `go test -count=1 ./internal/templates -run '^Test(AssignmentDrawerSubmission|DrawerFragmentsHaveRootMarker)$'` 验证六个入口的字段、保存权限和抽屉根。标签表单复用另跑 `go test -count=1 ./internal/module/product/inbound/http -run '^Test(ProductTagDrawer|TaxonomyPagesSuccessRendersPage|TaxonomyEditDrawerReturnsFragment)'`。日期输入与操作条用 `go test -count=1 ./pkg/view/jet -run '^TestNativeControls'` 检查原生属性和错误诊断。
+- 折扣门槛运行 `go test -count=1 ./internal/module/order/{service,inbound/http} -run '^Test(ParseYuanToCentsAndFormat|DiscountConditionAmount|SaveDiscountRuleRejectsInvalidThreshold|DiscountsPageConditionAmounts)$'`。对照服务解析、拒绝写入和实际列表输出，确认错误金额既不导致 500，也不显示成零。
 - 改[公共表格](../../../docs/ui-components.md#131-公共表格)后，用 `go test -count=1 ./internal/templates -run ^TestNativeTable` 核对勾选列和操作列的四种组合。比对条件表头、数据行与空态实际跨度，覆盖嵌套表格、行级禁选、外部表单和无权操作内容未输出。再用 `go test -count=1 ./cmd/jet-html-data` 与 `go run ./cmd/jet-html-data -check` 核对编辑器提示。
 - 表头标签行为运行 `node --test internal/templates/static/js/ui/table-labels-browser.test.cjs`，核对浏览器确实启动并覆盖显式标签和动态重扫。时间展示与资源按钮运行 `go test -count=1 ./pkg/view/jet -run 'Test(NativeTimeRange|ResourceNativeBodies|RejectConflictingResourceBody|BadgeTranslatedBody)'`。另查徽标正文取词、空正文资源默认值、拒绝授权时正文不求值和各类表单的实际提交内容。
 - 变更独立写操作时，运行 `python3 scripts/tests/test_write_endpoints_scan.py`、`python3 scripts/tests/test_write_attributes_scan.py` 及对应的 `bash scripts/check-write-endpoints.sh`、`bash scripts/check-write-attributes.sh`。分别核对固定地址和查询串动态的地址，未装配真实路由时记录未验证。
