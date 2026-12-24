@@ -33,12 +33,12 @@
             <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <input x-search type="search" class="form-input" id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
-                <x-segmented name="status" :label='t("pPubOnline", "状态")'>
-                    <option value="" t="pPubStatusAll" :checked='(fStatus == "")'>全部状态</option>
-                    <option value="active" t="pPubActive" :checked='(fStatus == "active")'>已上线</option>
-                    <option value="draft" t="pPubStatusDraft" :checked='(fStatus == "draft")'>有实例未上线</option>
-                    <option value="none" t="pPubStatusNone" :checked='(fStatus == "none")'>未建实例</option>
-                </x-segmented>
+                <select x-segmented name="status" :label='t("pPubOnline", "状态")'>
+                    <option value="" t="pPubStatusAll" :selected='(fStatus == "")'>全部状态</option>
+                    <option value="active" t="pPubActive" :selected='(fStatus == "active")'>已上线</option>
+                    <option value="draft" t="pPubStatusDraft" :selected='(fStatus == "draft")'>有实例未上线</option>
+                    <option value="none" t="pPubStatusNone" :selected='(fStatus == "none")'>未建实例</option>
+                </select>
                 <a x-filter-reset :href='route("admin.product.publishRecords", "project", selectedProject)' :active='(fKeyword != "" || fStatus != "")'></a>
             </form>
     </section>

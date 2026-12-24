@@ -103,41 +103,41 @@
     {{end}}
 
     {* 四块分析面按用途切 Tab：读者一次只看一类，避免 7 块纵向平铺。 *}
-    <x-tabs>
-    <x-tab-list>
+    <div x-tabs>
+    <div x-tab-list>
         <button x-tab type="button" panel="oe-period" :label='t("oeTabPeriod", "周期结算")' active></button>
         <button x-tab type="button" panel="oe-wf" :label='t("oeTabWf", "瀑布与来源")'></button>
         <button x-tab type="button" panel="oe-risk" :label='t("oeTabRisk", "预估与异常")'></button>
         <button x-tab type="button" panel="oe-slow" :label='t("oeTabSlow", "滞销商品")'></button>
-    </x-tab-list>
+    </div>
 
     {* ===== 周期结算：共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
-    <x-tab-panel panel="oe-period" active>
+    <div x-tab-panel panel="oe-period" active>
     <div class="stack">
     {{include "components/order_settlement_metrics.html" .Settlement}}
     {{include "components/order_settlement_periods.html" .Settlement}}
     </div>
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="oe-wf">
+    <div x-tab-panel panel="oe-wf">
     <x-widget id="oe-wf-widget"
               :src='queryURL("/admin/orders/overview/waterfall", "project", selectedProject, "from", .From, "to", .To, "grain", grain, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
               trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
-    </x-tab-panel>
+    </div>
 
     {* ===== 预估与异常：按需切 Tab 加载 ===== *}
-    <x-tab-panel panel="oe-risk">
+    <div x-tab-panel panel="oe-risk">
     <x-widget id="oe-risk-widget"
               :src='queryURL("/admin/orders/overview/risk", "project", selectedProject, "from", .From, "to", .To, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
               trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
-    </x-tab-panel>
+    </div>
 
     {* ===== 滞销：按需切 Tab 加载 ===== *}
-    <x-tab-panel panel="oe-slow">
+    <div x-tab-panel panel="oe-slow">
     <x-widget id="oe-slow-widget"
               :src='queryURL("/admin/orders/overview/slow", "project", selectedProject, "from", .From, "to", .To)'
               trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
-    </x-tab-panel>
-    </x-tabs>
+    </div>
+    </div>
 </div>
 {{end}}

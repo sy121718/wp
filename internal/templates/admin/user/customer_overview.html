@@ -64,13 +64,13 @@
     </section>
     <p class="hint">{{ t("custCalNote", "口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。") }}</p>
 
-    <x-tabs>
-    <x-tab-list>
+    <div x-tabs>
+    <div x-tab-list>
         <button x-tab type="button" panel="co-growth" :label='t("custOvTabGrowth", "新老客户")' active></button>
         <button x-tab type="button" panel="co-rfm" :label='t("custOvTabRfm", "RFM 分层")'></button>
-    </x-tab-list>
+    </div>
 
-    <x-tab-panel panel="co-growth" active>
+    <div x-tab-panel panel="co-growth" active>
     <div class="stack">
         {{if isset(.TrendPoints) && len(.TrendPoints) > 0}}
         <section class="card card-body">
@@ -116,13 +116,13 @@
         {{end}}
 
     </div>
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="co-rfm">
+    <div x-tab-panel panel="co-rfm">
     <x-widget id="co-rfm-widget" :src='queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To)' trigger="tab" swap="innerHTML" :lines="4" />
-    </x-tab-panel>
+    </div>
 
-    </x-tabs>
+    </div>
     {{end}}
 </div>
 {{end}}

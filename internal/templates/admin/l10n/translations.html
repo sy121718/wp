@@ -29,16 +29,16 @@
             {{end}}
         </select>
         <input x-search type="search" class="form-input" id="l10n-q" name="q" :value=".Keyword" :placeholder='t("l10nPhSearch", "按名称或路径搜索")' :aria-label='t("l10nPhSearch", "按名称或路径搜索")'>
-        <x-multiselect name="sync" id="l10n-sync" :label='t("l10nLblSync", "同步度")' :placeholder='t("l10nOptAll", "全部")'>
-            <option value="missing" t="l10nOptMissing" :checked='((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing")'>缺译</option>
-            <option value="stale" t="l10nOptStale" :checked='((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale")'>原文已改</option>
-            <option value="synced" t="l10nOptSynced" :checked='((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced")'>已同步</option>
-        </x-multiselect>
-        <x-segmented name="draft" :label='t("l10nLblDraft", "草稿")'>
-            <option value="" t="l10nOptAll" :checked='(.Draft == "")'>全部</option>
-            <option value="draft_ready" t="l10nOptDraftRd" :checked='(.Draft == "draft_ready")'>待审草稿</option>
-            <option value="draft_stale" t="l10nOptDraftSt" :checked='(.Draft == "draft_stale")'>草稿过期</option>
-        </x-segmented>
+        <select x-multiselect multiple name="sync" id="l10n-sync" :label='t("l10nLblSync", "同步度")' :placeholder='t("l10nOptAll", "全部")'>
+            <option value="missing" t="l10nOptMissing" :selected='((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing")'>缺译</option>
+            <option value="stale" t="l10nOptStale" :selected='((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale")'>原文已改</option>
+            <option value="synced" t="l10nOptSynced" :selected='((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced")'>已同步</option>
+        </select>
+        <select x-segmented name="draft" :label='t("l10nLblDraft", "草稿")'>
+            <option value="" t="l10nOptAll" :selected='(.Draft == "")'>全部</option>
+            <option value="draft_ready" t="l10nOptDraftRd" :selected='(.Draft == "draft_ready")'>待审草稿</option>
+            <option value="draft_stale" t="l10nOptDraftSt" :selected='(.Draft == "draft_stale")'>草稿过期</option>
+        </select>
         <a x-filter-reset :href='route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang)' :active='(.Keyword != "" || hasSync || .Draft != "")'></a>
     </form>
     </section>

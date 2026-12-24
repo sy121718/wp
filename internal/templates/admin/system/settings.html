@@ -74,15 +74,15 @@
         <input type="hidden" name="cdnVersion" value="{{.CDN.Version}}">
         {{end}}
 
-        <x-tabs id="system-settings-tabs" persist>
-        <x-tab-list>
+        <div x-tabs id="system-settings-tabs" persist>
+        <div x-tab-list>
         <button x-tab type="button" panel="sys-locale" :label='t("sysTabLocale", "语言")' active></button>
         <button x-tab type="button" panel="sys-trade" :label='t("sysTabTrade", "交易默认值")'></button>
         <button x-tab type="button" panel="sys-appearance" :label='t("sysTabAppear", "外观与登录页")'></button>
         <button x-tab type="button" panel="sys-cdn" :label='t("sysTabCDN", "边缘缓存与 CDN")'></button>
-        </x-tab-list>
+        </div>
 
-        <x-tab-panel panel="sys-locale" active>
+        <div x-tab-panel panel="sys-locale" active>
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysLocaleSec", "语言") }}</h2>
@@ -129,9 +129,9 @@
                 </div>
             </aside>
         </div>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="sys-trade">
+        <div x-tab-panel panel="sys-trade">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysSectionTrade", "交易默认值") }}</h2>
@@ -177,9 +177,9 @@
                 </div>
             </aside>
         </div>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="sys-appearance">
+        <div x-tab-panel panel="sys-appearance">
         <section class="card card-body" data-appearance-panel>
             <h2>{{ t("sysAppearSec", "外观与登录页") }}</h2>
             <p class="page-sub">{{ t("sysAppearDesc", "全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。") }}</p>
@@ -291,9 +291,9 @@
             {{end}}
             <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
         </section>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="sys-cdn">
+        <div x-tab-panel panel="sys-cdn">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysCdnSec", "边缘缓存与 Cloudflare CDN") }}</h2>
@@ -367,8 +367,8 @@
                 </div>
             </aside>
         </div>
-        </x-tab-panel>
-        </x-tabs>
+        </div>
+        </div>
     </form>
 </div>
 <script src="{{ safeURL(sprintf("/static/js/ui/login-dither.js?v=%s", (.["jsVer"]))) }}" defer></script>

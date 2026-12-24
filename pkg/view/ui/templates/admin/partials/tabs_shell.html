@@ -1,26 +1,11 @@
-{* admin/partials/tabs_shell.html — 标签壳（容器 + 标签条 + 面板），零脚本切换。
-
-   切换行为由现有控件认领（dashboard 等处已在用同一套契约）：
-   容器 [data-tabs] + 标签 [role=tab][aria-controls] + 面板按 id 且非激活时 hidden。
-
-   用法（import + yield 成对块）：
-     {{import "../partials/tabs_shell.html"}}
-     {{yield tabsOpen()}}
-         {{yield tabListOpen()}}
-             {{yield tabButton(panel="panel-a", label=t("tabA", "销售"), active=true)}}
-             {{yield tabButton(panel="panel-b", label=t("tabB", "浏览"))}}
-         {{yield tabListClose()}}
-         {{yield tabPanelOpen(panel="panel-a", active=true)}}…{{yield tabPanelClose()}}
-         {{yield tabPanelOpen(panel="panel-b")}}…{{yield tabPanelClose()}}
-     {{yield tabsClose()}}
-
-   · 标签 id 由面板名推导成 <panel>-tab，标签与面板不会错位，调用点不必写两遍 id。
-   · active 只表达初始态：切换后 aria-selected 与 hidden 由控件改，模板不参与。
-   · 标签文案由调用点取好词传入，本片段不取词。 *}
-{* @component x-tabs tabsOpen tabsClose *}
+{* div x-tabs 包含 div x-tab-list 和各个 div x-tab-panel。
+   button x-tab 与相应面板共用 panel，初始选中项在按钮和面板上同时标 active。
+   Jet 输出关联的 id、aria-controls、aria-labelledby 及初始可见状态，
+   页面加载后由标签页控件同步焦点、选中状态和面板显示。 *}
+{* @component x-tabs tabsOpen tabsClose +on:div *}
 {{block tabsOpen(id="", persist=false)}}<div class="tabs" data-tabs{{if persist}} data-tabs-persist{{end}} data-slot="tabs"{{if id != ""}} id="{{id}}"{{end}}>{{end}}
 
-{* @component x-tab-list tabListOpen tabListClose *}
+{* @component x-tab-list tabListOpen tabListClose +on:div *}
 {{block tabListOpen()}}
     <div class="tab-list" role="tablist" data-slot="tabs-list">{{end}}
 
@@ -29,7 +14,7 @@
 
 {{block tabListClose()}}</div>{{end}}
 
-{* @component x-tab-panel tabPanelOpen tabPanelClose *}
+{* @component x-tab-panel tabPanelOpen tabPanelClose +on:div *}
 {{block tabPanelOpen(panel, active=false)}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if !active}} hidden{{end}}>{{end}}
 
 {{block tabPanelClose()}}</div>{{end}}

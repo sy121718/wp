@@ -26,11 +26,11 @@
                         {{end}}
                     </select>
                 </div>
-                <x-segmented name="relatedParty" :label='t("srcRelated", "关联方")'>
-                    <option value="" t="srcRelAllOpt" :checked='(filterRelated == "")'>（全部）</option>
-                    <option value="true" t="srcOnlyRelated" :checked='(filterRelated == "true")'>仅关联方</option>
-                    <option value="false" t="srcOnlyUnlinked" :checked='(filterRelated == "false")'>仅非关联方</option>
-                </x-segmented>
+                <select x-segmented name="relatedParty" :label='t("srcRelated", "关联方")'>
+                    <option value="" t="srcRelAllOpt" :selected='(filterRelated == "")'>（全部）</option>
+                    <option value="true" t="srcOnlyRelated" :selected='(filterRelated == "true")'>仅关联方</option>
+                    <option value="false" t="srcOnlyUnlinked" :selected='(filterRelated == "false")'>仅非关联方</option>
+                </select>
                 <div class="filter-field">
                     <label for="src-status">{{ t("srcFltLblStatus", "状态") }}</label>
                     <select class="form-select" id="src-status" name="status">
@@ -78,9 +78,9 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
             {{if len(.Sources) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("srcBulkDelAsk", "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。")' danger></button>
-            </x-bulk-bar>
+            </div>
             {{end}}
         {{end}}
             <div class="table-wrap table-scroll" tabindex="0">

@@ -3,6 +3,8 @@ package jet
 import (
 	"strings"
 	"testing"
+
+	"go_wp/pkg/view/ui"
 )
 
 func TestAdminSugarRegistryBuiltins(t *testing.T) {
@@ -47,7 +49,7 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<form x-drawer method="post" id="d1"></form>`, "action"},
 		{`<button x-bulk-btn type="submit"></button>`, "label"},
 		{`<select x-select></select>`, "name"},
-		{`<x-multiselect />`, "name"},
+		{`<select x-multiselect multiple></select>`, "name"},
 		{`<x-hold-btn />`, "label"},
 	}
 	for _, tc := range badCalls {
@@ -115,6 +117,63 @@ func TestNativeListShellDirectives(t *testing.T) {
 	}
 	for _, bad := range []string{`<x-list-filter></x-list-filter>`, `<x-list-card></x-list-card>`, `<x-pagination :page=".Page"/>`, `<x-empty></x-empty>`, `<section x-list-card x-list-filter></section>`, `<section x-list-filter><template x-slot="actions"></template></section>`, `<nav x-pagination></nav>`, `<nav x-pagination :page=".Page">内容</nav>`} {
 		if _, err := ExpandAdminSugar("bad.html", bad); err == nil {
+			t.Errorf("应拒绝 %s", bad)
+		}
+	}
+}
+
+func TestNativeFilterAndBulkBar(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/bulk_bar.html"}), false, []string{"", ".html"})
+	set.AddGlobal("t", func(key, fallback string) string { return fallback })
+	const src = `<select x-segmented name="stage" :options=".Choices" :value=".Stage">
+<option value="x" :selected="false">额外</option></select>
+<select x-multiselect multiple name="ids" :options=".Choices" :value=".Selected">
+<option value="z" :selected=".Explicit">手动</option>
+<option value="fixed" selected>常驻</option></select>
+<div x-bulk-bar x-if=".Visible"><button>确认</button></div>
+<div x-bulk-bar count="数量"></div>
+<select x-segmented x-if="false" name="hidden"><option value="v">隐藏</option></select>
+<select x-multiselect multiple x-if="false" name="hidden"></select>`
+	tpl, err := set.Parse("filter.html", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]any{"Choices": []string{"a", "b"}, "Stage": "a", "Selected": []string{"b"}, "Explicit": true, "Visible": true}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{`name="stage" value="a" checked`, `name="stage" value="x"><span>额外`, `id="flt-ids"`, `name="ids" value="b" checked`, `name="ids" value="z" checked`, `name="ids" value="fixed" checked`, `data-bulk-template="已选 {n} 项"`, `data-bulk-template="数量"`, `<button>确认</button>`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
+	}
+	if strings.Count(got, " checked") != 4 || strings.Contains(got, "flt-hidden") || strings.Contains(got, `name="hidden"`) || strings.Contains(got, "x-bulk-bar") {
+		t.Fatal(got)
+	}
+}
+
+func TestNativeFilterElementContract(t *testing.T) {
+	for _, attr := range []string{"multiple", `multiple=""`, `multiple="multiple"`} {
+		if _, err := ExpandAdminSugar("filters.html", `<select x-multiselect name="ids" `+attr+`></select>`); err != nil {
+			t.Error(attr, err)
+		}
+	}
+	for _, attr := range []string{"", `multiple="false"`, `multiple="true"`, `multiple="{{.Enabled}}"`, `:multiple=".Enabled"`, "multiple multiple", `multiple :multiple=".Enabled"`, `multiple MULTIPLE=""`} {
+		if _, err := ExpandAdminSugar("filters.html", `<select x-multiselect name="ids" `+attr+`></select>`); err == nil || !strings.Contains(err.Error(), "multiple") {
+			t.Errorf("应因 multiple 拒绝 %q，实际 %v", attr, err)
+		}
+	}
+	for _, bad := range []string{
+		`<select x-segmented name="stage"><option checked>选项</option></select>`,
+		`<select x-select name="stage"><option :checked=".Check">选项</option></select>`,
+		`<x-multiselect name="ids"></x-multiselect>`, `<x-segmented name="state"></x-segmented>`, `<x-bulk-bar></x-bulk-bar>`,
+		`<select name="ids" x-multiselect multiple />`, `<select x-segmented name="state" />`,
+		`<select x-segmented multiple name="state"></select>`, `<div x-segmented name="state"></div>`,
+		`<select x-multiselect x-segmented multiple name="ids"></select>`, `<select x-bulk-bar></select>`,
+		`<select x-multiselect multiple name="ids"><option value="b" :checked=".Check">正文</option></select>`,
+	} {
+		if _, err := ExpandAdminSugar("filters.html", bad); err == nil {
 			t.Errorf("应拒绝 %s", bad)
 		}
 	}

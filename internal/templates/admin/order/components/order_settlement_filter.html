@@ -22,11 +22,11 @@
             "hint", "",
             "showActions", "0")}}
     </div>
-    <x-segmented name="grain" :label='t("owPeriod", "周期")' :ariaLabel='t("owPeriod", "周期")'>
-        <option value="day" t="owByDay" :checked='.s.Grain == "day"'>按日</option>
-        <option value="week" t="owByWeek" :checked='.s.Grain == "week"'>按周</option>
-        <option value="month" t="owByMonth" :checked='.s.Grain == "month"'>按月</option>
-    </x-segmented>
+    <select x-segmented name="grain" :label='t("owPeriod", "周期")' :ariaLabel='t("owPeriod", "周期")'>
+        <option value="day" t="owByDay" :selected='.s.Grain == "day"'>按日</option>
+        <option value="week" t="owByWeek" :selected='.s.Grain == "week"'>按周</option>
+        <option value="month" t="owByMonth" :selected='.s.Grain == "month"'>按月</option>
+    </select>
     {{if isset(.payments)}}
     <div class="filter-field">
         <label for="settlement-pay">{{t("oeOvPay", "支付方式")}}</label>

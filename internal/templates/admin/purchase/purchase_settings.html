@@ -15,13 +15,13 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        <x-tabs id="purchase-settings-tabs">
-        <x-tab-list>
+        <div x-tabs id="purchase-settings-tabs">
+        <div x-tab-list>
         <button x-tab type="button" panel="ps-general" :label='t("poSetGeneral", "采购默认值")' active></button>
         <button x-tab type="button" panel="ps-match" :label='t("poSetMatch", "三单对照与提醒")'></button>
-        </x-tab-list>
+        </div>
 
-        <x-tab-panel panel="ps-general" active>
+        <div x-tab-panel panel="ps-general" active>
         <section class="card card-body">
             <h2 class="card-title">{{ t("poSetGeneral", "采购默认值") }}</h2>
             <p class="page-sub">{{ t("poSetGenDesc", "新建采购单时的默认币种、账期、单号与凭证要求。") }}</p>
@@ -52,9 +52,9 @@
             </div>
             {{end}}
         </section>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="ps-match">
+        <div x-tab-panel panel="ps-match">
         <section class="card card-body">
             <h2 class="card-title">{{ t("poSetMatch", "三单对照与提醒") }}</h2>
             <p class="page-sub">{{ t("poSetRecDesc", "订购 / 到货 / 账单三单对照的容差与到期提醒节奏。") }}</p>
@@ -76,8 +76,8 @@
             </div>
             {{end}}
         </section>
-        </x-tab-panel>
-        </x-tabs>
+        </div>
+        </div>
     </form>
 </div>
 {{end}}

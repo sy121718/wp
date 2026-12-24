@@ -70,7 +70,7 @@ func adminSugarComponents() []engine.SugarComponent {
 		},
 		// 特殊语义组件：直接子 <option> 自动展开为 segmentedOpt / multiFilterOpt / selectFilterOpt
 		{
-			Tag:         "x-segmented",
+			Tag: "x-segmented", Element: "select",
 			Import:      "/admin/partials/filter_controls.html",
 			Kind:        engine.SugarPair,
 			Block:       "segmentedOpen",
@@ -80,7 +80,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			OptionProps: []string{"name", "value", "options"},
 		},
 		{
-			Tag:            "x-multiselect",
+			Tag: "x-multiselect", Element: "select", FixedAttr: "multiple", FixedValue: "multiple",
 			Import:         "/admin/partials/filter_controls.html",
 			Kind:           engine.SugarPair,
 			Block:          "multiFilterOpen",
@@ -141,7 +141,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			},
 		},
 		{
-			Tag:        "x-bulk-bar",
+			Tag: "x-bulk-bar", Element: "div",
 			Import:     "/admin/partials/bulk_bar.html",
 			Kind:       engine.SugarPair,
 			Block:      "bulkBarOpen",

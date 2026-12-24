@@ -11,12 +11,12 @@
     <form class="filter-fields" method="get" action="/admin/inventory/outbound" data-auto-filter>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input x-search type="search" class="form-input" id="od-kw" name="keyword" :value="filterKeyword" :placeholder='t("odFilterKw", "单号 / 订单引用 / 收件人")' :label='t("odFilterKw", "单号 / 订单引用 / 收件人")'>
-        <x-segmented name="status" :label='t("odColStatus", "状态")'>
+        <select x-segmented name="status" :label='t("odColStatus", "状态")'>
             {{range _, o := .StatusOptions}}
             {{sLabel := t("invFilterAll", "（全部）")}}{{if o.Value == "shipped"}}{{sLabel = t("odStatusShipped", "已发包")}}{{else if o.Value == "pending"}}{{sLabel = t("odStatusPending", "待处理")}}{{end}}
-            <option :value="o.Value" :checked="(o.Value == filterStatus)">{{sLabel}}</option>
+            <option :value="o.Value" :selected="(o.Value == filterStatus)">{{sLabel}}</option>
             {{end}}
-        </x-segmented>
+        </select>
         <div class="filter-field">
             <label for="od-wh">{{ t("invMoveColWh", "仓库") }}</label>
             <select class="form-select" id="od-wh" name="warehouseId">

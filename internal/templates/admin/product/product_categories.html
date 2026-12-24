@@ -53,9 +53,9 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 {{if canBulk && len(.Result.Items) > 0}}
-                <x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
+                <div x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
                     <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("catBulkConfirm", "删除选中的分类？有子分类或被商品引用的会被拒绝，其余照常删除。")'>{{t("uiBulkDel", "批量删除")}}</button>
-                </x-bulk-bar>
+                </div>
                 {{end}}
 
                 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("catListTitle", "分类树") }}">

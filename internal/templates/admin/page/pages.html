@@ -72,12 +72,12 @@
                 </div>
                 {{end}}
                 <input x-search type="search" class="form-input" id="page-keyword-filter" name="keyword" :value="filterKeyword" :label='t("pgFilterKwLbl", "路径关键字")' :placeholder='t("pgFilterKwPh", "路径 / 类型")' :aria-label='t("pgFilterKwLbl", "路径关键字")'>
-                <x-multiselect name="status" id="page-status-filter" :label='t("pgListColStatus", "状态")' :placeholder='t("pgFilterStAll", "全部状态")'>
-                    <option value="published" t="pgListStatusPub" :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "published"))'>已发布</option>
-                    <option value="stale" t="pgListStale" :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "stale"))'>有更新未发布</option>
-                    <option value="staged" t="pgListStaged" :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "staged"))'>已暂存待发布</option>
-                    <option value="draft" t="pgListDraft" :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "draft"))'>草稿</option>
-                </x-multiselect>
+                <select x-multiselect multiple name="status" id="page-status-filter" :label='t("pgListColStatus", "状态")' :placeholder='t("pgFilterStAll", "全部状态")'>
+                    <option value="published" t="pgListStatusPub" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "published"))'>已发布</option>
+                    <option value="stale" t="pgListStale" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "stale"))'>有更新未发布</option>
+                    <option value="staged" t="pgListStaged" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "staged"))'>已暂存待发布</option>
+                    <option value="draft" t="pgListDraft" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "draft"))'>草稿</option>
+                </select>
                 {{if langFilter}}
                 <div class="filter-field">
                     <label for="lang-filter">{{t("pgListFltLang", "语言")}}</label>
@@ -116,7 +116,7 @@
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canBulk && len(.Pages) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canPublish}}
                 <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden data-write-reload
                         formaction='{{safeURL(sprintf("/admin/pages/bulk-publish?project=%s", (selectedProject)))}}' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
@@ -125,7 +125,7 @@
                 {{if canDelete}}
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。")' danger></button>
                 {{end}}
-            </x-bulk-bar>
+            </div>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgListTableAria", "页面列表")}}">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>

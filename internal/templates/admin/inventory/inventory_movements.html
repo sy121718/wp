@@ -49,23 +49,23 @@
                         "showActions", "0")}}
                 </div>
                 <input x-search type="search" class="form-input" id="mv-sku" name="sku" :value="filterSKU" :label='t("invChangeLblSku", "SKU")' :placeholder='t("invPhSku", "SKU 编码")' :aria-label='t("invChangeLblSku", "SKU")'>
-                <x-multiselect name="warehouseId" id="mv-warehouse" :label='t("invChangeLblWh", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
+                <select x-multiselect multiple name="warehouseId" id="mv-warehouse" :label='t("invChangeLblWh", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
                     {{range _, w := .Warehouses}}
-                    <option :value="w.ID" :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
+                    <option :value="w.ID" :selected="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
-                </x-multiselect>
-                <x-segmented name="direction" :label='t("invMoveColDir", "方向")' :ariaLabel='t("invMoveColDir", "方向")'>
-                    <option value="" t="invAllDirs" :checked='filterDirection == ""'>（全部）</option>
+                </select>
+                <select x-segmented name="direction" :label='t("invMoveColDir", "方向")' :ariaLabel='t("invMoveColDir", "方向")'>
+                    <option value="" t="invAllDirs" :selected='filterDirection == ""'>（全部）</option>
                     {{range _, d := .Directions}}
                     {{dirLabel := d.Value}}{{if d.Value == "in"}}{{dirLabel = t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{dirLabel = t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{dirLabel = t("invDirectionAdj", "调整")}}{{end}}
-                    <option :value="d.Value" :checked="d.Value == filterDirection">{{dirLabel}}</option>
+                    <option :value="d.Value" :selected="d.Value == filterDirection">{{dirLabel}}</option>
                     {{end}}
-                </x-segmented>
-                <x-multiselect name="reasonCode" id="mv-reason" :label='t("invChangeLblWhy", "变动原因")' :placeholder='t("invAllReasons", "（全部）")'>
+                </select>
+                <select x-multiselect multiple name="reasonCode" id="mv-reason" :label='t("invChangeLblWhy", "变动原因")' :placeholder='t("invAllReasons", "（全部）")'>
                     {{range _, r := reasons}}
-                    <option :value="r.Code" :checked="(isset(.FilterReasons) && has(.FilterReasons, r.Code))">{{t(r.Name, r.Code)}}</option>
+                    <option :value="r.Code" :selected="(isset(.FilterReasons) && has(.FilterReasons, r.Code))">{{t(r.Name, r.Code)}}</option>
                     {{end}}
-                </x-multiselect>
+                </select>
                 <a x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
     </section>

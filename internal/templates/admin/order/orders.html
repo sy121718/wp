@@ -136,7 +136,7 @@
             {{csrfField()}}
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(orders) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canBulkStatus}}
                 <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("ordBulkTarget", "目标状态")}}">
                     {* 通用流转不允许完结，取消与退款各有独立用例（走通用入口必被拒绝）。 *}
@@ -165,7 +165,7 @@
                 {{if canBulkFinish}}
                 <button type="submit" class="btn btn-sm" data-requires-js hidden name="projectId" :value='selectedProject' :data-confirm='t("owBulkConfirm", "确认完结选中的订单？")'>{{t("owBulkFinish", "批量确认完结")}}</button>
                 {{end}}
-            </x-bulk-bar>
+            </div>
             {{end}}
             {{if canBulk}}
             {* 批量结果区（三个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。

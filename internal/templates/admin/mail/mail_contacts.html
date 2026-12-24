@@ -24,13 +24,13 @@
         {{kw := .Keyword ?? ""}}
         {{tg := .Tags ?? ""}}
         <input x-search type="search" class="form-input" id="mk-keyword" name="keyword" :value="kw" :label='t("mlMktFilterKeyw", "关键词")' :placeholder='t("mlMktPhKeyword", "邮箱或姓名")' :aria-label='t("mlMktFilterKeyw", "关键词")'>
-        <x-multiselect name="status" id="mk-status" :label='t("mlMktFilterSt", "状态")' :placeholder='t("mlMktStatusAll", "全部状态")'>
-          <option value="pending" t="mlMktStatusPend" :checked='(isset(.Statuses) && has(.Statuses, "pending"))'>待确认</option>
-          <option value="subscribed" t="mlMktStatusSub" :checked='(isset(.Statuses) && has(.Statuses, "subscribed"))'>已订阅</option>
-          <option value="unsubscribed" t="mlMktStUnsub" :checked='(isset(.Statuses) && has(.Statuses, "unsubscribed"))'>已退订</option>
-          <option value="bounced" t="mlMktStBounced" :checked='(isset(.Statuses) && has(.Statuses, "bounced"))'>硬退信</option>
-          <option value="complained" t="mlMktComplained" :checked='(isset(.Statuses) && has(.Statuses, "complained"))'>投诉</option>
-        </x-multiselect>
+        <select x-multiselect multiple name="status" id="mk-status" :label='t("mlMktFilterSt", "状态")' :placeholder='t("mlMktStatusAll", "全部状态")'>
+          <option value="pending" t="mlMktStatusPend" :selected='(isset(.Statuses) && has(.Statuses, "pending"))'>待确认</option>
+          <option value="subscribed" t="mlMktStatusSub" :selected='(isset(.Statuses) && has(.Statuses, "subscribed"))'>已订阅</option>
+          <option value="unsubscribed" t="mlMktStUnsub" :selected='(isset(.Statuses) && has(.Statuses, "unsubscribed"))'>已退订</option>
+          <option value="bounced" t="mlMktStBounced" :selected='(isset(.Statuses) && has(.Statuses, "bounced"))'>硬退信</option>
+          <option value="complained" t="mlMktComplained" :selected='(isset(.Statuses) && has(.Statuses, "complained"))'>投诉</option>
+        </select>
         <div class="filter-field">
           <label for="mk-tags">{{ t("mlMktFilterTags", "标签") }}</label>
           <input class="form-input filter-search" id="mk-tags" type="text" name="tags" value="{{tg}}" list="mk-tag-options" placeholder="{{ t("mlMktPhTags", "例如 vip（多个用逗号分隔）") }}">
@@ -58,7 +58,7 @@
       <div id="mail-contacts-bulk-result" data-write-result></div>
       {{csrfField()}}
       {{if canBulk}}{{if len(.Contacts) > 0}}
-      <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+      <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         {{if canUpdateContact}}
         <select class="form-select" name="status" aria-label="{{ t("mlCtStTarget", "目标状态") }}" required>
           <option value="">{{ t("mlCtStPick", "（选择目标状态）") }}</option>
@@ -80,7 +80,7 @@
                 formaction="/api/mail/contact/tag" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML"
                 data-confirm="{{t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("mlBulkTagApply", "批量打标签")}}</button>
         {{end}}
-      </x-bulk-bar>
+      </div>
       {{end}}{{end}}
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlMktCtHeading", "联系人") }}">

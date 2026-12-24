@@ -1,13 +1,8 @@
-{* admin/partials/filter_controls.html — 后台筛选栏通用部件（独立搜索框 / 行内分段 / 筛选单选与多选下拉 / 重置）。
-
-   配合 form[data-auto-filter]（ui/auto_filter.js）使用：
-     · searchField：带框内搜索图标与清除 × 的独立搜索框；btnMode 可选 "none"（默认，回车与 800ms 防抖自动搜）
-       / "inside"（框内右侧嵌查询键）/ "outside"（框外紧跟查询键）；
-     · segmentedOpen / segmentedOpt / segmentedClose：2–4 项互斥短筛选的行内分段控件，点击即筛；
-     · selectFilterOpen / selectFilterOpt / selectFilterClose：单选下拉（支持 searchable="auto|always|none" 与 threshold="4"）；
-     · multiFilterOpen / multiFilterOpt / multiFilterClose：多选下拉（.wbms--filter），默认 >=4 项出搜索，
-       支持停顿 800ms 局部刷新或点空白关闭立即合并提交；
-     · filterReset：有筛选条件时才显现的重置链接，无 JS 环境降级保留查询按钮。 *}
+{* 与 form[data-auto-filter] 配合使用的筛选控件。
+   input x-search 提供搜索与清除，select x-select 保留单选下拉。
+   select x-segmented 输出一组单选按钮，select x-multiselect multiple 输出多选复选框。
+   两者从 option 的 selected 读取选中态，也可传 :options 和 :value 自动生成选项。
+   a x-filter-reset 清除筛选并为无脚本环境提供提交按钮。 *}
 
 {{block searchField(id="", name="keyword", value="", placeholder="", ariaLabel="", label="", btnMode="none", debounce="800", className="form-input")}}{{sid := id}}{{if sid == "" && label != ""}}{{sid = "flt-" + name}}{{end}}{{aria := ariaLabel}}{{if aria == "" && label == ""}}{{aria = placeholder}}{{end}}<div class="filter-field">
     {{if label != ""}}<label{{if sid != ""}} for="{{sid}}"{{end}}>{{label}}</label>{{end}}

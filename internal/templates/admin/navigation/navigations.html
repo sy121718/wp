@@ -84,9 +84,9 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canBulk && len(.Rows) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。")' danger></button>
-            </x-bulk-bar>
+            </div>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("navStructHead", "菜单结构")}}">
             <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>

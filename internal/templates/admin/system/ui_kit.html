@@ -14,18 +14,18 @@
     <x-card t:title="uiKitParts|插槽部件" t:hint="uiKitPartsHint|cardShell / tabsShell / modalShell">
     <template x-slot="header">{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</template>
     <template x-slot="actions"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">{{t("uiKitParts", "插槽部件")}}</a></template>
-    <x-tabs id="uikit-tabs">
-    <x-tab-list>
+    <div x-tabs id="uikit-tabs">
+    <div x-tab-list>
     <button x-tab type="button" panel="uikit-panel-a" :label='t("uiKitTabA", "面板 A")' active></button>
     <button x-tab type="button" panel="uikit-panel-b" :label='t("uiKitTabB", "面板 B")'></button>
-    </x-tab-list>
-    <x-tab-panel panel="uikit-panel-a" active>
+    </div>
+    <div x-tab-panel panel="uikit-panel-a" active>
     <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
-    </x-tab-panel>
-    <x-tab-panel panel="uikit-panel-b">
+    </div>
+    <div x-tab-panel panel="uikit-panel-b">
     <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
-    </x-tab-panel>
-    </x-tabs>
+    </div>
+    </div>
     <div class="form-row">
         <button type="button" class="btn" data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</button>
         <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</button>

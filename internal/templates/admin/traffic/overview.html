@@ -48,11 +48,11 @@
                     {{end}}
                 </select>
                 {{end}}
-                <x-segmented name="days" :ariaLabel='t("trfDays", "天数")'>
-                    <option value="7" t="trfDays7" :checked="days == 7">近 7 天</option>
-                    <option value="28" t="trfDays28" :checked="days == 28">近 28 天</option>
-                    <option value="90" t="trfDays90" :checked="days == 90">近 90 天</option>
-                </x-segmented>
+                <select x-segmented name="days" :ariaLabel='t("trfDays", "天数")'>
+                    <option value="7" t="trfDays7" :selected="days == 7">近 7 天</option>
+                    <option value="28" t="trfDays28" :selected="days == 28">近 28 天</option>
+                    <option value="90" t="trfDays90" :selected="days == 90">近 90 天</option>
+                </select>
                 <noscript><button class="btn" type="submit">{{t("trfApply", "查看")}}</button></noscript>
             </form>
             {{if googleBound}}

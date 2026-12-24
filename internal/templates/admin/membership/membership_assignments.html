@@ -27,17 +27,17 @@
     <section x-list-filter>
         <form method="get" action="/admin/membership/assignments" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <x-multiselect name="tierId" id="ma-f-tier" :label='t("mbrAsnFieldTier", "等级")' :placeholder='t("uiFilterOptAll", "全部")'>
+            <select x-multiselect multiple name="tierId" id="ma-f-tier" :label='t("mbrAsnFieldTier", "等级")' :placeholder='t("uiFilterOptAll", "全部")'>
                 {{range _, tier := .TierOptions}}
-                <option :value='sprintf("%v", tier.Value)' :checked="tier.Selected">{{tier.Label}}</option>
+                <option :value='sprintf("%v", tier.Value)' :selected="tier.Selected">{{tier.Label}}</option>
                 {{end}}
-            </x-multiselect>
-            <x-segmented name="source" :label='t("mbrAsnColSource", "来源")' :ariaLabel='t("mbrAsnColSource", "来源")'>
+            </select>
+            <select x-segmented name="source" :label='t("mbrAsnColSource", "来源")' :ariaLabel='t("mbrAsnColSource", "来源")'>
                 {{range _, s := .SourceOptions}}
                 {{srcLabel := t("uiFilterOptAll", "全部")}}{{if s.Value == sourceManual}}{{srcLabel = t("mbrAsnSrcManual", "手工指定")}}{{else if s.Value != ""}}{{srcLabel = t("mbrAsnSrcAuto", "自动重算")}}{{end}}
-                <option :value="s.Value" :checked="s.Selected">{{srcLabel}}</option>
+                <option :value="s.Value" :selected="s.Selected">{{srcLabel}}</option>
                 {{end}}
-            </x-segmented>
+            </select>
             <div class="filter-field">
                 <label class="text-mute text-sm filter-axis-label" for="ma-f-user">{{ t("mbrAsnColUser", "访客账号") }}</label>
                 <div class="customer-pick" data-customer-pick data-customer-empty="{{ t("mbrAsnPickEmpty", "没有匹配的客户") }}">

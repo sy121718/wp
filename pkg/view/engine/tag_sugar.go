@@ -460,7 +460,7 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 	}
 
 	allowed := map[string]struct{}{
-		"value": {}, "label": {}, "selected": {}, "checked": {},
+		"value": {}, "label": {}, "selected": {},
 	}
 	if optCtx.kind == "select" {
 		allowed["disabled"] = struct{}{}
@@ -497,15 +497,8 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 	}
 
 	checkedExpr := "false"
-	explicitSel, hasSel := props["selected"]
-	explicitChk, hasChk := props["checked"]
-	if hasSel && hasChk {
-		return "", 0, p.syntaxErr(tagStart, "<option> 不能同时声明 selected 与 checked")
-	}
-	if hasSel {
-		checkedExpr = explicitSel
-	} else if hasChk {
-		checkedExpr = explicitChk
+	if selected, ok := props["selected"]; ok {
+		checkedExpr = selected
 	} else if optCtx.valueExpr != "" {
 		checkedExpr = fmt.Sprintf("optMatch(%s, %s)", optCtx.valueExpr, valExpr)
 	}
@@ -723,6 +716,9 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 	if spec.Element != "" {
+		if explicitClose && spec.Kind == SugarPair {
+			return "", 0, p.syntaxErr(tagStart, "<%s %s> 不能自闭合，请使用 </%s>", tagName, spec.Tag, tagName)
+		}
 		if sc.guard.BodyBlock != "" {
 			return "", 0, p.syntaxErr(tagStart, "%s 已负责生成正文，不能重复声明", spec.Tag)
 		}
@@ -733,7 +729,9 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 				continue
 			}
 			if spec.FixedAttr != "" && strings.EqualFold(strings.TrimPrefix(a.rawName, ":"), spec.FixedAttr) {
-				if fixed || !strings.EqualFold(a.rawName, spec.FixedAttr) || !strings.EqualFold(a.rawValue, spec.FixedValue) {
+				// 固定布尔属性允许省略值、空值或属性名本身，且必须静态声明。
+				emptyBool := htmlBoolAttrs[spec.FixedAttr] && a.rawValue == ""
+				if fixed || !strings.EqualFold(a.rawName, spec.FixedAttr) || (!emptyBool && !strings.EqualFold(a.rawValue, spec.FixedValue)) {
 					return "", 0, p.lineErr(a.line, "%s 要求 %s=%q", spec.Tag, spec.FixedAttr, spec.FixedValue)
 				}
 				fixed = true

@@ -26,9 +26,9 @@
           data-write-reload>
       {{csrfField()}}
       {{if len(.Segments) > 0}}
-      <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+      <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("uiBulkDel", "批量删除") }}</button>
-      </x-bulk-bar>
+      </div>
       {{end}}
     {{end}}
     <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>

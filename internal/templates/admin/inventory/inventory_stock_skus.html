@@ -21,19 +21,19 @@
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
                 {{if filterProduct != ""}}<input type="hidden" name="productId" value="{{filterProduct}}">{{end}}
-                <x-multiselect name="warehouseId" id="sk-warehouse" :label='t("skuColWarehouse", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
+                <select x-multiselect multiple name="warehouseId" id="sk-warehouse" :label='t("skuColWarehouse", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
                     {{range _, w := .Warehouses}}
-                    <option :value="w.ID" :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
+                    <option :value="w.ID" :selected="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
-                </x-multiselect>
+                </select>
                 <input x-search type="search" class="form-input" id="sk-keyword" name="keyword" :value="filterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码")' :aria-label='t("uiFieldKeyword", "关键词")'>
-                <x-segmented name="status" :label='t("invColStatus", "状态")' :ariaLabel='t("invColStatus", "状态")'>
-                    <option value="" t="invFltAllStatus" :checked='filterStatus == ""'>（全部）</option>
+                <select x-segmented name="status" :label='t("invColStatus", "状态")' :ariaLabel='t("invColStatus", "状态")'>
+                    <option value="" t="invFltAllStatus" :selected='filterStatus == ""'>（全部）</option>
                     {{range _, o := .StatusOptions}}
                     {{stLabel := o.Value}}{{if o.Value == "active"}}{{stLabel = t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{stLabel = t("invStatusOff", "已停用")}}{{end}}
-                    <option :value="o.Value" :checked="o.Value == filterStatus">{{stLabel}}</option>
+                    <option :value="o.Value" :selected="o.Value == filterStatus">{{stLabel}}</option>
                     {{end}}
-                </x-segmented>
+                </select>
                 <a x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
             {{if filterProduct != ""}}
@@ -99,11 +99,11 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
-        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <label class="sr-only" for="sk-bulk-alert">{{ t("invColAlert", "预警阈值") }}</label>
             <input class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")'>
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("skuBulkAlert", "批量设置预警") }}</button>
-        </x-bulk-bar>
+        </div>
         {{end}}
         {{end}}
 

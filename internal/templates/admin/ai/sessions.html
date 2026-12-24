@@ -32,17 +32,17 @@
                             "showActions", "0")}}
                     </div>
                     <input x-search type="search" class="form-input" name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题或会话标识">
-                    <x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
+                    <select x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
                         <option value="-1" t="aiSessStatusAll">全部状态</option>
                         <option value="1"  t="aiSessStActive">进行中</option>
                         <option value="0"  t="aiSessStArch">已归档</option>
-                    </x-segmented>
-                    <x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys"
-                                   t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部供应商" />
-                    <x-multiselect name="model" :options=".FilterOptions.Models" :value="f.ModelIDs"
-                                   t:label="aiSessColModel|模型" t:placeholder="aiSessAllModel|全部模型" />
-                    <x-multiselect x-if="!mineOnly" name="user" :options=".FilterOptions.Creators" :value="f.CreateBys"
-                                   t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人" />
+                    </select>
+                    <select x-multiselect multiple name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys"
+                                   t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部供应商"></select>
+                    <select x-multiselect multiple name="model" :options=".FilterOptions.Models" :value="f.ModelIDs"
+                                   t:label="aiSessColModel|模型" t:placeholder="aiSessAllModel|全部模型"></select>
+                    <select x-multiselect multiple x-if="!mineOnly" name="user" :options=".FilterOptions.Creators" :value="f.CreateBys"
+                                   t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人"></select>
                     <a x-filter-reset :href='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' :active="f.IsFiltered(mineOnly)"></a>
             </form>
             </section>

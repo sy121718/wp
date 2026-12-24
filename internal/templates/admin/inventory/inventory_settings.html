@@ -16,15 +16,15 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        <x-tabs id="inventory-settings-tabs">
-        <x-tab-list>
+        <div x-tabs id="inventory-settings-tabs">
+        <div x-tab-list>
         <button x-tab type="button" panel="inv-s-alert" :label='t("invSetTabAlarm", "预警参数")' active></button>
         <button x-tab type="button" panel="inv-s-stat" :label='t("invSetTabStat", "统计口径")'></button>
         <button x-tab type="button" panel="inv-s-vouch" :label='t("invSetTabVouch", "凭证要求")'></button>
         <button x-tab type="button" panel="inv-s-prev" :label='t("invSetTabPrev", "试算预览")'></button>
-        </x-tab-list>
+        </div>
 
-        <x-tab-panel panel="inv-s-alert" active>
+        <div x-tab-panel panel="inv-s-alert" active>
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetAlert", "动态预警") }}</h2>
             <p class="page-sub">{{ t("invSetAlertDesc", "补货点与建议补货量的基础参数；保存即生效并写设置审计。") }}</p>
@@ -60,9 +60,9 @@
             </div>
             {{end}}
         </section>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="inv-s-stat">
+        <div x-tab-panel panel="inv-s-stat">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetTabStat", "统计口径") }}</h2>
             <p class="page-sub">{{ t("invSetStatDesc", "日均出库量与可用量的算法口径；保存即生效并写设置审计。") }}</p>
@@ -93,9 +93,9 @@
             </div>
             {{end}}
         </section>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="inv-s-vouch">
+        <div x-tab-panel panel="inv-s-vouch">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetVoucher", "凭证要求") }}</h2>
             <p class="page-sub">{{ t("invSetVouchDesc", "哪些库存动作必须附上凭证才能提交。") }}</p>
@@ -111,9 +111,9 @@
             </div>
             {{end}}
         </section>
-        </x-tab-panel>
+        </div>
 
-        <x-tab-panel panel="inv-s-prev">
+        <div x-tab-panel panel="inv-s-prev">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetPreview", "试算预览") }}</h2>
             {{p := .Preview}}
@@ -125,8 +125,8 @@
                 <div class="kv-item"><dt>{{ t("alertColSuggest", "建议补货") }}</dt><dd>{{ p.SuggestWithTransit }}</dd></div>
             </dl>
         </section>
-        </x-tab-panel>
-        </x-tabs>
+        </div>
+        </div>
     </form>
 </div>
 {{end}}

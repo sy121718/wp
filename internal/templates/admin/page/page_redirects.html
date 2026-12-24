@@ -44,16 +44,16 @@
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{end}}
             <input x-search type="search" class="form-input" id="redir-keyword" name="keyword" :value="filterKW" :label='t("redirFltKw", "关键词")' :placeholder='t("redirFltKwPh", "源路径 / 目标路径")' :aria-label='t("redirFltKw", "关键词")'>
-            <x-segmented name="status" :label='t("redirCodeLbl", "状态码")' :ariaLabel='t("redirCodeLbl", "状态码")'>
-                <option value="" t="redirFltAll" :checked='filterStatus == ""'>全部</option>
-                <option value="301" :checked='filterStatus == "301"'>301</option>
-                <option value="302" :checked='filterStatus == "302"'>302</option>
-            </x-segmented>
-            <x-segmented name="enabled" :label='t("redirEnabledLbl", "状态")' :ariaLabel='t("redirEnabledLbl", "状态")'>
-                <option value="" t="redirFltAll" :checked='filterEnabled == ""'>全部</option>
-                <option value="enabled" t="redirStateOn" :checked='filterEnabled == "enabled"'>启用</option>
-                <option value="disabled" t="redirStateOff" :checked='filterEnabled == "disabled"'>停用</option>
-            </x-segmented>
+            <select x-segmented name="status" :label='t("redirCodeLbl", "状态码")' :ariaLabel='t("redirCodeLbl", "状态码")'>
+                <option value="" t="redirFltAll" :selected='filterStatus == ""'>全部</option>
+                <option value="301" :selected='filterStatus == "301"'>301</option>
+                <option value="302" :selected='filterStatus == "302"'>302</option>
+            </select>
+            <select x-segmented name="enabled" :label='t("redirEnabledLbl", "状态")' :ariaLabel='t("redirEnabledLbl", "状态")'>
+                <option value="" t="redirFltAll" :selected='filterEnabled == ""'>全部</option>
+                <option value="enabled" t="redirStateOn" :selected='filterEnabled == "enabled"'>启用</option>
+                <option value="disabled" t="redirStateOff" :selected='filterEnabled == "disabled"'>停用</option>
+            </select>
             <a x-filter-reset :href='route("admin.page.redirects", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>
     </section>
@@ -90,9 +90,9 @@
             {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <div data-write-result hidden></div>
             {{if canBulk && len(items) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' danger></button>
-            </x-bulk-bar>
+            </div>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("redirListAria", "重定向列表")}}">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>

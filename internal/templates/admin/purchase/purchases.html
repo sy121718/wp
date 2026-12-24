@@ -15,18 +15,18 @@
     <section x-list-filter>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <x-multiselect name="status" id="po-status" :label='t("purColStatus", "单据状态")' :placeholder='t("purOptionAll", "（全部）")'>
+                <select x-multiselect multiple name="status" id="po-status" :label='t("purColStatus", "单据状态")' :placeholder='t("purOptionAll", "（全部）")'>
                     {{range _, s := .StatusOptions}}
                     {{statusLabel := s.Value}}{{if s.Value == "draft"}}{{statusLabel = t("purStatDraft", "草稿")}}{{else if s.Value == "ordered"}}{{statusLabel = t("purStatOrdered", "已下单")}}{{else if s.Value == "partial"}}{{statusLabel = t("purStatPartial", "部分到货")}}{{else if s.Value == "received"}}{{statusLabel = t("purStatReceived", "已到货")}}{{else if s.Value == "exception"}}{{statusLabel = t("purHasException", "异常")}}{{else if s.Value == "finished"}}{{statusLabel = t("purStatFinished", "已完结")}}{{else if s.Value == "cancelled"}}{{statusLabel = t("purStatCanceled", "已取消")}}{{end}}
-                    <option :value="s.Value" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">{{statusLabel}}</option>
+                    <option :value="s.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">{{statusLabel}}</option>
                     {{end}}
-                </x-multiselect>
-                <x-multiselect name="sourceId" id="po-source" :label='t("purColSource", "货源")' :placeholder='t("purFltOptSrcAll", "（全部）")'>
+                </select>
+                <select x-multiselect multiple name="sourceId" id="po-source" :label='t("purColSource", "货源")' :placeholder='t("purFltOptSrcAll", "（全部）")'>
                     {{range _, s := .Sources}}
                     {{srcTypeLabel := s.Type}}{{if s.Type == "internal"}}{{srcTypeLabel = t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if s.Type == "external"}}{{srcTypeLabel = t("srcStatsExt", "外部供应商")}}{{end}}
-                    <option :value="s.ID" :checked="(isset(.FilterSources) && has(.FilterSources, s.ID))">{{sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)}}</option>
+                    <option :value="s.ID" :selected="(isset(.FilterSources) && has(.FilterSources, s.ID))">{{sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)}}</option>
                     {{end}}
-                </x-multiselect>
+                </select>
                 <input x-search type="search" class="form-input" id="po-keyword" name="keyword" :value="filterKeyword" :placeholder='t("purFltPhKeyword", "单号 / 备注")' :label='t("purFilterLblKw", "关键词")'>
                 <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(isset(.FilterStatuses) && len(.FilterStatuses) > 0) || (isset(.FilterSources) && len(.FilterSources) > 0) || filterKeyword != ""'></a>
             </form>
@@ -69,9 +69,9 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(orders) > 0}}
-        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("purBulkCan", "批量取消") }}</button>
-        </x-bulk-bar>
+        </div>
         {{end}}
         {{end}}
 

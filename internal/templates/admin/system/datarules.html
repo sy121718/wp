@@ -41,9 +41,9 @@
         <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk}}{{if len(.Rows) > 0}}
-        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("ruleConfirmDel", "确认删除？")' danger></button>
-        </x-bulk-bar>
+        </div>
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>

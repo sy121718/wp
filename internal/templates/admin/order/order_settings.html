@@ -29,13 +29,13 @@
     </form>
     {{end}}
 
-    <x-tabs id="order-settings-tabs">
-        <x-tab-list>
+    <div x-tabs id="order-settings-tabs">
+        <div x-tab-list>
         <button x-tab type="button" panel="os-trade" :label='t("oeSetTabTrade", "交易与超时")' active></button>
         <button x-tab type="button" panel="os-after" :label='t("oeSetTabAfter", "售后与完结")'></button>
         <button x-tab type="button" panel="os-number" :label='t("oeSetTabNo", "订单编号")'></button>
         <button x-tab type="button" panel="os-notify" :label='t("oeNotifyTitle", "订单通知模板")'></button>
-        </x-tab-list>
+        </div>
 
         <form data-dirty-guard id="order-settings-form" data-write method="post" action="/admin/orders/settings/save"
               data-write-target="result"
@@ -46,7 +46,7 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
 
-            <x-tab-panel panel="os-trade" active>
+            <div x-tab-panel panel="os-trade" active>
             <section class="card card-body">
                 <h2 class="card-title">{{ t("oeSetTiming", "支付与售后") }}</h2>
                 <p class="page-sub">{{ t("oeSetTradeDesc", "未支付订单的自动取消，以及待完结订单的提醒节奏。") }}</p>
@@ -68,9 +68,9 @@
                 </div>
                 {{end}}
             </section>
-            </x-tab-panel>
+            </div>
 
-            <x-tab-panel panel="os-after">
+            <div x-tab-panel panel="os-after">
             <section class="card card-body">
                 <h2 class="card-title">{{ t("owAutoFinish", "发货后无售后自动完结") }}</h2>
                 <p class="page-sub">{{ t("oeSetAfterDesc", "退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。") }}</p>
@@ -96,9 +96,9 @@
                 </div>
                 {{end}}
             </section>
-            </x-tab-panel>
+            </div>
 
-            <x-tab-panel panel="os-number">
+            <div x-tab-panel panel="os-number">
             <section class="card card-body">
                 <h2 class="card-title">{{ t("oeSetTabNo", "订单编号") }}</h2>
                 <p class="page-sub">{{ t("oeSetNoDesc", "订单号生成规则；修改只影响此后创建的新订单。") }}</p>
@@ -115,10 +115,10 @@
                 </div>
                 {{end}}
             </section>
-            </x-tab-panel>
+            </div>
         </form>
 
-        <x-tab-panel panel="os-notify">
+        <div x-tab-panel panel="os-notify">
         <form data-dirty-guard id="order-notify-settings-form" data-write method="post" action="/admin/orders/settings/notify/save"
               data-write-target="result"
               data-write-swap="innerHTML" data-write-reload>
@@ -210,7 +210,7 @@
                 {{end}}
             </section>
         </form>
-        </x-tab-panel>
-    </x-tabs>
+        </div>
+    </div>
 </div>
 {{end}}

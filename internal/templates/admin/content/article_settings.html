@@ -8,13 +8,13 @@
 {{b := .Binding}}
 {{selectedProject := .SelectedProject}}
 <div class="stack settings-page">
-    <x-tabs id="article-settings-tabs">
-    <x-tab-list>
+    <div x-tabs id="article-settings-tabs">
+    <div x-tab-list>
     <button x-tab type="button" panel="art-s-tpl" :label='t("aSetTabTpl", "模板绑定")' active></button>
     <button x-tab type="button" panel="art-s-list" :label='t("aSetTabList", "文章列表")'></button>
-    </x-tab-list>
+    </div>
 
-    <x-tab-panel panel="art-s-tpl" active>
+    <div x-tab-panel panel="art-s-tpl" active>
     {{detailLabel := t("aSetTplDetail", "默认文章详情模板")}}
     {{archiveLabel := t("aSetTplArchive", "默认文章列表模板")}}
     {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
@@ -24,9 +24,9 @@
         dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "article"),
         projectID=selectedProject,
         allowed=canAccess("/api/content/update", "POST"))}}
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="art-s-list">
+    <div x-tab-panel panel="art-s-list">
     <form data-write method="post" action="/admin/articles/settings/save"
           data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
@@ -55,7 +55,7 @@
             {{end}}
         </section>
     </form>
-    </x-tab-panel>
-    </x-tabs>
+    </div>
+    </div>
 </div>
 {{end}}

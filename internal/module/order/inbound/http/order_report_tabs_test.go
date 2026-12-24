@@ -48,11 +48,11 @@ func TestOrderReportPagesUseTabsShell(t *testing.T) {
 			t.Fatalf("read %s: %v", tc.file, err)
 		}
 		body := string(raw)
-		if !strings.Contains(body, `<x-tabs>`) {
+		if !strings.Contains(body, `<div x-tabs>`) || !strings.Contains(body, `<div x-tab-list>`) {
 			t.Fatalf("%s 未接入 tabs_shell", tc.file)
 		}
 		for _, panel := range tc.panels {
-			if !strings.Contains(body, `<x-tab-panel panel="`+panel+`"`) || !strings.Contains(body, `<button x-tab type="button" panel="`+panel+`"`) {
+			if !strings.Contains(body, `<div x-tab-panel panel="`+panel+`"`) || !strings.Contains(body, `<button x-tab type="button" panel="`+panel+`"`) {
 				t.Fatalf("%s 缺面板 %q", tc.file, panel)
 			}
 		}

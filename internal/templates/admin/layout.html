@@ -163,7 +163,7 @@
 <script type="application/json" id="admin-command-data">{{ if isset(.NavItemsJSON) }}{{ .NavItemsJSON | jsonScript }}{{ else }}[]{{ end }}</script>
 <dialog class="admin-command-dialog" id="admin-command-palette" aria-label="{{ t("cmdTitle", "命令面板") }}">
     <div class="admin-command-shell">
-        <input type="search" class="admin-command-input" id="admin-command-input" autocomplete="off" spellcheck="false" placeholder="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}" aria-label="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}">
+        <input type="search" class="form-input admin-command-input" id="admin-command-input" autocomplete="off" spellcheck="false" placeholder="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}" aria-label="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}">
         <div class="admin-command-list" id="admin-command-list" role="listbox" aria-label="{{ t("cmdTitle", "命令面板") }}"></div>
         <p class="admin-command-empty" id="admin-command-empty" hidden>{{ t("cmdEmpty", "没有匹配的页面") }}</p>
         <div class="admin-command-foot">{{ t("cmdHint", "↑↓ 选择 · Enter 打开 · Esc 关闭") }}</div>

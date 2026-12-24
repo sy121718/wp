@@ -47,14 +47,14 @@
         </dl>
     </section>
 
-    <x-tabs>
-    <x-tab-list>
+    <div x-tabs>
+    <div x-tab-list>
     <button x-tab type="button" panel="pd-lines" :label='t("pdTabLines", "采购明细与收货")' active></button>
     <button x-tab type="button" panel="pd-finance" :label='t("pdTabFinance", "账单与付款")' :active='false'></button>
     <button x-tab type="button" panel="pd-extra" :label='t("pdTabExtra", "附件与退货")' :active='false'></button>
-    </x-tab-list>
+    </div>
 
-    <x-tab-panel panel="pd-lines" active>
+    <div x-tab-panel panel="pd-lines" active>
 
     <section class="card list-card">
         <div class="card-header">
@@ -123,16 +123,16 @@
         {{end}}
     </section>
 
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="pd-finance" :active='false'>
+    <div x-tab-panel panel="pd-finance" :active='false'>
     <x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3" />
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="pd-extra" :active='false'>
+    <div x-tab-panel panel="pd-extra" :active='false'>
     <x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3" />
-    </x-tab-panel>
-    </x-tabs>
+    </div>
+    </div>
 
     {{if .Frozen}}
     {{if canAccess("/admin/corrections/apply", "POST") && canAccess("/api/inventory/purchase/update", "POST")}}

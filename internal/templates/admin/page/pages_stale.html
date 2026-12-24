@@ -52,9 +52,9 @@
             {{csrfField()}}
             <div data-write-result hidden></div>
             {{if canBulk}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button x-bulk-btn type="submit" :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")'></button>
-            </x-bulk-bar>
+            </div>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>

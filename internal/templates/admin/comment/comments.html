@@ -29,22 +29,22 @@
     <section x-list-filter>
     <form method="get" action="/admin/comments" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
-        <x-multiselect name="status" id="cm-f-status" :label='t("cmtFilterStatus", "状态")' :placeholder='t("cmtFilterAll", "全部")'>
+        <select x-multiselect multiple name="status" id="cm-f-status" :label='t("cmtFilterStatus", "状态")' :placeholder='t("cmtFilterAll", "全部")'>
             {{range _, o := .StatusOptions}}
             {{if o.Value != ""}}
             {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            <option :value="o.Value" :checked="o.Selected">{{optLbl}}</option>
+            <option :value="o.Value" :selected="o.Selected">{{optLbl}}</option>
             {{end}}
             {{end}}
-        </x-multiselect>
-        <x-multiselect name="entityType" id="cm-f-entity" :label='t("cmtEntityType", "实体类型")' :placeholder='t("cmtFilterAll", "全部")'>
+        </select>
+        <select x-multiselect multiple name="entityType" id="cm-f-entity" :label='t("cmtEntityType", "实体类型")' :placeholder='t("cmtFilterAll", "全部")'>
             {{range _, o := .EntityOptions}}
             {{if o.Value != ""}}
             {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            <option :value="o.Value" :checked="o.Selected">{{optLbl}}</option>
+            <option :value="o.Value" :selected="o.Selected">{{optLbl}}</option>
             {{end}}
             {{end}}
-        </x-multiselect>
+        </select>
         <input x-search type="search" class="form-input" id="cm-f-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cmtFilterKeyw", "关键词")' :label='t("cmtFilterKeyw", "关键词")'>
         {{if .FilterEntityID != ""}}
         {* 从文章页深链进来时锁定单个对象：芯片给出当前筛选对象与一键清除。 *}
@@ -81,11 +81,11 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if len(.Rows) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden :data-confirm='t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")'>{{t("cmtActionReject", "驳回")}}</button>
                 <button type="submit" class="btn btn-sm btn-danger" name="status" value="spam" data-requires-js hidden :data-confirm='t("cmtAskSpam", "把选中的评论标记为垃圾？")'>{{t("cmtActionSpam", "标记垃圾")}}</button>
-            </x-bulk-bar>
+            </div>
             {{end}}
             <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
         {{end}}

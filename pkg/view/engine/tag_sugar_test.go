@@ -27,7 +27,7 @@ func testSugarRegistry(t *testing.T) *SugarRegistry {
 			Required: []string{"href"},
 		},
 		{
-			Tag:         "x-segmented",
+			Tag: "x-segmented", Element: "select",
 			Import:      "/admin/partials/filter_controls.html",
 			Kind:        SugarPair,
 			Block:       "segmentedOpen",
@@ -37,7 +37,7 @@ func testSugarRegistry(t *testing.T) *SugarRegistry {
 			OptionProps: []string{"name", "value", "options"},
 		},
 		{
-			Tag:            "x-multiselect",
+			Tag: "x-multiselect", Element: "select", FixedAttr: "multiple", FixedValue: "multiple",
 			Import:         "/admin/partials/filter_controls.html",
 			Kind:           SugarPair,
 			Block:          "multiFilterOpen",
@@ -198,14 +198,14 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 
 	pageSrc := `<section x-list-filter>
 <x-search name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题" />
-<x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
+<select x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
     <option value="-1" t="aiSessStatusAll">全部状态</option>
     <option value="1"  t="aiSessStActive">进行中</option>
-</x-segmented>
-<x-multiselect name="provider" :options=".Providers" :value="f.ProviderKeys"
-               t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部供应商" />
-<x-multiselect x-if="!.MineOnly" name="user" :options=".Creators" :value="f.CreateBys"
-               t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人" />
+</select>
+<select x-multiselect multiple name="provider" :options=".Providers" :value="f.ProviderKeys"
+               t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部供应商"></select>
+<select x-multiselect multiple x-if="!.MineOnly" name="user" :options=".Creators" :value="f.CreateBys"
+               t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人"></select>
 <x-filter-reset :href='.SessionsAction ?? "/admin/ai/sessions"' :active="f.HasFilter" />
 </section>
 <section x-list-card>
@@ -869,5 +869,14 @@ func TestNativeTemplateSlotBoundaries(t *testing.T) {
 	}
 	if _, err := ExpandSugar("bad.html", `<template x-slot="actions"></template>`, reg); err == nil {
 		t.Fatal("应拒绝无宿主的插槽")
+	}
+}
+
+func TestBoundOptionRejectsChecked(t *testing.T) {
+	reg := testSugarRegistry(t)
+	for _, attr := range []string{"checked", `:checked=".Flag"`} {
+		if _, err := ExpandSugar("options.html", `<select x-segmented name="s"><option `+attr+`>条件</option></select>`, reg); err == nil || !strings.Contains(err.Error(), "checked") {
+			t.Errorf("应拒绝 %s：%v", attr, err)
+		}
 	}
 }

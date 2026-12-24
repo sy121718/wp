@@ -80,19 +80,19 @@
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
         <input x-search type="search" class="form-input" id="article-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artsFilterHint", "文章标题 / 路径")' :label='t("artsFilterLabel", "关键词")'>
-        <x-multiselect name="categoryId" id="article-filter-category" :label='t("artsColCategory", "分类")' :placeholder='t("artsCatAll", "全部分类")'>
+        <select x-multiselect multiple name="categoryId" id="article-filter-category" :label='t("artsColCategory", "分类")' :placeholder='t("artsCatAll", "全部分类")'>
             {{if isset(.CategoryOptions)}}
             {{range _, c := catOptions}}
             {{isCatSel := has(catIDs, c.ID) || (catID != "" && c.ID == catID)}}
-            <option :value="c.ID" :checked="isCatSel">{{c.Title}}</option>
+            <option :value="c.ID" :selected="isCatSel">{{c.Title}}</option>
             {{end}}
             {{end}}
-        </x-multiselect>
-        <x-segmented name="status" :label='t("artsColState", "状态")' :ariaLabel='t("artsColState", "状态")'>
-            <option value="" t="artTabAll" :checked='(status == "")'>全部</option>
-            <option value="published" t="artTabPub" :checked='(status == "published")'>已发布</option>
-            <option value="unpublished" t="artTabUnpub" :checked='(status == "unpublished")'>未发布</option>
-        </x-segmented>
+        </select>
+        <select x-segmented name="status" :label='t("artsColState", "状态")' :ariaLabel='t("artsColState", "状态")'>
+            <option value="" t="artTabAll" :selected='(status == "")'>全部</option>
+            <option value="published" t="artTabPub" :selected='(status == "published")'>已发布</option>
+            <option value="unpublished" t="artTabUnpub" :selected='(status == "unpublished")'>未发布</option>
+        </select>
         <div class="filter-field">
             <span class="filter-axis-label">{{ t("artsUpdatedAt", "更新时间") }}</span>
             {{include "../partials/date_filter.html" map(
@@ -139,7 +139,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk && !.Empty}}
-        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             {{if canUpdate}}
             <select class="form-select" name="categoryId" form="articles-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
                 <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
@@ -164,7 +164,7 @@
             {{if canDelete}}
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。")' danger></button>
             {{end}}
-        </x-bulk-bar>
+        </div>
         {{end}}
         <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artsTableAria", "文章列表")'>
 <template x-slot="head"><th>{{ t("artsColTitle", "标题") }}</th>

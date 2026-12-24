@@ -85,7 +85,7 @@ func newSlotCloseFunc() Func {
 	})
 }
 
-// FilterOptionView 是 `<select x-select>` / `<x-multiselect>` / `<x-segmented>` 归一化后的选项事实。
+// FilterOptionView 是 `<select x-select>` / `<select x-multiselect multiple>` / `<select x-segmented>` 归一化后的选项事实。
 type FilterOptionView struct {
 	Value   string
 	Label   string

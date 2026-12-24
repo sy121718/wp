@@ -17,18 +17,18 @@
         <input type="hidden" name="status" value="{{q.Status}}">
         {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
         {{if q.ProductID != ""}}<input type="hidden" name="productId" value="{{q.ProductID}}">{{end}}
-        <x-multiselect name="serviceType" id="as-filter-type" :label='t("owAsType", "售后类型")' :placeholder='t("owAll", "全部")'>
-            <option value="return_refund" t="owReturnRefund" :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "return_refund"))'>退货退款</option>
-            <option value="refund_only" t="owRefundOnly" :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "refund_only"))'>仅退款 / 补差价</option>
-            <option value="exchange" t="owExchange" :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "exchange"))'>换货</option>
-            <option value="reship" t="owReship" :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "reship"))'>补发</option>
-            <option value="gift" t="owGift" :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "gift"))'>赠送</option>
-        </x-multiselect>
-        <x-segmented name="stage" :label='t("owAsStage", "来源阶段")' :ariaLabel='t("owAsStage", "来源阶段")'>
-            <option value="" t="owAll" :checked='q.Stage == ""'>全部</option>
-            <option value="pre_complete" t="owBeforeFinish" :checked='q.Stage == "pre_complete"'>完结前</option>
-            <option value="post_complete" t="owAfterFinish" :checked='q.Stage == "post_complete"'>完结后</option>
-        </x-segmented>
+        <select x-multiselect multiple name="serviceType" id="as-filter-type" :label='t("owAsType", "售后类型")' :placeholder='t("owAll", "全部")'>
+            <option value="return_refund" t="owReturnRefund" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "return_refund"))'>退货退款</option>
+            <option value="refund_only" t="owRefundOnly" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "refund_only"))'>仅退款 / 补差价</option>
+            <option value="exchange" t="owExchange" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "exchange"))'>换货</option>
+            <option value="reship" t="owReship" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "reship"))'>补发</option>
+            <option value="gift" t="owGift" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "gift"))'>赠送</option>
+        </select>
+        <select x-segmented name="stage" :label='t("owAsStage", "来源阶段")' :ariaLabel='t("owAsStage", "来源阶段")'>
+            <option value="" t="owAll" :selected='q.Stage == ""'>全部</option>
+            <option value="pre_complete" t="owBeforeFinish" :selected='q.Stage == "pre_complete"'>完结前</option>
+            <option value="post_complete" t="owAfterFinish" :selected='q.Stage == "post_complete"'>完结后</option>
+        </select>
         <input x-search type="search" class="form-input" id="as-keyword" name="keyword" :value="q.Keyword" :label='t("owKeyword", "关键词")' :placeholder='t("owKeyword", "关键词")' :aria-label='t("owKeyword", "关键词")'>
         {{if q.OrderID}}<input type="hidden" name="orderId" value="{{q.OrderID}}">{{end}}
         <a x-filter-reset :href='route("admin.order.returns", "project", p)' :active="(.HasFilter ?? false)"></a>

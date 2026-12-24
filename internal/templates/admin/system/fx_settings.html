@@ -29,14 +29,14 @@
 
     {* 三块内容按「先定规则、再看历史、最后查日志」的顺序分页签：
        同步参数是决策，历史与日志是证据，把它们竖着摊开会让首屏只有表单。 *}
-    <x-tabs id="fx-tabs">
-    <x-tab-list>
+    <div x-tabs id="fx-tabs">
+    <div x-tab-list>
     <button x-tab type="button" panel="fx-rules" :label='t("fxTabRules", "同步规则")' active></button>
     <button x-tab type="button" panel="fx-rates" :label='t("fxTabRates", "汇率历史")'></button>
     <button x-tab type="button" panel="fx-logs" :label='t("fxTabLogs", "同步与变更日志")'></button>
-    </x-tab-list>
+    </div>
 
-    <x-tab-panel panel="fx-rules" active>
+    <div x-tab-panel panel="fx-rules" active>
     {* 卡片 1：主币种与自动同步参数 *}
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxCardSync", "主币种与自动同步") }}</h2>
@@ -96,8 +96,8 @@
         </form>
     </section>
 
-    </x-tab-panel>
-    <x-tab-panel panel="fx-rates">
+    </div>
+    <div x-tab-panel panel="fx-rates">
     {* 卡片 2：汇率历史（只读）+ 手工新增 *}
     <section class="card card-body">
         <div class="list-card-head">
@@ -136,8 +136,8 @@
     </section>
 
     {* 卡片 3：同步日志与待人工确认 *}
-    </x-tab-panel>
-    <x-tab-panel panel="fx-logs">
+    </div>
+    <div x-tab-panel panel="fx-logs">
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxLogs", "同步日志与待确认") }}</h2>
         <div class="table-wrap table-scroll" tabindex="0">
@@ -220,7 +220,7 @@
         </ul>
         {{end}}
     </section>
-    </x-tab-panel>
-    </x-tabs>
+    </div>
+    </div>
 </div>
 {{end}}

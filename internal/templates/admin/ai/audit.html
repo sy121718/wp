@@ -26,12 +26,12 @@
                         "showActions", "0")}}
                 </div>
                 <input x-search type="search" class="form-input" id="ai-audit-tool" name="tool" :value="f.Tool" :placeholder='t("auditFilterPh", "工具名")' :aria-label='t("auditFilterTool", "工具")'>
-                <x-multiselect name="status" id="ai-audit-status" :label='t("auditStatus", "状态")' :placeholder='t("auditAllStatus", "全部状态")'>
-                    <option value="ok" t="statusOk" :checked='(isset(f.Statuses) && has(f.Statuses, "ok"))'>成功</option>
-                    <option value="args_error" t="statusArgsErr" :checked='(isset(f.Statuses) && has(f.Statuses, "args_error"))'>参数错误</option>
-                    <option value="forbidden" t="statusForbidden" :checked='(isset(f.Statuses) && has(f.Statuses, "forbidden"))'>无权限</option>
-                    <option value="failed" t="statusFailed" :checked='(isset(f.Statuses) && has(f.Statuses, "failed"))'>失败</option>
-                </x-multiselect>
+                <select x-multiselect multiple name="status" id="ai-audit-status" :label='t("auditStatus", "状态")' :placeholder='t("auditAllStatus", "全部状态")'>
+                    <option value="ok" t="statusOk" :selected='(isset(f.Statuses) && has(f.Statuses, "ok"))'>成功</option>
+                    <option value="args_error" t="statusArgsErr" :selected='(isset(f.Statuses) && has(f.Statuses, "args_error"))'>参数错误</option>
+                    <option value="forbidden" t="statusForbidden" :selected='(isset(f.Statuses) && has(f.Statuses, "forbidden"))'>无权限</option>
+                    <option value="failed" t="statusFailed" :selected='(isset(f.Statuses) && has(f.Statuses, "failed"))'>失败</option>
+                </select>
                 <div class="filter-field">
                     <input type="number" class="form-input" name="session" min="1" step="1"
                            value="{{if f.Session > 0}}{{f.Session}}{{end}}"

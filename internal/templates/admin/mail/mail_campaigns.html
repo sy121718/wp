@@ -33,13 +33,13 @@
     <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
       <input x-search type="search" class="form-input" id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :aria-label='t("mlCampsKw", "关键词")'>
-      <x-multiselect name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
-        <option value="draft" t="mlCampStDraft" :checked='(isset(.Statuses) && has(.Statuses, "draft"))'>草稿</option>
-        <option value="scheduled" t="mailCampSch" :checked='(isset(.Statuses) && has(.Statuses, "scheduled"))'>已定时</option>
-        <option value="sending" t="mlCampStSending" :checked='(isset(.Statuses) && has(.Statuses, "sending"))'>发送中</option>
-        <option value="sent" t="mlCampStSent" :checked='(isset(.Statuses) && has(.Statuses, "sent"))'>已完成</option>
-        <option value="failed" t="mlCampStFailed" :checked='(isset(.Statuses) && has(.Statuses, "failed"))'>失败</option>
-      </x-multiselect>
+      <select x-multiselect multiple name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
+        <option value="draft" t="mlCampStDraft" :selected='(isset(.Statuses) && has(.Statuses, "draft"))'>草稿</option>
+        <option value="scheduled" t="mailCampSch" :selected='(isset(.Statuses) && has(.Statuses, "scheduled"))'>已定时</option>
+        <option value="sending" t="mlCampStSending" :selected='(isset(.Statuses) && has(.Statuses, "sending"))'>发送中</option>
+        <option value="sent" t="mlCampStSent" :selected='(isset(.Statuses) && has(.Statuses, "sent"))'>已完成</option>
+        <option value="failed" t="mlCampStFailed" :selected='(isset(.Statuses) && has(.Statuses, "failed"))'>失败</option>
+      </select>
       <a x-filter-reset :href=".BasePath" :active="(.HasFilter ?? false)"></a>
     </form>
   </section>
@@ -60,9 +60,9 @@
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Campaigns) > 0}}
-      <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+      <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")'>{{t("uiBulkDelete", "批量删除")}}</button>
-      </x-bulk-bar>
+      </div>
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampsHeading", "群发活动") }}">
       <table class="data-table"{{if canBulk}} data-selectable{{end}}>

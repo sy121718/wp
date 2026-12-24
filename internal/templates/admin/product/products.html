@@ -32,26 +32,26 @@
         <input type="hidden" name="attrValue" value="{{fAttrValue}}">
         {{end}}
         <input x-search type="search" class="form-input" id="products-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
-        <x-multiselect name="status" id="products-filter-status" :label='t("pStatus", "状态")' :placeholder='t("pStatusAll", "全部状态")'>
-            <option value="draft" t="pStatusDraft" :checked='has(fStatuses, "draft")'>草稿</option>
-            <option value="published" t="pStatusLive" :checked='has(fStatuses, "published")'>已上架</option>
-            <option value="archived" t="pStatusArchived" :checked='has(fStatuses, "archived")'>已下架</option>
-        </x-multiselect>
-        <x-multiselect name="categoryId" id="products-filter-category" :label='t("pCats", "分类")' :placeholder='t("pCatAll", "全部分类")'>
+        <select x-multiselect multiple name="status" id="products-filter-status" :label='t("pStatus", "状态")' :placeholder='t("pStatusAll", "全部状态")'>
+            <option value="draft" t="pStatusDraft" :selected='has(fStatuses, "draft")'>草稿</option>
+            <option value="published" t="pStatusLive" :selected='has(fStatuses, "published")'>已上架</option>
+            <option value="archived" t="pStatusArchived" :selected='has(fStatuses, "archived")'>已下架</option>
+        </select>
+        <select x-multiselect multiple name="categoryId" id="products-filter-category" :label='t("pCats", "分类")' :placeholder='t("pCatAll", "全部分类")'>
             {{range _, c := .Categories}}
-            <option :value="c.ID" :checked="has(fCategories, c.ID)">{{c.Name}}</option>
+            <option :value="c.ID" :selected="has(fCategories, c.ID)">{{c.Name}}</option>
             {{end}}
-        </x-multiselect>
-        <x-multiselect name="brandId" id="products-filter-brand" :label='t("pBrand", "品牌")' :placeholder='t("pBrandAll", "全部品牌")'>
+        </select>
+        <select x-multiselect multiple name="brandId" id="products-filter-brand" :label='t("pBrand", "品牌")' :placeholder='t("pBrandAll", "全部品牌")'>
             {{range _, b := .Brands}}
-            <option :value="b.ID" :checked="has(fBrands, b.ID)">{{b.Name}}</option>
+            <option :value="b.ID" :selected="has(fBrands, b.ID)">{{b.Name}}</option>
             {{end}}
-        </x-multiselect>
-        <x-multiselect name="tagId" id="products-filter-tag" :label='t("pTagsTitle", "标签")' :placeholder='t("pTagAll", "全部标签")'>
+        </select>
+        <select x-multiselect multiple name="tagId" id="products-filter-tag" :label='t("pTagsTitle", "标签")' :placeholder='t("pTagAll", "全部标签")'>
             {{range _, g := .Tags}}
-            <option :value="g.ID" :checked="has(fTags, g.ID)">{{g.Name}}</option>
+            <option :value="g.ID" :selected="has(fTags, g.ID)">{{g.Name}}</option>
             {{end}}
-        </x-multiselect>
+        </select>
         <a x-filter-reset :href="reset" :active="hasActiveFilter"></a>
     </form>
     {{if hasAttrFilter}}
@@ -85,7 +85,7 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if canBulk && len(.Result.Items) > 0}}
-            <x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
                 {{if canUpdate}}
                 <select class="form-select" name="categoryIds" form="products-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
                     <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
@@ -108,7 +108,7 @@
                         form="products-bulk-del"
                         data-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}" data-confirm-danger>{{ t("uiBulkDel", "批量删除") }}</button>
                 {{end}}
-            </x-bulk-bar>
+            </div>
             {{end}}
             <div id="products-bulk-result" role="status"></div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pListTitle", "商品列表") }}">

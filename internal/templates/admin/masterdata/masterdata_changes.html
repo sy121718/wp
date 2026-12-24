@@ -46,12 +46,12 @@
                         "hint", "",
                         "showActions", "0")}}
                 </div>
-                <x-multiselect name="entityType" id="md-entity-type" :label='t("mdColEntity", "实体")' :placeholder='t("mdEntityAll", "（实体类型：全部）")'>
+                <select x-multiselect multiple name="entityType" id="md-entity-type" :label='t("mdColEntity", "实体")' :placeholder='t("mdEntityAll", "（实体类型：全部）")'>
                     {{range _, opt := .EntityTypes}}
                     {{optLabel := opt.LabelFallb}}{{if opt.LabelKey}}{{optLabel = t(opt.LabelKey, opt.LabelFallb)}}{{end}}
-                    <option :value="opt.Value" :checked="(isset(.FilterEntityTypes) && has(.FilterEntityTypes, opt.Value))">{{optLabel}}</option>
+                    <option :value="opt.Value" :selected="(isset(.FilterEntityTypes) && has(.FilterEntityTypes, opt.Value))">{{optLabel}}</option>
                     {{end}}
-                </x-multiselect>
+                </select>
                 <div class="filter-field">
                     <label for="md-entity-id">{{ t("mdLabelEntityId", "实体 id") }}</label>
                     <input class="form-input" id="md-entity-id" type="text" name="entityId" :value='.FilterEntityID' :placeholder='t("mdPhEntityId", "uuid")' autocomplete="off">
@@ -60,12 +60,12 @@
                     <label for="md-field">{{ t("mdColField", "字段") }}</label>
                     <input class="form-input" id="md-field" type="text" name="field" :value='.FilterField' :placeholder='t("mdPhField", "price / status")' autocomplete="off">
                 </div>
-                <x-multiselect name="action" id="md-action" :label='t("mdColAction", "动作")' :placeholder='t("mdActionAll", "（动作：全部）")'>
+                <select x-multiselect multiple name="action" id="md-action" :label='t("mdColAction", "动作")' :placeholder='t("mdActionAll", "（动作：全部）")'>
                     {{range _, a := .Actions}}
                     {{actLabel := a.LabelFallb}}{{if a.LabelKey}}{{actLabel = t(a.LabelKey, a.LabelFallb)}}{{end}}
-                    <option :value="a.Value" :checked="(isset(.FilterActions) && has(.FilterActions, a.Value))">{{actLabel}}</option>
+                    <option :value="a.Value" :selected="(isset(.FilterActions) && has(.FilterActions, a.Value))">{{actLabel}}</option>
                     {{end}}
-                </x-multiselect>
+                </select>
                 <input x-search type="search" class="form-input" id="md-keyword" name="keyword" :value=".FilterKeyword" :label='t("mdLabelKeyword", "实体名")' :placeholder='t("mdPhKeyword", "关键词")' :aria-label='t("mdLabelKeyword", "实体名")'>
                 <div class="filter-field">
                     <label for="md-operator">{{ t("mdColOperator", "操作人") }}</label>

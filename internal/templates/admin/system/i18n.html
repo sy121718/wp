@@ -23,21 +23,21 @@
     <section x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
         <input x-search type="search" class="form-input" id="i18n-keyword" name="keyword" :value=".Keyword" :placeholder='t("lngPhKeyword", "key 或内容关键词")' :aria-label='t("lngPhKeyword", "key 或内容关键词")'>
-        <x-multiselect name="category" id="i18n-cat" :label='t("lngLblCategory", "分类")' :placeholder='t("lngOptAllCats", "全部分类")'>
+        <select x-multiselect multiple name="category" id="i18n-cat" :label='t("lngLblCategory", "分类")' :placeholder='t("lngOptAllCats", "全部分类")'>
             {{range _, cat := cats}}
-            <option :value="cat" :checked="((isset(.CatFilters) && has(.CatFilters, cat)) || cat == catFilter)">{{cat}}</option>
+            <option :value="cat" :selected="((isset(.CatFilters) && has(.CatFilters, cat)) || cat == catFilter)">{{cat}}</option>
             {{end}}
-        </x-multiselect>
-        <x-multiselect name="scope" id="i18n-scope" :label='t("lngLblScope", "作用域")' :placeholder='t("lngOptAllScopes", "全部作用域")'>
+        </select>
+        <select x-multiselect multiple name="scope" id="i18n-scope" :label='t("lngLblScope", "作用域")' :placeholder='t("lngOptAllScopes", "全部作用域")'>
             {{if isset(.Scopes)}}{{range _, s := .Scopes}}
-            <option :value="s" :checked="((isset(.ScopeFilters) && has(.ScopeFilters, s)) || s == scopeFilter)">{{s}}</option>
+            <option :value="s" :selected="((isset(.ScopeFilters) && has(.ScopeFilters, s)) || s == scopeFilter)">{{s}}</option>
             {{end}}{{end}}
-        </x-multiselect>
-        <x-multiselect name="missing" id="i18n-missing" :label='t("lngLblMissing", "缺译语言")' :placeholder='t("lngOptNoMissing", "不限缺译")'>
+        </select>
+        <select x-multiselect multiple name="missing" id="i18n-missing" :label='t("lngLblMissing", "缺译语言")' :placeholder='t("lngOptNoMissing", "不限缺译")'>
             {{range _, l := langs}}
-            <option :value="l" :checked="((isset(.MissingLangs) && has(.MissingLangs, l)) || l == missingLang)">{{l}}</option>
+            <option :value="l" :selected="((isset(.MissingLangs) && has(.MissingLangs, l)) || l == missingLang)">{{l}}</option>
             {{end}}
-        </x-multiselect>
+        </select>
         <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
         <a x-filter-reset href="/admin/i18n" :active="(.HasFilter ?? false)"></a>
     </form>
@@ -59,9 +59,9 @@
         <p class="form-hint" data-write-status role="alert" hidden></p>
         <div id="i18n-write-result"></div>
         {{if canManage}}{{if len(rows) > 0}}
-        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button data-requires-js hidden type="submit" form="i18n-bulk" class="btn btn-sm btn-danger">{{t("uiBulkDelete", "批量删除")}}</button>
-        </x-bulk-bar>
+        </div>
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">

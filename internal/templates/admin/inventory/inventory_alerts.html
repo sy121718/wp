@@ -33,22 +33,22 @@
     </section>
     {{end}}
     <section class="card card-body">
-        <x-tabs>
-            <x-tab-list>
+        <div x-tabs>
+            <div x-tab-list>
                 <button x-tab type="button" panel="alerts-out" :label='sprintf("%s（%s）", t("alertsOut", "缺货"), len(.OutOfStock))' active></button>
                 <button x-tab type="button" panel="alerts-low" :label='sprintf("%s（%s）", t("alertsLow", "低库存"), len(.Low))'></button>
                 <button x-tab type="button" panel="alerts-over" :label='sprintf("%s（%s）", t("alertsOver", "积压"), len(.Over))'></button>
-            </x-tab-list>
-            <x-tab-panel panel="alerts-out" active>
+            </div>
+            <div x-tab-panel panel="alerts-out" active>
                 {{include "../partials/alert_table.html" map("Rows", .OutOfStock, "SelectedProject", selectedProject, "EmptyText", t("alertsOutEmpty", "没有缺货 SKU"))}}
-            </x-tab-panel>
-            <x-tab-panel panel="alerts-low">
+            </div>
+            <div x-tab-panel panel="alerts-low">
                 {{include "../partials/alert_table.html" map("Rows", .Low, "SelectedProject", selectedProject, "EmptyText", t("alertsLowEmpty", "没有低库存 SKU"))}}
-            </x-tab-panel>
-            <x-tab-panel panel="alerts-over">
+            </div>
+            <div x-tab-panel panel="alerts-over">
                 {{include "../partials/alert_table.html" map("Rows", .Over, "SelectedProject", selectedProject, "EmptyText", t("alertsOverEmpty", "没有积压 SKU"))}}
-            </x-tab-panel>
-        </x-tabs>
+            </div>
+        </div>
     </section>
 </div>
 {{end}}

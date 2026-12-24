@@ -51,15 +51,15 @@
     {{end}}
 
     {{if sel}}
-    <x-tabs id="index-tabs">
-    <x-tab-list>
+    <div x-tabs id="index-tabs">
+    <div x-tab-list>
     <button x-tab type="button" panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active></button>
     {{if canCrawlRead}}
     <button x-tab type="button" panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")'></button>
     {{end}}
-    </x-tab-list>
+    </div>
 
-    <x-tab-panel panel="ix-overview" active>
+    <div x-tab-panel panel="ix-overview" active>
     <div class="stack">
       {* 摘要与原因分布随页面一次渲染；sitemap 是栈内最后一块，懒加载不推动其它元素。 *}
       {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}
@@ -68,10 +68,10 @@
       <x-widget :src='(selectedSiteID != "" ? queryURL("/admin/traffic/index/sitemap", "project", sel, "siteId", selectedSiteID) : queryURL("/admin/traffic/index/sitemap", "project", sel))'
                 class="card card-body" swap="innerHTML" />
     </div>
-    </x-tab-panel>
+    </div>
 
     {{if canCrawlRead}}
-    <x-tab-panel panel="ix-crawl">
+    <div x-tab-panel panel="ix-crawl">
     <div class="stack">
     {* 非默认页签初始 hidden（display:none），intersect 仅在首次激活页签可见时拉取一次，默认页签下零请求/零查询/零轮询。 *}
     <x-widget id="crawl-panel"
@@ -79,9 +79,9 @@
               trigger="intersect"
               class="card card-body" />
     </div>
-    </x-tab-panel>
+    </div>
     {{end}}
-    </x-tabs>
+    </div>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

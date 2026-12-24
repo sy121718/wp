@@ -9,21 +9,21 @@
     </section>
 
     {* 三块按用途切 Tab：周期趋势 / 商品销量 / 订单明细 —— 原来纵向平铺读到最后要翻三次屏。 *}
-    <x-tabs>
-    <x-tab-list>
+    <div x-tabs>
+    <div x-tab-list>
         <button x-tab type="button" panel="ow-period" :label='t("owTabPeriod", "周期汇总")' active></button>
         <button x-tab type="button" panel="ow-products" :label='t("owTabProducts", "商品销量")'></button>
         <button x-tab type="button" panel="ow-orders" :label='t("owTabOrders", "订单明细")'></button>
-    </x-tab-list>
+    </div>
 
-    <x-tab-panel panel="ow-period" active>
+    <div x-tab-panel panel="ow-period" active>
     <div class="stack">
         {{include "components/order_settlement_metrics.html" .Settlement}}
         {{include "components/order_settlement_periods.html" .Settlement}}
     </div>
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="ow-products">
+    <div x-tab-panel panel="ow-products">
     <div class="stack">
         <section x-list-card :title='t("owSold", "卖了什么货")'>
     <template x-slot="actions">
@@ -36,9 +36,9 @@
         </table></div>
         </section>
     </div>
-    </x-tab-panel>
+    </div>
 
-    <x-tab-panel panel="ow-orders">
+    <div x-tab-panel panel="ow-orders">
     <div class="stack">
         <section x-list-card :title='t("owCompleted", "已完结订单")'>
         <div class="table-wrap table-scroll" tabindex="0"><table class="data-table data-table-wide">
@@ -55,7 +55,7 @@
         {{pagerBar(.Pagination, .["req_path"])}}
         </section>
     </div>
-    </x-tab-panel>
-    </x-tabs>
+    </div>
+    </div>
 </div>
 {{end}}

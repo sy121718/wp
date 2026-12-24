@@ -16,14 +16,14 @@
     <section x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <x-multiselect name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
+                <select x-multiselect multiple name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
                     {{stLabel := o.Value}}{{if o.Value == "requested"}}{{stLabel = t("invTrRequested", "待审批")}}{{else if o.Value == "pending"}}{{stLabel = t("invTrStatusPend", "待出货")}}{{else if o.Value == "in_transit"}}{{stLabel = t("invTrInTransit", "在途")}}{{else if o.Value == "completed"}}{{stLabel = t("invTrCompleted", "已完成")}}{{else if o.Value == "rejected"}}{{stLabel = t("invTrRejected", "已驳回")}}{{else if o.Value == "cancelled"}}{{stLabel = t("invTrCancelled", "已取消")}}{{end}}
-                    <option :value="o.Value" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">{{stLabel}}</option>
+                    <option :value="o.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">{{stLabel}}</option>
                     {{end}}
                     {{end}}
-                </x-multiselect>
+                </select>
                 <input x-search type="search" class="form-input" id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :aria-label='t("invFltKeyword", "关键词")'>
                 <a x-filter-reset :href='route("admin.inventory.transfers", "projectId", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
@@ -64,14 +64,14 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
-        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             {{if canApprove}}
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("invTrBulkApp", "批量审批通过") }}</button>
             {{end}}
             {{if canCancel}}
             <button data-requires-js hidden type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger">{{ t("invTrBulkCan", "批量取消") }}</button>
             {{end}}
-        </x-bulk-bar>
+        </div>
         {{end}}
         {{end}}
 

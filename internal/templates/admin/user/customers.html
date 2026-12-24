@@ -75,17 +75,17 @@
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
-                <x-segmented name="segment" :label='t("custFieldSeg", "消费分段")'>
-                    <option value="" t="custSegmentAll" :checked='(fSegment == "")'>全部客户</option>
-                    <option value="new" t="custSegmentNew" :checked='(fSegment == "new")'>新客</option>
-                    <option value="returning" t="custSegReturn" :checked='(fSegment == "returning")'>回头客</option>
-                    <option value="repurchasing" t="custSegRebuy" :checked='(fSegment == "repurchasing")'>复购客户</option>
-                </x-segmented>
-                <x-multiselect name="tier" id="customers-filter-tier" :label='t("custFieldTier", "会员等级")' :placeholder='t("custTierNone", "不限等级")'>
+                <select x-segmented name="segment" :label='t("custFieldSeg", "消费分段")'>
+                    <option value="" t="custSegmentAll" :selected='(fSegment == "")'>全部客户</option>
+                    <option value="new" t="custSegmentNew" :selected='(fSegment == "new")'>新客</option>
+                    <option value="returning" t="custSegReturn" :selected='(fSegment == "returning")'>回头客</option>
+                    <option value="repurchasing" t="custSegRebuy" :selected='(fSegment == "repurchasing")'>复购客户</option>
+                </select>
+                <select x-multiselect multiple name="tier" id="customers-filter-tier" :label='t("custFieldTier", "会员等级")' :placeholder='t("custTierNone", "不限等级")'>
                     {{range _, tier := tiers}}
-                    <option :value="tier.ID" :checked="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">{{tier.Name}}</option>
+                    <option :value="tier.ID" :selected="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">{{tier.Name}}</option>
                     {{end}}
-                </x-multiselect>
+                </select>
                 <a x-filter-reset href="/admin/customers" :active=".FilterActive"></a>
 
                 {* 高级筛选折叠：低频维度（复购次数 / RFM / 下单时间 / 注册时间）默认收起。
@@ -104,25 +104,25 @@
                                 <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
                             </select>
                         </div>
-                        <x-segmented name="rfm" :label='t("custFieldRfm", "RFM 分段")'>
-                            <option value="" t="custRfmAll" :checked='(fRfm == "")'>不限分段</option>
-                            <option value="vip" t="custRfmVip" :checked='(fRfm == "vip")'>高价值</option>
-                            <option value="potential" t="custRfmPromis" :checked='(fRfm == "potential")'>潜力</option>
-                            <option value="low_value" t="custRfmLow" :checked='(fRfm == "low_value")'>一般</option>
-                        </x-segmented>
-                        <x-segmented name="activity" :label='t("custFieldAct", "活跃度")'>
-                            <option value="" t="custActAll" :checked='(fActivity == "")'>不限</option>
-                            <option value="active" t="custActActive" :checked='(fActivity == "active")'>活跃客户</option>
-                            <option value="inactive" t="custActInactive" :checked='(fActivity == "inactive")'>非活跃客户</option>
-                            <option value="monthly" t="custActMonthly" :checked='(fActivity == "monthly")'>月度活跃</option>
-                        </x-segmented>
-                        <x-segmented name="churn" :label='t("custFieldChurn", "流失分层")'>
-                            <option value="" t="custActAll" :checked='(fChurn == "")'>不限</option>
-                            <option value="yellow" t="custChurnYellow" :checked='(fChurn == "yellow")'>60 天 ~ 3 个月</option>
-                            <option value="orange" t="custChurnOrange" :checked='(fChurn == "orange")'>3 ~ 6 个月</option>
-                            <option value="red" t="custChurnRed" :checked='(fChurn == "red")'>6 ~ 9 个月</option>
-                            <option value="black" t="custChurnBlack" :checked='(fChurn == "black")'>9 个月以上</option>
-                        </x-segmented>
+                        <select x-segmented name="rfm" :label='t("custFieldRfm", "RFM 分段")'>
+                            <option value="" t="custRfmAll" :selected='(fRfm == "")'>不限分段</option>
+                            <option value="vip" t="custRfmVip" :selected='(fRfm == "vip")'>高价值</option>
+                            <option value="potential" t="custRfmPromis" :selected='(fRfm == "potential")'>潜力</option>
+                            <option value="low_value" t="custRfmLow" :selected='(fRfm == "low_value")'>一般</option>
+                        </select>
+                        <select x-segmented name="activity" :label='t("custFieldAct", "活跃度")'>
+                            <option value="" t="custActAll" :selected='(fActivity == "")'>不限</option>
+                            <option value="active" t="custActActive" :selected='(fActivity == "active")'>活跃客户</option>
+                            <option value="inactive" t="custActInactive" :selected='(fActivity == "inactive")'>非活跃客户</option>
+                            <option value="monthly" t="custActMonthly" :selected='(fActivity == "monthly")'>月度活跃</option>
+                        </select>
+                        <select x-segmented name="churn" :label='t("custFieldChurn", "流失分层")'>
+                            <option value="" t="custActAll" :selected='(fChurn == "")'>不限</option>
+                            <option value="yellow" t="custChurnYellow" :selected='(fChurn == "yellow")'>60 天 ~ 3 个月</option>
+                            <option value="orange" t="custChurnOrange" :selected='(fChurn == "orange")'>3 ~ 6 个月</option>
+                            <option value="red" t="custChurnRed" :selected='(fChurn == "red")'>6 ~ 9 个月</option>
+                            <option value="black" t="custChurnBlack" :selected='(fChurn == "black")'>9 个月以上</option>
+                        </select>
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
                             {{include "../partials/date_filter.html" map(
@@ -176,7 +176,7 @@
             {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(rows) > 0}}
-            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 {{if canBulkStatus}}
@@ -188,7 +188,7 @@
                         formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
                         data-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
                 {{end}}
-            </x-bulk-bar>
+            </div>
             {{end}}
         {{end}}
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("custListAria", "客户列表") }}">
