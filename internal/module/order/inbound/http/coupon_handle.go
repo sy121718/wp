@@ -22,12 +22,6 @@ import (
 	"time"
 )
 
-// CouponListPageTemplate 是优惠码列表页模板。
-const CouponListPageTemplate = "admin/order/coupons.html"
-
-// CouponFormPageTemplate 是优惠码新建 / 编辑独立页模板。
-const CouponFormDrawerTemplate = "admin/order/drawers/coupon_form.html"
-
 // CouponProjectPort 是优惠码页面所需的最小工程端口。
 type CouponProjectPort interface {
 	projectcontract.ProjectLister
@@ -244,8 +238,6 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 	return q.Encode()
 }
 
-// CouponDetailPageTemplate 是优惠码核销记录独立页模板。
-const CouponDetailPageTemplate = "admin/order/coupon_detail.html"
 
 // CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
 func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {

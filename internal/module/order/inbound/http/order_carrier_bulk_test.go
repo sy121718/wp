@@ -83,7 +83,7 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	})
 
 	h := NewHandle(stub, OrderPagePorts{Projects: orderCarrierProjectStub{id: proj}})
-	e.GET("/admin/order-carriers", h.OrderCarriersPage).Page(OrderCarriersPageTemplate)
+	e.GET("/admin/order-carriers", h.OrderCarriersPage)
 	if err := e.Group("/admin/order-carriers").BindViews(); err != nil {
 		t.Fatal(err)
 	}

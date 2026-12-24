@@ -19,16 +19,6 @@ import (
 
 // 阶段 E：订单设置页、订单概览页、商品概览页（只读报表 + 设置表单）。
 
-const (
-	orderSettingsPageTemplate      = "admin/order/order_settings.html"
-	orderOverviewPageTemplate      = "admin/order/order_overview.html"
-	orderOverviewWaterfallTemplate = "admin/order/components/order_overview_waterfall.html"
-	orderOverviewRiskTemplate      = "admin/order/components/order_overview_risk.html"
-	orderOverviewSlowTemplate      = "admin/order/components/order_overview_slow.html"
-	productOverviewTemplate        = "admin/product/product_overview.html"
-	productOverviewSplitTmpl       = "admin/product/components/product_overview_split.html"
-)
-
 // orderEPageService 是本 handle 需要的报表 / 设置页读口与设置写口（依赖在构造时一次给齐）。
 type orderEPageService interface {
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)

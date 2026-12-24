@@ -1,3 +1,4 @@
+{* @route GET /admin/orders/dispatch-form *}
 {* admin/order/drawers/order_dispatch_form.html — 分包推单宽抽屉：给每行订单项指定包裹序号与件数，订单转待出库，不扣库存。 *}
 {{o := .Order}}
 <form x-drawer method="post" id="order-dispatch-form" action="/admin/orders/dispatch" dirtyGuard :saveLabel='t("odDispatchOK", "确认分包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">

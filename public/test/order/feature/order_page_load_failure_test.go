@@ -53,11 +53,11 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
-			e.GET("/admin/orders", orders.OrdersPage).Page(orderhttp.OrderListPageTemplate)
+			e.GET("/admin/orders", orders.OrdersPage)
 			e.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
-			e.GET("/admin/coupons", coupons.CouponsPage).Page(orderhttp.CouponListPageTemplate)
-			e.GET("/admin/returns", returns.ReturnsPage).Page(orderhttp.ReturnListPageTemplate)
-			for _, prefix := range []string{"/admin/orders", "/admin/coupons", "/admin/returns"} {
+			e.GET("/admin/coupons", coupons.CouponsPage)
+			e.GET("/test/returns", returns.ReturnsPage).Page(orderhttp.ReturnListPageTemplate)
+			for _, prefix := range []string{"/admin/orders", "/admin/coupons", "/test/returns"} {
 				if err := e.Group(prefix).BindViews(); err != nil {
 					t.Fatal(err)
 				}
@@ -110,7 +110,7 @@ func assertOrderPageNoLeak(t *testing.T, where, body string) {
 var orderPageCases = []struct{ name, path string }{
 	{"订单", "/admin/orders"},
 	{"优惠码", "/admin/coupons"},
-	{"退货入库", "/admin/returns"},
+	{"退货入库", "/test/returns"},
 }
 
 var misdirectingEmptyTexts = []string{"还没有站点工程", "这个工程还没有"}

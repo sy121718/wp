@@ -1,3 +1,4 @@
+{* @route GET /admin/returns/new *}
 {{if .Order}}
 {{o := .Order}}
 <form x-drawer method="post" id="aftersale-form" action="/admin/returns/create" dirtyGuard :saveLabel='t("owCreateAs", "新建售后单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">

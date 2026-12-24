@@ -1,3 +1,4 @@
+{* @route GET /admin/orders/replace-form *}
 {* admin/order/drawers/order_replace_form.html — 凭证换品宽抽屉：释放旧预占、预占新 SKU、追加留痕，保留原购记录。 *}
 {{o := .Order}}
 <form x-drawer method="post" id="order-replace-form" action="/admin/orders/replace-item" dirtyGuard :saveLabel='t("oeBtnReplace", "凭证换品")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">

@@ -111,7 +111,7 @@ func TestOrderSettingsCarrierHrefExists(t *testing.T) {
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(renderer)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/orders/settings", NewHandle(nil, OrderPagePorts{Projects: orderEmptyProjects{}}).OrderSettingsPage).Page(orderSettingsPageTemplate)
+	r.GET("/admin/orders/settings", NewHandle(nil, OrderPagePorts{Projects: orderEmptyProjects{}}).OrderSettingsPage).Page("admin/order/order_settings.html")
 	if err := r.Group("/admin/orders/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

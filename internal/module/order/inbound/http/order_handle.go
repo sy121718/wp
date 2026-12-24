@@ -30,8 +30,6 @@ import (
 
 const orderOperatorTypeAdmin = "admin"
 
-// OrderListPageTemplate 是订单列表页模板。
-const OrderListPageTemplate = "admin/order/orders.html"
 
 const orderErrScene = "order"
 

@@ -13,8 +13,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// OrderDetailPageTemplate 是订单详情页模板：只读事实与状态，写动作走抽屉。
-const OrderDetailPageTemplate = "admin/order/order_detail.html"
 
 // OrderDetailPage 渲染订单详情页。
 func (h *Handle) OrderDetailPage(c *web.Ctx) (any, error) {

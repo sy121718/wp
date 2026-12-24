@@ -135,9 +135,9 @@ func orderChainEngine(t *testing.T, listPage, detailPage any, routes func(e *web
 			})
 			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			e.GET("/admin/orders", listPage).Page(orderhttp.OrderListPageTemplate)
+			e.GET("/admin/orders", listPage)
 			e.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
-			e.GET("/admin/orders/detail", detailPage).Page(orderhttp.OrderDetailPageTemplate)
+			e.GET("/admin/orders/detail", detailPage)
 			if err := e.Group("/admin/orders").BindViews(); err != nil {
 				t.Fatal(err)
 			}

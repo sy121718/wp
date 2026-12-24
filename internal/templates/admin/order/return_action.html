@@ -1,3 +1,4 @@
+{* @route GET /admin/returns/action *}
 {* admin/order/return_action.html — 退货动作页：一页只做一个处置动作（审核 / 拒绝 / 收货 / 补退款）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Action == "approve"}}{{t("retActApprove", "同意退货")}}{{else if .Action == "reject"}}{{t("retActionReject", "拒绝申请")}}{{else if .Action == "receive"}}{{t("retActReceive", "确认收货并退货")}}{{else}}{{t("retActRetryRfd", "补退款")}}{{end}}{{if .Detail}} · {{.Detail.Return.ReturnNo}}{{end}}{{end}}

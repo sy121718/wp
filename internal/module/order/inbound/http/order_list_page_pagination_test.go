@@ -113,21 +113,23 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(renderer)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	prefix := "/admin/" + kind
 	switch kind {
 	case "orders":
-		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page(OrderListPageTemplate)
+		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
 		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	case "coupons":
-		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage).Page(CouponListPageTemplate)
+		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage).Page("admin/order/coupons.html")
 	case "returns":
-		r.GET("/admin/returns", NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
+		prefix = "/test/returns"
+		r.GET(prefix, NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
-	if err := r.Group("/admin/" + kind).BindViews(); err != nil {
+	if err := r.Group(prefix).BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, prefix+query, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -228,7 +230,7 @@ func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, p
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page(OrderListPageTemplate)
+	r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
 	r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	if err := r.Group("/admin/orders").BindViews(); err != nil {
 		t.Fatal(err)

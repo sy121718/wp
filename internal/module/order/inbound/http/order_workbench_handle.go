@@ -16,13 +16,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	pendingWorkbenchTemplate   = "admin/order/order_pending.html"
-	completedWorkbenchTemplate = "admin/order/order_completed.html"
-	aftersaleWorkbenchTemplate = "admin/order/aftersales.html"
-	aftersaleDrawerTemplate    = "admin/order/drawers/aftersale_form.html"
-)
-
 type orderWorkbenchHandle struct {
 	svc      *orderservice.Service
 	projects projectcontract.ProjectLister

@@ -54,7 +54,7 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	view.InstallOnRouter(r)
 	r.SetRenderer(cap)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage).Page(ReturnActionPageTemplate)
+	r.GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage).Page("admin/order/return_action.html")
 	if err := r.Group("/admin/returns/action").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -127,11 +127,11 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	view.InstallOnRouter(r)
 	r.SetRenderer(cap)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/returns", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
-	if err := r.Group("/admin/returns").BindViews(); err != nil {
+	r.GET("/test/returns", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
+	if err := r.Group("/test/returns").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil))
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test/returns"+query, nil))
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
 	}
@@ -160,7 +160,7 @@ func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService
 	view.InstallOnRouter(r)
 	r.SetRenderer(cap)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage).Page(ReturnDetailPageTemplate)
+	r.GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage).Page("admin/order/return_detail.html")
 	if err := r.Group("/admin/returns/detail").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -376,12 +376,12 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		view.InstallOnRouter(r)
 		r.SetRenderer(cap)
 		r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		r.GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage).Page(ReturnDetailPageTemplate)
+		r.GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage).Page("admin/order/return_detail.html")
 		if err := r.Group("/admin/returns/detail").BindViews(); err != nil {
 			t.Fatal(err)
 		}
 		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/detail?project=p-other&returnId=7", nil))
-		if rec.Code == http.StatusOK || cap.name == ReturnDetailPageTemplate {
+		if rec.Code == http.StatusOK || cap.name == "admin/order/return_detail.html" {
 			t.Fatalf("跨工程退货详情不得渲染目标页: status=%d template=%s", rec.Code, cap.name)
 		}
 
@@ -391,12 +391,12 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		view.InstallOnRouter(r2)
 		r2.SetRenderer(cap2)
 		r2.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		r2.GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage).Page(ReturnActionPageTemplate)
+		r2.GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage).Page("admin/order/return_action.html")
 		if err := r2.Group("/admin/returns/action").BindViews(); err != nil {
 			t.Fatal(err)
 		}
 		r2.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&project=p-other&returnId=7", nil))
-		if rec2.Code == http.StatusOK || cap2.name == ReturnActionPageTemplate {
+		if rec2.Code == http.StatusOK || cap2.name == "admin/order/return_action.html" {
 			t.Fatalf("跨工程退货动作页不得渲染目标页: status=%d template=%s", rec2.Code, cap2.name)
 		}
 	})

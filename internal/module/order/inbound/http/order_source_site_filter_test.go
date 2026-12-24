@@ -70,7 +70,7 @@ func TestOrdersPageSourceSiteFilter(t *testing.T) {
 		pageview.InstallOnRouter(r)
 		r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 		r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Sites: sites}).OrdersPage).Page(OrderListPageTemplate)
+		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Sites: sites}).OrdersPage).Page("admin/order/orders.html")
 		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 		if err := r.Group("/admin/orders").BindViews(); err != nil {
 			t.Fatal(err)

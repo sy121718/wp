@@ -83,14 +83,6 @@ func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-// 抽屉模板常量。
-const (
-	orderDispatchFormTemplate       = "admin/order/drawers/order_dispatch_form.html"
-	orderFinishFormTemplate         = "admin/order/drawers/order_finish_form.html"
-	orderPostAdjustmentFormTemplate = "admin/order/drawers/order_adjust_form.html"
-	orderReplaceItemFormTemplate    = "admin/order/drawers/order_replace_form.html"
-)
-
 // fulfilDrawerData 取订单详情作为抽屉数据（含预估利润）。
 func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderFulfilDrawerResp, error) {
 	projectID := strings.TrimSpace(q.Project)

@@ -14,11 +14,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// ReturnDetailPageTemplate 是退货详情页模板：只读事实与状态，动作走独立动作页。
-const ReturnDetailPageTemplate = "admin/order/return_detail.html"
-
-// ReturnActionPageTemplate 是退货动作页模板（审核 / 拒绝 / 收货 / 补退款各一个表单）。
-const ReturnActionPageTemplate = "admin/order/return_action.html"
 
 var returnActionTitles = map[string]string{
 	"approve":      orderenums.ReturnActionApproveTitle,

@@ -18,10 +18,6 @@ import (
 const (
 	// ShipFormPageTemplate 是发货表单片段模板。
 	ShipFormPageTemplate = "admin/order/drawers/order_ship_form.html"
-	// OrderCarriersPageTemplate 是承运商页模板。
-	OrderCarriersPageTemplate = "admin/order/order_carriers.html"
-	// OrderCarrierFormDrawerTemplate 是承运商新建 / 编辑右抽屉模板。
-	OrderCarrierFormDrawerTemplate = "admin/order/drawers/carrier_form.html"
 )
 
 // ------------------------------------------------------------ 发货数据接口

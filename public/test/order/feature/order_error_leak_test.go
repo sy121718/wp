@@ -172,7 +172,7 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.GET("/admin/orders", orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page(orderhttp.OrderListPageTemplate)
+	engine.GET("/admin/orders", orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
 	engine.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	if err := engine.Group("/admin/orders").BindViews(); err != nil {
 		t.Fatal(err)

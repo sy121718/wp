@@ -26,7 +26,7 @@ func newShipPagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	handle := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects})
 	engine.GET("/admin/orders/ship-form",
 		pageview.Slot(orderhttp.ShipFormPageTemplate, pageview.RenderBare), handle.ShipFormFragment)
-	engine.GET("/admin/order-carriers", handle.OrderCarriersPage).Page(orderhttp.OrderCarriersPageTemplate)
+	engine.GET("/admin/order-carriers", handle.OrderCarriersPage)
 	if err := engine.Group("/admin/order-carriers").BindViews(); err != nil {
 		t.Fatal(err)
 	}

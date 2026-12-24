@@ -1,3 +1,4 @@
+{* @route GET /admin/orders/assign-form *}
 {* admin/order/drawers/order_assign_form.html — 订单可见分配抽屉：表单外壳 + 公共字段片段。 *}
 <form x-drawer method="post" id="order-assign-form" action="/admin/orders/assign" dirtyGuard :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">

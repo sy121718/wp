@@ -1,3 +1,4 @@
+{* @route GET /admin/coupons/assign-form *}
 {* admin/order/drawers/coupon_assign_form.html — 优惠码可见分配抽屉：表单外壳 + 公共字段片段。 *}
 <form x-drawer method="post" id="coupon-assign-form" action="/admin/coupons/assign" dirtyGuard :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
