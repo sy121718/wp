@@ -1,14 +1,11 @@
 package mailhttp
 
 import (
-	"net/http"
-
 	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -95,12 +92,11 @@ func (h *Handle) MailCampaignPage(c *web.Ctx) (web.Result, error) {
 }
 
 // MailCampaignSave 保存群发活动（HTML 片段出口）。
-func (h *Handle) MailCampaignSave(c *web.Ctx) {
+func (h *Handle) MailCampaignSave(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailCampaignSaveForm](c)
+	form, err := binding.Form[maildto.MailCampaignSaveForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	req := &maildto.SaveCampaignReq{
 		ID:         mailIDOfText(form.ID),
@@ -112,10 +108,9 @@ func (h *Handle) MailCampaignSave(c *web.Ctx) {
 		OperatorID: builtin.CurrentUserID(c),
 	}
 	if _, err := h.svc.SaveCampaign(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailCampaignPlanDrawer 渲染「启动 / 定时」抽屉：把定时时间从列表行收进这里。
@@ -137,65 +132,57 @@ func (h *Handle) MailCampaignPlanDrawer(c *web.Ctx) (web.Result, error) {
 }
 
 // MailCampaignStart 启动群发活动（HTML 片段出口）。
-func (h *Handle) MailCampaignStart(c *web.Ctx) {
+func (h *Handle) MailCampaignStart(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailCampaignStartForm](c)
+	form, err := binding.Form[maildto.MailCampaignStartForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if serr := h.svc.StartOrScheduleCampaign(c.Request().Context(), mailIDOfText(form.ID), form.ScheduleAt); serr != nil {
-		pageview.FailScene(c, mailErrScene, serr)
-		return
+		return nil, serr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailCampaignCancelSchedule 把定时活动退回草稿（HTML 片段出口）。
-func (h *Handle) MailCampaignCancelSchedule(c *web.Ctx) {
+func (h *Handle) MailCampaignCancelSchedule(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDForm](c)
+	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if err := h.svc.CancelSchedule(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailCampaignDelete 删除群发活动（HTML 片段出口）。
-func (h *Handle) MailCampaignDelete(c *web.Ctx) {
+func (h *Handle) MailCampaignDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDForm](c)
+	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if err := h.svc.DeleteCampaign(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailCampaignsBulkDelete 批量删除群发活动（HTML 片段出口）。
-func (h *Handle) MailCampaignsBulkDelete(c *web.Ctx) {
+func (h *Handle) MailCampaignsBulkDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDsForm](c)
+	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
-	ids, ok := mailBatchIDsOrFail(c, form.IDs)
-	if !ok {
-		return
+	ids, err := mailBatchIDs(form.IDs)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.svc.DeleteCampaigns(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

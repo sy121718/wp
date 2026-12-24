@@ -1,16 +1,12 @@
 package mailhttp
 
 import (
-	"net/http"
-
 	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
-	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -50,12 +46,11 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) (web.Result, error) {
 }
 
 // MailTemplateSave 保存邮件模板（HTML 片段出口）。
-func (h *Handle) MailTemplateSave(c *web.Ctx) {
+func (h *Handle) MailTemplateSave(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailTemplateSaveForm](c)
+	form, err := binding.Form[maildto.MailTemplateSaveForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	req := &maildto.SaveTemplateReq{
 		TemplateKey: form.TemplateKey,
@@ -69,44 +64,39 @@ func (h *Handle) MailTemplateSave(c *web.Ctx) {
 		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
 	if _, err := h.svc.UpsertTemplate(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailTemplateDelete 删除邮件模板（HTML 片段出口）。
-func (h *Handle) MailTemplateDelete(c *web.Ctx) {
+func (h *Handle) MailTemplateDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailTemplateDeleteForm](c)
+	form, err := binding.Form[maildto.MailTemplateDeleteForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if err := h.svc.DeleteTemplate(c.Request().Context(), form.TemplateKey, form.Locale); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailTemplatesBulkDelete 批量删除邮件模板（HTML 片段出口）。
-func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) {
+func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDsForm](c)
+	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
-	ids, ok := mailBatchIDsOrFail(c, form.IDs)
-	if !ok {
-		return
+	ids, err := mailBatchIDs(form.IDs)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.svc.DeleteTemplates(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailTemplateEditor 渲染模板编辑器。

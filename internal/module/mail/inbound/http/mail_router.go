@@ -23,7 +23,7 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	}
 	handle := NewHandle(svc, nil, nil)
 
-	mail := g.Group("/mail")
+	mail := g.Group("/mail").Scene(mailErrScene)
 	mail.JSON().GET("/segment/list", handle.SegmentList)
 	mail.JSON().POST("/segment/save", handle.SegmentSaveAPI)
 	mail.JSON().POST("/segment/preview", handle.SegmentPreviewAPI)

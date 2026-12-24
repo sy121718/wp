@@ -113,6 +113,7 @@ const mailContactWriteUserID = int64(987654401)
 func newMailContactWriteEngine(h *Handle) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(r)
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
@@ -120,7 +121,7 @@ func newMailContactWriteEngine(h *Handle) *web.Router {
 		c.Set("user_id", mailContactWriteUserID)
 		c.Next()
 	})
-	api := r.Group("/api/mail").Fragment()
+	api := r.Group("/api/mail").Scene(mailErrScene).Fragment()
 	api.POST("/contact/save", h.ContactSave)
 	api.POST("/contact/delete", h.ContactDelete)
 	api.POST("/contact/tag", h.ContactTag)

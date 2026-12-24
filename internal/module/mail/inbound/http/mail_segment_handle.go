@@ -1,16 +1,12 @@
 package mailhttp
 
 import (
-	mailservice "go_wp/internal/module/mail/service"
-	"net/http"
-	"strings"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
-
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"strings"
 )
 
 const (
@@ -60,22 +56,20 @@ func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) (web.Result, error) {
 }
 
 // MailSegmentSave 保存分群（HTML 片段出口）。
-func (h *Handle) MailSegmentSave(c *web.Ctx) {
+func (h *Handle) MailSegmentSave(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.SegmentSaveForm](c)
+	form, err := binding.Form[maildto.SegmentSaveForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if _, serr := h.svc.SaveSegment(c.Request().Context(), &maildto.SaveSegmentReq{
 		ID:            mailIDOfText(form.ID),
 		Name:          form.Name,
 		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
 	}); serr != nil {
-		pageview.FailScene(c, mailErrScene, serr)
-		return
+		return nil, serr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailSegmentPreview 预览分群人数。
@@ -94,34 +88,30 @@ func (h *Handle) MailSegmentPreview(c *web.Ctx) (web.Result, error) {
 }
 
 // MailSegmentDelete 删除分群（HTML 片段出口）。
-func (h *Handle) MailSegmentDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[maildto.MailIDForm](c)
+func (h *Handle) MailSegmentDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if derr := h.svc.DeleteSegment(c.Request().Context(), mailIDOfText(form.ID)); derr != nil {
-		pageview.FailScene(c, mailErrScene, derr)
-		return
+		return nil, derr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailSegmentsBulkDelete 批量删除分群（HTML 片段出口）。
-func (h *Handle) MailSegmentsBulkDelete(c *web.Ctx) {
+func (h *Handle) MailSegmentsBulkDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDsForm](c)
+	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
-	ids, ok := mailBatchIDsOrFail(c, form.IDs)
-	if !ok {
-		return
+	ids, err := mailBatchIDs(form.IDs)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.svc.DeleteSegments(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

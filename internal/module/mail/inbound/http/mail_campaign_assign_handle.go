@@ -1,17 +1,14 @@
 package mailhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
-	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -39,27 +36,23 @@ func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (web.Result, error) {
 }
 
 // MailCampaignAssignSave 整体替换邮件活动的分配。
-func (h *Handle) MailCampaignAssignSave(c *web.Ctx) {
-	form, err := binding.ParseForm[maildto.MailCampaignAssignFormReq](c)
+func (h *Handle) MailCampaignAssignSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[maildto.MailCampaignAssignFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	recordID := strings.TrimSpace(form.RecordID)
 	campaignID, perr := strconv.ParseUint(recordID, 10, 64)
 	if recordID == "" || perr != nil || campaignID == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if _, gerr := h.svc.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
-		pageview.FailScene(c, "mail", gerr)
-		return
+		return nil, gerr
 	}
 	if err := h.assignments.Replace(c.Request().Context(), mailservice.CampaignAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c)); err != nil {
-		pageview.FailScene(c, "mail", err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }

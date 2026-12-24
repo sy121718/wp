@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/mailer"
 
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -153,55 +152,56 @@ func mailTestSendFailedMsg(c *web.Ctx, kind, detail string) mailMsg {
 	return mailLabelMsg(mailTestSendFailedLabel(kind))
 }
 
-// mailBatchIDsOrFail 把归一交给 service（去重、上限与解析都是业务规则），
-// 这里只负责把失败事实交给共享出口。
-func mailBatchIDsOrFail(c *web.Ctx, raw []string) ([]uint64, bool) {
+// mailBatchIDs 把归一交给 service（去重、上限与解析都是业务规则），失败按 400 返回。
+func mailBatchIDs(raw []string) ([]uint64, error) {
 	ids, err := mailservice.NormalizeBatchIDs(raw)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, err)
-		return nil, false
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return ids, true
+	return ids, nil
+}
+
+func mailBadReq(err error) error {
+	return facing.WithStatus(err, http.StatusBadRequest)
+}
+
+func mailInvalidParamErr() error {
+	return facing.WithStatus(mailenums.Err(mailenums.ErrInvalidParam), http.StatusBadRequest)
 }
 
 // ---------------------------------------------------------------- API 出口
 
 // AutomationSave 保存自动化流程定义。
-func (h *Handle) AutomationSave(c *web.Ctx) {
-	req, err := binding.ParseJSON[maildto.SaveAutomationReq](c)
+func (h *Handle) AutomationSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[maildto.SaveAutomationReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	item, err := h.svc.SaveAutomation(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, item)
+	return web.OK(item), nil
 }
 
 // AutomationLayout 保存自动化画布节点位置。
-func (h *Handle) AutomationLayout(c *web.Ctx) {
-	req, err := binding.ParseJSON[maildto.SaveAutomationLayoutReq](c)
+func (h *Handle) AutomationLayout(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[maildto.SaveAutomationLayoutReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	if err := h.svc.SaveAutomationLayout(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
+	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
 
 // AutomationList 列出自动化流程。
-func (h *Handle) AutomationList(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailAutomationListQuery](c)
+func (h *Handle) AutomationList(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailAutomationListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	res, err := h.svc.ListAutomations(c.Request().Context(), &maildto.AutomationListReq{
 		Status:   query.Status,
@@ -209,74 +209,64 @@ func (h *Handle) AutomationList(c *web.Ctx) {
 		PageSize: parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // AutomationGet 取一条自动化流程。
-func (h *Handle) AutomationGet(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) AutomationGet(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	item, err := h.svc.GetAutomation(c.Request().Context(), parseID(query.ID))
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, item)
+	return web.OK(item), nil
 }
 
 // AutomationStatus 切换自动化流程状态。
-func (h *Handle) AutomationStatus(c *web.Ctx) {
-	req, err := binding.ParseJSON[maildto.SetAutomationStatusReq](c)
+func (h *Handle) AutomationStatus(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[maildto.SetAutomationStatusReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if err := h.svc.SetAutomationStatus(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
+	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
 
 // AutomationDelete 删除一条自动化流程。
-func (h *Handle) AutomationDelete(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) AutomationDelete(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	if err := h.svc.DeleteAutomation(c.Request().Context(), parseID(query.ID)); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
 
 // AutomationStartRun 手动触发一次自动化运行。
-func (h *Handle) AutomationStartRun(c *web.Ctx) {
-	req, err := binding.ParseJSON[maildto.AutomationRunReq](c)
+func (h *Handle) AutomationStartRun(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[maildto.AutomationRunReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	started, err := h.svc.StartRun(c.Request().Context(), req.AutomationID, req.ContactID, "manual")
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
 	if !started {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", facing.New(mailenums.ErrAutomationRunExists))
-		return
+		return nil, mailBadReq(facing.New(mailenums.ErrAutomationRunExists))
 	}
-	response.SuccessWithMessage(c, mailenums.MsgAutomationStarted, nil)
+	return web.OKMsg(mailenums.MsgAutomationStarted, nil), nil
 }
 
 // jsonOutletTr 是 JSON 出口的取词口：投递/运行记录里的错误说明是数据接口字段，
@@ -288,11 +278,10 @@ func jsonOutletTr(c *web.Ctx) func(string, string) string {
 }
 
 // AutomationRunList 列出自动化运行记录。
-func (h *Handle) AutomationRunList(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailAutomationRunListQuery](c)
+func (h *Handle) AutomationRunList(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailAutomationRunListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	res, err := h.svc.ListAutomationRuns(c.Request().Context(), &maildto.AutomationRunListReq{
 		AutomationID: parseID(query.AutomationID),
@@ -301,36 +290,31 @@ func (h *Handle) AutomationRunList(c *web.Ctx) {
 		PageSize:     parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-
 	jsonRunTexts(jsonOutletTr(c), res.Items)
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // AutomationRunDetail 取一条自动化运行详情。
-func (h *Handle) AutomationRunDetail(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) AutomationRunDetail(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	res, err := h.svc.AutomationRunDetail(c.Request().Context(), parseID(query.ID))
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
 	jsonRunDetailTexts(jsonOutletTr(c), res)
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // AutomationTick 推进一次到期运行。
-func (h *Handle) AutomationTick(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailTickQuery](c)
+func (h *Handle) AutomationTick(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailTickQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	limit := query.Limit
 	if limit <= 0 {
@@ -338,33 +322,29 @@ func (h *Handle) AutomationTick(c *web.Ctx) {
 	}
 	n, err := h.svc.EnqueueDueRuns(c.Request().Context(), limit)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, map[string]any{"queued": n})
+	return web.OK(map[string]any{"queued": n}), nil
 }
 
 // AccountList 列出邮件账户。
-func (h *Handle) AccountList(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailAccountListQuery](c)
+func (h *Handle) AccountList(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailAccountListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListAccounts(c.Request().Context(), query.Purpose)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
 // AccountSave 保存邮件账户。
-func (h *Handle) AccountSave(c *web.Ctx) {
-	req, err := binding.ParseForm[maildto.SaveAccountReq](c)
+func (h *Handle) AccountSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[maildto.SaveAccountReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	var item *maildto.AccountItem
 	if req.ID > 0 {
@@ -373,119 +353,103 @@ func (h *Handle) AccountSave(c *web.Ctx) {
 		item, err = h.svc.CreateAccount(c.Request().Context(), req)
 	}
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, item)
+	return web.OKMsg(mailenums.MsgSaveSuccess, item), nil
 }
 
 // AccountDelete 删除邮件账户。
-func (h *Handle) AccountDelete(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) AccountDelete(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", facing.New(mailenums.ErrInvalidParam))
-		return
+		return nil, mailBadReq(facing.New(mailenums.ErrInvalidParam))
 	}
 	if err := h.svc.DeleteAccount(c.Request().Context(), id); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
 
 // AccountSetDefault 设置默认邮件账户。
-func (h *Handle) AccountSetDefault(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) AccountSetDefault(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", facing.New(mailenums.ErrInvalidParam))
-		return
+		return nil, mailBadReq(facing.New(mailenums.ErrInvalidParam))
 	}
 	if err := h.svc.SetDefaultAccount(c.Request().Context(), id); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
+	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
 
 // AccountTestSend 发送一封测试邮件。
-func (h *Handle) AccountTestSend(c *web.Ctx) {
-	req, err := binding.ParseForm[maildto.TestSendReq](c)
+func (h *Handle) AccountTestSend(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[maildto.TestSendReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req.Lang = response.RequestLanguage(c)
 	res, err := h.svc.TestSend(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgTestSent, res)
+	return web.OKMsg(mailenums.MsgTestSent, res), nil
 }
 
 // TemplateList 列出邮件模板。
-func (h *Handle) TemplateList(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailTemplateListQuery](c)
+func (h *Handle) TemplateList(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailTemplateListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListTemplates(c.Request().Context(), query.TemplateKey)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
 // TemplateSave 保存邮件模板。
-func (h *Handle) TemplateSave(c *web.Ctx) {
-	req, err := binding.ParseJSON[maildto.SaveTemplateReq](c)
+func (h *Handle) TemplateSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[maildto.SaveTemplateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	item, err := h.svc.UpsertTemplate(c.Request().Context(), req)
 	if err != nil {
 		// 乐观锁冲突必须原样返回 409：编辑器据此提示「已被他人修改，请刷新」，
 		// 统一压成 400 会让前端无法区分冲突与参数错误。
-		pageview.FailScene(c, "mail", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, item)
+	return web.OKMsg(mailenums.MsgSaveSuccess, item), nil
 }
 
 // TemplateDelete 删除邮件模板。
-func (h *Handle) TemplateDelete(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailTemplateKeyQuery](c)
+func (h *Handle) TemplateDelete(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailTemplateKeyQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	if err := h.svc.DeleteTemplate(c.Request().Context(), query.TemplateKey, query.Locale); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
 
 // ContactList 列出联系人。
-func (h *Handle) ContactList(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailContactListQuery](c)
+func (h *Handle) ContactList(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailContactListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req := &maildto.ContactFilterReq{
 		Keyword:  query.Keyword,
@@ -498,18 +462,16 @@ func (h *Handle) ContactList(c *web.Ctx) {
 	}
 	res, err := h.svc.ListContacts(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // ContactImport 导入联系人。
-func (h *Handle) ContactImport(c *web.Ctx) {
-	form, err := binding.ParseForm[maildto.ContactImportFormReq](c)
+func (h *Handle) ContactImport(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[maildto.ContactImportFormReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	content := form.Content
 	if content == "" {
@@ -528,32 +490,28 @@ func (h *Handle) ContactImport(c *web.Ctx) {
 	}
 	res, err := h.svc.ImportContacts(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgImportSuccess, res)
+	return web.OKMsg(mailenums.MsgImportSuccess, res), nil
 }
 
 // ContactStatus 改单条联系人状态。
-func (h *Handle) ContactStatus(c *web.Ctx) {
-	req, err := binding.ParseForm[maildto.UpdateContactStatusReq](c)
+func (h *Handle) ContactStatus(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[maildto.UpdateContactStatusReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	if err := h.svc.UpdateContactStatus(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
+	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
 
 // CampaignList 列出群发活动。
-func (h *Handle) CampaignList(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailCampaignListQuery](c)
+func (h *Handle) CampaignList(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailCampaignListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	res, err := h.svc.ListCampaigns(c.Request().Context(), &maildto.CampaignListReq{
 		Status:   query.Status,
@@ -561,68 +519,59 @@ func (h *Handle) CampaignList(c *web.Ctx) {
 		PageSize: parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // CampaignGet 取一条群发活动。
-func (h *Handle) CampaignGet(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) CampaignGet(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	res, err := h.svc.GetCampaign(c.Request().Context(), parseID(query.ID))
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
 // CampaignSave 保存群发活动。
-func (h *Handle) CampaignSave(c *web.Ctx) {
-	req, err := binding.ParseForm[maildto.SaveCampaignReq](c)
+func (h *Handle) CampaignSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[maildto.SaveCampaignReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	res, err := h.svc.SaveCampaign(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, res)
+	return web.OKMsg(mailenums.MsgSaveSuccess, res), nil
 }
 
 // CampaignDelete 删除群发活动。
-func (h *Handle) CampaignDelete(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+func (h *Handle) CampaignDelete(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.MailIDQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	if err := h.svc.DeleteCampaign(c.Request().Context(), parseID(query.ID)); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
 
 // CampaignStart 启动群发活动。
-func (h *Handle) CampaignStart(c *web.Ctx) {
-	req, err := binding.ParseForm[maildto.StartCampaignReq](c)
+func (h *Handle) CampaignStart(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[maildto.StartCampaignReq](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
 	res, err := h.svc.StartCampaign(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
-		return
+		return nil, mailBadReq(err)
 	}
-	response.SuccessWithMessage(c, mailenums.MsgCampaignStarted, res)
+	return web.OKMsg(mailenums.MsgCampaignStarted, res), nil
 }

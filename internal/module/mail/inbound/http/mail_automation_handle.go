@@ -8,7 +8,6 @@ import (
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -42,55 +41,49 @@ func (h *Handle) MailAutomationPage(c *web.Ctx) (web.Result, error) {
 }
 
 // MailAutomationStatus 切换自动化流程状态（HTML 片段出口）。
-func (h *Handle) MailAutomationStatus(c *web.Ctx) {
+func (h *Handle) MailAutomationStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailAutomationStatusForm](c)
+	form, err := binding.Form[maildto.MailAutomationStatusForm](c)
 	if err != nil {
-		pageview.FailStatus(c, 400, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	status := strings.TrimSpace(form.Status)
 	if err := h.svc.SetAutomationStatus(c.Request().Context(), &maildto.SetAutomationStatusReq{
 		ID: mailIDOfText(form.ID), Status: status,
 	}); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailAutomationDelete 删除自动化流程（HTML 片段出口）。
-func (h *Handle) MailAutomationDelete(c *web.Ctx) {
+func (h *Handle) MailAutomationDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDForm](c)
+	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		pageview.FailStatus(c, 400, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
 	if err := h.svc.DeleteAutomation(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailAutomationsBulkDelete 批量删除自动化流程（HTML 片段出口）。
-func (h *Handle) MailAutomationsBulkDelete(c *web.Ctx) {
+func (h *Handle) MailAutomationsBulkDelete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[maildto.MailIDsForm](c)
+	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		pageview.FailStatus(c, 400, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailInvalidParamErr()
 	}
-	ids, ok := mailBatchIDsOrFail(c, form.IDs)
-	if !ok {
-		return
+	ids, err := mailBatchIDs(form.IDs)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.svc.DeleteAutomations(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailAutomationRunDetail 渲染自动化运行详情页。
@@ -107,17 +100,15 @@ func (h *Handle) MailAutomationRunDetail(c *web.Ctx) (web.Result, error) {
 }
 
 // MailAutomationTick 推进一次到期运行（HTML 片段出口）。
-func (h *Handle) MailAutomationTick(c *web.Ctx) {
+func (h *Handle) MailAutomationTick(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	if _, err := binding.ParseForm[maildto.MailAutomationTickForm](c); err != nil {
-		pageview.FailStatus(c, 400, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+	if _, err := binding.Form[maildto.MailAutomationTickForm](c); err != nil {
+		return nil, mailInvalidParamErr()
 	}
 	if _, err := h.svc.EnqueueDueRuns(c.Request().Context(), 500); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MailAutomationRunsPage 渲染自动化运行列表页。
