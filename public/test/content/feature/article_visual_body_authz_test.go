@@ -49,6 +49,9 @@ func TestArticleVisualBodyNeedsBlockAndUpdateGrants(t *testing.T) {
 	}
 	mod.Link(contenthttp.ContentDeps{Blocks: blockservice.NewService(db, projects, nil)})
 	mod.Setup()
+	if err := admin.BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	article, err := mod.Service.Create(ctx, &contentdto.CreateReq{ProjectID: project.ID, EntityType: "article", Slug: "visual", Data: map[string]any{"title": "授权测试", "body": "<p>正文</p>"}})
 	if err != nil {
 		t.Fatal(err)
