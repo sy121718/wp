@@ -56,10 +56,12 @@ func newContentTemplateAdminEnv(t *testing.T) *contentTemplateAdminEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := contenttemplatehttp.NewHandle(templatesSvc, contenttemplatehttp.ContentTemplatePagePorts{Projects: projects, Products: products, Contents: nil})
 	engine.GET("/admin/content-templates",
-		pageview.Slot(contenttemplatehttp.ContentTemplatesPageTemplate, pageview.RenderPage),
-		handle.ContentTemplatesPage)
-	// 与生产路由一致：启用是 HTML 片段端点，表单编码。
-	engine.Group("").Fragment().POST("/api/contenttemplate/activate", pageview.UseRenderer(pageview.RenderPage), contenttemplatehttp.NewHandle(templatesSvc).Activate)
+		handle.ContentTemplatesPage).Page(contenttemplatehttp.ContentTemplatesPageTemplate)
+	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	// 与生产路由一致：启用是 Action 写入口，表单编码。
+	engine.POST("/api/contenttemplate/activate", contenttemplatehttp.NewHandle(templatesSvc).Activate)
 	return &contentTemplateAdminEnv{engine: engine, db: db, projectID: project.ID, templates: templatesSvc}
 }
 
@@ -145,8 +147,8 @@ func TestContentTemplatesPageShowsStructureStateAndActivate(t *testing.T) {
 		t.Fatalf("切换生效应返回成功片段（200），实际 %d，body=%s", rec.Code, rec.Body.String())
 	}
 	assertNoContentTemplateInternalLeak(t, "启用成功片段", rec.Body.String())
-	if !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("启用成功应走 HTML 片段，实际 %q", rec.Header().Get("Content-Type"))
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("启用成功应走 Action JSON，实际 hdr=%q ct=%q", rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"))
 	}
 	if !strings.Contains(rec.Body.String(), "操作成功") {
 		t.Fatalf("启用成功应走公共成功出口：%s", rec.Body.String())
@@ -181,7 +183,7 @@ func TestContentTemplatesActivateRejectsMissingID(t *testing.T) {
 		t.Fatalf("missing id status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	assertNoContentTemplateInternalLeak(t, "缺 id 失败片段", rec.Body.String())
-	if !strings.Contains(rec.Body.String(), "data-ui-error") {
-		t.Fatalf("失败应渲染错误区：%s", rec.Body.String())
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
+		t.Fatalf("失败应返回 Action JSON 400：hdr=%q %s", rec.Header().Get("X-UI-Action"), rec.Body.String())
 	}
 }

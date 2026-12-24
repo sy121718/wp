@@ -57,9 +57,12 @@ func TestWave3BAssignAndConditionsPassProjectIDToGet(t *testing.T) {
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(r)
-	r.GET("/admin/content-templates/assign-form", h.ContentTemplateAssignForm)
+	r.GET("/admin/content-templates/assign-form", h.ContentTemplateAssignForm).Fragment(ContentTemplateAssignFormTemplate)
 	r.POST("/admin/content-templates/assign", h.ContentTemplateAssignSave)
-	r.GET("/admin/content-templates/conditions-form", h.ContentTemplateConditionsForm)
+	r.GET("/admin/content-templates/conditions-form", h.ContentTemplateConditionsForm).Fragment(contentTemplateConditionsFormTemplate)
+	if err := r.Group("/admin/content-templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/content-templates/assign-form?projectId=proj-A&recordId=tpl-B", nil)
 	r.ServeHTTP(httptest.NewRecorder(), req)

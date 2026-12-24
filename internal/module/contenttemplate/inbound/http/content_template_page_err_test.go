@@ -93,11 +93,11 @@ func TestContentTemplatesPageProjectListFailureReturnsJSON(t *testing.T) {
 		t.Fatalf("工程列表读不到（主数据失败）应为 500，实际 %d：%s", rec.Code, body)
 	}
 
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Errorf("失败出口应为 JSON（Content-Type 含 application/json），得到 %q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Errorf("页面失败出口应为 HTML（Content-Type 含 text/html），得到 %q", ct)
 	}
-	if strings.Contains(body, "<!DOCTYPE") || strings.Contains(body, "</html>") {
-		t.Errorf("失败出口不该渲染页壳：%s", body)
+	if !strings.Contains(body, "data-ui-error") {
+		t.Errorf("页面失败应渲染共享错误区：%s", body)
 	}
 
 	if !strings.Contains(body, response.InternalFallback) {
@@ -156,9 +156,11 @@ func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(contentTemplateErrScene).JSON().GET("/admin/content-templates",
-		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
-		handle.ContentTemplatesPage)
+	engine.Scene(contentTemplateErrScene).GET("/admin/content-templates",
+		handle.ContentTemplatesPage).Page(ContentTemplatesPageTemplate)
+	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/content-templates", nil))
@@ -167,11 +169,11 @@ func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("主数据读不到应为 500，实际 %d：%s", rec.Code, body)
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Errorf("失败出口应为 JSON，得到 %q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Errorf("页面失败出口应为 HTML，得到 %q", ct)
 	}
-	if strings.Contains(body, "</html>") || strings.Contains(body, "<!DOCTYPE") {
-		t.Errorf("失败出口不该渲染页壳：%s", body)
+	if !strings.Contains(body, "data-ui-error") {
+		t.Errorf("页面失败应渲染共享错误区：%s", body)
 	}
 
 	if !strings.Contains(body, response.InternalFallback) {
@@ -225,9 +227,11 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(contentTemplateErrScene).JSON().GET("/admin/content-templates",
-		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
-		handle.ContentTemplatesPage)
+	engine.Scene(contentTemplateErrScene).GET("/admin/content-templates",
+		handle.ContentTemplatesPage).Page(ContentTemplatesPageTemplate)
+	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))

@@ -97,31 +97,43 @@ func contentTemplateMsgErr(msg contentTemplateMsg) error {
 	return facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
 }
 
-func (h *Handle) ContentTemplatesPage(c *web.Ctx) (web.Result, error) {
-	return h.contentTemplatesPage(c, false)
+func (h *Handle) ContentTemplatesPage(c *web.Ctx) (any, error) {
+	data, err := h.contentTemplatesPage(c, false)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
 // MyContentTemplatesPage 渲染分配给我的内容模板。
-func (h *Handle) MyContentTemplatesPage(c *web.Ctx) (web.Result, error) {
-	return h.contentTemplatesPage(c, true)
+func (h *Handle) MyContentTemplatesPage(c *web.Ctx) (any, error) {
+	data, err := h.contentTemplatesPage(c, true)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
 // ContentTemplateNewPage 渲染新建文章详情模板的独立页。
-func (h *Handle) ContentTemplateNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ContentTemplateNewPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID := strings.TrimSpace(req.Project)
 	if projectID == "" {
 		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	return c.View(ContentTemplateNewPageTemplate, &contenttemplatedto.ContentTemplateFormPageResp{
+
+	return &contenttemplatedto.ContentTemplateFormPageResp{
 		SelectedProject: projectID,
-	}), nil
+	}, nil
 }
 
-func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
+func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttemplatedto.ContentTemplatesPageResp, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
@@ -134,7 +146,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (web.Result, er
 	view := newContentTemplatesView(req, projects, mineOnly)
 	if h.svc == nil {
 		view.Ready = false
-		return c.View(ContentTemplatesPageTemplate, view), nil
+		return view, nil
 	}
 
 	var ids []string
@@ -159,7 +171,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (web.Result, er
 	view.ImpactAvailable = list.Impact.Available
 	view.ImpactNote = contentTemplateImpactNote(list.Impact, list.ImpactErr)
 
-	return c.View(ContentTemplatesPageTemplate, view), nil
+	return view, nil
 }
 
 // newContentTemplatesView 组装列表页共用的工程与筛选事实。

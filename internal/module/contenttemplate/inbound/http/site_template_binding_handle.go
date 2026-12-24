@@ -16,25 +16,34 @@ func NewSiteTemplateBindingHandle(svc *contenttemplateservice.SiteTemplateBindin
 	return &SiteTemplateBindingHandle{svc: svc}
 }
 
-func (h *SiteTemplateBindingHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *SiteTemplateBindingHandle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contenttemplatedto.ListSiteTemplatesReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListBySite(c.Request().Context(), req.ProjectID, req.SiteID)
+
+	ctx := c.Request().Context()
+
+	list, err := h.svc.ListBySite(ctx, req.ProjectID, req.SiteID)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(list), nil
+
+	return list, nil
 }
 
-func (h *SiteTemplateBindingHandle) Set(c *web.Ctx) (web.Result, error) {
+func (h *SiteTemplateBindingHandle) Set(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[contenttemplatedto.BindSiteTemplateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.BindSiteDefault(c.Request().Context(), req.ProjectID, req.SiteID, req.EntityType, req.TemplateRole, req.TemplateID); err != nil {
+
+	ctx := c.Request().Context()
+
+	err = h.svc.BindSiteDefault(ctx, req.ProjectID, req.SiteID, req.EntityType, req.TemplateRole, req.TemplateID)
+	if err != nil {
 		return nil, err
 	}
-	return web.OK(nil), nil
+
+	return nil, nil
 }

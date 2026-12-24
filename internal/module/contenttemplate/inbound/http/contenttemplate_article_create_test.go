@@ -41,7 +41,7 @@ func postArticleTemplateCreate(t *testing.T, svc contenttemplatecontract.Content
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Group("").Fragment().POST("/admin/content-templates/create-article", NewHandle(svc).CreateArticleTemplate)
+	r.POST("/admin/content-templates/create-article", NewHandle(svc).CreateArticleTemplate)
 	req := httptest.NewRequest(http.MethodPost, "/admin/content-templates/create-article", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -57,8 +57,8 @@ func TestCreateArticleTemplateUsesDefaultArticleDocument(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("创建失败：status=%d body=%s", rec.Code, body)
 	}
-	if !strings.Contains(body, `role="status"`) {
-		t.Errorf("成功应走统一成功出口：%s", body)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, `"code":200`) {
+		t.Errorf("成功应返回 Action JSON 200：hdr=%q %s", rec.Header().Get("X-UI-Action"), body)
 	}
 	if strings.Contains(body, `data-form-next`) {
 		t.Errorf("去向已由发起页面提供，成功片段不应再携带导航链接：%s", body)
@@ -132,7 +132,7 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			pageview.InstallOnRouter(r)
-			r.Group("").Fragment().POST("/admin/content-templates/create", NewHandle(stub).CreateTemplate)
+			r.POST("/admin/content-templates/create", NewHandle(stub).CreateTemplate)
 
 			form := url.Values{
 				"project":      {"p1"},

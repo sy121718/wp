@@ -29,8 +29,8 @@ func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.Con
 	g.JSON().POST("/create", handle.Create)
 	g.JSON().POST("/update", handle.Update)
 
-	g.Fragment().POST("/activate", handle.Activate)
-	g.Fragment().POST("/delete", handle.Delete)
+	g.POST("/activate", handle.Activate)
+	g.POST("/delete", handle.Delete)
 	g.JSON().GET("/get", handle.Get)
 	g.JSON().GET("/list", handle.List)
 }
@@ -61,39 +61,39 @@ func setupContentTemplatePages(adminPages *web.Router,
 
 	adminPages.GET("/content-templates",
 		mw.PageAuthz("/api/contenttemplate/list"),
-		pageHandle.ContentTemplatesPage).Name("admin.contenttemplate.contentTemplates")
+		pageHandle.ContentTemplatesPage).Page(ContentTemplatesPageTemplate).Name("admin.contenttemplate.contentTemplates")
 
 	adminPages.GET("/my/content-templates",
 		mw.PageAuthz("/admin/my/content-templates"),
-		pageHandle.MyContentTemplatesPage).Name("admin.contenttemplate.myContentTemplates")
+		pageHandle.MyContentTemplatesPage).Page(ContentTemplatesPageTemplate).Name("admin.contenttemplate.myContentTemplates")
 
 	adminPages.GET("/content-templates/new",
 		mw.PageAuthzAs("/api/contenttemplate/create", http.MethodPost),
-		pageHandle.ContentTemplateNewPage).Name("admin.contenttemplate.contentTemplatesNew")
+		pageHandle.ContentTemplateNewPage).Page(ContentTemplateNewPageTemplate).Name("admin.contenttemplate.contentTemplatesNew")
 
-	adminPages.Fragment().GET("/content-templates/assign-form",
+	adminPages.GET("/content-templates/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
-		pageHandle.ContentTemplateAssignForm).Name("admin.contenttemplate.contentTemplatesAssignForm")
+		pageHandle.ContentTemplateAssignForm).Fragment(ContentTemplateAssignFormTemplate).Name("admin.contenttemplate.contentTemplatesAssignForm")
 
-	adminPages.Fragment().GET("/content-templates/conditions-form",
+	adminPages.GET("/content-templates/conditions-form",
 		mw.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost),
-		pageHandle.ContentTemplateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditionsForm")
+		pageHandle.ContentTemplateConditionsForm).Fragment(contentTemplateConditionsFormTemplate).Name("admin.contenttemplate.contentTemplatesConditionsForm")
 
-	adminPages.Fragment().POST("/content-templates/assign",
+	adminPages.POST("/content-templates/assign",
 		mw.CasbinMiddlewareForPath("/admin/content-templates/assign"),
 		pageHandle.ContentTemplateAssignSave).Name("admin.contenttemplate.contentTemplatesAssign")
 
-	adminPages.Fragment().POST("/content-templates/conditions",
+	adminPages.POST("/content-templates/conditions",
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/update"),
 		writeHandle.UpdateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditions")
 
 	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
 
 	// 统一模板中心的后台创建入口与既有文章详情模板创建入口，均复用 API 创建权限点。
-	adminPages.Fragment().POST("/content-templates/create",
+	adminPages.POST("/content-templates/create",
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/create"),
 		writeHandle.CreateTemplate).Name("admin.contenttemplate.contentTemplatesCreate")
-	adminPages.Fragment().POST("/content-templates/create-article",
+	adminPages.POST("/content-templates/create-article",
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/create"),
 		writeHandle.CreateArticleTemplate).Name("admin.contenttemplate.contentTemplatesCreateArticle")
 }

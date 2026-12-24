@@ -77,9 +77,11 @@ func newContentTemplateErrorLeakEnv(t *testing.T) *contentTemplateEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := contenttemplatehttp.NewHandle(templatesSvc, contenttemplatehttp.ContentTemplatePagePorts{Projects: projects, Products: products, Contents: nil})
 	engine.GET("/admin/content-templates",
-		pageview.Slot(contenttemplatehttp.ContentTemplatesPageTemplate, pageview.RenderPage),
-		handle.ContentTemplatesPage)
-	engine.Group("").Fragment().POST("/api/contenttemplate/delete", pageview.UseRenderer(pageview.RenderPage), contenttemplatehttp.NewHandle(templatesSvc).Delete)
+		handle.ContentTemplatesPage).Page(contenttemplatehttp.ContentTemplatesPageTemplate)
+	if err := engine.Group("/admin/content-templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	engine.POST("/api/contenttemplate/delete", contenttemplatehttp.NewHandle(templatesSvc).Delete)
 	return &contentTemplateEnv{engine: engine, db: db, projectID: project.ID, products: products}
 }
 
@@ -186,11 +188,11 @@ func TestContentTemplatesBulkDeleteKeepsControlledLimitText(t *testing.T) {
 	body := rec.Body.String()
 	assertNoContentTemplateInternalLeak(t, "批量超限提示页", body)
 	// 路由声明 HTML 片段：受控提示由 Jet 取词后渲染进错误区，保持可见。
-	if !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("超限应走 HTML 失败片段，实际 %q", rec.Header().Get("Content-Type"))
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("超限应走 Action JSON，实际 hdr=%q ct=%q", rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"))
 	}
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染错误区：%s", body)
+	if !strings.Contains(body, `"code":400`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("失败应返回标准错误信封：%s", body)
 	}
 	if !strings.Contains(body, "一次最多操作") {
 		t.Fatalf("受控提示应保持可见，body=%s", body)

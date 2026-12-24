@@ -37,7 +37,7 @@ func callContentTemplateDelete(t *testing.T, s *ctDeleteStub, form url.Values) (
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(r)
-	r.Group("").Fragment().POST("/api/contenttemplate/delete", NewHandle(s).Delete)
+	r.POST("/api/contenttemplate/delete", NewHandle(s).Delete)
 	req := httptest.NewRequest(http.MethodPost, "/api/contenttemplate/delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -89,8 +89,8 @@ func TestContentTemplateDeleteRejectsUnshapedRequests(t *testing.T) {
 		if len(stub.calls) != 0 {
 			t.Fatalf("形状错的请求不该进 service：%v", stub.calls)
 		}
-		if !strings.Contains(body, "data-ui-error") {
-			t.Fatalf("失败应渲染错误区：%s", body)
+		if !strings.Contains(body, `"code":400`) || !strings.Contains(body, `"message"`) {
+			t.Fatalf("失败应返回标准错误信封：%s", body)
 		}
 	}
 }
@@ -106,7 +106,7 @@ func TestContentTemplateDeleteServiceFailureDoesNotLeak(t *testing.T) {
 	if strings.Contains(body, "SQLSTATE") || strings.Contains(body, "content_templates") {
 		t.Fatalf("内部错误原文泄露：%s", body)
 	}
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染错误区：%s", body)
+	if !strings.Contains(body, `"code":500`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("失败应返回标准 500 错误信封：%s", body)
 	}
 }

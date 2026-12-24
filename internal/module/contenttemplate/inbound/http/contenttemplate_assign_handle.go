@@ -46,63 +46,76 @@ func (h *Handle) myContentTemplateIDs(c *web.Ctx) ([]string, error) {
 }
 
 // ContentTemplateAssignForm 渲染内容模板分配抽屉。
-func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 	query, err := binding.Query[contenttemplatedto.ContentTemplateAssignQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID := strings.TrimSpace(query.ProjectID)
 	recordID := strings.TrimSpace(query.RecordID)
 	if projectID == "" || recordID == "" {
 		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
+	ctx := c.Request().Context()
+
+	tpl, gerr := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
 		return nil, gerr
 	}
 	if tpl == nil {
 		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
 	}
+
 	view := &assignment.FormView{
 		CSRF:      pageview.CSRF(c),
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, serr := h.assignments.Subjects(c.Request().Context(), contentTemplateAssignModule, recordID)
+
+	subjects, serr := h.assignments.Subjects(ctx, contentTemplateAssignModule, recordID)
 	if serr != nil {
 		return nil, serr
 	}
+
 	checked := assignment.Checked(subjects)
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
+	catalog, cerr := h.assignables.AssignableSubjects(ctx)
 	if cerr != nil {
 		return nil, cerr
 	}
+
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
-	return c.Fragment(ContentTemplateAssignFormTemplate, view), nil
+	return view, nil
 }
 
 // ContentTemplateAssignSave 整体替换内容模板的分配。
-func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[contenttemplatedto.ContentTemplateAssignFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	if projectID == "" || recordID == "" {
-		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
+	ctx := c.Request().Context()
+
+	tpl, gerr := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
-		return nil, gerr
+		return gerr
 	}
 	if tpl == nil {
-		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
+		return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
 	}
-	if err := h.assignments.Replace(c.Request().Context(), contentTemplateAssignModule,
+
+	err = h.assignments.Replace(ctx, contentTemplateAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
-		builtin.CurrentUserID(c)); err != nil {
-		return nil, err
+		builtin.CurrentUserID(c))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
