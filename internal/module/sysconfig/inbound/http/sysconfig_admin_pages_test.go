@@ -45,13 +45,16 @@ func serve(t *testing.T, handle *sysconfighttp.AdminHandle, method, target, body
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// /admin/system 前缀下含其他模块的 @route 声明（如 fx_settings.html），单测使用独立叶子路径做 BindViews。
-	engine.GET("/test/sysconfig/system", handle.SystemPage).Page(sysconfighttp.SystemSettingsPageTemplate)
+	engine.GET("/admin/system", handle.SystemPage)
+	if err := engine.Group("/admin/system").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.POST("/api/sysconfig/system/save", handle.APISystemSave)
-	if err := engine.Group("/test/sysconfig/system").BindViews(); err != nil {
+	if err := engine.Group("/admin/system").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 	if target == "/admin/system" {
-		target = "/test/sysconfig/system"
+		target = "/admin/system"
 	}
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	if body != "" {

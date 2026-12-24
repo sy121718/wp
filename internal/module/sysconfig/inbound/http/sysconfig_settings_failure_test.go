@@ -50,12 +50,15 @@ func TestSettingsLoadFailureKeepsLanguageAndArguments(t *testing.T) {
 		router := web.New(templates.NewJetHTMLRender("", false))
 		pageview.InstallOnRouter(router)
 		// /admin/system 前缀下含其他模块的 @route 声明（如 fx_settings.html），单测使用独立叶子路径做 BindViews。
-		router.GET("/test/sysconfig/system", sysconfighttp.NewAdminHandle(missingOptions{failure: source}).SystemPage).Page(sysconfighttp.SystemSettingsPageTemplate)
-		if err := router.Group("/test/sysconfig/system").BindViews(); err != nil {
+		router.GET("/admin/system", sysconfighttp.NewAdminHandle(missingOptions{failure: source}).SystemPage)
+		if err := router.Group("/admin/system").BindViews(); err != nil {
+			t.Fatal(err)
+		}
+		if err := router.Group("/admin/system").BindViews(); err != nil {
 			t.Fatal(err)
 		}
 		for _, lang := range []string{"zh-CN", "en-US"} {
-			req := httptest.NewRequest("GET", "/test/sysconfig/system", nil)
+			req := httptest.NewRequest("GET", "/admin/system", nil)
 			req.Header.Set("Accept-Language", lang)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)

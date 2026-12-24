@@ -15,8 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// DiagnosticsPageTemplate 是只读诊断页模板。
-const DiagnosticsPageTemplate = "admin/system/diagnostics.html"
 
 // DiagnosticsPage 渲染运行期指标快照；未接线的组件显示 not_enabled。
 func (h *AdminHandle) DiagnosticsPage(c *web.Ctx) (any, error) {

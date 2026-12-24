@@ -47,15 +47,18 @@ func TestSystemPageRendersCDNTabAndSavesWithoutLeakingToken(t *testing.T) {
 		c.Next()
 	})
 	// /admin/system 前缀下含其他模块的 @route 声明（如 fx_settings.html），单测使用独立叶子路径做 BindViews。
-	router.GET("/test/sysconfig/system", handle.SystemPage).Page(sysconfighttp.SystemSettingsPageTemplate)
+	router.GET("/admin/system", handle.SystemPage)
+	if err := router.Group("/admin/system").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.POST("/api/sysconfig/system/save", handle.APISystemSave)
-	if err := router.Group("/test/sysconfig/system").BindViews(); err != nil {
+	if err := router.Group("/admin/system").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 
 	// 1. 读取页面：应自动初始化 cdn 分组并渲染 sys-cdn 标签页。
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test/sysconfig/system", nil))
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/system", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /admin/system status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -104,7 +107,7 @@ func TestSystemPageRendersCDNTabAndSavesWithoutLeakingToken(t *testing.T) {
 
 	// 3. 再次渲染页面：绝不能把明文或密文 Token 暴露进 HTML，同时能展示清空勾选框与配置值。
 	rec2 := httptest.NewRecorder()
-	router.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/test/sysconfig/system", nil))
+	router.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/system", nil))
 	html2 := rec2.Body.String()
 	if strings.Contains(html2, "super-secret-cf-token-xyz") {
 		t.Fatal("页面 HTML 绝不能泄露明文 API Token")

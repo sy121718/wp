@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const SystemSettingsPageTemplate = "admin/system/settings.html"
 
 type appearanceEnsurer interface {
 	EnsureAppearanceGroup(ctx context.Context) error

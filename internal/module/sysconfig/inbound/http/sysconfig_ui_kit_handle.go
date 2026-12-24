@@ -9,8 +9,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// UIKitPageTemplate 是开发用组件陈列页模板（T54-B）。
-const UIKitPageTemplate = "admin/system/ui_kit.html"
 
 // UIKitStreamPath 是陈列页的 SSE 演示端点（同页演示 sse-zone 控件）。
 const UIKitStreamPath = "/admin/dev/ui-kit/stream"
