@@ -1,0 +1,177 @@
+// 通过 go test -overlay 装入工作台测试包，只复用真实模板、检查器和编译器。
+package workbenchhttp
+
+import (
+	"bytes"
+	"compress/gzip"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
+)
+
+func TestBrowserPerf(t *testing.T) {
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := newInspectorRouter(t)
+	view.InstallOnRouter(r)
+	view.SetAdminPort(view.AdminPort{Resource: func(*web.Ctx, string, string) *view.Resource { return &view.Resource{Title: "仓库"} }, CanAccess: func(*web.Ctx, string, string) bool { return true }, CSRFToken: func(*web.Ctx) string { return "test" }})
+	defer view.SetAdminPort(view.AdminPort{})
+	fs, err := templates.EmbeddedStaticFS()
+	must(err)
+	r.StaticFS("/static", fs)
+	r.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	r.GET("/test.svg", func(c *web.Ctx) {
+		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="teal"/></svg>`))
+	})
+	rows := make([]map[string]any, 20)
+	for i := range rows {
+		rows[i] = map[string]any{"ID": fmt.Sprintf("w%d", i), "Name": fmt.Sprintf("仓库%d", i), "Type": "self", "Code": fmt.Sprintf("W%03d", i), "IsDefault": i == 0, "Status": "active", "Sort": i}
+	}
+	r.GET("/admin/inventory/warehouses", func(c *web.Ctx) (web.Result, error) {
+		return c.View("admin/inventory/inventory_warehouses.html", map[string]any{"Projects": []map[string]string{{"ID": "pr1", "Name": "站点"}}, "SelectedProject": "pr1", "Warehouses": rows, "ListQuery": "", "jsVer": "test"}), nil
+	}).Page()
+	r.GET("/admin/inventory/warehouses/new", func(c *web.Ctx) (web.Result, error) {
+		return c.Fragment("admin/inventory/drawers/inventory_warehouse_new.html", map[string]any{"SelectedProject": "pr1", "ListQuery": "", "WarehouseTypes": []map[string]string{{"Value": "self"}}}), nil
+	}).Fragment()
+	set, err := templates.NewEmbeddedComponentSet()
+	must(err)
+	enhance, err := templates.StaticJS("enhance.js")
+	must(err)
+	compile := func(raw []byte, mode builder.CompileMode) (*builder.CompiledPage, error) {
+		p, err := builder.ParsePage(raw)
+		if err != nil {
+			return nil, err
+		}
+		opts := []builder.CompileOption{builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithCanvasSlotFrames()}
+		if mode == builder.CompileModePreview {
+			opts = append(opts, builder.WithNodeStyles())
+		}
+		return builder.Compile(p, opts...)
+	}
+	document := func(nodes []string) []byte {
+		return []byte(`{"settings":{"layout":{"mode":"full"}},"root":[` + strings.Join(nodes, ",") + `]}`)
+	}
+	// 沿用大文档验收的 200 节点规模，首节点和其余节点都是可编辑标题。
+	nodes := make([]string, 200)
+	for i := range nodes {
+		nodes[i] = fmt.Sprintf(`{"id":"n%d","type":"core.heading","props":{"text":"标题%d"}}`, i, i)
+	}
+	saved := document(nodes)
+	schemas, err := builder.ComponentSchemas()
+	must(err)
+	schemaJSON, err := json.Marshal(schemas)
+	must(err)
+	r.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+	})
+	r.GET("/api/content/collections", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"collections": []any{}}})
+	})
+	r.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	r.GET("/canvas", func(c *web.Ctx) {
+		c.HTML(200, "workbench/layout.html", map[string]any{"title": "性能样本", "pageId": "perf", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(saved), "meta": `{"pageId":"perf","projectId":"proj","version":1,"target":{"type":"page","save":{"path":"/api/page/draft/save"},"saveBody":{"versionKey":"expectedVersion"}}}`, "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
+	})
+	preview := func(c *web.Ctx) {
+		raw := []byte(c.PostFormValue("draftDocument"))
+		if len(raw) == 0 {
+			raw = saved
+		}
+		cp, err := compile(raw, builder.CompileModePreview)
+		if err != nil {
+			c.String(422, "%v", err)
+			return
+		}
+		html, err := builder.RenderDocument(cp)
+		if err != nil {
+			c.String(500, "%v", err)
+			return
+		}
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(html, func(_, f string) string { return f })))
+	}
+	r.GET("/workbench/preview", preview)
+	r.POST("/workbench/preview", preview)
+	r.POST("/workbench/preview/node", func(c *web.Ctx) {
+		var req struct {
+			Node json.RawMessage `json:"node"`
+		}
+		raw, err := c.GetRawData()
+		if err != nil || json.Unmarshal(raw, &req) != nil {
+			c.WriteHeader(400)
+			return
+		}
+		html, css, err := builder.CompileNodeFragment(req.Node, builder.WithComponentSet(set), builder.WithEnhanceSource(enhance), builder.WithCanvasSlotFrames())
+		if err != nil {
+			c.String(422, "%v", err)
+			return
+		}
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"html": html, "css": css}})
+	})
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		for k, v := range rec.Header() {
+			w.Header()[k] = v
+		}
+		if strings.HasPrefix(req.URL.Path, "/static/") {
+			w.Header().Set("Cache-Control", "public, max-age=600")
+		}
+		if rec.Code >= 400 {
+			t.Log(req.URL, rec.Code, rec.Body.String())
+		}
+		if rec.Body.Len() == 0 || rec.Header().Get("Content-Encoding") != "" {
+			w.WriteHeader(rec.Code)
+			w.Write(rec.Body.Bytes())
+			return
+		}
+		w.Header().Del("Content-Length")
+		w.Header().Set("Content-Encoding", "gzip")
+		var compressed bytes.Buffer
+		gz := gzip.NewWriter(&compressed)
+		gz.Write(rec.Body.Bytes())
+		gz.Close()
+		w.Header().Set("Content-Length", fmt.Sprint(compressed.Len()))
+		w.WriteHeader(rec.Code)
+		w.Write(compressed.Bytes())
+	}))
+	galleries := make([]string, 6)
+	for i := range galleries {
+		galleries[i] = fmt.Sprintf(`{"id":"g%d","type":"core.gallery","props":{"mode":"grid","clickAction":"lightbox","items":[{"url":"http://%s/test.svg","alt":"图"}]}}`, i, server.Listener.Addr())
+	}
+	for path, content := range map[string][]string{"/plain": nodes[:1], "/gallery": galleries} {
+		cp, err := compile(document(content), builder.CompileModePublish)
+		must(err)
+		html, err := builder.RenderDocumentWithRuntime(cp, func(src string) (string, error) {
+			if path == "/plain" {
+				t.Fatal("纯展示页请求了交互脚本")
+			}
+			url := publish.RuntimeScriptURL(src)
+			r.GET(url, func(c *web.Ctx) {
+				c.SetHeader("Cache-Control", "public, max-age=31536000, immutable")
+				c.Bytes(200, "application/javascript", []byte(src))
+			})
+			return url, nil
+		})
+		must(err)
+		r.GET(path, func(c *web.Ctx) { c.Bytes(200, "text/html; charset=utf-8", []byte(html)) })
+	}
+	server.Start()
+	defer server.Close()
+	cmd := exec.Command("node", os.Getenv("PERF_DRIVER"), server.URL)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	must(cmd.Run())
+}
