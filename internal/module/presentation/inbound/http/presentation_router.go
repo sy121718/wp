@@ -135,7 +135,7 @@ func (m *PresentationModule) Setup() {
 	if p.AdminPages != nil {
 		formHandle := NewHandle(m.Service)
 		adminPages := p.AdminPages.Scene("presentation")
-		adminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox).Page("admin/page/form_inbox.html")
+		adminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
 		adminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
 		adminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
 		adminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
