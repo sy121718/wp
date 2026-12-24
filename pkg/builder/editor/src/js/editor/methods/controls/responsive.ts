@@ -462,6 +462,7 @@ export function responsiveNumberField(
     });
     input.addEventListener('change', function () {
         pending.cancel();
+        if (input.validity.badInput) return;
         if (input.value === '') { write(null); return; }
         var n = Number(input.value);
         if (!isFinite(n)) return;

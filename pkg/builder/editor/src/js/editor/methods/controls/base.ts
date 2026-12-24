@@ -183,7 +183,11 @@ export function clearFieldError(ctx: ControlContext, path: string): void {
 }
 
 export function commit(ctx: ControlContext, path: string, value: unknown, after?: AfterCommit | null): void {
-    if (ctx.self.findNode && !ctx.self.findNode(ctx.node.id)) { return; }
+    if (ctx.panel.isConnected === false || ctx.self.selectedId !== ctx.node.id) return;
+    const current = ctx.self.findNode(ctx.node.id);
+    if (!current || current.type !== ctx.node.type) return;
+    // 撤销、重做可能替换文档实例，仍挂载的字段只改当前版本。
+    if (current !== ctx.node) ctx = { ...ctx, node: current };
     // 锁定节点只读：字段在面板里已禁用，闭包控件（取色器/滑块等）也要能挡住程序化写入。
     // 例外是名字与隐藏/锁定标记本身 —— 解锁入口必须始终可写。
     if (ctx.node.locked && path !== 'name' && path !== 'locked' && path !== 'hidden') { return; }
@@ -277,10 +281,15 @@ export function deferredFieldWrite(el: HTMLElement) {
         if (timer !== undefined) clearTimeout(timer);
         timer = undefined;
     }
-    window.WBUI?.mount?.(el, 'InspectorWrite', signal => signal.addEventListener('abort', cancel, { once: true }));
+    let disposed = false;
+    window.WBUI?.mount?.(el, 'InspectorWrite', signal => signal.addEventListener('abort', () => {
+        disposed = true;
+        cancel();
+    }, { once: true }));
     return {
         cancel,
         schedule(write: () => void, delay: number) {
+            if (disposed) return;
             cancel();
             timer = setTimeout(() => {
                 timer = undefined;
@@ -347,13 +356,14 @@ export function field(
     if (kind === 'input' && colorKeyMatch) {
         // 拖动取色：150ms 防抖合并提交，避免连续整帧刷新与 undo 栈污染；
         // 松手 / 文本输入结束立即提交。
-        var cpTimer2: ReturnType<typeof setTimeout> | null = null;
+        const colorWrite = deferredFieldWrite(wrap);
         wrap.appendChild(wbColorPicker({
             value: get(ctx, path) == null ? '' : String(get(ctx, path)),
             onInput: function (v, final) {
-                if (cpTimer2) { clearTimeout(cpTimer2); cpTimer2 = null; }
+                colorWrite.cancel();
+                if (!wrap.isConnected) return;
                 if (final) { commit(ctx, path, v, after); return; }
-                cpTimer2 = setTimeout(function () { cpTimer2 = null; commit(ctx, path, v, after); }, 150);
+                colorWrite.schedule(() => commit(ctx, path, v, after), 150);
             }
         }));
         ctx.panel.appendChild(wrap);
@@ -379,10 +389,7 @@ export function field(
     }
     if (extra && extra.placeholder) input.placeholder = extra.placeholder;
     input.value = get(ctx, path) == null ? '' : String(get(ctx, path));
-    // 数值字段的提交时机：输入过程中只改本地显示（input 只同步滑条），
-    // change（失焦 / 回车 / 滑条松手）才夹到 [min,max] 后落盘。
-    // 理由：输入框里从「40」改成「10」会经过「4」「1」，逐次提交会让服务端
-    // 校验拒绝整个文档，画布被 422 错误页替换 —— 中间值不该被当成作者意图。
+    // 键入中的空串、半截指数和越界值仅留在控件内，结束编辑时才允许清空或夹到边界。
     var clampValue = function (): string | number {
         var raw = input.value;
         if (kind !== 'number') { return raw; }
@@ -405,13 +412,18 @@ export function field(
     const pending = kind === 'number' ? deferredFieldWrite(input) : null;
     var flushNumber = function (): void {
         pending?.cancel();
+        if (kind === 'number' && numeric.validity.badInput) return;
         commitNumber(clampValue());
     };
-    input.addEventListener('input', function () {
-        if (kind !== 'number') { return; }
-        // 300ms 防抖：连续键入只在停顿后落盘一次，避免中间值进历史栈与整页重编译。
-        pending?.schedule(() => commitNumber(clampValue()), 300);
-    });
+    if (pending) {
+        numeric.addEventListener('input', event => {
+            pending.cancel();
+            if ((event as InputEvent).isComposing || !numeric.value || numeric.validity.badInput ||
+                numeric.validity.rangeOverflow || numeric.validity.rangeUnderflow) return;
+            const value = numeric.valueAsNumber;
+            if (Number.isFinite(value)) pending.schedule(() => commitNumber(value), 300);
+        });
+    }
     input.addEventListener('change', flushNumber);
     // 数值字段可选并联滑块（ct:"slider" 声明的字段）：拖动即时回填数字框，
     // 松手立即提交 —— 避免每一帧都进 undo 栈与整树重渲染。

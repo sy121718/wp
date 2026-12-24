@@ -232,10 +232,27 @@ test('属性面板延迟写入仅提交末值，销毁和脱离面板后不再�
     await tick();
     pending.schedule(() => calls.push('disposed'), 0);
     owner.abort();
+    pending.schedule(() => calls.push("late"), 0);
     await tick();
     global.window = {};
     field.isConnected = false;
     deferredFieldWrite(field).schedule(() => calls.push('detached'), 0);
     await tick();
     assert.deepEqual(calls, ['new']);
+});
+
+test('切换选中节点、面板卸载或节点重新锁定时拒绝旧控件回写', async () => {
+    const {commit} = await import('./methods/controls/base.js');
+    const node = {id:'a',props:{width:5}};
+    const self = {selectedId:'b',findNode:()=>node, snapshot:()=>assert.fail('旧回调创建了历史')};
+    const panel = {isConnected:true};
+    const edit = () => commit({self,node,panel},'props.width',8);
+    edit();
+    self.selectedId = 'a';
+    panel.isConnected = false;
+    edit();
+    panel.isConnected = true;
+    self.findNode = () => ({...node,locked:true});
+    edit();
+    assert.equal(node.props.width,5);
 });
