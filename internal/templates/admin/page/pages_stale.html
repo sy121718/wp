@@ -8,7 +8,6 @@
 {{canViewDetail := canAccess("/api/page/detail")}}
 {{canBulk := canPublish && .Available && .Total > 0}}
 {{hasActions := canPublish || canEdit}}
-{{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProj := .SelectedProject ?? ""}}
 {{filterKW := .FilterKeyword ?? ""}}
 <div class="stack" data-write-host>
@@ -57,14 +56,15 @@
                 <button x-bulk-btn type="submit" :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")'></button>
             </div>
             {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">
-            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("pgListColPath", "路径")}}</th><th>{{t("dashColProject", "所属工程")}}</th><th>{{t("pgListColStatus", "状态")}}</th>{{if hasActions}}<th class="col-actions">{{t("pgListActions", "操作")}}</th>{{end}}</tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pgListActions", "操作")' :ariaLabel='t("pgImpactHeading", "全站待重建")'>
+<template x-slot="head">
+    <th t="pgListColPath">路径</th>
+    <th t="dashColProject">所属工程</th>
+    <th t="pgListColStatus">状态</th>
+</template>
+
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     {{if .Available}}
                     {{emptyState(t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
                     {{else}}
@@ -74,15 +74,14 @@
                 {{else}}
                 {{range _, p := .Rows}}
                 <tr>
-                    {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
+                    <td x-row-check :value='p.ID'></td>
                     <td data-label="{{t("pgListColPath", "路径")}}">{{if canViewDetail && isset(p.ProjectID) && p.ProjectID != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
                     <td class="text-mute" data-label="{{t("dashColProject", "所属工程")}}">{{p.ProjectName}}</td>
                     <td data-label="{{t("pgListColStatus", "状态")}}">
                         {{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
                         {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}
                     </td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canPublish}}
                         <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary">{{t("pgStaleRowBtn", "重新构建")}}</button>
                         {{end}}
@@ -90,13 +89,10 @@
                         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </form>
         {{if isset(.Pagination)}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>

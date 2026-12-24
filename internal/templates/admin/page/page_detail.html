@@ -59,14 +59,15 @@
 
     <section class="card list-card">
         <div class="list-toolbar"><strong>{{t("pgLangsTitle", "语言产出范围")}}</strong></div>
-        <div class="table-wrap table-scroll">
-            <table class="data-table">
-                <thead>
-                <tr><th>{{t("pgLangsColLang", "语言")}}</th><th>{{t("pgLangsStatus", "状态")}}</th><th>{{t("pgLangsColNote", "说明")}}</th></tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th t="pgLangsColLang">语言</th>
+    <th t="pgLangsStatus">状态</th>
+    <th t="pgLangsColNote">说明</th>
+</template>
+
                 {{if len(.LangStates) == 0}}
-                <tr><td colspan="3" class="text-mute">{{t("pgLangsEmpty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
+                <tr><td x-empty-cell>{{t("pgLangsEmpty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
                 {{else}}
                 {{range _, r := .LangStates}}
                 <tr>
@@ -79,9 +80,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section class="card list-card">

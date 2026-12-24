@@ -16,7 +16,6 @@
 {{canTranslate := canAccess("/api/translations/save", "POST")}}
 {{canBulk := canDelete || canPublish}}
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProject := .["SelectedProject"]}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{selectedLang := .SelectedLang ?? ""}}
@@ -128,14 +127,17 @@
                 {{end}}
             </div>
             {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgListTableAria", "页面列表")}}">
-            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("pgListColPath", "路径")}}</th><th>{{t("pgListColKind", "类型")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th>{{t("pgListColVer", "草稿版本")}}</th><th>{{t("pgListUpdatedAt", "更新时间")}}</th>{{if hasActions}}<th class="col-actions">{{t("pgListActions", "操作")}}</th>{{end}}</tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pgListActions", "操作")' :ariaLabel='t("pgListTableAria", "页面列表")'>
+<template x-slot="head">
+    <th t="pgListColPath">路径</th>
+    <th t="pgListColKind">类型</th>
+    <th t="pgListColStatus">状态</th>
+    <th t="pgListColVer">草稿版本</th>
+    <th t="pgListUpdatedAt">更新时间</th>
+</template>
+
                 {{if len(.Pages) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         {{if isset(.FilteredLang) && .FilteredLang}}
                         <p class="empty-title">{{t("pgNoLangTitle", "这个语言下没有符合状态的页面")}}</p>
@@ -161,11 +163,7 @@
                 {{else}}
                 {{range _, p := .Pages}}
                 <tr>
-                    {{if canBulk}}
-                    <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
-                    </td>
-                    {{end}}
+                    <td x-row-check :value='p.ID'></td>
                     <td class="text-mono" data-label="{{t("pgListColPath", "路径")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a>{{else}}{{p.DraftPath}}{{end}}</td>
                     <td data-label="{{t("pgListColKind", "类型")}}">{{if p.Kind == "home"}}{{t("pgKindHome", "首页")}}{{else if p.Kind == "page"}}{{t("pgKindPage", "页面")}}{{else if p.Kind == "article"}}{{t("pgKindArticle", "文章页")}}{{else if p.Kind == "tag"}}{{t("pgKindTag", "标签页")}}{{else if p.Kind == "archive"}}{{t("pgKindArchive", "归档页")}}{{else if p.Kind == "search"}}{{t("pgKindSearch", "搜索页")}}{{else if p.Kind == "notFound"}}{{t("pgKindNotFound", "404 页")}}{{else}}{{p.Kind}}{{end}}</td>
                     <td data-label="{{t("pgListColStatus", "状态")}}">
@@ -181,8 +179,7 @@
                     </td>
                     <td data-label="{{t("pgListColVer", "草稿版本")}}">v{{p.Version}}</td>
                     <td class="text-mute text-sm" data-label="{{t("pgListUpdatedAt", "更新时间")}}">{{dateTime(p.UpdatedAt)}}</td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canEdit}}
                         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
                         {{end}}
@@ -201,13 +198,10 @@
                         <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </form>
         {{if isset(.Pagination)}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
