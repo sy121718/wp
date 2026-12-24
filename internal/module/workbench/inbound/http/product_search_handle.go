@@ -11,17 +11,21 @@ import (
 )
 
 // ProductSearch 是检查器「指定商品」绑定与模板预览切换器的商品搜索端点。
-func (h *Handle) ProductSearch(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ProductSearch(c *web.Ctx) (any, error) {
 	if h == nil || h.svc == nil || !h.svc.ProductsReady() {
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
+
 	req, err := binding.JSON[workbenchdto.ProductSearchReq](c)
 	if err != nil {
 		return nil, err
 	}
-	items, err := h.svc.ProductSearchItems(c.Request().Context(), req.ProjectID, req.Q, req.IDs, req.Limit)
+	ctx := c.Request().Context()
+
+	items, err := h.svc.ProductSearchItems(ctx, req.ProjectID, req.Q, req.IDs, req.Limit)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(items), nil
+
+	return items, nil
 }

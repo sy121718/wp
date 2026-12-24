@@ -13,15 +13,19 @@ import (
 )
 
 // NodePreview 编译单个目标节点子树，返回 HTML 片段与该节点增量样式。
-func (h *Handle) NodePreview(c *web.Ctx) (web.Result, error) {
+func (h *Handle) NodePreview(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[workbenchdto.NodePreviewReq](c)
 	if err != nil || len(req.Node) == 0 {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
-	html, css, cerr := workbenchrender.CompileNodePreview(c.Request().Context(), req.Node,
+
+	ctx := c.Request().Context()
+
+	html, css, cerr := workbenchrender.CompileNodePreview(ctx, req.Node,
 		strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.CurrentPath), strings.TrimSpace(req.Lang))
 	if cerr != nil {
 		return nil, facing.WithStatus(workbenchShortError(workbenchenums.ErrPreviewDocumentInvalid), http.StatusUnprocessableEntity)
 	}
-	return web.OK(&workbenchdto.NodePreviewResp{HTML: html, CSS: css}), nil
+
+	return &workbenchdto.NodePreviewResp{HTML: html, CSS: css}, nil
 }

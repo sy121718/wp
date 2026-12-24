@@ -17,23 +17,28 @@ import (
 // 编辑器发 JSON（editor-app/host.js 的 searchArticles），所以只读 body。
 // 返回的是事实而不是成品界面串：id / 标题 / slug / 更新时间，顺序按最近更新在前；
 // 选中顺序归选择器自己维护（顺序就是展示顺序）。
-func (h *Handle) ArticleSearch(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleSearch(c *web.Ctx) (any, error) {
 	if h == nil || h.svc == nil || !h.svc.ArticlesReady() {
 		// 读口没接上属于装配缺失：明确 503，不回空列表让作者以为库里没文章。
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
+
 	req, err := binding.JSON[workbenchdto.ArticleSearchReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID := strings.TrimSpace(req.ProjectID)
 	if projectID == "" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	items, err := h.svc.ArticleSearchItems(c.Request().Context(), projectID, req.Q, req.IDs, req.Limit)
+	ctx := c.Request().Context()
+
+	items, err := h.svc.ArticleSearchItems(ctx, projectID, req.Q, req.IDs, req.Limit)
 	if err != nil {
 		// 失败交统一出口：状态码由错误事实决定，不在这里自选。
 		return nil, err
 	}
-	return web.OK(items), nil
+
+	return items, nil
 }
