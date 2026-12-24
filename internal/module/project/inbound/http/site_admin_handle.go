@@ -10,21 +10,15 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
-
-const SiteManagePageTemplate = "admin/project/sites"
-
-const siteManagePanelTemplate = "admin/project/components/sites_panel"
-const siteDomainCheckTemplate = "admin/project/components/site_domain_check"
 
 type siteAdminHandle struct {
 	projects projectcontract.ProjectService
 	sites    *projectservice.SiteService
 }
 
-func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) web.Result {
+func (h *siteAdminHandle) sitesData(c *web.Ctx, projectID string) *projectdto.SiteManagePageResp {
 	ctx := c.Request().Context()
 	data := &projectdto.SiteManagePageResp{
 		CaddyBuiltIn: config.CaddyBuiltIn,
@@ -39,14 +33,11 @@ func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) web.Result {
 		data.Sites, _ = h.sites.ListSites(ctx, selected)
 		data.Themes, _ = h.projects.ListThemes(ctx, selected)
 	}
-	if pageview.IsFragment(c) {
-		return c.Fragment(siteManagePanelTemplate, data)
-	}
-	return c.View(SiteManagePageTemplate, data)
+	return data
 }
 
-func (h *siteAdminHandle) SiteListPage(c *web.Ctx) (web.Result, error) {
-	return h.renderSites(c, queryParam(c, "projectId")), nil
+func (h *siteAdminHandle) SiteListPage(c *web.Ctx) (any, error) {
+	return h.sitesData(c, queryParam(c, "projectId")), nil
 }
 
 func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (any, error) {
@@ -149,12 +140,13 @@ func splitLangsCSV(raw string) []string {
 	return out
 }
 
-func (h *siteAdminHandle) CreateSite(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) CreateSite(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteCreateForm](c)
 	if err != nil {
 		return nil, err
 	}
-	_, cerr := h.sites.CreateSite(c.Request().Context(), &projectdto.SiteCreateReq{
+	ctx := c.Request().Context()
+	_, cerr := h.sites.CreateSite(ctx, &projectdto.SiteCreateReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), Code: strings.TrimSpace(form.Code),
 		Name: strings.TrimSpace(form.Name), PrimaryDomain: strings.TrimSpace(form.PrimaryDomain),
 		ThemeID: strings.TrimSpace(form.ThemeID), DefaultLang: strings.TrimSpace(form.DefaultLang),
@@ -163,114 +155,123 @@ func (h *siteAdminHandle) CreateSite(c *web.Ctx) (web.Result, error) {
 	if cerr != nil {
 		return nil, cerr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if aerr := h.sites.ActivateSite(c.Request().Context(), form.ProjectID, form.SiteID); aerr != nil {
+	ctx := c.Request().Context()
+	if aerr := h.sites.ActivateSite(ctx, form.ProjectID, form.SiteID); aerr != nil {
 		return nil, aerr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) DisableSite(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) DisableSite(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if derr := h.sites.DisableSite(c.Request().Context(), form.ProjectID, form.SiteID); derr != nil {
+	ctx := c.Request().Context()
+	if derr := h.sites.DisableSite(ctx, form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if derr := h.sites.SetDefaultSite(c.Request().Context(), form.ProjectID, form.SiteID); derr != nil {
+	ctx := c.Request().Context()
+	if derr := h.sites.SetDefaultSite(ctx, form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if derr := h.sites.DeleteDraftSite(c.Request().Context(), form.ProjectID, form.SiteID); derr != nil {
+	ctx := c.Request().Context()
+	if derr := h.sites.DeleteDraftSite(ctx, form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) BindDomain(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) BindDomain(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
 	isPrimary := form.IsPrimary == "1" || form.IsPrimary == "true" || form.IsPrimary == "on"
-	if berr := h.sites.BindDomain(c.Request().Context(), &projectdto.SiteDomainBindReq{
+	ctx := c.Request().Context()
+	if berr := h.sites.BindDomain(ctx, &projectdto.SiteDomainBindReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
 		Domain: strings.TrimSpace(form.Domain), IsPrimary: isPrimary,
 	}); berr != nil {
 		return nil, berr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) CheckDomain(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) CheckDomain(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	res, cerr := h.sites.CheckDomainDNS(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain, c.Request().Host, nil)
+	ctx := c.Request().Context()
+	res, cerr := h.sites.CheckDomainDNS(ctx, form.ProjectID, form.SiteID, form.Domain, c.Request().Host, nil)
 	if cerr != nil {
 		return nil, cerr
 	}
-	return c.Fragment(siteDomainCheckTemplate, map[string]any{
+	return map[string]any{
 		"Check": res,
-	}), nil
+	}, nil
 }
 
-func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if verr := h.sites.VerifyDomainDNS(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain, nil); verr != nil {
+	ctx := c.Request().Context()
+	if verr := h.sites.VerifyDomainDNS(ctx, form.ProjectID, form.SiteID, form.Domain, nil); verr != nil {
 		return nil, verr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if uerr := h.sites.UnbindDomain(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain); uerr != nil {
+	ctx := c.Request().Context()
+	if uerr := h.sites.UnbindDomain(ctx, form.ProjectID, form.SiteID, form.Domain); uerr != nil {
 		return nil, uerr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }
 
-func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (web.Result, error) {
+func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteActionForm](c)
 	if err != nil {
 		return nil, err
 	}
-	if _, aerr := h.sites.ApplyAppearance(c.Request().Context(), &projectdto.SiteAppearanceApplyReq{
+	ctx := c.Request().Context()
+	if _, aerr := h.sites.ApplyAppearance(ctx, &projectdto.SiteAppearanceApplyReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
 		ThemeID: strings.TrimSpace(form.ThemeID),
 	}); aerr != nil {
 		return nil, aerr
 	}
-	return h.renderSites(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID), nil
 }

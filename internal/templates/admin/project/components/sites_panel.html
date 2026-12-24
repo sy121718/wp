@@ -1,3 +1,12 @@
+{* @route POST /admin/sites/create *}
+{* @route POST /admin/sites/activate *}
+{* @route POST /admin/sites/disable *}
+{* @route POST /admin/sites/default *}
+{* @route POST /admin/sites/delete *}
+{* @route POST /admin/sites/domains/bind *}
+{* @route POST /admin/sites/domains/verify *}
+{* @route POST /admin/sites/domains/unbind *}
+{* @route POST /admin/sites/appearance *}
 {{canCreateSite := canAccess("/api/sites/create", "POST")}}
 {{canGetSite := canAccess("/api/sites/{id}", "GET")}}
 {{canActivateSite := canAccess("/api/sites/{id}/activate", "POST")}}
