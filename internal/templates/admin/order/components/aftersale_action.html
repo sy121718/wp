@@ -1,8 +1,9 @@
-{{if .refund}}
+{{block aftersaleAction(project=(isset(.project) ? .project : ""), id=(isset(.id) ? .id : ""), refund=(isset(.refund) && .refund))}}
+{{if refund}}
 {{if canAccess("/admin/returns/refund", "POST")}}
 <form data-write data-dirty-guard method="post" action="/admin/returns/refund" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
     {{csrfField()}}
-    <input type="hidden" name="projectId" value="{{.project}}"><input type="hidden" name="returnId" value="{{.id}}">
+    <input type="hidden" name="projectId" value="{{project}}"><input type="hidden" name="returnId" value="{{id}}">
     <label><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
     <button class="btn btn-sm" type="submit" :data-confirm='t("owConfirmRefund", "确认已退款")'>{{t("owConfirmRefund", "确认已退款")}}</button>
     <div data-write-result></div>
@@ -13,10 +14,11 @@
 {{if canAccess("/admin/returns/cancel", "POST")}}
 <form data-write data-dirty-guard method="post" action="/admin/returns/cancel" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
     {{csrfField()}}
-    <input type="hidden" name="projectId" value="{{.project}}"><input type="hidden" name="returnId" value="{{.id}}">
+    <input type="hidden" name="projectId" value="{{project}}"><input type="hidden" name="returnId" value="{{id}}">
     <button class="btn btn-sm" type="submit" :data-confirm='t("owVoidAs", "作废售后单")'>{{t("owVoidAs", "作废售后单")}}</button>
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
 </form>
+{{end}}
 {{end}}
 {{end}}

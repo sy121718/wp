@@ -1,5 +1,6 @@
 {* @route GET /admin/returns *}
 {{extends "../layout.html"}}
+{{import "components/aftersale_action.html"}}
 {{block pageTitle()}}{{t("owAftersale", "售后单")}}{{end}}
 {{block body()}}
 {{p := .SelectedProject}}
@@ -65,8 +66,8 @@
             <td data-label="{{t("owAsStage", "来源阶段")}}">{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
             <td data-label="{{t("owStatus", "状态")}}">{{if row.Status == "approved"}}{{t("owAwaitStock", "待仓库处理")}}{{else if row.Status == "received"}}{{t("owAwaitRefund", "待退款")}}{{else if row.Status == "completed"}}{{t("owDone", "已完成")}}{{else if row.Status == "cancelled"}}{{t("owVoided", "已作废")}}{{else if row.Status == "requested"}}{{t("owAwaitReview", "待确认")}}{{else}}{{t("owRejected", "已拒绝")}}{{end}}</td>
             <td class="row-actions" data-label="{{t("owActions", "当前操作")}}">
-                {{if row.CanRefund}}{{include "components/aftersale_action.html" map("project", p, "id", row.ID, "refund", true, "csrf_token", .["csrf_token"])}}{{end}}
-                {{if row.CanCancel}}{{include "components/aftersale_action.html" map("project", p, "id", row.ID, "refund", false, "csrf_token", .["csrf_token"])}}{{end}}
+                {{if row.CanRefund}}{{yield aftersaleAction(project=p, id=row.ID, refund=true)}}{{end}}
+                {{if row.CanCancel}}{{yield aftersaleAction(project=p, id=row.ID, refund=false)}}{{end}}
             </td></tr>
         {{else}}<tr><td colspan="7">{{emptyState(t("owNoAftersales", "没有符合条件的售后单"))}}</td></tr>{{end}}</tbody></table>
     </div>

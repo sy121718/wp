@@ -2,6 +2,7 @@
 {* admin/order/return_detail.html — 退货详情：只读事实 / 明细 / 订单摘要。
    审核、拒绝、收货、补退款各是独立动作页，本页只给入口。 *}
 {{extends "../layout.html"}}
+{{import "components/aftersale_action.html"}}
 {{block pageTitle()}}{{t("retDtlHeading", "退货单详情")}}{{end}}
 {{block topbarTitle()}}{{t("retDtlHeading", "退货单详情")}}{{if .Detail}} · {{.Detail.Return.ReturnNo}}{{end}}{{end}}
 {{block body()}}
@@ -21,8 +22,8 @@
             {{if .Detail}}{{if .Detail.Order}}
             <a class="btn btn-ghost" href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", .Detail.Return.OrderID) }}">{{t("retDtlViewOrder", "查看订单")}}</a>
             {{end}}{{end}}
-            {{if .CanRefund}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", true, "csrf_token", .["csrf_token"])}}{{end}}
-            {{if .CanCancel}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", false, "csrf_token", .["csrf_token"])}}{{end}}
+            {{if .CanRefund}}{{yield aftersaleAction(project=.SelectedProject, id=.Detail.Return.ID, refund=true)}}{{end}}
+            {{if .CanCancel}}{{yield aftersaleAction(project=.SelectedProject, id=.Detail.Return.ID, refund=false)}}{{end}}
             {{if .CanApprove}}{{if canAccess("/api/order/return/approve", "POST")}}
             <a class="btn btn-primary" href="{{ safeURL((.ApproveURL)) }}">{{t("retActApprove", "同意退货")}}</a>
             {{end}}{{end}}

@@ -1,6 +1,6 @@
 {* admin/partials/correction_history.html — 单据更正版本历史片段。
-   阶段 C/E 的冻结单详情页直接 include，传入：Versions、DocType、DocID。 *}
-{{versions := .Versions}}
+   阶段 C/E 的冻结单详情页用具名块传入版本列表。 *}
+{{block correctionHistory(versions=(isset(.Versions) ? .Versions : nil))}}
 <section class="card card-body" data-correction-history>
     <h2 class="card-title">{{ t("corrHist", "更正历史") }}</h2>
     {{if len(versions) == 0}}
@@ -17,3 +17,4 @@
     </ul>
     {{end}}
 </section>
+{{end}}

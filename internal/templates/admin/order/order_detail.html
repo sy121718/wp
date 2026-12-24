@@ -2,6 +2,9 @@
 {* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
    写动作由各阶段的抽屉承接。 *}
 {{extends "../layout.html"}}
+{{import "../partials/correction_drawer.html"}}
+{{import "../partials/correction_history.html"}}
+{{import "components/order_profit.html"}}
 {{block pageTitle()}}{{t("ordDtlHeading", "订单详情")}}{{end}}
 {{block topbarTitle()}}{{t("ordDtlHeading", "订单详情")}}{{if .Order}} · {{.Order.Head.OrderNo}}{{end}}{{end}}
 {{block body()}}
@@ -349,7 +352,7 @@
             <div class="kv-item"><dt>{{ t("oeAmountFX", "冻结汇率") }}</dt><dd>{{ if b.Amount.FXRateText }}{{ b.Amount.FXRateText }}{{ else }}—{{ end }}</dd></div>
         </dl>
         {{end}}
-        {{include "components/order_profit.html" map("Profit", b.Profit, "Currency", b.Amount.FXBaseCode)}}
+        {{yield orderProfit(profit=b.Profit, currency=b.Amount.FXBaseCode)}}
     </section>
 
     {* ===== 包裹（分包推单 × 仓库出库单 source_ref） ===== *}
@@ -411,9 +414,9 @@
     {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
     {{if b.Frozen && b.Profit}}
     {{if .CorrectionAllowed}}
-    {{include "../partials/correction_drawer.html" map("DocType", "order", "DocID", head.ID, "ProjectID", .SelectedProject, "Fields", b.CorrectionFields)}}
+    {{yield correctionDrawer(docType="order", docID=head.ID, projectID=.SelectedProject, fields=b.CorrectionFields)}}
     {{end}}
-    {{include "../partials/correction_history.html" map("Versions", b.CorrectionVers, "DocType", "order", "DocID", head.ID)}}
+    {{yield correctionHistory(versions=b.CorrectionVers)}}
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("oeAdjTitle", "完结后调整单") }}</h2>
