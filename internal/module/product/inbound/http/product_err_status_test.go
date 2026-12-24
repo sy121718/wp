@@ -52,11 +52,17 @@ func productErrStatusRequest(t *testing.T, err error, method, path, body string)
 	h := NewProductHandle(ProductHandleDeps{Service: errStatusSvc{err: err}, DetailDeps: productservice.DetailTemplateDeps{}})
 	engine.GET("/product/get", h.Get)
 	engine.POST("/product/update", h.Update)
-	engine.Group("").Fragment().POST("/product/create", h.Create)
+	engine.Group("").Fragment().POST("/api/product/create", h.Create)
+	if err := engine.Group("/api/product/create").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.POST("/product/variant/save", h.SaveVariantList)
 
-	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	if path == "/product/create" {
+		path = "/api/product/create"
+	}
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if path == "/api/product/create" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	} else if body != "" {
 		req.Header.Set("Content-Type", "application/json")

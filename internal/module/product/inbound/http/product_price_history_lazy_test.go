@@ -59,7 +59,7 @@ func TestProductDetailLazyPriceHistoryDoesNotPrefetch(t *testing.T) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	h := &ProductHandle{svc: stub, reader: stub}
-	engine.Group("").Scene("product").GET("/admin/products/detail", h.ProductDetailPage).Page(ProductDetailPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products/detail", h.ProductDetailPage)
 	engine.Group("").Scene("product").GET("/admin/products/detail/price-history", h.ProductPriceHistoryFragment).Fragment("admin/product/components/product_price_history_panel.html")
 	if err := engine.Group("/admin/products/detail").BindViews(); err != nil {
 		t.Fatal(err)

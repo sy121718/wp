@@ -1,3 +1,4 @@
+{* @route GET /admin/products/rating *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("pRating", "评分") }}{{end}}
 {{block topbarTitle()}}{{ t("pRating", "评分") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}

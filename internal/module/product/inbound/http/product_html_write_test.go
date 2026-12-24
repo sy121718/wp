@@ -63,6 +63,9 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...web.Middlew
 	})
 	engine.Use(middleware...)
 	registerProductCoreAPI(engine.Group("/api/product"), NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}))
+	if err := engine.Group("/api/product").BindViews(); err != nil {
+		panic(err)
+	}
 	return engine
 }
 

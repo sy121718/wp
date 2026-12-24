@@ -1,3 +1,4 @@
+{* @route GET /admin/products/detail *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{if .Product && .Product.Name != ""}}{{.Product.Name}}{{else}}{{ t("pdTitle", "商品详情") }}{{end}}{{end}}

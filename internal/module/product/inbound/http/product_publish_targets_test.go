@@ -96,6 +96,9 @@ func productTargetsWriteEngine(h *ProductHandle) *web.Router {
 	g := e.Group("/api/product").Scene(productScene)
 	g.Fragment().POST("/create", h.Create)
 	g.POST("/update", h.Update)
+	if err := e.Group("/api/product/create").BindViews(); err != nil {
+		panic(err)
+	}
 	return e
 }
 

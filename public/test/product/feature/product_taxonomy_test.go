@@ -435,10 +435,10 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.GET("/admin/product-categories", handle.ProductCategoriesPage).Page(producthttp.ProductCategoriesPageTemplate)
 
 	engine.GET("/admin/product-brands", handle.ProductBrandsPage).Page(producthttp.ProductBrandsPageTemplate)
-	engine.GET("/admin/products", handle.ProductsPage).Page(producthttp.ProductListPageTemplate)
+	engine.GET("/admin/products", handle.ProductsPage)
 
-	engine.GET("/admin/products/detail", handle.ProductDetailPage).Page(producthttp.ProductDetailPageTemplate)
-	engine.GET("/admin/products/edit", handle.ProductEditPage).Page(producthttp.ProductEditPageTemplate)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage)
+	engine.GET("/admin/products/edit", handle.ProductEditPage)
 
 	engine.Group("").Scene("product").POST("/api/product/update", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).Update)
 	for _, prefix := range []string{"/admin/product-categories", "/admin/product-brands", "/admin/products"} {

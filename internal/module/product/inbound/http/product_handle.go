@@ -18,20 +18,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	ProductListPageTemplate   = "admin/product/products.html"
-	ProductNewPageTemplate    = "admin/product/products_new.html"
-	ProductEditPageTemplate   = "admin/product/product_edit.html"
-	ProductDetailPageTemplate = "admin/product/product_detail.html"
-
-	// 商品 SEO 与评分各自独立成页：编辑页只保留单实体主表单。
-	ProductSEOPageTemplate    = "admin/product/product_seo.html"
-	ProductRatingPageTemplate = "admin/product/product_rating.html"
-
-	productCreatedTemplate     = "admin/product/components/product_created.html"
-	productRatingPanelTemplate = "admin/product/components/product_rating_panel.html"
-)
-
 // ProductPublishTargetPort 是商品编辑页多站投放的最小读写端口，由组合根注入以避免引入依赖环。
 type ProductPublishTargetPort interface {
 	ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error)
@@ -104,18 +90,22 @@ func NewProductHandle(d ProductHandleDeps) *ProductHandle {
 	}
 }
 
-// Create 绑定新建表单，交 Service 在同一事务内创建商品与投放账本，并由 Jet 提供真实编辑链接。
-func (h *ProductHandle) Create(c *web.Ctx) (web.Result, error) {
+// Create 绑定新建表单，交 Service 在同一事务内创建商品与投放账本，并由 Jet 模板头声明提供真实编辑链接片段。
+func (h *ProductHandle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.CreateReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.Create(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+	res, err := h.svc.Create(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(productCreatedTemplate, res), nil
+
+	return res, nil
 }
 
 // Update 接收编辑器的结构化对象，交 Service 在同一事务内更新主体与投放账本。

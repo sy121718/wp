@@ -77,8 +77,8 @@ func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gBase.POST("/variant/create", handle.CreateVariant)
 	gBase.POST("/variant/save", handle.SaveVariantList)
 	gBase.POST("/variant/delete", handle.DeleteVariant)
-	gBase.POST("/rating/add", handle.AddRating).Fragment(productRatingPanelTemplate)
-	gBase.POST("/rating/delete", handle.DeleteRating).Fragment(productRatingPanelTemplate)
+	gBase.POST("/rating/add", handle.AddRating).Fragment()
+	gBase.POST("/rating/delete", handle.DeleteRating).Fragment()
 }
 
 // registerProductSeoScoreAPI 挂三个 SEO 评分入口（结果都是 Jet 片段）。
@@ -198,20 +198,20 @@ func registerProductPages(pages *web.Router, handle *ProductHandle, sites projec
 }
 
 func registerProductListPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Page(ProductListPageTemplate).Name("admin.product.index")
+	pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Name("admin.product.index")
 	pages.GET("/products/export", mw.PageAuthz("/api/product/export"), h.ProductsExport).Name("admin.product.export")
-	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Page(ProductNewPageTemplate).Name("admin.product.new")
-	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Page(ProductDetailPageTemplate).Name("admin.product.detail")
-	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Page(ProductListPageTemplate).Name("admin.product.mine")
-	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Page(ProductEditPageTemplate).Name("admin.product.edit")
+	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Name("admin.product.new")
+	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Name("admin.product.detail")
+	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
+	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
 	pages.GET("/products/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
 		h.ProductAssignForm).Fragment(ProductAssignFormTemplate).Name("admin.product.assignForm")
 	pages.POST("/products/assign",
 		mw.CasbinMiddlewareForPath("/admin/products/assign"),
 		h.ProductAssignSave).Name("admin.product.assign")
-	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Page(ProductSEOPageTemplate).Name("admin.product.seo")
-	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductRatingPage).Page(ProductRatingPageTemplate).Name("admin.product.rating")
+	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Name("admin.product.seo")
+	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductRatingPage).Name("admin.product.rating")
 	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
 }
 

@@ -20,7 +20,7 @@ func editorRequest(t *testing.T, h *ProductHandle, target string) *httptest.Resp
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Errorf("编辑模板执行失败：%v", err) }))
 	pageview.InstallOnRouter(engine)
-	engine.GET("/admin/products/edit", h.ProductEditPage).Page(ProductEditPageTemplate)
+	engine.GET("/admin/products/edit", h.ProductEditPage)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {
 		t.Fatal(err)
 	}

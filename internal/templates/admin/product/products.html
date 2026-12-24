@@ -1,3 +1,5 @@
+{* @route GET /admin/products *}
+{* @route GET /admin/my/products *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}

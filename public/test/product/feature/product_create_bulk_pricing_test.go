@@ -31,9 +31,9 @@ func newCreateFlowEngine(t *testing.T, middleware ...web.Middleware) (*web.Route
 	engine.Use(middleware...)
 	grantProductPerms(engine)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/products", handle.ProductsPage).Page(producthttp.ProductListPageTemplate)
-	engine.GET("/admin/products/new", handle.ProductNewPage).Page(producthttp.ProductNewPageTemplate)
-	engine.GET("/admin/products/detail", handle.ProductDetailPage).Page(producthttp.ProductDetailPageTemplate)
+	engine.GET("/admin/products", handle.ProductsPage)
+	engine.GET("/admin/products/new", handle.ProductNewPage)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage)
 
 	write := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
 	engine.Group("").Scene("product").Fragment().POST("/api/product/create", write.Create)

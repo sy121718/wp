@@ -1,3 +1,4 @@
+{* @route GET /admin/products/seo *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{end}}
 {{block topbarTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}

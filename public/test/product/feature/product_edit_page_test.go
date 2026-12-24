@@ -256,7 +256,7 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	grantProductPerms(engine)
 	failing := &failedAttributeListService{ProductService: f.svc}
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: failing, Reader: f.svc})
-	engine.GET("/admin/products/edit", handle.ProductEditPage).Page(producthttp.ProductEditPageTemplate)
+	engine.GET("/admin/products/edit", handle.ProductEditPage)
 	if err := engine.Group("/admin/products/edit").BindViews(); err != nil {
 		t.Fatal(err)
 	}

@@ -1,3 +1,5 @@
+{* @route POST /api/product/rating/add *}
+{* @route POST /api/product/rating/delete *}
 {{rating := .Rating}}
 {{canAdd := canAccess("/api/product/rating/add", "POST")}}
 {{canDelete := canAccess("/api/product/rating/delete", "POST")}}

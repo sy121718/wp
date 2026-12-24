@@ -302,9 +302,9 @@ func productPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 			}
 		}
 	})
-	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage).Page(ProductListPageTemplate)
-	engine.Group("").Scene("product").GET("/admin/products/new", h.ProductNewPage).Page(ProductNewPageTemplate)
-	engine.Group("").Scene("product").GET("/admin/products/detail", h.ProductDetailPage).Page(ProductDetailPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage)
+	engine.Group("").Scene("product").GET("/admin/products/new", h.ProductNewPage)
+	engine.Group("").Scene("product").GET("/admin/products/detail", h.ProductDetailPage)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +319,7 @@ func productPageRequestWith(t *testing.T, h *ProductHandle, target string, mw ..
 	for _, m := range mw {
 		engine.Use(m)
 	}
-	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage).Page(ProductListPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {
 		t.Fatal(err)
 	}
