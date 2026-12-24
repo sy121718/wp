@@ -86,7 +86,7 @@ func TestTrafficSearchGridAndDimensionHeaders(t *testing.T) {
 func TestTrafficReportAndKeywordFormsDeclareConditions(t *testing.T) {
 	reports := readSeoTrafficTemplate(t, "reports.html")
 	if !strings.Contains(reports, `data-show-if-field="report"`) ||
-		!strings.Contains(reports, `data-show-if-value="{{urlIDs}}"`) {
+		!strings.Contains(reports, `:data-show-if-value="urlIDs"`) {
 		t.Error("报告表单的参数框应按所选报告显隐")
 	}
 	if strings.Contains(reports, `t("rptCatalog"`) {
@@ -97,7 +97,7 @@ func TestTrafficReportAndKeywordFormsDeclareConditions(t *testing.T) {
 	}
 
 	keywords := readSeoTrafficTemplate(t, "keywords.html")
-	for _, want := range []string{`data-show-if-field="action"`, `data-show-if-value="{{kwIDs}}"`, "/admin/system/dataforseo"} {
+	for _, want := range []string{`data-show-if-field="action"`, `:data-show-if-value="kwIDs"`, "/admin/system/dataforseo"} {
 		if !strings.Contains(keywords, want) {
 			t.Errorf("关键词页缺 %q", want)
 		}

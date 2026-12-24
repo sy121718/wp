@@ -69,23 +69,17 @@
                     </select>
                 <input x-field :label='t("kwCountry", "国家/地区")' class="form-input" id="kw-country" name="country" value="{{.Country}}" maxlength="100">
                 <input x-field :label='t("kwLanguage", "语言")' class="form-input" id="kw-language" name="language" value="{{.Language}}" maxlength="20">
-                <div class="form-field" data-show-if-field="action" data-show-if-value="{{deviceIDs}}"{{if deviceHidden != ""}} hidden{{end}}>
-                    <label class="form-label" for="kw-device">{{t("kwDevice", "设备")}}</label>
-                    <select class="form-select" id="kw-device" name="device">
-                        <option value="desktop">{{t("kwDevDesk", "桌面端")}}</option>
-                        <option value="mobile">{{t("kwDevMobile", "移动端")}}</option>
-                    </select>
-                </div>
+                <select x-field :label='t("kwDevice", "设备")' class="form-select" id="kw-device" name="device"
+                        data-show-if-field="action" :data-show-if-value="deviceIDs" :field-hidden='deviceHidden != ""'>
+                    <option value="desktop">{{t("kwDevDesk", "桌面端")}}</option>
+                    <option value="mobile">{{t("kwDevMobile", "移动端")}}</option>
+                </select>
                 <input x-field :label='t("kwLimit", "返回条数")' class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" :value='.Limit'>
-                <div class="form-field" data-show-if-field="action" data-show-if-value="{{targetIDs}}"{{if targetHidden != ""}} hidden{{end}}>
-                    <label class="form-label" for="kw-target">{{t("kwTarget", "目标域名/URL")}}</label>
-                    <input class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com">
-                </div>
+                <input x-field :label='t("kwTarget", "目标域名/URL")' class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com"
+                       data-show-if-field="action" :data-show-if-value="targetIDs" :field-hidden='targetHidden != ""'>
             </div>
-            <div class="form-field" data-show-if-field="action" data-show-if-value="{{kwIDs}}"{{if kwHidden != ""}} hidden{{end}}>
-                <label class="form-label" for="kw-keywords">{{t("kwKeywords", "关键词")}}</label>
-                <textarea class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" placeholder="{{t("kwKeywordsPh", "每行一个关键词，SERP 最多 5 个")}}"></textarea>
-            </div>
+            <textarea x-field :label='t("kwKeywords", "关键词")' class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" placeholder="{{t("kwKeywordsPh", "每行一个关键词，SERP 最多 5 个")}}"
+                      data-show-if-field="action" :data-show-if-value="kwIDs" :field-hidden='kwHidden != ""'></textarea>
             <div class="action-row">
                 <button type="submit" class="btn btn-primary">{{t("kwRun", "拉取")}}</button>
             </div>
@@ -98,16 +92,14 @@
     {{end}}
 
     <section x-list-card :title='t("kwRecent", "最近拉取")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwRecent", "最近拉取")}}">
-            <table class="data-table">
-                <thead><tr>
+            <table x-table class="data-table" :ariaLabel='t("kwRecent", "最近拉取")'>
+                <template x-slot="head">
                     <th>#</th>
-                    <th>{{t("kwColAction", "动作")}}</th>
-                    <th>{{t("kwStatus", "状态")}}</th>
-                    <th>{{t("kwCost", "费用")}}</th>
-                    <th>{{t("kwColStarted", "开始")}}</th>
-                </tr></thead>
-                <tbody>
+                    <th t="kwColAction">动作</th>
+                    <th t="kwStatus">状态</th>
+                    <th t="kwCost">费用</th>
+                    <th t="kwColStarted">开始</th>
+                </template>
                     {{range _, r := .Runs}}
                     <tr>
                         <td data-label="#">{{r.ID}}</td>
@@ -117,11 +109,9 @@
                         <td data-label="{{t("kwColStarted", "开始")}}">{{r.StartedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="5"><div x-empty><p class="empty-title" t="kwNoRuns">还没有拉取记录</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kwNoRuns">还没有拉取记录</p></div></td></tr>
                     {{end}}
-                </tbody>
             </table>
-        </div>
     </section>
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
