@@ -80,7 +80,12 @@ READ_PROPS = {'src', 'trigger', 'target', 'swap', 'interval', 'include', 'select
 def read_errors(kind, attrs, admin):
     names = [name.lstrip(':') for name, _ in attrs]
     own = {name.lstrip(':'): (value or '').strip() for name, value in attrs}
-    widget = kind == 'x-widget'
+    if kind == 'x-widget':
+        return [('E10', kind, '请在 div 上声明 x-widget')]
+    widget = 'x-widget' in names
+    if widget and (kind != 'div' or attrs.count(('x-widget', None)) != 1 or names.count('x-widget') != 1
+                   or names.count('src') != 1 or any(name.startswith('data-read-') for name in names)):
+        return [('E10', 'x-widget', 'div 只声明一次裸 x-widget 和唯一 src，不能混用 data-read-*')]
     prefix = '' if widget else 'data-read-'
     if admin and ('hx-get' in names or 'data-hx-get' in names):
         return [('E10', 'hx-get', '后台局部读取请使用 data-read-target 和原生地址')]
@@ -129,6 +134,10 @@ def judge(kind, tag, admin=False):
     attrs = attrs_of(kind, tag)
     own = {}
     errors = read_errors(kind, attrs, admin)
+    for directive, host in (('x-csrf', 'input'), ('x-row-check', 'td'), ('x-row-check-for', 'td')):
+        flags = [(key, value) for key, value in attrs if key.lstrip(':') == directive]
+        if kind == directive or flags and (kind != host or flags != [(directive, None)]):
+            errors.append(('E8', directive, f'{directive} 必须是 {host} 上的裸指令'))
     for name, value in attrs:
         own.setdefault(name, value)
         if admin and name.lstrip(':').startswith(('hx-', 'data-hx-')):
@@ -145,6 +154,10 @@ def judge(kind, tag, admin=False):
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
         if name == 'data-json-type' or (name == 'hx-ext' and 'form-json' in re.split(r'[,\s]+', value or '')):
             errors.append(('E7', name, '旧 form-json 字段整形已退役；复杂对象使用明确 JSON 输入'))
+    if 'x-csrf' in own and own.get('type') != 'hidden':
+        errors.append(('E8', 'x-csrf', 'CSRF 控件必须显式使用 type="hidden"'))
+    if 'x-row-check' in own and 'x-row-check-for' in own:
+        errors.append(('E8', 'x-row-check', '行选择控件只能有一个表单归属'))
     # 远程入口与抽屉内的步骤均由同一原生控件处理，不能再交给 HTMX。
     if {'data-drawer-open', 'data-drawer-src', ':data-drawer-src', 'data-drawer-step', 'x-drawer-trigger'} & own.keys():
         names = [name.lstrip(':') for name, _ in attrs]
@@ -360,6 +373,10 @@ def host_ok(elements, node, owner, text):
         if 'data-write-host' in elements[parent]['own']:
             return True
         parent = elements[parent]['parent']
+    for field in elements:
+        if (field['kind'] == 'input' and 'x-csrf' in field['own'] and field['own'].get('type') == 'hidden'
+                and owner_of(elements, field) is owner):
+            return True
     return bool(CSRF_MARK.search(text[owner['open_end']:owner['close_start']]))
 
 

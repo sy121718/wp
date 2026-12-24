@@ -71,15 +71,33 @@ class AttributeTest(unittest.TestCase):
             self.assert_bad('button', source.replace('>', f' {change}>'), 'E10')
         self.assert_bad('button', source.replace('/rows', '//other'), 'E10')
         self.assert_bad('form', f'<form method="post" action="/save" {target}>', 'E10')
-        self.assert_bad('x-widget', '<x-widget src="/x" trigger="intersect once">', 'E10')
+        self.assert_bad('div', '<div x-widget src="/x" trigger="intersect once">', 'E10')
 
     def test_widget_read_props(self):
         for key in ('include', 'includeSel', 'include-sel'):
             with self.subTest(key=key):
-                self.assert_ok('x-widget', f'<x-widget src="/x" {key}="#filters" />')
-                self.assert_bad('x-widget', f'<x-widget src="/x" {key}="body" />', 'E10')
-        self.assert_bad('x-widget', '<x-widget src="/x" trigger="poll" interval="2000" />', 'E10')
-        self.assert_bad('x-widget', '<x-widget src="/x" trigger="load" interval="2000" />', 'E10')
+                self.assert_ok('div', f'<div x-widget src="/x" {key}="#filters">')
+                self.assert_bad('div', f'<div x-widget src="/x" {key}="body">', 'E10')
+        self.assert_bad('div', '<div x-widget src="/x" trigger="poll" interval="2000">', 'E10')
+        self.assert_bad('div', '<div x-widget src="/x" trigger="load" interval="2000">', 'E10')
+
+        self.assert_ok('div', '<div id="slot" x-widget :src="url" trigger="tab">')
+        for tag in ('<div x-widget>', '<div x-widget src="//example.org">',
+                    '<div x-widget src="/x" :src="other">', '<div x-widget="false" src="/x">',
+                    '<div x-widget src="/x" data-read-target="this">'):
+            self.assert_bad('div', tag, 'E10')
+        self.assert_bad('section', '<section x-widget src="/x">', 'E10')
+        self.assert_bad('x-widget', '<x-widget src="/x" />', 'E10')
+
+    def test_native_csrf_and_row_hosts(self):
+        self.assert_ok('input', '<input x-csrf type="hidden">')
+        self.assert_ok('td', '<td x-row-check :value="row.ID" :selectable="canBulk">')
+        self.assert_ok('td', '<td x-row-check-for :value="row.ID" form="external">')
+        for kind, tag in [('x-csrf', '<x-csrf />'), ('input', '<input x-csrf>'),
+                          ('input', '<input x-csrf type="text">'), ('div', '<div x-csrf type="hidden">'),
+                          ('x-row-check', '<x-row-check :value="row.ID" />'),
+                          ('div', '<div x-row-check>'), ('td', '<td x-row-check-for x-row-check>')]:
+            self.assert_bad(kind, tag, 'E8')
 
     def test_native_action_button_and_regions(self):
         button = '<button type="submit" formaction="/score" data-write-target="#score" data-write-swap="innerHTML">'

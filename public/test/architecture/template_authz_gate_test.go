@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	viewjet "go_wp/pkg/view/jet"
+
+	"golang.org/x/net/html"
 )
 
 var (
@@ -20,7 +22,7 @@ var (
 	shellActionOpenRe  = regexp.MustCompile(`\b(?:formOpen|drawerOpen)\s*\([^)]*\baction\s*=\s*(?:"([^"]*)"|'([^']*)')`)
 	canAccessCallRe    = regexp.MustCompile(`\bcanAccess\s*\(\s*"([^"]+)"(?:\s*,\s*"([^"]+)")?\s*\)`)
 	allowedTrueRe      = regexp.MustCompile(`(?:\ballowed\s*=\s*true\b|:allowed\s*=\s*"true"|"allowed"\s*,\s*true\b)`)
-	permCodeRemnantRe  = regexp.MustCompile(`(?:\bdata-perm\s*=|\bhasPerm\s*\(|<x-widget\b[^>]*\bperm\s*=|\bwidgetSlot\s*\([^)]*\bperm\s*=)`)
+	permCodeRemnantRe  = regexp.MustCompile(`(?:\bdata-perm\s*=|\bhasPerm\s*\(|\bwidgetSlot\s*\([^)]*\bperm\s*=)`)
 	jetExprSegmentRe   = regexp.MustCompile(`\{\{.*?\}\}`)
 	templateParamPermR = regexp.MustCompile(`(?:isset\(\.?(?:allowed|can[A-Z]\w*)\)|\.(?:Allowed|FormAllowed|Can[A-Z]\w*)|\b(?:allowed|canEdit|canWrite|canDelete|canManage|canCreate|canUpdate|canReply|canClose|canTransfer|canAssign|canRetry|canCancel|canRun|canSend|canAction)\b)`)
 )
@@ -207,8 +209,62 @@ func TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates(t *testing.T) {
 	}
 }
 
+func hasTemplatePermCode(body string) bool {
+	if permCodeRemnantRe.MatchString(body) {
+		return true
+	}
+	// 只认同一 div 上的属性，避免把地址中的 perm= 或带比较运算的 Jet 表达式当作标签边界。
+	tokens := html.NewTokenizer(strings.NewReader(body))
+	for {
+		switch tokens.Next() {
+		case html.ErrorToken:
+			return false
+		case html.StartTagToken, html.SelfClosingTagToken:
+			name, more := tokens.TagName()
+			if string(name) != "div" {
+				continue
+			}
+			var widget, perm bool
+			for more {
+				key, _, next := tokens.TagAttr()
+				more = next
+				switch string(key) {
+				case "x-widget":
+					widget = true
+				case "perm", ":perm":
+					perm = true
+				}
+			}
+			if widget && perm {
+				return true
+			}
+		}
+	}
+}
+
+func TestNativeWidgetPermCodeGate(t *testing.T) {
+	for _, body := range []string{
+		`<div x-widget src="/data" perm="sales"></div>`,
+		`<div :perm="legacy" x-widget src="/data"></div>`,
+		`<div x-widget x-if="n > 0" :src="url" :perm="legacy"></div>`,
+	} {
+		if !hasTemplatePermCode(body) {
+			t.Errorf("未识别权限码：%s", body)
+		}
+	}
+	for _, body := range []string{
+		`<div x-widget src="/data" authz="/sales"></div>`,
+		`<div x-widget src="/data?perm=ok"></div>`,
+		`<div x-widget src="/data"></div><div perm="other"></div>`,
+	} {
+		if hasTemplatePermCode(body) {
+			t.Errorf("误判权限码：%s", body)
+		}
+	}
+}
+
 // TestAdminTemplatesForbidPermCodes 禁止在后台与公共 UI 模板中回潮前端权限码属性（perm= / data-perm= / hasPerm()）。
-// 统一由后端路由权限闭环驱动：canAccess(path, method) 或 <x-widget authz="..." />。
+// 统一由后端路由权限闭环驱动：canAccess(path, method) 或 <div x-widget authz="..."></div>。
 func TestAdminTemplatesForbidPermCodes(t *testing.T) {
 	root := repoRoot(t)
 	scanRoots := []string{
@@ -226,7 +282,7 @@ func TestAdminTemplatesForbidPermCodes(t *testing.T) {
 				return rerr
 			}
 			body := jetCommentRe.ReplaceAllString(string(b), "")
-			if permCodeRemnantRe.MatchString(body) {
+			if hasTemplatePermCode(body) {
 				rel, _ := filepath.Rel(root, path)
 				offenders = append(offenders, filepath.ToSlash(rel))
 			}
@@ -238,7 +294,7 @@ func TestAdminTemplatesForbidPermCodes(t *testing.T) {
 	}
 	sort.Strings(offenders)
 	if len(offenders) > 0 {
-		t.Fatalf("以下模板出现已退役的前端权限码写法（perm=/data-perm=/hasPerm），请改用 canAccess(path, method) 或 <x-widget authz=\"...\" />：\n  - %s", strings.Join(offenders, "\n  - "))
+		t.Fatalf("以下模板出现已退役的前端权限码写法（perm=/data-perm=/hasPerm），请改用 canAccess(path, method) 或 <div x-widget authz=\"...\"></div>：\n  - %s", strings.Join(offenders, "\n  - "))
 	}
 }
 

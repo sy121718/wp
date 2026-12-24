@@ -647,9 +647,15 @@ class FormParser(HTMLParser):
         if vals is not None and not hx_vals_fields(vals):
             uncertain.add('hx-vals')
         # table_shell.html 的行勾选控件输出 name="ids" 的复选框。
-        if tag in ('x-row-check', 'x-row-check-for'):
-            attrs = {'type': 'checkbox', 'name': 'ids', **({'form': attrs.get('form')} if tag == 'x-row-check-for' else {})}
-            tag = 'input'
+        if tag == 'td' and ('x-row-check' in attrs or 'x-row-check-for' in attrs):
+            external = 'x-row-check-for' in attrs
+            # 普通行默认不渲染勾选框，外部表单行默认渲染。动态条件按可能提交检查。
+            selectable = attrs.get(':selectable', attrs.get('selectable', 'true' if external else 'false'))
+            if selectable != 'false':
+                attrs = {'type': 'checkbox', 'name': 'ids', **({'form': attrs.get('form', '')} if external else {})}
+                tag = 'input'
+        elif tag == 'input' and 'x-csrf' in attrs and attrs.get('type') == 'hidden':
+            attrs = {'type': 'hidden', 'name': 'csrf_token'}
         if tag == 'form':
             self.form = {'attrs': attrs, 'scope': tuple(self.templates), 'parent': self.form,
                          'uncertain': uncertain}

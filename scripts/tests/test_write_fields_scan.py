@@ -372,7 +372,7 @@ class WriteFieldsScanTest(unittest.TestCase):
                         'data-write-include')
 
     def test_native_button_does_not_inherit_action_fields(self):
-        page = ('<form id="extra"><x-row-check :value="row.ID" :selectable="true" /></form>'
+        page = ('<form id="extra"><td x-row-check :value="row.ID" :selectable="true"></td></form>'
                 '<form method="post" action="/save" data-write-include="extra:ids">'
                 '<input name="title"><button type="submit">保存</button>'
                 '<button type="submit" formmethod="post" formaction="/score" name="action" value="score">评分</button>'
@@ -380,6 +380,20 @@ class WriteFieldsScanTest(unittest.TestCase):
         contracts = {'POST /save': contract('title', 'ids'), 'POST /score': contract('title', 'action')}
         self.assert_ok(contracts, {'page.html': page})
         self.assert_bad(contracts, {'page.html': page.replace('/score', '/unknown')}, '/unknown')
+
+    def test_native_row_check_owner_and_selectable(self):
+        form = '<form id="save" method="post" action="/save"><input x-csrf type="hidden">'
+        row = '<td x-row-check :value="row.ID" :selectable="canBulk"></td>'
+        other = '<td x-row-check-for form="save" :value="row.ID"></td>'
+        contracts = {'POST /save': contract('ids')}
+        self.assert_ok(contracts, {'list.html': form + row + '</form>'})
+        self.assert_ok(contracts, {'list.html': form + '</form>' + other})
+        for markup in (row.replace('canBulk', 'false'), row.replace(' :selectable="canBulk"', ''),
+                       row.replace('td', 'div'), other.replace('save', 'wrong'),
+                       other.replace('form="save"', ':form="dynamic"'),
+                       other.replace('form="save"', 'form="save" :selectable="false"'),
+                       '<x-row-check :value="row.ID" :selectable="true" />'):
+            self.assert_bad(contracts, {'list.html': form + markup + '</form>'}, 'ids')
 
     def test_shell_parameters_are_checked_at_each_call(self):
         for name in ('form_shell', 'drawer_shell', 'resource'):
