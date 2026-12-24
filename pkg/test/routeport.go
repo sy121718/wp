@@ -1,22 +1,17 @@
 package test
 
 import (
-	"os"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"path/filepath"
-	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-)
-
-var (
-	// 只认后台页面组：pages / adminPages / g。workbenchPages 与其它组不参与。
-	// 组变量后面可以直接接 GET/POST，也可以先声明协议/场景再注册：
-	// `pages.Page().GET(...)`、`g.Scene("x").Fragment().POST(...)`。
-	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages|g)(?:\.(?:Group\(\s*"[^"]*"\s*\)|Scene\(\s*"[^"]*"\s*\)|Page\(\)|Fragment\(\)|Action\(\)|JSON\(\)|Stream\(\)))*\.(?:GET|POST)\(\s*"([^"]+)"`)
-	routeNamePattern = regexp.MustCompile(`^(?:\s*\.(?:Page|Fragment|Action|JSON|Stream)\(\s*\)|\s*\.Scene\(\s*"[^"]*"\s*\))*\s*\.Name\(\s*"([^"]+)"\s*\)`)
 )
 
 // InstallNamedRoutePort 从模块路由源码解析 `pages.GET("/path", ...).Name("名")` 声明，
@@ -72,54 +67,92 @@ func registerNamedRoutes(router *web.Router, prefix string, files ...string) err
 }
 
 func registerNamedRoutesFromFile(router *web.Router, prefix, file string) error {
-	src, err := os.ReadFile(file)
+	src, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
 	if err != nil {
 		return err
 	}
-	text := string(src)
-	for _, loc := range routeDeclPattern.FindAllStringSubmatchIndex(text, -1) {
-		path := text[loc[2]:loc[3]]
-		// 匹配尾部是注册方法本身（`.GET("path"`）；链式前缀在前，不能拿
-		// segment 里第一个 `(` 当注册调用的左括号。
-		segment := text[loc[0]:loc[1]]
-		marker := ".GET("
-		if strings.Contains(segment, ".POST(") {
-			marker = ".POST("
+	admin := router.Group(prefix)
+	ast.Inspect(src, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 {
+			return true
 		}
-		open := loc[0] + strings.LastIndex(segment, marker) + len(marker) - 1
-		closeIdx, ok := matchParen(text, open)
-		if !ok {
-			continue
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "Name" {
+			return true
 		}
-		tailEnd := closeIdx + 120
-		if tailEnd > len(text) {
-			tailEnd = len(text)
+		if name := routeLiteral(call.Args[0]); name != "" {
+			if route := namedRoute(admin, sel.X); route != nil {
+				route.Name(name)
+			}
 		}
-		name := routeNamePattern.FindStringSubmatch(strings.TrimSpace(text[closeIdx+1 : tailEnd]))
-		if name == nil {
-			continue
-		}
-		router.GET(prefix+path, func(*web.Ctx) {}).Name(name[1])
-	}
+		return true
+	})
 	return nil
 }
 
-// matchParen 返回与 open 处 '(' 配对的 ')' 下标。
-func matchParen(text string, open int) (int, bool) {
-	if open < 0 || open >= len(text) || text[open] != '(' {
-		return 0, false
-	}
-	depth := 0
-	for i := open; i < len(text); i++ {
-		switch text[i] {
-		case '(':
-			depth++
-		case ')':
-			depth--
-			if depth == 0 {
-				return i, true
+// 只沿 Name 接收者反查本条调用链，避免将前一条未命名路由、注释或参数中的调用串入。
+func namedRoute(router *web.Router, expr ast.Expr) *web.RouteHandle {
+	var method, path string
+	var groups []string
+	for {
+		switch n := ast.Unparen(expr).(type) {
+		case *ast.CallExpr:
+			sel, ok := n.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return nil
 			}
+			switch sel.Sel.Name {
+			case "GET", "POST":
+				if method != "" || len(n.Args) < 2 {
+					return nil
+				}
+				method, path = sel.Sel.Name, routeLiteral(n.Args[0])
+				if path == "" {
+					return nil
+				}
+			case "Group":
+				if method == "" || len(n.Args) == 0 {
+					return nil
+				}
+				group, ok := n.Args[0].(*ast.BasicLit)
+				if !ok || group.Kind != token.STRING {
+					return nil
+				}
+				groups = append(groups, routeLiteral(group))
+			case "Page", "Fragment", "Action", "JSON", "Stream", "Scene", "Use", "SetMeta", "OpenAPI":
+				// 协议和场景不改变反查路径，参数可以是常量或模板字面量。
+			default:
+				return nil
+			}
+			expr = sel.X
+		case *ast.SelectorExpr:
+			expr = n.Sel
+		case *ast.Ident:
+			switch n.Name {
+			case "pages", "adminPages", "AdminPages", "g":
+				for _, group := range slices.Backward(groups) {
+					router = router.Group(group)
+				}
+				switch method {
+				case "GET":
+					return router.GET(path, func(*web.Ctx) {})
+				case "POST":
+					return router.POST(path, func(*web.Ctx) {})
+				}
+			}
+			return nil
+		default:
+			return nil
 		}
 	}
-	return 0, false
+}
+
+func routeLiteral(expr ast.Expr) string {
+	lit, ok := expr.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return ""
+	}
+	value, _ := strconv.Unquote(lit.Value)
+	return value
 }
