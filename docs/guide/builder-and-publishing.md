@@ -3,6 +3,8 @@
 判据见 [AGENTS.md](../../AGENTS.md)「架构不变量 1/2/4/5」「前端层与入口」。实现位置：
 `pkg/builder/core`、`pkg/builder/components/*`、`internal/builder/extensions/*`、`pkg/publish`、`cmd/make-component`、`cmd/gen-components`。
 
+可直接运行[最小提示组件](../adding-a-component.md)，再按[契约与构建指南](../frontend-typescript.md)核验生成声明和浏览器交互。
+
 ## 组件规范 `core.AtomSpec[P]`
 
 ```go

@@ -40,7 +40,8 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 | `check-htmx-api.sh` | 禁止在 Jet、HTML、TypeScript 与组件脚本中重新引入 HTMX 请求属性、事件、调用或运行时文件。 |
 | `check-js-controls.sh` | 前端控件的 `*.test.cjs` 行为测试（逐文件串行，避免 vm 夹具互相干扰） | node |
 | `check-static-scans.sh` | 两组纯静态 Go 扫描：`public/test/security` 与 `public/test/architecture`（后者含 Controller 形状、分层边界、模板与文案域、CSS 前缀成对，以及已从 scripts 迁入的内部错误泄漏/service DB 边界/契约依赖/控制器词条字面量/路由注册落点/媒体单一入口/页面视图 DTO 台账门禁） | 无 |
-| `check-ts-typecheck.sh` | 第一方浏览器代码的 TypeScript 严格检查（零诊断）。类型在构建期被擦除，写错不会在运行时报错，只能判源码形态。缺 go 直接失败，不 SKIP | 无（`go tool tsgo`，锁在 `go.mod`） |
+| `check-ts-typecheck.sh` | 分别检查全部声明和严格 TS 工程。可显式用 `--trial esbuild latest HEAD` 在临时快照中试切与回退，见[流程](../docs/frontend-typescript.md) | 常规使用锁定的 go tool tsgo，试切另需浏览器环境 |
+| `browser-perf/run.py` | 指定提交采集后台、画布与发布页冷暖缓存原始样本和中位数 | Python 3、Go、Node、Puppeteer、Chrome |
 | `icon-catalog.sh` | 图标数据漂移：Go 侧 `svg/*.svg` 与 `catalog.go` 是唯一真源，前端 `generated-*.ts` 由 `go run ./cmd/icon-catalog` 生成；改了 Go 却没重新生成会导致「界面里搜不到这个图标」而不报错 | 无 |
 | `check-assets-fresh.sh` | 构建期资产产物与源文件不一致（编辑器 bundle、Trix/theme/ui 的 min 版本、`.ts` 转译产物） | 无（首次需能取 Go 模块） |
 | `check-viewtest.sh` | 真实 Jet 渲染作用域、失败出口与后台公共上下文的集成回归；真实浏览器用例由 `GOWP_HTML_UI_BROWSER=1` 显式开启 | 无（浏览器用例需 node） |

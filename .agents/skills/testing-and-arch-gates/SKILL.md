@@ -21,4 +21,6 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 
 操作消息改动先跑 [Action 用例](../../../pkg/view/action_test.go) 和 [HTML 失败用例](../../../pkg/view/failure_template_test.go)，再验证缺标记、状态不一致、静默模式下失败可见和迟到请求。路由协议变化同步检查 jetcheck、命名路由夹具与鉴权扫描器。
 
+改类型生成器后运行 `bash scripts/check-ts-typecheck.sh` 和 `bash scripts/tests/test_ts_declarations.sh`，确认孤立声明里的未知类型会触发失败。编译器试切另按[隔离验证流程](../../../docs/frontend-typescript.md)对照产物。
+
 [AGENTS.md](../../../AGENTS.md) · 测试、流程、门禁

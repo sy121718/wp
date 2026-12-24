@@ -15,4 +15,6 @@ description: 评估 go_wp 数据访问、构建发布或请求性能，以同条
 
 根据问题选择 [路由匹配](../../../pkg/web/route_lookup_test.go) 的 BenchmarkViewRouteLookup、[后台整页](../../../internal/templates/admin_page_benchmark_test.go) 的 BenchmarkAdminWarehouseList 或 [发布资源](../../../pkg/builder/runtime_assets_test.go) 的 BenchmarkPublishRuntime。用相同输入和 `-benchmem` 对照，分开报告命中、未命中与页面实际请求。
 
+用[浏览器采样脚本](../../../scripts/browser-perf/run.py)传入前后两个提交，保持同机、同浏览器、同样本量。按[指标口径](../../../docs/frontend-typescript.md)分开读冷暖缓存、编辑到预览、重复挂载和编译耗时，保留原始样本。
+
 [AGENTS.md](../../../AGENTS.md) · 分层判据、数据库、架构不变量

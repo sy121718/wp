@@ -21,3 +21,4 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 - 局部读取在 [read.ts](../../../pkg/view/ui/src/js/ui/read.ts) 核对 `data-read-*` 与 `div x-widget`，实测折叠、切页、筛选、重试与移除后的请求次数。在 [drawer.ts](../../../pkg/view/ui/src/js/ui/drawer.ts) 区分本地目标和远程 `data-drawer-src`，检查关闭、切换、迟到和焦点恢复。
 - 对照 [共享请求](../../../pkg/view/ui/src/js/ui/request.ts) 与 [控件入口](../../../pkg/view/ui/src/js/ui/index.ts) 检查动态插入、按需加载和重复初始化。启用 `interactionDebug` 的页面可用 `console.table(window.interactionDebug.records())` 查看阶段、耗时、reason 和 requestID，遇到 `control-error` 从 [调试记录](../../../pkg/view/ui/src/js/ui/interaction-debug.ts) 追到对应控件。复测前可调用 `window.interactionDebug.clear()`。
 - 改源资产后运行 `go run ./cmd/assetbuild`，用 `go run ./cmd/jetcheck` 与受影响的[真实浏览器用例](../../../internal/templates/static/js/ui/) 验证，分别记录首屏、动态插入和失败重试。
+- 有结构化请求时按[契约流程](../../../docs/frontend-typescript.md)检查声明与实际响应。重型控件从[加载入口](../../../pkg/view/ui/src/js/ui/lazy-controls.ts)验证并发去重、加载失败重试、卸载后迟到回调和重新挂载。

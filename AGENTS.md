@@ -141,6 +141,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | public/lang | 系统词条默认源的**唯一维护源**：`{zh-CN,en-US}/<module>.json`，由本目录的 `go:embed` 资源包交给 `pkg/i18n` 装载；分组名与 `modulekit.Manifest.I18nShards` 对齐 | 业务逻辑、运营词条（运营改动只进 DB） |
 | public/test/** | feature 链路测试与架构门禁（`architecture/` 纯扫描、`viewtest/` 真实渲染集成） | 被生产代码 import |
 
+- **Go 与 TS 契约**。按真实序列化与请求编码，从 Go 类型生成浏览器使用的声明，随源同步生成物和消费处。已生成的字段不在 TS 另抄一份。网络输入先按未知值核验结构和实际消费字段，类型声明不代替运行时校验。DOM 句柄、焦点、未完成输入等浏览器状态由 TS 管理。普通 Jet 表单不生成客户端 SDK。
+- **构建与分发**。类型检查覆盖声明自身，构建和检查使用 Go 模块锁定的工具。候选版本只在隔离快照中试验。声明不产生浏览器请求，按实际组件依赖加载增强脚本，普通后台页面不加载画布整包。操作见 [前端契约与验收](docs/frontend-typescript.md)。
 - **后台 UI 部件**。优先在原生 HTML 元素上使用 Jet 指令，复杂布局可直接 `yield` 公共块。新页面复用 [公共骨架](pkg/view/ui/templates/admin/partials/) 和全局短标签，禁止重复手写表单壳与裸成功 HTML。字段用原生 `input`、`select`、`textarea` 上的 `x-field`，具名插槽用 `<template x-slot="…">`。分页直接消费服务交付的结果。示例见 [部件手册](docs/ui-components.md)。
 - **按需加载与权限**。主内容随页输出，独立权限或重查询区域按需加载。链接和表单可用 `x-can`，指定资源链接用 `<a x-resource href="/…"></a>`，条件区块用 `canAccess(path, method)`。Jet 在服务端决定是否渲染。共用数据的页面和片段复用模板，页面可读不代表有权写入，服务端独立检查每次请求。
 - **局部读取与生命周期**。局部 GET 用 `data-read-*`，按需区域可用 `<div x-widget>`。抽屉入口用 `data-drawer-open`，远程入口加 `data-drawer-src`，本地模板用 `data-drawer-open="#id"`。控件在动态插入后按作用域初始化，重复扫描不重复注册，移除或切换后不允许旧请求覆盖当前内容。

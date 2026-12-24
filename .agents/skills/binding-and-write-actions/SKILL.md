@@ -21,4 +21,6 @@ description: 设计或调整 go_wp HTTP 请求绑定、DTO 字段语义、写动
 
 对照 [操作回执实现](../../../pkg/response/action.go) 与 [HTTP 用例](../../../pkg/view/jet/view_routes_test.go)，用带守卫的 POST 验证返回 `error` 的处理器会自动使用 Action。分别触发成功、绑定失败、业务拒绝和守卫提前拒绝，核对 `X-UI-Action: 1`、HTTP 状态、code、fields 和 items。需要业务 HTML 时，另查片段绑定和更新区域。
 
+有结构化浏览器消费者时，对照[端点清单](../../../internal/tools/writecontracts/browser.go)、真实请求编码和返回值，检查生成声明与运行时解码。用缺字段、空值和状态不符的响应验证失败路径。
+
 [AGENTS.md](../../../AGENTS.md) · 响应协议、写操作、基础设施
