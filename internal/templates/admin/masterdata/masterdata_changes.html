@@ -140,23 +140,20 @@
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}
             <div class="tab-panel" role="tabpanel" id="md-panel-entities" aria-labelledby="md-tab-entities" {{if !showEntities}}hidden{{end}}>
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mdEntitiesAria", "按实体汇总") }}">
-                    <table class="data-table data-table-wide masterdata-page-table">
-                        <thead>
-                        <tr>
-                            <th>{{ t("mdColEntity", "实体") }}</th>
-                            <th>{{ t("mdCol2Changes", "变更条数") }}</th>
-                            <th>{{ t("md2LastAction", "最后一次动作") }}</th>
-                            <th>{{ t("mdCol2LastField", "最后变更字段") }}</th>
-                            <th>{{ t("mdCol2LastTime", "最后变更时间") }}</th>
-                            <th>{{ t("md2LastOperator", "最后操作人") }}</th>
-                        </tr>
-                        </thead>
-                        <tbody>
+                <table x-table class="data-table data-table-wide masterdata-page-table" :ariaLabel='t("mdEntitiesAria", "按实体汇总")'>
+<template x-slot="head">
+    <th t="mdColEntity">实体</th>
+    <th t="mdCol2Changes">变更条数</th>
+    <th t="md2LastAction">最后一次动作</th>
+    <th t="mdCol2LastField">最后变更字段</th>
+    <th t="mdCol2LastTime">最后变更时间</th>
+    <th t="md2LastOperator">最后操作人</th>
+</template>
+
                         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
                            实体 / 变更条数 / 最后一次动作 / 最后变更字段 / 最后变更时间 / 最后操作人）。 *}
                         {{if len(.Entities) == 0}}
-                        <tr><td colspan="6" class="cell-wrap">
+                        <tr><td x-empty-cell>
                 {{if isset(.LoadFailed) && .LoadFailed}}
                 {{emptyState(t("mdLoadFailTitle", "列表没读出来"))}}
                 {{else}}
@@ -175,9 +172,7 @@
                         </tr>
                         {{end}}
                         {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                        </table>
                 {{if .EntityTruncated}}
                 <p class="hint">{{ t("mdTruncatedPre", "共 ") }}{{.EntityTotal}}{{ t("mdTruncatedMid", " 个实体，本页列出前 ") }}{{.EntityShown}}{{ t("mdTruncatedPost", " 个 —— 用上面的筛选条件收窄范围。") }}</p>
                 {{end}}
