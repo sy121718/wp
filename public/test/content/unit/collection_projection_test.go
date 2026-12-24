@@ -1,8 +1,6 @@
 package unit
 
 import (
-	"go_wp/pkg/storage/upload"
-
 	"context"
 	"testing"
 
@@ -10,16 +8,18 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/storage/upload"
 )
 
 func TestCollectionFieldWhitelistExcludesBody(t *testing.T) {
 	full := contentcontract.FieldWhitelist("article")
 	coll := contentcontract.CollectionFieldWhitelist("article")
 
-	if !contains(full, "body") {
-		t.Fatalf("单实体白名单必须保留 body（详情页要渲染正文）: %v", full)
-	}
-	for _, excluded := range []string{"body", "focusKeyword", "toc"} {
+	excludedFields := []string{"body", "focusKeyword", "toc", "prevPost", "nextPost"}
+	for _, excluded := range excludedFields {
+		if !contains(full, excluded) {
+			t.Fatalf("单实体白名单必须保留 %s：%v", excluded, full)
+		}
 		if contains(coll, excluded) {
 			t.Fatalf("集合白名单不应包含 %s: %v", excluded, coll)
 		}
@@ -27,13 +27,16 @@ func TestCollectionFieldWhitelistExcludesBody(t *testing.T) {
 			t.Fatalf("IsCollectionField(%s) 应为 false", excluded)
 		}
 	}
-	for _, kept := range []string{"title", "excerpt", "featuredImage", "seoTitle", "seoDescription"} {
+	for _, kept := range full {
+		if contains(excludedFields, kept) {
+			continue
+		}
 		if !contains(coll, kept) {
 			t.Fatalf("集合白名单应保留 %s: %v", kept, coll)
 		}
 	}
-	if len(coll) != len(full)-3 {
-		t.Fatalf("集合白名单应恰为数据源白名单减去 body / focusKeyword / toc 三个字段: full=%d coll=%d", len(full), len(coll))
+	if len(coll) != len(full)-len(excludedFields) {
+		t.Fatalf("集合白名单应恰为数据源白名单减去 body / focusKeyword / toc / prevPost / nextPost 五个字段: full=%d coll=%d", len(full), len(coll))
 	}
 
 	coll[0] = "__mutated__"
