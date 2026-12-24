@@ -106,7 +106,7 @@ func init() {
 			}
 
 			a.runtime.newScope()
-			defer a.runtime.releaseScope()
+			defer a.runtime.releaseScope(a.runtime.scope)
 
 			a.runtime.blocks = t.processedBlocks
 			root := t.Root
@@ -132,7 +132,7 @@ func init() {
 			}
 
 			a.runtime.newScope()
-			defer a.runtime.releaseScope()
+			defer a.runtime.releaseScope(a.runtime.scope)
 
 			w := a.runtime.Writer
 			defer func() { a.runtime.Writer = w }()

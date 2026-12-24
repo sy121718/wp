@@ -282,7 +282,7 @@ func newIncludeFirstFunc() Func {
 			defer func() { a.runtime.includeDepth-- }()
 
 			a.runtime.newScope()
-			defer a.runtime.releaseScope()
+			defer a.runtime.releaseScope(a.runtime.scope)
 
 			a.runtime.blocks = t.processedBlocks
 			for t.extends != nil {

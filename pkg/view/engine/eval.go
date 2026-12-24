@@ -113,7 +113,10 @@ type Runtime struct {
 	// rootScope 内嵌在 Runtime 中，每次 Execute 归还池时直接清零复用，
 	// 避免每轮渲染在堆上重新分配一个 &scope{}。
 	rootScope scope
-	content   func(*Runtime, Expression)
+	// 每个 Runtime 只保留已退出、清空的小作用域。调用方提供的根变量表不参与复用。
+	spareScopes [8]*scope
+	spareCount  int
+	content     func(*Runtime, Expression)
 
 	context reflect.Value
 	// requestCtx 是请求级 Go context（与模板点上下文 context 字段无关，
@@ -149,11 +152,31 @@ func (r *Runtime) RequestContext() context.Context {
 }
 
 func (st *Runtime) newScope() {
-	st.scope = &scope{parent: st.scope, variables: make(VarMap), blocks: st.blocks}
+	var local *scope
+	if st.spareCount == 0 {
+		local = &scope{variables: make(VarMap)}
+	} else {
+		st.spareCount--
+		local = st.spareScopes[st.spareCount]
+		st.spareScopes[st.spareCount] = nil
+	}
+	local.parent, local.blocks = st.scope, st.blocks
+	st.scope = local
 }
 
-func (st *Runtime) releaseScope() {
-	st.scope = st.scope.parent
+// 退出时校验入栈的实际帧。异常展开或 yield 切回调用环境时，不回收仍可能被引用的帧。
+func (st *Runtime) releaseScope(local *scope) {
+	if local != st.scope || local == &st.rootScope {
+		return
+	}
+	st.scope = local.parent
+	if st.spareCount == len(st.spareScopes) || len(local.variables) > 8 {
+		return
+	}
+	clear(local.variables)
+	local.parent, local.blocks = nil, nil
+	st.spareScopes[st.spareCount] = local
+	st.spareCount++
 }
 
 type scope struct {
@@ -301,14 +324,7 @@ func (st *Runtime) recover(err *error) {
 		// 仅在错误路径、重置 rootScope 之前收集可见变量名，正常路径零开销。
 		scopeKeys = collectScopeKeys(st.scope)
 	}
-	// reset state scope and context just to be safe (they might not be cleared properly if there was a panic while using the state)
-	st.rootScope = scope{}
-	st.scope = &st.rootScope
-	st.context = reflect.Value{}
-	st.requestCtx = nil
-	if st.extra != nil {
-		st.extra = nil
-	}
+	st.reset()
 	pool_State.Put(st)
 	if recovered != nil {
 		var ok bool
@@ -324,6 +340,18 @@ func (st *Runtime) recover(err *error) {
 			te.ScopeKeys = scopeKeys
 		}
 	}
+}
+
+// 异常中断的调用栈直接丢弃，不从中回收帧，也不保留请求、模板或输出缓冲。
+func (st *Runtime) reset() {
+	*st.escapeeWriter = escapeeWriter{}
+	st.content = nil
+	st.includeDepth = 0
+	st.rootScope = scope{}
+	st.scope = &st.rootScope
+	st.context = reflect.Value{}
+	st.requestCtx = nil
+	st.extra = nil
 }
 
 // collectScopeKeys 返回 scope 链上出现的全部变量名（去重、排序）。
@@ -526,12 +554,18 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 	}
 	st.content = mycontent
 	if needNewScope {
-		st.releaseScope()
+		st.releaseScope(st.scope)
 	}
 }
 
 func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
-	inNewScope := false // to use just one scope for multiple actions with variable declarations
+	// 同一列表中的所有声明共享作用域。循环外只登记一次清理，避免每次迭代创建动态 defer。
+	var local *scope
+	defer func() {
+		if local != nil {
+			st.releaseScope(local)
+		}
+	}()
 
 	for i := 0; i < len(list.Nodes); i++ {
 		node := list.Nodes[i]
@@ -547,10 +581,9 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 			node := node.(*ActionNode)
 			if node.Set != nil {
 				if node.Set.Let {
-					if !inNewScope {
+					if local == nil {
 						st.newScope()
-						inNewScope = true
-						defer st.releaseScope()
+						local = st.scope
 					}
 					st.executeLetList(node.Set)
 				} else {
@@ -602,7 +635,7 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 				returnValue = st.executeList(node.ElseList)
 			}
 			if isLet {
-				st.releaseScope()
+				st.releaseScope(st.scope)
 			}
 		case NodeRange:
 			node := node.(*RangeNode)
@@ -673,7 +706,7 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 			cleanup()
 			st.context = context
 			if isLet {
-				st.releaseScope()
+				st.releaseScope(st.scope)
 			}
 		case NodeTry:
 			node := node.(*TryNode)
@@ -710,8 +743,33 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 	return returnValue
 }
 
+// try 和 isset 在捕获异常后还会继续执行。只恢复词法环境，不撤销对外层变量的赋值。
+type renderFrame struct {
+	scope                     *scope
+	content                   func(*Runtime, Expression)
+	dot                       reflect.Value
+	writer                    io.Writer
+	activeSlots, pendingSlots map[string]string
+	slotStack                 []slotCaptureFrame
+}
+
+func (st *Runtime) frame() renderFrame {
+	f := renderFrame{scope: st.scope, content: st.content, dot: st.context, writer: st.Writer}
+	if st.extra != nil {
+		f.activeSlots, f.pendingSlots, f.slotStack = st.extra.activeSlots, st.extra.pendingSlots, st.extra.slotStack
+	}
+	return f
+}
+
+func (st *Runtime) restore(f renderFrame) {
+	st.scope, st.content, st.context, st.Writer = f.scope, f.content, f.dot, f.writer
+	if st.extra != nil {
+		st.extra.activeSlots, st.extra.pendingSlots, st.extra.slotStack = f.activeSlots, f.pendingSlots, f.slotStack
+	}
+}
+
 func (st *Runtime) executeTry(try *TryNode) (returnValue reflect.Value) {
-	writer := st.Writer
+	caller := st.frame()
 	buf := new(bytes.Buffer)
 
 	defer func() {
@@ -719,9 +777,9 @@ func (st *Runtime) executeTry(try *TryNode) (returnValue reflect.Value) {
 
 		// copy buffered render output to writer only if no panic occurred
 		if r == nil {
-			io.Copy(writer, buf)
+			io.Copy(caller.writer, buf)
 		} else {
-			// st.Writer is already set to its original value since the later defer ran first
+			st.restore(caller)
 			if try.Catch != nil {
 				if try.Catch.Err != nil {
 					st.newScope()
@@ -731,14 +789,14 @@ func (st *Runtime) executeTry(try *TryNode) (returnValue reflect.Value) {
 					returnValue = st.executeList(try.Catch.List)
 				}
 				if try.Catch.Err != nil {
-					st.releaseScope()
+					st.releaseScope(st.scope)
 				}
 			}
 		}
 	}()
 
 	st.Writer = buf
-	defer func() { st.Writer = writer }()
+	defer func() { st.Writer = caller.writer }()
 
 	return st.executeList(try.List)
 }
@@ -770,7 +828,7 @@ func (st *Runtime) executeInclude(node *IncludeNode) (returnValue reflect.Value)
 	}
 
 	st.newScope()
-	defer st.releaseScope()
+	defer st.releaseScope(st.scope)
 
 	st.blocks = t.processedBlocks
 
@@ -985,9 +1043,10 @@ func (st *Runtime) evalCoalesceOperand(operand Expression) (reflect.Value, bool)
 }
 
 func (st *Runtime) isSet(node Node) (ok bool) {
+	caller := st.frame()
 	defer func() {
 		if r := recover(); r != nil {
-			// something panicked while evaluating node
+			st.restore(caller)
 			ok = false
 		}
 	}()
