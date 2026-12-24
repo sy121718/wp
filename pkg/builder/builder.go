@@ -829,37 +829,15 @@ func nodeStyleViews(styles map[string]string) []nodeStyleView {
 	return out
 }
 
-// RuntimeScript 返回该产物将输出的运行时脚本正文（与 RenderDocument 内联内容一致）。
-func (c *CompiledPage) RuntimeScript() (string, error) {
-	if c == nil {
-		return "", nil
-	}
-	scan := c.featureScan()
-	_, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources, c.PreviewReadOnly)
-	if err != nil {
-		return "", fmt.Errorf("组装文档控件资源失败: %w", err)
-	}
-	tracking := c.TrackConfig + c.TrackSource
-	if c.PreviewReadOnly {
-		tracking = ""
-	}
-	return tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript, nil
-}
-
 func RenderDocument(c *CompiledPage) (string, error) {
-	return renderDocumentWith(c, "")
+	return RenderDocumentWithRuntime(c, nil)
 }
 
-// RenderDocumentWithRuntime 渲染发布产物：运行时脚本外链为 defer 脚本（不再内联正文）。
-// PreviewReadOnly 仍保持内联，画布/后台预览不受外链影响。
-func RenderDocumentWithRuntime(c *CompiledPage, runtimeURL string) (string, error) {
-	if c == nil || c.PreviewReadOnly {
-		runtimeURL = ""
+// RenderDocumentWithRuntime 只组装一次脚本与内联样式。传入发布函数时，将非空脚本替换为其返回的外链；只读预览始终内联。
+func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (string, error)) (string, error) {
+	if c == nil {
+		return "", fmt.Errorf("编译产物为空")
 	}
-	return renderDocumentWith(c, runtimeURL)
-}
-
-func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 	scan := c.featureScan()
 	uiCSS, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources, c.PreviewReadOnly)
 	if err != nil {
@@ -870,13 +848,15 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 	if lang == "" {
 		lang = i18n.GetDefaultLang()
 	}
-	tracking := c.TrackConfig + c.TrackSource
+	tracking := ""
+	if !c.PreviewReadOnly && strings.TrimSpace(c.TrackSource) != "" {
+		tracking = c.TrackConfig + c.TrackSource
+	}
 	ga4Head := c.GA4Head
 	headScripts := c.HeadScripts
 	bodyScripts := c.BodyScripts
 	if c.PreviewReadOnly {
 		// 后台预览与画布同源渲染，站点级自定义脚本必须彻底剥离，避免低权限运营写入的脚本在超管预览时执行。
-		tracking = ""
 		ga4Head = ""
 		headScripts = ""
 		bodyScripts = ""
@@ -900,6 +880,18 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 		// 仅使用静态兜底，不在 RenderDocument 阶段回查全局词库以保持确定性构建。
 		skipLink = "跳到主要内容"
 	}
+	script := tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript
+	runtimeURL := ""
+	if publishRuntime != nil && !c.PreviewReadOnly && script != "" {
+		runtimeURL, err = publishRuntime(script)
+		if err != nil {
+			return "", err
+		}
+		if runtimeURL == "" {
+			return "", fmt.Errorf("运行时脚本发布未返回地址")
+		}
+		script = ""
+	}
 	v := documentView{
 		PreviewNotice:     c.PreviewNotice,
 		PreviewReadOnly:   c.PreviewReadOnly,
@@ -922,7 +914,7 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 		FontPreloads:    c.FontPreloads,
 		ThemePrefScript: c.ThemePrefScript,
 
-		EnhanceScript:    tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript,
+		EnhanceScript:    script,
 		RuntimeScriptURL: runtimeURL,
 		NodeStyles:       nodeStyleViews(c.NodeStyles),
 	}

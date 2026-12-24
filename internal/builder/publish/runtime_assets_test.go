@@ -83,14 +83,6 @@ func TestRenderCompiledDocumentExternalizesRuntimeScript(t *testing.T) {
 	if !strings.Contains(doc1, "<style>") || !strings.Contains(doc1, ".sky-c-cart-1") {
 		t.Fatal("head 内联完整 CSS 必须保留")
 	}
-	script, err := first.RuntimeScript()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if script == "" || strings.Contains(doc1, script) {
-		t.Fatalf("外链模式不应再内联脚本正文（script len=%d）", len(script))
-	}
-
 	name := strings.TrimPrefix(url1, publish.RuntimeAssetURLDir+"/")
 	dir := filepath.Join(publish.SharedAssetRoot(), "_assets", "js")
 	base := filepath.Join(dir, name)
@@ -98,8 +90,12 @@ func TestRenderCompiledDocumentExternalizesRuntimeScript(t *testing.T) {
 	if err != nil {
 		t.Fatalf("运行时脚本未落盘: %v", err)
 	}
-	if string(data) != script {
-		t.Fatal("落盘脚本字节与编译产物不一致")
+	script := string(data)
+	if script == "" || !strings.Contains(inline, "<script>"+script+"</script>") || strings.Contains(doc1, script) {
+		t.Fatal("落盘脚本必须等于内联版本正文，且外链文档不再重复内联")
+	}
+	if publish.RuntimeScriptURL(script) != url1 {
+		t.Fatal("脚本 URL 与内容摘要不一致")
 	}
 	gz, err := os.ReadFile(base + ".gz")
 	if err != nil {
@@ -132,18 +128,18 @@ func TestRenderCompiledDocumentExternalizesRuntimeScript(t *testing.T) {
 	// PreviewReadOnly 必须保持内联脚本不变。
 	preview := *first
 	preview.PreviewReadOnly = true
-	previewDoc, err := builder.RenderDocumentWithRuntime(&preview, url1)
+	previewDoc, err := builder.RenderDocumentWithRuntime(&preview, func(string) (string, error) { t.Fatal("预览不得发布资产"); return "", nil })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(previewDoc, `defer src="/_assets/js/runtime-`) {
 		t.Fatal("PreviewReadOnly 不应外链运行时脚本")
 	}
-	previewScript, err := preview.RuntimeScript()
+	previewInline, err := builder.RenderDocument(&preview)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if previewScript == "" || !strings.Contains(previewDoc, previewScript) {
+	if previewDoc != previewInline || !strings.Contains(previewDoc, "<script>") || !strings.Contains(previewDoc, first.UISources["site-commerce.js"]) {
 		t.Fatal("PreviewReadOnly 应保持内联运行时脚本")
 	}
 }

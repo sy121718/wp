@@ -2,7 +2,6 @@ package pipeline
 
 import (
 	"context"
-	"fmt"
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -43,21 +42,8 @@ func DefaultCompile(ctx context.Context, in publish.BuildInput) ([]byte, error) 
 // 发布模式把运行时脚本外链为 /_assets/js/runtime-<hash>.js（defer），
 // 预览/画布保持内联脚本不变。
 func RenderCompiledDocument(compiled *builder.CompiledPage, mode builder.CompileMode) (string, error) {
-	if compiled == nil {
-		return "", fmt.Errorf("编译产物为空")
-	}
-	if mode == builder.CompileModePublish && !compiled.PreviewReadOnly {
-		script, err := compiled.RuntimeScript()
-		if err != nil {
-			return "", err
-		}
-		if script != "" {
-			url, aerr := publish.EnsureRuntimeAsset(script)
-			if aerr != nil {
-				return "", aerr
-			}
-			return builder.RenderDocumentWithRuntime(compiled, url)
-		}
+	if mode == builder.CompileModePublish {
+		return builder.RenderDocumentWithRuntime(compiled, publish.EnsureRuntimeAsset)
 	}
 	return builder.RenderDocument(compiled)
 }
