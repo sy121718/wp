@@ -59,14 +59,62 @@
                             {{if row.AftersaleActive}}{{badge(t("owAsActive", "售后中"), "warning")}}{{end}}
                         </td>
                         <td class="row-actions" data-label="{{t("owActions", "当前操作")}}">
-                            {{if row.Status == "pending" && .CanPay}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=pay" :data-drawer-title='t("owConfirmPay", "确认付款")' t="owConfirmPay">确认付款</button>{{end}}
-                            {{if (row.Status == "pending" || row.Status == "paid") && .CanCancel}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=cancel" :data-drawer-title='t("owCancelOrder", "取消订单")' t="owCancelOrder">取消订单</button>{{end}}
-                            {{if row.Status == "paid" && .CanDispatch}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/dispatch-form?project={{project}}&amp;orderId={{row.ID}}" :data-drawer-title='t("owDispatch", "分包推仓")' t="owDispatch">分包推仓</button>{{end}}
-                            {{if row.CanContinue && .CanDispatch}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/dispatch-form?project={{project}}&amp;orderId={{row.ID}}" :data-drawer-title='t("owMorePackages", "继续分包")' t="owMorePackages">继续分包</button>{{end}}
-                            {{if row.Status == "paid" && .CanAddress}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=address" :data-drawer-title='t("owEditShip", "改收货地址")' t="owEditShip">改收货地址</button>{{end}}
-                            {{if row.Status == "paid" && .CanReplace}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/replace-form?project={{project}}&amp;orderId={{row.ID}}" :data-drawer-title='t("owReplace", "凭证换品")' t="owReplace">凭证换品</button>{{end}}
-                            {{if row.Status == "shipped" && !row.AftersaleActive && .CanFinish}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/orders/finish-form?project={{project}}&amp;orderId={{row.ID}}" :data-drawer-title='t("owFinish", "确认完结")' t="owFinish">确认完结</button>{{end}}
-                            {{if .CanAftersale && row.Status != "pending"}}<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/returns/new?project={{project}}&amp;orderId={{row.ID}}" :data-drawer-title='t("owToAftersale", "转售后")' t="owToAftersale">转售后</button>{{end}}
+                            {{if row.Status == "pending" && .CanPay}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=pay"
+                                    :data-drawer-title='t("owConfirmPay", "确认付款")'
+                                    t="owConfirmPay">确认付款</button>
+                            {{end}}
+                            {{if (row.Status == "pending" || row.Status == "paid") && .CanCancel}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=cancel"
+                                    :data-drawer-title='t("owCancelOrder", "取消订单")'
+                                    t="owCancelOrder">取消订单</button>
+                            {{end}}
+                            {{if row.Status == "paid" && .CanDispatch}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/dispatch-form?project={{project}}&amp;orderId={{row.ID}}"
+                                    :data-drawer-title='t("owDispatch", "分包推仓")'
+                                    t="owDispatch">分包推仓</button>
+                            {{end}}
+                            {{if row.CanContinue && .CanDispatch}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/dispatch-form?project={{project}}&amp;orderId={{row.ID}}"
+                                    :data-drawer-title='t("owMorePackages", "继续分包")'
+                                    t="owMorePackages">继续分包</button>
+                            {{end}}
+                            {{if row.Status == "paid" && .CanAddress}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=address"
+                                    :data-drawer-title='t("owEditShip", "改收货地址")'
+                                    t="owEditShip">改收货地址</button>
+                            {{end}}
+                            {{if row.Status == "paid" && .CanReplace}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/replace-form?project={{project}}&amp;orderId={{row.ID}}"
+                                    :data-drawer-title='t("owReplace", "凭证换品")'
+                                    t="owReplace">凭证换品</button>
+                            {{end}}
+                            {{if row.Status == "shipped" && !row.AftersaleActive && .CanFinish}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/orders/finish-form?project={{project}}&amp;orderId={{row.ID}}"
+                                    :data-drawer-title='t("owFinish", "确认完结")'
+                                    t="owFinish">确认完结</button>
+                            {{end}}
+                            {{if .CanAftersale && row.Status != "pending"}}
+                            <button type="button" class="btn btn-sm"
+                                    data-drawer-open data-drawer-size="wide"
+                                    data-drawer-src="/admin/returns/new?project={{project}}&amp;orderId={{row.ID}}"
+                                    :data-drawer-title='t("owToAftersale", "转售后")'
+                                    t="owToAftersale">转售后</button>
+                            {{end}}
                             {{if .CanAftersale && row.AftersaleActive}}<a href="{{ route("admin.order.returns", "project", project, "orderId", row.ID) }}">{{t("owAftersale", "售后单")}}</a>{{end}}
                         </td>
                     </tr>

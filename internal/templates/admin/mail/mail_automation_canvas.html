@@ -15,7 +15,19 @@
         <span>{{ t("mlCanvasTrigger", "触发") }}</span>
         <select id="autoTrigger" class="form-select">
           {{range _, o := .Triggers}}
-          <option value="{{o.Value}}" {{if o.Value == .A.TriggerType || (.A.TriggerType == "" && o.Value == "manual")}}selected{{end}}><template x-switch="o.Value"><template x-case="manual">{{ t("mlTrigManual", "手工添加（后台选人加入）") }}</template><template x-case="contact_created">{{ t("mlTrigCtCreated", "新联系人产生") }}</template><template x-case="contact_subscribed">{{ t("mlTrigCtSub", "变为已订阅") }}</template><template x-case="email_opened">{{ t("mlTrigEmailOpen", "打开过营销邮件") }}</template><template x-case="email_clicked">{{ t("mlTrigMailClick", "点击过营销链接") }}</template><template x-case="tag_added">{{ t("mlTrigTagAdded", "被打上某个标签") }}</template><template x-case="contact_unsubscribed">{{ t("mailTrgUnsub", "全部退订") }}</template><template x-case="segment_joined">{{ t("mailTrgSegJoin", "加入分群") }}</template><template x-default>{{o.Value}}</template></template></option>
+          <option value="{{o.Value}}" {{if o.Value == .A.TriggerType || (.A.TriggerType == "" && o.Value == "manual")}}selected{{end}}>
+            <template x-switch="o.Value">
+              <template x-case="manual">{{ t("mlTrigManual", "手工添加（后台选人加入）") }}</template>
+              <template x-case="contact_created">{{ t("mlTrigCtCreated", "新联系人产生") }}</template>
+              <template x-case="contact_subscribed">{{ t("mlTrigCtSub", "变为已订阅") }}</template>
+              <template x-case="email_opened">{{ t("mlTrigEmailOpen", "打开过营销邮件") }}</template>
+              <template x-case="email_clicked">{{ t("mlTrigMailClick", "点击过营销链接") }}</template>
+              <template x-case="tag_added">{{ t("mlTrigTagAdded", "被打上某个标签") }}</template>
+              <template x-case="contact_unsubscribed">{{ t("mailTrgUnsub", "全部退订") }}</template>
+              <template x-case="segment_joined">{{ t("mailTrgSegJoin", "加入分群") }}</template>
+              <template x-default>{{o.Value}}</template>
+            </template>
+          </option>
           {{end}}
         </select>
       </label>
@@ -26,7 +38,18 @@
           <option value="once" {{if .FrequencyOnce}}selected{{end}}>{{ t("mlFreqOnce", "每人只跑一次") }}</option>
         </select>
       </label>
-      <span class="auto-badge" id="autoVersionBadge">{{if .IsNew}}{{ t("mlCanvasNewTag", "新流程") }}{{else}}v{{.A.Version}} · <template x-switch=".A.Status"><template x-case="draft">{{t("mlAutoStDraft", "草稿")}}</template><template x-case="active">{{t("mlAutoStActive", "启用中")}}</template><template x-case="paused">{{t("mlAutoStPaused", "已暂停")}}</template><template x-default>{{.A.Status}}</template></template>{{end}}</span>
+      <span class="auto-badge" id="autoVersionBadge">
+        {{if .IsNew}}
+          {{ t("mlCanvasNewTag", "新流程") }}
+        {{else}}
+          v{{.A.Version}} · <template x-switch=".A.Status">
+            <template x-case="draft">{{t("mlAutoStDraft", "草稿")}}</template>
+            <template x-case="active">{{t("mlAutoStActive", "启用中")}}</template>
+            <template x-case="paused">{{t("mlAutoStPaused", "已暂停")}}</template>
+            <template x-default>{{.A.Status}}</template>
+          </template>
+        {{end}}
+      </span>
     </div>
 
     <div class="auto-bar-right">

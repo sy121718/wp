@@ -50,7 +50,12 @@
     </section>
     <section x-list-card>
 <template x-slot="actions">
-    {{if p && canAccess("/admin/returns/new")}}<button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/returns/new?project={{p}}" data-drawer-title="{{t("owCreateAs", "新建售后单")}}">{{t("owCreateAs", "新建售后单")}}</button>{{end}}
+    {{if p && canAccess("/admin/returns/new")}}
+    <button type="button" class="btn btn-primary"
+            data-drawer-open data-drawer-size="wide"
+            data-drawer-src="/admin/returns/new?project={{p}}"
+            data-drawer-title="{{t("owCreateAs", "新建售后单")}}">{{t("owCreateAs", "新建售后单")}}</button>
+    {{end}}
 </template>
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table"><thead><tr><th>{{t("owAftersale", "售后单")}}</th><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owAsType", "售后类型")}}</th><th>{{t("owAsStage", "来源阶段")}}</th><th>{{t("owStatus", "状态")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>

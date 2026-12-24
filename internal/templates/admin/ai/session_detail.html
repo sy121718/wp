@@ -47,7 +47,18 @@
                 {{range _, e := .Events}}
                 <article class="event-item">
                     <header class="event-head">
-                        <span class="badge{{if e.Kind == "user"}} badge-info{{else if e.Kind == "assistant"}} badge-ok{{else if e.Kind == "tool"}} badge-warn{{end}}"><template x-switch="e.Kind"><template x-case="user">{{t("aiKindUser", "用户")}}</template><template x-case="assistant">{{t("aiKindAssistant", "助手")}}</template><template x-case="tool">{{t("aiKindTool", "工具")}}</template><template x-case="compact_start">{{t("aiKindCmpStart", "开始压缩")}}</template><template x-case="compact_summary">{{t("aiKindSummary", "压缩摘要")}}</template><template x-case="compact_end">{{t("aiKindCmpEnd", "压缩结束")}}</template><template x-case="note">{{t("aiKindNote", "备注")}}</template><template x-default>{{e.Kind}}</template></template></span>
+                        <span class="badge{{if e.Kind == "user"}} badge-info{{else if e.Kind == "assistant"}} badge-ok{{else if e.Kind == "tool"}} badge-warn{{end}}">
+                            <template x-switch="e.Kind">
+                                <template x-case="user">{{t("aiKindUser", "用户")}}</template>
+                                <template x-case="assistant">{{t("aiKindAssistant", "助手")}}</template>
+                                <template x-case="tool">{{t("aiKindTool", "工具")}}</template>
+                                <template x-case="compact_start">{{t("aiKindCmpStart", "开始压缩")}}</template>
+                                <template x-case="compact_summary">{{t("aiKindSummary", "压缩摘要")}}</template>
+                                <template x-case="compact_end">{{t("aiKindCmpEnd", "压缩结束")}}</template>
+                                <template x-case="note">{{t("aiKindNote", "备注")}}</template>
+                                <template x-default>{{e.Kind}}</template>
+                            </template>
+                        </span>
                         <span class="form-hint">#{{e.Seq}}</span>
                         {{if e.Tool != ""}}<span class="form-hint">{{e.Tool}}{{if e.Phase != ""}} · {{e.Phase}}{{end}}</span>{{end}}
                         <span class="event-time">{{dateTime(e.At)}}</span>
