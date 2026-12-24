@@ -149,7 +149,9 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     form.elements.subtitle.setSelectionRange(2, 4);
                 });
                 assert.equal((await rejectedUpdate).status(), 409);
-                await page.waitForSelector(`${editForm} [data-write-status] [data-ui-error]`);
+                await page.waitForSelector(`${editForm} [data-write-status][role="alert"][data-tone="error"]:not([hidden])`);
+                const updateErrText = (await page.$eval(`${editForm} [data-write-status]`, node => node.textContent)).trim();
+                assert.ok(updateErrText.length > 0 && !/ErrSlug|pErr|product\.err\./.test(updateErrText), `更新错误应为本地化可读文案，实际：${updateErrText}`);
                 await page.waitForFunction(selector => !document.querySelector(selector).disabled && !document.querySelector('#product-edit-main').hasAttribute('aria-busy'), {}, editSubmit);
                 assert.equal(writes.length - beforeEdit, 1, '主体编辑重复提交必须丢弃而不是排队');
                 assert.deepEqual(await page.evaluate(() => {
@@ -184,7 +186,10 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 else await page.click(editSubmit);
                 await page.waitForSelector(`${editSubmit}[disabled]`);
                 assert.equal((await updatedResponse).status(), 200);
-                await page.waitForSelector('#product-edit-result p[role=status]');
+                await page.waitForSelector('.wb-toast.is-success[role="status"]');
+                const okToast = (await page.$eval('.wb-toast.is-success[role="status"]', node => node.textContent)).trim();
+                assert.ok(okToast.length > 0, 'Action 成功应弹出非空成功提示');
+                assert.equal(await page.$eval('#product-edit-result', node => node.textContent), '');
                 await page.waitForFunction(selector => !document.querySelector(selector).disabled && !document.querySelector('#product-edit-main').hasAttribute('aria-busy'), {}, editSubmit);
                 assert.equal(page.url(), editLocation);
                 assert.equal(await page.evaluate(() => {
@@ -338,7 +343,8 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 await page.waitForFunction(id => !document.querySelector(`#${id}`).hasAttribute('aria-busy'), {}, deleteFormID);
                 assert.equal(await page.$eval(button, node => node.disabled), false);
                 assert.equal(await page.$eval(`${deleteForm} [name=id]`, node => node.value), '11111111-1111-4111-8111-111111111111');
-                assert.equal(await page.$$eval('[data-write-host] > [data-write-status]:not([hidden]) [data-ui-error]', nodes => nodes.length), 1);
+                assert.equal(await page.$$eval('[data-write-host] > [data-write-status][role="alert"][data-tone="error"]:not([hidden])', nodes => nodes.length), 1);
+                assert.ok((await page.$eval('[data-write-host] > [data-write-status][role="alert"]:not([hidden])', node => node.textContent)).trim().length > 0, '单删失败应显示非空本地化错误');
                 assert.equal(await page.$eval('#products-bulk-del [data-write-status]', node => node.hidden), true);
                 await page.$eval(`${deleteForm} [name=id]`, (node, id) => { node.value = id; }, realID);
                 // 服务端延迟通过真实中间件施加，浏览器观察在途禁用状态。
@@ -367,11 +373,11 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 await page.click(bulkButton);
                 await confirmAction(page);
                 assert.equal((await rejectedBulk).status(), 409);
-                // 共享失败模板必须显示本次拒绝的逐条事实，HTML 不存在另一份未发送的 JSON 明细。
-                await page.waitForSelector('#products-bulk-del [data-write-status] [data-ui-error]');
+                // Action 批量拒绝必须显示本次拒绝的逐条事实（[role="list"] / [role="listitem"]）。
+                await page.waitForSelector('#products-bulk-del [data-write-status][role="alert"][data-tone="error"]:not([hidden])');
                 assert.match(await page.$eval('#products-bulk-del [data-write-status]', node => node.textContent), /批量操作被拒绝/);
-                assert.equal(await page.$$eval('#products-bulk-del [data-ui-error] li', nodes => nodes.length), 1);
-                assert.match(await page.$eval('#products-bulk-del [data-ui-error] li', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
+                assert.equal(await page.$$eval('#products-bulk-del [data-write-status] [role="listitem"]', nodes => nodes.length), 1);
+                assert.match(await page.$eval('#products-bulk-del [data-write-status] [role="listitem"]', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
                 assert.equal(await page.$$eval('[data-check-item]:checked', nodes => nodes.length), 2);
                 assert.equal(await page.$$eval('[data-write-host] > [data-write-status]:not([hidden])', nodes => nodes.length), 0);
                 await page.$eval('[data-check-item][value="11111111-1111-4111-8111-111111111111"]', (node, id) => { node.value = id; }, checks[1]);
