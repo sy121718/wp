@@ -6,12 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 func TestCartPublicAddRejectsNonFormBodyAsParamError(t *testing.T) {
 	engine := web.New(nil)
-	engine.POST("/api/site/cart/add", NewCartPublicHandle(nil).Add)
+	view.InstallOnRouter(engine)
+	engine.Scene("cart").JSON().POST("/api/site/cart/add", NewCartPublicHandle(nil).Add)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/site/cart/add", strings.NewReader(`{"projectId":"p1"}`))
 	req.Header.Set("Content-Type", "application/json")

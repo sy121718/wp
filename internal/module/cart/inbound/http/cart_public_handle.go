@@ -11,8 +11,7 @@ import (
 	cartservice "go_wp/internal/module/cart/service"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/sitehttps"
 )
@@ -52,110 +51,99 @@ func enforceCartSiteProject(c *web.Ctx, projectID *string) bool {
 	return true
 }
 
-func (h *CartPublicHandle) View(c *web.Ctx) {
-	req, err := binding.ParseQuery[cartdto.CartViewReq](c)
+func (h *CartPublicHandle) View(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[cartdto.CartViewReq](c)
 	if err != nil {
-		pageview.FailParam(c, "cart")
-		return
+		return nil, err
 	}
 	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return
+		return nil, nil
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.View(cartCtx(c), req)
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
 
-func (h *CartPublicHandle) Add(c *web.Ctx) {
+func (h *CartPublicHandle) Add(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
 		c.AbortWithStatus(http.StatusForbidden)
-		return
+		return nil, nil
 	}
-	req, err := binding.ParseForm[cartdto.CartAddReq](c)
+	req, err := binding.Form[cartdto.CartAddReq](c)
 	if err != nil {
-		pageview.FailParam(c, "cart")
-		return
+		return nil, err
 	}
 	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return
+		return nil, nil
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.Add(cartCtx(c), req)
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	respondCartMutation(c, "add", data)
+	return respondCartMutation(c, "add", data), nil
 }
 
-func (h *CartPublicHandle) SetQuantity(c *web.Ctx) {
+func (h *CartPublicHandle) SetQuantity(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
 		c.AbortWithStatus(http.StatusForbidden)
-		return
+		return nil, nil
 	}
-	req, err := binding.ParseForm[cartdto.CartSetQuantityReq](c)
+	req, err := binding.Form[cartdto.CartSetQuantityReq](c)
 	if err != nil {
-		pageview.FailParam(c, "cart")
-		return
+		return nil, err
 	}
 	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return
+		return nil, nil
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.SetQuantity(cartCtx(c), req)
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	respondCartMutation(c, "quantity", data)
+	return respondCartMutation(c, "quantity", data), nil
 }
 
-func (h *CartPublicHandle) Clear(c *web.Ctx) {
-	req, err := binding.ParseForm[cartdto.CartViewReq](c)
+func (h *CartPublicHandle) Clear(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[cartdto.CartViewReq](c)
 	if err != nil {
-		pageview.FailParam(c, "cart")
-		return
+		return nil, err
 	}
 	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return
+		return nil, nil
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.Clear(cartCtx(c), req)
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	respondCartMutation(c, "clear", data)
+	return respondCartMutation(c, "clear", data), nil
 }
 
-func (h *CartPublicHandle) Checkout(c *web.Ctx) {
+func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
 		c.AbortWithStatus(http.StatusForbidden)
-		return
+		return nil, nil
 	}
-	req, err := binding.ParseForm[cartdto.CartCheckoutReq](c)
+	req, err := binding.Form[cartdto.CartCheckoutReq](c)
 	if err != nil {
-		pageview.FailParam(c, "cart")
-		return
+		return nil, err
 	}
 	if !enforceCartSiteProject(c, &req.ProjectID) {
-		return
+		return nil, nil
 	}
 	data, err := h.svc.Checkout(checkoutCtxWithMeta(c, req), req)
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
 	writeCartCookie(c, data.Cookie)
-	if pageview.IsFragment(c) {
-		pageview.RenderFragment(c, "fragments/site_cart_checkout.html", data)
-		return
+	if view.IsFragment(c) {
+		return c.Fragment("fragments/site_cart_checkout.html", data), nil
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
 
 func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
@@ -168,13 +156,12 @@ func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
 	}
 }
 
-func respondCartMutation(c *web.Ctx, receipt string, data *cartdto.CartSnapshot) {
+func respondCartMutation(c *web.Ctx, receipt string, data *cartdto.CartSnapshot) web.Result {
 	writeCartCookie(c, data.Cookie)
-	if pageview.IsFragment(c) {
-		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: receipt})
-		return
+	if view.IsFragment(c) {
+		return c.Fragment("fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: receipt})
 	}
-	response.Success(c, data)
+	return web.OK(data)
 }
 
 func requestCookie(c *web.Ctx, name string) string { value, _ := c.Cookie(name); return value }

@@ -101,7 +101,7 @@ func (m *CartModule) Setup() {
 		return
 	}
 	p := m.Deps.Platform
-	g := p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...)
+	g := p.Router.Scene("cart").Group("/api/site/cart", m.Deps.PublicMiddleware...)
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
 	g.Group("").Fragment().GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)

@@ -10,6 +10,7 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	json "go_wp/pkg/jsonx"
 
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -21,7 +22,8 @@ func (zeroPriceCartReader) View(context.Context, *cartdto.CartViewReq) (*cartdto
 
 func TestCartSnapshotHTTPKeepsUnknownStockAndZeroPrice(t *testing.T) {
 	engine := web.New(nil)
-	engine.GET("/cart", NewCartPublicHandle(zeroPriceCartReader{}).View)
+	view.InstallOnRouter(engine)
+	engine.Scene("cart").JSON().GET("/cart", NewCartPublicHandle(zeroPriceCartReader{}).View)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/cart?projectId=00000000-0000-4000-8000-000000000001", nil))
 	var got struct {

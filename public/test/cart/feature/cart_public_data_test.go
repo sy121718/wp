@@ -3,9 +3,10 @@ package feature
 import (
 	"bytes"
 	"context"
-	mw "go_wp/pkg/middleware"
 	userservice "go_wp/internal/module/user/service"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -36,6 +37,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 	router := web.New(nil)
+	view.InstallOnRouter(router)
 	users := userservice.NewService(f.db, f.mail, "go_wp")
 	p := &platform.Platform{DB: f.db, Router: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
@@ -45,7 +47,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	cartGroup := router.Group("/api/site/cart",
+	cartGroup := router.Scene("cart").JSON().Group("/api/site/cart",
 		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	cartGroup.Use(mw.RequestRateLimitMiddleware(90, time.Minute))
 	cartHandle := carthttp.NewCartPublicHandle(f.cart)

@@ -49,6 +49,7 @@ import (
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -486,8 +487,9 @@ func TestMultiStorefrontCatalogAndCommerce(t *testing.T) {
 	t.Run("ShowcaseRejectAndCommerceCheckoutSnapshot", func(t *testing.T) {
 		// 构造真实 HostScope 中间件路由，测试官网 A（showcase）加购返回 403
 		r := web.New(nil)
+		view.InstallOnRouter(r)
 		cartH := carthttp.NewCartPublicHandle(cartSvc)
-		r.POST("/api/site/cart/add", routers.HostContextMiddleware(registry), cartH.Add)
+		r.Scene("cart").JSON().POST("/api/site/cart/add", routers.HostContextMiddleware(registry), cartH.Add)
 
 		form := url.Values{
 			"projectId": {proj.ID},
