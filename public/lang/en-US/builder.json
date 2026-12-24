@@ -587,6 +587,14 @@
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
     {
+      "key": "ecclosed",
+      "value": "Comments are currently closed.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+    },
+    {
       "key": "eccomment",
       "value": "Comment",
       "scope": "site_ui",
@@ -643,6 +651,14 @@
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
     {
+      "key": "ecrate",
+      "value": "Product rating",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+    },
+    {
       "key": "ecrating",
       "value": "Rating distribution",
       "scope": "site_ui",
@@ -689,6 +705,14 @@
       "httpCode": 200,
       "category": "site",
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecverified",
+      "value": "Verified purchase",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
     },
     {
       "key": "fabqrclose",

@@ -587,6 +587,14 @@
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
     {
+      "key": "ecclosed",
+      "value": "当前评论功能已关闭。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+    },
+    {
       "key": "eccomment",
       "value": "评论内容",
       "scope": "site_ui",
@@ -643,6 +651,14 @@
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
     {
+      "key": "ecrate",
+      "value": "商品评分",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+    },
+    {
       "key": "ecrating",
       "value": "综合评分分布",
       "scope": "site_ui",
@@ -689,6 +705,14 @@
       "httpCode": 200,
       "category": "site",
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecverified",
+      "value": "已购认证",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
     },
     {
       "key": "fabqrclose",
