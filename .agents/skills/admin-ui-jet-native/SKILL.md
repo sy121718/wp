@@ -12,6 +12,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 1. 对照生产路由和 [视图绑定](../../../pkg/web/view_binding.go)，核对返回 `(any, error)` 的处理器及其模板头或路由绑定。用带 `block=` 的声明验证只输出目标块。对照 [诊断面板](../../../internal/templates/fragments/diagnostics_list.html) 验证 `bare` 独立片段的取词和拒绝响应。另查显式选择模板的 `web.Result` 出口。检查整页、片段和错误响应的实际状态与区域。
 2. 侧栏核对授权后的资源树。正文资源链接试用 `<a x-resource href="/admin/inventory/warehouses"></a>`，单个动作查 `x-can`，成组内容查 `canAccess`。用受限账号确认无权内容未输出，再直接请求验证服务端拒绝。
 3. 在 [公共模板](../../../pkg/view/ui/templates/admin/partials/) 找可复用骨架。字段从原生 input、select、textarea 上的 `x-field` 开始，命名插槽用 `<template x-slot="actions">`。检查标签关联、必填、空值、取词和特殊字符转义。
+4. 对照[公共表格示例](../../../docs/ui-components.md#131-公共表格)，先列出批量操作和行内操作各自的可用条件。用只读、只能编辑、可批量操作的账号核对表头、勾选格、操作格和空态。确认不能勾选的行仍对齐，外部表单提交只包含实际选中的 ID。
 
 按 [前端层与入口](../../../AGENTS.md#前端层与入口) 核对模板可读性。遇到长参数表，先追踪调用点是否已有原生表单和实际数据。对照 [日期区间](../../../pkg/view/ui/templates/admin/partials/date_range.html)、[空态](../../../pkg/view/ui/templates/admin/partials/empty_state_shell.html) 与[操作条](../../../pkg/view/ui/templates/admin/partials/form_shell.html)，用同页双区间、禁用脚本、无保存权限和外部表单提交验证结果。
 

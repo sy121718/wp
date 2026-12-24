@@ -47,7 +47,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-form-actions>` | 在独立操作条中渲染取消链接和获准的提交按钮 |
 | `<template x-switch>` | 同一字符串表达式按 `x-case` 选取分支，可在末尾提供 `x-default` |
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
-| `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，与表格共用多选设置 |
+| `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，自动跨越公共表格实际输出的列 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
 | `<section x-card>` / `<dialog x-modal>` | 卡片与对话框 |
 | `<span x-badge>` / `<span x-selection-count>` / `<span x-thumb>` | 徽标、勾选数量和缩略图 |
@@ -59,7 +59,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
 | `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
 | `<form x-write>` / `<form x-drawer>` | 提供 `id` 和 `action`，Jet 输出 POST 表单、CSRF、局部反馈和带权限判断的保存按钮 |
-| `<table x-table>` | 统一列表表头、行选择与滚动容器 |
+| `<table x-table>` | 统一列表表头、可选勾选列和操作列、滚动容器 |
+| `<td x-row-actions>` | 行末操作格，由公共表格的 `:actions` 开关控制 |
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
 | `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
@@ -207,49 +208,51 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 {{end}}
 ```
 
-### 1.3.1 表格骨架 `table_shell.html`（声明式多选开关）
+### 1.3.1 公共表格
 
-`table_shell.html` 将横向滚动容器、`<table>`、`<thead>` 与首列多选框收敛成统一声明式部件，默认**关闭**多选（`selectable=false`），由使用表格的页面按需传 `selectable=true`（或权限布尔变量如 `canDelete`）启用。
+[表格骨架](../pkg/view/ui/templates/admin/partials/table_shell.html)把全选框放在首列，把行操作放在末列。两个开关默认关闭。表头插槽只写业务列。下面以联系人分群为例，假设列表位于批量删除表单中。只有编辑权限时，用户仍能打开抽屉，页面不显示勾选框。
 
-| 块 | 参数（默认值） | 说明 |
-|---|---|---|
-| `tableOpen` | `cls="data-table data-table-wide"`, `wrapCls="table-wrap table-scroll"`, `selectable=false`, `key=""`, `ariaLabel=""`, `pinCheck=true`, `pinActions=true` | 输出滚动容器、`<table ...>`、`<thead><tr>`；`selectable=true` 时自动加上 `data-selectable` 与首列全选框 `<th class="col-check"><input type="checkbox" data-check-all></th>`；`pinCheck`/`pinActions` 控制左右固定列默认开关（用户可在「字段显示」面板勾选覆盖） |
-| `tableHeadClose` | — | 闭合 `</tr></thead>` 并进入 `<tbody>` |
-| `tableRowCheck` | `value`, `selectable=false` | `selectable=true` 时输出 `<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" data-check-item></td>` |
-| `tableRowCheckFor` | `value`, `form`, `selectable=true` | 勾选框位于表单外部时，显式绑定 `form="<form-id>"` |
-| `tableEmptyOpen` / `tableEmptyClose` | `cols`, `selectable=false` | 只输出一个 `td`，由调用方包上 `tr`。`cols` 只传**业务列数**，开启 `selectable` 时自动 `colspan+1` |
-| `tableEmptyRow` | `cols`, `title`, `selectable=false` | 单行标准空态快捷块（使用 `div x-empty`，`cols` 只传业务列数） |
-| `tableClose` | — | 闭合 `</tbody></table></div>` |
-| `tableThumb` | `src`, `alt=""`, `size="md"` | 列表通用缩略图 + 悬浮四向自适应大图预览（`size="sm"` 为 28px、`size="md"` 为 36px，卡片态自动放大为 44px；无图时输出等宽占位图标）；配合 `.list-row-media` 与标题左对齐混排 |
-
-表头写在 `template x-slot="head"` 内。标准空态用 `tr x-empty-row` 输出整行。表格和空态传入同一个 `:selectable` 条件，`:cols` 只算业务列。
-
-```jet
-<table x-table class="data-table" :selectable="canDelete">
+```html
+{{canBulk := canAccess("/api/mail/segment/delete", "POST")}}
+{{canEdit := canAccess("/api/mail/segment/save", "POST")}}
+<table x-table :selectable="canBulk" :actions="canEdit">
     <template x-slot="head">
-        <th>{{t("mailSegName", "名称")}}</th>
-        <th>{{t("mailSegCount", "人数")}}</th>
+        <th t="mailSegName">名称</th>
+        <th t="mailSegCount">人数</th>
     </template>
-    {{if len(.Segments) == 0}}
-    <tr x-empty-row :cols="2" :title='t("mailSegEmpty", "还没有分群")' :selectable="canDelete"></tr>
-    {{else}}
-    {{range _, sg := .Segments}}
+    {{range _, sg := .Items}}
     <tr>
-        <td x-row-check :value="sg.ID" :selectable="canDelete"></td>
+        <td x-row-check :value="sg.ID"></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
+        <td x-row-actions>
+            <button type="button" class="btn btn-sm" data-drawer-open
+                    :data-drawer-src='route("admin.mail.segmentsForm", "id", sg.ID)'
+                    t="uiActEdit">编辑</button>
+        </td>
     </tr>
-    {{end}}
+    {{else}}
+    <tr x-empty-row t:title="mailSegEmpty|还没有分群"></tr>
     {{end}}
 </table>
 ```
 
-空态里需要自定义内容时，把上面的空态行替换为下例。外层 `tr` 由页面提供，`td x-empty-cell` 负责跨列。`div x-empty` 也可单独用于表格外的空态，展开后带 `role="status"`。
+此例的两列业务数据始终显示。两端都开启时空态跨四列，仅开启一端时跨三列。业务列有条件时，表头和数据格使用相同条件。一个表头跨多列时，空态按渲染后的 `colspan` 计数。标题默认取 `uiColActions`（操作），在表格上加 `t:actions-label="mlCampsColActs|操作"` 可改用其他词条。
 
-```jet
+- 行内有多个操作时，表级 `:actions` 传入可用入口的并集，包括只读详情。每个入口再分别检查授权和该行的业务资格。把条件写在单元格里面，避免某一行缺列。
+- 若只有部分行可选，在勾选格上写 `<td x-row-check :value="row.ID" :selectable="row.CanSelect"></td>`。表格启用多选时，不能勾选的行保留空格。表单在外部时改用 `<td x-row-check-for :value="row.ID" form="bulk-form"></td>`，由对应表单提交 `ids`。
+- 表格可用 `class`、`wrap-cls`、`aria-label` 和 `key` 定制表格、滚动容器、可访问名称与列设置标识。`:pin-check="false"` 和 `:pin-actions="false"` 分别关闭默认固定首列和末列。缩略图使用 `<span x-thumb :src="row.Image" :alt="row.Name" size="sm"></span>`，小图为 28px，默认中图为 36px。
+
+普通 `<table>` 独立使用空态控件时，必须用 `:cols` 指定除勾选列以外的列数，有勾选列时另传 `:selectable`。独立使用时，`x-row-check` 默认关闭，`x-row-check-for` 默认开启，`x-row-actions` 仅可放在 `x-table` 内。
+
+需要自定义空态时，用下面的行替换示例的 `tr x-empty-row`。空态和读取失败使用同一跨列方式，正文分别取词。
+
+```html
 <tr>
-    <td x-empty-cell :cols="2" :selectable="canDelete">
-        <div x-empty><p class="empty-title">{{t("mailSegEmpty", "还没有分群")}}</p></div>
+    <td x-empty-cell>
+        <div x-empty>
+            <p class="empty-title" t="mailSegEmpty">还没有分群</p>
+        </div>
     </td>
 </tr>
 ```
