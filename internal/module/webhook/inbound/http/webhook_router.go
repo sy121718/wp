@@ -39,7 +39,7 @@ func (m *WebhookModule) Setup() {
 		return
 	}
 	h := NewHandle(m.Service)
-	group := m.platform.API.Group("/webhook")
+	group := m.platform.API.Group("/webhook").Scene("webhook").JSON()
 
 	group.GET("/endpoint/list", h.EndpointList)
 	group.POST("/endpoint/save", h.EndpointSave)

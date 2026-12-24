@@ -12,6 +12,7 @@ import (
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/response"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
@@ -22,11 +23,13 @@ func newWebhookEngine(t *testing.T) *web.Router {
 	svc := webhookservice.NewService(db, "test-webhook-secret")
 
 	e := web.New(nil)
+	view.InstallOnRouter(e)
+	g := e.Group("").Scene("webhook").JSON()
 	h := webhookhttp.NewHandle(svc)
-	e.POST("/api/webhook/endpoint/save", h.EndpointSave)
-	e.POST("/api/webhook/endpoint/status", h.EndpointStatus)
-	e.POST("/api/webhook/delivery/retry", h.DeliveryRetry)
-	e.GET("/api/webhook/endpoint/list", h.EndpointList)
+	g.POST("/api/webhook/endpoint/save", h.EndpointSave)
+	g.POST("/api/webhook/endpoint/status", h.EndpointStatus)
+	g.POST("/api/webhook/delivery/retry", h.DeliveryRetry)
+	g.GET("/api/webhook/endpoint/list", h.EndpointList)
 	return e
 }
 
