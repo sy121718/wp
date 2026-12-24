@@ -161,6 +161,20 @@ func (m *UserModel) GetByEmail(ctx context.Context, email string) (e *UserEntity
 	return e, err
 }
 
+func (m *UserModel) GetByEmailForUpdateTx(ctx context.Context, tx *gorm.DB, email string) (e *UserEntity, err error) {
+	addr := strings.TrimSpace(email)
+	if addr == "" {
+		return nil, gorm.ErrRecordNotFound
+	}
+	e = &UserEntity{}
+	// 在调用方事务内锁定单行，保证一次性重置码核销、改密与会话撤销串行化。
+	err = tx.WithContext(ctx).Model(&UserEntity{}).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("email <> '' AND lower(email) = lower(?)", addr).
+		First(e).Error
+	return e, err
+}
+
 func (m *UserModel) GetByActivationKey(ctx context.Context, key string) (e *UserEntity, err error) {
 	e = &UserEntity{}
 	err = m.DB(ctx).Where("activation_key = ?", strings.TrimSpace(key)).First(e).Error
@@ -277,7 +291,11 @@ func (m *UserModel) IncrLoginFailure(ctx context.Context, id uint64, lockThresho
 }
 
 func (m *UserModel) ResetLoginFailure(ctx context.Context, id uint64) (err error) {
-	return m.DB(ctx).Where("id = ?", id).
+	return m.ResetLoginFailureTx(ctx, m.db, id)
+}
+
+func (m *UserModel) ResetLoginFailureTx(ctx context.Context, tx *gorm.DB, id uint64) (err error) {
+	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id = ?", id).
 		Updates(map[string]any{
 			"login_failure_count": 0,
 			"locked_until_time":   nil,
@@ -286,7 +304,11 @@ func (m *UserModel) ResetLoginFailure(ctx context.Context, id uint64) (err error
 }
 
 func (m *UserModel) RecordLogin(ctx context.Context, id uint64, ip, location string, at time.Time) (err error) {
-	return m.DB(ctx).Where("id = ?", id).
+	return m.RecordLoginTx(ctx, m.db, id, ip, location, at)
+}
+
+func (m *UserModel) RecordLoginTx(ctx context.Context, tx *gorm.DB, id uint64, ip, location string, at time.Time) (err error) {
+	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id = ?", id).
 		Updates(map[string]any{
 			"last_login_ip":       ip,
 			"last_login_location": location,

@@ -351,42 +351,47 @@ func (s *Service) ResetPassword(ctx context.Context, req *userdto.ResetPasswordR
 	if len(req.NewPassword) > maxBcryptPasswordBytes {
 		return userenums.Err(userenums.ErrInvalidParam)
 	}
-	e, ferr := s.m.GetByEmail(ctx, strings.TrimSpace(req.Email))
-	if ferr != nil {
-		return userenums.Err(userenums.ErrActivationInvalid)
-	}
+	email := strings.TrimSpace(req.Email)
+	expectedKeyHash := crypto.Sha256(strings.ToUpper(strings.TrimSpace(req.Key)))
 
-	if e.ActivationKey == nil || *e.ActivationKey != crypto.Sha256(strings.ToUpper(strings.TrimSpace(req.Key))) {
-		return userenums.Err(userenums.ErrActivationInvalid)
-	}
-	if e.ActivationExpiresAt != nil && time.Now().After(*e.ActivationExpiresAt) {
-		return userenums.Err(userenums.ErrActivationInvalid)
-	}
-	if e.Status != usermodel.UserStatusActive {
-		return userenums.Err(userenums.ErrActivationInvalid)
-	}
+	// bcrypt 放在事务外执行，避免持行锁做慢哈希。
 	hashed, herr := crypto.HashPasswordContext(ctx, req.NewPassword, bcrypt.DefaultCost)
 	if herr != nil {
 		return herr
 	}
 
-	now := time.Now()
-	if uerr := s.m.UpdateFields(ctx, e.ID, map[string]any{
-		"password":              string(hashed),
-		"activation_key":        nil,
-		"activation_expires_at": nil,
-
-		"login_failure_count": 0,
-		"locked_until_time":   nil,
-		"update_time":         now,
-	}); uerr != nil {
-		return uerr
-	}
-	// 先持久化新口令并作废一次性密钥，再吊销全部既有会话，避免落库失败误伤有效会话或漏吊销竞态登录。
-	if err := s.RevokeAllSessions(ctx, e.ID); err != nil {
-		return err
-	}
-	return nil
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		e, ferr := s.m.GetByEmailForUpdateTx(ctx, tx, email)
+		if ferr != nil {
+			return userenums.Err(userenums.ErrActivationInvalid)
+		}
+		if e.ActivationKey == nil || *e.ActivationKey != expectedKeyHash {
+			return userenums.Err(userenums.ErrActivationInvalid)
+		}
+		now := time.Now()
+		if e.ActivationExpiresAt != nil && now.After(*e.ActivationExpiresAt) {
+			return userenums.Err(userenums.ErrActivationInvalid)
+		}
+		if e.Status != usermodel.UserStatusActive {
+			return userenums.Err(userenums.ErrActivationInvalid)
+		}
+		if uerr := s.m.UpdateFieldsTx(ctx, tx, e.ID, map[string]any{
+			"password":              string(hashed),
+			"activation_key":        nil,
+			"activation_expires_at": nil,
+			"login_failure_count":   0,
+			"locked_until_time":     nil,
+			"update_time":           now,
+		}); uerr != nil {
+			return uerr
+		}
+		// 在事务提交前吊销全部既有会话：会话存储故障时回滚数据库改密与验证码消费，允许原请求安全重试。
+		// 与 Login 的行锁串行化：旧密码并发登录要么先落会话被此处吊销，要么后读到新密码哈希被拒绝。
+		if rerr := s.RevokeAllSessions(ctx, e.ID); rerr != nil {
+			return rerr
+		}
+		return nil
+	})
 }
 
 const (

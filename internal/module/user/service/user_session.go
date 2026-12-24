@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"gorm.io/gorm"
 
 	"go_wp/internal/module/user/dto"
 	"go_wp/internal/module/user/enums"
@@ -130,56 +131,76 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 		return nil, userenums.Err(userenums.ErrBadCredentials)
 	}
 
-	if uerr := s.m.ResetLoginFailure(ctx, user.ID); uerr != nil {
-		return nil, uerr
-	}
-	now := time.Now()
-	if uerr := s.m.RecordLogin(ctx, user.ID, meta.IP, meta.Location, now); uerr != nil {
-		return nil, uerr
-	}
-
 	token, terr := newSessionToken()
 	if terr != nil {
 		return nil, terr
 	}
 	ttl := SessionTTLFor(req.RememberMe)
-
 	hash := tokenHash(token)
-	if uerr := indexSession(ctx, user.ID, hash, now); uerr != nil {
-		return nil, uerr
-	}
+	now := time.Now()
 
-	sess := &UserAuthSession{
-		Token:        token,
-		UserID:       user.ID,
-		Username:     user.Username,
-		Nickname:     displayName(user),
-		Avatar:       deref(user.Avatar),
-		Email:        user.Email,
-		IP:           strings.TrimSpace(meta.IP),
-		UserAgent:    strings.TrimSpace(meta.UserAgent),
-		Location:     strings.TrimSpace(meta.Location),
-		IssuedAt:     now.Unix(),
-		LastActiveAt: now.Unix(),
-	}
-	if uerr := cache.SetJSON(ctx, sessionKeyByHash(hash), sess, ttl); uerr != nil {
-
-		if rerr := unindexSession(ctx, user.ID, hash); rerr != nil {
-			logger.Scene("user").Error(rerr, "登录失败回滚设备索引失败")
+	var resp *userdto.LoginResp
+	if txErr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		// 复核当前行并持有行锁写入会话，与 ResetPassword 串行化，防止旧口令并发登录在重置后留下存活会话。
+		rows, lerr := s.m.LockByIDsTx(ctx, tx, []uint64{user.ID})
+		if lerr != nil {
+			return lerr
 		}
-		return nil, uerr
+		if len(rows) != 1 || rows[0].Status != usermodel.UserStatusActive || rows[0].Password != user.Password {
+			return userenums.Err(userenums.ErrBadCredentials)
+		}
+		fresh := &rows[0]
+		if fresh.LockedUntilTime != nil && now.Before(*fresh.LockedUntilTime) {
+			remain := time.Until(*fresh.LockedUntilTime).Round(time.Minute)
+			if remain < time.Minute {
+				remain = time.Minute
+			}
+			return errors.New(userenums.ErrAccountLocked + "|" + remain.String())
+		}
+		if uerr := s.m.ResetLoginFailureTx(ctx, tx, fresh.ID); uerr != nil {
+			return uerr
+		}
+		if uerr := s.m.RecordLoginTx(ctx, tx, fresh.ID, meta.IP, meta.Location, now); uerr != nil {
+			return uerr
+		}
+		if uerr := indexSession(ctx, fresh.ID, hash, now); uerr != nil {
+			return uerr
+		}
+		sess := &UserAuthSession{
+			Token:        token,
+			UserID:       fresh.ID,
+			Username:     fresh.Username,
+			Nickname:     displayName(fresh),
+			Avatar:       deref(fresh.Avatar),
+			Email:        fresh.Email,
+			IP:           strings.TrimSpace(meta.IP),
+			UserAgent:    strings.TrimSpace(meta.UserAgent),
+			Location:     strings.TrimSpace(meta.Location),
+			IssuedAt:     now.Unix(),
+			LastActiveAt: now.Unix(),
+		}
+		if uerr := cache.SetJSON(ctx, sessionKeyByHash(hash), sess, ttl); uerr != nil {
+			if rerr := unindexSession(ctx, fresh.ID, hash); rerr != nil {
+				logger.Scene("user").Error(rerr, "登录失败回滚设备索引失败")
+			}
+			return uerr
+		}
+		resp = &userdto.LoginResp{
+			Token:     token,
+			UserID:    fresh.ID,
+			Username:  fresh.Username,
+			Nickname:  displayName(fresh),
+			Avatar:    deref(fresh.Avatar),
+			Email:     fresh.Email,
+			ExpiresAt: utils.NewJSONTime(now.Add(ttl)),
+		}
+		return nil
+	}); txErr != nil {
+		return nil, txErr
 	}
 
-	logger.Scene("user").With("username", user.Username).With("ip", meta.IP).Info("用户登录成功")
-	return &userdto.LoginResp{
-		Token:     token,
-		UserID:    user.ID,
-		Username:  user.Username,
-		Nickname:  displayName(user),
-		Avatar:    deref(user.Avatar),
-		Email:     user.Email,
-		ExpiresAt: utils.NewJSONTime(now.Add(ttl)),
-	}, nil
+	logger.Scene("user").With("username", resp.Username).With("ip", meta.IP).Info("用户登录成功")
+	return resp, nil
 }
 
 func (s *Service) Logout(ctx context.Context, token string) (err error) {

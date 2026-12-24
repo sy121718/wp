@@ -2,12 +2,14 @@ package feature
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"
 
 	userdto "go_wp/internal/module/user/dto"
 	usermodel "go_wp/internal/module/user/model"
+	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/cache"
 	"go_wp/public/test/support"
 )
@@ -177,7 +179,120 @@ func TestPasswordResetRetriesAfterSessionStoreFailure(t *testing.T) {
 	if err := support.SetupRedisForTest(t); err != nil {
 		t.Fatal(err)
 	}
+	oldSess, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "retrycode", Password: "old-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"})
+	if err != nil {
+		t.Fatalf("撤销失败回滚后旧密码应仍可登录: %v", err)
+	}
 	if err := f.svc.ResetPassword(ctx, req); err != nil {
 		t.Fatalf("恢复会话存储后同一个验证码应可重试: %v", err)
+	}
+	if got, _ := f.svc.ResolveSession(ctx, oldSess.Token); got != nil {
+		t.Fatal("重置成功后旧会话应已失效")
+	}
+	if err := f.svc.ResetPassword(ctx, req); err == nil {
+		t.Fatal("重置成功后旧验证码不应再次可用")
+	}
+	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "retrycode", Password: "old-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"}); err == nil {
+		t.Fatal("重置成功后旧密码不应再登录")
+	}
+	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "retrycode", Password: "new-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"}); err != nil {
+		t.Fatalf("重置成功后新密码应可登录: %v", err)
+	}
+}
+
+func TestPasswordResetConcurrentAtMostOneSucceeds(t *testing.T) {
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Skipf("Redis不可用: %v", err)
+	}
+	f := newUserFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	activeUser(t, f, "concreset", "conc-reset@example.invalid", "old-password-123")
+	f.mail.calls = nil
+	if err := f.svc.RequestPasswordReset(ctx, &userdto.PasswordResetReqRequest{Email: "conc-reset@example.invalid"}); err != nil {
+		t.Fatal(err)
+	}
+	code, _ := f.mail.calls[0].Vars["code"].(string)
+
+	const workers = 5
+	start := make(chan struct{})
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			errs[idx] = f.svc.ResetPassword(ctx, &userdto.ResetPasswordReq{
+				Email:       "conc-reset@example.invalid",
+				Key:         code,
+				NewPassword: "new-password-" + string(rune('a'+idx)),
+			})
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	okCount := 0
+	for _, err := range errs {
+		if err == nil {
+			okCount++
+		}
+	}
+	if okCount != 1 {
+		t.Fatalf("并发重置最多且应当只有一个成功，实际 ok=%d errs=%v", okCount, errs)
+	}
+}
+
+func TestPasswordResetSerializesConcurrentOldPasswordLogin(t *testing.T) {
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Skipf("Redis不可用: %v", err)
+	}
+	f := newUserFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	activeUser(t, f, "racelogin", "race-login@example.invalid", "old-password-123")
+	f.mail.calls = nil
+	if err := f.svc.RequestPasswordReset(ctx, &userdto.PasswordResetReqRequest{Email: "race-login@example.invalid"}); err != nil {
+		t.Fatal(err)
+	}
+	code, _ := f.mail.calls[0].Vars["code"].(string)
+
+	start := make(chan struct{})
+	var loginResp *userdto.LoginResp
+	var loginErr, resetErr error
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		<-start
+		loginResp, loginErr = f.svc.Login(ctx, &userdto.LoginReq{
+			Account:  "racelogin",
+			Password: "old-password-123",
+		}, userservice.SessionMeta{IP: "127.0.0.1"})
+	}()
+	go func() {
+		defer wg.Done()
+		<-start
+		resetErr = f.svc.ResetPassword(ctx, &userdto.ResetPasswordReq{
+			Email:       "race-login@example.invalid",
+			Key:         code,
+			NewPassword: "new-password-123",
+		})
+	}()
+	close(start)
+	wg.Wait()
+
+	if resetErr != nil {
+		t.Fatalf("重置失败: %v", resetErr)
+	}
+	if loginErr == nil && loginResp != nil {
+		if got, _ := f.svc.ResolveSession(ctx, loginResp.Token); got != nil {
+			t.Fatal("旧口令并发登录产生的会话必须在重置后失效")
+		}
 	}
 }
