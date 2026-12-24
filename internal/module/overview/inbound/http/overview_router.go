@@ -11,9 +11,9 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -56,54 +56,52 @@ func (m *OverviewModule) Setup() {
 	if p.AdminPages == nil {
 		return
 	}
-	p.AdminPages.GET("/inventory/overview",
+	adminPages := p.AdminPages.Scene("overview")
+	adminPages.GET("/inventory/overview",
 		mw.PageAuthz("/api/inventory/overview"), m.handle.WarehouseOverviewPage).Name("admin.overview.inventoryOverview")
-	p.AdminPages.GET("/inventory/purchases/overview",
+	adminPages.GET("/inventory/purchases/overview",
 		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewPage).Name("admin.overview.inventoryPurchasesOverview")
-	p.AdminPages.Fragment().GET("/inventory/purchases/overview/bills",
+	adminPages.Fragment().GET("/inventory/purchases/overview/bills",
 		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewBillsFragment).Name("admin.overview.inventoryPurchasesOverviewBills")
 }
 
-func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) {
-	q, list, selected, ok := h.overviewScope(c)
-	if !ok {
-		return
+func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) (web.Result, error) {
+	q, list, selected, err := h.overviewScope(c)
+	if err != nil {
+		return nil, err
 	}
 	// 缺省区间：最近 30 天（含今天）；页面回显与服务端统计用同一对日期。
 	q.From, q.To = overviewDefaultRange(q.From, q.To, time.Now())
-	stats, ok := h.readWarehouseStats(c, selected, q)
-	if !ok {
-		return
+	stats, err := h.readWarehouseStats(c, selected, q)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, WarehouseOverviewPageTemplate, &overviewdto.WarehouseOverviewPageResp{
+	return c.View(WarehouseOverviewPageTemplate, &overviewdto.WarehouseOverviewPageResp{
 		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
-	})
+	}), nil
 }
 
-func (h *overviewHandle) overviewScope(c *web.Ctx) (*overviewdto.OverviewQuery, []projectcontract.ProjectResp, string, bool) {
-	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
+func (h *overviewHandle) overviewScope(c *web.Ctx) (*overviewdto.OverviewQuery, []projectcontract.ProjectResp, string, error) {
+	q, err := binding.Query[overviewdto.OverviewQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "overview")
-		return nil, nil, "", false
+		return nil, nil, "", err
 	}
 	list, lerr := h.projects.List(c.Request().Context())
 	if lerr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "overview", lerr)
-		return nil, nil, "", false
+		return nil, nil, "", facing.WithStatus(lerr, http.StatusInternalServerError)
 	}
-	return q, list, projectcontract.PickSelected(q.Project, list), true
+	return q, list, projectcontract.PickSelected(q.Project, list), nil
 }
 
-func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) (*inventorycontract.WarehouseOverviewStats, bool) {
+func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) (*inventorycontract.WarehouseOverviewStats, error) {
 	if selected == "" {
-		return &inventorycontract.WarehouseOverviewStats{}, true
+		return &inventorycontract.WarehouseOverviewStats{}, nil
 	}
 	stats, err := h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "overview", err)
-		return nil, false
+		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	return stats, true
+	return stats, nil
 }
 
 // PurchaseOverviewPageTemplate 是采购概览页模板。
@@ -113,37 +111,35 @@ const (
 )
 
 // PurchaseOverviewPage 渲染采购概览。
-func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
-	q, list, selected, ok := h.overviewScope(c)
-	if !ok {
-		return
+func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) (web.Result, error) {
+	q, list, selected, err := h.overviewScope(c)
+	if err != nil {
+		return nil, err
 	}
 	// 缺省区间：最近 30 天（含今天）；页面回显与服务端统计用同一对日期。
 	q.From, q.To = overviewDefaultRange(q.From, q.To, time.Now())
 	stats, err := h.readPurchaseStats(c, selected, q)
 	if err != nil {
-		pageview.FailScene(c, "overview", err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
+	return c.View(PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
 		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
-	})
+	}), nil
 }
 
 // PurchaseOverviewBillsFragment 按需渲染采购概览「未结与逾期账单」Tab 片段。
-func (h *overviewHandle) PurchaseOverviewBillsFragment(c *web.Ctx) {
-	_, _, selected, ok := h.overviewScope(c)
-	if !ok {
-		return
+func (h *overviewHandle) PurchaseOverviewBillsFragment(c *web.Ctx) (web.Result, error) {
+	_, _, selected, err := h.overviewScope(c)
+	if err != nil {
+		return nil, err
 	}
 	bills, err := h.readPurchaseUnpaidBills(c, selected)
 	if err != nil {
-		pageview.FailScene(c, "overview", err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, PurchaseOverviewBillsTemplate, &overviewdto.PurchaseOverviewBillsResp{
+	return c.Fragment(PurchaseOverviewBillsTemplate, &overviewdto.PurchaseOverviewBillsResp{
 		SelectedProject: selected, UnpaidBills: bills,
-	})
+	}), nil
 }
 
 func (h *overviewHandle) readPurchaseUnpaidBills(c *web.Ctx, selected string) ([]purchasecontract.UnpaidBill, error) {

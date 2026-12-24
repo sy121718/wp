@@ -11,6 +11,8 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	purchasecontract "go_wp/internal/module/purchase/contract"
+	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 )
 
@@ -67,7 +69,10 @@ func TestCMS003ReadPurchaseStatsDistinguishesEmptyMissingAndError(t *testing.T) 
 		if _, err := h.readPurchaseStats(c, "p1", q); err == nil {
 			t.Fatal("已选工程但缺少采购统计读口时必须返回错误")
 		}
-		h.PurchaseOverviewPage(c)
+		r := web.New(nil)
+		pageview.InstallOnRouter(r)
+		r.Scene("overview").GET("/admin/purchase/overview", h.PurchaseOverviewPage)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/purchase/overview?project=p1", nil))
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("缺采购读口时页面应返回 500，实际 %d %s", rec.Code, rec.Body.String())
 		}
@@ -85,7 +90,10 @@ func TestCMS003ReadPurchaseStatsDistinguishesEmptyMissingAndError(t *testing.T) 
 		if _, err := h.readPurchaseStats(c, "p1", q); !errors.Is(err, wantErr) {
 			t.Fatalf("期望透传错误 %v，实际 %v", wantErr, err)
 		}
-		h.PurchaseOverviewPage(c)
+		r := web.New(nil)
+		pageview.InstallOnRouter(r)
+		r.Scene("overview").GET("/admin/purchase/overview", h.PurchaseOverviewPage)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/purchase/overview?project=p1", nil))
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("采购查询失败时页面应返回 500，实际 %d %s", rec.Code, rec.Body.String())
 		}

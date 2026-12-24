@@ -9,7 +9,8 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/pkg/web/webtest"
+	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // failingProjectLister 让工程列表读取失败：用来验证聚合出错时回 500，
@@ -23,10 +24,12 @@ func (failingProjectLister) List(context.Context) ([]projectdto.ProjectResp, err
 }
 
 func TestOverviewPageReportsInternalError(t *testing.T) {
-	rec := httptest.NewRecorder()
-	c := webtest.Context(httptest.NewRequest(http.MethodGet, "/admin/inventory/overview", nil), rec)
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	h := &overviewHandle{projects: failingProjectLister{}}
-	h.WarehouseOverviewPage(c)
+	r.Scene("overview").GET("/admin/inventory/overview", h.WarehouseOverviewPage)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory/overview", nil))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("工程列表失败应回 500，实际 %d %s", rec.Code, rec.Body.String())
 	}
