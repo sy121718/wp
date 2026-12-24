@@ -52,7 +52,7 @@ func TestCorrectionApplyRejectsBeforeWrite(t *testing.T) {
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Set("user_id", int64(888)); c.Next() })
 	svc := &correctionSpy{}
 	h := &correctionHandle{svc: svc}
-	r.Fragment().POST(path, mw.CasbinMiddlewareForPath(path), h.Apply)
+	r.POST(path, mw.CasbinMiddlewareForPath(path), h.Apply)
 	for _, tc := range []struct {
 		kind   string
 		status int
@@ -66,8 +66,8 @@ func TestCorrectionApplyRejectsBeforeWrite(t *testing.T) {
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, req)
-			if rec.Code != tc.status || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || rec.Body.Len() == 0 {
-				t.Fatalf("更正响应应为 %d HTML 错误片段，实际 %d %s", tc.status, rec.Code, rec.Body.String())
+			if rec.Code != tc.status || rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") || rec.Body.Len() == 0 {
+				t.Fatalf("更正拒绝应为 %d Action JSON，实际 %d ct=%q action=%q body=%s", tc.status, rec.Code, rec.Header().Get("Content-Type"), rec.Header().Get("X-UI-Action"), rec.Body.String())
 			}
 			if svc.checked != tc.kind || svc.writes != 0 {
 				t.Fatalf("应核对单据类型且不写入，实际检查 %q、写入 %d 次", svc.checked, svc.writes)

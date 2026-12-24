@@ -42,7 +42,7 @@ func (m *CorrectionModule) Setup() {
 		return
 	}
 	h := &correctionHandle{svc: m.Service}
-	p.AdminPages.Scene("correction").Fragment().POST("/corrections/apply",
+	p.AdminPages.Scene("correction").POST("/corrections/apply",
 		mw.CasbinMiddlewareForPath("/admin/corrections/apply"),
 		h.Apply)
 }
@@ -51,19 +51,26 @@ type correctionHandle struct{ svc correctioncontract.Service }
 
 // Apply 执行一次更正：平行数组 fieldKey / fieldValue 由 DTO 收成 changes，
 // 白名单由 service 按 DocSpec 校验；控制器只绑定 → 调 service → 出口。
-func (h *correctionHandle) Apply(c *web.Ctx) (web.Result, error) {
+func (h *correctionHandle) Apply(c *web.Ctx) error {
 	form, err := binding.Form[correctiondto.CorrectForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.authorizeDocument(c, form.DocType); err != nil {
-		return nil, err
+
+	err = h.authorizeDocument(c, form.DocType)
+	if err != nil {
+		return err
 	}
+
 	req := form.Request(builtin.CurrentUserIDText(c), builtin.OperatorName(c))
-	if _, cerr := h.svc.Correct(c.Request().Context(), req); cerr != nil {
-		return nil, cerr
+	ctx := c.Request().Context()
+
+	_, err = h.svc.Correct(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // authorizeDocument 与通用路由权限取交集。空路径不能传给 CasbinDecide，否则会回退到当前路由。
