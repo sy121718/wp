@@ -15,6 +15,8 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 
 按 [前端层与入口](../../../AGENTS.md#前端层与入口) 核对模板可读性。遇到长参数表，先追踪调用点是否已有原生表单和实际数据。对照 [日期区间](../../../pkg/view/ui/templates/admin/partials/date_range.html)、[空态](../../../pkg/view/ui/templates/admin/partials/empty_state_shell.html) 与[操作条](../../../pkg/view/ui/templates/admin/partials/form_shell.html)，用同页双区间、禁用脚本、无保存权限和外部表单提交验证结果。
 
+保存模板后在 VS Code 的“任务 → 运行任务”选择“Jet 检查当前模板的原生指令与属性”，或在仓库根目录运行 `go run ./cmd/jetcheck -file internal/templates/admin/dashboard.html` 并换成目标路径。只展开这一个文件，首个错误按绝对路径、行、列定位，缺列信息时定位到行首。完整 Jet 语法、外部引用、动态 URL 和页面字段等检查另跑 `bash scripts/check-jetcheck.sh`，模板实际输出仍由渲染用例验证。
+
 ## 沿实际事件排查
 
 提交后只需提示时，沿返回 `error` 的控制器核对 [操作回执](../../../docs/guide/http-and-writes.md) 和表单的 `data-write-feedback`。用成功、字段错误、批量拒绝分别验证 toast、inline 和 silent。需要替换界面时检查真实片段和成功动作，错误页查[公共模板](../../../pkg/view/ui/templates/admin/errors/)。
