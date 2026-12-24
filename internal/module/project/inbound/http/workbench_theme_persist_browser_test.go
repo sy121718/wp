@@ -88,6 +88,9 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Group("").Fragment().POST("/admin/themes/settings/save", h.SaveThemeSettings)
 	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
+	if err := engine.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.GET("/", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(persistenceShell(theme.ID)))
 	})

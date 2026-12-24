@@ -22,6 +22,9 @@ func newGlobalRouter(t *testing.T) *web.Router {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	router.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 

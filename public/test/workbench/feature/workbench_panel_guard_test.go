@@ -53,6 +53,9 @@ func TestWorkbenchPanelGuardComesFromProductionRouter(t *testing.T) {
 		projecthttp.WorkbenchSeoScorePanel)
 	workbench.Group("").Fragment().POST("/workbench/global", mw.CasbinMiddlewareForPath("/api/project/update"),
 		projecthttp.WorkbenchGlobalPanel)
+	if err := engine.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	post := func(path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

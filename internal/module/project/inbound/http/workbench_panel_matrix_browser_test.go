@@ -60,6 +60,9 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 	engine.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
 	engine.Group("").Fragment().POST("/workbench/seo-score-panel", WorkbenchSeoScorePanel)
 	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
+	if err := engine.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.Group("").Fragment().POST("/admin/themes/settings/save", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))
 	})

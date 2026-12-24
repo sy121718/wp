@@ -27,6 +27,9 @@ func newSettingsRouter(t *testing.T) *web.Router {
 
 	router.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", WorkbenchSeoScorePanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 
@@ -98,16 +101,19 @@ func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 	// 与生产注册同形：每条都是「鉴权守卫 + 渲染接线 + handler」。
 	panels := []struct {
 		path    string
-		tpl     string
-		handler web.ResultHandler
+		handler func(*web.Ctx) (any, error)
 	}{
-		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
-		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
-		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
+		{"/workbench/settings", WorkbenchSettingsPanel},
+		{"/workbench/seo-score-panel", WorkbenchSeoScorePanel},
+		{"/workbench/global", WorkbenchGlobalPanel},
 	}
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	for _, p := range panels {
 		pages.Group("").Fragment().POST(p.path, mw.CasbinMiddlewareForPath("/api/project/update"),
 			p.handler)
+	}
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
 	}
 
 	// 有身份、但 Casbin 未初始化：拒绝必须来自鉴权器不可用，而不是未登录。
@@ -129,12 +135,11 @@ func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 	for _, tc := range []struct {
 		path string
-		tpl  string
-		h    web.ResultHandler
+		h    func(*web.Ctx) (any, error)
 	}{
-		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
-		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
-		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
+		{"/workbench/settings", WorkbenchSettingsPanel},
+		{"/workbench/seo-score-panel", WorkbenchSeoScorePanel},
+		{"/workbench/global", WorkbenchGlobalPanel},
 	} {
 		router := web.New(nil)
 		router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
@@ -145,6 +150,9 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 			c.WriteHeader(status)
 		}))
 		router.Group("").Fragment().POST(tc.path, tc.h)
+		if err := router.Group("/workbench").BindViews(); err != nil {
+			t.Fatal(err)
+		}
 
 		form := url.Values{"document": {settingsDocument}, "url": {"/about"}, "themeId": {"t-1"}}
 		rec := httptest.NewRecorder()

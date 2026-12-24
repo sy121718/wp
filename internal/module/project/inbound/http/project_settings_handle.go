@@ -21,12 +21,6 @@ import (
 )
 
 const (
-	// 站点设置页无额外模板常量。
-
-	LocaleRowsFragmentTemplate = "admin/partials/locale_rows"
-)
-
-const (
 	siteLocalesSavedFallback = "语言清单已保存。"
 )
 
@@ -271,7 +265,7 @@ func parseLocaleRows(form *projectdto.LocalesForm) []projectdto.LocaleRowResp {
 	return rows
 }
 
-func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (web.Result, error) {
+func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.LocalesForm](c)
 	if err != nil {
 		return nil, err
@@ -305,12 +299,13 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (web.Result, er
 				langs = append(langs, r.Lang)
 			}
 		}
-		impacts := h.localeImpactsOf(c.Request().Context(), projectID, langs)
+		ctx := c.Request().Context()
+		impacts := h.localeImpactsOf(ctx, projectID, langs)
 		for i := range rows {
 			rows[i].ActiveRoutes = impacts[rows[i].Lang]
 		}
 	}
-	return c.BareView(LocaleRowsFragmentTemplate, &projectdto.LocaleRowsView{Locales: rows}), nil
+	return &projectdto.LocaleRowsView{Locales: rows}, nil
 }
 
 func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) (web.Result, error) {
