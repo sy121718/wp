@@ -8,50 +8,32 @@
     {{if !.IsNew}}<input type="hidden" name="oldSourcePath" value="{{.SourcePath}}">{{end}}
     <div class="form-grid">
         {{if len(.Projects) > 1}}
-        <div class="form-field">
-            <label class="form-label req" for="redir-drawer-proj">{{t("redirLblProject", "站点")}}</label>
-            <select class="form-select" id="redir-drawer-proj" name="project" required>
+        <select x-field :label='t("redirLblProject", "站点")' class="form-select" id="redir-drawer-proj" name="project" required>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-        </div>
         {{else}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         {{end}}
         {{if isset(.Sites) && len(.Sites) > 1}}
-        <div class="form-field">
-            <label class="form-label req" for="redir-drawer-site">{{t("siteFilterLabel", "站点")}}</label>
-            <select class="form-select" id="redir-drawer-site" name="siteId" required>
+        <select x-field :label='t("siteFilterLabel", "站点")' class="form-select" id="redir-drawer-site" name="siteId" required>
                 {{range _, s := .Sites}}
                 <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
-        </div>
         {{else if selectedSiteID != ""}}
         <input type="hidden" name="siteId" value="{{selectedSiteID}}">
         {{end}}
-        <div class="form-field">
-            <label class="form-label req" for="redir-drawer-source">{{t("redirColSource", "源路径")}}</label>
-            <input class="form-input" type="text" id="redir-drawer-source" name="sourcePath" :value='.SourcePath' placeholder="/old-path" required>
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label req" for="redir-drawer-target">{{t("redirTargetPh", "目标路径或外链（如 /new-path、/ 或 https://...）")}}</label>
-            <input class="form-input" type="text" id="redir-drawer-target" name="targetPath" :value='.TargetPath' placeholder="/new-path" required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="redir-drawer-code">{{t("redirCodeLbl", "状态码")}}</label>
-            <select class="form-select" id="redir-drawer-code" name="statusCode">
+        <input x-field :label='t("redirColSource", "源路径")' class="form-input" type="text" id="redir-drawer-source" name="sourcePath" :value='.SourcePath' placeholder="/old-path" required>
+        <input x-field :label='t("redirTargetPh", "目标路径或外链（如 /new-path、/ 或 https://...）")' wide class="form-input" type="text" id="redir-drawer-target" name="targetPath" :value='.TargetPath' placeholder="/new-path" required>
+        <select x-field :label='t("redirCodeLbl", "状态码")' class="form-select" id="redir-drawer-code" name="statusCode">
                 <option value="301"{{if .StatusCode != 302}} selected{{end}}>301 {{t("redirCodePerm", "永久重定向")}}</option>
                 <option value="302"{{if .StatusCode == 302}} selected{{end}}>302 {{t("redirCodeTemp", "临时重定向")}}</option>
             </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="redir-drawer-enabled">{{t("redirEnabledLbl", "状态")}}</label>
-            <select class="form-select" id="redir-drawer-enabled" name="enabled">
+        <select x-field :label='t("redirEnabledLbl", "状态")' class="form-select" id="redir-drawer-enabled" name="enabled">
                 <option value="1"{{if .Enabled}} selected{{end}}>{{t("redirStateOn", "启用")}}</option>
                 <option value="0"{{if !.Enabled}} selected{{end}}>{{t("redirStateOff", "停用")}}</option>
             </select>
-        </div>
     </div>
 </form>
