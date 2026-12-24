@@ -90,24 +90,16 @@
                 <h2>{{ t("sysLocaleSec", "语言") }}</h2>
                 <p class="page-sub">{{ t("sysLocaleDesc", "全站默认语言与多语言 URL 方案；工程设置可单独覆盖。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label for="default-lang">{{ t("sysFieldDefLang", "默认语言") }}</label>
-                        <select class="form-select" id="default-lang" name="defaultLang" required>
+                    <select x-field :label='t("sysFieldDefLang", "默认语言")' :help='t("sysLocaleHint", "访客未指定语言时使用的语言，也是词条缺译时的回退语言。")' class="form-select" id="default-lang" name="defaultLang" required>
                             {{range _, o := .LangOptions}}
                             <option value="{{o.Code}}"{{if o.Code == .I18N.Data["default_lang"]}} selected{{end}}>{{o.Label}}</option>
                             {{end}}
                         </select>
-                        <p class="hint">{{ t("sysLocaleHint", "访客未指定语言时使用的语言，也是词条缺译时的回退语言。") }}</p>
-                    </div>
-                    <div class="form-field">
-                        <label for="lang-url-mode">{{ t("sysLangURLMode", "语言 URL 方案") }}</label>
-                        <select class="form-select" id="lang-url-mode" name="siteLangURLMode" required>
+                    <select x-field :label='t("sysLangURLMode", "语言 URL 方案")' :help='t("sysUrlModeHint", "default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。")' class="form-select" id="lang-url-mode" name="siteLangURLMode" required>
                             {{range _, m := .ModeOptions}}
                             <option value="{{m}}"{{if m == .I18N.Data["site_lang_url_mode"]}} selected{{end}}>{{m}}</option>
                             {{end}}
                         </select>
-                        <p class="hint">{{ t("sysUrlModeHint", "default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。") }}</p>
-                    </div>
                 </div>
                 {{if canSaveSys}}
                 <div class="form-actions">
@@ -139,24 +131,16 @@
                 <h2>{{ t("sysSectionTrade", "交易默认值") }}</h2>
                 <p class="page-sub">{{ t("sysTradeDesc", "新工程未单独设置时使用的默认国家与默认货币。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label for="default-country">{{ t("sysDefCountry", "默认国家") }}</label>
-                        <select class="form-select" id="default-country" name="defaultCountry" required>
+                    <select x-field :label='t("sysDefCountry", "默认国家")' :help='t("sysCountryHint", "访客地址未填写国家时使用，也是运费与税费判断的默认国家。")' class="form-select" id="default-country" name="defaultCountry" required>
                             {{range _, o := .CountryOptions}}
                             <option value="{{o.Code}}"{{if o.Code == .Trade.Data["default_country"]}} selected{{end}}>{{o.Label}}</option>
                             {{end}}
                         </select>
-                        <p class="hint">{{ t("sysCountryHint", "访客地址未填写国家时使用，也是运费与税费判断的默认国家。") }}</p>
-                    </div>
-                    <div class="form-field">
-                        <label for="default-currency">{{ t("sysFieldDefCurr", "默认货币") }}</label>
-                        <select class="form-select" id="default-currency" name="defaultCurrency" required>
+                    <select x-field :label='t("sysFieldDefCurr", "默认货币")' :help='t("sysCurrencyHint", "商品未指定币种时的展示与结算币种。")' class="form-select" id="default-currency" name="defaultCurrency" required>
                             {{range _, o := .CurrencyOptions}}
                             <option value="{{o.Code}}"{{if o.Code == .Trade.Data["default_currency"]}} selected{{end}}>{{o.Label}}</option>
                             {{end}}
                         </select>
-                        <p class="hint">{{ t("sysCurrencyHint", "商品未指定币种时的展示与结算币种。") }}</p>
-                    </div>
                 </div>
                 {{if canSaveSys}}
                 <div class="form-actions">
@@ -229,38 +213,26 @@
                     </div>
 
                     <div class="form-grid">
-                        <div class="form-field">
-                            <label for="appearance-mode">{{ t("sysThemeMode", "默认明暗模式") }}</label>
-                            <select class="form-select" id="appearance-mode" name="themeMode" data-appearance-mode>
+                        <select x-field :label='t("sysThemeMode", "默认明暗模式")' class="form-select" id="appearance-mode" name="themeMode" data-appearance-mode>
                                 <option value="light"{{if curMode == "light"}} selected{{end}}>{{ t("sysModeLight", "浅色") }}</option>
                                 <option value="dark"{{if curMode == "dark"}} selected{{end}}>{{ t("sysModeDark", "深色") }}</option>
                                 <option value="system"{{if curMode == "system"}} selected{{end}}>{{ t("sysModeSys", "跟随系统") }}</option>
                             </select>
-                        </div>
-                        <div class="form-field">
-                            <label for="appearance-domain">{{ t("sysBrandDom", "登录页角标域名") }}</label>
-                            <input class="form-input" id="appearance-domain" name="brandDomain" type="text" maxlength="60" value="{{curDom}}" data-appearance-domain placeholder="kilnea.com">
-                        </div>
+                        <input x-field :label='t("sysBrandDom", "登录页角标域名")' class="form-input" id="appearance-domain" name="brandDomain" type="text" maxlength="60" value="{{curDom}}" data-appearance-domain placeholder="kilnea.com">
                     </div>
 
                     <div class="form-grid">
-                        <div class="form-field">
-                            <label for="appearance-preset">{{ t("sysLoginPre", "登录页图案") }}</label>
-                            <select class="form-select" id="appearance-preset" name="loginPreset" data-appearance-preset>
+                        <select x-field :label='t("sysLoginPre", "登录页图案")' class="form-select" id="appearance-preset" name="loginPreset" data-appearance-preset>
                                 <option value="orbit"{{if curPre == "orbit"}} selected{{end}}>{{ t("loginFxOrbit", "回旋轨道") }}</option>
                                 <option value="prism"{{if curPre == "prism"}} selected{{end}}>{{ t("loginFxPrism", "切面棱柱") }}</option>
                                 <option value="contour"{{if curPre == "contour"}} selected{{end}}>{{ t("loginFxContour", "等高线地形") }}</option>
                                 <option value="blocks"{{if curPre == "blocks"}} selected{{end}}>{{ t("loginFxBlocks", "悬浮区块") }}</option>
                                 <option value="wings"{{if curPre == "wings"}} selected{{end}}>{{ t("loginFxWings", "折纸飞翼") }}</option>
                             </select>
-                        </div>
-                        <div class="form-field">
-                            <label for="appearance-style">{{ t("sysLoginSty", "渲染风格") }}</label>
-                            <select class="form-select" id="appearance-style" name="loginStyle" data-appearance-style>
+                        <select x-field :label='t("sysLoginSty", "渲染风格")' class="form-select" id="appearance-style" name="loginStyle" data-appearance-style>
                                 <option value="dither"{{if curSty == "dither"}} selected{{end}}>Dither</option>
                                 <option value="ascii"{{if curSty == "ascii"}} selected{{end}}>ASCII</option>
                             </select>
-                        </div>
                     </div>
                 </div>
 
@@ -301,11 +273,7 @@
                 <h2>{{ t("sysCdnSec", "边缘缓存与 Cloudflare CDN") }}</h2>
                 <p class="page-sub">{{ t("sysCdnDesc", "为公开静态 HTML 页面开启边缘 CDN 缓存，并在发布、回滚或下线后自动异步刷新 Cloudflare 缓存（保存即热生效，无需重启）。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label for="cdn-edge-max-age">{{ t("sysCdnEdgeAge", "边缘缓存时长（秒 / s-maxage）") }}</label>
-                        <input class="form-input" id="cdn-edge-max-age" name="cdnEdgeMaxAge" type="number" min="0" max="31536000" value="{{curCdnAge}}">
-                        <p class="hint">{{ t("sysCdnEdgeHint", "0 表示不下发 s-maxage（沿用 60s 浏览器缓存）；接 Cloudflare 时建议填 3600（1 小时）或 86400（1 天）。") }}</p>
-                    </div>
+                    <input x-field :label='t("sysCdnEdgeAge", "边缘缓存时长（秒 / s-maxage）")' :help='t("sysCdnEdgeHint", "0 表示不下发 s-maxage（沿用 60s 浏览器缓存）；接 Cloudflare 时建议填 3600（1 小时）或 86400（1 天）。")' class="form-input" id="cdn-edge-max-age" name="cdnEdgeMaxAge" type="number" min="0" max="31536000" value="{{curCdnAge}}">
                     <div class="form-field">
                         <label class="checkbox" for="cdn-cf-enabled">
                             <input type="checkbox" id="cdn-cf-enabled" name="cdnCfEnabled" value="true"{{if curCfEn}} checked{{end}}>
@@ -325,29 +293,16 @@
                         </label>
                         {{end}}
                     </div>
-                    <div class="form-field">
-                        <label for="cdn-cf-zone">{{ t("sysCdnCfZone", "默认 Zone ID") }}</label>
-                        <input class="form-input" id="cdn-cf-zone" name="cdnCfZoneId" type="text" maxlength="64" value="{{curCfZone}}" placeholder="32 位 Cloudflare Zone ID">
-                    </div>
+                    <input x-field :label='t("sysCdnCfZone", "默认 Zone ID")' class="form-input" id="cdn-cf-zone" name="cdnCfZoneId" type="text" maxlength="64" value="{{curCfZone}}" placeholder="32 位 Cloudflare Zone ID">
                 </div>
-                <div class="form-field">
-                    <label for="cdn-cf-zmap">{{ t("sysCdnCfZMap", "多域名 Zone ID 映射（可选）") }}</label>
-                    <textarea class="form-textarea" id="cdn-cf-zmap" name="cdnCfZoneMap" rows="3" placeholder="shop.example.com=zone_id_a&#10;eu.example.org=zone_id_b">{{curCfZMap}}</textarea>
-                    <p class="hint">{{ t("sysCdnCfZHint", "每行一条「域名=ZoneID」，支持精确匹配与父域后缀匹配；未命中的域名自动回退上方默认 Zone ID。") }}</p>
-                </div>
+                <textarea x-field :label='t("sysCdnCfZMap", "多域名 Zone ID 映射（可选）")' :help='t("sysCdnCfZHint", "每行一条「域名=ZoneID」，支持精确匹配与父域后缀匹配；未命中的域名自动回退上方默认 Zone ID。")' class="form-textarea" id="cdn-cf-zmap" name="cdnCfZoneMap" rows="3" placeholder="shop.example.com=zone_id_a&#10;eu.example.org=zone_id_b">{{curCfZMap}}</textarea>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label for="cdn-cf-scheme">{{ t("sysCdnCfScheme", "刷新 URL 协议") }}</label>
-                        <select class="form-select" id="cdn-cf-scheme" name="cdnCfScheme">
+                    <select x-field :label='t("sysCdnCfScheme", "刷新 URL 协议")' class="form-select" id="cdn-cf-scheme" name="cdnCfScheme">
                             <option value=""{{if curCfScheme == ""}} selected{{end}}>{{ t("sysCdnCfAuto", "自动推导（按站点 HTTPS 设置）") }}</option>
                             <option value="https"{{if curCfScheme == "https"}} selected{{end}}>https</option>
                             <option value="http"{{if curCfScheme == "http"}} selected{{end}}>http</option>
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label for="cdn-cf-debounce">{{ t("sysCdnCfDeb", "批量聚合防抖间隔") }}</label>
-                        <input class="form-input" id="cdn-cf-debounce" name="cdnCfDebounce" type="text" maxlength="16" value="{{curCfDeb}}" placeholder="1s">
-                    </div>
+                    <input x-field :label='t("sysCdnCfDeb", "批量聚合防抖间隔")' class="form-input" id="cdn-cf-debounce" name="cdnCfDebounce" type="text" maxlength="16" value="{{curCfDeb}}" placeholder="1s">
                 </div>
                 {{if canSaveSys}}
                 <div class="form-actions">

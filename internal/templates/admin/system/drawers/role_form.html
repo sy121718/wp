@@ -14,25 +14,13 @@
                 <input class="form-input" id="role-code" type="text" name="role_code" required maxlength="50" :placeholder='t("rolePhCode", "如：editor")' autocomplete="off">
                 {{end}}
             </div>
-            <div class="form-field">
-                <label class="form-label req" for="role-name">{{ t("roleFieldName", "角色名称") }}</label>
-                <input id="role-name" type="text" name="role_name" class="form-input" required maxlength="100" value="{{if .Role}}{{r.RoleName}}{{end}}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="role-sort">{{ t("roleFieldSort", "排序") }}</label>
-                <input id="role-sort" type="number" name="sort_order" class="form-input" value="{{if .Role}}{{r.SortOrder}}{{else}}0{{end}}">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="role-status">{{ t("roleFieldStatus", "状态") }}</label>
-                <select id="role-status" name="status" class="form-select">
+            <input x-field :label='t("roleFieldName", "角色名称")' id="role-name" type="text" name="role_name" class="form-input" required maxlength="100" value="{{if .Role}}{{r.RoleName}}{{end}}" autocomplete="off">
+            <input x-field :label='t("roleFieldSort", "排序")' id="role-sort" type="number" name="sort_order" class="form-input" value="{{if .Role}}{{r.SortOrder}}{{else}}0{{end}}">
+            <select x-field :label='t("roleFieldStatus", "状态")' id="role-status" name="status" class="form-select">
                     <option value="1"{{if .Role}}{{if r.Status == 1}} selected{{end}}{{end}}>{{ t("roleStatusOn", "启用") }}</option>
                     <option value="0"{{if .Role}}{{if r.Status == 0}} selected{{end}}{{end}}>{{ t("roleStatusOff", "禁用") }}</option>
                 </select>
-            </div>
-            <div class="form-field form-field--wide">
-                <label class="form-label" for="role-remark">{{ t("roleFieldRemark", "备注") }}</label>
-                <input id="role-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Role}}{{r.Remark}}{{end}}" autocomplete="off">
-            </div>
+            <input x-field :label='t("roleFieldRemark", "备注")' wide id="role-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Role}}{{r.Remark}}{{end}}" autocomplete="off">
         </div>
     
 </form>

@@ -50,10 +50,7 @@
         <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveGoogle'>
 
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="seo-google-client-id">{{t("seoClientID", "客户端 ID")}}</label>
-                    <input class="form-input" id="seo-google-client-id" name="client_id" value="{{.ClientID}}" maxlength="200" autocomplete="off" required>
-                </div>
+                <input x-field :label='t("seoClientID", "客户端 ID")' class="form-input" id="seo-google-client-id" name="client_id" value="{{.ClientID}}" maxlength="200" autocomplete="off" required>
                 <div class="form-field">
                     <label class="form-label" for="seo-google-client-secret">{{t("seoClientSecret", "客户端密钥")}}</label>
                     <div class="input-with-action">

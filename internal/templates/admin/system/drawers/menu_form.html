@@ -6,34 +6,22 @@
 <form x-drawer method="post" id="menu-form" :action='menuAction' reload close="[data-drawer]" :saveLabel='t("menuSaveSubmit", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Detail}}<input type="hidden" name="id" value="{{m.ID}}">{{end}}
         <div class="form-grid">
-            <div class="form-field">
-                <label class="form-label req" for="menu-title">{{ t("menuFieldTitle", "资源名称") }}</label>
-                <input id="menu-title" type="text" name="title" class="form-input" required maxlength="50" value="{{if .Detail}}{{m.Title}}{{end}}" placeholder="{{ t("menuFieldTtlPh", "例如仓库管理") }}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="menu-parent">{{ t("menuFieldParent", "上级资源") }}</label>
-                <select id="menu-parent" name="parent_id" class="form-select">
+            <input x-field :label='t("menuFieldTitle", "资源名称")' id="menu-title" type="text" name="title" class="form-input" required maxlength="50" value="{{if .Detail}}{{m.Title}}{{end}}" placeholder="{{ t("menuFieldTtlPh", "例如仓库管理") }}" autocomplete="off">
+            <select x-field :label='t("menuFieldParent", "上级资源")' id="menu-parent" name="parent_id" class="form-select">
                     <option value="0"{{if .Detail}}{{if m.ParentID == 0}} selected{{end}}{{end}}>{{ t("menuParentRoot", "顶层") }}</option>
                     {{range _, p := .Parents}}
                     <option value="{{p.ID}}" data-type="{{p.Type}}"{{if p.Disabled}} disabled{{end}}{{if .Detail}}{{if p.ID == m.ParentID}} selected{{end}}{{end}}>{{p.Indent}}{{p.Title}}</option>
                     {{end}}
                 </select>
-            </div>
-            <div class="form-field">
-                <label class="form-label req" for="menu-type">{{ t("menuFieldType", "类型") }}</label>
-                <select id="menu-type" name="type" class="form-select">
+            <select x-field :label='t("menuFieldType", "类型")' id="menu-type" name="type" required class="form-select">
                     <option value="1"{{if .Detail}}{{if m.Type == 1}} selected{{end}}{{end}}>{{ t("menuTypeDir", "目录") }}</option>
                     <option value="2"{{if .Detail}}{{if m.Type == 2}} selected{{end}}{{else}} selected{{end}}>{{ t("menuTypeMenu", "内部路由") }}</option>
                     <option value="5"{{if .Detail}}{{if m.Type == 5}} selected{{end}}{{end}}>{{ t("menuTypeLink", "外链") }}</option>
                 </select>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="menu-status">{{ t("menuFieldStatus", "状态") }}</label>
-                <select id="menu-status" name="status" class="form-select">
+            <select x-field :label='t("menuFieldStatus", "状态")' id="menu-status" name="status" class="form-select">
                     <option value="1"{{if .Detail}}{{if m.Status == 1}} selected{{end}}{{else}} selected{{end}}>{{ t("menuStatusOn", "启用") }}</option>
                     <option value="0"{{if .Detail}}{{if m.Status == 0}} selected{{end}}{{end}}>{{ t("menuStatusOff", "禁用") }}</option>
                 </select>
-            </div>
             <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="2"{{if m && m.Type != 2}} hidden{{end}}>
                 <label class="form-label" for="resource-route">{{t("resRoute", "已注册路由")}}</label>
                 <select id="resource-route" name="route" class="form-select" data-wb-search="true">
@@ -51,13 +39,10 @@
                 <input id="resource-link" class="form-input" type="url" maxlength="300" name="external_url" placeholder="https://example.com/" value="{{if m}}{{m.ExternalURL}}{{end}}">
             </div>
             <p class="form-hint form-field--wide">{{t("resBlankHint", "地址留空时只显示名称和图标，点击不会跳转。可单独显示，也可添加下级资源。")}}</p>
-            <div class="form-field">
-                <label class="form-label" for="resource-visibility">{{t("resNav", "导航")}}</label>
-                <select id="resource-visibility" name="is_hidden" class="form-select">
+            <select x-field :label='t("resNav", "导航")' id="resource-visibility" name="is_hidden" class="form-select">
                     <option value="0">{{t("resShown", "显示")}}</option>
                     <option value="1"{{if m && m.IsHidden == 1}} selected{{end}}>{{t("resHidden", "隐藏")}}</option>
                 </select>
-            </div>
         </div>
         <div class="form-group">
             <label class="form-label">{{ t("menuFieldIcon", "图标") }}</label>
@@ -65,14 +50,8 @@
             <input type="hidden" name="icon" value="{{if .Detail}}{{m.Icon}}{{end}}">
         </div>
         <div class="form-row">
-            <div class="form-group">
-                <label class="form-label" for="menu-sort">{{ t("menuFieldSort", "排序") }}</label>
-                <input id="menu-sort" type="number" name="sort_order" class="form-input" value="{{if .Detail}}{{m.SortOrder}}{{else}}0{{end}}">
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="menu-remark">{{ t("menuFieldRemark", "备注") }}</label>
-                <input id="menu-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail}}{{m.Remark}}{{end}}" autocomplete="off">
-            </div>
+            <input x-field :label='t("menuFieldSort", "排序")' id="menu-sort" type="number" name="sort_order" class="form-input" value="{{if .Detail}}{{m.SortOrder}}{{else}}0{{end}}">
+            <input x-field :label='t("menuFieldRemark", "备注")' id="menu-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail}}{{m.Remark}}{{end}}" autocomplete="off">
         </div>
     
 </form>

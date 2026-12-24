@@ -5,10 +5,7 @@
 <form x-drawer method="post" id="datarule-form" :action='ruleAction' reload close="[data-drawer]" :saveLabel='t("ruleSavePlain", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Detail.ID != 0}}<input type="hidden" name="id" value="{{.Detail.ID}}">{{end}}
         <div class="form-row">
-            <div class="form-group">
-                <label class="form-label req" for="datarule-name">{{ t("ruleFieldName", "规则名称") }}</label>
-                <input class="form-input" id="datarule-name" type="text" name="rule_name" required maxlength="100" :value='.Detail.RuleName'>
-            </div>
+            <input x-field :label='t("ruleFieldName", "规则名称")' class="form-input" id="datarule-name" type="text" name="rule_name" required maxlength="100" :value='.Detail.RuleName'>
             <div class="form-group">
                 <label class="form-label req" for="datarule-domain">{{ t("ruleFieldDomain", "数据域") }}</label>
                 {* 换域时从 schema JSON 接口读取字段事实，本地模板更新选项。 *}
@@ -19,17 +16,11 @@
                     {{end}}
                 </select>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="datarule-status">{{ t("ruleFieldStatus", "状态") }}</label>
-                <select id="datarule-status" name="status" class="form-select">
+            <select x-field :label='t("ruleFieldStatus", "状态")' id="datarule-status" name="status" class="form-select">
                     <option value="1"{{if .Detail.Status == 1}} selected{{end}}>{{ t("ruleStatusOn", "启用") }}</option>
                     <option value="0"{{if .Detail.Status == 0}} selected{{end}}>{{ t("ruleStatusOff", "禁用") }}</option>
                 </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="datarule-remark">{{ t("ruleFieldRemark", "备注") }}</label>
-                <input id="datarule-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
-            </div>
+            <input x-field :label='t("ruleFieldRemark", "备注")' id="datarule-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
         </div>
         {{if .Detail.ID != 0}}
         {* 配置编辑器标记：出现即表示本次提交带完整配置（新建不带，配置由编辑页补齐） *}

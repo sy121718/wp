@@ -4,26 +4,11 @@
 <form x-drawer method="post" id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" :saveLabel='t("admActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")'>
         <input type="hidden" name="id" value="{{a.ID}}">
         <div class="form-grid">
-            <div class="form-field">
-                <label class="form-label req" for="admin-edit-username">{{ t("admFieldLogin", "用户名") }}</label>
-                <input class="form-input" id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="admin-edit-name">{{ t("admFieldName", "姓名") }}</label>
-                <input class="form-input" id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")'>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="admin-edit-email">{{ t("admFieldEmail", "邮箱") }}</label>
-                <input class="form-input" id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="admin-edit-phone">{{ t("admFieldPhone", "手机号") }}</label>
-                <input class="form-input" id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off">
-            </div>
-            <div class="form-field form-field--wide">
-                <label class="form-label" for="admin-edit-remark">{{ t("admFieldRemark", "备注") }}</label>
-                <input class="form-input" id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off">
-            </div>
+            <input x-field :label='t("admFieldLogin", "用户名")' class="form-input" id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off">
+            <input x-field :label='t("admFieldName", "姓名")' class="form-input" id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")'>
+            <input x-field :label='t("admFieldEmail", "邮箱")' class="form-input" id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off">
+            <input x-field :label='t("admFieldPhone", "手机号")' class="form-input" id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off">
+            <input x-field :label='t("admFieldRemark", "备注")' wide class="form-input" id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off">
         </div>
     
 </form>
