@@ -33,6 +33,9 @@ func TestTranslationsWriteRejectsUnknownEntityType(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := l10nhttp.NewHandle(svc, nil, nil)
 	router.Group("").Fragment().POST("/api/translations/save", h.TranslationsWrite)
+	if err := router.Group("/api/translations/save").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	form := url.Values{}
 	form.Set("projectId", uuid.NewString())
