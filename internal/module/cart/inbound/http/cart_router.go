@@ -110,10 +110,11 @@ func (m *CartModule) Setup() {
 	// 后台「弃购购物车」列表页。
 	if p.AdminPages != nil {
 		ah := &CartAdminHandle{svc: m.Service, projects: m.Deps.Projects}
-		p.AdminPages.GET("/cart/abandoned", mw.PageAuthz("/admin/cart/abandoned"), ah.AbandonedCartsPage).Page().Name("admin.cart.abandoned")
-		p.AdminPages.Fragment().POST("/cart/abandoned/settings/save", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/settings/save"), ah.CartSettingsSave).Name("admin.cart.abandonedSettingsSave")
-		p.AdminPages.Fragment().POST("/cart/abandoned/coupon", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/coupon"), ah.RecoveryCoupon).Name("admin.cart.abandonedCoupon")
-		p.AdminPages.Fragment().POST("/cart/abandoned/email", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/email"), ah.RecoveryEmail).Name("admin.cart.abandonedEmail")
+		adminPages := p.AdminPages.Scene("cart")
+		adminPages.GET("/cart/abandoned", mw.PageAuthz("/admin/cart/abandoned"), ah.AbandonedCartsPage).Page().Name("admin.cart.abandoned")
+		adminPages.Fragment().POST("/cart/abandoned/settings/save", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/settings/save"), ah.CartSettingsSave).Name("admin.cart.abandonedSettingsSave")
+		adminPages.Fragment().POST("/cart/abandoned/coupon", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/coupon"), ah.RecoveryCoupon).Name("admin.cart.abandonedCoupon")
+		adminPages.Fragment().POST("/cart/abandoned/email", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/email"), ah.RecoveryEmail).Name("admin.cart.abandonedEmail")
 	}
 	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
 	post := func(path string, handler any) {

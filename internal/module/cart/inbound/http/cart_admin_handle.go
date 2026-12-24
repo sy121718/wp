@@ -11,7 +11,7 @@ import (
 	cartservice "go_wp/internal/module/cart/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -46,47 +46,41 @@ func (h *CartAdminHandle) AbandonedCartsPage(c *web.Ctx) (web.Result, error) {
 }
 
 // CartSettingsSave 保存购物车/弃购设置（追踪开关、判定分钟）。
-func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) {
-	form, err := binding.ParseForm[cartdto.CartSettingsFormReq](c)
+func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[cartdto.CartSettingsFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "cart", cartenums.Err(cartenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(cartenums.Err(cartenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	err = h.svc.SaveCartSettingsFromForm(c.Request().Context(), form, currentOperatorID(c), builtin.OperatorName(c))
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // RecoveryCoupon 为一条弃购快照生成召回优惠券（已有券码时幂等返回）。
-func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) {
-	form, err := binding.ParseForm[cartdto.CartRecoveryCouponReq](c)
+func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "cart", cartenums.Err(cartenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(cartenums.Err(cartenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	_, err = h.svc.CreateRecoveryCoupon(c.Request().Context(), strings.TrimSpace(form.ProjectID),
 		strings.TrimSpace(form.SnapshotID), uint64(builtin.CurrentUserID(c)), builtin.OperatorName(c))
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // RecoveryEmail 给一条弃购快照发送挽回邮件。
-func (h *CartAdminHandle) RecoveryEmail(c *web.Ctx) {
-	form, err := binding.ParseForm[cartdto.CartRecoveryCouponReq](c)
+func (h *CartAdminHandle) RecoveryEmail(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "cart", cartenums.Err(cartenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(cartenums.Err(cartenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	err = h.svc.SendRecoveryEmailFromForm(c.Request().Context(), form, uint64(builtin.CurrentUserID(c)), h.projectList(c))
 	if err != nil {
-		pageview.FailScene(c, "cart", err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
