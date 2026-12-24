@@ -153,10 +153,7 @@
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       <input type="hidden" name="id" value="{{a.ID}}">
-      <div class="form-field">
-        <label class="form-label" for="acc-test-{{a.ID}}">{{t("mlAccPhRcpt", "收件人")}}</label>
-        <input class="form-input" id="acc-test-{{a.ID}}" type="email" name="to_email" placeholder="you@example.com" required>
-      </div>
+      <input x-field :label='t("mlAccPhRcpt", "收件人")' class="form-input" :id='sprintf("acc-test-%s", a.ID)' type="email" name="to_email" placeholder="you@example.com" required>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="action-row">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>

@@ -30,36 +30,18 @@
             {{csrfField()}}
             <input type="hidden" name="id" value="{{if .Account}}{{a.ID}}{{else}}0{{end}}">
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="acc-name">{{t("mlAccFormName", "名称") }}</label>
-                    <input class="form-input" id="acc-name" type="text" name="name" value="{{if .Account}}{{a.Name}}{{end}}" required autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-provider">{{t("mailAccProvider", "投递方式") }}</label>
-                    <select class="form-select" id="acc-provider" name="provider">
+                <input x-field :label='t("mlAccFormName", "名称")' class="form-input" id="acc-name" type="text" name="name" value="{{if .Account}}{{a.Name}}{{end}}" required autocomplete="off">
+                <select x-field :label='t("mailAccProvider", "投递方式")' class="form-select" id="acc-provider" name="provider">
                         <option value="smtp"{{if .Account}}{{if a.Provider == "smtp"}} selected{{end}}{{else}} selected{{end}}>SMTP</option>
                         <option value="ses"{{if .Account}}{{if a.Provider == "ses"}} selected{{end}}{{end}}>AWS SES</option>
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-purpose">{{t("mlAccPurpose", "用途") }}</label>
-                    <select class="form-select" id="acc-purpose" name="purpose">
+                <select x-field :label='t("mlAccPurpose", "用途")' class="form-select" id="acc-purpose" name="purpose">
                         <option value="transactional"{{if .Account}}{{if a.Purpose == "transactional"}} selected{{end}}{{end}}>{{t("mlAccPurposeTx", "事务邮件")}}</option>
                         <option value="marketing"{{if .Account}}{{if a.Purpose == "marketing"}} selected{{end}}{{end}}>{{t("mlAccPurposeMkt", "营销邮件")}}</option>
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-fromname">{{t("mlAccFormFromNm", "发件人名称") }}</label>
-                    <input class="form-input" id="acc-fromname" type="text" name="from_name" value="{{if .Account}}{{a.FromName}}{{end}}" autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-fromemail">{{t("mlAccFromEmail", "发件邮箱") }}</label>
-                    <input class="form-input" id="acc-fromemail" type="email" name="from_email" value="{{if .Account}}{{a.FromEmail}}{{end}}" required autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-reply">{{t("mlAccReplyTo", "回复地址") }}</label>
-                    <input class="form-input" id="acc-reply" type="email" name="reply_to" value="{{if .Account}}{{a.ReplyTo}}{{end}}" autocomplete="off">
-                </div>
+                <input x-field :label='t("mlAccFormFromNm", "发件人名称")' class="form-input" id="acc-fromname" type="text" name="from_name" value="{{if .Account}}{{a.FromName}}{{end}}" autocomplete="off">
+                <input x-field :label='t("mlAccFromEmail", "发件邮箱")' class="form-input" id="acc-fromemail" type="email" name="from_email" value="{{if .Account}}{{a.FromEmail}}{{end}}" required autocomplete="off">
+                <input x-field :label='t("mlAccReplyTo", "回复地址")' class="form-input" id="acc-reply" type="email" name="reply_to" value="{{if .Account}}{{a.ReplyTo}}{{end}}" autocomplete="off">
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
                     <label class="form-label" for="acc-host">{{t("mlAccFormHost", "服务器") }}</label>
                     <input class="form-input" id="acc-host" type="text" name="host" value="{{if .Account}}{{a.Host}}{{end}}" placeholder="mail.example.com" required autocomplete="off">
@@ -86,22 +68,10 @@
                            placeholder="{{if .Account}}{{t("mlAccFormPhPwd", "留空表示不改")}}{{else}}{{t("mlAccPhPwdNew", "请输入 SMTP 密码或授权码")}}{{end}}"
                            {{if !.Account}}required{{end}} autocomplete="new-password">
                 </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-rate">{{t("mlAccFormRate", "每小时上限") }}</label>
-                    <input class="form-input" id="acc-rate" type="number" name="rate_per_hour" value="{{if .Account}}{{a.RatePerHour}}{{else}}0{{end}}" inputmode="numeric">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-daily">{{t("mailAccDaily", "每日上限（0 = 不限制）") }}</label>
-                    <input class="form-input" id="acc-daily" type="number" name="daily_limit" value="{{if .Account}}{{a.DailyLimit}}{{else}}0{{end}}" inputmode="numeric">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-bounce">{{t("mailAccBounce", "退信率熔断阈值 %（0 = 不启用）") }}</label>
-                    <input class="form-input" id="acc-bounce" type="number" name="bounce_break_pct" value="{{if .Account}}{{a.BounceBreakPct}}{{else}}0{{end}}" inputmode="numeric">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="acc-gap">{{t("mailAccGap", "同域最小间隔秒（0 = 不启用）") }}</label>
-                    <input class="form-input" id="acc-gap" type="number" name="domain_gap_sec" value="{{if .Account}}{{a.DomainGapSec}}{{else}}0{{end}}" inputmode="numeric">
-                </div>
+                <input x-field :label='t("mlAccFormRate", "每小时上限")' class="form-input" id="acc-rate" type="number" name="rate_per_hour" value="{{if .Account}}{{a.RatePerHour}}{{else}}0{{end}}" inputmode="numeric">
+                <input x-field :label='t("mailAccDaily", "每日上限（0 = 不限制）")' class="form-input" id="acc-daily" type="number" name="daily_limit" value="{{if .Account}}{{a.DailyLimit}}{{else}}0{{end}}" inputmode="numeric">
+                <input x-field :label='t("mailAccBounce", "退信率熔断阈值 %（0 = 不启用）")' class="form-input" id="acc-bounce" type="number" name="bounce_break_pct" value="{{if .Account}}{{a.BounceBreakPct}}{{else}}0{{end}}" inputmode="numeric">
+                <input x-field :label='t("mailAccGap", "同域最小间隔秒（0 = 不启用）")' class="form-input" id="acc-gap" type="number" name="domain_gap_sec" value="{{if .Account}}{{a.DomainGapSec}}{{else}}0{{end}}" inputmode="numeric">
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
                     <label class="form-label" for="acc-ses-region">{{t("mailSesRegion", "SES 区域（仅 SES 账号）") }}</label>
                     <input class="form-input" id="acc-ses-region" type="text" name="ses_region" value="{{if .Account}}{{a.SESRegion}}{{end}}" autocomplete="off">

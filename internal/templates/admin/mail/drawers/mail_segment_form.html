@@ -62,12 +62,8 @@
             </div>
             <details class="disclosure">
                 <summary>{{ t("segRawJson", "原始 JSON（高阶用法）") }}</summary>
-                <div class="form-field">
-                    <label class="form-label" for="seg-cond">{{ t("segRawJsonLabel", "条件 JSON") }}</label>
-                    <textarea class="form-input" id="seg-cond" data-seg-json rows="6"
+                <textarea x-field :label='t("segRawJsonLabel", "条件 JSON")' :help='t("segRawJsonHint", "修改这里会覆盖上面的可视化条件；留空表示不筛人（全部分群）。")' class="form-input" id="seg-cond" data-seg-json rows="6"
                               spellcheck="false">{{conditionText}}</textarea>
-                    <p class="hint">{{ t("segRawJsonHint", "修改这里会覆盖上面的可视化条件；留空表示不筛人（全部分群）。") }}</p>
-                </div>
             </details>
             <div data-seg-preview role="status"></div>
             {* 提交载体必须落在构建器根内：segment_builder.ts 用 root.querySelector 取

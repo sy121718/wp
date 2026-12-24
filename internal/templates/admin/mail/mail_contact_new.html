@@ -19,14 +19,8 @@
       {{csrfField()}}
       <input type="hidden" name="id" value="0">
       <div class="form-grid">
-        <div class="form-field">
-          <label class="form-label req" for="cn-email">{{t("mlCtFormEmail", "邮箱") }}</label>
-          <input class="form-input" id="cn-email" type="email" name="email" required :placeholder='t("mlCtFormEmailPh", "name@example.com")'>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="cn-name">{{t("mlCtFormName", "姓名") }}</label>
-          <input class="form-input" id="cn-name" type="text" name="name">
-        </div>
+        <input x-field :label='t("mlCtFormEmail", "邮箱")' class="form-input" id="cn-email" type="email" name="email" required :placeholder='t("mlCtFormEmailPh", "name@example.com")'>
+        <input x-field :label='t("mlCtFormName", "姓名")' class="form-input" id="cn-name" type="text" name="name">
         <div class="form-field">
           <label class="form-label" for="cn-tags">{{t("mlCtFormTags", "标签（逗号分隔）") }}</label>
           <input class="form-input" id="cn-tags" type="text" name="tags" {{if isset(.TagOptions)}}list="cn-tag-options"{{end}} placeholder="{{ t("mlImportTagsPh", "vip,华南") }}">
@@ -41,10 +35,7 @@
           </select>
           <p class="form-hint">{{t("mlCtFormStHint", "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。")}}</p>
         </div>
-        <div class="form-field">
-          <label class="form-label" for="cn-consent">{{t("mlCtFormConsSrc", "同意来源") }}</label>
-          <input class="form-input" id="cn-consent" type="text" name="consent_source" :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
-        </div>
+        <input x-field :label='t("mlCtFormConsSrc", "同意来源")' class="form-input" id="cn-consent" type="text" name="consent_source" :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
       </div>
       <div x-form-actions form="contact-new-form" :cancel-href="cancel" :allowed='canAccess("/api/mail/contact/save", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="mlCtFormSave|保存"></div>
     </form>

@@ -22,22 +22,14 @@
       {{csrfField()}}
       <input type="hidden" name="id" value="{{c.ID}}">
       <div class="form-grid">
-        <div class="form-field">
-          <label class="form-label req" for="ce-email">{{t("mlCtFormEmail", "邮箱") }}</label>
-          <input class="form-input" id="ce-email" type="email" name="email" :value='c.Email' required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="ce-name">{{t("mlCtFormName", "姓名") }}</label>
-          <input class="form-input" id="ce-name" type="text" name="name" :value='c.Name'>
-        </div>
+        <input x-field :label='t("mlCtFormEmail", "邮箱")' class="form-input" id="ce-email" type="email" name="email" :value='c.Email' required>
+        <input x-field :label='t("mlCtFormName", "姓名")' class="form-input" id="ce-name" type="text" name="name" :value='c.Name'>
         <div class="form-field">
           <label class="form-label" for="ce-tags">{{t("mlCtFormTags", "标签（逗号分隔）") }}</label>
           <input class="form-input" id="ce-tags" type="text" name="tags" value="{{range i, tg := c.Tags}}{{if i > 0}}, {{end}}{{tg}}{{end}}" {{if isset(.TagOptions)}}list="ce-tag-options"{{end}}>
           {{if isset(.TagOptions)}}<datalist id="ce-tag-options">{{range _, tg := .TagOptions}}<option value="{{tg}}"></option>{{end}}</datalist>{{end}}
         </div>
-        <div class="form-field">
-          <label class="form-label" for="ce-status">{{t("mlCtFormStatus", "同意状态") }}</label>
-          <select class="form-select" id="ce-status" name="status">
+        <select x-field :label='t("mlCtFormStatus", "同意状态")' class="form-select" id="ce-status" name="status">
             <option value="pending"{{if c.Status == "pending"}} selected{{end}}>{{t("mlMktStatusPend", "待确认")}}</option>
             <option value="subscribed"{{if c.Status == "subscribed"}} selected{{end}}>{{t("mlMktStatusSub", "已订阅")}}</option>
             <option value="unsubscribed"{{if c.Status == "unsubscribed"}} selected{{end}}>{{t("mlMktStUnsub", "已退订")}}</option>
@@ -45,11 +37,7 @@
             {{if c.Status == "bounced"}}<option value="bounced" selected>{{t("mlMktStBounced", "硬退信")}}</option>{{end}}
             {{if c.Status == "complained"}}<option value="complained" selected>{{t("mlMktComplained", "投诉")}}</option>{{end}}
           </select>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="ce-consent">{{t("mlCtFormConsSrc", "同意来源") }}</label>
-          <input class="form-input" id="ce-consent" type="text" name="consent_source" :value='c.ConsentSource' :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
-        </div>
+        <input x-field :label='t("mlCtFormConsSrc", "同意来源")' class="form-input" id="ce-consent" type="text" name="consent_source" :value='c.ConsentSource' :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
       </div>
       <div x-form-actions form="contact-edit-form" :cancel-href="cancel" :allowed='canAccess("/api/mail/contact/save", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="mlCtFormSave|保存"></div>
     </form>

@@ -25,33 +25,18 @@
             </div>
             {{end}}
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="cp-name">{{t("mlCampFormName", "名称") }}</label>
-                    <input class="form-input" id="cp-name" type="text" name="name" required autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="cp-account">{{t("mlCampFormAcc", "发信账号") }}</label>
-                    <select class="form-select" id="cp-account" name="account_id" required>
+                <input x-field :label='t("mlCampFormName", "名称")' class="form-input" id="cp-name" type="text" name="name" required autocomplete="off">
+                <select x-field :label='t("mlCampFormAcc", "发信账号")' class="form-select" id="cp-account" name="account_id" required>
                         {{range _, a := .Accounts}}<option value="{{a.ID}}">{{a.Name}}（{{a.FromEmail}}）</option>{{end}}
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="cp-template">{{t("mlCampFormTpl", "邮件模板") }}</label>
-                    <select class="form-select" id="cp-template" name="template_id" required>
+                <select x-field :label='t("mlCampFormTpl", "邮件模板")' class="form-select" id="cp-template" name="template_id" required>
                         {{range _, tp := .Templates}}<option value="{{tp.ID}}">{{tp.TemplateKey}} · {{tp.Name}}</option>{{end}}
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="cp-segment">{{t("mailCampSeg", "目标分群（留空 = 全部已订阅）") }}</label>
-                    <select class="form-select" id="cp-segment" name="segment_id">
+                <select x-field :label='t("mailCampSeg", "目标分群（留空 = 全部已订阅）")' class="form-select" id="cp-segment" name="segment_id">
                         <option value="0">{{t("mlCampsAllSub", "全部已订阅")}}</option>
                         {{range _, sg := .Segments}}<option value="{{sg.ID}}">{{sg.Name}}{{t("mailCampSegCnt", "（约 ")}}{{sg.MemberCount}}{{t("mailCampSegCnt2", " 人）")}}</option>{{end}}
                     </select>
-                </div>
-                <div class="form-field form-field--wide">
-                    <label class="form-label" for="cp-subject">{{t("mlCampFormSubj", "邮件主题") }}</label>
-                    <input class="form-input" id="cp-subject" type="text" name="subject" required autocomplete="off">
-                </div>
+                <input x-field :label='t("mlCampFormSubj", "邮件主题")' wide class="form-input" id="cp-subject" type="text" name="subject" required autocomplete="off">
             </div>
             <div x-form-actions form="mail-campaign-form" :cancel-href="cancel" :allowed="true" t:cancel-label="uiActionCancel|取消" t:save-label="mlCampFormSave|保存活动"></div>
         </form>
