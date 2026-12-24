@@ -19,4 +19,6 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 
 模板变更先按 [部件手册](../../../docs/ui-components.md) 选择 Jet 展开、真实渲染和浏览器测试。分别核对原生属性、提交字段、注册端点和动作组合，区分源码扫描与展开后的实际请求。
 
+操作消息改动先跑 [Action 用例](../../../pkg/view/action_test.go) 和 [HTML 失败用例](../../../pkg/view/failure_template_test.go)，再验证缺标记、状态不一致、静默模式下失败可见和迟到请求。路由协议变化同步检查 jetcheck、命名路由夹具与鉴权扫描器。
+
 [AGENTS.md](../../../AGENTS.md) · 测试、流程、门禁

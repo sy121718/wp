@@ -103,7 +103,7 @@ pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/a
 ```
 
 - 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
-- 协议由路由链式声明：`.Page()`（整页 HTML）/`.Fragment()`（局部 HTML）/`.JSON()`（数据消费者）/`.Stream()`；Handler 统一 `func(c *web.Ctx) (web.Result, error)`。
+- 协议由路由链式声明：`.Page()`（整页 HTML）/`.Fragment()`（局部 HTML）/`.Action()`（[纯操作消息](http-and-writes.md)）/`.JSON()`（数据消费者）/`.Stream()`；Handler 统一 `func(c *web.Ctx) (web.Result, error)`。
 - **代码里不写权限码**：需要独立策略的入口核对 `sys_resource` 与 `sys_casbin_rule`，详见[资源与授权](auth-and-site-face.md)。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
 

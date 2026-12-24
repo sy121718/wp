@@ -15,6 +15,8 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 
 ## 沿实际事件排查
 
+提交后只需提示时，核对 [操作回执](../../../docs/guide/http-and-writes.md) 和表单的 `data-write-feedback`。用成功、字段错误、批量拒绝分别验证 toast、inline 和 silent。需要替换界面时检查真实片段和成功动作，错误页查[公共模板](../../../pkg/view/ui/templates/admin/errors/)。
+
 - 写入从 `form x-write` 或 `form x-drawer` 展开后的 method、action、提交按钮和目标查起。在 [native-form.ts](../../../pkg/view/ui/src/js/ui/native-form.ts) 对照确认、防重、独立动作与失败保留输入。
 - 局部读取在 [read.ts](../../../pkg/view/ui/src/js/ui/read.ts) 核对 `data-read-*` 与 `div x-widget`，实测折叠、切页、筛选、重试与移除后的请求次数。在 [drawer.ts](../../../pkg/view/ui/src/js/ui/drawer.ts) 区分本地目标和远程 `data-drawer-src`，检查关闭、切换、迟到和焦点恢复。
 - 对照 [共享请求](../../../pkg/view/ui/src/js/ui/request.ts) 与 [控件入口](../../../pkg/view/ui/src/js/ui/index.ts) 检查动态插入、按需加载和重复初始化。启用 `interactionDebug` 的页面可用 `console.table(window.interactionDebug.records())` 查看阶段、耗时、reason 和 requestID，遇到 `control-error` 从 [调试记录](../../../pkg/view/ui/src/js/ui/interaction-debug.ts) 追到对应控件。复测前可调用 `window.interactionDebug.clear()`。

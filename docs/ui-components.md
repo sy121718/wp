@@ -406,7 +406,16 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 3.4 写成功 / 写失败反馈
 
-- 成功用 `web.Success()` 或 `web.SuccessMessage(key, fallback)`，交换目标由表单声明。
+只需要通知结果的后台写入可配合 [操作回执](guide/http-and-writes.md) 使用，路由声明 `.Action()`，控制器返回 `web.Done(err)` 或 `web.Success()`。共享请求层验证 `X-UI-Action: 1`、JSON 类型、`code` 和消息结构，再显示文本。字段错误按 `data.fields` 的字段名关联控件，批量明细来自 `data.items`。
+
+```html
+<form x-write x-can id="demo-update" action="/admin/demo/update" data-write-feedback="inline" :saveLabel='t("uiActSave", "保存")'>
+    <input x-field id="demo-title" name="title" label="标题" required>
+</form>
+```
+
+- 示例路径替换为已注册的 POST 操作。`x-write` 与 `x-drawer` 都可使用 `data-write-feedback`。`toast` 用提示消息，`inline` 在保留的宿主中显示，`silent` 只隐藏成功提示。刷新、关闭、跳转仍由模板声明。
+- 返回新列表行、实体链接、预览或多个更新区域时继续使用 HTML 片段。已有片段路由返回 `web.Success()` 或 `web.SuccessMessage(key, fallback)` 时仍走 HTML 成功组件。
 - 失败直接 `return nil, err`，共享出口给出真实状态。局部错误进入声明的错误区并保留输入。
 
 ---
@@ -479,7 +488,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | 确认 | 表单或提交按钮使用 `data-confirm`，确认后保留原提交按钮的名称和值 |
 | 请求体 | 默认按表单编码，文件上传声明 `enctype="multipart/form-data"`。复杂对象用 `data-write-builder` 指定已注册的对象提供器 |
 | 成功动作 | 模板按需声明 `data-write-next`、`data-write-nav`、`data-write-reload` 或 `data-write-close` |
-| 失败 | 保留表单，在本表单的错误区反馈。JSON、整页、重定向和错误片段均不能触发成功动作 |
+| 失败 | 保留表单，在本表单的错误区反馈。无有效回执标记的数据 JSON、整页、重定向和错误片段均不能触发成功动作 |
 
 后台和工作台通过共享脚本加载原生控件。表单外的提交按钮通过 `form="表单 id"` 关联，同样参与防重复提交。原本禁用的按钮保持禁用。
 
@@ -547,7 +556,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 - 显式选择时，整页可写 `return c.View(pageTemplate, data), nil`，局部可写 `return c.Fragment(fragmentTemplate, data), nil`。返回模板内的指定区块用 `c.Block`。
 - 固定视图可用 [路由绑定](../pkg/web/view_binding.go) 或模板头 `{* @route GET /admin/example *}`，控制器直接 `return c.Respond(h.svc.List(ctx, req))`。检查实际路由协议、绑定结果和模板字段。
-- 绑定或服务失败时 `return nil, err`。对照成功、拒绝和重试的真实 HTML，检查错误区、输入与焦点。
+- 绑定或服务失败时 `return nil, err`。对照成功、拒绝和重试的实际协议，检查错误区、输入与焦点。HTML 失败布局见[公共错误模板](../pkg/view/ui/templates/admin/errors/)。
 
 ---
 

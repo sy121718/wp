@@ -54,19 +54,22 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | 场景 | 形态 |
 |---|---|
 | 后台页面与局部界面请求 | 路由绑定视图或控制器显式选模板，Jet 渲染业务事实并返回 HTML。整页与局部响应复用同一区域结构 |
-| 界面请求失败 | 真实状态码 + Jet 错误模板；局部失败只进入发起宿主声明的错误区，保留输入 |
+| 整页或片段失败 | 真实状态码与[公共错误模板](pkg/view/ui/templates/admin/errors/)。局部失败只更新发起宿主的错误区，保留输入 |
+| 只需操作消息的界面写入 | `.Action()`，JSON 消息回执，响应头 `X-UI-Action: 1`，`code` 等于真实 HTTP 状态 |
 | 数据消费者（外部 API、编辑器结构化数据） | JSON `{code, message, data}` + 真实状态码 |
 | 独立文档与字节流（编译预览、下载、图片、SSE、采集 204） | 各自明确协议；已写 body 后用 `response.ErrHandled` 表示已处理 |
 
 - 浏览器链接和表单按原生语义发起请求。局部交互由 Jet 声明目标、交换方式与成功动作，共享 TypeScript 校验并更新区域。后台、画布和访客界面不引入 HTMX 运行时、请求属性或事件。
 - **Jet 定义界面，Go 不写界面**。标签、属性、文案、界面 URL 和更新目标归模板。业务 Go 不拼 HTML、成品属性串、DOM 选择器或导航配置。
 - 控制器统一用 `func(c *web.Ctx) (web.Result, error)`。显式选模板时用 `c.View`、`c.Fragment` 或 `c.Block`。通用写成功用 `web.Success()`，服务只返回错误时可用 `web.Done(err)`，结构化数据用 `web.OK(data)`。失败直接 `return nil, err`，由共享出口按路由协议处理。
-- 服务直接返回业务数据和错误时可写 `return c.Respond(h.svc.List(ctx, req))`。JSON 路由返回标准数据结果。HTML 路由先[绑定视图](pkg/web/view_binding.go)，可在路由末尾用 `.Page("路径.html")` / `.Fragment("路径.html")`，或在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。仅片段可加 `block=块名`。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定，冲突、无效目标和未注册声明由 `BindViews()` 拒绝。流式响应不用 `Respond`。
+- 服务直接返回业务数据和错误时可写 `return c.Respond(h.svc.List(ctx, req))`。JSON 路由返回标准数据结果。HTML 路由先[绑定视图](pkg/web/view_binding.go)，可在路由末尾用 `.Page("路径.html")` / `.Fragment("路径.html")`，或在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。仅片段可加 `block=块名`。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定，冲突、无效目标和未注册声明由 `BindViews()` 拒绝。操作消息与流式响应不用 `Respond`。
 - `internal/routers` 一次装配视图端口。后台请求事实（CSRF、授权菜单树、资源名称和图标、权限判定等）经 `pkg/view.SetAdminPort` 提供。`pkg/view.InstallOnRouter` 接入公共数据准备、成功和失败出口，所有模块挂载后调用 `router.BindViews()`。独立测试按所用路由范围接线。业务模块不重复装配或另建直写、转发出口。
 - 路由按真实职责声明响应协议，在鉴权、CSRF、限流、请求体拒绝之前可识别。不按路径前缀或请求头猜测协议，不机械复制 HTML/JSON 双端点。
 - 输入与输出协议解耦：普通 form、明确 multipart、复杂编辑器 JSON 都可以返回 HTML。普通 UI 不再使用 JSON→DOM 解释器。
+- 只提示结果、由发起模板决定刷新、关闭或跳转的操作用 `.Action()` 和 `web.Done(err)` 或 `web.Success()`，无需绑定模板。回执包含 `code` 和已取词的 `message`，可选 `data.fields` 为字段名到消息的映射，`data.items` 为明细数组，每项有 `message`，可带字符串 `id`、`name`。不带业务对象、HTML、选择器或跳转指令。普通数据 JSON 不能触发界面成功动作。
+- 需要新行、列表、预览、编辑表单、实体链接或多区域替换时仍用 HTML，声明 `.Fragment()` 并复用 Jet 结构。整页用 `.Page()`。已有 HTML 端点不因返回通用成功结果而自动切换协议。
 - 成功导航只由发起模板显式决定。界面提交不通过服务端重定向或专用响应头控制导航。失败、网络错误、非法类型和迟到响应不得执行成功动作。
-- 错误模板不携带登录页或整页壳去替换局部表单；模板二次失败不递归、不泄漏内部原文，已写出的流不重写。
+- 错误片段不携带登录页或整页壳。错误模板自身失败时使用[内置最小模板](pkg/view/ui/fallback.tmpl)，保留原状态、请求语言、可用的请求 ID 和安全明细，不递归、不泄漏内部原文，已写出的流不重写。
 
 ## 分层判据
 
@@ -116,7 +119,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 |---|---|---|
 | binding | 按声明协议绑定与基础校验，具体入口见「写操作」。`ListQuery` / `WithListQuery` 辅助保留列表条件 | 业务校验、猜测协议、业务处理器绕过统一入口直接绑定（仅文件上传走严格 multipart） |
 | facing | 错误事实（key + 状态码；`facing.Msg` 的兜底是**消息事实**，合法保留） | 取词、日志 |
-| response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
+| response | 数据 JSON、界面操作回执、共享消息解析与状态码 | 业务语义 |
 | web | HTTP 底座、路由与协议元数据、`web.Result`、请求期 `Assign`、`BindViews` 与 `c.Respond`、`c.View` / `c.Fragment` / `c.Block` | 业务语义、拼界面、按请求头猜协议 |
 | view | 视图公共上下文与出口，`InstallOnRouter` 装配 `PrepareResult`、`FailScene` 和成功提示等 | 业务逻辑、数据派生、按模块定制包装 |
 | view/engine、view/jet、view/ui | 通用引擎、Jet 接线与显示函数、公共模板部件与交互资产分别归位。`FactOf` 和请求语言作用域在 `view/jet` | 引擎感知业务或具体浏览器请求实现、取词层读模型、Go 拼界面 HTML |
@@ -149,10 +152,10 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - key 改名同步真实消费者、词库与门禁；检查完整字面量、唯一性及真实中英文命中。迁移保留自定义译文与额外语言，目标冲突整批回滚；重复运行完整 seed 后不得补回已退役 key。不能因为扫描器只认识点分 key 而把短 key 漏查当通过。
 - **词条默认源与恢复默认**：出厂值只在 `public/lang/{zh-CN,en-US}/<module>.json`；`sys_i18n.customized` 只保护运营改过的 `item_value`，`scope` / `http_code` 等代码元数据始终随种子同步。种子摘要不匹配时停止同步并阻止写服务就绪；升级、首次分类与恢复步骤见 [docs/i18n-l10n-upgrade.md](docs/i18n-l10n-upgrade.md)。
 
-- **取词只有两个出口**：模板的全局 `t(key, fallback, args...)`（位置或具名参数也用同一入口，`pkg/view/jet` 的请求作用域，经 `pkg/view` 注入渲染数据），与 JSON 出口 `pkg/response.MessageOf`。
+- **取词归共享出口**。模板用请求作用域的全局 `t(key, fallback, args...)`。响应消息由 `pkg/response` 按请求语言统一解析，见[操作回执与界面错误](pkg/response/action.go) 和[数据响应](pkg/response/response.go)。
 - 按请求语言的**注入**只归共享渲染基础设施（`pkg/view/jet` 的 `AttachScope`/`Inject`、`pkg/view`）；模块不重复接线。
 - Go 侧出现 `TranslateFunc(` / `templates.Translate(` / `Prepare*View(` 里的取词即越界。
-- **业务错误**在声明处只给 key + 状态码（`enums.Err(key)` → `facing.WithStatus(...)`）；HTML 出口传错误事实，由 Jet 取词，数据 JSON 出口由 `response.ErrorStatusAuto` 产生 message。缺词给归口文案，不把裸 key、编码明细或内部原文交给前端。
+- **业务错误**在声明处只给 key + 状态码（`enums.Err(key)` → `facing.WithStatus(...)`）；整页、片段错误和操作失败共用 `response.ResolveFailure`，操作成功用 `response.ResolveSuccess`。错误模板仅展示安全消息与明细，不另判状态选词。缺词给归口文案，不把裸 key、编码明细或内部原文交给前端。
 - **不要求 service 为页面 UI 产出 `facing.Msg` / `facing.Labeled` 或业务枚举**；页面 UI 的文案归模板。
 - 状态码沿真实语义：400/422 参数 / 401 未登录 / 403 无权限 / 404 不存在 / 409 冲突与版本 / 413 请求体 / 429 限流 / 500 其余。
 - 401/403 按已声明的路由协议输出，不因客户端头改变鉴权结果，不跳转、不把登录页塞入局部界面。
@@ -218,7 +221,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - DTO 不复用展示响应对象作为请求；操作人和授权范围等可信字段由服务端提供，不开放客户端绑定。归属、状态、事务与锁仍归 service。
 - 原生字段名与请求 tag 一致，ID 保持字符串；明确 checkbox、空数字、0、缺失/清空集合和完整替换/PATCH 语义。不得假设底座自动理解任意嵌套表单下标，不新增通用 presence/表单 Schema。
 - 普通表单不逐页拼 JSON。复杂编辑器的 `data-write-builder` 提供真实结构化对象，由共享请求处理发送，不把序列化后的 JSON 藏进普通字段。
-- HTML 成功才允许交换和前端声明的成功动作；失败只更新明确错误区，保留文件、富文本、焦点与未保存行。非法类型、重定向、网络错误与迟到响应不得触发成功动作。真实数据消费者仍使用明确 JSON 协议。
+- `x-write` 与 `x-drawer` 可用 `data-write-feedback` 为操作回执选择 `toast`、`inline` 或 `silent`。静默仅抑制成功提示，不隐藏失败。共享请求处理校验响应标记、类型、真实状态和消息结构，按文本呈现，操作回执不交换 HTML。
+- 只有校验通过的 HTML 成功响应才允许交换内容。HTML 与操作消息都只在成功后执行模板声明的成功动作。失败保留输入、文件、富文本与未保存行，字段错误可定位到对应控件。非法类型、重定向、网络错误与迟到响应不得触发成功动作。真实数据消费者仍使用明确 JSON 协议。
 - 模板落地见[模板索引](internal/templates/CLAUDE.md)，属性门禁见[脚本清单](scripts/README.md)。
 
 一次用户可感知的写操作涉及两处以上持久化写入时，必须同一事务；事务边界由 service 决定，句柄从 model 下传（`…Tx` 方法）。
