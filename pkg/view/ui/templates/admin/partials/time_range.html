@@ -1,0 +1,7 @@
+{* 只读时间区间，接受 datetime-local 字符串，保留输入精度和时区。 *}
+{{block timeBound(value)}}{{if value}}{{replace(value, "T", " ", 1)}}{{else}}…{{end}}{{end}}
+
+{* @component x-time-range timeRange +on:span *}
+{{block timeRange(from="", to="")}}
+<span class="hint">{{if from || to}}{{yield timeBound(value=from)}} ~ {{yield timeBound(value=to)}}{{else}}—{{end}}</span>
+{{end}}
