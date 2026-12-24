@@ -57,7 +57,7 @@ type OutlineNode struct {
 }
 
 // OutlineNodeView 是大纲树模板的节点视图：只带文档展示事实与预计算的显隐，
-// HTML 结构与取词归 Jet 模板 fragments/outline_nodes.html。
+// HTML 结构与取词归 Jet 模板 fragments/outline_tree.html。
 type OutlineNodeView struct {
 	ID          string
 	Type        string

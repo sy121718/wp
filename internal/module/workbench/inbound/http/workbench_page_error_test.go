@@ -3,6 +3,9 @@ package workbenchhttp
 import (
 	"context"
 	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
@@ -198,45 +201,6 @@ func TestWorkbenchPageErrorTextFollowsRequestLanguage(t *testing.T) {
 			}
 		})
 	}
-}
-
-func stripLineCommentsForShape(src string) string {
-	var out strings.Builder
-	for _, line := range strings.Split(src, "\n") {
-		if idx := strings.Index(line, "//"); idx >= 0 {
-			line = line[:idx]
-		}
-		out.WriteString(line)
-		out.WriteString("\n")
-	}
-	return out.String()
-}
-
-func goFuncBodyForShape(t *testing.T, src, signature string) string {
-	t.Helper()
-	start := strings.Index(src, signature)
-	if start < 0 {
-		t.Fatalf("在源码里找不到 %q（写法变了？这条守卫已失效）", signature)
-	}
-	rest := src[start:]
-	open := strings.Index(rest, "{")
-	if open < 0 {
-		t.Fatalf("%q 后面没有函数体", signature)
-	}
-	depth := 0
-	for i := open; i < len(rest); i++ {
-		switch rest[i] {
-		case '{':
-			depth++
-		case '}':
-			depth--
-			if depth == 0 {
-				return rest[open : i+1]
-			}
-		}
-	}
-	t.Fatalf("%q 的函数体没有配平（花括号不闭合）", signature)
-	return ""
 }
 
 type workbenchBlockStub struct {
@@ -516,100 +480,127 @@ func TestWorkbenchErrorKeysRenderJSONWithoutLeak(t *testing.T) {
 	}
 }
 
-func TestWorkbenchModeExitShapes(t *testing.T) {
+func TestWorkbenchModesRenderSuccessDocument(t *testing.T) {
+	i18n.InjectForTest(map[string]map[string]string{
+		workbenchenums.TitleEditor:         {"zh-CN": "可视化编辑器"},
+		workbenchenums.TitleBlockPrefix:    {"zh-CN": "编辑块："},
+		workbenchenums.TitleTemplatePrefix: {"zh-CN": "编辑模板："},
+		workbenchenums.TitleInstance:       {"zh-CN": "自定义商品页"},
+		workbenchenums.ModeFollowTemplate:  {"zh-CN": "跟随模板中"},
+		workbenchenums.ModeDocument:        {"zh-CN": "独立文档"},
+	}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	code := stripLineCommentsForShape(readPackageGoSource(t))
+	goodDoc := json.RawMessage(`{"type":"root","children":[]}`)
+	pageOK := &pagedto.PageResp{ID: "page-1", ProjectID: "project-1", DraftPath: "/home", DraftVersion: 2, DraftDocument: goodDoc}
+	blockOK := &blockdto.BlockResp{ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Document: goodDoc}
+	tplOK := &contenttemplatedto.TemplateResp{ID: "tpl-1", ProjectID: "project-1", Name: "商品卡", EntityType: "product", DraftDocument: goodDoc}
+	instOK := &presentationdto.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42", Document: goodDoc}
 
-	modes := []struct {
-		sig  string
+	cases := []struct {
+		name string
+		deps workbenchModeDeps
+		url  string
 		want []string
 	}{
-		{
-			"func (h *Handle) Workbench(c *web.Ctx) (any, error) {",
-			[]string{"renderCanvas(c, &meta, documentJSON,"},
-		},
-		{
-			"func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (*workbenchdto.CanvasPageResp, error) {",
-			[]string{
-				`return nil, facing.WithStatus(facing.New(workbenchenums.ErrEditorMetaEncodeFailed), http.StatusInternalServerError)`,
-				"return view, nil",
-			},
-		},
-		{
-			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {",
-			[]string{
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)",
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockEncodeFailed), http.StatusInternalServerError)",
-				"renderCanvas(c, &meta, documentJSON,",
-			},
-		},
-		{
-			"func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {",
-			[]string{
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)",
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)",
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled), http.StatusServiceUnavailable)",
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateEncodeFailed), http.StatusInternalServerError)",
-				"renderCanvas(c, &meta, documentJSON,",
-			},
-		},
-		{
-			"func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {",
-			[]string{
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceEditNotAssembled), http.StatusServiceUnavailable)",
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceNotFound), http.StatusNotFound)",
-				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftEncodeFailed), http.StatusInternalServerError)",
-				"renderCanvas(c, &meta, documentJSON,",
-			},
-		},
+		{"页面模式", workbenchModeDeps{pages: &workbenchPageStub{page: pageOK}, blocks: &workbenchBlockStub{}}, "/workbench?id=page-1&lang=zh-CN", []string{"/home", "page-1"}},
+		{"全局块模式", workbenchModeDeps{blocks: &workbenchBlockStub{block: blockOK}}, "/workbench?block=block-1&lang=zh-CN", []string{"页眉", "block-1"}},
+		{"模板模式", workbenchModeDeps{blocks: &workbenchBlockStub{}, contentTemplates: &workbenchTemplateStub{tpl: tplOK}, templatePreview: workbenchTemplatePreviewStub{}}, "/workbench?template=tpl-1&entityType=product&entityId=42&lang=zh-CN", []string{"商品卡", "tpl-1"}},
+		{"实例模式", workbenchModeDeps{blocks: &workbenchBlockStub{}, instances: &workbenchInstanceStub{inst: instOK}}, "/workbench?instance=inst-1&lang=zh-CN", []string{"inst-1", "product"}},
 	}
 
-	for _, m := range modes {
-		body := goFuncBodyForShape(t, code, m.sig)
-		for _, banned := range []string{"c.String(", "c.HTML(", "renderWorkbenchPageError"} {
-			if strings.Contains(body, banned) {
-				t.Errorf("%s 不得用 %q 另造整页失败出口", m.sig, banned)
-			}
-		}
-		for _, want := range m.want {
-			if !strings.Contains(body, want) {
-				t.Errorf("%s 缺少对应业务状态的失败出口 %q", m.sig, want)
-			}
-		}
-	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			router := newWorkbenchDocumentRouter(t, "/workbench", tc.deps.newHandle().Workbench)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.url, nil))
 
-	for _, sig := range []string{
-		"func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (*contenttemplatedto.TemplateResp, error) {",
-	} {
-		body := goFuncBodyForShape(t, code, sig)
-		for _, banned := range []string{"c.String(", "c.HTML("} {
-			if strings.Contains(body, banned) {
-				t.Errorf("%s 不得用 %q 另造预览失败出口", sig, banned)
+			body := rec.Body.String()
+			if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
+				t.Fatalf("期望 200 text/html，得到 %d %q：%s", rec.Code, rec.Header().Get("Content-Type"), body)
 			}
-		}
+			if strings.Contains(body, "data-ui-error") {
+				t.Fatalf("成功响应不应包含错误标记：%s", body)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(body, w) {
+					t.Errorf("响应体缺少模式标识 %q", w)
+				}
+			}
+		})
 	}
 }
 
-func readPackageGoSource(t *testing.T) string {
-	t.Helper()
+func TestWorkbenchModeExitShapes(t *testing.T) {
+	// 四模式的成功与业务错误状态/文案已由 TestWorkbenchModesRenderSuccessDocument
+	// 和 TestWorkbenchModeErrorBranchesRenderDocument 走真实 HTTP 链路覆盖。
+	// 这里仅保留行为测试无法直接证明的约束：各模式入口不得用 c.String/c.HTML/
+	// renderWorkbenchPageError 另造错误出口，且 renderCanvas 保留元数据序列化失败出口。
+	fset := token.NewFileSet()
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatalf("读包目录失败：%v", err)
 	}
-	var b strings.Builder
+	funcs := make(map[string]*ast.FuncDecl)
 	for _, e := range entries {
 		n := e.Name()
 		if e.IsDir() || !strings.HasSuffix(n, ".go") || strings.HasSuffix(n, "_test.go") {
 			continue
 		}
-		raw, err := os.ReadFile(n)
+		file, err := parser.ParseFile(fset, n, nil, 0)
 		if err != nil {
-			t.Fatalf("读 %s 失败：%v", n, err)
+			t.Fatalf("解析 %s 失败：%v", n, err)
 		}
-		b.Write(raw)
-		b.WriteString("\n")
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
+				funcs[fn.Name.Name] = fn
+			}
+		}
 	}
-	return b.String()
+
+	bans := map[string][]string{
+		"Workbench":             {"String", "HTML", "renderWorkbenchPageError"},
+		"renderCanvas":          {"String", "HTML", "renderWorkbenchPageError"},
+		"workbenchBlock":        {"String", "HTML", "renderWorkbenchPageError"},
+		"workbenchTemplate":     {"String", "HTML", "renderWorkbenchPageError"},
+		"workbenchInstance":     {"String", "HTML", "renderWorkbenchPageError"},
+		"previewTemplateTarget": {"String", "HTML"},
+	}
+	for name, banned := range bans {
+		fn, ok := funcs[name]
+		if !ok {
+			t.Fatalf("在包源码中找不到函数 %q", name)
+		}
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			var callee string
+			switch fun := call.Fun.(type) {
+			case *ast.Ident:
+				callee = fun.Name
+			case *ast.SelectorExpr:
+				callee = fun.Sel.Name
+			}
+			for _, b := range banned {
+				if callee == b {
+					t.Errorf("%s 不得调用 %s 另造失败出口", name, b)
+				}
+			}
+			return true
+		})
+	}
+	hasMetaErr := false
+	ast.Inspect(funcs["renderCanvas"].Body, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok && sel.Sel.Name == "ErrEditorMetaEncodeFailed" {
+			hasMetaErr = true
+		}
+		return true
+	})
+	if !hasMetaErr {
+		t.Errorf("renderCanvas 缺少 ErrEditorMetaEncodeFailed 失败出口")
+	}
 }
 
 func TestCanvasSchemaEncoding(t *testing.T) {

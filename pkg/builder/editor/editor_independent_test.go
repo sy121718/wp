@@ -49,7 +49,7 @@ func TestEditorTemplatesLoadWithEmbedOnly(t *testing.T) {
 		"editor/workspace.html", "editor/library_panel.html", "editor/edit_panel.html",
 		"editor/canvas_stage.html", "editor/navigator.html",
 		"fragments/inspector_panel.html", "fragments/outline_tree.html",
-		"fragments/outline_nodes.html", "fragments/repeater_panel.html",
+		"fragments/repeater_panel.html",
 	}
 	mem := jet.NewInMemLoader()
 	for _, key := range files {

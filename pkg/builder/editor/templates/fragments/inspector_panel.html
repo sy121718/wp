@@ -10,7 +10,7 @@
 {{else}}
 {{range _, s := .Sections}}
 <details class="wb-inspector-group" data-wb-section="{{s.Key}}"{{if s.Open}} open{{end}}>
-    <summary class="wb-inspector-section">{{if s.Key == "content"}}{{t("wbInsSectionCnt", "内容")}}{{else if s.Key == "style"}}{{t("wbSecStyle", "基础")}}{{else if s.Key == "arrow"}}{{t("wbSecArrow", "箭头")}}{{else if s.Key == "dot"}}{{t("wbSecDot", "圆点")}}{{else if s.Key == "layout"}}{{t("wbInsSectionLay", "布局")}}{{else if s.Key == "background"}}{{t("wbSecBackground", "背景")}}{{else if s.Key == "border"}}{{t("wbSecBorder", "边框")}}{{else if s.Key == "radius"}}{{t("wbInsCorners", "圆角")}}{{else if s.Key == "transform"}}{{t("wbSecTransform", "变换")}}{{else if s.Key == "motion"}}{{t("wbSecMotion", "动效")}}{{else if s.Key == "hover"}}{{t("wbSecHover", "悬停")}}{{else if s.Key == "responsive"}}{{t("wbSecResponsive", "响应式")}}{{else if s.Key == "custom"}}{{t("wbSecCustom", "自定义 CSS")}}{{else if s.Key == "logic"}}{{t("wbSecLogic", "逻辑")}}{{else}}{{s.Key}}{{end}}{{if s.Used}} <span class="wb-group-count">{{s.Used}}</span>{{end}}</summary>
+    <summary class="wb-inspector-section"><template x-switch="s.Key"><template x-case="content">{{t("wbInsSectionCnt", "内容")}}</template><template x-case="style">{{t("wbSecStyle", "基础")}}</template><template x-case="arrow">{{t("wbSecArrow", "箭头")}}</template><template x-case="dot">{{t("wbSecDot", "圆点")}}</template><template x-case="layout">{{t("wbInsSectionLay", "布局")}}</template><template x-case="background">{{t("wbSecBackground", "背景")}}</template><template x-case="border">{{t("wbSecBorder", "边框")}}</template><template x-case="radius">{{t("wbInsCorners", "圆角")}}</template><template x-case="transform">{{t("wbSecTransform", "变换")}}</template><template x-case="motion">{{t("wbSecMotion", "动效")}}</template><template x-case="hover">{{t("wbSecHover", "悬停")}}</template><template x-case="responsive">{{t("wbSecResponsive", "响应式")}}</template><template x-case="custom">{{t("wbSecCustom", "自定义 CSS")}}</template><template x-case="logic">{{t("wbSecLogic", "逻辑")}}</template><template x-default>{{s.Key}}</template></template>{{if s.Used}} <span class="wb-group-count">{{s.Used}}</span>{{end}}</summary>
     {{range _, f := s.Fields}}
     {{if f.ShowIf}}
     {* 条件显示：包裹层始终在 DOM 里，切换只看 hidden —— 字段值一变就地翻转，
@@ -68,7 +68,7 @@
         <label>{{if f.Label}}{{f.Label}}{{else}}{{t("wbInsHideOn", "按设备隐藏")}}{{end}}</label>
         <div class="wb-hideon-row" role="group" aria-label="{{if f.Label}}{{f.Label}}{{else}}{{t("wbInsHideOn", "按设备隐藏")}}{{end}}">
             {{range _, in := f.Inputs}}
-            <button type="button" class="wb-hideon-btn{{if in.Value == "true"}} is-on{{end}}" role="switch" aria-checked="{{if in.Value == "true"}}true{{else}}false{{end}}" data-wb-hideon-path="{{in.Path}}">{{if in.Bp == "desktop"}}{{t("wbInsBpDesktop", "桌面")}}{{else if in.Bp == "tablet"}}{{t("wbInsBpTablet", "平板")}}{{else if in.Bp == "mobile"}}{{t("wbInsBpMobile", "手机")}}{{end}}</button>
+            <button type="button" class="wb-hideon-btn{{if in.Value == "true"}} is-on{{end}}" role="switch" aria-checked="{{if in.Value == "true"}}true{{else}}false{{end}}" data-wb-hideon-path="{{in.Path}}"><template x-switch="in.Bp"><template x-case="desktop">{{t("wbInsBpDesktop", "桌面")}}</template><template x-case="tablet">{{t("wbInsBpTablet", "平板")}}</template><template x-case="mobile">{{t("wbInsBpMobile", "手机")}}</template></template></button>
             {{end}}
         </div>
     </div>
@@ -120,7 +120,7 @@
     <div class="wb-field wb-field-dims"><label>{{f.Label}}</label>
         <div class="wb-dims-grid">
             {{range _, in := f.Inputs}}
-            <label class="wb-dim-cell"><span>{{if in.Bp == "desktop"}}{{t("wbInsBpDesktop", "桌面")}}{{else if in.Bp == "tablet"}}{{t("wbInsBpTablet", "平板")}}{{else if in.Bp == "mobile"}}{{t("wbInsBpMobile", "手机")}}{{end}}{{if in.Dir == "top"}}{{t("wbInsDirTop", "上")}}{{else if in.Dir == "right"}}{{t("wbInsDirRight", "右")}}{{else if in.Dir == "bottom"}}{{t("wbInsDirBottom", "下")}}{{else if in.Dir == "left"}}{{t("wbInsDirLeft", "左")}}{{end}}</span><input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="{{in.Placeholder}}"></label>
+            <label class="wb-dim-cell"><span><template x-switch="in.Bp"><template x-case="desktop">{{t("wbInsBpDesktop", "桌面")}}</template><template x-case="tablet">{{t("wbInsBpTablet", "平板")}}</template><template x-case="mobile">{{t("wbInsBpMobile", "手机")}}</template></template><template x-switch="in.Dir"><template x-case="top">{{t("wbInsDirTop", "上")}}</template><template x-case="right">{{t("wbInsDirRight", "右")}}</template><template x-case="bottom">{{t("wbInsDirBottom", "下")}}</template><template x-case="left">{{t("wbInsDirLeft", "左")}}</template></template></span><input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="{{in.Placeholder}}"></label>
             {{end}}
         </div>
     </div>
@@ -128,7 +128,7 @@
     <div class="wb-field wb-field-dims"><label>{{if f.UseGroupLabel}}{{t("wbInsCorners", "圆角")}}{{else if f.Label}}{{f.Label}}{{else}}{{t("wbInsCorners", "圆角")}}{{end}}</label>
         <div class="wb-dims-grid wb-corners-grid">
             {{range _, in := f.Inputs}}
-            <label class="wb-dim-cell"><span>{{if in.Corner == "topLeft"}}{{t("wbCornerTopL", "左上")}}{{else if in.Corner == "topRight"}}{{t("wbCornerTopR", "右上")}}{{else if in.Corner == "bottomRight"}}{{t("wbCornerBotR", "右下")}}{{else if in.Corner == "bottomLeft"}}{{t("wbCornerBotL", "左下")}}{{end}}</span><input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="0px"></label>
+            <label class="wb-dim-cell"><span><template x-switch="in.Corner"><template x-case="topLeft">{{t("wbCornerTopL", "左上")}}</template><template x-case="topRight">{{t("wbCornerTopR", "右上")}}</template><template x-case="bottomRight">{{t("wbCornerBotR", "右下")}}</template><template x-case="bottomLeft">{{t("wbCornerBotL", "左下")}}</template></template></span><input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="0px"></label>
             {{end}}
         </div>
     </div>
@@ -136,7 +136,7 @@
     <div class="wb-field wb-field-dims"><label>{{f.Label}}</label>
         <div class="wb-dims-grid">
             {{range _, in := f.Inputs}}
-            <label class="wb-dim-cell"><span>{{if in.Bp == "desktop"}}{{t("wbInsBpDesktop", "桌面")}}{{else if in.Bp == "tablet"}}{{t("wbInsBpTablet", "平板")}}{{else if in.Bp == "mobile"}}{{t("wbInsBpMobile", "手机")}}{{end}}</span><input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}"></label>
+            <label class="wb-dim-cell"><span><template x-switch="in.Bp"><template x-case="desktop">{{t("wbInsBpDesktop", "桌面")}}</template><template x-case="tablet">{{t("wbInsBpTablet", "平板")}}</template><template x-case="mobile">{{t("wbInsBpMobile", "手机")}}</template></template></span><input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}"></label>
             {{end}}
         </div>
     </div>
