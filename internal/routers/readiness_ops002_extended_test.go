@@ -64,13 +64,24 @@ func TestOPS002WorkerCrashAfterClaimIsRecovered(t *testing.T) {
 	kbSvc := knowledgeservice.New(db, projSvc)
 	kbSvc.Link(knowledgeservice.KnowledgeLinkDeps{AI: ai})
 
+	// 旧进程只开一个消费协程，阻塞后不能由同进程的其他协程抢回这项任务。
 	worker1 := queue.NewPostgresProvider(db,
+		queueprovider.WithPostgresConcurrency(1),
 		queueprovider.WithPostgresWorkerID("crash-worker"),
 		queueprovider.WithPostgresPollInterval(15*time.Millisecond),
 		queueprovider.WithPostgresLease(300*time.Millisecond, 50*time.Millisecond),
 	)
-	restore1 := queue.UseProvider(worker1)
-	defer restore1()
+	if err := worker1.Init(queue.Config{Provider: "postgres"}); err != nil {
+		t.Fatalf("init worker1: %v", err)
+	}
+	t.Cleanup(queue.UseProvider(worker1))
+	stopWorker1 := sync.OnceFunc(func() {
+		close(release)
+		if err := worker1.Shutdown(); err != nil {
+			t.Errorf("shutdown worker1: %v", err)
+		}
+	})
+	t.Cleanup(stopWorker1)
 	kbSvc.RegisterTaskHandlers()
 	job, err := kbSvc.EnqueueBuildSpace(ctx, projA, spaceA)
 	if err != nil {
@@ -82,15 +93,11 @@ func TestOPS002WorkerCrashAfterClaimIsRecovered(t *testing.T) {
 	select {
 	case <-entered:
 	case <-time.After(5 * time.Second):
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatal("worker1 未领取并进入构建")
 	}
 	kbModel := knowledgemodel.New(db)
 	status, err := kbSvc.BuildSpaceStatus(ctx, projA, spaceA)
 	if err != nil || status.SpaceStatus != "building" {
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatalf("worker1 claim 后空间应为 building，实际 %+v err=%v", status, err)
 	}
 
@@ -99,13 +106,9 @@ func TestOPS002WorkerCrashAfterClaimIsRecovered(t *testing.T) {
 	if err := db.Exec(`UPDATE public.sys_jobs
 		SET state = 'running', lease_owner = 'crashed-worker', lease_epoch = lease_epoch + 1, lease_until = ?
 		WHERE id = ?`, expiredAt, job.JobID).Error; err != nil {
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatal(err)
 	}
 	if _, err := worker1.ReclaimExpired(ctx); err != nil {
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatalf("reclaim expired: %v", err)
 	}
 	worker2 := queue.NewPostgresProvider(db,
@@ -113,14 +116,18 @@ func TestOPS002WorkerCrashAfterClaimIsRecovered(t *testing.T) {
 		queueprovider.WithPostgresPollInterval(15*time.Millisecond),
 		queueprovider.WithPostgresLease(time.Second, 200*time.Millisecond),
 	)
-	restore2 := queue.UseProvider(worker2)
-	defer restore2()
+	if err := worker2.Init(queue.Config{Provider: "postgres"}); err != nil {
+		t.Fatalf("init worker2: %v", err)
+	}
+	t.Cleanup(queue.UseProvider(worker2))
 	if err := worker2.Start(); err != nil {
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatalf("start worker2: %v", err)
 	}
-	defer func() { _ = worker2.Shutdown() }()
+	t.Cleanup(func() {
+		if err := worker2.Shutdown(); err != nil {
+			t.Errorf("shutdown worker2: %v", err)
+		}
+	})
 
 	deadline := time.Now().Add(5 * time.Second)
 	var after *knowledgedto.BuildSpaceJobResp
@@ -132,19 +139,18 @@ func TestOPS002WorkerCrashAfterClaimIsRecovered(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	if after == nil || after.JobState != queue.JobStateCompleted || after.SpaceStatus != "active" {
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatalf("回收后的新 worker 应接管 building 并完成，实际 %+v err=%v", after, err)
 	}
 	embCnt, err := kbModel.CountEmbeddings(ctx, projA, spaceA)
 	if err != nil || embCnt != 1 {
-		close(release)
-		_ = worker1.Shutdown()
 		t.Fatalf("恢复后应有 1 条向量，实际 %d err=%v", embCnt, err)
 	}
 	// 旧 worker 放行后不得覆盖已完成的 active 状态。
-	close(release)
-	_ = worker1.Shutdown()
+	stopWorker1()
+	after, err = kbSvc.BuildSpaceStatus(ctx, projA, spaceA)
+	if err != nil || after == nil || after.JobState != queue.JobStateCompleted || after.SpaceStatus != "active" {
+		t.Fatalf("旧 worker 退出后新 worker 的完成状态被覆盖：%+v err=%v", after, err)
+	}
 	if err := kbSvc.BuildSpace(ctx, projA, spaceA); err != nil {
 		t.Fatalf("已 active 空间可再次构建：%v", err)
 	}

@@ -339,6 +339,8 @@ func TestADM001DataRuleSaveMissingRuleNoOrphan(t *testing.T) {
 func TestADM002RoleUpdateEnqueueReplayablePolicyReload(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
+	// InitCasbin 会复用已安装的执行器。每轮使用当前测试库，销毁前恢复原执行器。
+	t.Cleanup(casbin.InstallEnforcerForTest(nil))
 	if err := casbin.InitCasbin(db); err != nil {
 		t.Fatalf("InitCasbin: %v", err)
 	}
