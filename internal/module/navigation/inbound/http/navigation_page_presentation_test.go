@@ -110,6 +110,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 	nav navigationcontract.NavigationService, projects projectcontract.ProjectService) *web.Router {
 	t.Helper()
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	if err := logger.Init(logger.Config{BaseDir: "/tmp/navigation-page-presentation-test-logs"}); err != nil {

@@ -62,71 +62,60 @@ const (
 	navKindFooterMobile = "footer_mobile"
 )
 
-func (h *Handle) NavigationsPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
+func (h *Handle) NavigationsPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[navigationdto.NavigationsPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "navigation")
-		return
+		return nil, err
 	}
 	data, err := h.buildNavigationsData(c, query)
 	if err != nil {
-
 		logger.Scene("page").With("path", c.Request().URL.Path).Error(err, "加载导航菜单页失败")
-
-		pageview.Fail(c, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, NavigationsPageTemplate, data)
+	return c.View(NavigationsPageTemplate, data), nil
 }
 
 // NavigationNewPage 渲染新建菜单项整页：单一表单，失败留在本页错误区。
-func (h *Handle) NavigationNewPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
+func (h *Handle) NavigationNewPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[navigationdto.NavigationsPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "navigation")
-		return
+		return nil, err
 	}
 	data, berr := h.buildNavigationsData(c, query)
 	if berr != nil {
 		logger.Scene("page").With("path", c.Request().URL.Path).Error(berr, "加载新建菜单项页失败")
-		pageview.Fail(c, berr)
-		return
+		return nil, berr
 	}
-	pageview.RenderPage(c, NavigationsNewPageTemplate, &navigationdto.NavigationsNewPageResp{
+	return c.View(NavigationsNewPageTemplate, &navigationdto.NavigationsNewPageResp{
 		Projects: data.Projects, SelectedProject: data.SelectedProject,
 		Sites: data.Sites, SelectedSiteID: data.SelectedSiteID,
 		Kind:          data.Kind,
 		ParentOptions: data.ParentOptions, SourceGroups: data.SourceGroups,
-	})
+	}), nil
 }
 
 // NavigationEditPage 渲染编辑菜单项整页：主字段与悬浮面板同页，但仍是两个独立表单。
-func (h *Handle) NavigationEditPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[navigationdto.NavigationEditQuery](c)
+func (h *Handle) NavigationEditPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[navigationdto.NavigationEditQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "navigation")
-		return
+		return nil, err
 	}
 	id := strings.TrimSpace(query.ID)
 	projectID := strings.TrimSpace(query.Project)
 	kind := strings.TrimSpace(query.Kind)
 	if id == "" || projectID == "" || kind != normalizeNavKind(kind) {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	item, gerr := h.svc.Get(c.Request().Context(), &navigationdto.GetReq{ID: id})
 	if gerr != nil {
 		if gerr.Error() == navigationenums.ErrNotFound {
-			pageview.FailStatus(c, http.StatusNotFound, navigationErrScene, navigationenums.Err(navigationenums.ErrNotFound))
-			return
+			return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrNotFound), http.StatusNotFound)
 		}
 		logger.Scene("page").With("id", id).Error(gerr, "加载导航编辑页失败")
-		pageview.FailScene(c, navigationErrScene, gerr)
-		return
+		return nil, gerr
 	}
 	if item == nil || item.ProjectID != projectID || item.Kind != kind {
-		pageview.FailStatus(c, http.StatusNotFound, navigationErrScene, navigationenums.Err(navigationenums.ErrNotFound))
-		return
+		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrNotFound), http.StatusNotFound)
 	}
 	panelID := ""
 	if item.PanelBlockID != nil {
@@ -134,7 +123,7 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) {
 	}
 	blocks, panelAvail := h.loadPanelBlockOptions(c.Request().Context(), projectID)
 	projects, sites, siteID := h.loadProjectSitesAndSelection(c.Request().Context(), projectID, item.SiteID, query.SiteID)
-	pageview.RenderPage(c, NavigationEditPageTemplate, &navigationdto.NavigationEditPageResp{
+	return c.View(NavigationEditPageTemplate, &navigationdto.NavigationEditPageResp{
 		Projects:       projects,
 		Sites:          sites,
 		SelectedSiteID: siteID,
@@ -146,7 +135,7 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) {
 		PanelAvail: panelAvail, PanelBlocks: blocks,
 
 		L10n: h.editFactsOf(c.Request().Context(), projectID, id, query.Lang),
-	})
+	}), nil
 }
 
 func (h *Handle) loadPanelBlockOptions(ctx context.Context, projectID string) ([]navigationdto.NavigationPanelBlockOption, bool) {

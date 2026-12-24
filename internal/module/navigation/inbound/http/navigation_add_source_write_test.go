@@ -45,6 +45,7 @@ func (s *navigationAddSourceStub) AddSources(_ context.Context, req *navigationd
 func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

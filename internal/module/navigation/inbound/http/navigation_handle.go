@@ -34,96 +34,88 @@ func NewHandle(svc navigationcontract.NavigationService, projects projectcontrac
 	return &Handle{svc: svc, projects: projects, blocks: blocks}
 }
 
-func (h *Handle) Create(c *web.Ctx) {
+func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	// 普通界面提交是标准表单；「从来源批量加入」是另一个端点（CreateFromSource）。
-	req, err := binding.ParseForm[navigationdto.CreateReq](c)
+	req, err := binding.Form[navigationdto.CreateReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.Create(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
-		return
+		return nil, navigationErr(c, err)
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // Update 是导航项基本字段的编辑：标准表单，一份确定的输入协议。
 // 换位走 /api/navigation/move，译文批量写走 /api/navigation/translations。
-func (h *Handle) Update(c *web.Ctx) {
+func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[navigationdto.UpdateReq](c)
+	req, err := binding.Form[navigationdto.UpdateReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
-		return
+		return nil, navigationErr(c, err)
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // Move 是上移 / 下移：标准表单（id / dir / projectId）。
-func (h *Handle) Move(c *web.Ctx) {
+func (h *Handle) Move(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[navigationdto.SwapMoveReq](c)
+	req, err := binding.Form[navigationdto.SwapMoveReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.SwapMove(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
-		return
+		return nil, navigationErr(c, err)
 	}
 	// 边界移动是合法结果（没有可交换的邻居），按钮在模板侧已按首末项禁用；
 	// 成功只需公共提示，不另造结果模板或导航协议。
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) Get(c *web.Ctx) {
-	req, err := binding.ParseQuery[navigationdto.GetReq](c)
+func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[navigationdto.GetReq](c)
 	if err != nil {
-		pageview.FailParam(c, navigationErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
-		return
+		return nil, navigationErr(c, err)
 	}
-	response.SuccessWithMessage(c, navigationenums.MsgDetailSuccess, res)
+	return web.OKMsg(navigationenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[navigationdto.ListReq](c)
+func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[navigationdto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, navigationErrScene)
-		return
+		return nil, err
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
-		return
+		return nil, navigationErr(c, err)
 	}
-	response.SuccessWithMessage(c, navigationenums.MsgListSuccess, list)
+	return web.OKMsg(navigationenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) Delete(c *web.Ctx) {
+func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	// 一个端点一种形状：单条用 id，批量是独立端点 DeleteBulk。
 	// 单条分支用显式表单入口：字段与 DeleteReq 的 form tag 一一对应，形状由 binding 判。
-	formReq, err := binding.ParseForm[navigationdto.DeleteReq](c)
+	formReq, err := binding.Form[navigationdto.DeleteReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.Delete(c.Request().Context(), formReq); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
-		return
+		return nil, navigationErr(c, err)
 	}
-	pageview.Success(c)
+	return web.Success(), nil
+}
+
+func navigationErr(c *web.Ctx, err error) error {
+	return facing.WithStatus(navigationFailure(c, err), navigationErrorStatus(err))
 }
 
 func navigationErrorStatus(err error) int {

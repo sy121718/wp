@@ -56,6 +56,7 @@ func initMoveWriteLogger(t *testing.T) {
 
 func newMoveWriteRouter(svc navigationcontract.NavigationService) *web.Router {
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

@@ -3,7 +3,6 @@ package feature
 import (
 	"bytes"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	"go_wp/pkg/i18n"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -39,15 +39,20 @@ func assertNoInternalLeak(t *testing.T, body string) {
 	}
 }
 
-func newNavErrContext(method, target string, body []byte) (*web.Ctx, *httptest.ResponseRecorder) {
+func callNavErrRouter(h *navigationhttp.Handle, method, target string, body []byte) *httptest.ResponseRecorder {
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	api := r.Group("/api/navigation").Scene("navigation").JSON()
+	api.GET("/list", h.List)
+	api.GET("/get", h.Get)
+	api.POST("/create", h.Create)
 	w := httptest.NewRecorder()
-	c := webtest.Context(nil, w)
 	req := httptest.NewRequest(method, target, bytes.NewReader(body))
 	if len(body) > 0 {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	c.SetRequest(req)
-	return c, w
+	r.ServeHTTP(w, req)
+	return w
 }
 
 func TestNavigationListHidesInternalError(t *testing.T) {
@@ -55,8 +60,7 @@ func TestNavigationListHidesInternalError(t *testing.T) {
 	_, _, navSvc, _ := newNavigationEnv(t)
 	h := navigationhttp.NewHandle(navSvc, nil, nil)
 
-	c, w := newNavErrContext(http.MethodGet, "/api/navigation/list?projectId=not-a-uuid&kind=header", nil)
-	h.List(c)
+	w := callNavErrRouter(h, http.MethodGet, "/api/navigation/list?projectId=not-a-uuid&kind=header", nil)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("非法工程 id 属内部错误，状态码应为 500，实际 %d，body=%s", w.Code, w.Body.String())
@@ -80,8 +84,7 @@ func TestNavigationCreateHidesInternalError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("构造请求体失败: %v", err)
 	}
-	c, w := newNavErrContext(http.MethodPost, "/api/navigation/create", reqBody)
-	h.Create(c)
+	w := callNavErrRouter(h, http.MethodPost, "/api/navigation/create", reqBody)
 
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("非法工程 id 应在参数校验处被拒（400），实际 %d，body=%s", w.Code, w.Body.String())
@@ -94,8 +97,7 @@ func TestNavigationBusinessErrorStillExposed(t *testing.T) {
 	_, _, navSvc, _ := newNavigationEnv(t)
 	h := navigationhttp.NewHandle(navSvc, nil, nil)
 
-	c, w := newNavErrContext(http.MethodGet, "/api/navigation/get?id=00000000-0000-0000-0000-000000000001", nil)
-	h.Get(c)
+	w := callNavErrRouter(h, http.MethodGet, "/api/navigation/get?id=00000000-0000-0000-0000-000000000001", nil)
 
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("不存在的导航项应为 404，实际 %d，body=%s", w.Code, w.Body.String())

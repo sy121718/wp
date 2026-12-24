@@ -110,7 +110,7 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 	if api == nil || svc == nil {
 		return
 	}
-	g := api.Group("/navigation")
+	g := api.Group("/navigation").Scene(navigationErrScene)
 	handle := NewHandle(svc, nil, nil)
 	g.Fragment().POST("/create", handle.Create)
 	g.Fragment().POST("/update", handle.Update)
@@ -129,6 +129,7 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 	if adminPages == nil {
 		return
 	}
+	adminPages = adminPages.Scene(navigationErrScene)
 	pageHandle := NewHandle(navigations, projects, blocks)
 	pageHandle.sites = sites
 	pageHandle.l10n = l10nEditor

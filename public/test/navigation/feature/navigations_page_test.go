@@ -20,19 +20,17 @@ import (
 	"go_wp/pkg/web"
 )
 
-func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, perms map[string]bool) string {
+func renderNavigationsPage(t *testing.T, page web.ResultHandler, projectID string, perms map[string]bool) string {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/navigations", pageview.Slot(navigationhttp.NavigationsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
-
-		page(c)
-	})
+	router.Page().GET("/admin/navigations", page)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/navigations?project="+projectID+"&kind=header", nil)
@@ -43,19 +41,17 @@ func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, 
 	return recorder.Body.String()
 }
 
-func renderNavigationNewPage(t *testing.T, page web.Middleware, projectID string, perms map[string]bool) string {
+func renderNavigationNewPage(t *testing.T, page web.ResultHandler, projectID string, perms map[string]bool) string {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/navigations/new", pageview.Slot(navigationhttp.NavigationsNewPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
-
-		page(c)
-	})
+	router.Page().GET("/admin/navigations/new", page)
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/navigations/new?project="+projectID+"&kind=header", nil)
 	router.ServeHTTP(recorder, req)

@@ -62,6 +62,7 @@ func (s *editBlocksStub) Create(_ context.Context, _ *blockcontract.CreateReq) (
 func editRouter(t *testing.T, h *Handle) *web.Router {
 	t.Helper()
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
