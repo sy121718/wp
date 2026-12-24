@@ -23,7 +23,7 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 	}
 	handle := NewHandle(member, projects)
 
-	g := api.Group("/membership")
+	g := api.Group("/membership").Scene(membershipErrScene)
 
 	g.JSON().GET("/tier/list", handle.ListTiers)
 	g.JSON().GET("/tier/get", handle.GetTier)
@@ -49,6 +49,7 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 	if pages == nil {
 		return
 	}
+	pages = pages.Scene(membershipErrScene)
 	handle := NewHandle(svc, projects).WithCustomers(customers)
 	pages.Page().GET("/membership",
 		mw.PageAuthz("/api/membership/tier/list"),

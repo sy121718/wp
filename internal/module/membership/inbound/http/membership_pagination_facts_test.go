@@ -18,6 +18,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -62,12 +63,10 @@ func mbPagRender(t *testing.T, svc *mbPagSvc, query string) string {
 	engine := web.New(nil)
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/membership/assignments", func(c *web.Ctx) {
-
-		handle.MembershipAssignmentsPage(c)
-	})
+	engine.Scene(membershipErrScene).Page().GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership/assignments"+query, nil))
 	if rec.Code != http.StatusOK {
@@ -171,9 +170,10 @@ func TestMembershipAssignmentsLoadFailureInjectsNoPagination(t *testing.T) {
 	handle := NewHandle(svc, mbPagProjects{})
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
+	engine.Scene(membershipErrScene).Page().GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership/assignments", nil))
 	if rec.Code != http.StatusOK {
