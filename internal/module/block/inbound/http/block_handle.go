@@ -35,28 +35,36 @@ func NewHandle(svc blockcontract.BlockService, projects projectcontract.ProjectR
 	return h
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[blockdto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.List(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.List(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(blockErrorMessage(err)), blockErrorStatus(err))
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *Handle) Detail(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Detail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[blockdto.DetailReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Detail(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.Detail(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(blockErrorMessage(err)), blockErrorStatus(err))
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // Create 接收标准表单：普通字段由页面控件提交，成功后由 Jet 返回包含下一步链接的片段。
@@ -80,57 +88,76 @@ func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	}), nil
 }
 
-// Update 保留复杂编辑器的明确 JSON 输入，输出仍是 Jet 片段。
-func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+// Update 保留复杂编辑器的明确 JSON 输入，成功后走 Action 协议。
+func (h *Handle) Update(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.UpdateReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
-	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	_, err = h.svc.Update(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Delete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.DeleteForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
-	if err := h.svc.Delete(c.Request().Context(), &blockdto.DeleteReq{ID: form.ID}); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.svc.Delete(ctx, &blockdto.DeleteReq{ID: form.ID})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) BulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BulkDeleteForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
+
 	req, err := form.DeleteRequest()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return facing.WithStatus(err, http.StatusBadRequest)
 	}
-	if err := h.svc.BulkDelete(c.Request().Context(), req); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+
+	err = h.svc.BulkDelete(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) CloneAST(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CloneAST(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[blockdto.CloneReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.CloneAST(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.CloneAST(ctx, req)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(blockErrorMessage(err)), blockErrorStatus(err))
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func blockErrorStatus(err error) int {

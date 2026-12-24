@@ -28,10 +28,10 @@ func setupBlockRoutes(api *web.Router, svc blockcontract.BlockService) {
 	g.JSON().GET("/list", h.List)
 	g.JSON().GET("/detail", h.Detail)
 	g.Fragment().POST("/create", h.Create)
-	g.Fragment().POST("/update", h.Update)
-	g.Fragment().POST("/delete", h.Delete)
+	g.POST("/update", h.Update)
+	g.POST("/delete", h.Delete)
 
-	g.Fragment().POST("/bulk-delete", h.BulkDelete)
+	g.POST("/bulk-delete", h.BulkDelete)
 	g.JSON().POST("/clone", h.CloneAST)
 }
 
@@ -46,15 +46,15 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 
 	adminPages.GET("/blocks",
 		mw.PageAuthz("/api/block/list"),
-		h.BlocksList).Name("admin.block.blocks")
+		h.BlocksList).Page(BlocksPageTemplate).Name("admin.block.blocks")
 
 	adminPages.GET("/blocks/new",
 		mw.CasbinMiddlewareForPathAs("/api/block/create", http.MethodPost),
-		h.BlocksNewPage).Name("admin.block.blocksNew")
+		h.BlocksNewPage).Page(BlocksNewPageTemplate).Name("admin.block.blocksNew")
 
-	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Name("admin.block.blocksEdit")
+	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Page(BlocksEditPageTemplate).Name("admin.block.blocksEdit")
 
-	adminPages.Fragment().POST("/blocks/edit", mw.CasbinMiddlewareForPath("/api/block/update"),
+	adminPages.POST("/blocks/edit", mw.CasbinMiddlewareForPath("/api/block/update"),
 		h.BlockEditSave).Name("admin.block.blocksEditSave")
 
 	adminPages.GET("/blocks/stale/drawer",

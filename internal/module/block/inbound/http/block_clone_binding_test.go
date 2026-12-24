@@ -37,7 +37,7 @@ func TestBlockCloneJSONBinding(t *testing.T) {
 			svc := &cloneBindingBlocks{}
 			h := &Handle{svc: svc}
 			router := web.New(nil)
-			router.POST("/clone", h.CloneAST)
+			router.JSON().POST("/clone", h.CloneAST)
 			req := httptest.NewRequest(http.MethodPost, "/clone?id=query", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", tc.contentType)
 			rec := httptest.NewRecorder()

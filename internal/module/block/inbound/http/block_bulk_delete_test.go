@@ -83,7 +83,7 @@ func bulkDeleteEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/bulk-delete", (&Handle{svc: svc}).BulkDelete)
+	r.Group("").Scene(blockErrScene).POST("/api/block/bulk-delete", (&Handle{svc: svc}).BulkDelete)
 	return r
 }
 
@@ -95,8 +95,8 @@ func bulkDeleteResp(t *testing.T, svc blockcontract.BlockService, form url.Value
 	bulkDeleteEngine(svc).ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("界面响应必须是 HTML，实际 %q，正文：%s", rec.Header().Get("Content-Type"), body)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("Action 响应必须是 X-UI-Action JSON，实际 hdr=%q ct=%q，正文：%s", rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"), body)
 	}
 	return rec.Code, body
 }
@@ -109,8 +109,8 @@ func TestBulkDeleteBindFailIsControlledHTML(t *testing.T) {
 	if status != http.StatusBadRequest {
 		t.Fatalf("绑定失败应为 400，实际 %d", status)
 	}
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染错误片段，实际 %s", firstBlockN(body, 400))
+	if !strings.Contains(body, `"code":400`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("失败应返回标准错误信封，实际 %s", firstBlockN(body, 400))
 	}
 	for _, leak := range []string{"json:", "cannot unmarshal", "Go struct", "binding", "reflect", "dto.BulkDeleteForm"} {
 		if strings.Contains(body, leak) {
@@ -179,11 +179,11 @@ func TestBulkDeleteRejectsWholeBatchOnAnyFailure(t *testing.T) {
 	if status < 400 {
 		t.Fatalf("任一条失败应整批拒绝（4xx），实际 %d", status)
 	}
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染共享错误片段，实际 %s", firstBlockN(body, 600))
+	if !strings.Contains(body, `"message"`) || !strings.Contains(body, `"items"`) {
+		t.Fatalf("失败应返回标准错误信封与明细，实际 %s", firstBlockN(body, 600))
 	}
 	if strings.Contains(body, "<ul>") {
-		t.Fatalf("失败明细不得渲染成列表（属业务数据，随 data 返回），实际 %s", firstBlockN(body, 600))
+		t.Fatalf("失败明细不得渲染成 HTML 列表，实际 %s", firstBlockN(body, 600))
 	}
 }
 

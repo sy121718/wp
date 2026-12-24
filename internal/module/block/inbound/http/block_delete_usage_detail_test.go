@@ -29,7 +29,7 @@ func deleteEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/delete", (&Handle{svc: svc}).Delete)
+	r.Group("").Scene(blockErrScene).POST("/api/block/delete", (&Handle{svc: svc}).Delete)
 	return r
 }
 
@@ -40,8 +40,8 @@ func deleteResp(t *testing.T, svc blockcontract.BlockService, form url.Values) (
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	deleteEngine(svc).ServeHTTP(rec, req)
 	body := rec.Body.String()
-	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("界面响应必须是 HTML，实际 %q，正文：%s", rec.Header().Get("Content-Type"), body)
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("Action 响应必须是 X-UI-Action JSON，实际 hdr=%q ct=%q，正文：%s", rec.Header().Get("X-UI-Action"), rec.Header().Get("Content-Type"), body)
 	}
 	return rec.Code, body
 }
@@ -86,8 +86,8 @@ func TestDeleteBusinessErrorWithoutUsageKeepsPlainMessage(t *testing.T) {
 	if status != http.StatusNotFound {
 		t.Fatalf("不存在应回 404，实际 %d（%s）", status, firstBlockN(body, 400))
 	}
-	if !strings.Contains(body, "data-ui-error") {
-		t.Fatalf("失败应渲染错误片段，实际 %s", firstBlockN(body, 400))
+	if !strings.Contains(body, `"code":404`) || !strings.Contains(body, `"message"`) {
+		t.Fatalf("失败应返回标准错误信封，实际 %s", firstBlockN(body, 400))
 	}
 	if strings.Contains(body, "：") {
 		t.Fatalf("无引用明细的提示里出现了定位后缀：%s", firstBlockN(body, 400))

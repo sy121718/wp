@@ -23,13 +23,13 @@ import (
 
 const (
 	// BlocksPageTemplate 是区块管理整页模板。
-	BlocksPageTemplate = "admin/block/blocks"
+	BlocksPageTemplate = "admin/block/blocks.html"
 
 	// BlocksNewPageTemplate 是新建块整页模板。
-	BlocksNewPageTemplate = "admin/block/block_new"
+	BlocksNewPageTemplate = "admin/block/block_new.html"
 
 	// BlocksEditPageTemplate 是编辑块整页模板。
-	BlocksEditPageTemplate = "admin/block/block_edit"
+	BlocksEditPageTemplate = "admin/block/block_edit.html"
 
 	// StalePagesDrawerTemplate 是待重建页面抽屉片段模板。
 	StalePagesDrawerTemplate = "admin/partials/stale_pages_drawer.html"
@@ -89,78 +89,95 @@ func toBlockRow(b blockcontract.BlockResp) blockdto.BlockRow {
 }
 
 // BlocksNewPage 渲染新建块整页：单一表单，不放列表。
-func (h *Handle) BlocksNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BlocksNewPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	projects, perr := h.projects.List(c.Request().Context())
+
+	ctx := c.Request().Context()
+
+	projects, perr := h.projects.List(ctx)
 	if perr != nil {
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
+
 	selected := projectcontract.PickSelected(req.ProjectID, projects)
-	return c.View(BlocksNewPageTemplate, &blockdto.BlockNewPageData{
+	return &blockdto.BlockNewPageData{
 		Projects: projects, SelectedProject: selected,
-	}), nil
+	}, nil
 }
 
 // BlocksEditPage 渲染编辑块整页：主表单只改名字 / 类型 / 复用方式，正文仍归工作台。
-func (h *Handle) BlocksEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BlocksEditPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[blockdto.BlockEditPageQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID := strings.TrimSpace(req.ProjectID)
 	blockID := strings.TrimSpace(req.ID)
 	if projectID == "" || blockID == "" {
 		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
-	block, derr := h.svc.Detail(c.Request().Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
+	ctx := c.Request().Context()
+
+	block, derr := h.svc.Detail(ctx, &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
 	if derr != nil {
 		return nil, derr
 	}
-	return c.View(BlocksEditPageTemplate, &blockdto.BlockEditPageData{
+
+	return &blockdto.BlockEditPageData{
 		ID: block.ID, ProjectID: block.ProjectID, Name: block.Name,
 		Kind: block.Kind, Category: block.Category, ReuseMode: block.ReuseMode,
 		Version: block.Version,
-	}), nil
+	}, nil
 }
 
 // BlockEditSave 是编辑块整页的标准表单写：只改主字段，正文仍由工作台保存。
-func (h *Handle) BlockEditSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BlockEditSave(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BlockEditForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
+
 	version, perr := strconv.ParseUint(strings.TrimSpace(form.ExpectedVersion), 10, 64)
 	if perr != nil || version == 0 {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
-	if _, uerr := h.svc.Update(c.Request().Context(), &blockcontract.UpdateReq{
+	ctx := c.Request().Context()
+
+	_, uerr := h.svc.Update(ctx, &blockcontract.UpdateReq{
 		ID: form.ID, Name: form.Name, Kind: form.Kind, Category: form.Category,
 		ReuseMode: form.ReuseMode, ExpectedVersion: version,
-	}); uerr != nil {
-		return nil, uerr
+	})
+	if uerr != nil {
+		return uerr
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) BlocksList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	projects, err := h.projects.List(c.Request().Context())
+
+	ctx := c.Request().Context()
+
+	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
+
 	data := &blockdto.BlocksPageData{
 		Projects: projects,
 	}
 	data.SelectedProject = projectcontract.PickSelected(req.ProjectID, projects)
 	if data.SelectedProject != "" {
-		blocks, err := h.svc.List(c.Request().Context(), &blockcontract.ListReq{ProjectID: data.SelectedProject})
+		blocks, err := h.svc.List(ctx, &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {
 			return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 		}
@@ -168,12 +185,12 @@ func (h *Handle) BlocksList(c *web.Ctx) (web.Result, error) {
 		data.Footers = toBlockRows(blocks, "footer")
 		data.Blocks = toOtherBlockRows(blocks)
 
-		h.fillRefCounts(c.Request().Context(), data.SelectedProject, data.Headers, data.Footers, data.Blocks)
+		h.fillRefCounts(ctx, data.SelectedProject, data.Headers, data.Footers, data.Blocks)
 	}
 
-	data.StaleImpact = h.blockStaleImpact(c, c.Request().Context())
+	data.StaleImpact = h.blockStaleImpact(c, ctx)
 
-	return c.View(BlocksPageTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) SaveBlockContent(c *web.Ctx) (web.Result, error) {
