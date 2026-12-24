@@ -172,6 +172,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:       []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "className"},
 			Aliases:     map[string]string{"class": "className"},
 			CloseProps:  []string{"cancelHref", "cancelLabel", "saveLabel", "allowed"},
+			BoolProps:   []string{"allowed", "reload", "bare"},
 			SharedProps: []string{"bare"},
 			BindProps:   []string{"action"}, CloseDefaults: defaultWriteAccess,
 			Required: []string{"id", "action"},
@@ -190,6 +191,7 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:      []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "className"},
 			Aliases:    map[string]string{"class": "className"},
 			CloseProps: []string{"saveLabel", "cancelLabel", "allowed"},
+			BoolProps:  []string{"allowed", "reload", "dirtyGuard"},
 			Required:   []string{"id", "action"},
 			Defaults: map[string]string{
 				"cancelLabel": `t("uiActionCancel", "取消")`,

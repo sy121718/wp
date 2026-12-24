@@ -279,3 +279,34 @@ func TestWriteFeedbackUsesNativeFormTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeActionBooleanProps(t *testing.T) {
+	for _, html := range []string{
+		`<div x-form-actions %s></div>`,
+		`<form x-write id="form" action="/save" %s></form>`,
+		`<form x-drawer id="form" action="/save" %s></form>`,
+	} {
+		for _, a := range []string{`t:allowed="allowed|允许"`, `allowed="yes"`} {
+			if _, err := ExpandAdminSugar("bad.html", strings.Replace(html, "%s", a, 1)); err == nil || !strings.Contains(err.Error(), "allowed") {
+				t.Errorf("%s 属性 %s 应编译失败，得到 %v", html, a, err)
+			}
+		}
+		if got, err := ExpandAdminSugar("ok.html", strings.Replace(html, "%s", `allowed="false"`, 1)); err != nil || !strings.Contains(got, "allowed=false") {
+			t.Errorf("%s 静态 false 应保持布尔语义 %s %v", html, got, err)
+		}
+	}
+	for _, tc := range []struct{ directive, key string }{
+		{"x-write", "bare"}, {"x-write", "reload"}, {"x-drawer", "reload"}, {"x-drawer", "dirty-guard"},
+	} {
+		src := `<form ` + tc.directive + ` id="edit" action="/save" builder="article" ` + tc.key + `="false"></form>`
+		if got, err := ExpandAdminSugar("ok.html", src); err != nil || !strings.Contains(got, strings.Replace(tc.key, "dirty-guard", "dirtyGuard", 1)+"=false") {
+			t.Errorf("%s 布尔值失真 %s %v", src, got, err)
+		}
+		if _, err := ExpandAdminSugar("bad.html", strings.Replace(src, "false", "yes", 1)); err == nil {
+			t.Errorf("%s 应拒绝 yes", tc.key)
+		}
+	}
+	if _, err := ExpandAdminSugar("bad.html", `<input t:disabled="disabled|禁用">`); err == nil {
+		t.Fatal("原生布尔属性不应接受翻译文本")
+	}
+}

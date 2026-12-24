@@ -390,6 +390,9 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 			if targetAttr == "" {
 				return "", 0, p.lineErr(a.line, "<%s> 取词属性 %s 缺少目标属性名", tagName, a.rawName)
 			}
+			if htmlBoolAttrs[strings.ToLower(targetAttr)] {
+				return "", 0, p.lineErr(a.line, "<%s> 布尔属性 %s 不支持取词", tagName, a.rawName)
+			}
 			if !a.hasValue {
 				return "", 0, p.lineErr(a.line, "<%s> %s 必须提供 \"词条key|默认文案\"", tagName, a.rawName)
 			}
@@ -557,6 +560,7 @@ func (p *sugarParser) extractStrictProps(
 	aliases map[string]string,
 	forbidden map[string]string,
 	allowInnerT bool,
+	boolProps ...string,
 ) (props map[string]string, xIfExpr string, innerTKey string, innerTLine int, err error) {
 	props = make(map[string]string, len(attrs))
 	seen := make(map[string]string, len(attrs))
@@ -636,6 +640,9 @@ func (p *sugarParser) extractStrictProps(
 			}
 			if _, ok := allowed[canonKey]; !ok {
 				return nil, "", "", 0, p.lineErr(a.line, "%s 不支持未知属性 %s", tagLabel, a.rawName)
+			}
+			if strings.HasPrefix(a.rawName, "t:") && slices.Contains(boolProps, canonKey) {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 布尔属性 %s 不支持取词，请用 :%s 绑定布尔表达式", tagLabel, a.rawName, canonKey)
 			}
 			if prev, dup := seen[canonKey]; dup {
 				return nil, "", "", 0, p.lineErr(a.line, "%s 属性 %s 与 %s 重复或归一化后冲突（规范名：%s）", tagLabel, a.rawName, prev, canonKey)
@@ -802,6 +809,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		cc.aliasMap,
 		spec.Forbidden,
 		spec.AllowBodyT || spec.DualMode,
+		spec.BoolProps...,
 	)
 	if err != nil {
 		return "", 0, err
