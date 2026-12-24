@@ -56,14 +56,15 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().GET("/admin/administrators/roles/drawer", h.AdministratorRolesDrawer)
-	engine.Group("").Fragment().GET("/admin/administrators/menus/drawer", h.AdministratorMenusDrawer)
-	engine.Group("").Fragment().GET("/admin/roles/permissions/drawer", h.RolePermissionsDrawer)
-	menus := engine.Group("/admin/menus")
+	admin := engine.Group("/admin")
+	admin.GET("/administrators/roles/drawer", h.AdministratorRolesDrawer).Fragment()
+	admin.GET("/administrators/menus/drawer", h.AdministratorMenusDrawer).Fragment()
+	admin.GET("/roles/permissions/drawer", h.RolePermissionsDrawer).Fragment()
+	menus := admin.Group("/menus")
 	menus.GET("", h.MenusPage).Page()
 	menus.GET("/new", h.MenusNewDrawer).Fragment()
 	menus.GET("/edit", h.MenusEditDrawer).Fragment()
-	if err := menus.BindViews(); err != nil {
+	if err := admin.BindViews(); err != nil {
 		t.Fatal(err)
 	}
 	api := adminhttp.NewHandle(svc)
