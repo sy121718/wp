@@ -39,7 +39,10 @@ func newNavigationService(t *testing.T) (*navigationservice.Service, *projectser
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	svc := navigationservice.NewService(db, projects)
-	svc.Link(navigationservice.NavigationLinkDeps{Renderer: navigationrender.Renderer{}})
+	svc.Link(navigationservice.NavigationLinkDeps{
+		Sites:    projectservice.NewSiteService(db, nil),
+		Renderer: navigationrender.Renderer{},
+	})
 	attachNavigationWritePorts(t, svc, db, projects)
 	return svc, projects, project.ID, db
 }
