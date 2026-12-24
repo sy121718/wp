@@ -45,20 +45,17 @@
     </section>
 
     <section x-list-card :title='t("l10nTitle", "多语言内容")'>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>{{ t("l10nColEntity", "实体") }}</th>
-                        <th>{{ t("l10nColPath", "路径") }}</th>
-                        <th>{{ t("l10nColSlots", "槽位") }}</th>
-                        <th>{{ t("l10nColState", "完成度") }}</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table">
+<template x-slot="head">
+    <th t="l10nColEntity">实体</th>
+    <th t="l10nColPath">路径</th>
+    <th t="l10nColSlots">槽位</th>
+    <th t="l10nColState">完成度</th>
+    <th></th>
+</template>
+
                     {{if len(rows) == 0}}
-                    <tr><td class="cell-wrap" colspan="5">{{emptyState(t("l10nEmpty", "没有匹配的内容实体"))}}</td></tr>
+                    <tr><td x-empty-cell>{{emptyState(t("l10nEmpty", "没有匹配的内容实体"))}}</td></tr>
                     {{end}}
                     {{range _, r := rows}}
                     <tr>
@@ -86,9 +83,7 @@
                         </td>
                     </tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         {{pagerBar(.Pagination, .ReqPath)}}
     </section>
 
