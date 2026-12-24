@@ -269,6 +269,14 @@ func TestPurchaseOrderCreateWithAtomicReceive(t *testing.T) {
 		t.Fatalf("单据汇总不正确：收到 %d / 合计 %d", got.ReceivedQuantity, got.TotalQuantity)
 	}
 
+	// 部分收货后锁定明细；收齐后再尝试相同修改时，整单冻结优先。
+	replace := &purchasedto.UpdatePurchaseOrderReq{
+		ID: order.ID, ReplaceLines: true,
+		Lines: []purchasedto.PurchaseLineReq{purchaseLine(p1, v1, 20, 9)},
+	}
+	_, err = f.purchase.UpdatePurchaseOrder(ctx, replace)
+	purchaseErr(t, err, purchaseenums.ErrPurchaseLinesLocked)
+
 	beforeStock := f.stockQty(t, v1.ID, wh.ID)
 	_, err = receiveLine(t, f, order.ID, line1.ID, 5, "REQ-A2")
 	purchaseErr(t, err, purchaseenums.ErrReceiptOverReceive)
@@ -312,11 +320,11 @@ func TestPurchaseOrderCreateWithAtomicReceive(t *testing.T) {
 		t.Fatalf("已入库数量超过采购数量的直写应被 CHECK 约束拒绝")
 	}
 
-	_, err = f.purchase.UpdatePurchaseOrder(ctx, &purchasedto.UpdatePurchaseOrderReq{
-		ID: order.ID, ReplaceLines: true,
-		Lines: []purchasedto.PurchaseLineReq{purchaseLine(p1, v1, 20, 9)},
-	})
-	purchaseErr(t, err, purchaseenums.ErrPurchaseLinesLocked)
+	if !getPurchaseOrder(t, f, order.ID).Frozen {
+		t.Fatal("收齐后应冻结采购单")
+	}
+	_, err = f.purchase.UpdatePurchaseOrder(ctx, replace)
+	purchaseErr(t, err, purchaseenums.ErrPurchaseOrderFrozen)
 	draft := mustPurchaseOrder(t, f, "PO-2026-002", src.ID, wh.ID, []purchasedto.PurchaseLineReq{
 		purchaseLine(p1, v1, 2, 5),
 	})
