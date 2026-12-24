@@ -32,10 +32,14 @@ export const historyMethods = {
         fetch('/workbench/history', {
             method: 'POST',
             credentials: 'same-origin',
-            headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+            redirect: 'error',
+            headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html' }),
             body: form.toString()
         }).then(function (r) {
-            if (!r.ok) { throw new Error('HTTP ' + r.status); }
+            var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
+            if (!r.ok || (ct !== '' && ct.toLowerCase().indexOf('text/html') === -1)) {
+                throw new Error('HTTP ' + r.status);
+            }
             return r.text();
         }).then(function (html) {
             if (seq !== (self as unknown as { _historyReq?: number })._historyReq) return;
@@ -63,12 +67,25 @@ export const historyMethods = {
             fetch('/workbench/history/restore', {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+                redirect: 'error',
+                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }),
                 body: form.toString()
-            }).then(function (r) { return r.json() as Promise<RestoreResp | null>; }).then(function (j) {
-                if (!j || j.code !== 200) {
+            }).then(function (r): Promise<{ ok: boolean; status: number; body: unknown }> {
+                var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
+                if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) {
+                    return Promise.resolve({ ok: false, status: r.status, body: null });
+                }
+                return r.json()
+                    .then(function (body: unknown) { return { ok: r.ok, status: r.status, body: body }; })
+                    .catch(function () { return { ok: false, status: r.status, body: null }; });
+            }).then(function (res) {
+                var j = res.body && typeof res.body === 'object' && !Array.isArray(res.body)
+                    ? (res.body as Record<string, unknown>)
+                    : null;
+                var code = j ? j['code'] : undefined;
+                if (!res.ok || !j || typeof code !== 'number' || code !== 200) {
                     done();
-                    alert((j && j.message) || '恢复失败');
+                    alert((j && typeof j['message'] === 'string' && j['message']) || '恢复失败');
                     return;
                 }
                 // 恢复即覆盖草稿：整页刷新以重新注入文档与版本号（最可靠）。

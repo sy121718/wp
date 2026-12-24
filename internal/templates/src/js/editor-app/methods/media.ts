@@ -221,10 +221,19 @@ export const mediaMethods = {
     // 媒体弹窗：加载分类树（左栏，复用 MediaLib 渲染；可搜索过滤）。
     loadMediaTree() {
         var self = this;
-        fetch('/api/media/category/tree')
-            .then(function (r) { return r.json(); })
-            .then(function (body: WPHTTP<MediaTreeNode[]> | null) {
-                self._mediaTree = Array.isArray(body?.data) ? body.data : [];
+        const path = '/api/media/category/tree';
+        type TreeEndpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+        fetch(path, { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
+            .then(function (r): Promise<unknown> {
+                if (!r.ok) return Promise.resolve(null);
+                return r.json().catch(function () { return null; });
+            })
+            .then(function (raw: unknown) {
+                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+                var env = raw as Record<string, unknown>;
+                if (typeof env['code'] === 'number' && env['code'] >= 400) return;
+                var data: TreeEndpoint['data'] = Array.isArray(env['data']) ? (env['data'] as MediaTreeNode[]) : null;
+                self._mediaTree = data || [];
                 self.renderMediaTree();
             })
             .catch(function () { /* 树加载失败不阻塞网格 */ });
@@ -286,18 +295,29 @@ export const mediaMethods = {
         var self = this;
         if (!grid.firstChild) grid.innerHTML = '<p class="wb-empty">加载中…</p>'; // 已有内容时保留旧 DOM：容器高度不归零，滚动位置不会被钳回顶部
         var seq = (self._mediaReq = (self._mediaReq || 0) + 1);
-        var qs = 'page=1&limit=120';
-        if (self._mediaCategory > 0) qs += '&category_id=' + self._mediaCategory;
-        if (self._mediaSearch) qs += '&search=' + encodeURIComponent(self._mediaSearch);
-        fetch('/api/media/list?' + qs)
-            .then(function (r) {
+        const path = '/api/media/list';
+        type ListEndpoint = WPBrowserEndpoints[`GET ${typeof path}`];
+        var input: ListEndpoint['input'] = { page: `${BigInt(1)}`, limit: `${BigInt(120)}` };
+        if (self._mediaCategory > 0 && Number.isSafeInteger(self._mediaCategory)) {
+            input.category_id = `${BigInt(self._mediaCategory)}`;
+        }
+        if (self._mediaSearch) input.search = self._mediaSearch;
+        var qs = new URLSearchParams(input).toString();
+        fetch(path + '?' + qs, { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
+            .then(function (r): Promise<unknown> {
                 if (!r.ok) { throw new Error('HTTP ' + r.status); }
-                return r.json();
+                return r.json().catch(function (): never { throw new Error('invalid json'); });
             })
-            .then(function (body: WPHTTP<MediaList> | null) {
+            .then(function (raw: unknown) {
                 if (seq !== self._mediaReq) return;
+                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad envelope');
+                var env = raw as Record<string, unknown>;
+                if (typeof env['code'] === 'number' && env['code'] >= 400) throw new Error('bad code');
+                var data = env['data'] && typeof env['data'] === 'object' && !Array.isArray(env['data'])
+                    ? (env['data'] as Record<string, unknown>)
+                    : null;
                 grid.innerHTML = '';
-                var list = Array.isArray(body?.data?.list) ? body.data.list : [];
+                var list = data && Array.isArray(data['list']) ? (data['list'] as MediaAsset[]) : [];
                 self._mediaCache = list;
                 if (!list.length) {
                     grid.innerHTML = '<p class="wb-empty">媒体库为空，点右上「上传图片」</p>';
@@ -340,16 +360,26 @@ export const mediaMethods = {
         // 客户端只做格式/类型拦截：WebP 由媒体库解码转 JPEG 变体，
         // 其余非图片文件按媒体库白名单处理，错误信息不泄漏服务端内部原文。
         if (!isUploadableImage(file)) { alert('仅支持 JPG/PNG/GIF/WebP 图片'); return; }
+        const path = '/api/media/upload';
+        type UploadEndpoint = WPBrowserEndpoints[`POST ${typeof path}`];
+        var payload = { file: file } satisfies UploadEndpoint['input'];
         var form = new FormData();
-        form.append('file', file);
-        fetch('/api/media/upload', { method: 'POST', headers: csrfHeaders({}), body: form })
-            .then(function (r) {
+        form.append('file', payload.file);
+        fetch(path, { method: 'POST', credentials: 'same-origin', redirect: 'error', headers: csrfHeaders({ Accept: 'application/json' }), body: form })
+            .then(function (r): Promise<unknown> {
                 if (!r.ok) throw new Error('上传失败，请稍后重试');
-                return r.json();
+                return r.json().catch(function (): never { throw new Error('上传响应无法解析'); });
             })
-            .then(function (body: WPHTTP<MediaAsset> | null) {
-                if (body && body.code >= 400) { alert(body.message || '上传失败'); return; }
-                var item = body?.data;
+            .then(function (raw: unknown) {
+                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { alert('上传响应异常，请重试'); return; }
+                var body = raw as Record<string, unknown>;
+                if (typeof body['code'] === 'number' && body['code'] >= 400) {
+                    alert((typeof body['message'] === 'string' && body['message']) || '上传失败');
+                    return;
+                }
+                var item = body['data'] && typeof body['data'] === 'object' && !Array.isArray(body['data'])
+                    ? (body['data'] as MediaAsset)
+                    : null;
                 var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || '');
                 if (!item || !imageURL) { alert('上传响应缺少有效的完整媒体地址'); return; }
                 item.url = imageURL;

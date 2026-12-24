@@ -22,23 +22,52 @@ export function initTemplateEntitySwitcher(meta: EditorMeta, csrfHeaders: CsrfHe
     var timer: number | undefined;
     var lastSeq = 0;
 
+    function isJSONResponse(r: Response): boolean {
+        var ct = r.headers && typeof r.headers.get === 'function' ? (r.headers.get('content-type') || '') : '';
+        return ct === '' || ct.toLowerCase().indexOf('application/json') !== -1;
+    }
+
+    function isRecord(value: unknown): value is Record<string, unknown> {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
     function search(q: string, ids?: string[]): Promise<EntityHit[]> {
-        var payload: Record<string, unknown> = { q: q, limit: 12, ids: ids || [], projectId: meta.projectId || '' };
+        var bodyJSON: string;
+        if (meta.entityType === 'product') {
+            type ProductEndpoint = WPBrowserEndpoints['POST /workbench/product-search'];
+            bodyJSON = JSON.stringify({ q: q, limit: 12, ids: ids || [], projectId: meta.projectId || '' } satisfies ProductEndpoint['input']);
+        } else {
+            type ArticleEndpoint = WPBrowserEndpoints['POST /workbench/article-search'];
+            bodyJSON = JSON.stringify({ q: q, limit: 12, ids: ids || [], projectId: meta.projectId || '' } satisfies ArticleEndpoint['input']);
+        }
         return fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: csrfHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(payload)
+            redirect: 'error',
+            headers: csrfHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
+            body: bodyJSON
         })
-            .then(function (r: Response) { return r.json(); })
-            .then(function (j: { code?: number; data?: Array<{ id?: string; name?: string; title?: string; slug?: string }> } | null) {
-                if (!j || (j.code && j.code >= 400) || !Array.isArray(j.data)) return [];
-                return j.data
-                    .filter(function (row) { return !!(row && row.id); })
-                    .map(function (row): EntityHit {
-                        var title = String((meta.entityType === 'product' ? row.name : row.title) || row.slug || row.id);
-                        return { id: String(row.id), label: title };
-                    });
+            .then(function (r: Response): Promise<unknown> {
+                if (!r.ok || !isJSONResponse(r)) return Promise.resolve(null);
+                return r.json().catch(function () { return null; });
+            })
+            .then(function (raw: unknown): EntityHit[] {
+                if (!isRecord(raw)) return [];
+                var code = raw['code'];
+                if (code !== undefined && (typeof code !== 'number' || code >= 400)) return [];
+                var rows = raw['data'];
+                if (!Array.isArray(rows)) return [];
+                var hits: EntityHit[] = [];
+                for (var i = 0; i < rows.length; i++) {
+                    var row: unknown = rows[i];
+                    if (!isRecord(row) || typeof row['id'] !== 'string' || !row['id']) continue;
+                    var primary = meta.entityType === 'product' ? row['name'] : row['title'];
+                    var label = typeof primary === 'string' && primary
+                        ? primary
+                        : (typeof row['slug'] === 'string' && row['slug'] ? row['slug'] : row['id']);
+                    hits.push({ id: row['id'], label: label });
+                }
+                return hits;
             })
             .catch(function (): EntityHit[] { return []; });
     }

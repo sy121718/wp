@@ -42,18 +42,41 @@ function csrfHeaders(extra?: Record<string, string>): Record<string, string> {
 }
 function request(url: string, body: unknown): Promise<Record<string, unknown>> {
     return fetch(url, {
-        method: 'POST', credentials: 'same-origin',
-        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+        method: 'POST', credentials: 'same-origin', redirect: 'error',
+        headers: csrfHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
         body: JSON.stringify(body)
     }).then(function (response: Response): Promise<Record<string, unknown>> {
-        return response.json().catch(function (): never { throw new Error('服务返回了无法识别的结果，请重试。'); }).then(function (result: WPHTTP<Record<string, unknown>> | null) {
-            if (!response.ok || !result || (result.code ?? 0) >= 400) {
-                var error = new Error((result && result.message) || '操作失败，请重试。') as Error & { status?: number; data?: unknown };
+        var ct = (response.headers && typeof response.headers.get === 'function' ? response.headers.get('content-type') : '') || '';
+        if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) {
+            var typeErr = new Error('服务返回了无法识别的结果，请重试。') as Error & { status?: number };
+            typeErr.status = response.status;
+            return Promise.reject(typeErr);
+        }
+        return response.json().catch(function (): never {
+            var parseErr = new Error('服务返回了无法识别的结果，请重试。') as Error & { status?: number };
+            parseErr.status = response.status;
+            throw parseErr;
+        }).then(function (raw: unknown) {
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+                var badErr = new Error('服务返回了无法识别的结果，请重试。') as Error & { status?: number };
+                badErr.status = response.status;
+                throw badErr;
+            }
+            var result = raw as Record<string, unknown>;
+            var code = result['code'];
+            if (typeof code !== 'number' || !response.ok || code >= 400 || (response.status >= 400 && code < 400)) {
+                var message = typeof result['message'] === 'string' && result['message'] ? result['message'] : '操作失败，请重试。';
+                var error = new Error(message) as Error & { status?: number; data?: unknown };
                 error.status = response.status;
-                error.data = result && result.data;
+                error.data = result['data'];
                 throw error;
             }
-            return result.data || {};
+            var data = result['data'];
+            if (data === undefined || data === null) return {};
+            if (typeof data !== 'object' || Array.isArray(data)) {
+                throw new Error('服务返回了无法识别的结果，请重试。');
+            }
+            return data as Record<string, unknown>;
         });
     });
 }
