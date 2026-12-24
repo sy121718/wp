@@ -181,9 +181,12 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 			LastActiveAt: now.Unix(),
 		}
 		if uerr := cache.SetJSON(ctx, sessionKeyByHash(hash), sess, ttl); uerr != nil {
-			if rerr := unindexSession(ctx, fresh.ID, hash); rerr != nil {
+			// ctx 可能已取消，必须用无取消且有界的上下文清理已写入的设备索引，避免留下孤儿索引。
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+			if rerr := unindexSession(cleanupCtx, fresh.ID, hash); rerr != nil {
 				logger.Scene("user").Error(rerr, "登录失败回滚设备索引失败")
 			}
+			cancel()
 			return uerr
 		}
 		sessionWritten = true

@@ -46,6 +46,7 @@ type mailUnavailable struct{}
 func (m *mailUnavailable) Error() string { return "邮件服务不可用（测试替身）" }
 
 type userFixture struct {
+	db    *gorm.DB
 	svc   *userservice.Service
 	m     *usermodel.UserModel
 	pm    *usermodel.UserProfileModel
@@ -64,6 +65,7 @@ func newUserFixture(t *testing.T) *userFixture {
 	prefm := usermodel.NewUserPreferenceModel(db)
 	fm := &fakeMail{}
 	return &userFixture{
+		db:    db,
 		svc:   userservice.NewService(db, fm, "测试站"),
 		m:     m,
 		pm:    pm,

@@ -2,8 +2,10 @@ package feature
 
 import (
 	"context"
+	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -11,6 +13,7 @@ import (
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/cache"
+	"go_wp/pkg/crypto"
 	"go_wp/public/test/support"
 )
 
@@ -343,5 +346,264 @@ func TestChangePasswordRollsBackOnSessionStoreFailure(t *testing.T) {
 	}
 	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "chgfail", Password: "old-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"}); err == nil {
 		t.Fatal("改密成功后旧口令不应再登录")
+	}
+}
+
+func installDeferredUserCommitFailure(t *testing.T, f *userFixture, sleepSeconds string) func() {
+	t.Helper()
+	if err := f.db.Exec(`
+		CREATE OR REPLACE FUNCTION fail_user_commit_for_test()
+		RETURNS trigger AS $$
+		BEGIN
+			IF ` + sleepSeconds + ` > 0 THEN
+				PERFORM pg_sleep(` + sleepSeconds + `);
+			END IF;
+			RAISE EXCEPTION 'injected commit failure for test';
+		END;
+		$$ LANGUAGE plpgsql;
+	`).Error; err != nil {
+		t.Fatalf("安装测试触发器函数失败: %v", err)
+	}
+	if err := f.db.Exec(`
+		DROP TRIGGER IF EXISTS trg_fail_user_commit_for_test ON users;
+		CREATE CONSTRAINT TRIGGER trg_fail_user_commit_for_test
+		AFTER UPDATE ON users
+		DEFERRABLE INITIALLY DEFERRED
+		FOR EACH ROW
+		EXECUTE FUNCTION fail_user_commit_for_test();
+	`).Error; err != nil {
+		t.Fatalf("安装延迟提交失败触发器失败: %v", err)
+	}
+	drop := func() {
+		_ = f.db.Exec(`DROP TRIGGER IF EXISTS trg_fail_user_commit_for_test ON users`).Error
+		_ = f.db.Exec(`DROP FUNCTION IF EXISTS fail_user_commit_for_test()`).Error
+	}
+	t.Cleanup(drop)
+	return drop
+}
+
+func clearUserSessionIndex(t *testing.T, idxKey string) {
+	t.Helper()
+	client, err := cache.GetRedis()
+	if err != nil {
+		t.Fatalf("获取 Redis 客户端失败: %v", err)
+	}
+	clear := func() {
+		bg := context.Background()
+		hashes, zerr := client.ZRange(bg, idxKey, 0, -1).Result()
+		if zerr == nil {
+			for _, h := range hashes {
+				_ = client.Del(bg, "gwp:userauth:sess:"+h).Err()
+			}
+		}
+		_ = client.Del(bg, idxKey).Err()
+	}
+	clear()
+	t.Cleanup(clear)
+}
+
+func TestLoginCompensatesSessionOnCommitFailure(t *testing.T) {
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Skipf("Redis不可用: %v", err)
+	}
+	f := newUserFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	activeUser(t, f, "commitfail", "commit-fail@example.invalid", "password-123")
+	u, err := f.m.GetByEmail(ctx, "commit-fail@example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	idxKey := "gwp:userauth:user:" + strconv.FormatUint(u.ID, 10) + ":sess"
+	// 隔离 PG 测试库自增 ID 会复用，清理该 ID 残留的共享 Redis 会话索引。
+	clearUserSessionIndex(t, idxKey)
+
+	oldSess, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "commitfail", Password: "password-123"}, userservice.SessionMeta{IP: "127.0.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldHash := crypto.Sha256(oldSess.Token)
+
+	drop := installDeferredUserCommitFailure(t, f, "0")
+
+	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "commitfail", Password: "password-123"}, userservice.SessionMeta{IP: "127.0.0.2"}); err == nil {
+		t.Fatal("事务提交失败时 Login 必须返回错误")
+	}
+
+	client, err := cache.GetRedis()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hashes, err := client.ZRevRange(ctx, idxKey, 0, -1).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hashes) != 1 || hashes[0] != oldHash {
+		t.Fatalf("提交失败后设备索引应只保留既有会话，实际数量=%d", len(hashes))
+	}
+	if got, _ := f.svc.ResolveSession(ctx, oldSess.Token); got == nil {
+		t.Fatal("既有会话不应被失败登录的补偿误伤")
+	}
+
+	drop()
+	retried, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "commitfail", Password: "password-123"}, userservice.SessionMeta{IP: "127.0.0.2"})
+	if err != nil {
+		t.Fatalf("故障解除后正常重试登录应成功: %v", err)
+	}
+	if got, _ := f.svc.ResolveSession(ctx, retried.Token); got == nil {
+		t.Fatal("重试登录后的新会话应有效")
+	}
+}
+
+func TestLoginCompensatesSessionWhenCanceledDuringCommit(t *testing.T) {
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Skipf("Redis不可用: %v", err)
+	}
+	f := newUserFixture(t)
+	if f == nil {
+		return
+	}
+	bg := context.Background()
+	activeUser(t, f, "cancelcommit", "cancel-commit@example.invalid", "password-123")
+	u, err := f.m.GetByEmail(bg, "cancel-commit@example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	idxKey := "gwp:userauth:user:" + strconv.FormatUint(u.ID, 10) + ":sess"
+	// 隔离 PG 测试库自增 ID 会复用，清理该 ID 残留的共享 Redis 会话索引。
+	clearUserSessionIndex(t, idxKey)
+
+	oldSess, err := f.svc.Login(bg, &userdto.LoginReq{Account: "cancelcommit", Password: "password-123"}, userservice.SessionMeta{IP: "127.0.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldHash := crypto.Sha256(oldSess.Token)
+
+	drop := installDeferredUserCommitFailure(t, f, "0.25")
+	reqCtx, cancel := context.WithCancel(bg)
+	defer cancel()
+
+	client, err := cache.GetRedis()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var observedNewHash string
+	var observeMu sync.Mutex
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			hashes, zerr := client.ZRevRange(bg, idxKey, 0, -1).Result()
+			if zerr == nil && len(hashes) == 2 {
+				for _, h := range hashes {
+					if h != oldHash {
+						// 等待 session key 也写入 Redis，确保真正命中 COMMIT 阶段再取消上下文。
+						if exists, eerr := client.Exists(bg, "gwp:userauth:sess:"+h).Result(); eerr == nil && exists == 1 {
+							observeMu.Lock()
+							observedNewHash = h
+							observeMu.Unlock()
+							cancel()
+							return
+						}
+					}
+				}
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+
+	_, loginErr := f.svc.Login(reqCtx, &userdto.LoginReq{Account: "cancelcommit", Password: "password-123"}, userservice.SessionMeta{IP: "127.0.0.2"})
+	<-done
+	if loginErr == nil {
+		t.Fatal("提交阶段被取消且触发失败时 Login 必须返回错误")
+	}
+	observeMu.Lock()
+	newHash := observedNewHash
+	observeMu.Unlock()
+	if newHash == "" {
+		t.Fatalf("未能观测到新会话写入 Redis 后进入 COMMIT 阶段: loginErr=%v", loginErr)
+	}
+
+	hashes, err := client.ZRevRange(bg, idxKey, 0, -1).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hashes) != 1 || hashes[0] != oldHash {
+		t.Fatalf("请求取消后补偿仍应清除新会话索引，实际数量=%d", len(hashes))
+	}
+	exists, err := client.Exists(bg, "gwp:userauth:sess:"+newHash).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exists != 0 {
+		t.Fatal("请求取消后补偿仍应清除新会话键")
+	}
+	if got, _ := f.svc.ResolveSession(bg, oldSess.Token); got == nil {
+		t.Fatal("请求取消后的补偿不得误伤既有会话")
+	}
+
+	drop()
+	if _, err := f.svc.Login(bg, &userdto.LoginReq{Account: "cancelcommit", Password: "password-123"}, userservice.SessionMeta{IP: "127.0.0.2"}); err != nil {
+		t.Fatalf("触发器移除后应可正常登录: %v", err)
+	}
+}
+
+func TestChangePasswordSerializesConcurrentOldPasswordLogin(t *testing.T) {
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Skipf("Redis不可用: %v", err)
+	}
+	f := newUserFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	activeUser(t, f, "chgloginrace", "chg-login-race@example.invalid", "old-password-123")
+	u, err := f.m.GetByEmail(ctx, "chg-login-race@example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clearUserSessionIndex(t, "gwp:userauth:user:"+strconv.FormatUint(u.ID, 10)+":sess")
+
+	start := make(chan struct{})
+	var loginResp *userdto.LoginResp
+	var loginErr, changeErr error
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		<-start
+		loginResp, loginErr = f.svc.Login(ctx, &userdto.LoginReq{
+			Account:  "chgloginrace",
+			Password: "old-password-123",
+		}, userservice.SessionMeta{IP: "127.0.0.1"})
+	}()
+	go func() {
+		defer wg.Done()
+		<-start
+		changeErr = f.svc.ChangePassword(ctx, &userdto.ChangePasswordReq{
+			UserID:      u.ID,
+			OldPassword: "old-password-123",
+			NewPassword: "new-password-456",
+		})
+	}()
+	close(start)
+	wg.Wait()
+
+	if changeErr != nil {
+		t.Fatalf("正常改密失败: %v", changeErr)
+	}
+	if loginErr == nil && loginResp != nil {
+		if got, _ := f.svc.ResolveSession(ctx, loginResp.Token); got != nil {
+			t.Fatal("旧口令并发登录产生的会话必须在改密后失效")
+		}
+	}
+	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "chgloginrace", Password: "old-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"}); err == nil {
+		t.Fatal("改密成功后旧口令不应再登录")
+	}
+	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "chgloginrace", Password: "new-password-456"}, userservice.SessionMeta{IP: "127.0.0.1"}); err != nil {
+		t.Fatalf("改密成功后新口令应可正常登录: %v", err)
 	}
 }
