@@ -438,7 +438,7 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 	if err != nil || inst.DeletedAt != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
-	if req.ExpectedVersion > 0 && req.ExpectedVersion != inst.DraftVersion {
+	if req.ExpectedVersion != nil && *req.ExpectedVersion != inst.DraftVersion {
 		return nil, presentationenums.DraftVersionConflict()
 	}
 

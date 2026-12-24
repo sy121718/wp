@@ -45,7 +45,8 @@ type SaveOverrideReq struct {
 
 	Document json.RawMessage `json:"document" form:"document" binding:"required"`
 
-	ExpectedVersion int64 `json:"expectedVersion" form:"expectedVersion"`
+	// 画布首次保存的版本是 0；只有不指定版本的内部调用才使用 nil。
+	ExpectedVersion *int64 `json:"expectedVersion" form:"expectedVersion"`
 
 	ConfirmDetach bool `json:"confirmDetach" form:"confirmDetach"`
 
@@ -69,7 +70,7 @@ func (r *WorkbenchSaveReq) Override() *SaveOverrideReq {
 		InstanceID:      strings.TrimSpace(r.ID),
 		ProjectID:       r.ProjectID,
 		Document:        r.DraftDocument,
-		ExpectedVersion: r.ExpectedVersion,
+		ExpectedVersion: &r.ExpectedVersion,
 		ConfirmDetach:   r.ConfirmDetach,
 		FreezeBindings:  r.FreezeBindings,
 	}

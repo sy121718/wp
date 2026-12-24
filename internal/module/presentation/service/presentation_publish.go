@@ -43,7 +43,7 @@ func publishFailedErr(err error) error {
 	if errors.Is(err, errPublishTargetDisabled) {
 		return err
 	}
-	if fact, ok := facing.FactOf(err); ok && fact.Key == presentationenums.ErrAccessPending {
+	if fact, ok := facing.FactOf(err); ok && (fact.Key == presentationenums.ErrAccessPending || fact.Key == presentationenums.ErrDraftClash) {
 		return err
 	}
 	var inputErr *publishInputError

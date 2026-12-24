@@ -88,6 +88,14 @@ func fieldValue(fields []any, key string) any {
 	return nil
 }
 
+func TestPublishFailedErrKeepsDraftConflict(t *testing.T) {
+	// 提交事务更新草稿时仍可能输给另一个编辑者，此时必须和保存前的版本冲突一致。
+	conflict := presentationenums.DraftVersionConflict()
+	if got := publishFailedErr(conflict); !errors.Is(got, conflict) {
+		t.Fatalf("草稿版本冲突被包装成其他错误: %v", got)
+	}
+}
+
 func TestPublishFailedErrKeepsInputErrorRaw(t *testing.T) {
 	inner := errors.New(presentationenums.ErrNoTemplate)
 	got := publishFailedErr(&publishInputError{err: inner})
