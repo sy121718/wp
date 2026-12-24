@@ -1,8 +1,8 @@
 package main
 
 import (
-	json "go_wp/pkg/jsonx"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"os"
 	"path/filepath"
 	"slices"
@@ -28,7 +28,7 @@ func TestCandidates(t *testing.T) {
 	for i := 0; i < 18; i++ {
 		src += fmt.Sprintf("{{v%d := .X}}\n", i)
 	}
-	f := analyze(sample, []byte(src+"<x-list-card>{{csrf}}{{late := 1}}"+strings.Repeat("{{x}}", 8)))
+	f := analyze(sample, []byte(src+"<section x-list-card>{{csrf}}{{late := 1}}"+strings.Repeat("{{x}}", 8)))
 	if f.Module != "product" || f.Category != "page" || f.Pre != 20 || f.Max != 10 || len(f.Names) != 18 {
 		t.Fatalf("统计错误: %+v", f)
 	}
@@ -54,7 +54,7 @@ func TestExclusions(t *testing.T) {
 {{block pageTitle()}}A{{end}}{{block topbarTitle()}}B{{end}}
 {{block body()}}{{csrf = .Token}}{{if canAccess("url")}}{{end}}
 {* isset(.Buttons["a"]) isset(canAccess) *}
-` + boundary + `{{late := 1}}<x-list-card>{{yield listCardOpen()}}`
+` + boundary + `{{late := 1}}<section x-list-card>{{yield listCardOpen()}}`
 		if f := analyze(sample, []byte(src)); len(f.Hits) != 0 || f.Pre != 0 {
 			t.Fatal(f)
 		}
@@ -109,5 +109,28 @@ func TestInventoryAndComparison(t *testing.T) {
 	b.Files["internal/templates/demo.jet"] = fileInfo{SHA256: "changed"}
 	if got := changes(a, b); !slices.Equal(got, []string{"- " + sample, "~ internal/templates/demo.jet map[] -> map[]", "+ added.jet"}) {
 		t.Fatal(got)
+	}
+}
+
+func TestNativeListImportCandidates(t *testing.T) {
+	const prefix = `{{extends "layout"}}
+{{import "../partials/list_shell.html"}}
+{{block body()}}`
+	for _, tc := range []struct {
+		body string
+		hit  bool
+	}{
+		{`<section x-list-filter></section>`, true},
+		{`<section
+   x-list-card title="示例"></section>`, true},
+		{`<section data-x-list-card></section>`, false},
+		{`<section x-list-card-extra></section>`, false},
+		{`{* <section x-list-card></section> *}`, false},
+		{`<section x-list-card></section>{{yield listCardTools()}}`, false},
+	} {
+		f := analyze(sample, []byte(prefix+tc.body+"{{end}}"))
+		if (len(f.Hits["list"]) > 0) != tc.hit {
+			t.Errorf("%s 列表导入统计不符：%v", tc.body, f.Hits)
+		}
 	}
 }

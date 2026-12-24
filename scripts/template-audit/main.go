@@ -3,9 +3,9 @@ package main
 
 import (
 	"crypto/sha256"
-	json "go_wp/pkg/jsonx"
 	"flag"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -17,20 +17,21 @@ import (
 )
 
 // 修改统计规则必须升级版本，禁止把不同口径的快照直接相减。
-const version = "template-audit-v1"
+const version = "template-audit-v2"
 
 var roots = []string{"internal/templates", "pkg/view/ui/templates", "internal/builder", "pkg/builder"}
 var metrics = []string{"pre10", "pre20", "title", "list", "probe", "mixed", "csrf", "init", "dense", "single"}
 var (
-	comment   = regexp.MustCompile(`(?s)\{\*.*?\*\}`)
-	extends   = regexp.MustCompile(`\{\{\s*extends\s+`)
-	body      = regexp.MustCompile(`\{\{\s*block\s+body\s*\(.*?\}\}`)
-	stop      = regexp.MustCompile(`<[a-zA-Z!]|\{\{\s*(?:yield|include)\b`)
-	decl      = regexp.MustCompile(`\{\{\s*(\w+)\s*:=`)
-	word      = regexp.MustCompile(`\w+`)
-	titles    = regexp.MustCompile(`(?s)\{\{\s*block\s+(pageTitle|topbarTitle)\(\)\s*\}\}(.*?)\{\{\s*end\s*\}\}`)
-	listYield = regexp.MustCompile(`yield\s+list`)
-	initGuard = regexp.MustCompile(`\{\{\s*\w+\s*:=\s*(?:""|false|\d+)\s*\}\}\s*\{\{\s*if isset`)
+	comment     = regexp.MustCompile(`(?s)\{\*.*?\*\}`)
+	extends     = regexp.MustCompile(`\{\{\s*extends\s+`)
+	body        = regexp.MustCompile(`\{\{\s*block\s+body\s*\(.*?\}\}`)
+	stop        = regexp.MustCompile(`<[a-zA-Z!]|\{\{\s*(?:yield|include)\b`)
+	decl        = regexp.MustCompile(`\{\{\s*(\w+)\s*:=`)
+	word        = regexp.MustCompile(`\w+`)
+	titles      = regexp.MustCompile(`(?s)\{\{\s*block\s+(pageTitle|topbarTitle)\(\)\s*\}\}(.*?)\{\{\s*end\s*\}\}`)
+	listSection = regexp.MustCompile(`<section\b[^>]*\sx-list-(?:card|filter)(?:\s|>)`)
+	listYield   = regexp.MustCompile(`yield\s+list`)
+	initGuard   = regexp.MustCompile(`\{\{\s*\w+\s*:=\s*(?:""|false|\d+)\s*\}\}\s*\{\{\s*if isset`)
 )
 
 type fileInfo struct {
@@ -113,7 +114,7 @@ func analyze(path string, raw []byte) fileInfo {
 			hit("title", b[0])
 		}
 	}
-	if i := strings.Index(s, `import "../partials/list_shell.html"`); i >= 0 && strings.Contains(s, "<x-list-") && !listYield.MatchString(s) {
+	if i := strings.Index(s, `import "../partials/list_shell.html"`); i >= 0 && listSection.MatchString(s) && !listYield.MatchString(s) {
 		hit("list", i)
 	}
 	if i := strings.Index(s, "canAccess("); i >= 0 && strings.Contains(s, "isset(.Buttons[") {
@@ -270,8 +271,11 @@ func readBaseline(path string) (snapshot, error) {
 	if err = json.Unmarshal(data, &b); err != nil {
 		return b, err
 	}
-	if b.Version != version || len(b.Files) == 0 || b.Digest != digest(b.Files) {
-		return b, fmt.Errorf("基线版本、文件数量或摘要不符：%s", path)
+	if b.Version != version {
+		return b, fmt.Errorf("基线 %s 使用 %s，当前使用 %s。请用 -out 另存同版本快照后再比较", path, b.Version, version)
+	}
+	if len(b.Files) == 0 || b.Digest != digest(b.Files) {
+		return b, fmt.Errorf("基线文件数量或摘要不符：%s", path)
 	}
 	return b, nil
 }
