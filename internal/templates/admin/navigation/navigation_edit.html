@@ -78,22 +78,16 @@
             <input type="hidden" name="path" value="{{f.Path}}">
             <input type="hidden" name="target" value="{{f.Target}}">
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="nav-edit-panel-block">{{t("navPanelLabel", "悬浮面板（超级菜单）")}}</label>
-                    <select class="form-select" id="nav-edit-panel-block" name="panelBlockId">
+                <select x-field :label='t("navPanelLabel", "悬浮面板（超级菜单）")' class="form-select" id="nav-edit-panel-block" name="panelBlockId">
                         <option value="">{{t("navPanelNone", "（无面板）")}}</option>
                         {{range _, b := .PanelBlocks}}
                         <option value="{{b.ID}}"{{if b.ID == f.PanelBlockID}} selected{{end}}>{{b.Name}}</option>
                         {{end}}
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="nav-edit-panel-width">{{t("navPanelWidth", "面板宽度")}}</label>
-                    <select class="form-select" id="nav-edit-panel-width" name="panelWidth">
+                <select x-field :label='t("navPanelWidth", "面板宽度")' class="form-select" id="nav-edit-panel-width" name="panelWidth">
                         <option value="auto"{{if f.PanelWidth != "full"}} selected{{end}}>{{t("navWidthAuto", "宽度：跟随内容")}}</option>
                         <option value="full"{{if f.PanelWidth == "full"}} selected{{end}}>{{t("navWidthFull", "宽度：通栏")}}</option>
                     </select>
-                </div>
             </div>
             </form>
         {{if canAccess("/api/block/create", "POST")}}
