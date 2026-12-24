@@ -100,7 +100,8 @@ func TestEditorGlobalrefPolishBrowser(t *testing.T) {
 	})
 	templateSvc := &globalrefPolishTemplates{document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"结构模板页眉"}}]}`)}
 	templateHandle := workbenchModeDeps{contentTemplates: templateSvc, blocks: &workbenchBlockStub{}, pages: &workbenchPageStub{page: &pagedto.PageResp{}}}.newHandle()
-	router.GET("/workbench", templateHandle.Workbench)
+	view.InstallOnRouter(router)
+	router.Group("").Scene(workbenchErrScene).Page().GET("/workbench", templateHandle.Workbench)
 	router.GET("/workbench/template/preview", func(c *web.Ctx) {
 		markup, e := compile(templateSvc.document, builder.CompileModePreview)
 		if e != nil {

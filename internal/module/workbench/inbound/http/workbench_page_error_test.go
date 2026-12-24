@@ -23,6 +23,7 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
@@ -52,12 +53,12 @@ func (s *workbenchPageStub) Detail(_ context.Context, _ *pagedto.DetailReq) (*pa
 	return s.page, nil
 }
 
-func newWorkbenchDocumentRouter(t *testing.T, path string, handler web.Middleware) *web.Router {
+func newWorkbenchDocumentRouter(t *testing.T, path string, handler any) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	jet.InstallRenderScope()
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	router.Use(view.FailureMiddleware(view.RenderFailure))
+	view.InstallOnRouter(router)
 	router.Group("").Page().GET(path, handler)
 	return router
 }
@@ -520,33 +521,41 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		want []string
 	}{
 		{
-			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL, rawEntityType, rawEntityID, rawProjectID string) {",
+			"func (h *Handle) Workbench(c *web.Ctx) (web.Result, error) {",
+			[]string{"renderCanvas(c, &meta, documentJSON,"},
+		},
+		{
+			"func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (web.Result, error) {",
 			[]string{
-				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrBlockNotFound))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrBlockEncodeFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
+				`return nil, facing.WithStatus(facing.New(workbenchenums.ErrEditorMetaEncodeFailed), http.StatusInternalServerError)`,
+				"return c.View(CanvasLayoutTemplate, view), nil",
 			},
 		},
 		{
-			"func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEntityID, rawProjectID string) {",
+			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {",
 			[]string{
-				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))",
-				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrTemplateNotFound))",
-				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrTemplateEncodeFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockEncodeFailed), http.StatusInternalServerError)",
+				"renderCanvas(c, &meta, documentJSON,",
 			},
 		},
 		{
-			"func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {",
+			"func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {",
 			[]string{
-				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrInstanceEditNotAssembled))",
-				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrInstanceNotFound))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrDraftEncodeFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled), http.StatusServiceUnavailable)",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateEncodeFailed), http.StatusInternalServerError)",
+				"renderCanvas(c, &meta, documentJSON,",
+			},
+		},
+		{
+			"func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {",
+			[]string{
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceEditNotAssembled), http.StatusServiceUnavailable)",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceNotFound), http.StatusNotFound)",
+				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftEncodeFailed), http.StatusInternalServerError)",
+				"renderCanvas(c, &meta, documentJSON,",
 			},
 		},
 	}
@@ -597,4 +606,25 @@ func readPackageGoSource(t *testing.T) string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+func TestCanvasSchemaEncoding(t *testing.T) {
+	for _, tc := range []struct {
+		key     string
+		schemas map[string]json.RawMessage
+		err     error
+	}{
+		{workbenchenums.ErrComponentSchemaBuildFailed, nil, errors.New("internal component error")},
+		{workbenchenums.ErrComponentSchemaEncodeFailed, map[string]json.RawMessage{"bad": json.RawMessage("{")}, nil},
+	} {
+		raw, err := encodeCanvasSchemas(tc.schemas, tc.err)
+		if code, _ := facing.StatusOf(err); code != http.StatusInternalServerError || !errors.Is(err, facing.New(tc.key)) || raw != "" {
+			t.Errorf("组件描述失败应返回 500 和 %s，实际 %d %v %q", tc.key, code, err, raw)
+		}
+	}
+	raw, err := encodeCanvasSchemas(map[string]json.RawMessage{"demo": json.RawMessage(`{"title":"</script>"}`)}, nil)
+	var decoded map[string]map[string]string
+	if err != nil || strings.Contains(raw, "</script>") || json.Unmarshal([]byte(raw), &decoded) != nil || decoded["demo"]["title"] != "</script>" {
+		t.Fatalf("组件描述未安全保留原文，得到 %s %v", raw, err)
+	}
 }

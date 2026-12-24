@@ -120,7 +120,8 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/workbench", pageview.Slot(workbenchhttp.CanvasLayoutTemplate, pageview.RenderPage), h.Workbench)
+	pageview.InstallOnRouter(engine)
+	engine.Group("").Scene("workbench").Page().GET("/workbench", h.Workbench)
 	return &layoutRenderEnv{
 		engine: engine, projectID: project.ID, pageID: page.ID,
 		blockID: block.ID, templateID: tpl.ID, instanceID: instanceID,

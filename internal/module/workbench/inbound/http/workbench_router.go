@@ -101,16 +101,9 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
 // 鉴权对象取页面列表：这是后台入口的最小读取权限，概览按各统计入口进一步收窄。
 func registerWorkbenchShellPages(g *web.Router, h *Handle) {
-	shell := []struct {
-		path    string
-		handler func(*web.Ctx)
-	}{
-		{"/admin", h.Dashboard},
-		{"/workbench", h.Workbench},
-	}
-	for _, page := range shell {
-		g.Group("").Page().GET(page.path, mw.CasbinMiddlewareForPath("/api/page/list"), page.handler)
-	}
+	g.Group("").Page().GET("/admin", mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
+	g.Group("").Scene(workbenchErrScene).Page().GET("/workbench", mw.CasbinMiddlewareForPath("/api/page/list"), h.Workbench)
+
 }
 
 // WorkbenchDeps 是 workbench 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。

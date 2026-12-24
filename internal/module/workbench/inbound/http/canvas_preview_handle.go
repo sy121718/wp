@@ -13,14 +13,11 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
-	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -186,69 +183,45 @@ func (h *Handle) SetInstanceOverrideDeps(instances presentationcontract.Presenta
 	h.instances = instances
 }
 
-func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
+func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {
 	if h.instances == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).
 			Warn("实例编辑能力未装配")
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrInstanceEditNotAssembled))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceEditNotAssembled), http.StatusServiceUnavailable)
 	}
 	ctx := c.Request().Context()
-	inst, err := h.instances.Get(ctx, &presentationdto.GetReq{ID: instanceID, ProjectID: projectID})
+	inst, err := h.instances.Get(ctx, &presentationdto.GetReq{ID: instanceID, ProjectID: req.ProjectID})
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(err, "呈现实例读取失败")
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrInstanceNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceNotFound), http.StatusNotFound)
 	}
 
 	document := inst.Document
 	if len(document) == 0 {
 
-		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.New(workbenchenums.ErrInstanceNoDocument))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceNoDocument), http.StatusUnprocessableEntity)
 	}
 	documentJSON, derr := canvasDocument(document)
 	if derr != nil {
 
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(derr, "实例文档序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrDraftEncodeFailed))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftEncodeFailed), http.StatusInternalServerError)
 	}
 
 	renderMode := strings.TrimSpace(inst.RenderMode)
 	if renderMode != presentationdto.RenderModeDocument {
 		renderMode = presentationdto.RenderModeTemplate
 	}
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, inst.ProjectID, queryLang(c))
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, inst.ProjectID, req.Lang)
 	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
-	meta.Lang = currentLang
 	meta.SaveBase = EditTargetInstance
 	meta.Version = new(inst.DraftVersion)
 	meta.EntityType = new(inst.EntityType)
 	meta.EntityID = new(inst.EntityID)
 	meta.InstanceMode = true
 	meta.RenderMode = renderMode
-	metaJSON, ok := h.canvasMetaJSON(c, &meta)
-	if !ok {
-		return
-	}
-	schemas, serr := componentsForCanvas()
-	if serr != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
-			Error(serr, "组件 schema 生成失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
-		return
-	}
-	schemasJSON, serr2 := json.Marshal(schemas)
-	if serr2 != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
-			Error(serr2, "组件 schema 序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
-		return
-	}
-
 	pq := url.Values{}
 	pq.Set("instance", inst.ID)
 	pq.Set("entityType", inst.EntityType)
@@ -259,19 +232,13 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 		pq.Set("lang", currentLang)
 	}
 	previewQS := pq.Encode()
-	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
+	return renderCanvas(c, &meta, documentJSON, &workbenchdto.CanvasPageResp{
 		TitleKind: "instance",
-		PageID:    inst.ID,
 		Langs:     langs, DefaultLang: defaultLang, CurrentLang: currentLang,
-		IsBlock:     false,
-		IsTemplate:  true,
-		Document:    utils.JsonSafe(string(documentJSON)),
-		Meta:        utils.JsonSafe(string(metaJSON)),
-		Schemas:     utils.JsonSafe(string(schemasJSON)),
-		PreviewQS:   previewQS,
-		JSVer:       templates.StaticJSVersion(),
-		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
-		PreviewURL:  "/workbench/template/preview?" + previewQS,
+		IsBlock:    false,
+		IsTemplate: true,
+		PreviewQS:  previewQS,
+		PreviewURL: "/workbench/template/preview?" + previewQS,
 
 		InstanceMode: true,
 		RenderMode:   renderMode,

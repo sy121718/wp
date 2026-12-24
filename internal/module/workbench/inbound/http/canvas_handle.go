@@ -2,10 +2,10 @@ package workbenchhttp
 
 import (
 	"bytes"
-	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"go_wp/internal/builder/extensions/presets"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -20,10 +20,10 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/safepath"
 )
@@ -32,81 +32,51 @@ import (
 const CanvasLayoutTemplate = "workbench/layout"
 
 // Workbench 渲染工作台编辑器页面：按查询参数分流页面、全局块、模板与实例。
-func (h *Handle) Workbench(c *web.Ctx) {
-	req, err := binding.ParseQuery[workbenchdto.EditorQueryReq](c)
+func (h *Handle) Workbench(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[workbenchdto.EditorQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
-		return
+		return nil, err
 	}
 	if blockID := strings.TrimSpace(req.Block); blockID != "" {
-		h.workbenchBlock(c, blockID, req.ReturnURL, req.EntityType, req.EntityID, req.ProjectID)
-		return
+		return h.workbenchBlock(c, blockID, req)
 	}
 	if templateID := strings.TrimSpace(req.Template); templateID != "" {
-		h.workbenchTemplate(c, templateID, req.EntityType, req.EntityID, req.ProjectID)
-		return
+		return h.workbenchTemplate(c, templateID, req)
 	}
 	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
-		h.workbenchInstance(c, instanceID, req.ProjectID)
-		return
+		return h.workbenchInstance(c, instanceID, req)
 	}
 	pageID := strings.TrimSpace(req.ID)
 	if pageID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrMissingPageID))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrMissingPageID), http.StatusBadRequest)
 	}
 
 	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPageNotFound), http.StatusNotFound)
 	}
 	documentJSON, meta, fail := h.pageCanvasFacts(c, page)
 	if fail != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", fail)
-		return
+		return nil, facing.WithStatus(fail, http.StatusInternalServerError)
 	}
 
-	schemas, err := componentsForCanvas()
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "组件 schema 生成失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
-		return
-	}
-	schemasJSON, err := json.Marshal(schemas)
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "组件 schema 序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
-		return
-	}
 	langs, defaultLang, currentLang := h.canvasLangFacts(c, page.ProjectID, req.Lang)
-	meta.Lang = currentLang
-	metaJSON, ok := h.canvasMetaJSON(c, &meta)
-	if !ok {
-		return
-	}
 	pagePQ := url.Values{}
 	pagePQ.Set("id", page.ID)
 	if strings.TrimSpace(currentLang) != "" {
 		pagePQ.Set("lang", currentLang)
 	}
 	pagePreviewQS := pagePQ.Encode()
-	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
+	return renderCanvas(c, &meta, documentJSON, &workbenchdto.CanvasPageResp{
 		Title:        workbenchservice.PageSEOTitle(page),
 		TitleKind:    "page",
 		TitleSubject: page.DraftPath,
-		PageID:       page.ID,
 		IsBlock:      false,
 		DraftPath:    page.DraftPath,
 		Version:      page.DraftVersion,
 		Langs:        langs, DefaultLang: defaultLang, CurrentLang: currentLang,
-		Document:    utils.JsonSafe(string(documentJSON)),
-		Meta:        utils.JsonSafe(string(metaJSON)),
-		Schemas:     utils.JsonSafe(string(schemasJSON)),
-		JSVer:       templates.StaticJSVersion(),
-		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
-		PreviewQS:   pagePreviewQS,
-		PreviewURL:  "/workbench/preview?id=" + url.QueryEscape(page.ID) + "&editor=1&lang=" + url.QueryEscape(currentLang),
+		PreviewQS:  pagePreviewQS,
+		PreviewURL: "/workbench/preview?id=" + url.QueryEscape(page.ID) + "&editor=1&lang=" + url.QueryEscape(currentLang),
 	})
 }
 
@@ -120,68 +90,34 @@ func (h *Handle) canvasLangFacts(c *web.Ctx, projectID, requested string) (langs
 	return langs, defaultLang, currentLang
 }
 
-// queryLang 读工作台页面查询串里的编辑语种。
-func queryLang(c *web.Ctx) string {
-	req, err := binding.ParseQuery[workbenchdto.EditorQueryReq](c)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(req.Lang)
-}
-
-func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL, rawEntityType, rawEntityID, rawProjectID string) {
+func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {
 	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
 	if err != nil || block == nil {
 		if err != nil {
 			logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "全局块读取失败")
 		}
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrBlockNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)
 	}
 	documentJSON, err := canvasDocument(block.Document)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "块文档序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrBlockEncodeFailed))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockEncodeFailed), http.StatusInternalServerError)
 	}
-	entityType, entityID, projectID := blockEntityContext(rawEntityType, rawEntityID, rawProjectID, block.ProjectID)
+	entityType, entityID, projectID := blockEntityContext(req.EntityType, req.EntityID, req.ProjectID, block.ProjectID)
 	meta := h.canvasMeta(c, EditTargetBlock, block.ID, block.ProjectID)
 	meta.SaveBase, meta.BlockName, meta.Kind = EditTargetBlock, new(block.Name), new(block.Kind)
-	meta.Version, meta.ReturnURL = new(block.Version), safepath.LocalReturnPath(returnURL)
+	meta.Version, meta.ReturnURL = new(block.Version), safepath.LocalReturnPath(req.ReturnURL)
 	if entityType != "" && entityID != "" {
 		meta.EntityType, meta.EntityID = new(entityType), new(entityID)
 	}
-	schemas, err := componentsForCanvas()
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "组件 schema 生成失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
-		return
-	}
-	schemasJSON, err := json.Marshal(schemas)
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "组件 schema 序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
-		return
-	}
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, block.ProjectID, queryLang(c))
-	meta.Lang = currentLang
-	metaJSON, ok := h.canvasMetaJSON(c, &meta)
-	if !ok {
-		return
-	}
-	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, block.ProjectID, req.Lang)
+	return renderCanvas(c, &meta, documentJSON, &workbenchdto.CanvasPageResp{
 		TitleKind:    "block",
 		TitleSubject: block.Name,
-		PageID:       block.ID,
 		IsBlock:      true,
 		Version:      block.Version,
 		Langs:        langs, DefaultLang: defaultLang, CurrentLang: currentLang,
-		Document:    utils.JsonSafe(string(documentJSON)),
-		Meta:        utils.JsonSafe(string(metaJSON)),
-		Schemas:     utils.JsonSafe(string(schemasJSON)),
-		JSVer:       templates.StaticJSVersion(),
-		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
-		PreviewURL:  blockPreviewURL(block.ID, currentLang, entityType, entityID, projectID),
+		PreviewURL: blockPreviewURL(block.ID, currentLang, entityType, entityID, projectID),
 	})
 }
 
@@ -208,32 +144,29 @@ func blockPreviewURL(blockID, lang, entityType, entityID, projectID string) stri
 	return "/workbench/block/preview?" + q.Encode()
 }
 
-func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEntityID, rawProjectID string) {
+func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {
 	if !h.svc.ContentTemplatesReady() {
 
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).
 			Warn("内容模板编辑能力未装配")
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)
 	}
 
-	rawPID := strings.TrimSpace(rawProjectID)
+	rawPID := strings.TrimSpace(req.ProjectID)
 	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, rawPID)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
 			Error(err, "内容模板读取失败")
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)
 	}
 	tplPID := strings.TrimSpace(tpl.ProjectID)
 	if rawPID != "" && tplPID != "" && rawPID != tplPID {
-		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)
 	}
 
 	noEntity := contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole)
-	entityID := strings.TrimSpace(rawEntityID)
-	entityType := strings.TrimSpace(rawEntityType)
+	entityID := strings.TrimSpace(req.EntityID)
+	entityType := strings.TrimSpace(req.EntityType)
 	if entityType == "" || noEntity {
 
 		entityType = tpl.EntityType
@@ -244,21 +177,18 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 	} else if entityID == "" {
 		entityMsg := response.FillText(c, workbenchenums.ErrPreviewEntityIDRequired,
 			workbenchShortFallbacks[workbenchenums.ErrPreviewEntityIDRequired], map[string]string{"type": entityType})
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.NewText(entityMsg))
-		return
+		return nil, facing.WithStatus(facing.NewText(entityMsg), http.StatusBadRequest)
 	}
 
 	if !noEntity && h.templatePreview == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("mode", "template-preview").
 			Warn("模板预览能力未装配")
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)
 	}
 	if noEntity && h.pages == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("mode", "structure-preview").
 			Warn("无实体模板预览能力未装配")
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled), http.StatusServiceUnavailable)
 	}
 	projectID := rawPID
 	if projectID == "" {
@@ -268,8 +198,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
 			Error(err, "模板文档序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrTemplateEncodeFailed))
-		return
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateEncodeFailed), http.StatusInternalServerError)
 	}
 	meta := h.canvasMeta(c, EditTargetTemplate, tpl.ID, projectID)
 	meta.SaveBase = EditTargetTemplate
@@ -278,56 +207,58 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 	meta.EntityID = new(entityID)
 	meta.NoEntity = new(noEntity)
 	meta.Version = new(tpl.DraftVersion)
-	schemas, err := componentsForCanvas()
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
-			Error(err, "组件 schema 生成失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
-		return
-	}
-	schemasJSON, err := json.Marshal(schemas)
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
-			Error(err, "组件 schema 序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
-		return
-	}
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, projectID, queryLang(c))
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, projectID, req.Lang)
 	previewQS := workbenchservice.TemplatePreviewQuery(tpl.ID, entityType, entityID, projectID, currentLang)
-	meta.Lang = currentLang
-	metaJSON, ok := h.canvasMetaJSON(c, &meta)
-	if !ok {
-		return
-	}
-	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
+	return renderCanvas(c, &meta, documentJSON, &workbenchdto.CanvasPageResp{
 		TitleKind:    "template",
 		TitleSubject: tpl.Name,
-		PageID:       tpl.ID,
 		IsBlock:      false,
 		IsTemplate:   true,
 		Langs:        langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 
 		IsStructureTemplate: noEntity,
-		Document:            utils.JsonSafe(string(documentJSON)),
-		Meta:                utils.JsonSafe(string(metaJSON)),
-		Schemas:             utils.JsonSafe(string(schemasJSON)),
 		PreviewQS:           previewQS,
-		JSVer:               templates.StaticJSVersion(),
-		EditorEntry:         workbenchservice.EditorEntryURL(!mw.DevMode()),
 		PreviewURL:          "/workbench/template/preview?" + previewQS,
 	})
 }
 
-// canvasMetaJSON 序列化画布元数据；失败走装配错误出口，控制器只判结果。
-func (h *Handle) canvasMetaJSON(c *web.Ctx, meta *workbenchdto.CanvasMeta) ([]byte, bool) {
-	raw, err := json.Marshal(meta)
+var componentsForCanvas = sync.OnceValues(func() (string, error) {
+	return encodeCanvasSchemas(builder.ComponentSchemas())
+})
+
+// encodeCanvasSchemas 缓存前一次性完成编码和脚本转义，组件描述与请求无关。
+func encodeCanvasSchemas(schemas map[string]json.RawMessage, err error) (string, error) {
 	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("pageId", meta.PageID).
-			Error(err, "工作台编辑器元数据序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
-		return nil, false
+		logger.Scene(workbenchErrScene).Error(err, "组件 schema 生成失败")
+		return "", facing.WithStatus(facing.New(workbenchenums.ErrComponentSchemaBuildFailed), http.StatusInternalServerError)
 	}
-	return raw, true
+	raw, err := json.Marshal(schemas)
+	if err != nil {
+		logger.Scene(workbenchErrScene).Error(err, "组件 schema 序列化失败")
+		return "", facing.WithStatus(facing.New(workbenchenums.ErrComponentSchemaEncodeFailed), http.StatusInternalServerError)
+	}
+	return utils.JsonSafe(string(raw)), nil
+}
+
+// renderCanvas 统一序列化四类编辑目标的元数据和组件描述，向画布交付同一套启动数据。
+func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (web.Result, error) {
+	schemas, err := componentsForCanvas()
+	if err != nil {
+		return nil, err
+	}
+	meta.Lang = view.CurrentLang
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("target", view.TitleKind).With("id", meta.PageID).Error(err, "工作台编辑器元数据序列化失败")
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrEditorMetaEncodeFailed), http.StatusInternalServerError)
+	}
+	view.PageID = meta.PageID
+	view.Document = utils.JsonSafe(string(document))
+	view.Meta = utils.JsonSafe(string(metaJSON))
+	view.Schemas = schemas
+	view.JSVer = templates.StaticJSVersion()
+	view.EditorEntry = workbenchservice.EditorEntryURL(!mw.DevMode())
+	return c.View(CanvasLayoutTemplate, view), nil
 }
 
 // canvasMeta 装配各宿主都提供的元数据，宿主专属字段由各入口设置。

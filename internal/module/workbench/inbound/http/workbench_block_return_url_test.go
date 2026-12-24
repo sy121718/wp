@@ -10,6 +10,7 @@ import (
 
 	blockdto "go_wp/internal/module/block/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web/safepath"
 
@@ -25,7 +26,8 @@ func newWorkbenchBlockReturnURLRouter(t *testing.T) *web.Router {
 		ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Version: 7,
 		Document: json.RawMessage(`{"type":"root"}`),
 	}}}
-	router.GET("/workbench", deps.newHandle().Workbench)
+	view.InstallOnRouter(router)
+	router.Group("").Scene(workbenchErrScene).Page().GET("/workbench", deps.newHandle().Workbench)
 	return router
 }
 
