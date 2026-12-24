@@ -53,14 +53,17 @@
   </section>
 
   <section x-list-card :title='t("mlCampLinksHead", "链接点击排行")'>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampLinksHead", "链接点击排行") }}">
-      <table class="data-table">
-      <thead><tr><th>{{ t("mlCampColLink", "链接") }}</th><th>{{ t("mlCampColCts", "点击人数") }}</th><th>{{ t("mlCampAllClicks", "点击次数") }}</th></tr></thead>
-      <tbody>
+    <table x-table class="data-table" :ariaLabel='t("mlCampLinksHead", "链接点击排行")'>
+<template x-slot="head">
+    <th t="mlCampColLink">链接</th>
+    <th t="mlCampColCts">点击人数</th>
+    <th t="mlCampAllClicks">点击次数</th>
+</template>
+
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：
          链接 / 点击人数 / 点击次数）。 *}
       {{if len(r.Links) == 0}}
-      <tr><td colspan="3" class="cell-wrap">
+      <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title">{{ t("mlCampNoLinks", "还没有点击数据") }}</p>
       {* 空态动作：链接排行与投递明细一起为空，九成是活动还没启动（启动在群发活动页）。
@@ -76,20 +79,25 @@
       <tr><td class="word-break-all" data-label="{{ t("mlCampColLink", "链接") }}">{{l.URL}}</td><td data-label="{{ t("mlCampColCts", "点击人数") }}">{{l.Contacts}}</td><td data-label="{{ t("mlCampAllClicks", "点击次数") }}">{{l.Total}}</td></tr>
       {{end}}
       {{end}}
-      </tbody>
       </table>
-    </div>
   </section>
 
   <section x-list-card :title='sprintf("%s%s%s%s", t("mlCampRcptsHead", "收件人明细"), t("mlRcptNumLead", "（共 "), r.Total, t("mlRcptNumTail", " 条）"))'>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampRcptsHead", "收件人明细") }}">
-      <table class="data-table">
-      <thead><tr><th>{{ t("mlCampColEmail", "邮箱") }}</th><th>{{ t("mlCampColName", "姓名") }}</th><th>{{ t("mlCampColStatus", "状态") }}</th><th>{{ t("mlCampColSentAt", "发送时间") }}</th><th>{{ t("mlCampColOpened", "打开") }}</th><th>{{ t("mlCampColClick", "点击") }}</th><th>{{ t("mlCampColError", "错误") }}</th></tr></thead>
-      <tbody>
+    <table x-table class="data-table" :ariaLabel='t("mlCampRcptsHead", "收件人明细")'>
+<template x-slot="head">
+    <th t="mlCampColEmail">邮箱</th>
+    <th t="mlCampColName">姓名</th>
+    <th t="mlCampColStatus">状态</th>
+    <th t="mlCampColSentAt">发送时间</th>
+    <th t="mlCampColOpened">打开</th>
+    <th t="mlCampColClick">点击</th>
+    <th t="mlCampColError">错误</th>
+</template>
+
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
          邮箱 / 姓名 / 状态 / 发送时间 / 打开 / 点击 / 错误）。 *}
       {{if len(r.Recipients) == 0}}
-      <tr><td colspan="7" class="cell-wrap">
+      <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title">{{ t("mlCampNoRcpts", "还没有投递记录") }}</p>
       {* 空态动作同上：收件人明细要等活动启动后才会分批展开。 *}
@@ -111,9 +119,7 @@
       </tr>
       {{end}}
       {{end}}
-      </tbody>
       </table>
-    </div>
     {* 收件人明细分页：此前这里只有一句「第 N 页」文本，**没有任何翻页控件** ——
        超过 50 条之后第 2 页永远打不开（比「无分页」更差：页面看起来像有分页）。
        改用既有分页组件（handler 注入顶层事实键 "Pagination"，片段自己渲染信息行与链接）。 *}
