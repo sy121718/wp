@@ -1,12 +1,14 @@
 package architecture
 
 import (
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -191,7 +193,7 @@ func TestServiceNoModelDependencyConstructor(t *testing.T) {
 	}
 }
 
-// TestControllerNoInfraImport 禁止控制器直接触碰本模块 model、gorm 与 casbin。
+// TestControllerNoInfraImport 禁止控制器直接访问数据库、模块 model 与 casbin。
 // 控制器只做「绑定 → service → 出口」，数据访问与鉴权判定都不在它这一层。
 func TestControllerNoInfraImport(t *testing.T) {
 	root := repoRoot(t)
@@ -216,20 +218,33 @@ func TestControllerNoInfraImport(t *testing.T) {
 			return parseErr
 		}
 		rel, _ := filepath.Rel(root, path)
-		for _, spec := range file.Imports {
-			target := strings.Trim(spec.Path.Value, `"`)
-			switch {
-			case target == "gorm.io/gorm" || strings.HasPrefix(target, "gorm.io/gorm/"):
-				t.Errorf("%s 直接 import %s：数据访问归本模块 model", rel, target)
-			case target == "go_wp/pkg/casbin" || strings.HasPrefix(target, "go_wp/pkg/casbin/"):
-				t.Errorf("%s 直接 import %s：鉴权判定在路由注册链的中间件里", rel, target)
-			case strings.HasPrefix(target, "go_wp/internal/module/") && strings.HasSuffix(target, "/model"):
-				t.Errorf("%s 直接 import 模块 model（%s）：控制器只用契约与 service", rel, target)
-			}
+		for _, issue := range controllerInfraViolations(file) {
+			t.Errorf("%s %s", rel, issue)
 		}
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("扫描 %s 失败：%v", base, err)
 	}
+}
+
+func controllerInfraViolations(file *ast.File) []string {
+	var issues []string
+	for _, spec := range file.Imports {
+		target, _ := strconv.Unquote(spec.Path.Value)
+		switch {
+		case target == "go_wp/pkg/casbin" || strings.HasPrefix(target, "go_wp/pkg/casbin/"):
+			issues = append(issues, "直接 import "+target+"：鉴权判定在路由中间件里")
+		case strings.HasPrefix(target, "go_wp/internal/module/") && strings.Contains(target+"/", "/model/"):
+			issues = append(issues, "直接 import 模块 model（"+target+"）：控制器只调用契约与 service")
+		default:
+			for _, api := range []string{"database/sql", "gorm.io/gorm", "gorm.io/driver", "github.com/jackc/pgx", "github.com/lib/pq", "go_wp/pkg/database", "go_wp/pkg/rls"} {
+				if target == api || strings.HasPrefix(target, api+"/") {
+					issues = append(issues, "直接 import "+target+"：数据库读写归 model，事务编排归 service")
+					break
+				}
+			}
+		}
+	}
+	return issues
 }

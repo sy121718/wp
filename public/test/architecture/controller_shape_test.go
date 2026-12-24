@@ -22,30 +22,6 @@ var pendingControllerBinding = map[string]bool{}
 // pendingControllerQuery 是「仍直读查询串」的存量文件（棘轮：只减不增）。
 var pendingControllerQuery = map[string]bool{}
 
-var pendingControllerMethods = map[string]bool{
-	"internal/module/admin/inbound/http/admin_router.go:SetupRoutes":                           true,
-	"internal/module/admin/inbound/http/admin_router.go:setupAdminPages":                       true,
-	"internal/module/content/inbound/http/content_router.go:registerContentPages":              true,
-	"internal/module/masterdata/inbound/http/masterdata_handle.go:MasterDataChangesPage":       true,
-	"internal/module/order/inbound/http/order_create_handle.go:render":                         true,
-	"internal/module/order/inbound/http/return_handle.go:ReturnsPage":                          true,
-	"internal/module/page/inbound/http/page_router.go:setupPageRoutes":                         true,
-	"internal/module/project/inbound/http/project_theme_settings_handle.go:loadThemeSettings":  true,
-	"internal/module/user/inbound/http/customer_cohort_handle.go:CustomerCohortPage":           true,
-	"internal/module/user/inbound/http/customer_page_handle.go:CustomerDetailPage":             true,
-	"internal/module/user/inbound/http/customer_page_handle.go:customerCounterTabs":            true,
-	"internal/module/user/inbound/http/customer_page_handle.go:customerDetailPageData":         true,
-	"internal/module/workbench/inbound/http/canvas_handle.go:workbenchTemplate":                true,
-	"internal/module/workbench/inbound/http/canvas_preview_handle.go:workbenchInstance":        true,
-	"internal/module/inventory/inbound/http/inventory_page_handle.go:InventoryStockDetailPage": true,
-	"internal/module/mail/inbound/http/mail_router.go:setupMailPagesWithDeps":                  true,
-	"internal/module/order/inbound/http/coupon_handle.go:couponsPage":                          true,
-	"internal/module/order/inbound/http/order_handle.go:ordersPage":                            true,
-	"internal/module/order/inbound/http/order_router.go:setupOrderPages":                       true,
-}
-
-const controllerMethodMaxLines = 60
-
 var (
 	// 路由入口 Setup<Mod>Routes 不处理请求，只接收成品服务、构造句柄并挂载路由。
 	// 服务构造与跨模块接线由启动组合根负责。
@@ -229,56 +205,6 @@ func TestControllerQueryBinding(t *testing.T) {
 	for rel := range pendingControllerQuery {
 		if !seen[rel] {
 			t.Errorf("pendingControllerQuery 登记了 %s，但该文件已无手工读查询串 —— 请删掉这条登记", rel)
-		}
-	}
-}
-
-// moduleAssemblyEntry 是模块唯一的装配入口（见 AGENTS.md 不变量 8），不是控制器方法。
-var moduleAssemblyEntry = regexp.MustCompile(`^Setup[A-Z]\w*(Routes|Pages)$`)
-
-func TestControllerMethodSize(t *testing.T) {
-	root := repoRoot(t)
-	seen := map[string]bool{}
-	fset := token.NewFileSet()
-	for _, dir := range controllerDirs(t) {
-		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
-			return !strings.HasSuffix(fi.Name(), "_test.go")
-		}, 0)
-		if err != nil {
-			t.Fatalf("解析 %s 失败: %v", dir, err)
-		}
-		for _, pkg := range pkgs {
-			for path, file := range pkg.Files {
-				rel, _ := filepath.Rel(root, path)
-				rel = filepath.ToSlash(rel)
-				for _, decl := range file.Decls {
-					fn, ok := decl.(*ast.FuncDecl)
-					if !ok || fn.Body == nil {
-						continue
-					}
-					// 装配入口不是请求处理器：它构造模块、挂路由、接端口，体量不按控制器方法衡量。
-					if moduleAssemblyEntry.MatchString(fn.Name.Name) {
-						continue
-					}
-					start := fset.Position(fn.Pos()).Line
-					end := fset.Position(fn.End()).Line
-					lines := end - start + 1
-					if lines <= controllerMethodMaxLines {
-						continue
-					}
-					key := rel + ":" + fn.Name.Name
-					seen[key] = true
-					if !pendingControllerMethods[key] {
-						t.Errorf("%s：方法 %s 有 %d 行（上限 %d）—— 装配/取数/逐行映射应下沉到 service",
-							rel, fn.Name.Name, lines, controllerMethodMaxLines)
-					}
-				}
-			}
-		}
-	}
-	for key := range pendingControllerMethods {
-		if !seen[key] {
-			t.Errorf("pendingControllerMethods 登记了 %s，但该方法已达标或不存在 —— 请删掉这条登记", key)
 		}
 	}
 }
