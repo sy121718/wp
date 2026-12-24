@@ -1,5 +1,6 @@
 {* admin/product/product_attribute_new.html — 新建属性组页（独立路由，列表页不放表单）。 *}
 {{extends "../layout.html"}}
+{{import "components/product_attribute_group_form.html"}}
 {{block pageTitle()}}{{ t("attrNewSubmit", "新建属性组") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
@@ -12,10 +13,10 @@
     </header>
 
     <section class="card card-body">
-        {{include "components/product_attribute_group_form.html" map(
-            "Project", selectedProject,
-            "CancelHref", (cancel),
-            "Allowed", canAccess("/api/product/attribute/create", "POST"))}}
+        {{yield productAttributeGroupForm(
+            project=selectedProject,
+            cancelHref=cancel,
+            allowed=canAccess("/api/product/attribute/create", "POST"))}}
     </section>
 </div>
 {{end}}

@@ -1,5 +1,6 @@
 {* admin/product/product_attribute_edit.html — 编辑属性组（组字段与属性值各一张表单）。 *}
 {{extends "../layout.html"}}
+{{import "components/product_attribute_group_form.html"}}
 {{block pageTitle()}}{{ .Attribute.Name }}{{end}}
 {{block topbarTitle()}}{{if .Attribute && .Attribute.Name != ""}}{{ .Attribute.Name }}{{else}}{{ t("attrTitle", "商品属性") }}{{end}}{{end}}
 {{block body()}}
@@ -20,11 +21,11 @@
     </header>
 
     <section class="card card-body">
-        {{include "components/product_attribute_group_form.html" map(
-            "Entity", a,
-            "Project", selectedProject,
-            "CancelHref", (cancel),
-            "Allowed", canUpdate)}}
+        {{yield productAttributeGroupForm(
+            entity=a,
+            project=selectedProject,
+            cancelHref=cancel,
+            allowed=canUpdate)}}
     </section>
 
     {{if canValues}}

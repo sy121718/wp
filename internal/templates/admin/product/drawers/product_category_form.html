@@ -1,11 +1,12 @@
 {* admin/product/drawers/product_category_form.html — 分类新增/编辑右抽屉：字段复用分类表单组件。
    父级候选 Categories 两个分支都要带，否则编辑时的下拉会丢掉当前父级。 *}
+{{import "../components/product_category_form.html"}}
 {{isEdit := isset(.Category) && .Category != nil}}
 <div data-drawer-fragment data-write-host>
-    {{include "../components/product_category_form.html" map(
-        "Entity", (.Category ?? nil),
-        "Project", .ProjectID,
-        "Categories", .Categories,
-        "Drawer", true,
-        "Allowed", canAccess(isEdit ? "/api/product/category/update" : "/api/product/category/create", "POST"))}}
+    {{yield productCategoryForm(
+        entity=(.Category ?? nil),
+        project=.ProjectID,
+        categories=.Categories,
+        drawer=true,
+        allowed=canAccess(isEdit ? "/api/product/category/update" : "/api/product/category/create", "POST"))}}
 </div>

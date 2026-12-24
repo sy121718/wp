@@ -1,11 +1,12 @@
 {* admin/product/drawers/product_tag_form.html — 标签新增/编辑右抽屉：字段复用标签表单组件。
    规则候选 RuleTypes 两个分支都要带，否则类型选「自动」时规则下拉是空的。 *}
+{{import "../components/product_tag_form.html"}}
 {{isEdit := isset(.Tag) && .Tag != nil}}
 <div data-drawer-fragment data-write-host>
-    {{include "../components/product_tag_form.html" map(
-        "Entity", (.Tag ?? nil),
-        "Project", .ProjectID,
-        "RuleTypes", .RuleTypes,
-        "Drawer", true,
-        "Allowed", canAccess(isEdit ? "/api/product/tag/update" : "/api/product/tag/create", "POST"))}}
+    {{yield productTagForm(
+        entity=(.Tag ?? nil),
+        project=.ProjectID,
+        ruleTypes=.RuleTypes,
+        drawer=true,
+        allowed=canAccess(isEdit ? "/api/product/tag/update" : "/api/product/tag/create", "POST"))}}
 </div>

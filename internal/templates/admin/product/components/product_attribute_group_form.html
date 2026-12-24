@@ -1,7 +1,8 @@
 {* 属性组表单：新建页与编辑页共用。新建时连同属性值一起提交（服务端按 JSON 对象接收），
    编辑时只改组字段，属性值由独立的保存表单维护。 *}
-{{gfCreate := !isset(.Entity) || .Entity == nil}}
-{{entity := map("ID", "", "Name", "", "Key", "", "Sort", 0, "IsVariation", true)}}{{if !gfCreate}}{{entity = .Entity}}{{end}}
+{{block productAttributeGroupForm(entity=(isset(.Entity) ? .Entity : nil), project=(isset(.Project) ? .Project : ""), drawer=(isset(.Drawer) && .Drawer), cancelHref=(isset(.CancelHref) ? .CancelHref : ""), allowed=(isset(.Allowed) && .Allowed))}}
+{{gfCreate := entity == nil}}
+{{gfEntity := map("ID", "", "Name", "", "Key", "", "Sort", 0, "IsVariation", true)}}{{if !gfCreate}}{{gfEntity = entity}}{{end}}
 
 {{gfNamePh := t("attrGroupName", "属性组名称")}}
 {{gfKeyPh := t("attrKeyPh", "标识")}}
@@ -9,27 +10,27 @@
 {{gfNamePh = t("attrGroupNameEg", "属性组名称（如 颜色）")}}
 {{gfKeyPh = t("attrKeyEg", "标识（留空自动生成，如 color）")}}
 {{end}}
-<form data-write data-dirty-guard id="attribute-group-form" method="post" action='{{safeURL(gfCreate ? "/api/product/attribute/create" : "/api/product/attribute/update")}}' data-write-target="result" data-write-swap="innerHTML"{{if isset(.Drawer)}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-attribute-group" class="form-stack">
+<form data-write data-dirty-guard id="attribute-group-form" method="post" action='{{safeURL(gfCreate ? "/api/product/attribute/create" : "/api/product/attribute/update")}}' data-write-target="result" data-write-swap="innerHTML"{{if drawer}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-attribute-group" class="form-stack">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfField()}}
-    <input type="hidden" name="projectId" value="{{.Project}}">
-    {{if !gfCreate}}<input type="hidden" name="id" value="{{entity.ID}}">{{end}}
+    <input type="hidden" name="projectId" value="{{project}}">
+    {{if !gfCreate}}<input type="hidden" name="id" value="{{gfEntity.ID}}">{{end}}
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label req" for="attr-group-name">{{t("attrGroupName", "属性组名称")}}</label>
-            <input class="form-input" type="text" id="attr-group-name" name="name" :value='entity.Name' :placeholder='gfNamePh' required>
+            <input class="form-input" type="text" id="attr-group-name" name="name" :value='gfEntity.Name' :placeholder='gfNamePh' required>
         </div>
         <div class="form-field">
             <label class="form-label" for="attr-group-key">{{t("attrKeyPh", "标识")}}</label>
-            <input class="form-input" type="text" id="attr-group-key" name="key" :value='entity.Key' :placeholder='gfKeyPh' autocomplete="off">
+            <input class="form-input" type="text" id="attr-group-key" name="key" :value='gfEntity.Key' :placeholder='gfKeyPh' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="attr-group-sort">{{t("attrSort", "排序")}}</label>
-            <input class="form-input" type="number" id="attr-group-sort" name="sort" :value='entity.Sort' inputmode="numeric" step="1">
+            <input class="form-input" type="number" id="attr-group-sort" name="sort" :value='gfEntity.Sort' inputmode="numeric" step="1">
         </div>
         <div class="form-field">
-            <label class="checkbox"><input type="checkbox" name="isVariation" value="1"{{if entity.IsVariation}} checked{{end}}> {{t("attrIsVar", "参与变体")}}</label>
+            <label class="checkbox"><input type="checkbox" name="isVariation" value="1"{{if gfEntity.IsVariation}} checked{{end}}> {{t("attrIsVar", "参与变体")}}</label>
         </div>
     </div>
 
@@ -39,5 +40,6 @@
     </div>
     {{end}}
 
-    <div x-form-actions form="attribute-group-form" :cancel-href='isset(.CancelHref) ? .CancelHref : ""' :save-label='gfCreate ? t("attrNewSubmit", "新建属性组") : t("attrListSave", "保存属性组")' :allowed="isset(.Allowed) ? .Allowed : false" t:cancel-label="uiActCancel|取消"></div>
+    <div x-form-actions form="attribute-group-form" :cancel-href='cancelHref' :save-label='gfCreate ? t("attrNewSubmit", "新建属性组") : t("attrListSave", "保存属性组")' :allowed="allowed" t:cancel-label="uiActCancel|取消"></div>
 </form>
+{{end}}

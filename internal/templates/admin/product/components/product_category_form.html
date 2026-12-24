@@ -2,38 +2,39 @@
 {{import "../../partials/rich_editor.html"}}
 {{import "../../partials/media_field.html"}}
 
-{{cfCreate := !isset(.Entity) || .Entity == nil}}
-{{entity := map("ID", "", "Name", "", "Slug", "", "ParentID", "", "Sort", 0, "Image", "", "Description", "")}}{{if !cfCreate}}{{entity = .Entity}}{{end}}
-<form data-write data-dirty-guard id="category-form" method="post" action='{{safeURL(cfCreate ? "/api/product/category/create" : "/api/product/category/update")}}' data-write-target="result" data-write-swap="innerHTML"{{if isset(.Drawer)}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-category" class="form-stack">
+{{block productCategoryForm(entity=(isset(.Entity) ? .Entity : nil), project=(isset(.Project) ? .Project : ""), categories=(isset(.Categories) ? .Categories : nil), drawer=(isset(.Drawer) && .Drawer), cancelHref=(isset(.CancelHref) ? .CancelHref : ""), allowed=(isset(.Allowed) && .Allowed))}}
+{{cfCreate := entity == nil}}
+{{cfEntity := map("ID", "", "Name", "", "Slug", "", "ParentID", "", "Sort", 0, "Image", "", "Description", "")}}{{if !cfCreate}}{{cfEntity = entity}}{{end}}
+<form data-write data-dirty-guard id="category-form" method="post" action='{{safeURL(cfCreate ? "/api/product/category/create" : "/api/product/category/update")}}' data-write-target="result" data-write-swap="innerHTML"{{if drawer}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-category" class="form-stack">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfField()}}
-    <input type="hidden" name="projectId" value="{{.Project}}">
-    {{if !cfCreate}}<input type="hidden" name="id" value="{{entity.ID}}">{{end}}
+    <input type="hidden" name="projectId" value="{{project}}">
+    {{if !cfCreate}}<input type="hidden" name="id" value="{{cfEntity.ID}}">{{end}}
 
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label req" for="category-name">{{t("catNameLabel", "分类名称")}}</label>
-            <input class="form-input" id="category-name" type="text" name="name" :value='entity.Name' :placeholder='t("catNameLabel", "分类名称")' required>
+            <input class="form-input" id="category-name" type="text" name="name" :value='cfEntity.Name' :placeholder='t("catNameLabel", "分类名称")' required>
         </div>
         <div class="form-field">
             <label class="form-label" for="category-slug">{{t("catSlugLabel", "URL 段")}}</label>
-            <input class="form-input" id="category-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("catSlugLabel", "URL 段")' autocomplete="off">
+            <input class="form-input" id="category-slug" type="text" name="slug" :value='cfEntity.Slug' :placeholder='t("catSlugLabel", "URL 段")' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="category-sort">{{t("catSortPh", "排序")}}</label>
-            <input class="form-input" id="category-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1">
+            <input class="form-input" id="category-sort" type="number" name="sort" :value='cfEntity.Sort' inputmode="numeric" step="1">
         </div>
     </div>
 
-    {{parent := entity.ParentID}}
-    {{id := entity.ID}}
-    <div class="form-field" data-category-parent-picker data-category-project="{{.Project}}" data-category-empty="{{t("catParentEmpty", "没有匹配的分类")}}" data-category-failed="{{t("uiInternalErr", "系统内部错误，请稍后重试")}}">
+    {{parent := cfEntity.ParentID}}
+    {{id := cfEntity.ID}}
+    <div class="form-field" data-category-parent-picker data-category-project="{{project}}" data-category-empty="{{t("catParentEmpty", "没有匹配的分类")}}" data-category-failed="{{t("uiInternalErr", "系统内部错误，请稍后重试")}}">
         <label class="form-label" for="category-parent-search">{{t("catParentFind", "搜索父级分类")}}</label>
         <input class="form-input" id="category-parent-search" type="search" autocomplete="off" :placeholder='t("catParentFindPh", "按名称搜索父级")' data-category-parent-search>
         <select class="form-select" aria-label="{{t("catParent", "父级分类")}}" name="parentId" data-category-parent-select>
             <option value="" {{if parent == ""}}selected{{end}}>{{t("catOptTopLevel", "（顶级分类）")}}</option>
-            {{parentPresent := parent == ""}}{{range _, o := .Categories}}{{if o.ID == parent}}{{parentPresent = true}}{{end}}{{if o.ID != id}}<option value="{{o.ID}}" {{if o.ID == parent}}selected{{end}}>{{repeat("　", o.Depth)}}{{o.Name}}</option>{{end}}{{end}}
+            {{parentPresent := parent == ""}}{{range _, o := categories}}{{if o.ID == parent}}{{parentPresent = true}}{{end}}{{if o.ID != id}}<option value="{{o.ID}}" {{if o.ID == parent}}selected{{end}}>{{repeat("　", o.Depth)}}{{o.Name}}</option>{{end}}{{end}}
             {{if !parentPresent}}<option value="{{parent}}" selected>{{parent}}{{t("catParentScope", "（不属于本工程）")}}</option>{{end}}
         </select>
         <div data-category-parent-results role="status"></div>
@@ -41,18 +42,16 @@
 
     <div class="form-field">
         <label class="form-label" for="rich-description-cat">{{t("catDesc", "分类描述")}}</label>
-        {{key := entity.ID}}{{if cfCreate}}{{key = "new"}}{{end}}
-        {{descValue := entity.Description}}
-        {{yield richEditor(field="description", key=key, value=descValue)}}
+        {{yield richEditor(field="description", key=(cfCreate ? "new" : id), value=cfEntity.Description)}}
     </div>
 
     <div class="form-field">
         <label class="form-label">{{t("prdCatLabelImg", "分类图")}}</label>
-        {{imgValue := entity.Image}}
-        {{yield mediaField(field="image", key="cat", value=imgValue,
+        {{yield mediaField(field="image", key="cat", value=cfEntity.Image,
             pickLabel=t("uiMediaPick", "媒体库"),
             clearLabel=t("uiMediaClear", "清除"))}}
     </div>
 
-    <div x-form-actions form="category-form" :cancel-href='isset(.CancelHref) ? .CancelHref : ""' :save-label='cfCreate ? t("catNewSubmit", "新建分类") : t("catListSave", "保存分类")' :allowed="isset(.Allowed) ? .Allowed : false" t:cancel-label="uiActCancel|取消"></div>
+    <div x-form-actions form="category-form" :cancel-href='cancelHref' :save-label='cfCreate ? t("catNewSubmit", "新建分类") : t("catListSave", "保存分类")' :allowed="allowed" t:cancel-label="uiActCancel|取消"></div>
 </form>
+{{end}}

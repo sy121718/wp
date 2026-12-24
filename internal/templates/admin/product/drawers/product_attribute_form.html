@@ -1,11 +1,12 @@
 {* admin/product/drawers/product_attribute_form.html — 属性组新增/编辑右抽屉。
    字段与校验复用 components/product_attribute_group_form.html，不在抽屉里另写一份。
    根节点必须带 data-drawer-fragment，否则前端判成「无效抽屉片段」。 *}
+{{import "../components/product_attribute_group_form.html"}}
 {{isEdit := isset(.Attribute) && .Attribute != nil}}
 <div data-drawer-fragment data-write-host>
-    {{include "../components/product_attribute_group_form.html" map(
-        "Entity", (.Attribute ?? nil),
-        "Project", .ProjectID,
-        "Drawer", true,
-        "Allowed", canAccess(isEdit ? "/api/product/attribute/update" : "/api/product/attribute/create", "POST"))}}
+    {{yield productAttributeGroupForm(
+        entity=(.Attribute ?? nil),
+        project=.ProjectID,
+        drawer=true,
+        allowed=canAccess(isEdit ? "/api/product/attribute/update" : "/api/product/attribute/create", "POST"))}}
 </div>
