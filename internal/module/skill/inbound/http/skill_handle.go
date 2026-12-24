@@ -19,39 +19,52 @@ func NewSkillHandle(svc *skillservice.Service) *SkillHandle {
 }
 
 // Page 渲染 Skills 页。
-func (h *SkillHandle) Page(c *web.Ctx) (web.Result, error) {
+func (h *SkillHandle) Page(c *web.Ctx) (any, error) {
 	query, err := binding.Query[skilldto.SkillPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.Page(c.Request().Context(), query.Project)
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.Page(ctx, query.Project)
 	if err != nil {
 		return nil, err
 	}
-	return c.View("admin/ai/skills.html", data), nil
+
+	return data, nil
 }
 
 // Toggle 启停技能。
-func (h *SkillHandle) Toggle(c *web.Ctx) (web.Result, error) {
+func (h *SkillHandle) Toggle(c *web.Ctx) error {
 	req, err := binding.Form[skilldto.SkillToggleReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.Toggle(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.svc.Toggle(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // Run 执行原生技能。
-func (h *SkillHandle) Run(c *web.Ctx) (web.Result, error) {
+func (h *SkillHandle) Run(c *web.Ctx) (any, error) {
 	req, err := binding.Form[skilldto.SkillRunReq](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.Run(c.Request().Context(), req, builtin.CurrentUserID(c))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.Run(ctx, req, builtin.CurrentUserID(c))
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/ai/components/skill_result.html", data), nil
+
+	return data, nil
 }
