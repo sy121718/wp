@@ -149,9 +149,9 @@ func (m *OrderShipmentModel) NextShipmentSeqTx(ctx context.Context, tx *gorm.DB,
 	}
 	var maxSeq int64
 	if err := tx.WithContext(ctx).Raw(`
-		SELECT COALESCE(MAX(CAST(SUBSTRING(shipment_no FROM ?) AS BIGINT)), 0)
+		SELECT COALESCE(MAX(CAST(SUBSTRING(shipment_no FROM CAST(? AS integer)) AS BIGINT)), 0)
 		FROM order_shipments
-		WHERE project_id = ? AND shipment_no LIKE ? AND SUBSTRING(shipment_no FROM ?) ~ '^[0-9]+$'
+		WHERE project_id = ? AND shipment_no LIKE ? AND SUBSTRING(shipment_no FROM CAST(? AS integer)) ~ '^[0-9]+$'
 	`, len(prefix)+1, projectID, prefix+"%", len(prefix)+1).Scan(&maxSeq).Error; err != nil {
 		return 0, err
 	}

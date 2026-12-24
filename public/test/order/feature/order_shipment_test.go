@@ -2,15 +2,20 @@ package feature
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/public/test/support"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 )
@@ -154,6 +159,75 @@ func TestShipDeductsOnlyAtShipTime(t *testing.T) {
 	}
 	if sourceRef != res.ShipmentNo {
 		t.Fatalf("发货流水的 source_ref 应是发货单号 %q，实际 %q", res.ShipmentNo, sourceRef)
+	}
+}
+
+func TestNextShipmentSeqHandlesGapsNonNumericAndIsolation(t *testing.T) {
+	f := newOrderFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	_, vid := f.addProduct(t, "序号回归商品", 20, 20)
+	created, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 2))
+	if err != nil {
+		t.Fatalf("建单失败: %v", err)
+	}
+	f.payOrder(t, created.ID)
+	itemIDs := f.orderItemIDs(t, created.ID)
+
+	now := time.Now().UTC()
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	dayEnd := dayStart.Add(24 * time.Hour)
+	prefix := "SH" + now.Format("20060102")
+
+	// 插入带缺口与非数字后缀的同工程历史单号，验证 MAX 只取纯数字后缀并越过缺口。
+	for i, no := range []string{prefix + "0001", prefix + "0005", prefix + "MANUAL"} {
+		if ierr := f.db.Exec(
+			"INSERT INTO order_shipments (id, project_id, order_id, shipment_no, carrier_name, tracking_no, shipped_at, operator_id, operator_name, remark, request_id, create_time) VALUES (?, ?, ?, ?, '顺丰', ?, ?, 0, 'tester', '', ?, ?)",
+			uuid.NewString(), f.projectID, created.ID, no, "TK-"+strconv.Itoa(i), now, "seq-seed-"+strconv.Itoa(i), now,
+		).Error; ierr != nil {
+			t.Fatalf("插入种子发货单 %s 失败: %v", no, ierr)
+		}
+	}
+	// 其他工程的更高序号不得影响本工程。
+	otherProject := uuid.NewString()
+	support.SeedProjectRow(t, f.db, otherProject, "其他工程序号隔离")
+	otherOrderID := uint64(0)
+	if oerr := f.db.Raw("INSERT INTO orders (project_id, order_no, status) VALUES (?, 'OTHER-SEQ-1', 'paid') RETURNING id", otherProject).Scan(&otherOrderID).Error; oerr != nil {
+		t.Fatalf("插入跨工程订单失败: %v", oerr)
+	}
+	if ierr := f.db.Exec(
+		"INSERT INTO order_shipments (id, project_id, order_id, shipment_no, carrier_name, tracking_no, shipped_at, operator_id, operator_name, remark, request_id, create_time) VALUES (?, ?, ?, ?, '顺丰', 'TK-OTHER', ?, 0, 'tester', '', 'seq-other', ?)",
+		uuid.NewString(), otherProject, otherOrderID, prefix+"0099", now, now,
+	).Error; ierr != nil {
+		t.Fatalf("插入跨工程发货单失败: %v", ierr)
+	}
+
+	m := ordermodel.NewOrderShipmentModel(f.db)
+	var got int64
+	if err := f.db.Transaction(func(tx *gorm.DB) error {
+		var serr error
+		got, serr = m.NextShipmentSeqTx(ctx, tx, f.projectID, prefix, dayStart, dayEnd)
+		return serr
+	}); err != nil {
+		t.Fatalf("NextShipmentSeqTx 失败: %v", err)
+	}
+	if got != 6 {
+		t.Fatalf("期望下一个序号为 6（越过缺口 0005，忽略非数字后缀与跨工程 0099），实际 %d", got)
+	}
+
+	res, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
+		OrderID: created.ID, ProjectID: f.projectID, RequestID: "seq-ship-real",
+		CarrierName: "顺丰", TrackingNo: "SF-SEQ-6", OperatorName: "tester",
+		Lines: []orderdto.ShipLineReq{{OrderItemID: itemIDs[0], Quantity: 1}},
+	})
+	if serr != nil {
+		t.Fatalf("实际发货失败: %v", serr)
+	}
+	wantSuffix := "0006"
+	if !strings.HasSuffix(res.ShipmentNo, wantSuffix) {
+		t.Fatalf("实际生成单号 %q 应以 %q 结尾", res.ShipmentNo, wantSuffix)
 	}
 }
 
