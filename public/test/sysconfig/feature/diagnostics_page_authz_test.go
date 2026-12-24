@@ -121,7 +121,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 	if denied.Code != http.StatusForbidden {
 		t.Fatalf("无策略的普通管理员应 403，实际 %d：%s", denied.Code, denied.Body.String())
 	}
-	if strings.Contains(denied.Body.String(), "<h2>Runtime</h2>") {
+	if strings.Contains(denied.Body.String(), "<span>Runtime</span></h2>") {
 		t.Fatal("403 响应不应渲染诊断页内容")
 	}
 
@@ -137,7 +137,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 		t.Fatalf("超管应 200，实际 %d：%s", allowed.Code, allowed.Body.String())
 	}
 	body := allowed.Body.String()
-	for _, want := range []string{"<h2>Runtime</h2>", "<h2>Database</h2>", "<h2>Cache</h2>", "未启用"} {
+	for _, want := range []string{"<span>Runtime</span></h2>", "<span>Database</span></h2>", "<span>Cache</span></h2>", "未启用"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q：\n%s", want, body)
 		}
