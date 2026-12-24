@@ -31,8 +31,8 @@ func (m *PublicationModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil || m.platform.API == nil {
 		return
 	}
-	group := m.platform.API.Group("/publication", mw.SessionAuthMiddleware())
-	group.GET("/receipts/pending", PublicationPendingReceipts(m.Service))
+	group := m.platform.API.Group("/publication", mw.SessionAuthMiddleware()).Scene("publication")
+	group.JSON().GET("/receipts/pending", PublicationPendingReceipts(m.Service))
 
 	// 父组检查体检动作权限，本入口还要求具备 SEO 控制台权限。
 	group.Fragment().POST("/seo-audit", mw.CasbinMiddlewareForPath("/api/seo/audit"),
