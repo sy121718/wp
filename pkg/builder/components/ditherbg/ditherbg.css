@@ -86,3 +86,6 @@
 @hover & .sky-dbg-pill:not(.is-active):hover {
   color: var(--sky-c-text, #111827);
 }
+@active & .sky-dbg-pill:not(.is-active):active {
+  color: var(--sky-c-text, #111827);
+}

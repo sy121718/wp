@@ -624,6 +624,7 @@
 }
 @endif
 
+@if showThemeToggle
 & .sky-nav-theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -637,3 +638,4 @@
   cursor: pointer;
   transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
+@endif

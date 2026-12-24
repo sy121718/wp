@@ -45,10 +45,10 @@ func TestComponentStyleBranches(t *testing.T) {
 	cardstack.CompileCSS(&core.Node{ID: "deck"}, &cardstack.Props{Trigger: "deck", DeckDuration: 570}, 3, b)
 	check(b, "570ms", ":nth-child(3)")
 	ditherbg.CompileCSS("grain", &ditherbg.Props{}, b)
-	check(b, ".sky-dbg-pill:not(.is-active):hover")
+	check(b, ".sky-dbg-pill:not(.is-active):hover", ".sky-dbg-pill:not(.is-active):active")
 	glassmetrics.CompileCSS("metric", &glassmetrics.Props{}, b)
 	check(b, ".sky-gm-caption", "767px")
-	nav.CompileCSS("nav", &nav.Props{}, b)
+	nav.CompileCSS("nav", &nav.Props{ShowThemeToggle: true}, b)
 	check(b, "."+core.NodeClass("nav")+" .sky-nav-theme-toggle")
 }
 

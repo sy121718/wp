@@ -964,8 +964,14 @@ func deckCSSVars(p *Props, n int, width, height string, vars map[string]string) 
 	}
 	vars["deckTouchAction"] = touchAction
 	vars["deckTrackMinHeight"] = fmt.Sprintf("min-height: %dpx", int(trackH))
-	vars["deckDurationMs"] = strconv.Itoa(effectiveDeckDuration(p))
-	vars["deckEasing"] = deckEasing(p)
+	vars["deckDuration"] = "var(--sky-tr-duration, 200ms)"
+	vars["deckEasing"] = "var(--sky-easing, ease-out)"
+	if p.DeckDuration > 0 {
+		vars["deckDuration"] = strconv.Itoa(effectiveDeckDuration(p)) + "ms"
+	}
+	if p.DeckTransition != "" {
+		vars["deckEasing"] = deckEasing(p)
+	}
 	kf := loopEffectKey(p.DeckHighlight)
 	vars["deckHighlight"] = core.BoolVar(kf != "")
 	vars["deckHighlightKey"] = kf

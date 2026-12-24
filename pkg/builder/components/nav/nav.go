@@ -235,6 +235,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	isDrawerLeft := mobileCollapse && p.MobileMode == "drawer-left"
 	isDrawerRight := mobileCollapse && p.MobileMode == "drawer"
 	vars := map[string]string{
+		"showThemeToggle":   core.BoolVar(p.ShowThemeToggle),
 		"vertical":          core.BoolVar(p.Orientation == "vertical"),
 		"gap":               p.Gap.Desktop,
 		"justify":           justify,
