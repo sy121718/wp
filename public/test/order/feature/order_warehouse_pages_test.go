@@ -24,6 +24,8 @@ func newWarehousePagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	pageview.InstallOnRouter(engine)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	resolve, strict := text.RoutePort()
+	t.Cleanup(func() { text.SetRoutePort(resolve, strict) })
 	text.SetRoutePort(engine.URL, false)
 	workbench := orderhttp.NewWorkbenchHandle(f.orders, f.projects)
 	returns := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects, Inventory: f.inventory, Dict: nil})
