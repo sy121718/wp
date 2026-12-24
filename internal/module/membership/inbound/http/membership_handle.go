@@ -58,15 +58,6 @@ func formInt64(raw string, fallback int64) int64 {
 	return parsed
 }
 
-const (
-	// MembershipTiersPageTemplate 是会员等级与权益页的模板。
-	MembershipTiersPageTemplate = "admin/membership/membership.html"
-	// MembershipAssignmentsPageTemplate 是会员归属页的模板。
-	MembershipAssignmentsPageTemplate = "admin/membership/membership_assignments.html"
-	// MembershipRecalcResultTemplate 是等级重算结果片段。
-	MembershipRecalcResultTemplate = "admin/membership/components/membership_recalc_result.html"
-)
-
 // MembershipPage 渲染会员等级与权益页。
 func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[membershipdto.TiersPageQuery](c)
@@ -116,9 +107,6 @@ func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 		LoadFailed:            loadFailed,
 	}, nil
 }
-
-// MembershipTierFormDrawerTemplate 是会员等级新建/编辑右抽屉模板（无整页壳）。
-const MembershipTierFormDrawerTemplate = "admin/membership/drawers/membership_tier_form.html"
 
 // MembershipTierNewDrawer 渲染新建等级抽屉。
 func (h *Handle) MembershipTierNewDrawer(c *web.Ctx) (any, error) {
@@ -648,18 +636,19 @@ func (h *Handle) Resolve(c *web.Ctx) (any, error) {
 	return res, nil
 }
 
-func (h *Handle) Recalc(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Recalc(c *web.Ctx) (any, error) {
 	req, err := binding.Form[membershipdto.RecalcProjectReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.RecalcProject(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	res, err := h.svc.RecalcProject(ctx, req)
 	if err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return c.Fragment(MembershipRecalcResultTemplate, web.Data{
+	return web.Data{
 		"Scanned": res.Scanned,
 		"Changed": res.Changed,
 		"Skipped": res.Skipped,
-	}), nil
+	}, nil
 }

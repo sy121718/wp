@@ -66,7 +66,7 @@ func mbPagRender(t *testing.T, svc *mbPagSvc, query string) string {
 	pageview.InstallOnRouter(engine)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(membershipErrScene).GET("/admin/membership/assignments", handle.MembershipAssignmentsPage).Page(MembershipAssignmentsPageTemplate)
+	engine.Scene(membershipErrScene).GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
 	if err := engine.Group("/admin/membership/assignments").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestMembershipAssignmentsLoadFailureInjectsNoPagination(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(membershipErrScene).GET("/admin/membership/assignments", handle.MembershipAssignmentsPage).Page(MembershipAssignmentsPageTemplate)
+	engine.Scene(membershipErrScene).GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
 	if err := engine.Group("/admin/membership/assignments").BindViews(); err != nil {
 		t.Fatal(err)
 	}
