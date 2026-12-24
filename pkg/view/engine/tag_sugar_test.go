@@ -911,3 +911,34 @@ func TestBodyTranslationAcrossElements(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeAttributeDiagnostics(t *testing.T) {
+	set := NewSet(NewInMemLoader(), WithSugarRegistry(testSugarRegistry(t)))
+	for _, tc := range []struct{ tag, attr string }{
+		{"div", "x-iff"},
+		{"input", "x-serach"},
+		{"input", "X-search"},
+		{"button", "x-search"},
+		{"input", `:x-search="true"`},
+		{"div", `t:x-can="key|文本"`},
+		{"div", `:x-if=".OK"`},
+		{"div", `x-if="bad`},
+		{"input name=q", `NAME="b"`},
+		{"input :value=\".V\"", `t:value="test|测试"`},
+		{"div aria-label=\"A\"", `:aria-label=".Text"`},
+		{"div data-a=\"x\"", `data-a="y"`},
+	} {
+		src := "<" + tc.tag + "\n  " + tc.attr + ">"
+		_, err := set.Parse("attr.html", src)
+		var te *TemplateError
+		attr, _, _ := strings.Cut(tc.attr, "=")
+		if !errors.As(err, &te) || te.Template != "/attr.html" || te.Line != 2 || !strings.Contains(te.Error(), attr) {
+			t.Errorf("%s 应提示第二行的 %s，得到 %v", src, attr, err)
+		}
+	}
+	src := `<!-- <div x-bad> -->{* <div x-bad> *}<script>const h='<div x-bad>'</script><style>/* <div x-bad> */</style>
+<input data-x-bad="ok" aria-label="示例" {{if .OK}}value="1"{{else}}value="2"{{end}}>`
+	if got, err := ExpandSugar("plain.html", src, nil); err != nil || got != src {
+		t.Fatalf("原生 HTML 或注释被改动 %q, %v", got, err)
+	}
+}

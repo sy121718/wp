@@ -27,7 +27,7 @@ func ExpandSugar(templateName, src string, reg *SugarRegistry) (string, error) {
 }
 
 func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string, exists func(string) bool) (string, error) {
-	if !mightContainSugar(src) {
+	if !strings.Contains(src, "<") {
 		return src, nil
 	}
 	p := &sugarParser{
@@ -45,19 +45,6 @@ func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string
 		return body, nil
 	}
 	return injectAutoImports(templateName, body, p.imports, exts, exists), nil
-}
-
-// mightContainSugar 快速短路不含任何语法糖特征的存量模板，保持零额外分配。
-func mightContainSugar(src string) bool {
-	return strings.Contains(src, "<x-") ||
-		strings.Contains(src, " x-") || strings.Contains(src, "\nx-") ||
-		strings.Contains(src, "\tx-") || strings.Contains(src, "\rx-") ||
-		strings.Contains(src, "t:") ||
-		strings.Contains(src, `t="`) ||
-		strings.Contains(src, `t='`) ||
-		strings.Contains(src, " :") ||
-		strings.Contains(src, "\n:") ||
-		strings.Contains(src, "\t:")
 }
 
 var htmlVoidElements = map[string]bool{
@@ -194,10 +181,40 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 		}
 
 		lowerTag := strings.ToLower(tagName)
+		// 只接管显式标记的原生元素。未标记的表单和控件保留浏览器行为。
+		var native, wrapper *compiledSugarComponent
 		for _, a := range attrs {
-			if a.rawName == "x-slot" || a.rawName == ":x-slot" || a.rawName == "t:x-slot" {
+			name := strings.TrimPrefix(strings.TrimPrefix(a.rawName, "t:"), ":")
+			if len(name) < 2 || !strings.EqualFold(name[:2], "x-") {
+				continue
+			}
+			if name == "x-slot" {
 				return "", p.lineErr(a.line, "具名插槽必须是组件直接子级的 <template x-slot=\"名称\">")
 			}
+			if name != a.rawName || lowerTag == "script" || lowerTag == "style" {
+				return "", p.lineErr(a.line, "<%s> 不支持指令 %s", tagName, a.rawName)
+			}
+			if name == "x-if" || name == "x-for" || (p.reg != nil && p.reg.directives[name].Compile != nil) {
+				continue
+			}
+			c, ok := p.reg.lookupCompiled(name)
+			if !ok {
+				return "", p.lineErr(a.line, "<%s> 未注册指令 %s", tagName, name)
+			}
+			if len(c.spec.WrapElements) > 0 {
+				if wrapper != nil || a.hasValue || !slices.Contains(c.spec.WrapElements, lowerTag) {
+					return "", p.lineErr(a.line, "<%s> 不能使用 %s，需要唯一的原生容器指令", tagName, a.rawName)
+				}
+				wrapper = c
+				continue
+			}
+			if c.spec.Element == "" {
+				return "", p.lineErr(a.line, "<%s> 不能将组件 <%s> 用作属性", tagName, name)
+			}
+			if native != nil || a.hasValue || c.spec.Element != lowerTag {
+				return "", p.lineErr(a.line, "<%s> 不能使用 %s，需要唯一的 <%s %s> 布尔指令", tagName, a.rawName, c.spec.Element, a.rawName)
+			}
+			native = c
 		}
 		// <script> 与 <style> 原样透传，绝不触碰其中的 JS / CSS 代码
 		if lowerTag == "script" || lowerTag == "style" {
@@ -216,31 +233,6 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 
-		// 只接管显式标记的原生元素。未标记的表单和控件保留浏览器行为。
-		var native, wrapper *compiledSugarComponent
-		for _, a := range attrs {
-			if !strings.HasPrefix(a.rawName, "x-") {
-				continue
-			}
-			c, ok := p.reg.lookupCompiled(a.rawName)
-			if !ok {
-				continue
-			}
-			if len(c.spec.WrapElements) > 0 {
-				if wrapper != nil || a.hasValue || !slices.Contains(c.spec.WrapElements, lowerTag) {
-					return "", p.lineErr(a.line, "<%s> 不能使用 %s，需要唯一的原生容器指令", tagName, a.rawName)
-				}
-				wrapper = c
-				continue
-			}
-			if c.spec.Element == "" {
-				continue
-			}
-			if native != nil || a.hasValue || c.spec.Element != lowerTag {
-				return "", p.lineErr(a.line, "<%s> 不能使用 %s，需要唯一的 <%s %s> 布尔指令", tagName, a.rawName, c.spec.Element, a.rawName)
-			}
-			native = c
-		}
 		if native != nil || wrapper != nil {
 			component := native
 			var inner *compiledSugarComponent
@@ -280,6 +272,19 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 
 		// 普通 HTML 标签：检查是否携带 x-if / t / t:* / :attr 语法糖
 		if !p.attrsHaveSugar(attrs) {
+			// 静态 HTML 不经属性展开。只检查同一段，避免把 Jet 条件分支当成同时生效。
+			start := 0
+			for j, a := range attrs {
+				if a.rawName == "" {
+					start = j + 1
+					continue
+				}
+				for _, prev := range attrs[start:j] {
+					if strings.EqualFold(prev.rawName, a.rawName) {
+						return "", p.lineErr(a.line, "<%s> 属性 %s 与 %s 重复", tagName, a.rawName, prev.rawName)
+					}
+				}
+			}
 			out.WriteString(p.src[i:openEnd])
 			i = openEnd
 			continue
@@ -1525,7 +1530,7 @@ func (p *sugarParser) scanOpenTag(pos, limit int) (tagName string, attrs []parse
 					k++
 				}
 				if k >= limit {
-					if strings.HasPrefix(tagName, "x-") || strings.HasPrefix(attrName, ":") || strings.HasPrefix(attrName, "t:") {
+					if strings.HasPrefix(tagName, "x-") || strings.HasPrefix(attrName, "x-") || strings.HasPrefix(attrName, ":") || strings.HasPrefix(attrName, "t:") {
 						return "", nil, false, 0, false, p.syntaxErr(nameStart, "属性 %s 的引号未闭合", attrName)
 					}
 					return "", nil, false, 0, false, nil
@@ -1742,5 +1747,5 @@ func isAttrNameChar(b byte) bool {
 }
 
 func isHTMLSpace(b byte) bool {
-	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
 }
