@@ -39,11 +39,7 @@
             <h2 class="card-title">{{ t("aSetListTitle", "文章列表") }}</h2>
             <p class="page-sub">{{ t("aSetListDesc", "文章后台列表的默认展示口径；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="art-page-size">{{ t("aSetPageSize", "每页条数（1–100）") }}</label>
-                    <input class="form-input" id="art-page-size" type="number" name="articlePageSize" min="1" max="100" required value="{{if .Settings}}{{.Settings.ArticlePageSize}}{{else}}20{{end}}">
-                    <p class="hint">{{ t("aSetListHint", "文章列表未显式指定每页条数时使用。") }}</p>
-                </div>
+                <input x-field :label='t("aSetPageSize", "每页条数（1–100）")' :help='t("aSetListHint", "文章列表未显式指定每页条数时使用。")' class="form-input" id="art-page-size" type="number" name="articlePageSize" min="1" max="100" required value="{{if .Settings}}{{.Settings.ArticlePageSize}}{{else}}20{{end}}">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="allowComments" value="1" {{if !.Settings || .Settings.AllowComments}}checked{{end}}> {{ t("aSetAllowCmt", "允许文章评论") }}</label>
                     <p class="hint">{{ t("aSetAllowCmtH", "关闭后前台文章详情页隐藏评论表单并拒绝提交新评论；开启后新评论进入审核队列。") }}</p>

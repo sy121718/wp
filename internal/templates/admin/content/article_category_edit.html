@@ -32,10 +32,7 @@
             <div class="pd-tax-media-left">
                 <input x-field :label='t("artCatColName", "分类名称")' class="form-input" id="artcat-edit-title" type="text" name="title" :value='f.Title' maxlength="100" required>
                 <input x-field :label='t("artSlugLabel", "路径（slug）")' class="form-input" id="artcat-edit-slug" type="text" name="slug" :value='f.Slug' readonly>
-                <div class="form-field">
-                    <label class="form-label" for="artcat-edit-alt">{{ t("artCoverAlt", "封面替代文字") }}</label>
-                    <input class="form-input" id="artcat-edit-alt" type="text" name="featuredImageAlt" :value='f.FeaturedImageAlt' maxlength="500" data-media-alt>
-                </div>
+                <input x-field :label='t("artCoverAlt", "封面替代文字")' class="form-input" id="artcat-edit-alt" type="text" name="featuredImageAlt" :value='f.FeaturedImageAlt' maxlength="500" data-media-alt>
             </div>
             <div class="pd-tax-media-right">
                 <div class="form-field">
