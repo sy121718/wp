@@ -59,11 +59,11 @@ func assertRollbackState(t *testing.T, f *menuFenceFixture, want *presentationmo
 		inst.StagedArtifactID == nil || *inst.StagedArtifactID != *want.ArtifactID {
 		t.Fatalf("实例主、暂存指针应为 %s 且不触发重建: %+v, %v", *want.ArtifactID, inst, err)
 	}
-	route, err := pubservice.NewService(f.db).Model().GetRoute(ctx, f.projectID, want.ActivePath)
+	route, err := pubservice.NewService(f.db).Model().GetRouteForSite(ctx, f.projectID, f.siteID, want.ActivePath)
 	if err != nil || route.ArtifactID == nil || *route.ArtifactID != *want.ArtifactID || route.PresentationID == nil || *route.PresentationID != f.instance || route.RouteKind != pubmodel.RouteActive {
 		t.Fatalf("路由应由本实例的 %s 占有: %+v, %v", *want.ArtifactID, route, err)
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := sitePublicationStore(t, f.siteID)
 	st, err := fs.Inspect(want.ActivePath)
 	if err != nil || st.Kind != publish.PublicationPage || st.Locator == nil || *st.Locator != publish.ArtifactLocator(fsHash) {
 		t.Fatalf("FS 应指向 %s: %+v, %v", fsHash, st, err)
@@ -195,7 +195,11 @@ func TestArtifactRollbackDoesNotFollowInstanceToAnotherProject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.db.Model(&presentationmodel.InstanceEntity{}).Where("id = ?", f.instance).Update("project_id", other.ID).Error; err != nil {
+	// 路由按实例与站点联合引用，移交前先撤掉原站点的路由归属。
+	if err := pubservice.NewService(f.db).Model().DeleteRoutesByPresentation(t.Context(), f.projectID, f.instance); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Model(&presentationmodel.InstanceEntity{}).Where("id = ?", f.instance).Updates(map[string]any{"project_id": other.ID, "site_id": defaultSiteIDForProject(t, f.db, other.ID)}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if n, err := f.pres.ConvergePendingReceipts(t.Context()); err != nil || n != 1 {
@@ -211,5 +215,47 @@ func TestArtifactRollbackDoesNotFollowInstanceToAnotherProject(t *testing.T) {
 	}
 	if _, state := lastRollbackReceipt(t, f); state != pubmodel.ReceiptRolledBack {
 		t.Fatalf("原工程的回执不得跨工程结案为成功: %s", state)
+	}
+}
+
+// 回执落盘但实例事务未开始时，崩溃留下的回执应在窗口到期后安全撤销。
+// 即使暂停的原请求随后恢复，也不能拿已撤销的回执切换访问面。
+func TestArtifactRollbackExpiredBeforeSwitch(t *testing.T) {
+	f := newMenuFenceFixture(t)
+	target, from := publishRollbackVersion(t, f, "待回滚"), publishRollbackVersion(t, f, "当前产物")
+	gate := &pausedRollbackReceipt{pubservice.NewService(f.db), make(chan string, 1), make(chan struct{})}
+	fg := presentationservice.NewService(f.db, nil, nil, projectservice.NewService(f.db), nil, gate)
+	fg.Link(presentationservice.PresentationLinkDeps{PathLocker: publish.NewProcessPathLocker()})
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	finished := make(chan error, 1)
+	go func() {
+		_, err := fg.RollbackArtifact(ctx, &presentationdto.RollbackArtifactReq{ProjectID: f.projectID, InstanceID: f.instance, TargetHash: target.ArtifactHash})
+		finished <- err
+	}()
+	var id string
+	select {
+	case id = <-gate.ready:
+	case err := <-finished:
+		t.Fatalf("前台未登记回执：%v", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if err := f.db.Model(&pubmodel.ReceiptEntity{}).Where("id = ?", id).Update("create_time", time.Now().UTC().Add(-time.Minute)).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.pres.ConvergePendingReceipts(ctx); n != 1 || err != nil {
+		t.Fatalf("过期未切换的回执应已撤销：%d %v", n, err)
+	}
+	if got, state := lastRollbackReceipt(t, f); got != id || state != pubmodel.ReceiptRolledBack {
+		t.Fatalf("过期回执状态错误：%s %s", got, state)
+	}
+	close(gate.resume)
+	if err := <-finished; err == nil {
+		t.Fatal("已撤销的回执仍可用于切换")
+	}
+	assertRollbackState(t, f, from, *from.ReceiptID, from.ArtifactHash)
+	if n, err := f.pres.ConvergePendingReceipts(ctx); n != 0 || err != nil {
+		t.Fatalf("重复收敛仍有副作用：%d %v", n, err)
 	}
 }

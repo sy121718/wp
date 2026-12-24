@@ -242,6 +242,27 @@ func (s *Service) AbortPublishReceipt(ctx context.Context, receiptID string) (er
 	return s.finishReceipt(ctx, receiptID, pubmodel.ReceiptRolledBack)
 }
 
+func (s *Service) LockRollbackReceiptTx(ctx context.Context, tx *gorm.DB, instanceID, receiptID string) (*pubdto.PendingReceiptResp, error) {
+	id, err := strconv.ParseInt(receiptID, 10, 64)
+	if err != nil || id <= 0 || instanceID == "" {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	row, err := s.model.LockRollbackReceiptTx(ctx, tx, instanceID, id)
+	if err != nil || row == nil {
+		return nil, err
+	}
+	item := pendingReceiptRespOf(*row)
+	return &item, nil
+}
+
+func (s *Service) AbortRollbackReceiptTx(ctx context.Context, tx *gorm.DB, instanceID, receiptID string) error {
+	id, err := strconv.ParseInt(receiptID, 10, 64)
+	if err != nil || id <= 0 || instanceID == "" {
+		return pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	return s.model.AbortRollbackReceiptTx(ctx, tx, instanceID, id, time.Now().UTC())
+}
+
 func (s *Service) finishReceipt(ctx context.Context, receiptID, state string) (err error) {
 	id := strings.TrimSpace(receiptID)
 	if id == "" {

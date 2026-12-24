@@ -926,7 +926,7 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 	}
 	if !alreadyActiveBeforeTx {
 		// 独立提交回执放在业务事务之外登记，避免事务持连接期间再借第二条连接导致连接池死锁。
-		receiptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		receiptCtx, cancel := context.WithTimeout(ctx, rollbackReceiptWindow)
 		var rerr error
 		receiptID, rerr = s.beginPublishReceipt(receiptCtx, beginReceiptInput{inst: inst, path: current.ActivePath, lang: art.Lang,
 			action: pubcontract.ReceiptActionRollback, fromArtifactID: *current.ArtifactID, toArtifactID: art.ID,
@@ -960,8 +960,15 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 		if alreadyActive && *current.ArtifactID != art.ID {
 			return errPublishStateMoved
 		}
-		if !alreadyActive && receiptID == "" {
-			return errPublishStateMoved
+		// 独立登记和实例事务之间可能已被恢复任务撤销。与恢复端同序锁实例、回执，再拿站点路径锁。
+		if !alreadyActive {
+			pending, err := s.routes.LockRollbackReceiptTx(ctx, tx, inst.ID, receiptID)
+			if err != nil {
+				return err
+			}
+			if pending == nil || pending.ProjectID != inst.ProjectID || pending.SiteID != inst.SiteID || pending.Lang != art.Lang || pending.Path != current.ActivePath || pending.FromArtifactID != *current.ArtifactID || pending.ToArtifactID != art.ID || pending.FromReceiptID != receiptIDText(current.ReceiptID) {
+				return errPublishStateMoved
+			}
 		}
 		if err := s.withPath(inst.SiteID+":"+current.ActivePath, func() error {
 			if current.ArtifactHash == "" || s.activeArtifactHashForSite(inst.SiteID, current.ActivePath) != current.ArtifactHash {

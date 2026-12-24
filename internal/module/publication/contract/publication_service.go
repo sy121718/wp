@@ -82,6 +82,10 @@ type PublicationService interface {
 
 	AbortPublishReceipt(ctx context.Context, receiptID string) (err error)
 
+	// 实例回滚在持有实例锁的事务内核对回执，未命中时不得切换访问面。
+	LockRollbackReceiptTx(ctx context.Context, tx *gorm.DB, instanceID, receiptID string) (*pubdto.PendingReceiptResp, error)
+	AbortRollbackReceiptTx(ctx context.Context, tx *gorm.DB, instanceID, receiptID string) error
+
 	ListPendingReceipts(ctx context.Context) (list []pubdto.PendingReceiptResp, err error)
 
 	ClaimPendingReceipts(ctx context.Context, req *pubdto.ReceiptsQueryReq) (list []pubdto.PendingReceiptResp, err error)

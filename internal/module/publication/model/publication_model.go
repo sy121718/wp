@@ -516,6 +516,30 @@ func (m *Model) RollbackPendingReceipts(ctx context.Context, now time.Time) (int
 	return result.RowsAffected, result.Error
 }
 
+// rollbackReceipt 只匹配当前实例的单条待处理回滚，不能触及其他动作和批次。
+func rollbackReceipt(tx *gorm.DB, instanceID string, id int64) *gorm.DB {
+	return tx.Model(&ReceiptEntity{}).Where("id = ? AND source_type = ? AND source_id = ? AND action = ? AND receipt_state = ? AND receipt_data->>'batchId' IS NULL", id, pubenums.ReceiptSourcePresentation, instanceID, pubenums.ReceiptActionRollback, ReceiptPending)
+}
+
+func (m *Model) LockRollbackReceiptTx(ctx context.Context, tx *gorm.DB, instanceID string, id int64) (*ReceiptEntity, error) {
+	if err := requireRealTx(tx); err != nil {
+		return nil, err
+	}
+	var row ReceiptEntity
+	q := rollbackReceipt(tx.WithContext(ctx), instanceID, id).Clauses(clause.Locking{Strength: "UPDATE"}).Limit(1).Find(&row)
+	if q.Error != nil || q.RowsAffected == 0 {
+		return nil, q.Error
+	}
+	return &row, nil
+}
+
+func (m *Model) AbortRollbackReceiptTx(ctx context.Context, tx *gorm.DB, instanceID string, id int64, now time.Time) error {
+	if err := requireRealTx(tx); err != nil {
+		return err
+	}
+	return rollbackReceipt(tx.WithContext(ctx), instanceID, id).Updates(map[string]any{"receipt_state": ReceiptRolledBack, "completed_at": now}).Error
+}
+
 func (m *Model) FinishPendingReceipt(ctx context.Context, id int64, state string, now time.Time) error {
 	return m.ReceiptDB(ctx).
 		Where("id = ? AND receipt_state = ? AND receipt_data->>'batchId' IS NULL", id, ReceiptPending).
