@@ -7,6 +7,7 @@
      · 更正差额与完结后调整单单列，不回写原订单利润（见订单详情）。
    整页只读：筛选是普通 GET 表单，趋势是服务端 SVG。 *}
 {{extends "../layout.html"}}
+{{import "components/order_settlement_filter.html"}}
 {{block pageTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
 {{block body()}}
 
@@ -26,7 +27,17 @@
     {{end}}
 
     <section class="card">
-        {{include "components/order_settlement_filter.html" map("path", "/admin/orders/overview", "project", .SelectedProject, "projects", .Projects, "s", .Settlement, "payments", .PaymentOptions, "sources", .SourceOptions, "curPay", .FilterPayment, "curSrc", .FilterSource)}}
+        {{yield orderSettlementFilter(
+            path="/admin/orders/overview",
+            project=.SelectedProject,
+            projects=.Projects,
+            s=.Settlement,
+            showPayments=true,
+            payments=.PaymentOptions,
+            curPay=.FilterPayment,
+            showSources=true,
+            sources=.SourceOptions,
+            curSrc=.FilterSource)}}
     </section>
 
     {* ===== 工作台快捷卡：待处理订单 / 售后单 / 已完结订单（原订单管理页，按账号权限给出） ===== *}

@@ -1,46 +1,47 @@
+{{block orderSettlementFilter(path="", project="", projects=nil, s=nil, payments=nil, sources=nil, curPay="", curSrc="", showPayments=false, showSources=false)}}
 <div class="card-body">
-<form method="get" action="{{ safeURL((.path)) }}" class="filter-fields" data-auto-filter>
-    {{if len(.projects) > 1}}
+<form method="get" action="{{ safeURL((path)) }}" class="filter-fields" data-auto-filter>
+    {{if len(projects) > 1}}
     <div class="filter-field">
         <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
         <select id="settlement-project" name="project" class="form-select">
-            {{range _, p := .projects}}<option value="{{p.ID}}" {{if p.ID == .project}}selected{{end}}>{{p.Name}}</option>{{end}}
+            {{range _, p := projects}}<option value="{{p.ID}}" {{if p.ID == project}}selected{{end}}>{{p.Name}}</option>{{end}}
         </select>
     </div>
     {{else}}
-    <input type="hidden" name="project" value="{{.project}}">
+    <input type="hidden" name="project" value="{{project}}">
     {{end}}
     <div class="filter-field">
         <span class="filter-axis-label">{{t("oeOvDay", "日期")}}</span>
         <div x-date-range>
             <label class="sr-only" for="settlement-from" t="uiFilterFrom">开始日期</label>
-            <input type="date" class="form-input date-filter-date" id="settlement-from" name="from" :value=".s.From">
+            <input type="date" class="form-input date-filter-date" id="settlement-from" name="from" :value="s.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-            <input type="date" class="form-input date-filter-date" id="settlement-to" name="to" :value=".s.To">
+            <input type="date" class="form-input date-filter-date" id="settlement-to" name="to" :value="s.To">
             <label class="sr-only" for="settlement-to" t="uiFilterTo">结束日期</label>
             <input type="hidden" name="preset" value="custom" data-wb-preset-value>
         </div>
     </div>
     <select x-segmented name="grain" :label='t("owPeriod", "周期")' :ariaLabel='t("owPeriod", "周期")'>
-        <option value="day" t="owByDay" :selected='.s.Grain == "day"'>按日</option>
-        <option value="week" t="owByWeek" :selected='.s.Grain == "week"'>按周</option>
-        <option value="month" t="owByMonth" :selected='.s.Grain == "month"'>按月</option>
+        <option value="day" t="owByDay" :selected='s.Grain == "day"'>按日</option>
+        <option value="week" t="owByWeek" :selected='s.Grain == "week"'>按周</option>
+        <option value="month" t="owByMonth" :selected='s.Grain == "month"'>按月</option>
     </select>
-    {{if isset(.payments)}}
+    {{if showPayments}}
     <div class="filter-field">
         <label for="settlement-pay">{{t("oeOvPay", "支付方式")}}</label>
         <select id="settlement-pay" name="paymentMethod" class="form-select">
             <option value="">{{t("owAll", "全部")}}</option>
-            {{range _, p := .payments}}<option value="{{p}}" {{if p == .curPay}}selected{{end}}>{{p}}</option>{{end}}
+            {{range _, p := payments}}<option value="{{p}}" {{if p == curPay}}selected{{end}}>{{p}}</option>{{end}}
         </select>
     </div>
     {{end}}
-    {{if isset(.sources)}}
+    {{if showSources}}
     <div class="filter-field">
         <label for="settlement-utm">{{t("oeOvUtmSrc", "UTM 来源")}}</label>
         <select id="settlement-utm" name="utmSource" class="form-select">
             <option value="">{{t("owAll", "全部")}}</option>
-            {{range _, src := .sources}}<option value="{{src}}" {{if src == .curSrc}}selected{{end}}>{{src}}</option>{{end}}
+            {{range _, src := sources}}<option value="{{src}}" {{if src == curSrc}}selected{{end}}>{{src}}</option>{{end}}
         </select>
     </div>
     {{end}}
@@ -49,3 +50,4 @@
     </div>
 </form>
 </div>
+{{end}}

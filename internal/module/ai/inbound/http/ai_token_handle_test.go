@@ -47,7 +47,7 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 
 	// BUG-372/376: mcp.html 必须透传 HasRevoked/HideRevoked/PanelURL，且 mcp_tokens.html 带 panel=1。
 	mcp := read("../../../../templates/admin/ai/mcp.html")
-	for _, want := range []string{`"HasRevoked", .HasRevoked`, `"HideRevoked", .HideRevoked`, `"PanelURL", .PanelURL`, `maxlength="80"`} {
+	for _, want := range []string{`hasRevoked=.HasRevoked`, `hideRevoked=.HideRevoked`, `panelURL=.PanelURL`, `maxlength="80"`} {
 		if !strings.Contains(mcp, want) {
 			t.Fatalf("mcp.html 缺少 %q", want)
 		}
@@ -56,7 +56,7 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 	if !strings.Contains(tokens, "?panel=1&hideRevoked=") {
 		t.Fatal("mcp_tokens.html 的隐藏/显示按钮必须带 panel=1&hideRevoked=")
 	}
-	if !strings.Contains(tokens, "if hasRevoked || hideRevoked") {
+	if !strings.Contains(tokens, "if anyRevoked || hideRevoked") {
 		t.Fatal("mcp_tokens.html 隐藏后仍须保留「显示已撤销」按钮")
 	}
 
@@ -117,6 +117,9 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 	rec1 := httptest.NewRecorder()
 	r.ServeHTTP(rec1, httptest.NewRequest(http.MethodGet, "/_test/mcp-tokens", nil))
 	b1 := rec1.Body.String()
+	if cnt := strings.Count(b1, `id="mcp-token-panel"`); cnt != 1 {
+		t.Fatalf("mcp_tokens.html 应只渲染一次面板，实际 %d 次：body=%s", cnt, b1)
+	}
 	if rec1.Code != http.StatusOK || !strings.Contains(b1, `/admin/my/ai-tokens?panel=1&amp;hideRevoked=0`) && !strings.Contains(b1, `/admin/my/ai-tokens?panel=1&hideRevoked=0`) {
 		t.Fatalf("mcp_tokens.html 隐藏状态渲染异常：code=%d body=%s", rec1.Code, b1)
 	}

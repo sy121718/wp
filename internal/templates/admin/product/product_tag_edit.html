@@ -1,5 +1,6 @@
 {* admin/product/product_tag_edit.html — 编辑标签页。 *}
 {{extends "../layout.html"}}
+{{import "components/taxonomy_landing_card.html"}}
 {{block pageTitle()}}{{ .Tag.Name }}{{end}}
 {{block topbarTitle()}}{{if .Tag && .Tag.Name != ""}}{{ .Tag.Name }}{{else}}{{ t("tagTitle", "商品标签") }}{{end}}{{end}}
 {{block body()}}
@@ -32,7 +33,7 @@
     </section>
 
     {{if isset(.Landing)}}
-    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID, "Sites", isset(.Sites) ? .Sites : nil, "EditPath", "/admin/product-tags/edit")}}
+    {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(isset(.Sites) ? .Sites : nil), editPath="/admin/product-tags/edit")}}
     {{end}}
 </div>
 {{end}}

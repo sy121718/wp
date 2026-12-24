@@ -1,7 +1,5 @@
 {* admin/product/components/taxonomy_landing_card.html — 商品分类/品牌/标签通用的「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
-{{l := .Landing}}
-{{pid := .ProjectID}}
-{{sid := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{sid = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{sid = .SiteID}}{{end}}
+{{block taxonomyLandingCard(l=nil, pid="", sid="", sites=nil, editPath="")}}
 {{if l.Available}}
 {{canCreatePres := canAccess("/api/presentation/create", "POST")}}
 {{canRebuildPres := canAccess("/api/presentation/rebuild", "POST")}}
@@ -21,14 +19,14 @@
         {{end}}
     </div>
 
-    {{if isset(.Sites) && len(.Sites) > 1 && isset(.EditPath) && .EditPath != ""}}
-    <form method="get" action="{{safeURL((.EditPath))}}" class="form-inline mb-sm">
+    {{if sites && len(sites) > 1 && editPath != ""}}
+    <form method="get" action="{{safeURL((editPath))}}" class="form-inline mb-sm">
         <input type="hidden" name="project" value="{{pid}}">
         <input type="hidden" name="id" value="{{l.EntityID}}">
         <label class="form-label" for="tax-landing-site">{{ t("uiFieldSite", "站点") }}</label>
         <select class="form-select" id="tax-landing-site" name="siteId" data-auto-submit>
             <option value="">{{ t("taxPickSite", "请选择站点") }}</option>
-            {{range _, st := .Sites}}
+            {{range _, st := sites}}
             <option value="{{st.ID}}"{{if st.ID == sid}} selected{{end}}>{{st.Name}}</option>
             {{end}}
         </select>
@@ -101,4 +99,5 @@
         {{end}}
     </div>
 </section>
+{{end}}
 {{end}}

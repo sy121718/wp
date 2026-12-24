@@ -1,4 +1,5 @@
 {* @route POST /api/ai/token/create *}
+{{import "mcp_tokens.html"}}
 {* admin/ai/components/mcp_token_created.html — 生成令牌成功后的片段。
 
    内容：一次性明文（只在这一次出现）+ 整个令牌区块（OOB 换回，空态与撤销提示跟着行数走）。
@@ -18,5 +19,11 @@
     </p>
 </div>
 {{end}}
-{{include "mcp_tokens.html" map( "csrf_token", .csrf_token, "Tokens", .Tokens, "oob", true,
-    "HasRevoked", .HasRevoked, "HideRevoked", .HideRevoked, "MineOnly", .MineOnly, "PanelURL", .PanelURL)}}
+{{yield mcpTokensPanel(
+    tokens=.Tokens,
+    csrf=.csrf_token,
+    oob=true,
+    hasRevoked=.HasRevoked,
+    hideRevoked=.HideRevoked,
+    mineOnly=.MineOnly,
+    panelURL=.PanelURL)}}

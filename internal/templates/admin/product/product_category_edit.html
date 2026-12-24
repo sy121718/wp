@@ -1,5 +1,6 @@
 {* admin/product/product_category_edit.html — 编辑分类页：主表单 + SEO 评分（独立只读区域）。 *}
 {{extends "../layout.html"}}
+{{import "components/taxonomy_landing_card.html"}}
 {{block pageTitle()}}{{ .Category.Name }}{{end}}
 {{block topbarTitle()}}{{if .Category && .Category.Name != ""}}{{ .Category.Name }}{{else}}{{ t("catTitle", "商品分类") }}{{end}}{{end}}
 {{block body()}}
@@ -42,7 +43,7 @@
     {{end}}
 
     {{if isset(.Landing)}}
-    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID, "Sites", isset(.Sites) ? .Sites : nil, "EditPath", "/admin/product-categories/edit")}}
+    {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(isset(.Sites) ? .Sites : nil), editPath="/admin/product-categories/edit")}}
     {{end}}
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
