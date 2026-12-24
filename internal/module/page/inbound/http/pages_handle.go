@@ -34,12 +34,6 @@ const (
 	// PagesListPageTemplate 是页面管理列表整页模板。
 	PagesListPageTemplate = "admin/page/pages"
 
-	// PageNewPageTemplate 是新建页面整页模板。
-	PageNewPageTemplate = "admin/page/page_new"
-
-	// PageNewDrawerTemplate 是新建页面抽屉片段模板。
-	PageNewDrawerTemplate = "admin/page/drawers/page_new.html"
-
 	// PageDetailPageTemplate 是页面详情（只读）整页模板。
 	PageDetailPageTemplate = "admin/page/page_detail"
 
@@ -180,43 +174,25 @@ func (h *pagesAdminHandle) PagesList(c *web.Ctx) {
 	pageview.RenderPage(c, PagesListPageTemplate, data)
 }
 
-// PageNewPage 渲染新建页面整页：一个表单，不放列表与说明长文。
-func (h *pagesAdminHandle) PageNewPage(c *web.Ctx) {
-	data, ok := h.buildPageNewData(c)
-	if !ok {
-		return
+// PageNew 为整页和抽屉提供同一份新建表单数据。
+func (h *pagesAdminHandle) PageNew(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[pagedto.PageListQueryReq](c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, PageNewPageTemplate, data)
-}
-
-// PageNewDrawer 渲染新建页面右侧抽屉片段。
-func (h *pagesAdminHandle) PageNewDrawer(c *web.Ctx) {
-	data, ok := h.buildPageNewData(c)
-	if !ok {
-		return
-	}
-	pageview.RenderFragment(c, PageNewDrawerTemplate, data)
-}
-
-func (h *pagesAdminHandle) buildPageNewData(c *web.Ctx) (*pagedto.PageNewPageResp, bool) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		pageview.FailScene(c, "project", err)
-		return nil, false
-	}
-	query, qerr := binding.ParseQuery[pagedto.PageListQueryReq](c)
-	if qerr != nil {
-		pageview.FailParam(c, "page")
-		return nil, false
+		c.SetScene("project")
+		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	sites, selectedSiteID := h.resolveSelectedSiteOrDefault(ctx, selected, query)
-	return &pagedto.PageNewPageResp{
+	return c.Respond(&pagedto.PageNewPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
 		Sites: sites, SelectedSiteID: selectedSiteID,
 		Blueprints: h.blueprintOptions(ctx),
-	}, true
+	}, nil)
 }
 
 // ProjectNewPage 渲染新建站点工程整页。

@@ -400,3 +400,33 @@ func pageRowForOpen(active bool) pagedto.PageResp {
 	}
 	return row
 }
+
+func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
+	h, _, _ := newFilterPagesHandle(t, twoProjects())
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
+	pageview.InstallOnRouter(router)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/pages/new", h.PageNew).Page().Name("admin.page.new")
+	router.GET("/admin/pages/new-drawer", h.PageNew).Fragment().Name("admin.page.newDrawer")
+	if err := router.Group("/admin/pages").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		path, form string
+		full       bool
+	}{
+		{"/admin/pages/new", "page-new-form", true},
+		{"/admin/pages/new-drawer", "page-new-drawer-form", false},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path+"?project=p2", nil))
+			body := rec.Body.String()
+			if rec.Code != http.StatusOK || strings.Contains(body, "<html") != tc.full ||
+				!strings.Contains(body, `id="`+tc.form+`"`) || !strings.Contains(body, `value="p2" selected`) {
+				t.Fatalf("新建页面表单或工程选择错误，状态 %d，正文 %s", rec.Code, body)
+			}
+		})
+	}
+}

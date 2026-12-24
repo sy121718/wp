@@ -67,13 +67,13 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 		handle.sites = sites
 		adminPages.Page().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
-		adminPages.Page().GET("/pages/new",
+		adminPages.Scene(pageErrScene).Page().GET("/pages/new",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
-			adminHandle.PageNewPage).Name("admin.page.new")
+			adminHandle.PageNew).Name("admin.page.new")
 
-		adminPages.Fragment().GET("/pages/new-drawer",
+		adminPages.Scene(pageErrScene).Fragment().GET("/pages/new-drawer",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
-			adminHandle.PageNewDrawer).Name("admin.page.newDrawer")
+			adminHandle.PageNew).Name("admin.page.newDrawer")
 
 		adminPages.Page().GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
 
