@@ -16,7 +16,6 @@
 {{canAssign := canAccess("/admin/content-templates/assign", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canAssign}}
-{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if isset(.Err)}}{{if !.Err.Empty()}}
     <p class="badge badge-warning" role="alert">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
@@ -107,27 +106,18 @@
         {{end}}
         </form>
         {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("tplTableAria", "内容模板列表")}}">
-            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>
-                    {{if canBulk}}
-                    <th class="col-check">
-                        <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{t("uiSelectAllRows", "全选")}}">
-                    </th>
-                    {{end}}
-                    <th>{{t("tplColName", "名称")}}</th>
-                    <th>{{t("tplColType", "类型")}}</th>
-                    <th>{{t("tplColRevision", "版本")}}</th>
-                    <th>{{t("tplColStatus", "状态")}}</th>
-                    <th>{{t("tplColRefs", "引用")}}</th>
-                    <th>{{t("tplColUpdatedAt", "更新时间")}}</th>
-                    {{if hasActions}}<th class="col-actions">{{t("tplColActions", "操作")}}</th>{{end}}
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("tplColActions", "操作")' :ariaLabel='t("tplTableAria", "内容模板列表")'>
+<template x-slot="head">
+    <th t="tplColName">名称</th>
+    <th t="tplColType">类型</th>
+    <th t="tplColRevision">版本</th>
+    <th t="tplColStatus">状态</th>
+    <th t="tplColRefs">引用</th>
+    <th t="tplColUpdatedAt">更新时间</th>
+</template>
+
                 {{if .TemplateCount == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         {{if isset(.Err) && !.Err.Empty()}}
                         <p class="empty-title">{{t("tplLoadFailTtl", "列表没读出来")}}</p>
@@ -139,11 +129,7 @@
                 {{else}}
                 {{range _, tpl := .Templates}}
                 <tr data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
-                    {{if canBulk}}
-                    <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
-                    </td>
-                    {{end}}
+                    <td x-row-check-for form="ct-bulk-form" :value='tpl.ID'></td>
                     <td class="col-truncate-280" data-label="{{t("tplColName", "名称")}}">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{if canUpdate}}{{ safeURL((tpl.EditURL)) }}{{else}}{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}{{end}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
                         {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
@@ -194,8 +180,7 @@
                         {{end}}
                     </td>
                     <td class="text-mute text-sm" data-label="{{t("tplColUpdatedAt", "更新时间")}}">{{tpl.UpdatedAt}}</td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if tpl.EditURL != ""}}
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ safeURL((tpl.EditURL)) }}">{{t("tplVisualOpen", "可视化编辑")}}</a>
@@ -215,13 +200,10 @@
                                 data-drawer-title="{{t("tplCondEdit", "分发条件")}}">{{t("tplCondEdit", "分发条件")}}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         <p class="form-hint" data-filter-empty hidden>{{t("tplFilterEmpty", "没有匹配的内容模板。")}}</p>
     </section>
     {{end}}
