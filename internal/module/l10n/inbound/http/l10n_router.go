@@ -80,7 +80,7 @@ func (m *Module) Setup() {
 		builtin.CSRFMiddleware(),
 	)
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
-	progress.Group("").Fragment().GET("/ai/progress", mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel)
+	progress.GET("/ai/progress", mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment(AIProgressTemplate)
 	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
 		mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
 
@@ -88,7 +88,7 @@ func (m *Module) Setup() {
 		return
 	}
 	adminPages := p.AdminPages.Scene(translationErrScene)
-	adminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage).Name("admin.l10n.translations")
-	adminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage).Name("admin.l10n.translationsEdit")
-	adminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList).Name("admin.l10n.translationsSlots")
+	adminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage).Page(TranslationsListTemplate).Name("admin.l10n.translations")
+	adminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage).Page(TranslationsEditorTemplate).Name("admin.l10n.translationsEdit")
+	adminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList).Fragment(TranslationsSlotsTemplate).Name("admin.l10n.translationsSlots")
 }

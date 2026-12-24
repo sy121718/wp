@@ -50,25 +50,30 @@ type aiProgressView struct {
 }
 
 // AIProgressPanel 返回进度片段；页面首屏加载与轮询降级走同一个出口。
-func (h *progressHandle) AIProgressPanel(c *web.Ctx) (web.Result, error) {
+func (h *progressHandle) AIProgressPanel(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[l10ndto.AIProgressReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	projectID, err := h.projects(c.Request().Context(), req.ProjectID)
+
+	ctx := c.Request().Context()
+
+	projectID, err := h.projects(ctx, req.ProjectID)
 	if err != nil || projectID == "" {
 		return nil, facing.WithStatus(errNoProgressIdentity, http.StatusBadRequest)
 	}
-	progress, err := h.svc.Progress(c.Request().Context(), projectID)
+
+	progress, err := h.svc.Progress(ctx, projectID)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	return c.Fragment(AIProgressTemplate, aiProgressView{
+
+	return aiProgressView{
 		Total: progress.Total, Finished: progress.Finished, Percent: progress.Percent,
 		Rows: progress.Rows, Failed: progress.Failed, Oldest: progress.Oldest,
 		HasOldest: progress.Oldest != nil,
-	}), nil
+	}, nil
 }
 
 // AIProgressStream 是 SSE 端点：帧体是进度快照，前端进度条只读 percent。

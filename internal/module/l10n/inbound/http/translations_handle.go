@@ -40,61 +40,71 @@ type Handle struct {
 }
 
 // TranslationsPage 渲染实体列表与完成度。
-func (h *Handle) TranslationsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TranslationsPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
+
 	data, err := h.listData(c, *req)
 	if err != nil {
 		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	return c.View(TranslationsListTemplate, data), nil
+
+	return data, nil
 }
 
 // TranslationsListJSON 是列表的数据出口（MCP/外部消费者）。
-func (h *Handle) TranslationsListJSON(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TranslationsListJSON(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
+
 	data, err := h.listData(c, *req)
 	if err != nil {
 		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	return web.OK(data), nil
+
+	return data, nil
 }
 
 // TranslationsEditorPage 渲染某实体某语种的槽位对照工作台。
-func (h *Handle) TranslationsEditorPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TranslationsEditorPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
+
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
 		return nil, facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	data, err := h.editorData(c, *req)
 	if err != nil {
 		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	return c.View(TranslationsEditorTemplate, data), nil
+
+	return data, nil
 }
 
 // TranslationsSlotList 是工作台的局部片段出口（保存后原地刷新）。
-func (h *Handle) TranslationsSlotList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) TranslationsSlotList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
+
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
 		return nil, facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	data, err := h.editorData(c, *req)
 	if err != nil {
 		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	return c.Fragment(TranslationsSlotsTemplate, data), nil
+
+	return data, nil
 }
 
 // TranslationsWrite 是槽位写入口：mode=draft 存草稿，mode=approve 存并审核生效，
