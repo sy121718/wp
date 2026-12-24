@@ -1,0 +1,169 @@
+// 从后台 Jet 注册表生成 VS Code HTML 自定义数据，只补充原生元素的增强指令。
+package main
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"maps"
+	"os"
+	"slices"
+	"strings"
+	"unicode"
+
+	"go_wp/pkg/jsonx"
+	"go_wp/pkg/view/engine"
+	"go_wp/pkg/view/jet"
+)
+
+const output = ".vscode/html-custom-data.json"
+
+type htmlData struct {
+	Version float64     `json:"version"`
+	Global  []attribute `json:"globalAttributes"`
+	Tags    []tag       `json:"tags"`
+}
+
+type tag struct {
+	Name       string      `json:"name"`
+	Attributes []attribute `json:"attributes"`
+}
+
+type attribute struct {
+	Name        string  `json:"name"`
+	Description string  `json:"description"`
+	ValueSet    string  `json:"valueSet,omitempty"`
+	Values      []value `json:"values,omitempty"`
+}
+
+type value struct {
+	Name string `json:"name"`
+}
+
+func main() {
+	check := flag.Bool("check", false, "核对已提交的编辑器数据")
+	flag.Parse()
+	if err := syncFile(output, *check, build(jet.AdminSugarRegistry())); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func syncFile(path string, check bool, data htmlData) error {
+	b, err := jsonx.MarshalIndent(data, "", "  ")
+	if err != nil {
+		return err
+	}
+	b = append(b, '\n')
+	if check {
+		got, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(got, b) {
+			return fmt.Errorf("%s 缺失或与注册表不一致，请运行 go run ./cmd/jet-html-data", path)
+		}
+		return nil
+	}
+	return os.WriteFile(path, b, 0644)
+}
+
+func build(reg *engine.SugarRegistry) htmlData {
+	doc := htmlData{Version: 1.1, Global: []attribute{
+		{Name: "x-if", Description: "表达式为真时渲染当前元素。"},
+		{Name: "x-for", Description: "循环输出当前元素，例如 item in .Items。"},
+		{Name: "t", Description: "按词条 key 翻译正文，元素内写中文兜底。"},
+	}}
+	// HTML 语言服务以值集 v 标记无值属性，补全时不会插入等号和引号。
+	attrs := map[string][]attribute{"template": {
+		{Name: "x-switch", Description: "按 Jet 表达式选择分支。"},
+		{Name: "x-case", Description: "匹配上级 x-switch 的静态字符串。"},
+		{Name: "x-default", Description: "没有分支匹配时渲染。", ValueSet: "v"},
+	}}
+	for _, name := range reg.DirectiveNames() {
+		switch name {
+		case "x-resource":
+			attrs["a"] = append(attrs["a"], attribute{Name: name, Description: "按 href 校验访问权限并填充资源链接。", ValueSet: "v"})
+		case "x-can":
+			doc.Global = append(doc.Global, attribute{Name: name, Description: "按元素请求地址检查权限。独立区块可填写静态方法与路径。", ValueSet: "v"})
+		default:
+			doc.Global = append(doc.Global, attribute{Name: name, Description: "Jet 元素指令。"})
+		}
+	}
+	slots := map[string]bool{}
+	for _, name := range reg.Tags() {
+		spec, _ := reg.Lookup(name)
+		elements := spec.WrapElements
+		if spec.Element != "" {
+			elements = []string{spec.Element}
+		}
+		for _, element := range elements {
+			attrs[element] = append(attrs[element], attribute{Name: name, Description: describe(spec), ValueSet: "v"})
+		}
+		for _, slot := range spec.Slots {
+			slots[slot.Name] = true
+		}
+	}
+	slot := attribute{Name: "x-slot", Description: "插槽名须由外层组件声明。"}
+	for _, name := range slices.Sorted(maps.Keys(slots)) {
+		slot.Values = append(slot.Values, value{Name: name})
+	}
+	attrs["template"] = append(attrs["template"], slot)
+	for _, name := range slices.Sorted(maps.Keys(attrs)) {
+		doc.Tags = append(doc.Tags, tag{name, attrs[name]})
+	}
+	return doc
+}
+
+// 组件参数只在对应指令的悬停提示中列出，避免覆盖 HTML 原有属性及污染其他同名元素。
+func describe(spec engine.SugarComponent) string {
+	parts := []string{spec.Import + " · " + spec.Block}
+	if spec.FixedAttr != "" {
+		text := fmt.Sprintf("%s=%q", spec.FixedAttr, spec.FixedValue)
+		if spec.ImplicitFixed {
+			text += " 可省略"
+		}
+		parts = append(parts, text)
+	}
+	required := slices.Clone(spec.Required)
+	if spec.RequireLabel {
+		required = append(required, "label")
+	}
+	add := func(prefix string, names []string) {
+		if len(names) > 0 {
+			parts = append(parts, prefix+strings.Join(names, "、"))
+		}
+	}
+	var req, opt, aliases, slots []string
+	for _, field := range slices.Concat(spec.Props, spec.CloseProps, spec.SharedProps, spec.OptionProps) {
+		if slices.Contains(required, field) {
+			req = append(req, attrName(field))
+		} else {
+			opt = append(opt, attrName(field))
+		}
+	}
+	for alias, target := range spec.Aliases {
+		aliases = append(aliases, attrName(alias)+" → "+attrName(target))
+	}
+	slices.Sort(aliases)
+	for _, slot := range spec.Slots {
+		slots = append(slots, slot.Name)
+	}
+	add("必填 ", req)
+	add("可选 ", opt)
+	if spec.RequireLabelIfLeaf {
+		parts = append(parts, "空正文需提供 label")
+	}
+	add("别名 ", aliases)
+	add("插槽 ", slots)
+	return strings.Join(parts, "。")
+}
+
+func attrName(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		if unicode.IsUpper(r) {
+			b.WriteByte('-')
+			r = unicode.ToLower(r)
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}

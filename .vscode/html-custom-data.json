@@ -1,0 +1,496 @@
+{
+  "version": 1.1,
+  "globalAttributes": [
+    {
+      "name": "x-if",
+      "description": "表达式为真时渲染当前元素。"
+    },
+    {
+      "name": "x-for",
+      "description": "循环输出当前元素，例如 item in .Items。"
+    },
+    {
+      "name": "t",
+      "description": "按词条 key 翻译正文，元素内写中文兜底。"
+    },
+    {
+      "name": "x-can",
+      "description": "按元素请求地址检查权限。独立区块可填写静态方法与路径。",
+      "valueSet": "v"
+    }
+  ],
+  "tags": [
+    {
+      "name": "a",
+      "attributes": [
+        {
+          "name": "x-resource",
+          "description": "按 href 校验访问权限并填充资源链接。",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-dropdown-link",
+          "description": "/admin/partials/dropdown_menu_shell.html · dropdownLink。必填 label、href。可选 danger",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-filter-reset",
+          "description": "/admin/partials/filter_controls.html · filterReset。必填 href。可选 active",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "attributes": [
+        {
+          "name": "x-bulk-btn",
+          "description": "/admin/partials/bulk_bar.html · bulkBtn。type=\"submit\"。必填 label。可选 confirm、cls、danger。别名 class → cls",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-drawer-trigger",
+          "description": "/admin/partials/resource.html · drawerTrigger。type=\"button\"。必填 src。可选 label、title、icon-name、class-name、size。别名 class → class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-dropdown-item",
+          "description": "/admin/partials/dropdown_menu_shell.html · dropdownItem。type=\"button\"。必填 label。可选 danger",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-hold-btn",
+          "description": "/ui/hold_button.jet · holdButton。可选 label、type、class-name、duration、name、value、disabled、aria-label。空正文需提供 label",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-reset-dot",
+          "description": "/ui/reset_dot.jet · resetDot。type=\"button\"。可选 label、dirty、class-name、aria-label",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-tab",
+          "description": "/admin/partials/tabs_shell.html · tabButton。type=\"button\"。必填 panel、label。可选 active",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "attributes": [
+        {
+          "name": "x-modal",
+          "description": "/admin/partials/modal_shell.html · modalOpen。必填 id。可选 title、static、nokeyboard。插槽 header、footer、foot",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "div",
+      "attributes": [
+        {
+          "name": "x-alert",
+          "description": "/admin/partials/alert_shell.html · alertOpen。可选 tone、title、live。插槽 actions",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-aspect-lock",
+          "description": "/ui/aspect_lock.jet · aspectLock。可选 name-w、name-h、width、height、locked、presets、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-budget-gauge",
+          "description": "/ui/budget_gauge.jet · budgetGauge。可选 value、warn、danger、segments、label、sub、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-bulk-bar",
+          "description": "/admin/partials/bulk_bar.html · bulkBarOpen。可选 count",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-data-cell",
+          "description": "/admin/partials/data_list_shell.html · dataListItemOpen。必填 label。可选 wide",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-data-item",
+          "description": "/admin/partials/data_list_shell.html · dataListItem。必填 label。可选 value、wide",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-date-range",
+          "description": "/admin/partials/date_range.html · dateRangeOpen",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-dot-bars",
+          "description": "/ui/dot_bars.jet · dotBarsOpen。可选 title、unit、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-dropdown",
+          "description": "/admin/partials/dropdown_menu_shell.html · dropdownOpen。必填 id、label。可选 trigger-cls、align",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-dropdown-separator",
+          "description": "/admin/partials/dropdown_menu_shell.html · dropdownSep",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-empty",
+          "description": "/admin/partials/empty_state_shell.html · emptyStateOpen",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-forecast-band",
+          "description": "/ui/forecast_band.jet · forecastBand。可选 actual、forecast、low、high、label、unit、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-form-actions",
+          "description": "/admin/partials/form_shell.html · formActions。可选 form、cancel-href、cancel-label、save-label、allowed",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-guarded-switch",
+          "description": "/ui/guarded_switch.jet · guardedSwitch。可选 name、id、label、checked、value、lid-label、class-name、disabled",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-push-range",
+          "description": "/ui/push_range.jet · pushRange。可选 name-low、name-high、min、max、step、gap、low、high、unit、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-scan-ring",
+          "description": "/ui/scan_ring.jet · scanRing。可选 progress、state、label、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-skeleton",
+          "description": "/admin/partials/skeleton.html · skeletonCard。可选 lines",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-spending-donut",
+          "description": "/ui/spending_donut.jet · spendingDonutOpen。可选 title、total、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-split-btn",
+          "description": "/ui/split_button.jet · splitButtonOpen。可选 label、type、class-name、name、value、disabled、toggle-label",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-stat",
+          "description": "/admin/partials/stat_shell.html · statCard。必填 label、value。可选 note、delta、delta-tone、href",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-stat-grid",
+          "description": "/admin/partials/stat_shell.html · statGridOpen。可选 cols",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-stepper",
+          "description": "/ui/stepper.jet · numberStepper。可选 name、id、value、min、max、step、class-name、input-class、placeholder、aria-label、dec-label、inc-label、disabled、required",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-tab-list",
+          "description": "/admin/partials/tabs_shell.html · tabListOpen",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-tab-panel",
+          "description": "/admin/partials/tabs_shell.html · tabPanelOpen。必填 panel。可选 active",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-tabs",
+          "description": "/admin/partials/tabs_shell.html · tabsOpen。可选 id、persist",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-token-search",
+          "description": "/ui/token_search.jet · tokenSearch。可选 name、value、placeholder、suggestions、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-widget",
+          "description": "/admin/partials/widget_shell.html · widgetSlot。必填 src。可选 id、trigger、swap、lines、include-sel、class-name、retry-label、authz。别名 class → class-name、include → include-sel",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "dl",
+      "attributes": [
+        {
+          "name": "x-data-list",
+          "description": "/admin/partials/data_list_shell.html · dataListOpen。可选 density、bordered",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "form",
+      "attributes": [
+        {
+          "name": "x-action",
+          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、reload、target。别名 class → class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-drawer",
+          "description": "/admin/partials/drawer_shell.html · drawerOpen。method=\"post\" 可省略。必填 id、action。可选 next、reload、close、target、swap、nav、builder、dirty-guard、class-name、save-label、cancel-label、allowed。别名 class → class-name。插槽 header、footer",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-write",
+          "description": "/admin/partials/form_shell.html · formOpen。method=\"post\" 可省略。必填 id、action。可选 next、reload、close、target、swap、nav、builder、class-name、cancel-href、cancel-label、save-label、allowed、bare。别名 class → class-name",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "attributes": [
+        {
+          "name": "x-csrf",
+          "description": "/admin/partials/csrf_field.html · csrfField。type=\"hidden\"",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-field",
+          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、help、error",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-search",
+          "description": "/admin/partials/filter_controls.html · searchField。type=\"search\"。可选 id、name、value、placeholder、aria-label、label、btn-mode、debounce、class-name。别名 class → class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-vernier",
+          "description": "/ui/vernier_range.jet · vernierRange。type=\"range\"。可选 name、id、value、min、max、step、unit、class-name、aria-label、disabled",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "nav",
+      "attributes": [
+        {
+          "name": "x-pagination",
+          "description": "/admin/partials/pager_control.html · paginationControl。必填 page。可选 path、page-param、limit-param",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "option",
+      "attributes": [
+        {
+          "name": "x-choice",
+          "description": "/ui/select.jet · selectOption。必填 value、label",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "section",
+      "attributes": [
+        {
+          "name": "x-card",
+          "description": "/admin/partials/card_shell.html · cardOpen。可选 title、hint。插槽 footer、actions、header",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-list-card",
+          "description": "/admin/partials/list_shell.html · listCardOpen。可选 title。插槽 actions、toolbar、footer",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-list-filter",
+          "description": "/admin/partials/list_shell.html · listFilterOpen",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "attributes": [
+        {
+          "name": "x-field",
+          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、help、error",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-multiselect",
+          "description": "/admin/partials/filter_controls.html · multiFilterOpen。multiple=\"multiple\"。必填 name。可选 id、label、placeholder、search-placeholder、searchable、threshold、debounce、value、options",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-options",
+          "description": "/ui/select.jet · nativeSelect。必填 name、id、current。可选 class-name、required。别名 class → class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-segmented",
+          "description": "/admin/partials/filter_controls.html · segmentedOpen。可选 label、aria-label、name、value、options",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-select",
+          "description": "/admin/partials/filter_controls.html · selectFilterOpen。必填 name。可选 id、label、aria-label、searchable、threshold、value、options",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "span",
+      "attributes": [
+        {
+          "name": "x-badge",
+          "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-count-ring",
+          "description": "/ui/count_ring.jet · countRing。可选 for-id、max、class-name、aria-label",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-dismiss-chip",
+          "description": "/ui/dismiss_chip.jet · dismissChip。必填 label。可选 value、undo-label、remove-label、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-inline-edit",
+          "description": "/ui/inline_edit.jet · inlineEdit。可选 name、value、placeholder、type、class-name、aria-label",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-popover",
+          "description": "/admin/partials/popover_shell.html · popoverOpen。必填 id、label。可选 trigger-cls、title、align",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-private-val",
+          "description": "/ui/private_value.jet · privateValue。可选 value、timeout、toggle-label、class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-selection-count",
+          "description": "/admin/partials/badge_shell.html · badgeSelectionCount。必填 label",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-thumb",
+          "description": "/admin/partials/table_shell.html · tableThumb。必填 src。可选 alt、size",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "table",
+      "attributes": [
+        {
+          "name": "x-table",
+          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、key、aria-label、pin-check、pin-actions。别名 class → cls。插槽 head",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "td",
+      "attributes": [
+        {
+          "name": "x-empty-cell",
+          "description": "/admin/partials/table_shell.html · tableEmptyOpen。必填 cols。可选 selectable",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-row-check",
+          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-row-check-for",
+          "description": "/admin/partials/table_shell.html · tableRowCheckFor。必填 value、form。可选 selectable",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "template",
+      "attributes": [
+        {
+          "name": "x-switch",
+          "description": "按 Jet 表达式选择分支。"
+        },
+        {
+          "name": "x-case",
+          "description": "匹配上级 x-switch 的静态字符串。"
+        },
+        {
+          "name": "x-default",
+          "description": "没有分支匹配时渲染。",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-slot",
+          "description": "插槽名须由外层组件声明。",
+          "values": [
+            {
+              "name": "actions"
+            },
+            {
+              "name": "foot"
+            },
+            {
+              "name": "footer"
+            },
+            {
+              "name": "head"
+            },
+            {
+              "name": "header"
+            },
+            {
+              "name": "toolbar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "textarea",
+      "attributes": [
+        {
+          "name": "x-bind",
+          "description": "/ui/textarea.jet · nativeTextarea。必填 name、id、value。可选 class-name、rows、placeholder、min-length、max-length、required。别名 class → class-name",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-field",
+          "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、help、error",
+          "valueSet": "v"
+        }
+      ]
+    },
+    {
+      "name": "tr",
+      "attributes": [
+        {
+          "name": "x-empty-row",
+          "description": "/admin/partials/table_shell.html · tableEmptyRow。必填 cols、title。可选 selectable",
+          "valueSet": "v"
+        }
+      ]
+    }
+  ]
+}

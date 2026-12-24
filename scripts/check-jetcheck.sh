@@ -24,4 +24,10 @@ run_jetcheck internal/templates "页面字段和非词条模板检查" -lang-dir
 run_jetcheck pkg/builder/components "模板静态检查"
 run_jetcheck internal/templates "模板静态检查"
 
+if go run ./cmd/jet-html-data -check; then
+  printf "✓ Jet 编辑器数据与注册表一致\n"
+else
+  status=1
+fi
+
 exit "$status"
