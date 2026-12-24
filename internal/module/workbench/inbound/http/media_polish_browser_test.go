@@ -70,7 +70,7 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 	router.GET("/media/:name", func(c *web.Ctx) {
 		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="#2d6a74"/><circle cx="240" cy="160" r="80" fill="#e6b566"/></svg>`))
 	})
-	router.POST("/workbench/preview/node", (&Handle{}).NodePreview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.GET("/api/content/collections", func(c *web.Ctx) {
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"collections": []any{}}})
 	})
