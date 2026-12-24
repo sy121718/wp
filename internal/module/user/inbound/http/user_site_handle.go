@@ -252,8 +252,9 @@ func (userCSRFStore) Save(c *web.Ctx, token string) error {
 	return sess.Save(c.Request(), c.Writer())
 }
 
-func (h *Handle) SiteSession(c *web.Ctx) (web.Result, error) {
-	return web.OK(h.svc.SiteSession(siteUserID(c))), nil
+func (h *Handle) SiteSession(c *web.Ctx) (any, error) {
+	data := h.svc.SiteSession(siteUserID(c))
+	return data, nil
 }
 
 func (h *Handle) SiteAccount(c *web.Ctx) (web.Result, error) {
