@@ -70,11 +70,12 @@ func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPage
 	return h
 }
 
-func (h *CustomerHandle) ListCustomers(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) ListCustomers(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerListQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	req := &userdto.CustomerListReq{
 		Keyword:       strings.TrimSpace(query.Keyword),
 		Status:        customerQueryStatus(query.Status),
@@ -90,34 +91,41 @@ func (h *CustomerHandle) ListCustomers(c *web.Ctx) (web.Result, error) {
 	if terr != nil {
 		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	req.RegisteredFrom, req.RegisteredTo = utils.NewJSONTimePtr(from), utils.NewJSONTimePtr(to)
+	req.RegisteredFrom = utils.NewJSONTimePtr(from)
+	req.RegisteredTo = utils.NewJSONTimePtr(to)
+	ctx := c.Request().Context()
 
-	res, err := h.svc.ListCustomers(c.Request().Context(), req)
+	res, err := h.svc.ListCustomers(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *CustomerHandle) GetCustomer(c *web.Ctx) (web.Result, error) {
+func (h *CustomerHandle) GetCustomer(c *web.Ctx) (any, error) {
 	query, qerr := binding.Query[userdto.CustomerIDQuery](c)
 	if qerr != nil {
 		return nil, qerr
 	}
+
 	id, err := strconv.ParseUint(strings.TrimSpace(query.CustomerID), 10, 64)
 	if err != nil || id == 0 {
 		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	res, err := h.svc.GetCustomer(c.Request().Context(), id)
+	ctx := c.Request().Context()
+
+	res, err := h.svc.GetCustomer(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 // CustomerNewDrawer 渲染「新建客户」右抽屉：只有表单字段，不带整页壳。
-func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) (web.Result, error) {
-	return c.Fragment(userCustomerCreateDrawerTemplate, web.Data{}), nil
+func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) (any, error) {
+	return web.Data{}, nil
 }
 
 // CreateCustomer 接收抽屉的标准表单；成功回执里带一次性口令（仅生成时）。
