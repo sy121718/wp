@@ -21,16 +21,13 @@ import (
 	"go_wp/pkg/web/safepath"
 )
 
-// OrderNewPageTemplate 是代客建单页模板。
-const OrderNewPageTemplate = "admin/order/order_new.html"
-
 const (
 	orderCreateDefaultRows = 2
 
 	orderCreateMaxRows = 20
 )
 
-func (h *Handle) OrderCreatePage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCreatePage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.OrderCreatePageQuery](c)
 	if err != nil {
 		return nil, err
@@ -45,7 +42,8 @@ func (h *Handle) OrderCreatePage(c *web.Ctx) (web.Result, error) {
 		SameBilling: true,
 	}
 	form.Items = make([]orderdto.OrderNewItemRow, orderCreateRowCount(query.Rows))
-	return h.orderCreatePageResult(c, form, ""), nil
+	view := h.orderCreatePageView(c, form, "")
+	return view, nil
 }
 
 // orderCreatedBackURL 按实体事实生成建单后的回列表链接（保留工程与订单上下文）。
@@ -99,7 +97,7 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return &orderBulkRejectedError{items: items}
 }
 
-func (h *Handle) orderCreatePageResult(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) web.Result {
+func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) *orderdto.OrderNewPageResp {
 	ctx := c.Request().Context()
 
 	projects, loadErr := h.projects.List(ctx)
@@ -162,7 +160,7 @@ func (h *Handle) orderCreatePageResult(c *web.Ctx, form orderdto.OrderNewFormRes
 		Form: form,
 		Echo: couponEcho(c),
 	}
-	return c.View(OrderNewPageTemplate, view)
+	return view
 }
 
 func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {

@@ -22,11 +22,14 @@ func orderNewRender(t *testing.T, query string) string {
 	r.SetRenderer(renderer)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.Page().GET("/admin/orders/new", NewHandle(nil, OrderPagePorts{Projects: orderPaginationProjects{}}).OrderCreatePage)
+	if err := r.Group("/admin/orders/new").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders/new"+query, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	if renderer.name != OrderNewPageTemplate {
+	if renderer.name != "admin/order/order_new.html" {
 		t.Fatalf("template = %q", renderer.name)
 	}
 	return rec.Body.String()

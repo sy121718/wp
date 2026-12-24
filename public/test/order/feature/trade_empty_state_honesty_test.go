@@ -399,8 +399,11 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	f.withCurrencyDict()
 	dict := sysconfigservice.NewService(f.db, nil)
 	page := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Catalog: f.products, Dict: dict})
-	engine.GET("/admin/orders/new", pageview.Slot(orderhttp.OrderNewPageTemplate, pageview.RenderPage), page.OrderCreatePage)
+	engine.Page().GET("/admin/orders/new", page.OrderCreatePage)
 	engine.Group("").Fragment().POST("/admin/orders/create", page.OrderCreateSubmit)
+	if err := engine.Group("/admin/orders/new").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return &orderCreatePageEnv{engine: engine, fixture: f, project: f.projectID}
 }
 
