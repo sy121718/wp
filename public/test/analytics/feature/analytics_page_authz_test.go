@@ -125,7 +125,8 @@ func newAnalyticsAuthzEngine(t *testing.T) *web.Router {
 		c.Set("user_id", analyticsAuthzTestUserID)
 		c.Next()
 	})
-	engine.GET("/admin/seo",
+	pageview.InstallOnRouter(engine)
+	engine.Scene("analytics").JSON().GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
 		analyticshttp.NewHandle(nil, authzProjects{}).SEOPage)
@@ -190,8 +191,9 @@ func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/seo",
+	engine.Scene("analytics").JSON().GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
 		analyticshttp.NewHandle(authzAnalytics{}, authzProjects{}).SEOPage)
@@ -215,7 +217,8 @@ func TestAnalyticsSummaryKeepsDeclaredStatusAndTail(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	engine := web.New(nil)
-	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(authzFailingSummary{
+	pageview.InstallOnRouter(engine)
+	engine.Scene("analytics").JSON().GET("/api/analytics/summary", analyticshttp.NewHandle(authzFailingSummary{
 		err: analyticsenums.ErrDetail(analyticsenums.ErrInvalidRange, "from 晚于 to"),
 	}, nil).Summary)
 
@@ -260,10 +263,11 @@ func TestAnalyticsSummaryPassesThroughDeclaredStatus(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := web.New(nil)
+			pageview.InstallOnRouter(engine)
 
 			declared := facing.WithStatus(
 				analyticsenums.Err(analyticsenums.ErrInvalidParam), tc.status)
-			engine.GET("/api/analytics/summary",
+			engine.Scene("analytics").JSON().GET("/api/analytics/summary",
 				analyticshttp.NewHandle(authzFailingSummary{err: declared}, nil).Summary)
 
 			rec := httptest.NewRecorder()

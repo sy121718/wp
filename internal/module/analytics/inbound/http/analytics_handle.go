@@ -10,8 +10,6 @@ import (
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -64,16 +62,14 @@ func (h *Handle) Collect(c *web.Ctx) {
 }
 
 // Summary 输出访问汇总。
-func (h *Handle) Summary(c *web.Ctx) {
-	req, err := binding.ParseQuery[analyticsdto.SummaryReq](c)
+func (h *Handle) Summary(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[analyticsdto.SummaryReq](c)
 	if err != nil {
-		pageview.FailParam(c, analyticsErrScene)
-		return
+		return nil, err
 	}
 	res, err := h.svc.Summary(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, analyticsErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }

@@ -30,13 +30,14 @@ func (analyticsFailingProjects) List(context.Context) ([]projectcontract.Project
 	return nil, errors.New(analyticsProjectListErrText)
 }
 
-func serveAnalyticsPageOnce(t *testing.T, handler web.Middleware, path string) *httptest.ResponseRecorder {
+func serveAnalyticsPageOnce(t *testing.T, handler any, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	newAnalyticsAuthzEnv(t)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/seo", pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage), handler)
+	engine.Scene("analytics").JSON().GET("/admin/seo", pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage), handler)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec

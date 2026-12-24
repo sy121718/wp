@@ -89,7 +89,7 @@ func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.R
 	}
 
 	if api != nil {
-		g := api.Group("/analytics")
+		g := api.Group("/analytics").Scene(analyticsErrScene).JSON()
 		g.GET("/summary", handle.Summary)
 	}
 
@@ -104,6 +104,7 @@ func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.Analytic
 	}
 	seoPages := NewHandle(analytics, projects)
 	seoPages.sites = sites
+	pages = pages.Scene(analyticsErrScene)
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		seoPages.SEOPage).Name("admin.analytics.seo")

@@ -21,6 +21,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/auth"
+	pageview "go_wp/pkg/view"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -69,7 +70,8 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	// 盐与任务归启动层：这里按启动层的顺序显式构造服务，再交成品给路由。
 	salt, _ := analyticsservice.ResolveAnonSalt("", auth.SessionSecret())
 	svc := analyticsservice.NewService(db, projects, salt)
-	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(svc, nil).Summary)
+	pageview.InstallOnRouter(engine)
+	engine.Scene("analytics").JSON().GET("/api/analytics/summary", analyticshttp.NewHandle(svc, nil).Summary)
 	engine.POST("/analytics/collect", analyticshttp.NewHandle(svc, nil).Collect)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID, siteID: defaultSite.ID}
 }

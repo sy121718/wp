@@ -4,7 +4,6 @@ import (
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -12,16 +11,14 @@ import (
 const SEOPageTemplate = "admin/analytics/seo.html"
 
 // SEOPage 渲染工程热门路径及可选体检站点。
-func (h *Handle) SEOPage(c *web.Ctx) {
+func (h *Handle) SEOPage(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[analyticsdto.SEOPageQuery](c)
 	if err != nil {
-		pageview.FailScene(c, analyticsErrScene, err)
-		return
+		return nil, err
 	}
 	overview, err := analyticsservice.LoadSEOOverview(c.Request().Context(), query.Project, h.projects, h.sites, h.svc)
 	if err != nil {
-		pageview.FailScene(c, analyticsErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, SEOPageTemplate, overview)
+	return c.View(SEOPageTemplate, overview), nil
 }
