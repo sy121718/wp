@@ -40,9 +40,9 @@ func renderDetailTemplatePage(t *testing.T, published bool) (*html.Node, string)
 func detailTemplateWriteForms(root *html.Node) map[string]*html.Node {
 	forms := map[string]*html.Node{}
 	for _, n := range peAll(root, func(n *html.Node) bool {
-		return peEl(n, "form") && peAttr(n, "hx-post") != ""
+		return peEl(n, "form") && peAttr(n, "method") == "post" && peAttr(n, "action") != ""
 	}) {
-		forms[peAttr(n, "hx-post")] = n
+		forms[peAttr(n, "action")] = n
 	}
 	return forms
 }

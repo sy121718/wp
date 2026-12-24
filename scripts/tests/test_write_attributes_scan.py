@@ -27,6 +27,13 @@ class AttributeTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(code + '\t', result.stdout, result.stdout + result.stderr)
 
+    def test_panel_write_attributes(self):
+        panel = NATIVE.replace('innerHTML', 'morph') + ' data-write-sync="replace"'
+        self.assert_ok('form', panel + '>')
+        self.assert_bad('form', panel.replace('replace', 'queue') + '>', 'E2')
+        self.assert_ok('form', NATIVE + ' data-write-snapshot>')
+        self.assert_bad('form', NATIVE + ' data-write-snapshot="false">', 'E5a')
+
     def test_html_form_needs_no_json_extension(self):
         self.assert_ok('form', FORM + '>')
         self.assert_ok('form', FORM + ' hx-confirm="a > b" hx-sync="this:drop" '
@@ -35,6 +42,74 @@ class AttributeTest(unittest.TestCase):
             self.assert_ok('form', FORM.replace('hx-post', method) + '>')
         for swap in ('outerHTML', 'beforeend', 'none'):
             self.assert_ok('form', FORM.replace('innerHTML', swap) + '>')
+
+    def test_drawer_has_only_one_request_owner(self):
+        self.assert_ok('button', '<button data-drawer-open="#template">')
+        self.assert_ok('button', '<button type="button" data-drawer-open data-drawer-src="/edit">')
+        self.assert_ok('button', '<button type="button" x-drawer-trigger :src="url">')
+        self.assert_ok('button', '<button type="button" data-drawer-src="/choose">')
+        self.assert_ok('form', '<form data-drawer-step method="get" action="/preview">')
+        for tag in ('<button data-drawer-open hx-get="/edit">',
+                    '<button data-drawer-open data-drawer-src="//external">',
+                    '<button data-drawer-open="#template" data-drawer-src="/edit">',
+                    '<button data-drawer-src="/choose" :hx-get="url">',
+                    '<button x-drawer-trigger hx-get="/edit">',
+                    '<button data-drawer-open>',
+                    '<button data-drawer-src="/a" data-drawer-src="/b">'):
+            self.assert_bad('button', tag, 'E9')
+        self.assert_bad('form', '<form data-drawer-step method="post" action="/save">', 'E9')
+
+    def test_local_read_protocol(self):
+        target = 'data-read-target="#rows" data-read-swap="innerHTML"'
+        self.assert_ok('form', f'<form method="get" action="/rows" {target}>')
+        self.assert_ok('a', f'<a href="/rows" {target}>')
+        self.assert_ok('a', f'<a href="/page" :data-read-src="fragment" {target}>')
+        source = f'<button data-read-src="/rows" {target}>'
+        self.assert_ok('button', source)
+        for change in ('hx-get="/rows"', 'data-read-delay="bad"', 'data-read-trigger="every 1s"',
+                       'data-read-trigger="poll"', 'data-read-include="body"', 'data-read-targt="#rows"'):
+            self.assert_bad('button', source.replace('>', f' {change}>'), 'E10')
+        self.assert_bad('button', source.replace('/rows', '//other'), 'E10')
+        self.assert_bad('form', f'<form method="post" action="/save" {target}>', 'E10')
+        self.assert_bad('x-widget', '<x-widget src="/x" trigger="intersect once">', 'E10')
+
+    def test_widget_read_props(self):
+        for key in ('include', 'includeSel', 'include-sel'):
+            with self.subTest(key=key):
+                self.assert_ok('x-widget', f'<x-widget src="/x" {key}="#filters" />')
+                self.assert_bad('x-widget', f'<x-widget src="/x" {key}="body" />', 'E10')
+        self.assert_bad('x-widget', '<x-widget src="/x" trigger="poll" interval="2000" />', 'E10')
+        self.assert_bad('x-widget', '<x-widget src="/x" trigger="load" interval="2000" />', 'E10')
+
+    def test_native_action_button_and_regions(self):
+        button = '<button type="submit" formaction="/score" data-write-target="#score" data-write-swap="innerHTML">'
+        self.assert_ok('button', button)
+        self.assert_ok('button', button.replace('>', ' formmethod="post">'))
+        for bad in (button.replace('>', ' formmethod="get">'), button.replace('>', ' formmethod="{{method}}">'),
+                    button.replace('submit', 'button'), button.replace('/score', '//other'),
+                    button.replace(' data-write-target="#score"', '')):
+            self.assert_bad('button', bad, 'E2')
+        native = '<form data-write method="post" action="/save" data-write-target="#host" data-write-swap="innerHTML"'
+        self.assert_ok('form', native + ' data-write-auto data-write-include="list:ids note" data-write-regions="a b">')
+        self.assert_ok('form', native.replace('innerHTML', 'delete') + '>')
+        self.assert_ok('div', '<div id="a" data-write-oob="outerHTML">')
+        self.assert_bad('div', '<div data-write-oob="outerHTML">', 'E2')
+        self.assert_bad('div', '<div id="a" data-write-oob="delete">', 'E2')
+        self.assert_bad('form', native + ' data-write-include="#list">', 'E2')
+
+    def test_native_post_has_one_owner(self):
+        native = '<form data-write method="post" action="/save" data-write-target="result" data-write-swap="innerHTML">'
+        self.assert_ok('form', native)
+        self.assert_bad('form', native.replace('method="post"', 'method="get"'), 'E2')
+        self.assert_bad('form', native.replace('/save', '//host/save'), 'E3b')
+        self.assert_bad('form', native.replace('>', ' hx-post="/save">'), 'E2')
+        for attr in ('hx-disable', 'hx-sync', 'hx-include', 'hx-trigger', 'data-hx-post', ':hx-post'):
+            self.assert_bad('form', native.replace('>', f' {attr}="x">'), 'E2')
+        self.assert_bad('form', native.replace(' data-write-target="result"', ''), 'E2')
+
+        self.assert_bad('form', native.replace('result', 'body'), 'E2')
+        self.assert_bad('form', native.replace('innerHTML', 'beforeend'), 'E2')
+        self.assert_bad('form', native.replace('>', ' action="/second">'), 'E2')
 
     def test_missing_executor_target_or_swap_is_rejected(self):
         for declaration in (' hx-post="/admin/x"', ' hx-target="#result"', ' hx-swap="innerHTML"'):
@@ -104,6 +179,9 @@ class AttributeTest(unittest.TestCase):
         self.assert_bad('form', FORM + ' hx-confirm="a > b" data-write-item>', 'E4')
 
 
+NATIVE = '<form data-write method="post" action="/save" data-write-target="result" data-write-swap="innerHTML"'
+
+
 class FullScriptTest(unittest.TestCase):
     def run_on(self, body, mutate=None, scope=''):
         with tempfile.TemporaryDirectory() as tmp:
@@ -112,10 +190,11 @@ class FullScriptTest(unittest.TestCase):
             scripts.mkdir()
             shutil.copy2(GATE, scripts / GATE.name)
             # 只复制当前基座；门禁不依赖已经退役的编码器。
-            relative = 'pkg/view/ui/assets/js/ui/wp-htmx.js'
+            relative = 'pkg/view/ui/assets/js/ui/request.js'
             dest = root / relative
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / relative, dest)
+            shutil.copy2((ROOT / relative).with_name("native-form.js"), dest.with_name("native-form.js"))
             fixture = root / 'internal/templates/admin/fixture.html'
             fixture.parent.mkdir(parents=True)
             fixture.write_text(body, encoding='utf-8')
@@ -134,34 +213,64 @@ class FullScriptTest(unittest.TestCase):
             path.parent.mkdir()
             path.write_text('<form data-write-url="/old">', encoding='utf-8')
         for mutate, message in [(None, '没有模板'), (add_component, 'data-write-url')]:
-            result = self.run_on(FORM + '>', mutate, scope)
+            result = self.run_on(NATIVE + '>', mutate, scope)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(message, result.stderr)
 
+    def test_admin_get_requires_native_protocol(self):
+        for attr in ('hx-get', ':hx-get', 'data-hx-get'):
+            result = self.run_on(f'<button {attr}="/read">')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('E10', result.stderr)
+
+    def test_independent_button_inside_native_form(self):
+        form = (NATIVE + '><button type="submit" formaction="/check" data-write-target="result" '
+                'data-write-swap="innerHTML">检查</button><div data-write-result></div></form>')
+        result = self.run_on(form)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for change in ('type="button"', ''):
+            result = self.run_on(form.replace('type="submit"', change))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('E2', result.stderr)
+
+    def test_workbench_cannot_restart_htmx(self):
+        def add_panel(root):
+            for folder in ('internal/templates/workbench', 'internal/templates/fragments', 'pkg/builder/editor/templates'):
+                path = root / folder / 'panel.html'
+                path.parent.mkdir(parents=True)
+                path.write_text('<div hx-trigger="load"></div>', encoding='utf-8')
+        result = self.run_on(NATIVE + '>', add_panel)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.count('E2 hx-trigger'), 3, result.stderr)
+
+    def test_admin_cannot_restart_htmx(self):
+        for attr in ('hx-post', 'hx-trigger', 'hx-include', 'hx-headers', 'data-hx-target'):
+            self.assertNotEqual(self.run_on(f'<div {attr}="x"></div>').returncode, 0)
+
     def test_legal_fixture_and_inherited_button(self):
-        result = self.run_on(FORM + '>\n<button type="submit">保存</button>\n'
+        result = self.run_on(NATIVE + '>\n<button type="submit">保存</button>\n'
                              '<div data-write-status></div><div data-write-result></div></form>')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_quoted_gt_and_multiline_keep_later_attributes(self):
-        result = self.run_on(FORM + '\n hx-confirm="a > b"\n data-write-item>')
+        result = self.run_on(NATIVE + '\n hx-confirm="a > b"\n data-write-item>')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('data-write-item', result.stderr)
 
     def test_non_form_tag_is_scanned_and_jet_comments_are_ignored(self):
-        result = self.run_on('{* <input data-write-number> *}' + FORM + '>')
+        result = self.run_on('{* <input data-write-number> *}' + NATIVE + '>')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        result = self.run_on(FORM + '><input data-write-number></form>')
+        result = self.run_on(NATIVE + '><input data-write-number></form>')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('data-write-number', result.stderr)
 
     def test_reverse_registry_failure_changes_exit_code(self):
         for attr in ('data-write-builder', 'data-write-session', 'data-write-close'):
             def remove_consumer(root):
-                path = root / 'pkg/view/ui/assets/js/ui/wp-htmx.js'
+                path = root / 'pkg/view/ui/assets/js/ui/request.js'
                 path.write_text(path.read_text(encoding='utf-8').replace(attr, 'removed-consumer'), encoding='utf-8')
             with self.subTest(attr=attr):
-                result = self.run_on(FORM + '>', remove_consumer)
+                result = self.run_on(NATIVE + '>', remove_consumer)
                 self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn(attr, result.stderr)
 

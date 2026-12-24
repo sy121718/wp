@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HTMX 写端点按 METHOD+PATH 与真实路由精确对账，不按 /api 过滤或用动态前缀放行。
+# 原生表单与 HTMX 写端点按 METHOD+PATH 与真实路由精确对账，不按 /api 过滤或用动态前缀放行。
 # 缺路由/数据库、动态路径与空扫描范围均报未检查并返回非零；可传模板相对路径前缀。
 set -uo pipefail
 
@@ -22,21 +22,85 @@ from urllib.parse import urlsplit
 
 methods = ('POST', 'PUT', 'PATCH', 'DELETE')
 routes = set()
+named = {}
 for line in Path(sys.argv[1]).read_text(encoding='utf-8').splitlines():
     parts = line.split()
     if len(parts) == 2 and parts[0] in methods and parts[1].startswith('/'):
         routes.add(tuple(parts))
+    elif len(parts) == 4 and parts[0] == 'NAMED' and parts[1] in methods:
+        named[(parts[1], parts[3])] = parts[2]
 if not routes:
     sys.exit('端点存在性未检查：没有获得真实写路由表。')
 
+# 只展开能确定完整路径的几种写法。查询参数允许动态值，路径不能靠前缀推断。
+jet = re.compile(r'\{\{.*?\}\}', re.S)
+branch = re.compile(r'\{\{\s*if\s+[^{}]+\}\}\s*([^{}\s]+)\s*\{\{\s*else\s*\}\}\s*([^{}\s]+)\s*\{\{\s*end\s*\}\}')
+literal = r'"([^"\\{}]+)"'
+arg = r'(?:[\w.]+|\([\w.]+(?:\s*\?\?\s*"")?\))'
+
+
+def endpoints(method, value):
+    match = branch.search(value)
+    if match:
+        return [value[:match.start()] + choice + value[match.end():] for choice in match.groups()]
+    # 表达式必须独占属性值，不允许在已知端点后再拼动态路径。
+    match = re.fullmatch(r'\{\{\s*([^{}]+?)\s*\}\}', value, re.S)
+    if not match:
+        return [value]
+    expr = match[1]
+    safe = re.fullmatch(r'safeURL\(\s*(.*?)\s*\)', expr, re.S)
+    if safe:
+        expr = safe[1]
+    name = re.fullmatch(r'route\(\s*"([\w.-]+)"(?:\s*,\s*(?:"[^"\\]*"|[\w.]+))*\s*\)', expr)
+    if name:
+        return [named.get((method, name[1]), value)]
+    fixed = re.fullmatch(literal, expr)
+    if fixed:
+        return [fixed[1]]
+    choice = re.fullmatch(r'[\w.]+\s*\?\s*' + literal + r'\s*:\s*' + literal, expr)
+    if choice:
+        return list(choice.groups())
+    formatted = re.fullmatch(r'sprintf\(\s*' + literal + r'(?:\s*,\s*' + arg + r')+\s*\)', expr)
+    if formatted and '?' in formatted[1] and '%' not in formatted[1].split('?', 1)[0]:
+        return [formatted[1]]
+    return [value]
+
+
 found = {}
+
+
 class EndpointParser(HTMLParser):
+    def scan(self, source):
+        # 先保护 Jet 内的引号和 >，避免 HTMLParser 将同一属性拆成多个。
+        self.expressions = {}
+
+        def protect(match):
+            key = f'__JET_{len(self.expressions)}__'
+            self.expressions[key] = match[0]
+            return key
+
+        self.feed(jet.sub(protect, source))
+        self.close()
+
+    def record(self, method, raw):
+        value = re.sub(r'__JET_\d+__', lambda m: self.expressions.get(m[0], m[0]), raw or '')
+        for endpoint in endpoints(method, value):
+            found.setdefault((method, endpoint), set()).add(current)
+
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
         for method in methods:
             key = 'hx-' + method.lower()
             if key in attrs:
-                found.setdefault((method, attrs[key] or ''), set()).add(current)
+                self.record(method, attrs[key])
+        if tag in ('button', 'input') and 'formaction' in attrs:
+            self.record((attrs.get('formmethod') or 'post').upper(), attrs['formaction'])
+        if tag == 'form' and 'data-write' in attrs and (attrs.get('method') or '').lower() == 'post':
+            if ':action' in attrs:
+                self.record('POST', '{{' + (attrs[':action'] or '') + '}}')
+            elif 'action' in attrs or not any('hx-' + m.lower() in attrs for m in methods):
+                self.record('POST', attrs.get('action'))
+
 
 roots = [Path('internal/templates'), Path('internal/builder/extensions')]
 for root in roots:
@@ -54,28 +118,19 @@ for path in sorted(path for root in roots for path in root.rglob('*')):
         continue
     source = path.read_text(encoding='utf-8')
     source = re.sub(r'\{\*.*?\*\}', '', source, flags=re.S)
-    # 二元字面量分支（{{if C}}/a{{else}}/b{{end}}）静态可判定：两个端点都是确定的
-    # 本站路径，只是按条件二选一。把它们展开成两条端点分别对账，而不是降级成
-    # 「动态端点未检查」；含变量拼接、三支以上或非 / 开头的仍保持未检查。
-    #   形态一：整条端点二选一  hx-post="{{if c}}/a{{else}}/b{{end}}"
-    binary_full = re.compile(r'\{\{\s*if\s+[^}]+\}\}\s*(/[^\s"\'<>{}]*)\s*\{\{\s*else\s*\}\}\s*(/[^\s"\'<>{}]*)\s*\{\{\s*end\s*\}\}', re.S)
-    source = binary_full.sub(lambda m: m.group(1) + '" data-alt-endpoint="' + m.group(2), source)
-    #   形态二：路径中/末段二选一  hx-post="/api/x/{{if c}}create{{else}}update{{end}}"
-    #   展开成两条完整路径分别对账（前缀固定、两段都是字面量）。
-    binary_seg = re.compile(r'(/[^\s"\'<>{}]*?)\{\{\s*if\s+[^}]+\}\}\s*([^\s"\'{}]*?)\s*\{\{\s*else\s*\}\}\s*([^\s"\'{}]*?)\s*\{\{\s*end\s*\}\}', re.S)
-    source = binary_seg.sub(lambda m: m.group(1) + m.group(2) + '" data-alt-endpoint="' + m.group(1) + m.group(3), source)
-    source = re.sub(r'\{\{.*?\}\}', '__JET_DYNAMIC__', source, flags=re.S)
-    EndpointParser().feed(source)
+    EndpointParser().scan(source)
 
 if not found:
-    sys.exit('没有 HTMX 写端点，端点存在性未验证；检查模板范围。')
+    sys.exit('没有写端点，端点存在性未验证；检查模板范围。')
 
 violations = 0
 for (method, url), files in sorted(found.items()):
     where = ', '.join(sorted(files))
     try:
-        parsed = urlsplit(url)
-        static = (parsed.path.startswith('/') and not parsed.netloc and not parsed.scheme
+        # 先屏蔽未知表达式，不能把 Jet 三元条件中的 ? 当成查询串起点。
+        parsed = urlsplit(jet.sub('__JET_DYNAMIC__', url))
+        static = (url.startswith('/') and not url.startswith('//')
+                  and parsed.path.startswith('/') and not parsed.netloc and not parsed.scheme
                   and '__JET_DYNAMIC__' not in parsed.path and '\\' not in url)
     except ValueError:
         static = False
@@ -83,7 +138,7 @@ for (method, url), files in sorted(found.items()):
         print(f'{where}：未检查动态或非本站端点 {method} {url}；不使用前缀匹配', file=sys.stderr)
         violations += 1
     elif (method, parsed.path) not in routes:
-        print(f'{where}：HTMX 写端点 {method} {parsed.path} 没有注册（方法与路径均须匹配）', file=sys.stderr)
+        print(f'{where}：写端点 {method} {parsed.path} 没有注册（方法与路径均须匹配）', file=sys.stderr)
         violations += 1
 
 if violations:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HTML 写请求属性契约：HTMX 原生编码与交换，wp-htmx 只做共享接线。
+# 后台抽屉和局部读取声明，以及原生 POST 和 HTMX 写请求的属性契约。
 # judge 入口与全模板扫描共用解析器；旧模块未迁导致失败时，不增加兼容白名单。
 set -uo pipefail
 
@@ -15,11 +15,11 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1])
 MODE = sys.argv[2] if len(sys.argv) > 2 else ''
-BASE = ROOT / 'pkg/view/ui/assets/js/ui/wp-htmx.js'
-FLAGS = {'data-write-reload', 'data-write-status', 'data-write-host'}
-# result 是 Jet 的 hx-target 钩子，不是基座执行属性。
+BASE = ROOT / 'pkg/view/ui/assets/js/ui/request.js'
+FLAGS = {'data-write-snapshot', 'data-write-auto', 'data-write-reload', 'data-write-status', 'data-write-host'}
+# result 是 Jet 结果区钩子。
 HOOKS = {'data-write-result'}
-VALUES = {'data-write-nav', 'data-write-next', 'data-write-close', 'data-write-builder', 'data-write-session'}
+VALUES = {'data-write-sync', 'data-write-include', 'data-write-regions', 'data-write-oob', 'data-write-target', 'data-write-swap', 'data-write-nav', 'data-write-next', 'data-write-close', 'data-write-builder', 'data-write-session'}
 REMOVED = {
     'data-write-' + name for name in (
         'url', 'api', 'mode', 'confirm', 'extra', 'outcome', 'number', 'float', 'bool',
@@ -67,16 +67,72 @@ def tags(text):
 
 def attrs_of(kind, tag):
     body = tag[1 + len(kind):].removesuffix('>').removesuffix('/')
+    # Jet 条件紧贴裸属性时仍是同一个 HTML 开始标签。
+    body = re.sub(r'(?<=\w)(?=\{\{(?:if\s|end\}\}|else\}\}))', ' ', body)
     return [(m.group(1).lower(), next((v for v in m.groups()[1:] if v is not None), None))
             for m in ATTR.finditer(body)]
 
 
-def judge(kind, tag):
+# 静态检查后台局部读取的唯一发起方与目标。访客模板独立按自己的交互协议检查。
+READ_PROPS = {'src', 'trigger', 'target', 'swap', 'interval', 'include', 'select', 'search', 'delay'}
+
+
+def read_errors(kind, attrs, admin):
+    names = [name.lstrip(':') for name, _ in attrs]
+    own = {name.lstrip(':'): (value or '').strip() for name, value in attrs}
+    widget = kind == 'x-widget'
+    prefix = '' if widget else 'data-read-'
+    if admin and ('hx-get' in names or 'data-hx-get' in names):
+        return [('E10', 'hx-get', '后台局部读取请使用 data-read-target 和原生地址')]
+    if not widget and not any(name.startswith(prefix) for name in names):
+        return []
+    errors = []
+    if any(name.startswith(('hx-', 'data-hx-')) for name in names) or 'data-write' in own:
+        errors.append(('E10', 'data-read-target', '局部读取不能同时挂载其他传输协议'))
+    for name in names:
+        if name.startswith('data-read-') and (name[10:] not in READ_PROPS or names.count(name) > 1):
+            errors.append(('E10', name, '未知或重复的局部读取属性'))
+    def literal(key):
+        value = own.get(prefix + key, '')
+        return None if '{{' in value or any(name == ':' + prefix + key for name, _ in attrs) else value
+    key = prefix + 'src'
+    if kind == 'form':
+        if own.get('method', '').lower() != 'get' or key in own:
+            errors.append(('E10', key, '读取表单只声明 method="get" 和 action'))
+        key = 'action'
+    elif kind == 'a' and key not in own:
+        key = 'href'
+    value = own.get(key, '')
+    if not value or (not any(k == ':' + key for k, _ in attrs) and not value.startswith('{{') and not re.match(r'^/(?![/\\])', value)):
+        errors.append(('E10', key, '局部读取需要本站地址'))
+    if not widget and literal('target') is not None and not re.fullmatch(r'this|#[^\s#]+', literal('target')):
+        errors.append(('E10', 'data-read-target', '读取目标仅支持 this 或 #id'))
+    if (not widget or 'swap' in own) and literal('swap') not in (None, 'innerHTML', 'outerHTML'):
+        errors.append(('E10', prefix + 'swap', '交换方式仅支持 innerHTML、outerHTML、delete 或 morph'))
+    trigger = literal('trigger')
+    if widget:
+        if trigger not in (None, '', 'load', 'tab', 'intersect') or 'interval' in own:
+            errors.append(('E10', 'trigger', 'x-widget 仅支持 load、tab、intersect，不接受轮询间隔'))
+    elif trigger not in (None, '', 'load', 'tab', 'intersect', 'poll') or (trigger == 'poll' and prefix + 'interval' not in own):
+        errors.append(('E10', prefix + 'trigger', '使用 load、tab、intersect 或指定间隔的 poll'))
+    for prop in ('interval', 'delay'):
+        if prefix + prop in own and literal(prop) is not None and not re.fullmatch('[1-9][0-9]*', literal(prop)):
+            errors.append(('E10', prefix + prop, '时间需要正整数毫秒'))
+    selectors = ('include', 'includesel', 'include-sel') if widget else ('include', 'select', 'search')
+    for prop in selectors:
+        if prefix + prop in own and literal(prop) is not None and not re.fullmatch(r'#[^\s#]+', literal(prop)):
+            errors.append(('E10', prefix + prop, '仅支持 #id'))
+    return errors
+
+
+def judge(kind, tag, admin=False):
     attrs = attrs_of(kind, tag)
     own = {}
-    errors = []
+    errors = read_errors(kind, attrs, admin)
     for name, value in attrs:
         own.setdefault(name, value)
+        if admin and name.lstrip(':').startswith(('hx-', 'data-hx-')):
+            errors.append(('E2', name, '后台和工作台采用原生表单和局部读取，不再装载 HTMX'))
         if name in REMOVED:
             errors.append(('E1', name, '已删除；使用原生控件字段、HTMX 与 Jet HTML'))
         elif name.startswith('data-write-') and name not in FLAGS | HOOKS | VALUES:
@@ -89,11 +145,74 @@ def judge(kind, tag):
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
         if name == 'data-json-type' or (name == 'hx-ext' and 'form-json' in re.split(r'[,\s]+', value or '')):
             errors.append(('E7', name, '旧 form-json 字段整形已退役；复杂对象使用明确 JSON 输入'))
-    # 单标签判据不推断父表单；按钮仅覆盖 mode/端点时，无需复制 form 的完整声明。
-    if kind not in ('form', 'button') or 'data-write' not in own:
-        return errors
+    # 远程入口与抽屉内的步骤均由同一原生控件处理，不能再交给 HTMX。
+    if {'data-drawer-open', 'data-drawer-src', ':data-drawer-src', 'data-drawer-step', 'x-drawer-trigger'} & own.keys():
+        names = [name.lstrip(':') for name, _ in attrs]
+        if any(name.startswith(('hx-', 'data-hx-')) for name in names):
+            errors.append(('E9', 'data-drawer-open', '抽屉入口不能同时声明 HTMX 请求或交换'))
+        local = own.get('data-drawer-open') or ''
+        if local:
+            if not local.startswith('#') or 'data-drawer-src' in names or 'x-drawer-trigger' in names:
+                errors.append(('E9', 'data-drawer-open', '本地抽屉仅声明 #模板，不可同时指定远程地址'))
+        else:
+            if 'data-drawer-step' in own:
+                key = 'action'
+                if kind != 'form' or (own.get('method') or '').lower() != 'get':
+                    errors.append(('E9', key, '抽屉步骤表单需要 method="get"'))
+            else:
+                key = 'src' if 'x-drawer-trigger' in own else 'data-drawer-src'
+            value = (own.get(key) or own.get(':' + key) or '').strip()
+            if names.count(key) != 1 or not value or (key != 'data-drawer-src' and 'data-drawer-src' in names):
+                errors.append(('E9', key, '抽屉必须声明唯一的请求地址'))
+            elif ':' + key not in own and not value.startswith('{{') and not re.match(r'^/(?![/\\])', value):
+                errors.append(('E9', key, '抽屉只接受本站路径'))
+    if 'data-write-oob' in own:
+        if not own.get('id') or own.get('data-write-oob') not in ('innerHTML', 'outerHTML'):
+            errors.append(('E2', 'data-write-oob', '附加区域需要 id 与 innerHTML 或 outerHTML'))
+    if 'data-write-auto' in own and (kind != 'form' or 'data-write-target' not in own):
+        errors.append(('E2', 'data-write-auto', '自动提交只适用于有目标的原生写表单'))
+    for key in ('data-write-include', 'data-write-regions'):
+        if key not in own:
+            continue
+        value = own[key] or ''
+        if key == 'data-write-regions' and '{{' in value:
+            continue
+        pattern = r'[A-Za-z][\w-]*' + (r'(?::[A-Za-z][\w-]*)?' if key == 'data-write-include' else '')
+        tokens = value.split()
+        if len(tokens) != len(set(tokens)) or not all(re.fullmatch(pattern, token) for token in tokens):
+            errors.append(('E2', key, '用空格分隔表单或区域 id，仅附加表单可用 id:字段'))
     methods = [name for name in WRITE_METHODS if name in own]
-    if kind == 'form':
+    override = kind in ('button', 'input') and 'formaction' in own
+    native = kind == 'form' and ('data-write-target' in own or 'data-write-swap' in own)
+    if not native and not override and (kind not in ('form', 'button') or 'data-write' not in own):
+        return errors
+    if native or override:
+        if any(name.lstrip(':').startswith(('hx-', 'data-hx-')) for name in own):
+            errors.append(('E2', 'action', '原生写表单不声明 HTMX 属性'))
+        if override:
+            action = own.get('formaction') or ''
+            if ((own.get('type') or '').lower() != 'submit' or (own.get('formmethod', 'post') or '').lower() != 'post' or 'formenctype' in own
+                    or not (action.startswith('{{') or re.match(r'^/(?![/\\])', action))):
+                errors.append(('E2', 'formaction', '独立动作只用 submit 提交到本站地址'))
+        elif 'data-write' not in own or (own.get('method') or '').lower() != 'post' or not own.get('action'):
+            errors.append(('E2', 'action', '原生写表单需要 POST 和显式 action'))
+        for name in ('data-write-target', 'data-write-swap'):
+            if not (own.get(name) or '').strip():
+                errors.append(('E2', name, '原生写表单需要目标和交换方式'))
+        names = [name for name, _ in attrs]
+        for name in ('action', 'formaction', 'method', 'data-write-target', 'data-write-swap', 'data-write-include', 'data-write-regions', 'data-write-sync', 'data-write-snapshot'):
+            if names.count(name) > 1:
+                errors.append(('E2', name, '原生写表单属性重复'))
+        target = own.get('data-write-target') or ''
+        swap = own.get('data-write-swap') or ''
+        if '{{' not in target and not re.fullmatch(r'result|this|#[^\s#]+', target):
+            errors.append(('E2', 'data-write-target', '目标仅支持 result、this 或 #id'))
+        if 'data-write-sync' in own and own['data-write-sync'] != 'replace':
+            errors.append(('E2', 'data-write-sync', '请求同步策略仅支持 replace'))
+        if '{{' not in swap and swap not in ('innerHTML', 'outerHTML', 'delete', 'morph'):
+            errors.append(('E2', 'data-write-swap', '交换方式仅支持 innerHTML、outerHTML、delete 或 morph'))
+        methods = ['formaction' if override else 'action']
+    elif kind == 'form':
         if len(methods) != 1:
             errors.append(('E2', 'hx-post', '写表单必须声明且只声明一个 HTMX 写方法'))
         for name in ('hx-target', 'hx-swap'):
@@ -106,7 +225,7 @@ def judge(kind, tag):
     for method in methods:
         url = own.get(method) or ''
         # 动态模板值（Jet 表达式）在扫描期不可判协议：E3b 只裁决字面 URL；
-        # 动态值运行期由固定常量生成（form 的 SubmitPath）或经 wp-htmx 同源检查，
+        # 动态值运行期由固定常量生成（form 的 SubmitPath）或经 request 同源检查，
         # 静态门禁不制造不可验证的判据。
         if url.startswith('{{'):
             continue
@@ -121,10 +240,13 @@ def reverse_errors():
         errors.append('写基座不存在: ' + str(BASE))
     else:
         source = BASE.read_text(encoding='utf-8')
+        native = BASE.with_name('native-form' + BASE.suffix)
+        if native.is_file():
+            source += native.read_text(encoding='utf-8')
         for name in sorted(FLAGS | VALUES | {'data-write'}):
             literal = re.escape(name) + '|' + re.escape('[' + name + ']')
-            if not re.search(r'''['"](?:''' + literal + r''')['"]''', source):
-                errors.append('登记属性在 wp-htmx 中没有消费点: ' + name)
+            if not re.search(r'''['"](?:''' + literal + r''')['"]''', source) and '[' + name + ']' not in source:
+                errors.append('登记属性在 request 中没有消费点: ' + name)
     return errors
 
 
@@ -133,7 +255,7 @@ def reverse_errors():
 #
 # 单标签判据（judge）看不到父子关系，因此「页面里裸写 <button hx-post>」能溜过去 ——
 # dataforseo / google 的「测试连通性」就是这样返回 403 的：按钮既不在表单里，也没有
-# CSRF 载荷，写基座（wp-htmx 的 write-base）拿不到 token 就不设 X-CSRF-Token，
+# CSRF 载荷，写基座（request 的 write-base）拿不到 token 就不设 X-CSRF-Token，
 # 服务端 CSRF 中间件直接拒绝。这里按整份模板的元素树核对宿主，三种合法形态：
 #   1) 宿主表单带 data-write（写基座据此装配 CSRF、错误区与生命周期）；
 #   2) 宿主表单自带 CSRF 载荷（name="csrf_token" 字段 / csrfField() / ["csrf_token"]），
@@ -141,22 +263,10 @@ def reverse_errors():
 #   3) 宿主表单位于 [data-write-host] 容器内（容器提供错误区与就绪通知）；
 #   4) 元素自身带 data-write（写基座的宿主解析是「表单 → elt.form → 最近表单 → 自己」，
 #      独立端点按钮就落在这一档，CSRF 取自页面 meta[name=csrf-token]）。
-# 跨文件引用（hx-include 指向父页面表单）静态不可见，只能逐条登记白名单并写理由；
-# 白名单是台账：条目不再命中即失败，避免「加了白名单就再没人看」。
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
         'link', 'meta', 'param', 'source', 'track', 'wbr'}
 CLOSE_TAG = re.compile(r'</\s*([a-z][a-z0-9:-]*)\s*>', re.I)
 CSRF_MARK = re.compile(r'name\s*=\s*["\']csrf_token["\']|csrfField\s*\(|\[\s*["\']csrf_token["\']\s*\]')
-WRITE_HOST_EXEMPT = {
-    ('internal/templates/admin/content/drawers/article_seo_drawer.html', '/admin/articles/score'):
-        '抽屉片段的「重新评分」用 hx-include="#article-form" 从父页面表单取 CSRF，'
-        '宿主跨文件，静态扫描看不到；按钮自身 type=button + hx-sync，不会双提交',
-    ('internal/templates/admin/partials/locale_rows.html', '/admin/settings/locales/rows'):
-        '语言行片段的删除按钮用 hx-include="#locale-form" 从父页面表单取 CSRF，'
-        '片段会被渲染进不同页面，宿主跨文件；按钮自身 type=button',
-}
-
-
 def element_tree(text):
     """按文档顺序记录每个元素的属性、开闭偏移与父元素，供写宿主判据使用。"""
     comments = [m.span() for m in re.finditer(r'\{\*.*?\*\}|<!--.*?-->', text, re.S)]
@@ -254,17 +364,13 @@ def host_ok(elements, node, owner, text):
 
 
 def write_host_errors(path, elements, text):
-    errors, matched = [], set()
+    errors = []
     for node in elements:
         methods = [name for name in WRITE_METHODS if name in node['own']]
         if not methods:
             continue
         owner = owner_of(elements, node)
         if host_ok(elements, node, owner if owner is not None else node, text):
-            continue
-        key = (str(path), node['own'][methods[0]])
-        if key in WRITE_HOST_EXEMPT:
-            matched.add(key)
             continue
         line = text.count('\n', 0, node['open_start']) + 1
         if owner is None:
@@ -275,7 +381,7 @@ def write_host_errors(path, elements, text):
             errors.append('%s:%d: E8 %s: 宿主表单既没带 data-write 也没有 CSRF 载荷；'
                           '补 data-write 或 name="csrf_token"（{{csrfField()}}）'
                           % (path, line, methods[0]))
-    return errors, matched
+    return errors
 
 
 def main():
@@ -305,28 +411,25 @@ def main():
         print(f'写请求属性未检查：范围 {MODE or "全部"} 没有模板', file=sys.stderr)
         bad += 1
     files.sort()
-    exempt_matched = set()
     for path in files:
         try:
             text = path.read_text(encoding='utf-8-sig')
+            relative = path.relative_to(ROOT).as_posix()
+            admin = relative.startswith(('internal/templates/admin/', 'pkg/view/ui/templates/admin/',
+                                         'internal/templates/workbench/', 'pkg/builder/editor/templates/')) or (
+                relative.startswith('internal/templates/fragments/') and not path.name.startswith('site_'))
             for kind, tag in tags(text):
-                for code, name, message in judge(kind, tag):
+                for code, name, message in judge(kind, tag, admin):
                     print(f'{path.relative_to(ROOT)}: {code} {name}: {message}', file=sys.stderr)
                     bad += 1
             # 写宿主判据要父子关系，只能按整份模板的元素树核对。
-            host_errors, matched = write_host_errors(path.relative_to(ROOT), element_tree(text), text)
-            exempt_matched |= matched
+            host_errors = write_host_errors(path.relative_to(ROOT), element_tree(text), text)
             for error in host_errors:
                 print(error, file=sys.stderr)
             bad += len(host_errors)
         except (OSError, ValueError) as error:
             print(f'{path.relative_to(ROOT)}: 标签提取失败: {error}', file=sys.stderr)
             bad += 1
-    # 白名单是台账：登记的跨文件宿主若已不再命中（改了选择器 / 换了端点 / 删除），
-    # 条目必须同步清理，否则它会静默盖住下一个真缺陷。
-    for key in sorted(set(WRITE_HOST_EXEMPT) - exempt_matched):
-        print(f'{key[0]}: E8 白名单条目未命中 {key[1]}：跨文件宿主已不存在，请清理台账', file=sys.stderr)
-        bad += 1
     # 反向登记即使没有模板违规也必须影响退出码，不能打印错误后仍返回成功。
     for error in reverse_errors():
         print(error, file=sys.stderr)
@@ -334,7 +437,7 @@ def main():
     if bad:
         print(f'写请求属性门禁失败：{bad} 项；见 internal/templates/CLAUDE.md「写操作」。', file=sys.stderr)
         return 1
-    print(f'写请求属性合规：扫描 {len(files)} 模板，HTMX 单执行入口、属性消费点与写宿主核对通过。')
+    print(f'写请求属性合规：扫描 {len(files)} 模板，抽屉与局部读取、写表单执行入口、属性消费点和宿主核对通过。')
     return 0
 
 

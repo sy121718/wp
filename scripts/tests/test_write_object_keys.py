@@ -5,7 +5,7 @@
 """
 import json
 import pathlib
-import shutil
+import re
 import subprocess
 import tempfile
 import unittest
@@ -19,8 +19,8 @@ def load_contracts():
     return json.loads(CONTRACTS.read_text(encoding='utf-8'))
 
 
-class WriteObjectKeysTest(unittest.TestCase):
-    def run_on(self, contracts, mutate_driver=None):
+class ProviderFixture(unittest.TestCase):
+    def run_on(self, contracts, mutate_driver=None, mutate_provider=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             script = root / 'scripts' / 'write-object-keys.js'
@@ -35,12 +35,18 @@ class WriteObjectKeysTest(unittest.TestCase):
                 target = root / rel
                 target.mkdir(parents=True)
                 for src in (ROOT / rel).glob('*.js'):
-                    (target / src.name).symlink_to(src)
+                    if mutate_provider and src == ROOT / mutate_provider[0]:
+                        text = mutate_provider[1](src.read_text(encoding='utf-8'))
+                        (target / src.name).write_text(text, encoding='utf-8')
+                    else:
+                        (target / src.name).symlink_to(src)
             contracts_path = root / 'contracts.json'
             contracts_path.write_text(json.dumps(contracts), encoding='utf-8')
             return subprocess.run(['node', str(script), str(contracts_path)],
                                   text=True, capture_output=True)
 
+
+class WriteObjectKeysTest(ProviderFixture):
     def test_default_drivers_pass(self):
         result = self.run_on(load_contracts())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -114,29 +120,8 @@ class WriteObjectKeysTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
-
-
-class RequiredAndRowContentTest(unittest.TestCase):
+class RequiredAndRowContentTest(ProviderFixture):
     """对象提供器的两类漏检反例：必填字段缺失、行内容错误。"""
-
-    def run_on(self, contracts, mutate_driver=None):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            script = root / 'scripts' / 'write-object-keys.js'
-            script.parent.mkdir(parents=True)
-            source = SCANNER.read_text(encoding='utf-8')
-            if mutate_driver:
-                source = mutate_driver(source)
-            script.write_text(source, encoding='utf-8')
-            for rel in ('internal/templates/static/js/ui', 'pkg/view/ui/assets/js/ui'):
-                target = root / rel
-                target.mkdir(parents=True)
-                for src in (ROOT / rel).glob('*.js'):
-                    (target / src.name).symlink_to(src)
-            contracts_path = root / 'contracts.json'
-            contracts_path.write_text(json.dumps(contracts), encoding='utf-8')
-            return subprocess.run(['node', str(script), str(contracts_path)],
-                                  text=True, capture_output=True)
 
     def test_missing_required_field_fails(self):
         contracts = load_contracts()
@@ -153,29 +138,17 @@ class RequiredAndRowContentTest(unittest.TestCase):
         # 行内容由**provider 源码**决定，所以变异 provider 文件而不是驱动脚本。
         contracts = load_contracts()
         provider_rel = 'internal/templates/static/js/ui/inventory_transfer.js'
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            script = root / 'scripts' / 'write-object-keys.js'
-            script.parent.mkdir(parents=True)
-            script.write_text(SCANNER.read_text(encoding='utf-8'), encoding='utf-8')
-            ui = root / 'internal/templates/static/js/ui'
-            (root / 'pkg/view/ui/assets/js/ui').mkdir(parents=True)
-            ui.mkdir(parents=True)
-            for rel in ('internal/templates/static/js/ui', 'pkg/view/ui/assets/js/ui'):
-                (root / rel).mkdir(parents=True, exist_ok=True)
-                for src in (ROOT / rel).glob('*.js'):
-                    text = src.read_text(encoding='utf-8')
-                    if src == ROOT / provider_rel:
-                        text = text.replace(
-                            'lines.push({stockId: stockId, quantity: Number.isFinite(quantity) ? quantity : 0});',
-                            'lines.push({sku: stockId, quantity: Number.isFinite(quantity) ? quantity : 0});')
-                    (root / rel / src.name).write_text(text, encoding='utf-8')
-            contracts_path = root / 'contracts.json'
-            contracts_path.write_text(json.dumps(contracts), encoding='utf-8')
-            result = subprocess.run(['node', str(script), str(contracts_path)],
-                                    text=True, capture_output=True)
+
+        def rename_stock_id(source):
+            # 构建器会压缩变量名，按对象属性名变异，并验证确实命中一次。
+            mutated, count = re.subn(r'\bstockId\s*:', 'sku:', source)
+            self.assertEqual(count, 1)
+            return mutated
+
+        result = self.run_on(contracts, mutate_provider=(provider_rel, rename_stock_id))
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('stockId', result.stdout + result.stderr)
+        self.assertIn('行 lines[0] 缺字段 stockId', result.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

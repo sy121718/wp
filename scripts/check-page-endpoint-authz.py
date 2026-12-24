@@ -370,6 +370,86 @@ def visitor_csrf_names(sources):
     return names
 
 
+def shadowed(scope, name):
+    """局部声明或参数同名时，不能按导入名或包级函数认定守卫。"""
+    ident = re.escape(name) + r"\b"
+    return bool(re.search(r"(?<![.\w])" + ident +
+                          r"\s*(?:(?:,\s*\w+\s*)*:=|\*?[\w.]+\s*[,)]|=)|\bvar\s+" + ident, scope))
+
+
+def fragment_guards(clean, mask):
+    """GuardFragment[As] 仅保护直接传入的第一个 RouteHandle，不按附近文字放行。"""
+    if ".GuardFragment" not in clean:
+        return set()
+    aliases = set()
+    for imp in re.finditer(r'(?m)^\s*import\s+(\([^)]*\)|[^\n]+)', clean):
+        if mask[imp.start()]:
+            continue
+        for match in re.finditer(r'(?m)^\s*(?:(\w+)\s+)?"go_wp/pkg/middleware"\s*$', imp[1].strip("()")):
+            aliases.add(match[1] or "middleware")
+    guarded = set()
+    for name, count in ((".GuardFragment(", 2), (".GuardFragmentAs(", 3)):
+        for start, body in iter_calls(clean, mask, name):
+            owner = re.search(r"(?<![.\w])(\w+)$", clean[:start])
+            if not owner or owner[1] not in aliases:
+                continue
+            scope = clean[clean.rfind("\nfunc ", 0, start) + 1:owner.start()]
+            if shadowed(scope, owner[1]):
+                continue
+            args = split_args(body)
+            if len(args) != count:
+                continue
+            handle = args[0]
+            _, quoted = strip_comments(handle)
+            for method, pos, text in iter_write_calls(handle, quoted):
+                prefix = handle[:pos]
+                suffix = handle[pos + len(method) + len(text) + 3:]
+                if (re.fullmatch(r"[\w.]+(?:\.(?:Group|Scene|Page|Fragment|With)\([^()]*\))*", prefix)
+                        and re.fullmatch(r"(?:\.(?:Name|Scene|Page|Fragment)\([^()]*\))*", suffix)):
+                    guarded.add(start + len(name) + body.index(handle) + pos)
+    return guarded
+
+
+def group_has_csrf(args, scope, scope_mask, signature, csrf_names):
+    """Group 复制创建时的中间件链。只认本函数内无条件、直接追加的访客守卫。"""
+    for arg in args:
+        spread = re.fullmatch(r"(\w+)\s*\.\.\.", arg)
+        if not spread:
+            if mentions_csrf(arg, csrf_names):
+                return True
+            continue
+        name = spread[1]
+        # 字符串里的花括号、赋值或守卫名均不是代码。
+        code = "".join(" " if quoted else ch for ch, quoted in zip(scope, scope_mask))
+        carries = name in csrf_names
+        direct = not shadowed(signature + code, "VisitorCSRFMiddleware")
+        # 任意替换、截断、覆盖元素或条件赋值均使之前的推断失效。
+        mutation = re.compile(r"(?<![.\w])" + name + r"\s*(?:\[[^\]]*\]\s*)?(?:,\s*\w+\s*)*:?=(?!=)|"
+                              r"\b(?:clear|copy)\s*\(\s*" + name + r"\b")
+        for write in mutation.finditer(code):
+            before = code[:write.start()]
+            rhs = read_expr(code, write.end()).strip()
+            plain = not before[before.rfind("\n") + 1:].strip() and before.count("{") == before.count("}")
+            if not plain or "[" in write[0] or "," in write[0]:
+                carries = False
+                continue
+            literal = re.fullmatch(r"\[\](?:\w+\.)?Middleware\s*\{(.*)\}", rhs, re.S)
+            if literal:
+                items = split_args(literal[1])
+                carries = False
+            elif rhs.startswith("append(") and rhs.endswith(")"):
+                items = split_args(rhs[len("append("):-1])
+                carries = bool(items) and items.pop(0) == name and carries
+            else:
+                carries = _carries_csrf_rhs(rhs, csrf_names)
+                continue
+            if direct and any(re.fullmatch(r"VisitorCSRFMiddleware\(\s*\)", item) for item in items):
+                carries = True
+        if carries:
+            return True
+    return False
+
+
 def site_chain(clean, mask, start, route, csrf_names):
     """解析当前函数内的 gin.Engine → Group 路径，返回 (是否 /api/site 写端点, 是否挂访客 CSRF)。
 
@@ -404,7 +484,8 @@ def site_chain(clean, mask, start, route, csrf_names):
             continue
         part = first_string_literal(args[0])
         paths[lhs] = base.rstrip("/") + "/" + part.lstrip("/") if part else base
-        carries[lhs] = carries.get(rhs, False) or mentions_csrf(" ".join(args[1:]), csrf_names)
+        carries[lhs] = carries.get(rhs, False) or group_has_csrf(
+            args[1:], scope[:offset], scope_mask[:offset], signature, csrf_names)
         derived.append((lhs, rhs))
     for offset, args_text in iter_calls(scope, scope_mask, ".Use("):
         if mentions_csrf(args_text, csrf_names):
@@ -473,6 +554,7 @@ def scan_source(rel, clean, mask, allow, csrf_names):
     hits = []
     used = set()
     stats = {"total": 0, "route_group": 0, "guarded": 0, "allowed": 0, "site_api": 0}
+    guarded = fragment_guards(clean, mask)
     group_ok = has_group_casbin(clean, mask)
     rg_vars = route_group_vars(clean)
     for method, start, args_text in iter_write_calls(clean, mask):
@@ -499,7 +581,7 @@ def scan_source(rel, clean, mask, allow, csrf_names):
         if owner in rg_vars:
             stats["route_group"] += 1
             continue
-        if group_ok or any("CasbinMiddleware" in a for a in args[1:]):
+        if start in guarded or group_ok or any("CasbinMiddleware" in a for a in args[1:]):
             stats["guarded"] += 1
             continue
         key = (method, rel, route)

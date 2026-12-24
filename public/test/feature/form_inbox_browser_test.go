@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"net/http/httptest"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -44,10 +44,12 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
+	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
-		routers.StartAssembly(ctx, e, nil).Stop()
+		assembly = routers.StartAssembly(ctx, e, nil)
+		assembly.Stop()
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -74,8 +76,14 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 	project, other := uuid.NewString(), uuid.NewString()
 	support.SeedProjectRow(t, db, project, "手作报名测试工程")
 	support.SeedProjectRow(t, db, other, "另一报名测试工程")
-	_, path := publishAccountTestPage(t, engine, admin, project, "/workshop-signup", "home", "["+primary+","+second+"]")
-	_, otherPath := publishAccountTestPage(t, engine, admin, other, "/other-signup", "home", "["+primary+"]")
+	const host, otherHost = "signup.example.test", "other.example.test"
+	siteID := support.ActivateBrowserSite(t, db, project, host)
+	otherID := support.ActivateBrowserSite(t, db, other, otherHost)
+	if _, err := assembly.ReloadHosts(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	_, path := publishAccountTestPage(t, engine, admin, project, siteID, "/workshop-signup", "home", "["+primary+","+second+"]")
+	_, otherPath := publishAccountTestPage(t, engine, admin, other, otherID, "/other-signup", "home", "["+primary+"]")
 	// 通过正式的后台授权服务发放菜单权限，验证该收件能力既能单独授予也能不授予。
 	login := func(name string, perms ...string) string {
 		t.Helper()
@@ -106,9 +114,9 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 		}
 		return session.Cookie
 	}
-	server := httptest.NewServer(engine)
-	defer server.Close()
-	in, err := json.Marshal(map[string]string{"origin": server.URL, "page": path, "other": otherPath, "operator": login("form_operator", "page:list", "page:form_inbox"), "reader": login("page_reader", "page:list")})
+	server := support.NewBrowserSiteServer(t, engine, host)
+	otherServer := support.NewBrowserSiteServer(t, engine, otherHost)
+	in, err := json.Marshal(map[string]string{"origin": server.URL, "otherOrigin": otherServer.URL, "page": path, "other": otherPath, "operator": login("form_operator", "page:list", "page:form_inbox"), "reader": login("page_reader", "page:list")})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ import (
 func TestAdminRetention(t *testing.T) {
 	s, _, project, writes := adminBrowser(t)
 	for _, scene := range []struct{ kind, path, trigger string }{
-		{"抽屉", "/admin/inventory/reasons?project=" + project, `button[data-drawer-open][hx-get^="/admin/inventory/reasons/new"]`},
+		{"抽屉", "/admin/inventory/reasons?project=" + project, `button[data-drawer-open][data-drawer-src^="/admin/inventory/reasons/new"]`},
 		{"弹窗", "/admin/dev/ui-kit", `button[data-modal-open="uikit-modal"]`},
 	} {
 		t.Run(scene.kind, func(t *testing.T) {

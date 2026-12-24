@@ -229,11 +229,11 @@ const DRIVERS = {
     'workbench-settings': {
         file: 'internal/templates/static/js/editor-app/panel-requests.js',
         cases: [
-            // 同一端点两种真实提交形态：普通加载（无密码框）与「设置访问密码」
-            // （密码表单自己的隐藏域）。密码明文不进文档，只出现在请求对象里。
-            { name: '页面设置面板（整份文档）', endpoint: 'POST /workbench/settings' },
-            { name: '设置访问密码（隐藏域有值）', endpoint: 'POST /workbench/settings',
-              fields: { 'wb-access-password': 'p@ssw0rd' }, expect: { accessPassword: 'p@ssw0rd' } },
+            // 同名输入即使误入普通表单，也不能把密码带进刷新请求。
+            { name: '页面设置面板（整份文档）', endpoint: 'POST /workbench/settings',
+              formId: 'wb-settings-form', fields: { 'wb-access-password': 'p@ssw0rd' }, expect: { accessPassword: '' } },
+            { name: '设置访问密码（关联可见输入）', endpoint: 'POST /workbench/settings',
+              formId: 'wb-settings-password-form', fields: { 'wb-access-password': 'p@ssw0rd' }, expect: { accessPassword: 'p@ssw0rd' } },
         ],
     },
     'workbench-seo': {
@@ -338,7 +338,7 @@ function makeForm(scenario, DOM = {}) {
         },
         matches() { return false; },
         closest() { return null; },
-        getAttribute() { return null; },
+        getAttribute(name) { return name === 'id' ? scenario.formId || null : null; },
     });
     form.__bulkScope = bulkScope;
     // document 级选择器：provider 里有些读取走整页作用域

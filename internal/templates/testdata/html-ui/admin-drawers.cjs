@@ -21,7 +21,7 @@ test('资源编辑抽屉的真实 HTML 闭环', async t => {
                     headers: request.headers(), body: request.postData() }));
                 await page.evaluateOnNewDocument(() => {
                     window.finals = 0;
-                    document.addEventListener('htmx:finally:request', () => window.finals++);
+                    document.addEventListener('wb:request-end', () => window.finals++);
                     document.addEventListener('write:success', () => sessionStorage.setItem('successes',
                         String(Number(sessionStorage.getItem('successes') || 0) + 1)));
                     document.addEventListener('wbui:drawer-close', () => sessionStorage.setItem('closes',

@@ -177,9 +177,9 @@ class WriteFieldsScanTest(unittest.TestCase):
             self.assertIn('已退役端点', result.stdout + result.stderr)
 
     def test_generic_form_shell_action_placeholder_is_not_reported(self):
-        # 公共壳的 action 是 Jet 块参数占位（{{action}}），调用点会展开真实地址并接受对账；
+        # 公共壳的 action 是 Jet 块参数占位（{{ safeURL((action)) }}），调用点会展开真实地址并接受对账；
         # 壳文件本身不能按「动态端点未检查」报错。契约非空才进入扫描阶段。
-        shell = ('<form data-write id="{{id}}" method="post" action="{{action}}" hx-post="{{action}}">'
+        shell = ('<form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" data-write-target="result" data-write-swap="innerHTML">'
                  '<input name="title"></form>')
         result = self.run_fixture({'POST /save': contract('title')},
                                   {'pkg/view/ui/templates/admin/partials/form_shell.html': shell},
@@ -188,7 +188,7 @@ class WriteFieldsScanTest(unittest.TestCase):
 
     def test_business_template_dynamic_action_is_still_reported(self):
         # 普通业务模板的动态 action 没有任何调用点证据，仍必须失败。
-        source = '<form method="post" action="{{target}}" hx-post="{{target}}"><input name="title"></form>'
+        source = '<form method="post" action="{{ safeURL((action)) }}"><input name="title"></form>'
         result = self.run_fixture({'POST /save': contract('title')},
                                   {'internal/templates/admin/product/edit.html': source},
                                   from_fixture=True, roots=('internal/templates',))
@@ -336,6 +336,118 @@ class WriteFieldsScanTest(unittest.TestCase):
             'page.html': '<form hx-post="/save"></form>',
         }, '未检查 POST /save：未知 binder')
 
+    def test_native_conditional_action_checks_both_branches(self):
+        markup = ('''<form method="post" action='{{safeURL(edit ? "/edit" : "/create")}}'>'''
+                  '{{if edit}}<input name="id">{{end}}<input name="title"></form>')
+        contracts = {'POST /edit': contract('id', 'title'), 'POST /create': contract('title')}
+        self.assert_ok(contracts, {'page.html': markup})
+        dotted = markup.replace('edit ?', '.Edit ?').replace('if edit', 'if .Edit')
+        self.assert_ok(contracts, {'page.html': dotted})
+        self.assert_bad(contracts, {'page.html': dotted.replace('/create', '/unknown')}, '/unknown')
+        self.assert_bad(contracts, {'page.html': markup.replace('/create', '/unknown')}, '/unknown')
+        self.assert_bad(contracts, {'page.html': markup.replace('/edit', '/unknown')}, '/unknown')
+
+    def test_native_form_includes_only_static_fields_of_other_forms(self):
+        page = ('<form id="list"><input name="ids"><input name="ignored"></form>'
+                '<form id="note"></form><input form="note" name="remark">'
+                '<form data-write id="save" method="post" action="/save" data-write-include="list:ids note">'
+                '<input name="status"></form>')
+        contracts = {'POST /save': contract('ids', 'remark', 'status')}
+        self.assert_ok(contracts, {'page.html': page})
+        self.assert_bad({'POST /save': contract('ids', 'status')}, {'page.html': page}, 'remark')
+        for value in ('list:absent', 'list:ids unknown', 'list:ids list:ids note', 'list:ids save',
+                      '#list', 'list:{{key}}', 'list:ids note:ignored', 'list:ids note:csrf_token'):
+            self.assert_bad(contracts, {'page.html': page.replace('list:ids note', value)}, 'data-write-include')
+        self.assert_bad(contracts, {'page.html': page.replace('name="ids"', 'form="note" name="ids"')}, 'data-write-include')
+
+    def test_native_include_uses_single_source_before_action_branches(self):
+        page = ('''<form id="main" method="post" action='{{safeURL(edit ? "/edit" : "/new")}}'>'''
+                '{{if edit}}<input name="id">{{end}}<input name="title"></form>'
+                '<form method="post" action="/score" data-write-include="main"></form>')
+        contracts = {'POST /edit': contract('id', 'title'), 'POST /new': contract('title'),
+                     'POST /score': contract('title', 'id')}
+        self.assert_ok(contracts, {'page.html': page})
+        self.assert_bad(contracts, {'page.html': page + '<form id="main"></form>'}, 'data-write-include')
+        self.assert_bad(contracts, {'page.html': page.replace('include="main"', 'include="main:missing"')},
+                        'data-write-include')
+
+    def test_native_button_does_not_inherit_action_fields(self):
+        page = ('<form id="extra"><x-row-check :value="row.ID" :selectable="true" /></form>'
+                '<form method="post" action="/save" data-write-include="extra:ids">'
+                '<input name="title"><button type="submit">保存</button>'
+                '<button type="submit" formmethod="post" formaction="/score" name="action" value="score">评分</button>'
+                '</form>')
+        contracts = {'POST /save': contract('title', 'ids'), 'POST /score': contract('title', 'action')}
+        self.assert_ok(contracts, {'page.html': page})
+        self.assert_bad(contracts, {'page.html': page.replace('/score', '/unknown')}, '/unknown')
+
+    def test_shell_parameters_are_checked_at_each_call(self):
+        for name in ('form_shell', 'drawer_shell', 'resource'):
+            path = 'pkg/view/ui/templates/admin/partials/' + name + '.html'
+            shell = ('{{block demo(action)}}<form method="post" action="{{ safeURL((action)) }}">'
+                     '<input name="id"></form>{{end}}')
+            page = '{{import "../' + path + '"}}{{yield demo(action="/save")}}'
+            for source, ok in ((page, True), (page.replace('/save', '/unknown'), False),
+                               (page.replace('"/save"', 'unknown'), False)):
+                result = self.run_fixture({'POST /save': contract('id')}, {path: shell, 'app/page.html': source},
+                                          from_fixture=True, roots=('pkg/view', 'app'))
+                self.assertEqual(result.returncode == 0, ok, result.stdout + result.stderr)
+
+    def test_real_inventory_reason_drawers_have_checked_actions(self):
+        repo = SCANNER.parents[1]
+        contracts = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+        for name, action in [('new', 'create'), ('edit', 'update')]:
+            path = f'internal/templates/admin/inventory/drawers/inventory_reason_{name}.html'
+            markup = (repo / path).read_text(encoding='utf-8')
+            with self.subTest(name=name):
+                result = self.run_fixture(contracts, {path: markup})
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('1 个提交入口', result.stdout)
+                drift = markup.replace('name="projectId"', 'name="projectTypo"')
+                self.assert_bad(contracts, {path: drift}, 'projectTypo')
+                self.assert_bad(contracts, {path: markup.replace('/reason/' + action, '/reason/missing')}, 'POST /admin/inventory/reason/missing 不在')
+
+    def test_dynamic_action_only_resolves_proven_paths(self):
+        contracts = {'POST /save': contract('id')}
+        markup = """<form x-drawer method="post" :action='sprintf("/save?q=%s", .Query)'><input name="id"></form>"""
+        for tag in ('x-drawer', 'x-write', 'x-action', 'data-write'):
+            source = markup.replace('x-drawer', tag)
+            self.assert_ok(contracts, {'page.html': source})
+            self.assert_bad(contracts, {'page.html': source.replace('name="id"', 'name="typo"')}, 'typo')
+        for expr in ('sprintf("/save/%s", .ID)', 'sprintf("/save?q=%s", .Query) + .Extra',
+                     'sprintf("/save", .ID)', 'sprintf("//bad/save?q=%s", .ID)', '.URL', 'url'):
+            with self.subTest(expr=expr):
+                self.assert_bad(contracts, {'page.html': markup.replace('sprintf("/save?q=%s", .Query)', expr)},
+                                '未检查动态或非本站端点')
+
+    def test_bound_action_checks_each_reachable_branch(self):
+        contracts = {'POST /create': contract('name'), 'POST /update': contract('id', 'name')}
+        markup = """{{action := "/create"}}{{if isEdit}}{{action = "/update"}}{{end}}
+            <form x-drawer method="post" :action='action'>
+            {{if isEdit}}<input name="id">{{end}}<input name="name"></form>"""
+        result = self.run_fixture(contracts, {'page.html': markup})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('2 个提交入口', result.stdout)
+        self.assert_bad(contracts, {'page.html': markup.replace('name="id"', 'name="typo"')}, 'typo')
+        self.assert_bad(contracts, {'page.html': markup.replace('= "/update"', '= .URL')}, '未检查动态或非本站端点')
+        self.assert_bad(contracts, {'page.html': markup.replace('<form', '{{action = .URL}}<form')}, '未检查动态或非本站端点')
+
+    def test_bound_action_splits_nested_edit_and_create_fields(self):
+        contracts = {'POST /create': contract('code'), 'POST /update': contract('id')}
+        markup = """<form x-write method="post" :action='sprintf("/%s", edit ? "update" : "create")'>
+          {{if edit}}<input name="id">{{if detail}}<span>详情</span>{{end}}
+          {{else}}<input name="code">{{end}}</form>"""
+        self.assert_ok(contracts, {'page.html': markup})
+        self.assert_bad(contracts, {'page.html': markup.replace('name="code"', 'name="id"')}, 'code')
+        self.assert_bad(contracts, {'page.html': markup.replace('"update"', '.ID')}, '未检查动态或非本站端点')
+
+    def test_form_component_builder_selects_json(self):
+        for component in ('x-write', 'x-drawer'):
+            body = f'<form {component} method="post" action="/save" builder="rows"><input name="id"></form>'
+            self.assert_bad({'POST /save': contract('id', protocol='json')}, {'page.html': body}, 'JSON 对象提供器字段')
+            self.assert_bad({'POST /save': contract('id')}, {'page.html': body}, '模板 json，真实 binder form')
+            self.assert_ok({'POST /save': contract('id')}, {'page.html': body.replace(component, '')})
+
     def test_json_builder_is_reported_unchecked_not_silently_skipped(self):
         self.assert_bad({'POST /save': contract('rows', protocol='json')}, {
             'page.html': '<form hx-post="/save" data-write-builder="rows"><input name="localField"></form>',
@@ -402,7 +514,7 @@ class WriteFieldsScanTest(unittest.TestCase):
 
     def test_account_fields_are_checked_even_before_session_enables_them(self):
         repo = SCANNER.parents[1]
-        template = 'internal/builder/extensions/userforms/user_forms_widget.jet'
+        template = 'pkg/builder/components/userforms/user_forms_widget.jet'
         shared = 'pkg/view/ui/templates/ui/checkbox.jet'
         source = (repo / template).read_text(encoding='utf-8')
         contracts = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
@@ -412,13 +524,18 @@ class WriteFieldsScanTest(unittest.TestCase):
             (source.replace('name="account"', 'name="accuont"'), 'accuont'),
             (source.replace('name="smsNotify"', 'name="smsNofity"'), 'smsNofity'),
             (source.replace('action="/api/site/user/ui/forgot"', 'action="/api/site/user/forgot"'), '原生 method/action'),
-            (source.replace('hx-post="/api/site/user/ui/logout"', ''), '缺少账号 HTMX 提交入口'),
-            ('<p>没有表单</p>', '缺少账号 HTMX 提交入口'),
+            (source.replace('action="/api/site/user/ui/logout"', ''), '缺少账号原生提交入口'),
+            ('<p>没有表单</p>', '缺少账号原生提交入口'),
+            (source.replace('data-write-session="visitor"', 'data-write-session="admin"', 1), '原生 method/action'),
+            (source.replace('data-write-result', '', 1), '原生 method/action'),
+            (source.replace('data-write-target="result"', 'data-write-target="this"', 1), '原生 method/action'),
+            (source.replace('data-write-target=', 'hx-post="/api/site/user/ui/login" data-write-target=', 1), '原生 method/action'),
+            (source.replace('type="submit"', 'type="submit" formaction="/other"', 1), '原生 method/action'),
         ]
         for markup, error in cases:
             with self.subTest(error=error):
                 run = self.run_fixture(contracts, {**pieces, template: markup}, from_fixture=True,
-                                       roots=('internal/builder/extensions/userforms', 'pkg/view/ui/templates'))
+                                       roots=('pkg/builder/components/userforms', 'pkg/view/ui/templates'))
                 if error:
                     self.assertNotEqual(run.returncode, 0)
                 else:
@@ -427,7 +544,7 @@ class WriteFieldsScanTest(unittest.TestCase):
         key = 'POST /api/site/user/ui/login'
         drift = {**contracts, key: {**contracts[key], 'handler': 'Other.Login'}}
         run = self.run_fixture(drift, {**pieces, template: source}, from_fixture=True,
-                               roots=('internal/builder/extensions/userforms', 'pkg/view/ui/templates'))
+                               roots=('pkg/builder/components/userforms', 'pkg/view/ui/templates'))
         self.assertNotEqual(run.returncode, 0)
         self.assertIn('handler 或输入契约不一致', run.stdout + run.stderr)
 
@@ -436,12 +553,13 @@ class WriteFieldsScanTest(unittest.TestCase):
         template = 'pkg/builder/components/form/form.jet'
         spec = json.loads((SCANNER.parents[1] / 'internal/templates/static/js/ui/write-contracts.json')
                           .read_text(encoding='utf-8'))[endpoint]
-        source = ('<form hx-post="/api/site/form/submit"><input name="project"><input name="page_path">'
-                  '<input name="_form">{{range _, f := .V.Fields}}<input name="{{ f.Name }}">{{end}}</form>')
+        source = ('<form method="post" action="/api/site/form/submit" data-write data-write-session="visitor" data-write-target="this" data-write-swap="outerHTML"><input name="project"><input name="page_path">'
+                  '<input name="_form"><input name="_hp">{{range _, f := .V.Fields}}<input name="{{ f.Name }}">{{end}}</form>')
         cases = [
             (template, source.replace(f'<input name="{head}">', ''), spec, '缺少必需绑定头：' + head)
-            for head in ('project', 'page_path', '_form')
+            for head in ('project', 'page_path', '_form', '_hp')
         ] + [
+            (template, source.replace('data-write-target="this"', 'data-write-target="result"'), spec, '不属于发布字段证据'),
             (template, source.replace('</form>', '<input name="extra"></form>'), spec, 'name="extra" 不在'),
             (template, source.replace('</form>', '<input name="csrf_token"></form>'), spec, 'name="csrf_token" 不在'),
             (template, source.replace('</form>', '<input name="{{ f.Label }}"></form>'), spec, '只覆盖完整的'),
@@ -493,11 +611,11 @@ class WriteFieldsScanTest(unittest.TestCase):
     def test_checkout_and_returns_require_current_published_field_evidence(self):
         repo = SCANNER.parents[1]
         cases = [
-            ('checkoutform/checkoutform.jet', 'checkout', 'name="{{ f.Key }}"', 'name="{{ f.Label }}"', '作者字段目录'),
-            ('orderlist/orders_widget.jet', 'returns', 'name="quantity"', 'form="neighbor" name="quantity"', '未按所选明细配对绑定'),
+            ('internal/builder/extensions/checkoutform/checkoutform.jet', 'checkout', 'name="{{ f.Key }}"', 'name="{{ f.Label }}"', '作者字段目录'),
+            ('pkg/builder/components/orderlist/orders_widget.jet', 'returns', 'name="quantity"', 'form="neighbor" name="quantity"', '未按所选明细配对绑定'),
         ]
         for rel, case, before, after, why in cases:
-            src = repo / 'internal/builder/extensions' / rel
+            src = repo / rel
             def gate(flag=''):
                 env = {**os.environ, 'GOFLAGS': (os.environ.get('GOFLAGS', '') + ' ' + flag).strip()}
                 return subprocess.run(['bash', 'scripts/check-write-fields.sh', rel], cwd=repo,
@@ -529,13 +647,29 @@ class WriteFieldsScanTest(unittest.TestCase):
 
     def test_cart_remove_form_cannot_borrow_quantity_from_the_neighbor(self):
         repo = SCANNER.parents[1]
-        component = 'internal/builder/extensions/carticon/site_cart.jet'
+        component = 'pkg/builder/components/carticon/site_cart.jet'
         form = (repo / component).read_text(encoding='utf-8')
         corpus = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
         remove = '<input type="hidden" name="quantity" value="0">'
         self.assertIn(remove, form)
         self.assert_ok(corpus, {'site_cart.jet': form})
         self.assert_bad(corpus, {'site_cart.jet': form.replace(remove, '')}, '必填字段 "quantity"')
+
+    def test_commerce_forms_cannot_borrow_evidence_with_different_protocol(self):
+        repo = SCANNER.parents[1]
+        contracts = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+        for path in ('internal/builder/extensions/checkoutform/checkoutform.jet',
+                     'pkg/builder/components/orderlist/orders_widget.jet'):
+            source = (repo / path).read_text(encoding='utf-8')
+            action = source.split('<form ', 1)[1].split(' action="', 1)[1].split('"', 1)[0]
+            for change in ('data-write-builder="alt"', f'hx-post="{action}"', 'data-write-include="other"', ''):
+                with self.subTest(path=path, change=change):
+                    changed = source.replace('data-write-result', '', 1) if not change else source.replace('data-write-target=', change + ' data-write-target=', 1)
+                    result = self.run_fixture(contracts, {path: changed}, from_fixture=True,
+                                              roots=(str(pathlib.Path(path).parent),))
+                    self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                    expected = '参数选择/继承声明：data-write-include' if 'include' in change else '真实 handler/binder 与发布证据不符'
+                    self.assertIn(expected, result.stdout + result.stderr)
 
     def test_checkout_contract_cannot_gain_an_unrendered_optional_field(self):
         repo = SCANNER.parents[1]

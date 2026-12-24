@@ -39,7 +39,7 @@ with sync_playwright() as pw:
             click(form.locator('[type=submit]'))
         response = pending.value
         assert response.status == status, (endpoint, response.status)
-        assert response.headers['content-type'].startswith('text/html') and response.request.headers.get('hx-request') == 'true'
+        assert response.headers['content-type'].startswith('text/html') and 'hx-request' not in response.request.headers
         assert not {'location','hx-redirect','hx-location','hx-refresh'} & response.headers.keys()
     ctx = session(); page = ctx.new_page(); page.set_default_timeout(5000)
     page.on('request', count_request)
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
         page_id, project_id = cfg['pageID'], cfg['projectID']
         row = page.get_by_role('row').filter(has_text=path)
         expect(row).to_have_count(1)
-        click(page.locator('button[data-drawer-open][hx-get^="/admin/pages/new-drawer"]'))
+        click(page.locator('button[data-drawer-open][data-drawer-src^="/admin/pages/new-drawer"]'))
         duplicate = page.locator('#page-new-drawer-form')
         fill(duplicate.locator('[name=draftPath]'), path)
         submit(duplicate, '/admin/pages/create', 409)

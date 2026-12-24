@@ -29,11 +29,11 @@ func renderPricingPage(t *testing.T) (*html.Node, string) {
 	return root, out
 }
 
-func TestPricingPreviewUsesHTMXForm(t *testing.T) {
+func TestPricingPreviewUsesNativeForm(t *testing.T) {
 	root, out := renderPricingPage(t)
 	form := firstNode(root, func(n *html.Node) bool { return peEl(n, "form") && peHasAttr(n, "data-pricing-form") })
-	if form == nil || peAttr(form, "hx-post") != "/api/product/pricing/preview" || !peHasAttr(form, "data-write") {
-		t.Fatalf("预览表单必须是标准 HTMX 写表单：%s", snippet(out))
+	if form == nil || peAttr(form, "method") != "post" || peAttr(form, "action") != "/api/product/pricing/preview" || !peHasAttr(form, "data-write") {
+		t.Fatalf("预览表单必须是标准 原生 POST 写表单：%s", snippet(out))
 	}
 	if !hasInputNamed(form, "csrf_token") {
 		t.Fatal("写表单必需 CSRF 隐藏字段")
@@ -52,19 +52,19 @@ func TestPricingPreviewUsesHTMXForm(t *testing.T) {
 	}
 }
 
-func TestPricingApplyUsesHTMXButton(t *testing.T) {
+func TestPricingApplyUsesSubmitButton(t *testing.T) {
 	root, out := renderPricingPage(t)
 
 	var apply *html.Node
 	for _, n := range peAll(root, func(n *html.Node) bool {
-		return peEl(n, "button") && peAttr(n, "hx-post") == "/api/product/pricing/apply"
+		return peEl(n, "button") && peAttr(n, "formaction") == "/api/product/pricing/apply"
 	}) {
 		apply = n
 	}
 	if apply == nil {
-		t.Fatalf("找不到挂 hx-post=/api/product/pricing/apply 的按钮；输出片段：%s", snippet(out))
+		t.Fatalf("找不到挂 formaction=/api/product/pricing/apply 的按钮；输出片段：%s", snippet(out))
 	}
-	if peAttr(apply, "hx-target") == "" || peAttr(apply, "hx-swap") == "" {
+	if peAttr(apply, "type") != "submit" || peAttr(apply, "data-write-target") != "#pricing-apply-result" || peAttr(apply, "data-write-swap") != "innerHTML" {
 		t.Fatal("应用按钮必须声明成功目标与交换方式")
 	}
 	for _, key := range []string{"data-requires-js", "hidden", "disabled"} {
@@ -77,10 +77,10 @@ func TestPricingApplyUsesHTMXButton(t *testing.T) {
 	}
 
 	preview := firstNode(root, func(n *html.Node) bool {
-		return peEl(n, "button") && peAttr(n, "type") == "submit" && !peHasAttr(n, "hx-post")
+		return peEl(n, "button") && peAttr(n, "type") == "submit" && !peHasAttr(n, "formaction")
 	})
 	if preview == nil {
-		t.Fatalf("找不到试算按钮（应当提交宿主表单的 hx-post）")
+		t.Fatalf("找不到试算按钮（应当提交宿主表单的 action）")
 	}
 }
 

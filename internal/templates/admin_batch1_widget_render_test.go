@@ -46,23 +46,23 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 	}{
 		{
 			name: "SEO 抓取证据", tpl: "admin/analytics/seo.html", data: seoData,
-			path: "/admin/traffic/index/crawl/evidence", trigger: "load, wb:widget-retry", swap: "innerHTML",
+			path: "/admin/traffic/index/crawl/evidence", trigger: "load", swap: "innerHTML",
 		},
 		{
 			name: "站点设置流量绑定", tpl: "admin/project/settings.html", data: settingsData,
-			path: "/admin/system/traffic-bindings", trigger: "load, wb:widget-retry", swap: "innerHTML",
+			path: "/admin/system/traffic-bindings", trigger: "load", swap: "innerHTML",
 		},
 		{
 			name: "收录页 Sitemap", tpl: "admin/traffic/indexing.html", data: indexingData(0),
-			path: "/admin/traffic/index/sitemap", trigger: "load, wb:widget-retry", swap: "innerHTML",
+			path: "/admin/traffic/index/sitemap", trigger: "load", swap: "innerHTML",
 		},
 		{
 			name: "收录页抓取记录（无 run）", tpl: "admin/traffic/indexing.html", data: indexingData(0),
-			path: "/admin/traffic/index/crawl", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", widgetID: "crawl-panel",
+			path: "/admin/traffic/index/crawl", trigger: "intersect", swap: "outerHTML", widgetID: "crawl-panel",
 		},
 		{
 			name: "收录页抓取记录（带 run）", tpl: "admin/traffic/indexing.html", data: indexingData(7),
-			path: "/admin/traffic/index/crawl", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", run: "7", widgetID: "crawl-panel",
+			path: "/admin/traffic/index/crawl", trigger: "intersect", swap: "outerHTML", run: "7", widgetID: "crawl-panel",
 		},
 	}
 
@@ -84,7 +84,7 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 				if n.Type != html.ElementNode || !peHasAttr(n, "data-widget") {
 					return false
 				}
-				u, err := url.Parse(peAttr(n, "hx-get"))
+				u, err := url.Parse(peAttr(n, "data-read-src"))
 				return err == nil && u.Path == tc.path
 			})
 			if len(widgets) != 1 {
@@ -104,14 +104,14 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 			if peAttr(w, "data-widget-state") != "loading" {
 				t.Errorf("占位状态 = %q，期望 loading", peAttr(w, "data-widget-state"))
 			}
-			if peAttr(w, "hx-trigger") != tc.trigger {
-				t.Errorf("hx-trigger = %q，期望 %q", peAttr(w, "hx-trigger"), tc.trigger)
+			if peAttr(w, "data-read-trigger") != tc.trigger {
+				t.Errorf("data-read-trigger = %q，期望 %q", peAttr(w, "data-read-trigger"), tc.trigger)
 			}
-			if peAttr(w, "hx-target") != "this" {
-				t.Errorf("hx-target = %q，期望 this", peAttr(w, "hx-target"))
+			if peAttr(w, "data-read-target") != "this" {
+				t.Errorf("data-read-target = %q，期望 this", peAttr(w, "data-read-target"))
 			}
-			if peAttr(w, "hx-swap") != tc.swap {
-				t.Errorf("hx-swap = %q，期望 %q", peAttr(w, "hx-swap"), tc.swap)
+			if peAttr(w, "data-read-swap") != tc.swap {
+				t.Errorf("data-read-swap = %q，期望 %q", peAttr(w, "data-read-swap"), tc.swap)
 			}
 			for _, cls := range []string{"ui-widget", "card", "card-body"} {
 				if !peClass(w, cls) {
@@ -126,13 +126,13 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 				t.Errorf("非抓取记录占位不应带 id，实际 %q", peAttr(w, "id"))
 			}
 
-			// hx-get 经 HTML 属性解码后再核对路径与查询参数。
-			parsed, err := url.Parse(peAttr(w, "hx-get"))
+			// data-read-src 经 HTML 属性解码后再核对路径与查询参数。
+			parsed, err := url.Parse(peAttr(w, "data-read-src"))
 			if err != nil {
-				t.Fatalf("解析 hx-get 失败: %v", err)
+				t.Fatalf("解析 data-read-src 失败: %v", err)
 			}
 			if parsed.Path != tc.path {
-				t.Errorf("hx-get 路径 = %q，期望 %q", parsed.Path, tc.path)
+				t.Errorf("data-read-src 路径 = %q，期望 %q", parsed.Path, tc.path)
 			}
 			q := parsed.Query()
 			if q.Get("project") != "p1" {
@@ -143,7 +143,7 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 					t.Errorf("run = %q，期望 %q", q.Get("run"), tc.run)
 				}
 			} else if q.Has("run") {
-				t.Errorf("无 run 时不应带 run 参数，实际 hx-get=%q", peAttr(w, "hx-get"))
+				t.Errorf("无 run 时不应带 run 参数，实际 data-read-src=%q", peAttr(w, "data-read-src"))
 			}
 		})
 
@@ -191,7 +191,7 @@ func assertNoWidgetRequest(t *testing.T, root *html.Node, path string) {
 		if n.Type != html.ElementNode {
 			return false
 		}
-		u, err := url.Parse(peAttr(n, "hx-get"))
+		u, err := url.Parse(peAttr(n, "data-read-src"))
 		return err == nil && u.Path == path
 	})); n != 0 {
 		t.Fatalf("无权限或未注入时不应输出请求 %q", path)
@@ -251,31 +251,31 @@ func TestBatch1CrawlFragmentsKeepPollingAndTargets(t *testing.T) {
 	if !peClass(p, "card") || !peClass(p, "card-body") {
 		t.Errorf("抓取记录根节点应保留 card card-body，实际 class=%q", peAttr(p, "class"))
 	}
-	if peAttr(p, "hx-trigger") != "every 2s" || peAttr(p, "hx-target") != "this" || peAttr(p, "hx-swap") != "outerHTML" {
+	if peAttr(p, "data-read-trigger") != "poll" || peAttr(p, "data-read-interval") != "2000" || peAttr(p, "data-read-target") != "this" || peAttr(p, "data-read-swap") != "outerHTML" {
 		t.Errorf("抓取记录轮询属性变化: trigger=%q target=%q swap=%q",
-			peAttr(p, "hx-trigger"), peAttr(p, "hx-target"), peAttr(p, "hx-swap"))
+			peAttr(p, "data-read-trigger"), peAttr(p, "data-read-target"), peAttr(p, "data-read-swap"))
 	}
-	u, err := url.Parse(peAttr(p, "hx-get"))
+	u, err := url.Parse(peAttr(p, "data-read-src"))
 	if err != nil {
 		t.Fatalf("解析抓取记录轮询地址失败: %v", err)
 	}
 	if u.Path != "/admin/traffic/index/crawl" || u.Query().Get("project") != "p1" || u.Query().Get("run") != "7" {
-		t.Errorf("抓取记录轮询地址变化: %q", peAttr(p, "hx-get"))
+		t.Errorf("抓取记录轮询地址变化: %q", peAttr(p, "data-read-src"))
 	}
 	switches := peAll(crawlRoot, func(n *html.Node) bool {
-		return n.Type == html.ElementNode && peAttr(n, "hx-target") == "#crawl-panel"
+		return n.Type == html.ElementNode && peAttr(n, "data-read-target") == "#crawl-panel"
 	})
 	if len(switches) != 1 {
 		t.Fatalf("批次切换链接应指向 #crawl-panel 且唯一，实际 %d 个", len(switches))
 	}
-	switchURL, err := url.Parse(peAttr(switches[0], "hx-get"))
+	switchURL, err := url.Parse(peAttr(switches[0], "data-read-src"))
 	if err != nil {
 		t.Fatalf("解析批次切换地址失败: %v", err)
 	}
-	if peAttr(switches[0], "hx-swap") != "outerHTML" ||
+	if peAttr(switches[0], "data-read-swap") != "outerHTML" ||
 		switchURL.Path != "/admin/traffic/index/crawl" ||
 		switchURL.Query().Get("project") != "p1" || switchURL.Query().Get("run") != "7" {
-		t.Errorf("批次切换目标变化: hx-get=%q hx-swap=%q", peAttr(switches[0], "hx-get"), peAttr(switches[0], "hx-swap"))
+		t.Errorf("批次切换目标变化: data-read-src=%q data-read-swap=%q", peAttr(switches[0], "data-read-src"), peAttr(switches[0], "data-read-swap"))
 	}
 
 	evidence := &seodto.CrawlPanelResp{
@@ -292,16 +292,16 @@ func TestBatch1CrawlFragmentsKeepPollingAndTargets(t *testing.T) {
 		t.Fatalf("#crawl-evidence 应唯一，实际 %d 个", len(evs))
 	}
 	ev := evs[0]
-	if peAttr(ev, "hx-trigger") != "every 3s" || peAttr(ev, "hx-target") != "this" || peAttr(ev, "hx-swap") != "outerHTML" {
+	if peAttr(ev, "data-read-trigger") != "poll" || peAttr(ev, "data-read-interval") != "3000" || peAttr(ev, "data-read-target") != "this" || peAttr(ev, "data-read-swap") != "outerHTML" {
 		t.Errorf("抓取证据轮询属性变化: trigger=%q target=%q swap=%q",
-			peAttr(ev, "hx-trigger"), peAttr(ev, "hx-target"), peAttr(ev, "hx-swap"))
+			peAttr(ev, "data-read-trigger"), peAttr(ev, "data-read-target"), peAttr(ev, "data-read-swap"))
 	}
-	evURL, err := url.Parse(peAttr(ev, "hx-get"))
+	evURL, err := url.Parse(peAttr(ev, "data-read-src"))
 	if err != nil {
 		t.Fatalf("解析抓取证据轮询地址失败: %v", err)
 	}
 	if evURL.Path != "/admin/traffic/index/crawl/evidence" || evURL.Query().Get("project") != "p1" {
-		t.Errorf("抓取证据轮询地址变化: %q", peAttr(ev, "hx-get"))
+		t.Errorf("抓取证据轮询地址变化: %q", peAttr(ev, "data-read-src"))
 	}
 }
 
@@ -350,7 +350,7 @@ func TestBatch1ReadonlyFragmentsStripWriteForms(t *testing.T) {
 			t.Fatalf("无抓取读权限时不应留下空页签，实际 %d 个", len(tabs))
 		}
 		if btns := peAll(root, func(n *html.Node) bool {
-			return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "hx-get")
+			return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "data-drawer-src")
 		}); len(btns) != 0 {
 			t.Fatalf("无写权限时不应输出快照/抓取抽屉按钮，实际 %d 个", len(btns))
 		}

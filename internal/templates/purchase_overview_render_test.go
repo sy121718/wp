@@ -36,7 +36,7 @@ func TestPurchaseOverviewRendersUnpaidBillsTab(t *testing.T) {
 		"data-tabs",
 		"未结与逾期账单",
 		`id="po-ov-bills-widget"`,
-		`data-widget-trigger="tab"`,
+		`data-read-trigger="tab"`,
 		`/admin/inventory/purchases/overview/bills?project=proj-1`,
 	} {
 		if !strings.Contains(out, want) {

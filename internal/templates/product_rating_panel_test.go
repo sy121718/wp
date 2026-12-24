@@ -31,7 +31,7 @@ func TestProductRatingPanelUsesIndependentPermissions(t *testing.T) {
 				t.Fatal(err)
 			}
 			for endpoint, allowed := range map[string]bool{"add": tc.add, "delete": tc.delete} {
-				if strings.Contains(out, `hx-post="/api/product/rating/`+endpoint+`"`) != allowed {
+				if strings.Contains(out, `method="post" action="/api/product/rating/`+endpoint+`"`) != allowed {
 					t.Fatalf("评分 %s 入口与独立权限不一致：%s", endpoint, out)
 				}
 			}

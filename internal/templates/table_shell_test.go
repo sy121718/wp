@@ -93,7 +93,7 @@ const ctx = {
 vm.runInNewContext(fs.readFileSync('static/js/admin.js', 'utf8'), ctx);
 assert.ok((docListeners.change || []).length > 0, 'admin.js 未注册 document change 委托');
 
-// 模拟 HTMX 交换后动态挂载的 [data-selectable] 列表。
+// 模拟局部更新后动态挂载的 [data-selectable] 列表。
 function makeClassList() {
   const s = new Set();
   return {
@@ -445,10 +445,11 @@ const savedRaw = store['admin_list_pins:/admin/articles|articles'];
 assert.ok(savedRaw, '应写入 localStorage admin_list_pins');
 assert.deepEqual(JSON.parse(savedRaw), { check: false, actions: false });
 
-// 4. 模拟 HTMX 交换新表（同 key），应恢复持久化状态
+// 4. 模拟局部更新后重扫新表（同 key），应恢复持久化状态
 const card1Next = buildTableCard('articles');
 rootDoc.appendChild(card1Next.card);
-for (const fn of docListeners['htmx:after:swap'] || []) fn({});
+const event = new ctx.CustomEvent('wb:rescan', { detail: { el: card1Next.card } });
+for (const fn of docListeners[event.type]) fn(event);
 assert.equal(card1Next.table.classList.contains('is-pin-check'), false, '重渲染后应保持未固定左侧多选');
 assert.equal(card1Next.table.classList.contains('is-unpin-actions'), true, '重渲染后应保持未固定右侧操作');
 

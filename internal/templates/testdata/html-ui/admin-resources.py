@@ -6,7 +6,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def create(page, kind, title, address="", parent=""):
-    page.locator('[hx-get="/admin/menus/new"]').first.click()
+    page.locator('[data-drawer-src="/admin/menus/new"]').first.click()
     page.locator("#menu-title").fill(title)
     page.locator("#menu-type").select_option(kind, force=True)
     if parent:

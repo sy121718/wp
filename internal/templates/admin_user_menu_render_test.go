@@ -25,7 +25,7 @@ func TestAdminUserMenuRendersThreeAccountEntries(t *testing.T) {
 		"admin@example.com",
 		`href="/admin/my/profile"`,
 		`href="/admin/my/password"`,
-		`hx-post="/admin/logout"`,
+		`method="post" action="/admin/logout"`,
 		`data-write-next="/admin/login"`,
 		"个人中心",
 		"修改密码",
@@ -61,7 +61,7 @@ func TestMyPasswordPageRendersForm(t *testing.T) {
 		t.Fatalf("渲染改密页失败: %v", err)
 	}
 	for _, want := range []string{
-		`hx-post="/admin/my/password/update"`,
+		`action="/admin/my/password/update"`,
 		`name="old_password"`,
 		`name="new_password"`,
 		`name="confirm_password"`,

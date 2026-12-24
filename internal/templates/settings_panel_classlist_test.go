@@ -288,16 +288,16 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 			"admin/order/aftersales.html",
 			`class="btn btn-sm{{if`,
 			[]string{
-				`class="{{ classList("btn btn-sm", "btn-primary", q.Status == "") }}"`,
-				`class="{{ classList("btn btn-sm", "btn-primary", q.Status == "requested") }}"`,
+				`:class='classList("btn btn-sm", "btn-primary", q.Status == "")'`,
+				`:class='classList("btn btn-sm", "btn-primary", q.Status == "requested")'`,
 			},
 		},
 		{
 			"admin/order/order_pending.html",
 			`class="btn btn-sm{{if`,
 			[]string{
-				`class="{{ classList("btn btn-sm", "btn-primary", .Status == "") }}"`,
-				`class="{{ classList("btn btn-sm", "btn-primary", .Status == "shipped") }}"`,
+				`:class='classList("btn btn-sm", "btn-primary", .Status == "")'`,
+				`:class='classList("btn btn-sm", "btn-primary", .Status == "shipped")'`,
 			},
 		},
 		{

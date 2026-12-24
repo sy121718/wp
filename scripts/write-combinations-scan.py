@@ -29,10 +29,13 @@ class CombinationParser(HTMLParser):
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        # 公共表单由 Jet 将 builder 输出为 data-write-builder，普通 form 无此语义。
+        if tag == 'form' and ('x-drawer' in attrs or 'x-write' in attrs) and 'builder' in attrs:
+            attrs['data-write-builder'] = attrs['builder']
         if tag == 'form':
             self.form = attrs
             self.forms.append(attrs)
-        if tag == 'form' or any('hx-' + method in attrs for method in ('post', 'put', 'patch', 'delete')):
+        if tag == 'form' or 'formaction' in attrs or any('hx-' + method in attrs for method in ('post', 'put', 'patch', 'delete')):
             self.actions.append((attrs, self.form))
 
     def handle_endtag(self, tag):

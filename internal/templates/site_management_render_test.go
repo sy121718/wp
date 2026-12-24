@@ -30,7 +30,9 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	const panel = "admin/project/components/sites_panel.html"
 	for _, writable := range []bool{false, true} {
 		data["canAccess"] = func(path string, verb ...string) bool {
-			return writable && path == "/api/project/update" && len(verb) == 1 && verb[0] == "POST"
+			return writable && len(verb) == 1 && map[string]string{
+				"/api/sites/create": "POST", "/api/sites/{id}/activate": "POST", "/api/sites/{id}/default": "POST",
+			}[path] == verb[0] || writable && path == "/api/sites/{id}" && len(verb) == 1 && (verb[0] == "GET" || verb[0] == "DELETE")
 		}
 		full, fragment := renderSite(page), renderSite(panel)
 		if strings.Count(full, "<h1") != 1 || !strings.Contains(full, ">站点管理</h1>") || !strings.Contains(full, fragment) {
@@ -42,25 +44,25 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		if !strings.Contains(fragment, ">演示站</strong>") || !strings.Contains(fragment, "store.example.com") {
 			t.Fatal("站点和绑定域名应对可读成员可见")
 		}
-		if strings.Contains(fragment, `hx-post="/admin/sites/create"`) || strings.Contains(fragment, `hx-post="/admin/sites/domains/bind"`) {
+		if strings.Contains(fragment, `action="/admin/sites/create"`) || strings.Contains(fragment, `action="/admin/sites/domains/bind"`) {
 			t.Fatal("列表页不应内嵌新建或绑定表单，应统一收进右侧抽屉")
 		}
-		forms := regexp.MustCompile(`(?s)<form\b[^>]*hx-post="(/admin/sites[^\"]+)"[^>]*>.*?</form>`).FindAllStringSubmatch(fragment, -1)
+		forms := regexp.MustCompile(`(?s)<form\b[^>]*method="post" action="(/admin/sites[^\"]+)"[^>]*>.*?</form>`).FindAllStringSubmatch(fragment, -1)
 		if !writable {
 			if len(forms) != 0 || strings.Contains(fragment, "/admin/sites/new") || strings.Contains(fragment, "/admin/sites/domains") {
 				t.Fatal("没有写权限时不得渲染任何站点写入口或抽屉按钮")
 			}
 			continue
 		}
-		if !strings.Contains(fragment, `hx-get="/admin/sites/new?projectId=project-a"`) ||
-			!strings.Contains(fragment, `hx-get="/admin/sites/domains?projectId=project-a&amp;siteId=site-a"`) {
+		if !strings.Contains(fragment, `data-drawer-src="/admin/sites/new?projectId=project-a"`) ||
+			!strings.Contains(fragment, `data-drawer-src="/admin/sites/domains?projectId=project-a&amp;siteId=site-a"`) {
 			t.Fatal("可写成员应能从列表页打开新建站点抽屉和域名管理抽屉")
 		}
 		if len(forms) != 3 {
 			t.Fatalf("草稿站点列表行应有 3 个行内动作表单（启用/设为默认/删除），实际 %d", len(forms))
 		}
 		for _, form := range forms {
-			if !strings.Contains(form[0], `hx-target="#sites-page" hx-swap="outerHTML"`) ||
+			if !strings.Contains(form[0], `data-write-target="#sites-page" data-write-swap="outerHTML"`) ||
 				!strings.Contains(form[0], `name="projectId" value="project-a"`) ||
 				!strings.Contains(form[0], `name="siteId" value="site-a"`) {
 				t.Fatalf("站点行内操作未指向当前区域、工程或站点：%s", form[1])
@@ -70,7 +72,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 
 	// 验证两个抽屉模板可独立渲染且包含完整写表单。
 	newDrawer := renderSite("admin/project/drawers/site_new.html")
-	if !strings.Contains(newDrawer, `hx-post="/admin/sites/create"`) || !strings.Contains(newDrawer, `name="primaryDomain"`) {
+	if !strings.Contains(newDrawer, `action="/admin/sites/create"`) || !strings.Contains(newDrawer, `name="primaryDomain"`) {
 		t.Fatal("新建站点抽屉缺少提交入口或主域名字段")
 	}
 	editData := pageview.ViewMap(map[string]any{
@@ -81,7 +83,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"data-drawer-fragment", `hx-post="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`} {
+	for _, want := range []string{"data-drawer-fragment", `action="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`} {
 		if !strings.Contains(editOut, want) {
 			t.Fatalf("编辑站点抽屉缺少 %q", want)
 		}
@@ -89,6 +91,9 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	domData := pageview.ViewMap(map[string]any{
 		"Site":         data["Sites"].([]projectdto.SiteResp)[0],
 		"CaddyBuiltIn": true,
+		"canAccess": func(path string, method ...string) bool {
+			return len(method) == 1 && map[string]string{"/api/sites/domains": "POST", "/api/sites/{id}/domains/{domain}/verify": "POST", "/api/sites/{id}/domains/{domain}": "DELETE"}[path] == method[0]
+		},
 	})
 	domOut, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
 	if err != nil {
@@ -97,7 +102,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	if !strings.Contains(domOut, "data-drawer-fragment") {
 		t.Fatal("域名管理抽屉根节点必须带 data-drawer-fragment")
 	}
-	for _, want := range []string{`hx-post="/admin/sites/domains/bind"`, `hx-post="/admin/sites/domains/check"`, `hx-post="/admin/sites/domains/verify"`, `hx-post="/admin/sites/domains/unbind"`, "store.example.com"} {
+	for _, want := range []string{`action="/admin/sites/domains/bind"`, `action="/admin/sites/domains/check"`, `action="/admin/sites/domains/verify"`, `action="/admin/sites/domains/unbind"`, "store.example.com"} {
 		if !strings.Contains(domOut, want) {
 			t.Fatalf("域名管理抽屉缺少 %q", want)
 		}

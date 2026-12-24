@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || 'puppeteer-core');
 
 // 页面、脚本与全部响应来自 Go 测试启动的真实 HTTP 服务，不注入 HTML 或替换 fetch。
-test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
+test('Web + Jet + 原生抽屉与表单的真实浏览器链路', async t => {
     const origin = process.env.GOWP_HTML_UI_BASE_URL;
     assert.ok(origin, '必须由 Go 组合测试提供真实服务地址');
     const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
@@ -20,11 +20,12 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                 await page.setViewport({ width, height: 900, hasTouch: true });
                 await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-CN' });
                 await page.goto(origin, { waitUntil: 'networkidle0' });
+                assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
                 assert.equal(await page.title(), 'HTML 交互验收');
                 assert.equal(await page.$eval('#main [type=submit]', node => node.textContent), '保存');
                 await page.evaluate(() => {
                     window.finals = 0; window.successes = 0;
-                    document.addEventListener('htmx:finally:request', () => window.finals++);
+                    document.addEventListener('wb:request-end', () => window.finals++);
                     document.addEventListener('write:success', () => window.successes++);
                     WBUI.writeBase.registerPayloadBuilder('document', form => ({ title: form.elements.title.value,
                         rows: [{ id: '9007199254740993', quantity: 0 }] }));
@@ -33,12 +34,13 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                 async function submit(path, prepare) {
                     await page.evaluate((path) => {
                         const form = document.querySelector('#main');
-                        form.setAttribute('hx-post', path);
+                        form.setAttribute('action', path);
                         form.removeAttribute('data-write-builder');
-                        form.removeAttribute('hx-encoding');
+                        form.removeAttribute('enctype');
+                        // 普通表单不发送文件字段，切换回上传时保留原文件选择。
+                        form.elements.file.disabled = path !== '/write/upload';
                         if (path === '/write/document') form.setAttribute('data-write-builder', 'document');
-                        if (path === '/write/upload') form.setAttribute('hx-encoding', 'multipart/form-data');
-                        htmx.process(form);
+                        if (path === '/write/upload') form.setAttribute('enctype', 'multipart/form-data');
                     }, path);
                     if (prepare) await page.evaluate(prepare);
                     const response = page.waitForResponse(response => response.url() === origin + path);
@@ -113,13 +115,13 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                 }
 
                 const denied = page.waitForResponse(response => response.url() === origin + '/denied');
-                await page.evaluate(() => { document.querySelector('#read').setAttribute('hx-get', '/denied'); htmx.process(document.querySelector('#read')); });
+                await page.evaluate(() => { document.querySelector('#read').setAttribute('data-read-src', '/denied'); });
                 await page.click('#read');
                 assert.equal((await denied).status(), 401);
                 await page.waitForFunction(n => window.finals >= n, { timeout: 4000 }, ++finals);
                 assert.equal(await page.$eval('#result', node => node.innerHTML), savedHTML);
                 assert.equal(requests.find(request => request.url === origin + '/denied').headers['x-csrf-token'], undefined);
-                await page.evaluate(() => { document.querySelector('#read').setAttribute('hx-get', '/fragment'); htmx.process(document.querySelector('#read')); });
+                await page.evaluate(() => { document.querySelector('#read').setAttribute('data-read-src', '/fragment'); });
                 await page.click('#read');
                 await page.waitForFunction(n => window.finals >= n, { timeout: 4000 }, ++finals);
                 assert.equal(await text('[data-title]'), 'read');
@@ -155,8 +157,8 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                     const previousSuccesses = await page.evaluate(() => window.successes);
                     await page.evaluate(() => {
                         const form = document.querySelector('#remote-body form');
-                        form.setAttribute('hx-post', '/write/reject');
-                        htmx.process(form); form.requestSubmit(form.querySelector('[type=submit]'));
+                        form.setAttribute('action', '/write/reject');
+                        form.requestSubmit(form.querySelector('[type=submit]'));
                     });
                     await page.waitForFunction(n => window.finals >= n, { timeout: 4000 }, ++finals);
                     assert.match(await text('#remote-body [data-write-status]'), /输入需要修正/);
@@ -166,8 +168,8 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                     assert.equal(await page.$eval('[data-drawer]', node => node.hidden), false);
                     await page.evaluate(() => {
                         const form = document.querySelector('#remote-body form');
-                        form.setAttribute('hx-post', '/write/form');
-                        htmx.process(form); form.requestSubmit(form.querySelector('[type=submit]'));
+                        form.setAttribute('action', '/write/form');
+                        form.requestSubmit(form.querySelector('[type=submit]'));
                     });
                     await page.waitForFunction(n => window.finals >= n, { timeout: 4000 }, ++finals);
                     assert.equal(await page.$eval('[data-drawer]', node => node.hidden), true);
@@ -175,7 +177,12 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                     assert.equal(await page.evaluate(() => document.activeElement.id), 'remote');
                     assert.equal(await page.evaluate(() => window.successes), successful + 2 + round);
                 }
-                assert.equal(requests.find(request => request.url === origin + '/drawer').headers['x-csrf-token'], undefined);
+                const loads = requests.filter(request => request.url === origin + '/drawer');
+                assert.equal(loads.length, 2);
+                for (const request of loads) {
+                    assert.equal(request.headers['x-csrf-token'], undefined);
+                    assert.equal(request.headers['hx-request'], undefined);
+                }
                 assert.deepEqual(errors, []);
                 await page.close();
             });
@@ -188,11 +195,12 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                 return page;
             }));
             await Promise.all(pages.map(async (page, index) => {
+                assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
                 assert.equal(await page.title(), index ? 'HTML interaction check' : 'HTML 交互验收');
                 const response = page.waitForResponse(response => response.url() === origin + '/write/reject');
                 await page.evaluate(() => {
-                    const form = document.querySelector('#main'); form.setAttribute('hx-post', '/write/reject');
-                    htmx.process(form); form.requestSubmit(form.querySelector('[type=submit]'));
+                    const form = document.querySelector('#main'); form.setAttribute('action', '/write/reject');
+                    form.requestSubmit(form.querySelector('[type=submit]'));
                 });
                 assert.equal((await response).status(), 422);
                 await page.waitForFunction(expected => document.querySelector('#main [data-write-status]').textContent.includes(expected),

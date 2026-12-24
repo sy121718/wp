@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
+
 	"go_wp/pkg/test/browser"
 	jet "go_wp/pkg/view/engine"
 )
@@ -23,7 +26,7 @@ func TestRound6NestedTabsDoNotPrefetchHiddenChildWidgetBrowser(t *testing.T) {
 	mux := http.NewServeMux()
 	mountStaticAssets(mux)
 	mux.HandleFunc("/nested", func(w http.ResponseWriter, r *http.Request) {
-		tpl, err := set.Parse("r6_nested_tabs", `{{import "admin/partials/tabs_shell.html"}}{{import "admin/partials/widget_shell.html"}}<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/static/css/ui.min.css"><script src="/static/js/ui/htmx.min.js"></script><script src="/static/js/ui/admin-ui.bundle.min.js"></script></head><body><main class="admin-content">{{yield tabsOpen()}}{{yield tabListOpen()}}{{yield tabButton(panel="p-home", label="首页", active=true)}}{{yield tabButton(panel="p-outer", label="外层页签")}}{{yield tabListClose()}}{{yield tabPanelOpen(panel="p-home", active=true)}}<p id="home-ok">HOME</p>{{yield tabPanelClose()}}{{yield tabPanelOpen(panel="p-outer")}}{{yield widgetSlot(id="w-parent", src="/frag/parent", trigger="tab", swap="innerHTML", lines=2)}}{{yield tabsOpen()}}{{yield tabListOpen()}}{{yield tabButton(panel="c-default", label="子默认", active=true)}}{{yield tabButton(panel="c-hidden", label="子隐藏")}}{{yield tabListClose()}}{{yield tabPanelOpen(panel="c-default", active=true)}}{{yield widgetSlot(id="w-child-active", src="/frag/child-active", trigger="tab", swap="innerHTML", lines=2)}}{{yield tabPanelClose()}}{{yield tabPanelOpen(panel="c-hidden")}}{{yield widgetSlot(id="w-child-hidden", src="/frag/child-hidden", trigger="tab", swap="innerHTML", lines=2)}}{{yield tabPanelClose()}}{{yield tabsClose()}}{{yield tabPanelClose()}}{{yield tabsClose()}}</main></body></html>`)
+		tpl, err := set.Parse("r6_nested_tabs", `{{import "admin/partials/tabs_shell.html"}}{{import "admin/partials/widget_shell.html"}}<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/static/css/ui.min.css"><script defer src="/static/js/ui/admin-ui.bundle.min.js"></script></head><body><main class="admin-content">{{yield tabsOpen()}}{{yield tabListOpen()}}{{yield tabButton(panel="p-home", label="首页", active=true)}}{{yield tabButton(panel="p-outer", label="外层页签")}}{{yield tabListClose()}}{{yield tabPanelOpen(panel="p-home", active=true)}}<p id="home-ok">HOME</p>{{yield tabPanelClose()}}{{yield tabPanelOpen(panel="p-outer")}}{{yield widgetSlot(id="w-parent", src="/frag/parent", trigger="tab", swap="innerHTML", lines=2)}}{{yield tabsOpen()}}{{yield tabListOpen()}}{{yield tabButton(panel="c-default", label="子默认", active=true)}}{{yield tabButton(panel="c-hidden", label="子隐藏")}}{{yield tabListClose()}}{{yield tabPanelOpen(panel="c-default", active=true)}}{{yield widgetSlot(id="w-child-active", src="/frag/child-active", trigger="tab", swap="innerHTML", lines=2)}}{{yield tabPanelClose()}}{{yield tabPanelOpen(panel="c-hidden")}}{{yield widgetSlot(id="w-child-hidden", src="/frag/child-hidden", trigger="tab", swap="innerHTML", lines=2)}}{{yield tabPanelClose()}}{{yield tabsClose()}}{{yield tabPanelClose()}}{{yield tabsClose()}}</main></body></html>`)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -91,6 +94,14 @@ func TestRound6NestedTabsDoNotPrefetchHiddenChildWidgetBrowser(t *testing.T) {
 		t.Fatalf("激活子隐藏页签后组件未加载: %v", err)
 	}
 
+	// 子组的键盘导航不能跨到父组，也不能重新加载已访问的子页签。
+	if err := s.Do(chromedp.Focus(chromedp.CSS("#c-hidden-tab")), chromedp.KeyEvent(kb.ArrowLeft)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.activeElement.id === 'c-default-tab' && !document.querySelector('#c-default').hidden && document.querySelector('#c-hidden').hidden && !document.querySelector('#p-outer').hidden`, 3*time.Second); err != nil {
+		t.Fatalf("键盘切换子页签影响了父组或焦点未回到子默认页签: %v", err)
+	}
+
 	// 切走再切回外层页签：已加载组件不重复首载。
 	if err := s.Click(`[role="tab"][aria-controls="p-home"]`, 3*time.Second); err != nil {
 		t.Fatal(err)
@@ -102,6 +113,18 @@ func TestRound6NestedTabsDoNotPrefetchHiddenChildWidgetBrowser(t *testing.T) {
 	if parentDirectReqs.Load() != 1 || childActiveReqs.Load() != 1 || childHiddenReqs.Load() != 1 {
 		t.Fatalf("重复切换页签不应重复首载: parent=%d active=%d hidden=%d",
 			parentDirectReqs.Load(), childActiveReqs.Load(), childHiddenReqs.Load())
+	}
+	if err := s.Do(chromedp.Focus(chromedp.CSS("#p-outer-tab")), chromedp.KeyEvent(kb.ArrowLeft)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.activeElement.id === 'p-home-tab' && document.querySelector('#p-outer').hidden`, 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Do(chromedp.KeyEvent(kb.ArrowRight)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.activeElement.id === 'p-outer-tab' && !document.querySelector('#p-outer').hidden && !document.querySelector('#c-default').hidden && document.querySelector('#c-hidden').hidden`, 3*time.Second); err != nil {
+		t.Fatalf("切换父组后未保留子组选择: %v", err)
 	}
 	assertNoRuntimeIssues(t, s)
 }

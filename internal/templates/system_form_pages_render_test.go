@@ -28,7 +28,7 @@ func TestSystemFormDrawersRender(t *testing.T) {
 		{
 			name: "system/drawers/role_form.html", drawer: true,
 			data: systemFormData(map[string]any{"CancelHref": "/admin/roles", "Role": nil}),
-			want: []string{`id="role-form"`, `hx-post="/admin/roles/create"`, `name="role_code"`, `name="role_name"`},
+			want: []string{`id="role-form"`, `action="/admin/roles/create"`, `name="role_code"`, `name="role_name"`},
 		},
 		{
 			name: "system/drawers/role_form.html", drawer: true,
@@ -36,14 +36,14 @@ func TestSystemFormDrawersRender(t *testing.T) {
 				"CancelHref": "/admin/roles",
 				"Role":       map[string]any{"ID": uint64(7), "RoleCode": "editor", "RoleName": "编辑者", "Status": 1, "SortOrder": 2, "Remark": "旧备注"},
 			}),
-			want: []string{`hx-post="/admin/roles/update"`, `name="id" value="7"`, `value="编辑者"`, `value="旧备注"`},
+			want: []string{`action="/admin/roles/update"`, `name="id" value="7"`, `value="编辑者"`, `value="旧备注"`},
 		},
 		{
 			name: "system/drawers/menu_form.html", drawer: true,
 			data: systemFormData(map[string]any{
 				"RouteMissing": false, "CancelHref": "/admin/menus", "Parents": []any{}, "Routes": []any{}, "Detail": nil,
 			}),
-			want: []string{`id="menu-form"`, `hx-post="/admin/menus/create"`, `name="title"`, `name="parent_id"`, `name="route"`, `name="external_url"`, `name="is_hidden"`},
+			want: []string{`id="menu-form"`, `action="/admin/menus/create"`, `name="title"`, `name="parent_id"`, `name="route"`, `name="external_url"`, `name="is_hidden"`},
 		},
 		{
 			name: "system/drawers/menu_form.html", drawer: true,
@@ -54,7 +54,7 @@ func TestSystemFormDrawersRender(t *testing.T) {
 					"Path": "/admin/orders", "Method": "GET", "ExternalURL": "", "IsHidden": 0, "Status": 1, "SortOrder": 4, "Remark": "", "Icon": "orders",
 				},
 			}),
-			want: []string{`hx-post="/admin/menus/update"`, `name="id" value="3"`, `value="订单管理"`, `value="GET /admin/orders" selected`, `value="orders"`},
+			want: []string{`action="/admin/menus/update"`, `name="id" value="3"`, `value="订单管理"`, `value="GET /admin/orders" selected`, `value="orders"`},
 		},
 		{
 			name: "system/i18n_form.html",
@@ -75,7 +75,7 @@ func TestSystemFormDrawersRender(t *testing.T) {
 				"Detail":  map[string]any{"ID": uint64(0), "RuleName": "", "Domain": "user", "Status": 1, "Remark": ""},
 				"Domains": []any{map[string]any{"Domain": "user", "DomainLabel": "用户"}},
 			}),
-			want: []string{`id="datarule-form"`, `hx-post="/admin/datarules/create"`, `name="rule_name"`, `name="domain"`},
+			want: []string{`id="datarule-form"`, `action="/admin/datarules/create"`, `name="rule_name"`, `name="domain"`},
 		},
 	}
 
@@ -143,19 +143,19 @@ func TestSeoConnTestIsWriteForm(t *testing.T) {
 		t.Run(tc.tpl, func(t *testing.T) {
 			out := renderAdminEmptyProbe(t, tc.tpl, tc.data)
 			for _, want := range []string{
-				`<form data-write hx-post="` + tc.action + `"`,
-				`hx-target="` + tc.target + `"`,
+				`<form data-write method="post" action="` + tc.action + `"`,
+				`data-write-target="` + tc.target + `"`,
 				`name="csrf_token"`,
 			} {
 				if !strings.Contains(out, want) {
 					t.Errorf("%s 缺少 %q（连通性测试必须是带 CSRF 的写表单）", tc.tpl, want)
 				}
 			}
-			if got := strings.Count(out, `hx-post="`+tc.action+`"`); got != 1 {
-				t.Errorf("%s：测试端点应只声明在表单上，实际出现 %d 次", tc.tpl, got)
+			if got := strings.Count(out, `method="post" action="`+tc.action+`"`); got != 1 {
+				t.Fatalf("%s：测试端点应只声明在表单上，实际出现 %d 次", tc.tpl, got)
 			}
 			// 反向：写端点不得挂在 <button> 上（那正是 403 的成因）。
-			at := strings.Index(out, `hx-post="`+tc.action+`"`)
+			at := strings.Index(out, `method="post" action="`+tc.action+`"`)
 			open := strings.LastIndex(out[:at], "<")
 			if open < 0 || !strings.HasPrefix(out[open:], "<form") {
 				t.Errorf("%s：测试端点没有挂在 <form> 上，裸写按钮会让请求缺 CSRF", tc.tpl)

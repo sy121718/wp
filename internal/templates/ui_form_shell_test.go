@@ -50,11 +50,10 @@ func TestFormShellRendersStandardWriteContract(t *testing.T) {
 
 	for _, want := range []string{
 		`<form data-write id="probe-form"`,
-		`hx-post="/admin/probe/save"`,
-		`hx-target="find [data-write-result]"`,
-		`hx-swap="innerHTML"`,
-		`hx-sync="this:drop"`,
-		`hx-disable="findAll button:not(:disabled)"`,
+		`action="/admin/probe/save"`,
+		`data-write-target="result"`,
+		`data-write-swap="innerHTML"`,
+		`method="post"`,
 		`data-write-next="/admin/back"`,
 		`<input type="hidden" name="csrf_token" value="tok-1">`,
 		`<div data-write-result></div>`,
@@ -69,8 +68,8 @@ func TestFormShellRendersStandardWriteContract(t *testing.T) {
 			t.Fatalf("form_shell 产物缺少 %q：\n%s", want, out)
 		}
 	}
-	if strings.Count(out, "hx-post=") != 1 {
-		t.Fatalf("写表单必须只声明一个 HTMX 写方法：\n%s", out)
+	if strings.Count(out, "action=") != 1 || strings.Contains(out, "hx-post=") {
+		t.Fatalf("写表单必须只声明一个原生 action：\n%s", out)
 	}
 	// 错误槽必须在字段之前、表单之内；底栏动作必须在表单之内。
 	if !(strings.Index(out, "data-write-result") < strings.Index(out, "BODY-IN-FORM") &&
@@ -139,11 +138,10 @@ func TestDrawerShellRendersFragmentContract(t *testing.T) {
 
 	for _, want := range []string{
 		`<form data-drawer-fragment data-write id="drawer-form"`,
-		`hx-post="/admin/inventory/warehouse/update?x=1"`,
-		`hx-target="find [data-write-result]"`,
-		`hx-swap="innerHTML"`,
-		`hx-sync="this:drop"`,
-		`hx-disable="findAll button:not(:disabled)"`,
+		`action="/admin/inventory/warehouse/update?x=1"`,
+		`data-write-target="result"`,
+		`data-write-swap="innerHTML"`,
+		`method="post"`,
 		`data-write-close="[data-drawer]"`,
 		`data-write-reload`,
 		`name="csrf_token" value="tok-2"`,
@@ -156,8 +154,8 @@ func TestDrawerShellRendersFragmentContract(t *testing.T) {
 			t.Fatalf("drawer_shell 产物缺少 %q：\n%s", want, out)
 		}
 	}
-	if strings.Count(out, "hx-post=") != 1 {
-		t.Fatalf("抽屉写表单必须只声明一个 HTMX 写方法：\n%s", out)
+	if strings.Count(out, "action=") != 1 || strings.Contains(out, "hx-post=") {
+		t.Fatalf("抽屉写表单必须只声明一个原生 action：\n%s", out)
 	}
 	// 片段根必须是 data-drawer-fragment（write-base 的 drawerFragmentOf 按这个根识别）。
 	if !strings.HasPrefix(strings.TrimSpace(out), "<form data-drawer-fragment") {

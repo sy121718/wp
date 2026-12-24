@@ -31,7 +31,7 @@ func TestRound5OuterHTMLLinkageAndRetryBrowser(t *testing.T) {
 	mountStaticAssets(mux)
 	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
 		// 使用真实 widget_shell.html 的 widgetSlot 渲染 outerHTML 宿主（无任何测试注入监听或标记）。
-		tpl, err := set.Parse("r5_outer_host", `{{import "admin/partials/widget_shell.html"}}<!doctype html><html><head><meta charset="utf-8"><script src="/static/js/ui/htmx.min.js"></script><script src="/static/js/ui/wp-htmx.js"></script></head><body><form id="rf" data-widget-filter><input id="q" name="q" value="v1"><button id="go" type="submit">Apply</button></form>{{yield widgetSlot(id="outer-a", src="/frag", trigger="load", swap="outerHTML", includeSel="#rf", lines=2)}}</body></html>`)
+		tpl, err := set.Parse("r5_outer_host", `{{import "admin/partials/widget_shell.html"}}<!doctype html><html><head><meta charset="utf-8">`+readScripts+`</head><body><form id="rf" data-widget-filter><input id="q" name="q" value="v1"><button id="go" type="submit">Apply</button></form>{{yield widgetSlot(id="outer-a", src="/frag", trigger="load", swap="outerHTML", includeSel="#rf", lines=2)}}</body></html>`)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -116,7 +116,7 @@ func TestRound5TabLazyWidgetAndChartBrowser(t *testing.T) {
 	mux := http.NewServeMux()
 	mountStaticAssets(mux)
 	mux.HandleFunc("/overview", func(w http.ResponseWriter, r *http.Request) {
-		tpl, err := set.Parse("r5_tab_host", `{{import "admin/partials/tabs_shell.html"}}{{import "admin/partials/widget_shell.html"}}<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/static/css/ui.min.css"><script src="/static/js/ui/htmx.min.js"></script><script src="/static/js/ui/admin-ui.bundle.min.js"></script></head><body><main class="admin-content">{{yield tabsOpen()}}{{yield tabListOpen()}}{{yield tabButton(panel="p-main", label="概览", active=true)}}{{yield tabButton(panel="p-rfm", label="RFM 分层")}}{{yield tabListClose()}}{{yield tabPanelOpen(panel="p-main", active=true)}}<p id="main-ok">MAIN</p>{{yield tabPanelClose()}}{{yield tabPanelOpen(panel="p-rfm")}}{{yield widgetSlot(id="rfm-w", src="/admin/customers/overview/rfm?from=2026-12-01&to=2026-12-10", trigger="tab", swap="innerHTML", lines=3)}}{{yield tabPanelClose()}}{{yield tabsClose()}}</main></body></html>`)
+		tpl, err := set.Parse("r5_tab_host", `{{import "admin/partials/tabs_shell.html"}}{{import "admin/partials/widget_shell.html"}}<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/static/css/ui.min.css"><script defer src="/static/js/ui/admin-ui.bundle.min.js"></script></head><body><main class="admin-content">{{yield tabsOpen()}}{{yield tabListOpen()}}{{yield tabButton(panel="p-main", label="概览", active=true)}}{{yield tabButton(panel="p-rfm", label="RFM 分层")}}{{yield tabListClose()}}{{yield tabPanelOpen(panel="p-main", active=true)}}<p id="main-ok">MAIN</p>{{yield tabPanelClose()}}{{yield tabPanelOpen(panel="p-rfm")}}{{yield widgetSlot(id="rfm-w", src="/admin/customers/overview/rfm?from=2026-12-01&to=2026-12-10", trigger="tab", swap="innerHTML", lines=3)}}{{yield tabPanelClose()}}{{yield tabsClose()}}</main></body></html>`)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

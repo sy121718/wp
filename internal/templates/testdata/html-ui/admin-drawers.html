@@ -8,15 +8,15 @@
     <title>系统编辑抽屉验收</title>
 </head>
 <body>
-    <button id="menu" type="button" data-drawer-open hx-get="/admin/menus/edit?id=42" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="编辑菜单">编辑菜单</button>
+    <button id="menu" type="button" data-drawer-open data-drawer-src="/admin/menus/edit?id=42" data-drawer-title="编辑菜单">编辑菜单</button>
     <div class="drawer-mask" data-drawer-mask hidden></div>
     <aside class="drawer" data-drawer data-write-host hidden>
         <header><span data-drawer-title></span><button type="button" data-drawer-close>关闭</button></header>
         <div data-write-status role="alert" hidden></div>
         <div id="admin-drawer-body" class="drawer-body" data-drawer-body></div>
     </aside>
-    <script src="/static/js/ui/htmx.min.js"></script>
-    <script src="/static/js/ui/wp-htmx.js"></script>
+    <script src="/static/js/ui/request.js"></script>
+    <script src="/static/js/ui/native-form.js"></script>
     <script src="/static/js/ui/_util.js"></script>
     <script src="/static/js/ui/select.js"></script>
     <script src="/static/js/ui/drawer.js"></script>

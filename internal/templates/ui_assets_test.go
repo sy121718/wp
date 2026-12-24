@@ -32,6 +32,35 @@ func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
 			}
 		}
 		entry := `/static/js/ui/admin-ui.bundle.min.js`
+		const morph = "/static/vendor/idiomorph/idiomorph.min.js"
+		if strings.Count(html, morph) != 1 || strings.Index(html, morph) > strings.Index(html, entry) {
+			t.Fatal("工作台须在控件入口前加载一次本地 Idiomorph")
+		}
+		for _, retired := range []string{"/static/js/ui/htmx.min.js", "/static/js/editor-app/panel-requests.js", "hx-post=", "hx-trigger="} {
+			if strings.Contains(html, retired) {
+				t.Fatalf("工作台不应再加载或输出 %s", retired)
+			}
+		}
+		for _, panel := range []struct{ id, action, target, builder string }{
+			{"wb-settings-form", "/workbench/settings", "wb-settings-content", "workbench-settings"},
+			{"wb-settings-password-form", "/workbench/settings", "wb-settings-content", "workbench-settings"},
+			{"wb-seo-form", "/workbench/seo-score-panel", "wb-seo-score", "workbench-seo"},
+			{"wb-global-load", "/workbench/global", "wb-global-content", "workbench-global"},
+			{"wb-diagnostics-form", "/workbench/diagnostics", "wb-diagnostics-body", "workbench-diagnostics"},
+		} {
+			_, after, found := strings.Cut(html, `<form id="`+panel.id+`"`)
+			tag, contents, closed := strings.Cut(after, ">")
+			if !found || !closed || !strings.HasPrefix(strings.TrimSpace(contents), "</form>") {
+				t.Fatalf("%s 必须是独立空表单，避免编辑区按回车触发请求", panel.id)
+			}
+			for _, attr := range []string{`method="post"`, `action="` + panel.action + `"`, "novalidate",
+				`data-write-target="#` + panel.target + `"`, `data-write-builder="` + panel.builder + `"`,
+				`data-write-swap="morph"`, `data-write-sync="replace"`} {
+				if !strings.Contains(tag, attr) {
+					t.Errorf("%s 缺少 %s", panel.id, attr)
+				}
+			}
+		}
 		if strings.Count(html, entry) != 1 || strings.Index(html, entry) > strings.Index(html, `/static/js/editor-app/bundle.min.js`) {
 			t.Fatal("工作台必须在自身入口前加载一次完整控件基座")
 		}
@@ -48,11 +77,13 @@ func TestUIAssetEntry(t *testing.T) {
 			t.Fatalf("%s 必须只经公共入口加载控件", path)
 		}
 	}
-	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
-	for _, want := range []string{"/static/js/ui/htmx.min.js", "/static/js/ui/admin-ui.bundle.min.js"} {
-		if !strings.Contains(entry, want) {
-			t.Fatalf("控件入口缺少 %s", want)
-		}
+	entry := string(layeredTemplateSource(t, "partials/ui_scripts.html"))
+	html, err := render(t, newAdminTestSet(), "admin/dashboard", adminShellData())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(html, "/static/js/ui/admin-ui.bundle.min.js") != 1 || strings.Contains(html, "/static/js/ui/htmx.min.js") || strings.Contains(html, "hx-headers=") {
+		t.Fatal("普通后台应加载一次公共控件入口，不再加载 HTMX 或全局 hx-headers")
 	}
 	if _, err := os.Stat(filepath.Join("..", "..", "internal/templates/static/js/ui/admin-ui.bundle.min.js")); err != nil {
 		t.Fatalf("admin-ui bundle 未生成: %v", err)

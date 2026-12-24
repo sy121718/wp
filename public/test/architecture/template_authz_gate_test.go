@@ -13,7 +13,10 @@ import (
 )
 
 var (
-	hxWriteAttrRe      = regexp.MustCompile(`\bhx-(post|put|patch|delete)\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+	nativeFormRe       = regexp.MustCompile(`(?s)<form\b[^>]*\bdata-write-target\s*=[^>]*>`)
+	nativeActionRe     = regexp.MustCompile(`\saction\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
+	jetActionPathRe    = regexp.MustCompile(`"(/[^"]*)"`)
+	submitActionRe     = regexp.MustCompile(`\sformaction\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
 	shellActionOpenRe  = regexp.MustCompile(`\b(?:formOpen|drawerOpen)\s*\([^)]*\baction\s*=\s*(?:"([^"]*)"|'([^']*)')`)
 	canAccessCallRe    = regexp.MustCompile(`\bcanAccess\s*\(\s*"([^"]+)"(?:\s*,\s*"([^"]+)")?\s*\)`)
 	allowedTrueRe      = regexp.MustCompile(`(?:\ballowed\s*=\s*true\b|:allowed\s*=\s*"true"|"allowed"\s*,\s*true\b)`)
@@ -89,7 +92,7 @@ var writeActionPublicOrAuthExemptTemplates = map[string]bool{
 }
 
 // TestAdminTemplateWriteActionsRequireAuthz 确保后台模板中所有写操作入口
-// （hx-post/put/patch/delete、formOpen/drawerOpen、<x-form>/<x-drawer>）均受权限控制：
+// （原生 POST 表单、独立提交按钮和 Jet 表单部件）均受权限控制：
 // 要么模板本身调用 canAccess(...) 显式校验，要么属于写门禁专页/抽屉，要么由父模板传入布尔权限参数。
 func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 	root := repoRoot(t)
@@ -153,7 +156,7 @@ func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 }
 
 // TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates 双向锁死 allowed=true 的使用边界：
-// 1. 新增模板禁止在 formClose / drawerClose / <x-form> / <x-drawer> 中硬编码 allowed=true，必须走 canAccess；
+// 1. 新增模板禁止在 formClose / drawerClose / <form x-write> / <form x-drawer> 中硬编码 allowed=true，必须走 canAccess；
 // 2. 清单内已改用 canAccess 的模板须同步从 allowedTrueWriteGatedTemplates 移除（只减不增）。
 func TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates(t *testing.T) {
 	root := repoRoot(t)
@@ -257,12 +260,26 @@ func extractTemplateWriteTargets(expanded string) []string {
 			out = append(out, key)
 		}
 	}
-	for _, m := range hxWriteAttrRe.FindAllStringSubmatch(expanded, -1) {
-		val := m[2]
-		if val == "" {
-			val = m[3]
+	addAction := func(m []string) {
+		raw := m[1] + m[2]
+		if strings.HasPrefix(raw, "{{") {
+			// 动态 action 的新建与更新分支必须同时纳入检查。
+			if paths := jetActionPathRe.FindAllStringSubmatch(raw, -1); len(paths) > 0 {
+				for _, path := range paths {
+					add("POST", path[1])
+				}
+				return
+			}
 		}
-		add(m[1], val)
+		add("POST", raw)
+	}
+	for _, tag := range nativeFormRe.FindAllString(expanded, -1) {
+		if m := nativeActionRe.FindStringSubmatch(tag); m != nil {
+			addAction(m)
+		}
+	}
+	for _, m := range submitActionRe.FindAllStringSubmatch(expanded, -1) {
+		addAction(m)
 	}
 	for _, m := range shellActionOpenRe.FindAllStringSubmatch(expanded, -1) {
 		val := m[1]
@@ -273,4 +290,13 @@ func extractTemplateWriteTargets(expanded string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+func TestTemplateWriteTargetsIncludeNativeActionBranches(t *testing.T) {
+	targets := extractTemplateWriteTargets(`<form data-write method="post" action='{{safeURL(isNew ? "/api/items/create" : "/api/items/update")}}' data-write-target="result" data-write-swap="innerHTML">
+        <button type="submit" formaction="/api/items/preview" data-write-target="result" data-write-swap="innerHTML"></button></form>
+        <form method="get" action="/admin/items"></form>`)
+	if got := strings.Join(targets, ", "); got != "POST /api/items/create, POST /api/items/preview, POST /api/items/update" {
+		t.Fatalf("未完整识别原生表单与独立按钮的写入口：%s", got)
+	}
 }

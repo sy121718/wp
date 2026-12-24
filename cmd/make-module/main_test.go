@@ -1,9 +1,9 @@
 package main
 
 import (
-	json "go_wp/pkg/jsonx"
 	"go/parser"
 	"go/token"
+	json "go_wp/pkg/jsonx"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,8 +81,11 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(handle), `"admin/demo/drawers/demo_form.html"`) {
-		t.Error("handler 应使用生成的抽屉模板路径")
+	if !strings.Contains(string(router), `.Fragment("admin/demo/drawers/demo_form.html")`) || !strings.Contains(string(router), `.Page("admin/demo/demo_list.html")`) {
+		t.Error("路由应声明列表和抽屉视图")
+	}
+	if strings.Contains(string(handle), ".html") || strings.Count(string(handle), "c.Respond(") != 2 || strings.Count(string(handle), "web.Done(") != 3 {
+		t.Error("控制器应直接交付数据或写结果")
 	}
 	list, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_list.html"))
 	if err != nil {
@@ -91,8 +94,8 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	for _, want := range []string{
 		`{{import "../partials/list_shell.html"}}`,
 		`{{emptyState(`, `{{pagerBar(`, `{{csrfField()}}`,
-		`data-write`, `hx-post="/admin/demo/delete"`,
-		`name="projectId"`, `hx-get="/admin/demo/form?projectId=`,
+		`data-write`, `method="post" action="/admin/demo/delete"`, `data-write-target="result" data-write-swap="innerHTML"`,
+		`name="projectId"`, `data-drawer-src="/admin/demo/form?projectId=`,
 	} {
 		if !strings.Contains(string(list), want) {
 			t.Errorf("列表模板缺少 %q", want)
@@ -115,9 +118,9 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`{{import "../../partials/drawer_shell.html"}}`,
+		`<form x-drawer method="post"`,
 		`{{import "../../partials/form_field.html"}}`,
-		`{{yield drawerOpen(`, `{{yield drawerClose(`,
+		`:action="action"`, `</form>`,
 	} {
 		if !strings.Contains(string(form), want) {
 			t.Errorf("表单模板缺少 %q", want)

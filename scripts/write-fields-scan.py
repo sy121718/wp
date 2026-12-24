@@ -66,18 +66,29 @@ STATIC_FIELD_SOURCES = {
 
 SITE_FORM_ENDPOINT = 'POST /api/site/form/submit'
 SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.jet'
-# 通用表单壳：action 是 Jet 块参数（{{action}}），调用它的业务模板传入真实地址并由
-# 调用点接受字段对账。壳文件本身不是提交入口，动态 action 不能按「未检查」报错；
-# 只登记这两个公共 partials，普通业务模板的动态 action 仍必须失败。
-GENERIC_FORM_SHELL_TEMPLATES = {
-    'pkg/view/ui/templates/admin/partials/drawer_shell.html',
-    'pkg/view/ui/templates/admin/partials/form_shell.html',
-    'pkg/view/ui/templates/admin/partials/template_binding.html',
+# 只在公共部件定义处识别对应的入口参数。业务调用处必须展开并核对真实地址。
+GENERIC_FORM_SHELL_PARAMS = {
+    'pkg/view/ui/templates/admin/partials/drawer_shell.html': 'action',
+    'pkg/view/ui/templates/admin/partials/form_shell.html': 'action',
+    'pkg/view/ui/templates/admin/partials/resource.html': 'action',
+    'pkg/view/ui/templates/admin/partials/template_binding.html': 'bindURL',
 }
 
+
+def shell_parameter(expression):
+    """还原安全 URL 中的单个块参数，拒绝拼接和任意表达式。"""
+    safe = re.fullmatch(r'safeURL\(\s*(.*?)\s*\)', expression)
+    if not safe:
+        return None
+    value = safe[1]
+    if value.startswith('(') and value.endswith(')'):
+        value = value[1:-1].strip()
+    return value if re.fullmatch(r'[A-Za-z_]\w*', value) else None
+
+
 # 静态路由名映射与确定性路径还原（只还原零歧义、无路径参数的静态地址）。
-ROUTE_CALL = re.compile(r'^\s*(?:safeURL\(\s*)?route\(\s*"([^"]+)"')
-SPRINTF_PATH = re.compile(r'^\s*(?:safeURL\(\s*)?sprintf\(\s*"(/[^"?%]*)(?:\?[^"]*)?"\s*,')
+ROUTE_CALL = re.compile(r'^route\(\s*"([^"]+)"')
+SPRINTF_PATH = re.compile(r'^sprintf\(\s*"(/[^"?%#\s<>\\]*)\?[^"]*"\s*,')
 
 
 def _join_route_path(prefix_path, sub):
@@ -154,23 +165,70 @@ def static_named_routes():
     return routes
 
 
+def static_endpoint(expression):
+    """只有完整调用才能提供路径。不能把后续拼接、动态路径或外站地址截成站内端点。"""
+    expr = expression.strip()
+    if expr.startswith('safeURL(') and _skip_parens(expr, expr.index('(')) == len(expr):
+        expr = expr[len('safeURL('):-1].strip()
+    if not expr.startswith(('route(', 'sprintf(')) or _skip_parens(expr, expr.index('(')) != len(expr):
+        return None
+    route = ROUTE_CALL.match(expr)
+    if route and expr[route.end():].lstrip().startswith((',', ')')):
+        return static_named_routes().get(route[1])
+    fmt = SPRINTF_PATH.match(expr)
+    if fmt and not fmt[1].startswith('//'):
+        return fmt[1]
+    return None
+
+
 def resolve_static_endpoint_tags(src):
-    """在不放宽未知动态端点的前提下，还原确定性 route("name",...) 与路径无占位符的 sprintf("/path?...",...)。"""
-    named = static_named_routes()
+    return JET_TAG.sub(lambda m: static_endpoint(m[1]) or m[0], src)
 
-    def replace_tag(match):
-        token = match.group(1)
-        rc = ROUTE_CALL.match(token)
-        if rc:
-            path = named.get(rc.group(1))
-            if path:
-                return path
-        sp = SPRINTF_PATH.match(token)
-        if sp:
-            return sp.group(1)
-        return match.group(0)
 
-    return JET_TAG.sub(replace_tag, src)
+# :action 对应 Jet 表达式。先还原为 action，再与普通表单共用分支展开和字段归属检查。
+BOUND_ACTION = re.compile(r'''\s:action\s*=\s*(['"])(.*?)\1''', re.S)
+LOCAL_PATH = r'/[^\s"<>\\{}?#%]*'
+CONDITION = r'\.?[A-Za-z_]\w*(?:\.\w+)*(?:\s*!=\s*0)?'
+
+
+def bound_action(expr, preceding):
+    if re.fullmatch(r'[A-Za-z_]\w*', expr):
+        assignments = list(re.finditer(r'\{\{\s*' + re.escape(expr) + r'\s*(:?=)(.*?)\}\}', preceding, re.S))
+        if not assignments or assignments[0][1] != ':=':
+            return None
+        if len(assignments) == 2:
+            # 初值 + 紧邻的单次条件改写，其他重赋值不能证明所有可达地址。
+            choice = re.match(r'\s*\{\{\s*if\s+(!?)(' + CONDITION + r')\s*\}\}\s*'
+                              r'\{\{\s*' + re.escape(expr) + r'\s*=\s*"(' + LOCAL_PATH + r')"\s*\}\}\s*'
+                              r'\{\{\s*end\s*\}\}', preceding[assignments[0].end():])
+            initial = re.fullmatch(r'"(' + LOCAL_PATH + r')"', assignments[0][2].strip())
+            if not choice or not initial:
+                return None
+            yes, no = choice[3], initial[1]
+            if choice[1]:
+                yes, no = no, yes
+            return '{{if ' + choice[2] + '}}' + yes + '{{else}}' + no + '{{end}}'
+        if len(assignments) != 1:
+            return None
+        expr = assignments[0][2].strip()
+    literal = re.fullmatch(r'"(' + LOCAL_PATH + r')"', expr)
+    if literal:
+        return literal[1]
+    # 路径段可在两种明确字面量间切换，不能替换为任意变量。
+    choice = re.fullmatch(r'sprintf\(\s*"(' + LOCAL_PATH + r')%s"\s*,\s*(' + CONDITION +
+                          r')\s*\?\s*"([\w-]+)"\s*:\s*"([\w-]+)"\s*\)', expr)
+    if choice:
+        return choice[1] + '{{if ' + choice[2] + '}}' + choice[3] + '{{else}}' + choice[4] + '{{end}}'
+    return static_endpoint(expr)
+
+
+def expand_bound_actions(src):
+    def replace(match):
+        path = bound_action(match[2].strip(), src[:match.start()])
+        return ' action="' + (path or '{{unresolvedAction}}') + '"'
+    return BOUND_ACTION.sub(replace, src)
+
+
 SITE_FORM_TEST = 'TestPublishedFormFieldNames'
 USER_FORMS_TEMPLATE = 'pkg/builder/components/userforms/user_forms_widget.jet'
 USER_UI_PREFIX = 'POST /api/site/user/ui/'
@@ -477,10 +535,9 @@ def substitute_block_args(body, params, token):
         raw = tag.group(1).strip()
         if raw in values:
             return values[raw]
-        # 兼容 {{ safeURL(bindURL) }} 这类单变量包裹传递。
-        wrapped = re.fullmatch(r'safeURL\(\s*([A-Za-z_]\w*)\s*\)', raw)
-        if wrapped and wrapped.group(1) in values:
-            return values[wrapped.group(1)]
+        wrapped = shell_parameter(raw)
+        if wrapped in values:
+            return values[wrapped]
         return tag.group(0)
 
     return JET_TAG.sub(replace_tag, body)
@@ -560,9 +617,13 @@ class FormParser(HTMLParser):
         self.templates = []
         self.elements = []
         self.serial = 0
+        self.include_source = self
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        # 公共表单由 Jet 将 builder 输出为 data-write-builder，普通 form 无此语义。
+        if tag == 'form' and ('x-drawer' in attrs or 'x-write' in attrs) and 'builder' in attrs:
+            attrs['data-write-builder'] = attrs['builder']
         element = {'tag': tag, 'attrs': attrs}
         if tag == 'legend' and self.elements and self.elements[-1]['tag'] == 'fieldset':
             fieldset = self.elements[-1]
@@ -574,40 +635,31 @@ class FormParser(HTMLParser):
         uncertain = set()
         for ancestor in self.elements:
             uncertain.update(set(ancestor['attrs']) & {'hx-inherit', 'hx-disinherit'})
-            # 表单之外的祖先（section / div / table…）上的 hx-include / hx-vals 会经 htmx
-            # 属性继承作用于后代请求，但这里没有、也不该按 selector 去合并它们 ——
-            # 静态字面量同样只能报「未检查」，不能因为可解析就冒充已对账。
+            # 额外的 HTMX 选择器不能作为原生字段的证据。
+            if 'hx-include' in ancestor['attrs']:
+                uncertain.add('hx-include')
             if ancestor['tag'] != 'form':
-                if 'hx-include' in ancestor['attrs']:
-                    uncertain.add('hx-include')
-                if 'hx-vals' in ancestor['attrs']:
-                    uncertain.add('hx-vals')
-                if 'hx-encoding' in ancestor['attrs']:
-                    uncertain.add('hx-encoding')
-            else:
-                # 外层表单（按钮覆盖提交时）的 hx-include / hx-vals 会被 included_fields
-                # 按字面 #id 合并；只有确实可静态解析时才不算未检查。
-                include = ancestor['attrs'].get('hx-include')
-                if include is not None and not include_is_literal(include):
-                    uncertain.add('hx-include')
-                vals = ancestor['attrs'].get('hx-vals')
-                if vals is not None and not hx_vals_fields(vals):
-                    uncertain.add('hx-vals')
-        # 元素自身：hx-include 的字面 id 选择器可静态解析（见 included_fields），
-        # hx-vals 的静态字面量会并入 offered；解析不了时照旧报未检查，不放宽判据。
-        uncertain.update(set(element['attrs']) & {'hx-inherit', 'hx-disinherit'})
-        vals = element['attrs'].get('hx-vals')
+                uncertain.update(set(ancestor['attrs']) & {'hx-vals', 'hx-encoding'})
+            elif 'hx-vals' in ancestor['attrs'] and not hx_vals_fields(ancestor['attrs']['hx-vals']):
+                uncertain.add('hx-vals')
+        uncertain.update(set(attrs) & {'hx-inherit', 'hx-disinherit', 'hx-include'})
+        vals = attrs.get('hx-vals')
         if vals is not None and not hx_vals_fields(vals):
             uncertain.add('hx-vals')
-        include = element['attrs'].get('hx-include')
-        if include is not None and not include_is_literal(include):
-            uncertain.add('hx-include')
+        # table_shell.html 的行勾选控件输出 name="ids" 的复选框。
+        if tag in ('x-row-check', 'x-row-check-for'):
+            attrs = {'type': 'checkbox', 'name': 'ids', **({'form': attrs.get('form')} if tag == 'x-row-check-for' else {})}
+            tag = 'input'
         if tag == 'form':
             self.form = {'attrs': attrs, 'scope': tuple(self.templates), 'parent': self.form,
                          'uncertain': uncertain}
+            self.form['result_count'] = 0
             self.forms.append(self.form)
+        if self.form is not None and 'data-write-result' in attrs and self.form['scope'] == tuple(self.templates):
+            self.form['result_count'] += 1
         if tag in ('input', 'select', 'textarea', 'button'):
-            disabled = 'disabled' in attrs
+            # data-requires-js 初始化后会启用这些提交按钮，不能漏查独立 formaction。
+            disabled = 'disabled' in attrs and not ('formaction' in attrs and 'data-requires-js' in attrs)
             for ancestor in self.elements:
                 if ancestor['tag'] == 'fieldset' and 'disabled' in ancestor['attrs']:
                     disabled |= not any(parent.get('exempts') is ancestor for parent in self.elements)
@@ -635,7 +687,7 @@ class FormParser(HTMLParser):
                      and form['scope'] == control['scope']), None)
 
     def fields_of(self, form):
-        """表单自身提交时带上的具名字段。hx-include 引入的字段另行合并。"""
+        """表单自身提交时带上的具名字段。data-write-include 引入的字段另行合并。"""
         out = set()
         for control in self.controls:
             if self.owner(control) is not form or control['scope'] != form['scope'] or control['disabled']:
@@ -648,22 +700,33 @@ class FormParser(HTMLParser):
                 out.add(attrs['name'])
         return out
 
-    def form_by_id(self, form_id):
-        for form in self.forms:
-            if form['attrs'].get('id') == form_id:
-                return form
-        return None
-
-    def included_fields(self, form, attrs):
-        """按 hx-include 的字面 #id 选择器合并被引入表单的字段。"""
+    def included_fields(self, form, source, uncertain):
+        """依 form 的实际归属合并字段，只接收静态的表单 id 和可选字段名。"""
         merged = set()
-        for value in (attrs.get('hx-include'), form['attrs'].get('hx-include')):
-            if not value or not include_is_literal(value):
+        seen = {}
+        key = 'data-write-include'
+        if key not in source:
+            return merged
+        entries = (source[key] or '').split()
+        if not entries:
+            uncertain.add(key)
+        for entry in entries:
+            if '__JET_' in entry or not re.fullmatch(r'[A-Za-z][\w-]*(?::[A-Za-z][\w-]*)?', entry):
+                uncertain.add(key)
                 continue
-            for form_id in include_ids(value):
-                target = self.form_by_id(form_id)
-                if target is not None:
-                    merged |= self.fields_of(target)
+            form_id, _, field = entry.partition(':')
+            owners = [f for f in self.include_source.forms if f['scope'] == form['scope'] and f['attrs'].get('id') == form_id]
+            selected = seen.setdefault(form_id, set())
+            if (len(owners) != 1 or form_id == form['attrs'].get('id') or field == 'csrf_token' or field in selected
+                    or '' in selected or (not field and selected)):
+                uncertain.add(key)
+                continue
+            selected.add(field)
+            fields = self.include_source.fields_of(owners[0]) - {'csrf_token'}
+            if field and field not in fields:
+                uncertain.add(key)
+                continue
+            merged.update({field} if field else fields)
         return merged
 
     def actions(self):
@@ -672,18 +735,22 @@ class FormParser(HTMLParser):
                         and control['scope'] == form['scope'] and not control['disabled']]
             fields = set()
             buttons = []
+            shared_uncertain = set(form['uncertain'])
             for control in controls:
                 attrs = control['attrs']
                 kind = attrs.get('type', 'submit' if control['tag'] == 'button' else 'text').lower()
                 if kind == 'submit' or write_endpoint(attrs):
-                    buttons.append(attrs)
+                    buttons.append(control)
                 elif kind not in ('button', 'reset', 'image') and attrs.get('name'):
                     fields.add(attrs['name'])
+                    shared_uncertain.update(control['uncertain'])
             # 独立 type=button 不替代原表单的提交入口。
-            if not any(button.get('type', 'submit').lower() == 'submit' for button in buttons):
-                buttons.append({})
-            uncertain = form['uncertain'] | set().union(*(control['uncertain'] for control in controls))
-            for button in buttons:
+            if not any(control['attrs'].get('type', 'submit').lower() == 'submit' for control in buttons):
+                buttons.append({'attrs': {}, 'uncertain': set()})
+            # 独立按钮的选择器只影响自己的请求，不能遮蔽普通提交的端点和字段检查。
+            for control in buttons:
+                button = control['attrs']
+                uncertain = shared_uncertain | control['uncertain']
                 endpoint = write_endpoint(button) or write_endpoint(form['attrs'])
                 if not any('hx-' + method in button or 'hx-' + method in form['attrs'] for method in WRITE_METHODS):
                     native = {**form['attrs']}
@@ -694,7 +761,8 @@ class FormParser(HTMLParser):
                 if endpoint:
                     offered = fields | ({button['name']} if button.get('name') else set())
                     attrs = {**form['attrs'], **button}
-                    offered |= self.included_fields(form, attrs)
+                    source = button if 'formaction' in button else form['attrs']
+                    offered |= self.included_fields(form, source, uncertain)
                     vals = hx_vals_fields(attrs.get('hx-vals'))
                     if vals:
                         offered |= vals
@@ -708,39 +776,20 @@ class FormParser(HTMLParser):
             if self.owner(control) is None and not control['disabled'] and write_endpoint(control['attrs']):
                 attrs = control['attrs']
                 offered = {attrs['name']} if attrs.get('name') else set()
-                included_uncertain = set()
-                include = attrs.get('hx-include')
-                if include:
-                    if include_is_literal(include):
-                        for form_id in include_ids(include):
-                            target = self.form_by_id(form_id)
-                            if target is not None:
-                                offered |= self.fields_of(target)
-                    else:
-                        included_uncertain.add('hx-include')
                 vals = hx_vals_fields(attrs.get('hx-vals'))
                 if vals:
                     offered |= vals
-                yield write_endpoint(attrs), attrs, offered, control['uncertain'] | included_uncertain, None
+                yield write_endpoint(attrs), attrs, offered, control['uncertain'], None
 
 
-INCLUDE_ID = re.compile(r'^\s*#([A-Za-z][A-Za-z0-9_-]*)\s*$')
-
-
-def include_is_literal(value):
-    # hx-include 允许逗号分隔多个选择器；这里只认「纯 #id」的静态写法。
-    parts = [part.strip() for part in str(value).split(',') if part.strip()]
-    return bool(parts) and all(INCLUDE_ID.match(part) for part in parts)
-
-
-def include_ids(value):
-    return [INCLUDE_ID.match(part.strip()).group(1)
-            for part in str(value).split(',') if INCLUDE_ID.match(part.strip())]
+masked_expressions = {}
 
 
 def mask_jet(match):
     # 不让 Jet 内部的引号和 > 干扰 HTML 属性解析；相同表达式仍可匹配 form/id。
-    return '__JET_' + hashlib.sha256(match.group(1).encode('utf-8')).hexdigest()[:16] + '__'
+    key = '__JET_' + hashlib.sha256(match.group(1).encode('utf-8')).hexdigest()[:16] + '__'
+    masked_expressions[key] = match.group(1).strip()
+    return key
 
 
 def published_field_names(source):
@@ -776,15 +825,40 @@ BINARY_SEG = re.compile(
     re.S)
 
 
+# 原生 action 要求完整动态值经过 safeURL。仅接受两个都是站内字面路径的分支。
+SAFE_CHOICE = re.compile(
+    r'\{\{\s*safeURL\(\s*(\.?[A-Za-z_]\w*)\s*\?\s*"(/[^\s"<>\\{}]*)"\s*:\s*"(/[^\s"<>\\{}]*)"\s*\)\s*\}\}')
+
+
 def _prune_simple_if(src, cond_name, truthy):
-    """按布尔条件标识符裁剪同形单层 {{if cond}}...{{end}}（及取反 !cond），
-    让合并后的单一 create/update 表单分别按真实可达分支做字段对账。"""
-    ident = re.escape(cond_name)
-    pos_pat = re.compile(r'\{\{\s*if\s+' + ident + r'\s*\}\}((?:(?!\{\{\s*(?:if|else|end)\b).)*?)\{\{\s*end\s*\}\}', re.S)
-    neg_pat = re.compile(r'\{\{\s*if\s+!\s*' + ident + r'\s*\}\}((?:(?!\{\{\s*(?:if|else|end)\b).)*?)\{\{\s*end\s*\}\}', re.S)
-    out = pos_pat.sub(lambda m: m.group(1) if truthy else '', src)
-    out = neg_pat.sub(lambda m: '' if truthy else m.group(1), out)
-    return out
+    """按端点的确切条件或取反选择字段，保留其它条件的全部内容。"""
+    tags = list(JET_TAG.finditer(src))
+    stack, branches = [], {}
+    for index, tag in enumerate(tags):
+        expr = tag[1].strip()
+        if NESTED_START.match(expr) or SLOT_CALL.match(expr):
+            stack.append(index)
+        elif expr == 'end' and stack:
+            branches.setdefault(stack.pop(), []).append(tag)
+        elif expr.startswith('else') and stack:
+            branches.setdefault(stack[-1], []).append(tag)
+    out, pos = [], 0
+    for index, tag in enumerate(tags):
+        if tag.start() < pos:
+            continue
+        cond = re.fullmatch(r'if\s+(!?)\s*' + re.escape(cond_name), tag[1].strip())
+        boundaries = branches.get(index, [])
+        if not cond or not boundaries or boundaries[-1][1].strip() != 'end':
+            continue
+        if len(boundaries) > 2 or (len(boundaries) == 2 and boundaries[0][1].strip() != 'else'):
+            continue
+        out.append(src[pos:tag.start()])
+        if truthy != bool(cond[1]):
+            out.append(src[tag.end():boundaries[0].start()])
+        elif len(boundaries) == 2:
+            out.append(src[boundaries[0].end():boundaries[1].start()])
+        pos = boundaries[-1].end()
+    return ''.join(out) + src[pos:]
 
 
 def expand_binary_endpoints(src):
@@ -795,12 +869,12 @@ def expand_binary_endpoints(src):
 
     def _split_form(fm):
         block = fm.group(0)
-        for pat, is_seg in ((BINARY_FULL, False), (BINARY_SEG, True)):
+        for pat, is_seg in ((SAFE_CHOICE, False), (BINARY_FULL, False), (BINARY_SEG, True)):
             m = pat.search(block)
             if not m:
                 continue
             cond = (m.group(2) if is_seg else m.group(1)).strip()
-            if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', cond):
+            if not re.fullmatch(CONDITION, cond):
                 continue
             if is_seg:
                 true_url = m.group(1) + m.group(3)
@@ -827,15 +901,28 @@ def report(message):
     violations += 1
 
 
+def visitor_native_form(parser, form, whole=False):
+    """发布物证据只适用于访客原生提交。会话启用前禁用的按钮也不能改送别处。"""
+    attrs = form['attrs']
+    if (attrs.get('method', '').lower() != 'post' or 'data-write' not in attrs
+            or attrs.get('data-write-session') != 'visitor'
+            or attrs.get('data-write-target') != ('this' if whole else 'result')
+            or attrs.get('data-write-swap') != ('outerHTML' if whole else 'innerHTML')
+            or form['result_count'] != (0 if whole else 1)):
+        return False
+    prohibited = {'data-write-builder', 'data-write-include', 'formaction', 'formmethod', 'formenctype'}
+    fields = [attrs] + [c['attrs'] for c in parser.controls if parser.owner(c) is form]
+    return not any(key in prohibited or key.startswith(('hx-', 'data-hx-')) for field in fields for key in field)
+
+
 def commerce_fields(rel, endpoint, spec, parser, form, source):
     """动态或禁用字段只用当前属主、真实目标和本次 Chromium FormData；不修改通用控件判据。"""
     kind, expected = COMMERCE_FORMS[rel]
     path = expected.split(' ', 1)[1]
     attrs = form['attrs']
-    if (expected != endpoint or attrs.get('hx-post') != path or attrs.get('action') != path
-            or attrs.get('method', '').lower() != 'post' or spec != contracts.get(expected.replace('/ui/', '/'))
-            or spec.get('protocol') != 'form' or spec.get('reason') or spec.get('variants')
-            or any(k in attrs for k in ('hx-include', 'hx-vals', 'data-write-builder'))):
+    if (expected != endpoint or attrs.get('action') != path or not visitor_native_form(parser, form)
+            or spec != contracts.get(expected.replace('/ui/', '/'))
+            or spec.get('protocol') != 'form' or spec.get('reason') or spec.get('variants')):
         report(f'{rel}：未检查 {endpoint}：普通表单、原生 action 或真实 handler/binder 与发布证据不符')
         return None
     test = 'TestPublishedCommerceWriteFields'
@@ -865,15 +952,8 @@ def commerce_fields(rel, endpoint, spec, parser, form, source):
 
 def is_generic_form_shell(rel, url):
     """通用表单壳里由块参数占位的 action / bindURL：调用点已展开真实地址并接受字段对账。"""
-    if rel not in GENERIC_FORM_SHELL_TEMPLATES:
-        return False
-    return url in (
-        JET_TAG.sub(mask_jet, '{{action}}'),
-        JET_TAG.sub(mask_jet, '{{ action }}'),
-        JET_TAG.sub(mask_jet, '{{bindURL}}'),
-        JET_TAG.sub(mask_jet, '{{ bindURL }}'),
-        JET_TAG.sub(mask_jet, '{{ safeURL(bindURL) }}'),
-    )
+    param = GENERIC_FORM_SHELL_PARAMS.get(rel)
+    return param is not None and shell_parameter(masked_expressions.get(url, '')) == param
 
 
 def check_endpoint(rel, method, urls, attrs, submitted, published_names):
@@ -1070,11 +1150,11 @@ def check_user_form_declarations(parser):
     seen = set()
     for form in parser.forms:
         attrs = form['attrs']
-        url = attrs.get('hx-post') or ''
+        url = attrs.get('action') or ''
         endpoint = 'POST ' + url
-        if attrs.get('method', '').lower() != 'post' or attrs.get('action') != url or endpoint not in expected:
-            report(f'{USER_FORMS_TEMPLATE}：原生 method/action 与 hx-post 必须同指已登记的账号 HTML POST：'
-                   f'{attrs.get("method")} {attrs.get("action")}，hx-post={url}')
+        if endpoint not in expected or not visitor_native_form(parser, form):
+            report(f'{USER_FORMS_TEMPLATE}：原生 method/action、访客会话及结果区必须匹配账号 HTML POST：'
+                   f'{attrs.get("method")} {url}')
             continue
         if endpoint in seen:
             report(f'{USER_FORMS_TEMPLATE}：重复声明 {endpoint}')
@@ -1090,7 +1170,7 @@ def check_user_form_declarations(parser):
         if declared != bound:
             report(f'{USER_FORMS_TEMPLATE}：{endpoint} 的声明字段 {declared} 与真实绑定字段 {bound} 不符')
     if expected - seen:
-        report(f'{USER_FORMS_TEMPLATE}：缺少账号 HTMX 提交入口：' + ', '.join(sorted(expected - seen)))
+        report(f'{USER_FORMS_TEMPLATE}：缺少账号原生提交入口：' + ', '.join(sorted(expected - seen)))
 
 
 # 属主模板消失时，不能让同目录的其他片段把零个提交入口变成绿灯。
@@ -1113,8 +1193,14 @@ for scan_root in roots:
             if rel.startswith('internal/templates/testdata/'):
                 continue
             checked_templates += 1
-            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_template(Path(path).resolve())))
+            expanded = expand_template(Path(path).resolve())
+            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_bound_actions(expanded)))
             parser = FormParser()
+            if 'data-write-include' in expanded:
+                # 还原提交字段按原始表单归属。二选一地址展开出的两个分支仍是同一张表单。
+                parser.include_source = FormParser()
+                active = re.sub(r'\{\{if [^{}]+\}\}<fieldset disabled[^>]*>\{\{end\}\}', '', expanded)
+                parser.include_source.feed(JET_TAG.sub(mask_jet, active))
             published_names = published_field_names(text) if rel == SITE_FORM_TEMPLATE else set()
             parser.feed(JET_TAG.sub(mask_jet, text))
             if rel == USER_FORMS_TEMPLATE:
@@ -1125,6 +1211,9 @@ for scan_root in roots:
             for (method, url), attrs, offered, uncertain, form in parser.actions():
                 if rel == SITE_FORM_TEMPLATE and method + ' ' + urlsplit(url).path == SITE_FORM_ENDPOINT:
                     saw_site_form = True
+                    if form is None or not visitor_native_form(parser, form, whole=True):
+                        report(f'{rel}：未检查 {SITE_FORM_ENDPOINT}：非原生访客表单，不属于发布字段证据')
+                        continue
                 if uncertain:
                     report(f'{rel}：未检查 {method} {url} 的参数选择/继承声明：' + ', '.join(sorted(uncertain)))
                     continue

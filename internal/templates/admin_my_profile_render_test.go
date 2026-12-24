@@ -46,7 +46,7 @@ func TestMyProfilePageRendersOwnFieldsAndActions(t *testing.T) {
 
 	for _, want := range []string{
 		"我的资料",
-		`hx-post="/admin/my/profile/update"`,
+		`action="/admin/my/profile/update"`,
 		`id="my-profile-username"`,
 		`name="name"`,
 		`name="email"`,

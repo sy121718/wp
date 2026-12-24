@@ -46,6 +46,14 @@ class CombinationTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('节点选择器', result.stdout)
 
+    def test_form_component_builder_rejects_multipart(self):
+        for component in ('x-write', 'x-drawer'):
+            body = f'<form {component} method="post" action="/save" builder="items" enctype="multipart/form-data"></form>'
+            result = self.scan(body)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('JSON 对象提供器', result.stdout)
+            self.assertEqual(self.scan(body.replace(component, '')).returncode, 0)
+
     def test_json_and_multipart_cannot_be_combined(self):
         for encoding in ('hx-encoding', 'enctype'):
             result = self.scan('<form data-write-builder="items" ' + encoding + '="multipart/form-data"></form>')

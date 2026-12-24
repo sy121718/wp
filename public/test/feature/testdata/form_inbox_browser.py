@@ -12,8 +12,8 @@ other = '另一工程-' + run
 neighbor = '同页订阅-' + run
 
 def new_page(browser, cookie=None):
-    ctx = browser.new_context(locale='zh-CN')
-    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else r.abort())
+    ctx = browser.new_context(ignore_https_errors=True, locale='zh-CN')
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith((origin + '/', f['otherOrigin'] + '/')) else r.abort())
     if cookie:
         key, value = cookie.split('=', 1)
         ctx.add_cookies([{'name': key, 'value': value, 'url': origin, 'httpOnly': True}])
@@ -22,19 +22,22 @@ def new_page(browser, cookie=None):
     return page
 
 def submit(page, path, button, person, address):
-    assert page.goto(origin + path).status == 200
+    site = f['otherOrigin'] if path == f['other'] else origin
+    assert page.goto(site + path).status == 200
     form = page.locator('form').filter(has=page.get_by_role('button', name=button))
     form.get_by_label('姓名').fill(person)
     form.get_by_label('联系方式').fill(address)
-    with page.expect_response(lambda r: r.url == origin + '/api/site/form/submit' and r.request.method == 'POST') as posted:
+    with page.expect_response(lambda r: r.url == site + '/api/site/form/submit' and r.request.method == 'POST') as posted:
         form.get_by_role('button', name=button).click()
+    assert page.evaluate("typeof window.htmx === 'undefined'")
+    assert 'hx-request' not in posted.value.request.headers
     assert posted.value.status == 200, f'提交 HTTP {posted.value.status}'
     expect(page.get_by_role('status').filter(has_text='已收到你的提交')).to_be_visible()
 
 def choose(page, label, option):
     page.locator(f'button[role=combobox][aria-label="{label}"]').click()
-    page.get_by_role('option', name=option, exact=True).click()
-    page.get_by_role('button', name='筛选', exact=True).click()
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.get_by_role('option', name=option, exact=True).click()
 
 def select_project(page, name):
     assert page.goto(origin + '/admin/pages').status == 200

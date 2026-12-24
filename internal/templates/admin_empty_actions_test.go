@@ -112,8 +112,8 @@ func marketingProbeData(over map[string]any) map[string]any {
 }
 
 func TestAdminEmptyStateHasActions(t *testing.T) {
-	useResourceRoutes(t)
 	t.Run("menus/有新建权限→空态抽屉新建入口", func(t *testing.T) {
+		useResourceRoutes(t)
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "canAccess": func(path string, method ...string) bool { return path == "/api/menu/create" },
 		})
@@ -121,13 +121,13 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		assertEmptyActions(t, "menus", out, 1, "")
 		// 新建入口是抽屉（GET 片段进 #admin-drawer-body），不再是整页跳转的 <a href>：
 		// 空态里必须有一颗能用的抽屉按钮。
-		for _, want := range []string{"data-drawer-open", `hx-get="/admin/menus/new"`, `hx-target="#admin-drawer-body"`} {
+		for _, want := range []string{"data-drawer-open", `data-drawer-src="/admin/menus/new"`} {
 			if !strings.Contains(emptyActionsRegion(t, "menus", out), want) {
 				t.Errorf("menus：空态动作缺少 %q", want)
 			}
 		}
 		// 列表卡头部的主行动与空态那颗是同一份抽屉按钮：两处入口都不能缺席。
-		if got := strings.Count(out, `hx-get="/admin/menus/new"`); got != 2 {
+		if got := strings.Count(out, `data-drawer-src="/admin/menus/new"`); got != 2 {
 			t.Errorf("menus：列表卡头部 + 空态应各有一颗新建入口，实际 %d 处", got)
 		}
 		// 反向：形态回退成整页链接时判失败。
@@ -137,6 +137,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 	})
 
 	t.Run("menus/无新建权限→空态没有新建入口", func(t *testing.T) {
+		useResourceRoutes(t)
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{},
 		})
@@ -144,7 +145,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		if got := countEmptyActions(out); got != 0 {
 			t.Errorf("menus：无菜单权限时空态不该有动作区，实际 %d 处", got)
 		}
-		if strings.Contains(out, `hx-get="/admin/menus/new"`) {
+		if strings.Contains(out, `data-drawer-src="/admin/menus/new"`) {
 			t.Error("menus：无菜单权限时仍渲染了新建入口")
 		}
 	})
@@ -205,8 +206,8 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/mail/mail_automation_run", map[string]any{
 			"Err": facing.Msg{},
 			"D": map[string]any{
-				"Explain": "流程：欢迎邮件", "Timeline": []any{}, "DoneNodes": 0, "TotalNodes": 3,
-				"Run": map[string]any{"Status": "pending"},
+				"Explanation": facing.Msg{Fallback: "流程：欢迎邮件"}, "Explain": "流程：欢迎邮件", "Timeline": []any{}, "DoneNodes": 0, "TotalNodes": 3,
+				"Run": map[string]any{"Status": "pending", "ErrorMessage": ""},
 			},
 		})
 

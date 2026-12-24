@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
 
@@ -181,8 +182,8 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		"变体", "保存变体清单", "按属性生成变体", "SEO 评分", "评分")
 
 	for _, want := range []string{
-		`hx-post="/api/product/update"`,
-		`hx-target="#product-edit-result"`,
+		`method="post" action="/api/product/update"`,
+		`data-write-target="#product-edit-result"`,
 		`data-write-builder="product-edit"`,
 		`name="name"`, `name="subtitle"`, `name="slug"`, `name="sku"`, `name="status"`,
 		`name="defaultPrice"`, `name="unit"`, `name="weight"`,
@@ -196,10 +197,10 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 
 		"/admin/products/detail?product=p1&amp;project=pr1",
 
-		`hx-post="/api/product/variant/save"`,
+		`method="post" action="/api/product/variant/save"`,
 		`data-write-builder="product-variant-rows"`,
 		`data-preview-url="/api/product/variant/preview"`,
-		`hx-post="/api/product/variant/create"`,
+		`action="/api/product/variant/create"`,
 		`href="/admin/products/rating?product=p1&amp;project=pr1"`,
 		`href="/admin/products/seo?product=p1&amp;project=pr1"`,
 	} {
@@ -245,12 +246,12 @@ func TestGroupDProductDetailPageRenders(t *testing.T) {
 		`action="/admin/products/taxonomy"`,
 		`action="/admin/products/tags"`,
 		`action="/admin/products/seo-score"`,
-		`hx-post="/api/product/variant/save"`,
-		`hx-post="/api/product/variant/create"`,
-		`hx-post="/api/product/rating/add"`,
-		`hx-post="/api/product/rating/delete"`,
-		`hx-post="/api/product/detail-template/reapply-preset"`,
-		`hx-post="/api/product/detail-template/rollback-document"`,
+		`method="post" action="/api/product/variant/save"`,
+		`action="/api/product/variant/create"`,
+		`method="post" action="/api/product/rating/add"`,
+		`method="post" action="/api/product/rating/delete"`,
+		`action="/api/product/detail-template/reapply-preset"`,
+		`action="/api/product/detail-template/rollback-document"`,
 		`action="/admin/products/delete"`,
 		"保存属性引用", "保存分类与品牌", "保存手工标签", "保存变体清单",
 		"新建变体", "生成组合", "添加评分", "SEO 评分",
@@ -315,13 +316,19 @@ func TestGroupDWarehousesPageRenders(t *testing.T) {
 		}},
 	})
 
+	data["resource"] = func(u, m string) *view.Resource {
+		if m != "GET" {
+			return nil
+		}
+		return &view.Resource{URL: u, Title: "自定义仓库操作", Icon: "warehouse"}
+	}
 	out := assertGroupDPage(t, "inventory_warehouses", data,
-		"仓库管理", "苏州仓", "编辑", "设为默认仓", "删除", "批量删除")
+		"仓库管理", "苏州仓", "自定义仓库操作", "编辑", "设为默认仓", "删除", "批量删除")
 	for _, want := range []string{
 		`action="/admin/inventory/warehouses/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="wh-del-w1"`, `id="wh-del-w1"`,
-		`hx-get="/admin/inventory/warehouses/edit?`,
+		`data-drawer-src="/admin/inventory/warehouses/edit?`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("仓库管理页缺少 %q", want)
@@ -405,10 +412,10 @@ func TestGroupDSourcesPageRenders(t *testing.T) {
 	out := assertGroupDPage(t, "purchase/sources", data,
 		"货源管理", "货源总数", "新建货源", "重置", "编辑", "删除", "批量删除")
 	for _, want := range []string{
-		`hx-post="/admin/inventory/sources/bulk-delete?`,
+		`data-write-target="result" action='/admin/inventory/sources/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="src-del-s1"`, `id="src-del-s1"`,
-		`hx-get="/admin/inventory/sources/edit?`, "data-drawer-open",
+		`data-drawer-src="/admin/inventory/sources/edit?`, "data-drawer-open",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("货源管理页缺少 %q", want)

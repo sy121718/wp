@@ -70,6 +70,9 @@ func render(t *testing.T, set *jet.Set, name string, data any, scopes ...RenderS
 		}
 	}
 	vars := scope.VarMap()
+	if fn := dataField(data, "resource"); fn != nil {
+		vars.Set("resource", fn)
+	}
 	if fn := dataField(data, "canAccess"); fn != nil {
 		vars.Set("canAccess", fn)
 	}
@@ -377,7 +380,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"), "title": "文案词条",
 		"t": TranslateFunc("zh-CN"), "csrf_token": "tok",
 		"canAccess": func(path string, method ...string) bool { return path == "/api/i18n/save" },
-		"Keyword": "", "CatFilter": "", "ScopeFilter": "", "MissingLang": "", "OnlyCustomized": false,
+		"Keyword":   "", "CatFilter": "", "ScopeFilter": "", "MissingLang": "", "OnlyCustomized": false,
 		"Langs": []string{"zh-CN", "en-US"},
 		"Rows": []i18n.KeyRow{{
 			Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", Customized: true,
@@ -398,7 +401,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 		"文案词条", "list-card-head", "filter-card",
 		"table-scroll", "data-table",
 		"siteGalleryPrev", "Previous",
-		`hx-post="/api/i18n/save"`, `data-write="bulk"`,
+		`method="post" action="/api/i18n/save"`, `data-write="bulk"`,
 		"data-write-reload", "data-write-status", `id="i18n-write-result"`, `name="action" value="bulkDelete"`,
 		// 行内保存单条译文 + 缺译 / 仅看已改筛选 + 恢复默认。
 		`name="action" value="update"`, `name="missing"`, `name="customized"`, `name="action" value="restoreDefault"`,

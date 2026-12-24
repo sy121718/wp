@@ -118,7 +118,7 @@ func TestPurchaseDetailThreeWayCounts(t *testing.T) {
 }
 
 // 货源新建抽屉：根必须是 data-drawer-fragment 表单，字段齐全，action 带上回跳查询；
-// 列表页入口的 hx-get 必须同时带 project 与 drawer=1，否则拿到的不是抽屉片段。
+// 列表页入口的 data-drawer-src 必须同时带 project 与 drawer=1，否则拿到的不是抽屉片段。
 func TestSourceNewDrawerRendersCompleteForm(t *testing.T) {
 	form := &purchasedto.SourceFormPageResp{
 		SelectedProject: "pr1",
@@ -147,7 +147,7 @@ func TestSourceNewDrawerRendersCompleteForm(t *testing.T) {
 	list := defectDOM(t, "admin/purchase/sources.html", defectPageData(&purchasedto.SourcesPageResp{SelectedProject: "pr1"}))
 	var entry string
 	for _, n := range peAll(list, func(n *html.Node) bool { return peHasAttr(n, "data-drawer-open") }) {
-		if url := peAttr(n, "hx-get"); strings.Contains(url, "sources/new") {
+		if url := peAttr(n, "data-drawer-src"); strings.Contains(url, "sources/new") {
 			entry = url
 			break
 		}
@@ -157,7 +157,7 @@ func TestSourceNewDrawerRendersCompleteForm(t *testing.T) {
 	}
 	if !strings.HasPrefix(entry, "/admin/inventory/sources/new?") ||
 		!strings.Contains(entry, "project=pr1") || !strings.Contains(entry, "drawer=1") {
-		t.Errorf("新建入口 hx-get = %q，期望 /admin/inventory/sources/new? 之后同时带 project=pr1 与 drawer=1", entry)
+		t.Errorf("新建入口 data-drawer-src = %q，期望 /admin/inventory/sources/new? 之后同时带 project=pr1 与 drawer=1", entry)
 	}
 
 	// 零工程态：route 会省掉空值参数，查询串里只剩 drawer=1。旧的手拼写法
@@ -166,13 +166,13 @@ func TestSourceNewDrawerRendersCompleteForm(t *testing.T) {
 	empty := defectDOM(t, "admin/purchase/sources.html", defectPageData(&purchasedto.SourcesPageResp{}))
 	var zero string
 	for _, n := range peAll(empty, func(n *html.Node) bool { return peHasAttr(n, "data-drawer-open") }) {
-		if url := peAttr(n, "hx-get"); strings.Contains(url, "sources/new") {
+		if url := peAttr(n, "data-drawer-src"); strings.Contains(url, "sources/new") {
 			zero = url
 			break
 		}
 	}
 	if zero != "/admin/inventory/sources/new?drawer=1" {
-		t.Errorf("零工程态新建入口 hx-get = %q，期望 /admin/inventory/sources/new?drawer=1", zero)
+		t.Errorf("零工程态新建入口 data-drawer-src = %q，期望 /admin/inventory/sources/new?drawer=1", zero)
 	}
 }
 
@@ -298,11 +298,11 @@ func TestTemplatesDoNotUseNumericVerbsInSprintf(t *testing.T) {
 	}
 }
 
-// 抽屉片段由 wp-htmx 的 drawerFragmentOf 校验：片段里出现 script/template/style/svg 之类
+// 抽屉片段由 request 的 drawerFragmentOf 校验：片段里出现 script/template/style/svg 之类
 // 的节点就整份判为无效，前端只显示「接口未返回有效抽屉片段」——Go 侧渲染完全正常，
 // 单测也全绿，只有浏览器里点开抽屉才看得见。所以这里按 include 闭包静态判定。
 func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
-	// 与 wp-htmx.ts 的 drawerFragmentOf 逐条对齐：标签表 + 内联事件属性 + srcdoc/formaction/is。
+	// 与 request.ts 的 drawerFragmentOf 逐条对齐：标签表 + 内联事件属性 + srcdoc/formaction/is。
 	forbidden := regexp.MustCompile(`(?i)<\s*(script|style|link|meta|base|iframe|object|embed|svg|math|template|noscript)\b`)
 	inlineHandler := regexp.MustCompile(`(?i)\son[a-z]+\s*=`)
 	specialAttr := regexp.MustCompile(`(?i)\s(srcdoc|formaction|is)\s*=`)
@@ -358,7 +358,7 @@ func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
 		walk(f)
 	}
 	if len(bad) > 0 {
-		t.Errorf("抽屉片段（含 include 闭包）出现 %d 处被 wp-htmx 拒绝的标签：\n%s",
+		t.Errorf("抽屉片段（含 include 闭包）出现 %d 处被 request 拒绝的标签：\n%s",
 			len(bad), strings.Join(bad, "\n"))
 	}
 }
@@ -384,7 +384,7 @@ func TestSegmentBuilderSubmitInsideRoot(t *testing.T) {
 }
 
 // 抽屉片段必须声明 data-drawer-fragment（直接写或在 drawer_shell 的 drawerOpen 内），
-// 否则 wp-htmx.ts 的 drawerFragmentOf 会把 200 HTML 静默拒收并让抽屉一直空白。
+// 否则 request.ts 的 drawerFragmentOf 会把 200 HTML 静默拒收并让抽屉一直空白。
 func TestDrawerFragmentsHaveRootMarker(t *testing.T) {
 	var files []string
 	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, err error) error {
@@ -409,11 +409,36 @@ func TestDrawerFragmentsHaveRootMarker(t *testing.T) {
 			t.Fatalf("读取 %s 失败: %v", f, rerr)
 		}
 		txt := string(raw)
-		if !strings.Contains(txt, "data-drawer-fragment") && !strings.Contains(txt, "drawerOpen(") && !strings.Contains(txt, "<x-drawer") {
+		if !strings.Contains(txt, "data-drawer-fragment") && !strings.Contains(txt, "drawerOpen(") && !strings.Contains(txt, "<form x-drawer") {
 			bad = append(bad, f)
 		}
 	}
 	if len(bad) > 0 {
 		t.Errorf("以下抽屉模板缺少 data-drawer-fragment（或 drawerOpen），点击后抽屉将为空白：\n%s", strings.Join(bad, "\n"))
+	}
+}
+
+func TestPurchaseActionsRespectEligibilityAndRoute(t *testing.T) {
+	data := defectPageData(&purchasedto.PurchaseDetailPageResp{SelectedProject: "pr1", HasOrder: true, CanPlace: true, CanCancel: true, Order: purchasedto.PurchaseOrderViewResp{ID: "po1"}})
+	data["ListQuery"] = "project=pr1&tab=orders"
+	data["resource"] = func(u, m string) *viewpkg.Resource {
+		if m != "POST" || strings.Contains(u, "/cancel?") {
+			return nil
+		}
+		return &viewpkg.Resource{URL: u, Title: "采购操作"}
+	}
+	out, err := render(t, groupDSet(t), "admin/purchase/purchase_detail.html", data, groupDRenderScope())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`action="/admin/inventory/purchases/place?project=pr1&amp;tab=orders"`, `name="id" value="po1"`, `name="projectId" value="pr1"`, `data-confirm="下单？`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("采购单操作缺少 %q", want)
+		}
+	}
+	for _, deny := range []string{"cancel", "resume", "finish", "exception", "receipt"} {
+		if strings.Contains(out, "/admin/inventory/purchases/"+deny+"?") {
+			t.Errorf("输出了无权限或不具备资格的操作 %s", deny)
+		}
 	}
 }

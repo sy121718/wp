@@ -694,8 +694,8 @@ func setup__Name__Pages(pages *web.Router, h *Handle) {
 		return
 	}
 	g := pages.Group("/__NAME__").Scene("__NAME__")
-	g.Page().GET("", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Name("admin.__NAME__.index")
-	g.Fragment().GET("/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Name("admin.__NAME__.form")
+	g.GET("", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Page("admin/__NAME__/__NAME___list.html").Name("admin.__NAME__.index")
+	g.GET("/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Fragment("admin/__NAME__/drawers/__NAME___form.html").Name("admin.__NAME__.form")
 	g.Fragment().POST("/create", mw.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
 	g.Fragment().POST("/update", mw.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
 	g.Fragment().POST("/delete", mw.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
@@ -726,13 +726,6 @@ import (
 	"go_wp/pkg/binding"
 )
 
-const (
-	// __Name__ListTemplate 是列表页模板。
-	__Name__ListTemplate = "admin/__NAME__/__NAME___list.html"
-	// __Name__FormTemplate 是新建 / 编辑抽屉片段模板。
-	__Name__FormTemplate = "admin/__NAME__/drawers/__NAME___form.html"
-)
-
 // Handle 是 __NAME__ 后台页面与写端点的控制器。
 type Handle struct {
 	svc      __NAME__contract.Service
@@ -749,11 +742,7 @@ func (h *Handle) ListPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.listView(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return c.View(__Name__ListTemplate, view), nil
+	return c.Respond(h.listView(c.Request().Context(), req))
 }
 
 // FormFragment 渲染新建 / 编辑抽屉片段。
@@ -762,11 +751,7 @@ func (h *Handle) FormFragment(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.formView(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(__Name__FormTemplate, view), nil
+	return c.Respond(h.formView(c.Request().Context(), req))
 }
 
 // Create 处理新建写请求（HTML 片段）。
@@ -775,10 +760,8 @@ func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := h.svc.Create(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	_, err = h.svc.Create(c.Request().Context(), req)
+	return web.Done(err)
 }
 
 // Update 处理编辑写请求（HTML 片段）。
@@ -787,10 +770,8 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	_, err = h.svc.Update(c.Request().Context(), req)
+	return web.Done(err)
 }
 
 // Delete 处理删除写请求（HTML 片段）。
@@ -799,10 +780,7 @@ func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	return web.Done(h.svc.Delete(c.Request().Context(), req))
 }
 
 func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.PageResp, error) {
@@ -860,8 +838,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
     {{yield listCardOpen(title=t("__NAME__Title", "__DISPLAY__"))}}
         <button type="button" class="btn btn-sm btn-primary"
                 data-drawer-open data-drawer-size="wide"
-                hx-get="/admin/__NAME__/form?projectId={{selectedProject}}"
-                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-src="/admin/__NAME__/form?projectId={{selectedProject}}"
                 data-drawer-title="{{ t("__NAME__New", "新建") }}">＋ {{ t("__NAME__New", "新建") }}</button>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/__NAME__">
@@ -897,8 +874,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
                 <td class="col-actions">
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/__NAME__/form?projectId={{selectedProject}}&amp;id={{r.ID}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/__NAME__/form?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             data-drawer-title="{{ t("__NAME__Edit", "编辑") }}">{{ t("__NAME__Edit", "编辑") }}</button>
                     <button data-requires-js hidden type="submit" form="__NAME__-del-{{r.ID}}" class="btn btn-sm btn-danger"
                             data-confirm="{{ t("__NAME__DelAsk", "删除该记录？") }}" data-confirm-danger>{{ t("__NAME__Delete", "删除") }}</button>
@@ -912,7 +888,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
         {{pagerBar(.Pagination, .["req_path"])}}
         {{range _, r := .Items}}
         <form data-write id="__NAME__-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/__NAME__/delete"
-              hx-post="/admin/__NAME__/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
@@ -925,10 +901,9 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
 `
 
 const formTpl = `{* admin/__NAME__/drawers/__NAME___form.html — __NAME__ 新建 / 编辑抽屉片段（T37 标准部件）。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{import "../../partials/form_field.html"}}
 {{action := "/admin/__NAME__/create"}}{{if .IsEdit}}{{action = "/admin/__NAME__/update"}}{{end}}
-{{yield drawerOpen(id="__NAME__-form", action=action)}}
+<form x-drawer method="post" id="__NAME__-form" :action="action" t:save-label="__NAME__Save|保存" t:cancel-label="__NAME__Cancel|取消">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     {{if .IsEdit}}<input type="hidden" name="id" value="{{.Row.ID}}">{{end}}
     <div class="form-grid">
@@ -942,7 +917,7 @@ const formTpl = `{* admin/__NAME__/drawers/__NAME___form.html — __NAME__ 新�
         <input class="form-input" id="__NAME__-sort" type="number" name="sort" value="{{if .IsEdit}}{{.Row.Sort}}{{else}}0{{end}}" step="1" inputmode="numeric">
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("__NAME__Save", "保存"), cancelLabel=t("__NAME__Cancel", "取消"), allowed=true)}}
+</form>
 `
 
 const schemaTpl = `-- table: __NAME___items（make-module 生成；改结构直接改本文件）

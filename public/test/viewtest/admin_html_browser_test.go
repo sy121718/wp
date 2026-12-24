@@ -15,11 +15,11 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/internal/templates"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 )
@@ -53,19 +53,14 @@ type browserSaved struct {
 	FileBody string
 }
 
-func htmlBrowserEngine() *web.Router {
+func htmlBrowserEngine(t *testing.T) *web.Router {
+	t.Helper()
 	engine := failureEngine()
-	engine.GET("/static/js/*name", func(c *web.Ctx) {
-		source, err := templates.StaticJS(c.Param("name")[1:])
-		if err != nil {
-			c.WriteHeader(http.StatusNotFound)
-			return
-		}
-		c.Bytes(http.StatusOK, "text/javascript; charset=utf-8", []byte(source))
-	})
-	engine.GET("/static/css/ui.min.css", func(c *web.Ctx) {
-		c.Bytes(http.StatusOK, "text/css; charset=utf-8", []byte(templates.UICSS()))
-	})
+	assets, err := templates.EmbeddedStaticFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine.StaticFS("/static", assets)
 	engine.Group("").Page().GET("/", func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/page.html", nil)
@@ -94,7 +89,11 @@ func htmlBrowserEngine() *web.Router {
 	})
 	write := engine.Group("/write", mw.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{})).Page()
 	for _, encoding := range []string{"form", "upload", "document"} {
-		write.Group("").Fragment().POST("/"+encoding, func(c *web.Ctx) {
+		endpoint := write.Group("").Fragment()
+		if encoding == "upload" {
+			endpoint.Use(mw.AllowUploadBody)
+		}
+		endpoint.POST("/"+encoding, func(c *web.Ctx) {
 			var input browserInput
 			if err := bindInput(c, &input, encoding); err != nil {
 				view.FailStatus(c, http.StatusUnprocessableEntity, "browser-bind", err)
@@ -141,7 +140,7 @@ func htmlBrowserEngine() *web.Router {
 
 func TestHTMLUIRealBrowser(t *testing.T) {
 	if os.Getenv("GOWP_HTML_UI_BROWSER") != "1" {
-		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 运行真实 Gin/Jet/Chrome 组合验收")
+		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 运行真实 Web/Jet/Chrome 组合验收")
 	}
 	i18n.InjectForTest(map[string]map[string]string{
 		"fxTtl":                        {"zh-CN": "HTML 交互验收", "en-US": "HTML interaction check"},
@@ -155,7 +154,7 @@ func TestHTMLUIRealBrowser(t *testing.T) {
 		enums.ErrRequestEntityTooLarge: {"zh-CN": "请求内容超过大小限制", "en-US": "Request body is too large"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	server := httptest.NewServer(htmlBrowserEngine())
+	server := httptest.NewServer(htmlBrowserEngine(t))
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()

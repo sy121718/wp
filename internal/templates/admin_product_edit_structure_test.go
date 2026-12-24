@@ -69,7 +69,7 @@ func productEditStack(t *testing.T, root *html.Node) *html.Node {
 
 func productEditFormByWriteAPI(root *html.Node, api string) []*html.Node {
 	return peAll(root, func(n *html.Node) bool {
-		return peEl(n, "form") && peAttr(n, "hx-post") == api
+		return peEl(n, "form") && peAttr(n, "method") == "post" && peAttr(n, "action") == api
 	})
 }
 

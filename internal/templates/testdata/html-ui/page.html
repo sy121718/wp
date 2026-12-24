@@ -8,32 +8,34 @@
 </head>
 <body>
     <section data-write-host>
-        <form id="main" data-write hx-post="/write/form" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+        <form id="main" data-write method="post" action="/write/form" data-write-target="#result" data-write-swap="innerHTML">
             {{include "fields.html"}}
+            <input type="file" name="file" disabled>
         </form>
         <div id="result">original</div>
     </section>
     <input form="main" name="external" value="outside">
     <section data-write-host>
-        <button id="read" type="button" hx-get="/fragment" hx-target="#result" hx-swap="innerHTML">{{t("fxRead", "查询")}}</button>
+        <button id="read" type="button" data-read-src="/fragment" data-read-target="#result" data-read-swap="innerHTML">{{t("fxRead", "查询")}}</button>
         <div data-write-status hidden></div>
     </section>
     <button id="open" type="button" data-drawer-open="#edit-template">{{t("fxOpen", "打开抽屉")}}</button>
     <template id="edit-template">
-        <form data-write data-write-close="[data-drawer]" hx-post="/write/form" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+        <form data-write data-write-close="[data-drawer]" method="post" action="/write/form" data-write-target="#result" data-write-swap="innerHTML">
             {{include "fields.html"}}
         </form>
     </template>
     <div class="drawer-mask" data-drawer-mask hidden></div>
-    <button id="remote" type="button" data-drawer-open hx-get="/drawer" hx-target="#remote-body" hx-swap="innerHTML">{{t("fxOpen", "打开抽屉")}}</button>
+    <button id="remote" type="button" data-drawer-open data-drawer-src="/drawer">{{t("fxOpen", "打开抽屉")}}</button>
     <aside class="drawer" data-drawer data-write-host hidden>
         <header><span data-drawer-title>{{t("fxEdit", "编辑")}}</span><button type="button" data-drawer-close>{{t("fxClose", "关闭")}}</button></header>
         <div id="drawer-error" data-write-status role="alert" hidden></div>
         <div id="remote-body" class="drawer-body" data-drawer-body></div>
     </aside>
-    <script src="/static/js/ui/htmx.min.js"></script>
-    <script src="/static/js/ui/wp-htmx.js"></script>
     <script src="/static/js/ui/_util.js"></script>
+    <script src="/static/js/ui/request.js"></script>
+    <script src="/static/js/ui/read.js"></script>
+    <script src="/static/js/ui/native-form.js"></script>
     <script src="/static/js/ui/select.js"></script>
     <script src="/static/js/ui/drawer.js"></script>
     <script src="/static/js/ui/index.js"></script>

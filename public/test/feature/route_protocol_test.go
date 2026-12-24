@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	livechatdto "go_wp/internal/module/livechat/dto"
+	livechatservice "go_wp/internal/module/livechat/service"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
 	"go_wp/pkg/web"
@@ -49,10 +52,11 @@ func TestAssembledRouteProtocols(t *testing.T) {
 	// 创建一个带可辨识正文的真实草稿：预览成功必须交编译文档，不能交后台 Jet 页面或错误壳。
 	const projectID = "a21ec337-a1c1-4cc1-903c-3d092298a174"
 	support.SeedProjectRow(t, db, projectID, "预览协议测试")
+	siteID := support.ActivateBrowserSite(t, db, projectID, "protocol.example.test")
 	created, err := support.SendRequest(engine, support.RequestOptions{
 		Method: http.MethodPost, Path: "/api/page/create",
 		Headers: map[string]string{"Cookie": session.Cookie, "X-CSRF-Token": session.CSRFToken},
-		RawBody: []byte(`{"projectId":"` + projectID + `","kind":"home","contentTargetType":"none","draftPath":"/route-protocol","draftDocument":{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"独立草稿正文"}}]}}`),
+		RawBody: []byte(`{"projectId":"` + projectID + `","siteId":"` + siteID + `","kind":"home","contentTargetType":"none","draftPath":"/route-protocol","draftDocument":{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"独立草稿正文"}}]}}`),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -62,6 +66,16 @@ func TestAssembledRouteProtocols(t *testing.T) {
 		t.Fatalf("准备预览草稿失败：%d %s", created.Code, created.Body.String())
 	}
 
+	chat := livechatservice.NewService(livechatservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
+	if _, err := chat.SaveSettings(t.Context(), &livechatdto.SettingsSaveReq{ProjectID: projectID, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	conv, err := chat.OpenOrResumeSession(t.Context(), "vis-protocol", &livechatdto.VisitorSessionReq{ProjectID: projectID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	chatAction := "projectId=" + projectID + "&conversationId=" + conv.SessionID
+	chatFragment := `data-livechat-conv-id="` + conv.SessionID + `"`
 	for _, tc := range []struct {
 		method, path, protocol string
 		loggedIn               bool
@@ -70,6 +84,31 @@ func TestAssembledRouteProtocols(t *testing.T) {
 		want                   string
 	}{
 		{"GET", "/api/captcha", "json", false, "", 200, `"captcha_id"`},
+		{"GET", "/admin/menus", "page", false, "", 401, ""},
+		{"GET", "/admin/menus", "page", true, "", 200, `id="menu-filter-keyword"`},
+		{"GET", "/admin/menus/new", "fragment", true, "", 200, `id="menu-form"`},
+		{"GET", "/admin/menus/edit", "fragment", true, "", 400, ""},
+		{"GET", "/api/menu/tree", "json", true, "", 200, ""},
+		{"GET", "/admin/livechat/conversations", "page", false, "", 401, ""},
+		{"GET", "/api/livechat/conversations", "json", false, "", 401, ""},
+		{"GET", "/admin/livechat/conversations?projectId=" + projectID, "page", true, "", 200, `id="livechat-workbench"`},
+		{"GET", "/admin/livechat/settings?projectId=" + projectID, "page", true, "", 200, `id="livechat-settings-form"`},
+		{"GET", "/api/livechat/settings?projectId=" + projectID, "json", true, "", 200, ""},
+		{"GET", "/api/livechat/conversations?projectId=" + projectID, "json", true, "", 200, conv.SessionID},
+		{"GET", "/api/livechat/conversations/detail?projectId=" + projectID + "&id=" + conv.SessionID, "fragment", true, "", 200, chatFragment},
+		{"GET", "/api/livechat/conversations/detail", "fragment", true, "", 400, ""},
+		{"POST", "/api/livechat/reply", "fragment", false, "", 401, ""},
+		{"POST", "/api/livechat/reply", "fragment", true, chatAction, 400, ""},
+		{"POST", "/api/livechat/takeover", "fragment", true, chatAction, 200, chatFragment},
+		{"POST", "/api/livechat/reply", "fragment", true, chatAction + "&content=protocol-reply", 200, "protocol-reply"},
+		{"POST", "/api/livechat/release", "fragment", true, chatAction, 200, chatFragment},
+		{"POST", "/api/livechat/dissolve-room", "fragment", true, chatAction, 200, chatFragment},
+		{"POST", "/api/livechat/close", "fragment", true, chatAction, 200, chatFragment},
+		{"GET", "/admin/inventory/reasons", "page", false, "", 401, ""},
+		{"GET", "/admin/inventory/reasons?project=" + projectID, "page", true, "", 200, `id="rs-project"`},
+		{"GET", "/admin/inventory/reasons/new?project=" + projectID, "fragment", true, "", 200, `id="rs-new-code"`},
+		{"GET", "/admin/inventory/reasons/edit", "fragment", true, "", 400, ""},
+		{"GET", "/api/inventory/reason/list?projectId=" + projectID, "json", true, "", 200, ""},
 		{"GET", "/admin/pages", "page", false, "", 401, ""},
 		{"POST", "/admin/menus/update", "fragment", false, "", 401, ""},
 		{"GET", "/admin", "page", false, "", 401, ""},
@@ -122,6 +161,21 @@ func TestAssembledRouteProtocols(t *testing.T) {
 					t.Fatalf("数据响应不是对应状态的 JSON 信封：%s %s", ct, body)
 				}
 				return
+			}
+			if tc.status == 200 && (strings.HasPrefix(tc.path, "/admin/livechat/conversations?") || strings.HasPrefix(tc.path, "/api/livechat/conversations/detail?")) {
+				_, detail, ok := strings.Cut(body, chatFragment)
+				if !ok || !strings.Contains(detail, `action="/api/livechat/reply"`) {
+					t.Fatal("客服详情缺少回复表单")
+				}
+				for _, start := range strings.Split(detail, "<form ")[1:] {
+					form, _, closed := strings.Cut(start, "</form>")
+					if !strings.Contains(form, `action="/api/livechat/`) {
+						continue
+					}
+					if !closed || strings.Count(form, `name="csrf_token"`) != 1 || !strings.Contains(form, `name="csrf_token" value="`+session.CSRFToken+`"`) {
+						t.Fatal("客服详情每张表单必须且只能有一个当前会话的 CSRF 隐藏域")
+					}
+				}
 			}
 			full := tc.protocol != "fragment"
 			html := strings.ToLower(body)

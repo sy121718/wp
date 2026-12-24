@@ -8,8 +8,8 @@ import (
 func TestRedirectCreateEntryPointsToPage(t *testing.T) {
 	out := renderAdminEmptyProbe(t, "admin/page/page_redirects", redirectProbeData(nil))
 	for _, want := range []string{
-		`hx-get="/admin/page-redirects/form?project=pr1"`,
-		`hx-post="/admin/page-redirects/bulk-delete?project=pr1"`,
+		`data-drawer-src="/admin/page-redirects/form?project=pr1"`,
+		`method="post" action='/admin/page-redirects/bulk-delete?project=pr1'`,
 		`data-confirm=`,
 	} {
 		if !strings.Contains(out, want) {
@@ -29,7 +29,7 @@ func TestRedirectFormPageRenders(t *testing.T) {
 	}))
 	for _, want := range []string{
 		`id="redirect-form"`,
-		`hx-post="/admin/page-redirects/create"`,
+		`method="post" action="/admin/page-redirects/create"`,
 		`name="project" value="pr1"`,
 		`name="sourcePath"`,
 		`name="targetPath"`,

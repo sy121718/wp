@@ -221,5 +221,113 @@ class VisitorSiteWriteTest(unittest.TestCase):
         self.assertNotIn('g', names)
 
 
+
+class LocalMiddlewareTest(unittest.TestCase):
+    def scan(self, source):
+        rel = 'internal/module/demo/inbound/http/router.go'
+        clean, mask = authz.strip_comments(source)
+        names = authz.visitor_csrf_names([(rel, clean)])
+        hits, _, stats = authz.scan_source(rel, clean, mask, {}, names)
+        return [(h[3], h[4]) for h in hits], stats
+
+    def test_real_guard_only_protects_wrapped_first_route_argument(self):
+        hits, stats = self.scan('''package demo
+import (
+ auth "go_wp/pkg/middleware"
+)
+func mount(pages *web.Router) {
+ auth.GuardFragment(
+  pages.Group("").Fragment().POST("/ok", h.Save).Name("admin.save"),
+  "/api/save",
+ )
+ pages.POST("/neighbour", h.Save)
+ auth.GuardFragmentAs(pages.PATCH("/patch", h.Save), "/api/save", "POST")
+ other.GuardFragment(pages.POST("/fake", h.Save), "/api/save")
+ auth.GuardFragment(choose(pages.POST("/nested", h.Save)), "/api/save")
+ auth.GuardFragment(handle, pathOf(pages.POST("/second", h.Save)))
+ // auth.GuardFragment(pages.POST("/comment", h.Save), "/api/save")
+}
+func another(pages *web.Router) {
+ auth := fake{}
+ auth.GuardFragment(pages.POST("/shadow", h.Save), "/api/save")
+}''')
+        self.assertEqual(hits, [(path, 'casbin') for path in
+                                ('/neighbour', '/fake', '/nested', '/second', '/shadow')])
+        self.assertEqual(stats['guarded'], 2)
+
+    def test_wrong_import_does_not_prove_guard(self):
+        hits, _ = self.scan('''package demo
+import mw "example.com/middleware"
+func mount(pages *web.Router) {
+ mw.GuardFragment(pages.POST("/fake", h.Save), "/api/save")
+}''')
+        self.assertEqual(hits, [('/fake','casbin')])
+
+    def test_append_is_local_and_group_uses_snapshot(self):
+        hits, stats = self.scan('''func mount(engine *web.Router, publicMW []web.Middleware) {
+ chain := make([]web.Middleware, 0, len(publicMW)+2)
+ chain = append(chain, publicMW...)
+ before := engine.Group("/api/site/before", chain...)
+ chain = append(chain, attachUserSession(h.svc), VisitorCSRFMiddleware())
+ api := engine.Group("/api/site/user", chain...)
+ sub := api.Group("/ui").Fragment()
+ chain = publicMW
+ after := engine.Group("/api/site/after", chain...)
+ before.POST("/early", h.Save)
+ api.POST("/ok", h.Save)
+ sub.POST("/nested", h.Save)
+ after.POST("/overwritten", h.Save)
+}
+func different(engine *web.Router, chain []web.Middleware) {
+ api := engine.Group("/api/site/other", chain...)
+ api.POST("/other", h.Save)
+}''')
+        self.assertEqual(hits, [(path, 'site-csrf') for path in ('/early','/overwritten','/other')])
+        self.assertEqual(stats['site_api'], 2)
+
+    def test_slice_literal_and_append_preserve_existing_guard(self):
+        hits, stats = self.scan('''func setup(router *web.Router) {
+ chain := []web.Middleware{VisitorCSRFMiddleware()}
+ chain = append(chain, extra)
+ api := router.Group("/api/site/user", chain...)
+ api.POST("/save", h.Save)
+ chain, other = nil, nil
+ api = router.Group("/api/site/other", chain...)
+ api.POST("/unprotected", h.Save)
+}''')
+        self.assertEqual(hits, [('/unprotected', 'site-csrf')])
+        self.assertEqual(stats['site_api'], 1)
+
+    def test_shadowed_middleware_parameter(self):
+        hits, _ = self.scan('''package demo
+import mw "go_wp/pkg/middleware"
+func setup(pages *web.Router, mw *fake.Guard) {
+ mw.GuardFragment(pages.POST("/fake", h.Save), "/api/save")
+}''')
+        self.assertEqual(hits, [('/fake', 'casbin')])
+
+    def test_conditional_shadowed_or_replaced_slice_does_not_prove_csrf(self):
+        for mutation in (
+            'chain = append(chain, fake.VisitorCSRFMiddleware())',
+            'chain = append(chain, fake("VisitorCSRFMiddleware"))',
+            'chain = append(chain, wrap(VisitorCSRFMiddleware()))',
+            'if guard {\n chain = append(chain, VisitorCSRFMiddleware())\n }',
+            'VisitorCSRFMiddleware := fake\n chain = append(chain, VisitorCSRFMiddleware())',
+            'chain = append(chain, VisitorCSRFMiddleware())\n chain = chain[:0]',
+            'chain = append(chain, VisitorCSRFMiddleware())\n chain = append(other, extra)',
+            'chain = append(chain, VisitorCSRFMiddleware())\n if bad { chain = nil }',
+            'chain = append(chain, VisitorCSRFMiddleware())\n chain[0] = fake',
+            'chain = append(chain, VisitorCSRFMiddleware())\n clear(chain)',
+        ):
+            with self.subTest(mutation=mutation):
+                hits, _ = self.scan('''func mount(engine *web.Router) {
+ chain := []web.Middleware{}
+ ''' + mutation + '''
+ api := engine.Group("/api/site/user", chain...)
+ api.POST("/write", h.Save)
+}''')
+                self.assertEqual(hits, [('/write','site-csrf')])
+
+
 if __name__ == '__main__':
     unittest.main()

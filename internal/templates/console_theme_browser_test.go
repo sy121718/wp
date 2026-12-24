@@ -79,7 +79,7 @@ func TestConsoleThemeBrowser(t *testing.T) {
 		html = strings.Replace(html, `<link rel="stylesheet"`, `<script>window.firstMode=document.documentElement.dataset.theme;window.probe=null;
 		window.addEventListener('message',e=>{if(e.data?.probe)window.probe=e.data})</script><link rel="stylesheet"`, 1)
 		if path == "/admin" {
-			html = strings.Replace(html, `</main>`, `<button type="button" id="load-theme-fragment" class="btn" hx-get="/fragment" hx-target="#theme-fragment">加载</button><div id="theme-fragment"></div></main>`, 1)
+			html = strings.Replace(html, `</main>`, `<button type="button" id="load-theme-fragment" class="btn" data-read-src="/fragment" data-read-target="#theme-fragment" data-read-swap="innerHTML">加载</button><div id="theme-fragment"></div></main>`, 1)
 		}
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, html) })
 	}

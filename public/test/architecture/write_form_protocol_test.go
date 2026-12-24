@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	viewjet "go_wp/pkg/view/jet"
 )
 
 var pendingFormProtocolConflicts = map[string]int{}
@@ -16,7 +18,7 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 
 	formTag := regexp.MustCompile(`(?s)<form\b[^>]*>`)
 	hxVerb := regexp.MustCompile(`\bhx-(?:post|put|patch|delete|get)\s*=`)
-	oldApi := regexp.MustCompile(`\bdata-write-api\s*=`)
+	native := regexp.MustCompile(`\bdata-write-(?:api|target|swap)\s*=`)
 
 	hits := map[string]int{}
 	err := filepath.Walk(tplRoot, func(path string, info os.FileInfo, err error) error {
@@ -32,7 +34,7 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(root, path)
 		for _, tag := range formTag.FindAllString(string(b), -1) {
-			if hxVerb.MatchString(tag) && oldApi.MatchString(tag) {
+			if hxVerb.MatchString(tag) && native.MatchString(tag) {
 				hits[filepath.ToSlash(rel)]++
 			}
 		}
@@ -43,25 +45,25 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 	}
 
 	for file, n := range hits {
-		t.Logf("%s 有 %d 个表单同时挂了 hx-* 与 data-write-api —— 一次点击会被两个基座各接管一次", file, n)
+		t.Logf("%s 有 %d 个表单同时挂了 hx-* 与原生写表单声明 —— 一次点击会被两个基座各接管一次", file, n)
 	}
-	assertBudget(t, hits, pendingFormProtocolConflicts, "同一个写表单只能挂一套提交声明（htmx 或 json_write）")
+	assertBudget(t, hits, pendingFormProtocolConflicts, "同一个写表单只能挂一套提交声明（HTMX 或原生 POST）")
 }
 
 // TestWriteBaseEntryGuardsOnUrl 锁住「写基座只认领声明过的写表单」：
-// data-write-url 旧协议已退役，现行契约是 data-write 认领标记 + HTMX 提交；
+// data-write-url 旧协议已退役，现行契约是 data-write 认领标记 + 原生 POST 或 HTMX 提交；
 // 基座不得接管普通筛选 / 搜索表单，也不得自带 URL 执行器。
 func TestWriteBaseEntryGuardsOnUrl(t *testing.T) {
 	src := readFile(t, filepath.Join(repoRoot(t),
-		"pkg/view/ui/assets/js/ui/wp-htmx.js"))
+		"pkg/view/ui/assets/js/ui/request.js"))
 	if strings.Contains(src, "data-write-url") {
-		t.Fatal("wp-htmx.js 仍引用已退役的 data-write-url —— 旧执行器不应复活")
+		t.Fatal("request.js 仍引用已退役的 data-write-url —— 旧执行器不应复活")
 	}
 	if !strings.Contains(src, "data-write'") && !strings.Contains(src, "data-write\"") {
-		t.Fatal("wp-htmx.js 不再按 data-write 认领标记判断写表单 —— 会误接管普通筛选/搜索表单")
+		t.Fatal("request.js 不再按 data-write 认领标记判断写表单 —— 会误接管普通筛选/搜索表单")
 	}
 	if !strings.Contains(src, `document.addEventListener("submit"`) && !strings.Contains(src, "document.addEventListener('submit'") {
-		t.Fatal("wp-htmx.js 缺少 submit 拦截入口：预览态与未认领表单将发出真实请求")
+		t.Fatal("request.js 缺少 submit 拦截入口：预览态与未认领表单将发出真实请求")
 	}
 }
 
@@ -74,35 +76,34 @@ func readFile(t *testing.T, path string) string {
 	return string(b)
 }
 
-// TestHxFormsDeclareWriteProtocol 扫描所有后台/片段模板：带 hx-post 的 <form> 必须
-// 声明 data-write（公共 form_shell/drawerOpen 部件已经内置），禁止再写裸 hx-post 表单。
-func TestHxFormsDeclareWriteProtocol(t *testing.T) {
+// 检查实际写表单。只承载勾选项的无 action 表单、访客整页 POST 和 Jet 短标签不直接挂原生请求脚本。
+func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 	root := repoRoot(t)
 	formTag := regexp.MustCompile(`(?s)<form\b[^>]*>`)
-	hxPost := regexp.MustCompile(`\bhx-post\s*=`)
-	roots := []string{
-		filepath.Join(root, "internal", "templates", "admin"),
-		filepath.Join(root, "internal", "templates", "fragments"),
-		filepath.Join(root, "pkg", "view", "ui", "templates"),
-	}
-	var offenders []string
-	for _, scanRoot := range roots {
-		err := filepath.Walk(scanRoot, func(path string, info os.FileInfo, err error) error {
-			if err != nil {
+	mark := regexp.MustCompile(`(?:\s|\}\})data-write(?:\s|=|>|\{\{)`)
+	post := regexp.MustCompile(`(?i)\smethod\s*=\s*(?:"post"|'post')`)
+	target := regexp.MustCompile(`\sdata-write-target\s*=\s*["'][^"']+["']`)
+	swap := regexp.MustCompile(`\sdata-write-swap\s*=\s*["'][^"']+["']`)
+	shell := regexp.MustCompile(`\sx-(?:action|write|drawer)\b`)
+	for _, dir := range []string{"internal/templates/admin", "internal/templates/workbench", "internal/templates/fragments", "pkg/view/ui/templates", "pkg/builder/editor/templates"} {
+		err := filepath.Walk(filepath.Join(root, dir), func(path string, info os.FileInfo, err error) error {
+			if err != nil || info.IsDir() || !strings.HasSuffix(path, ".html") {
 				return err
 			}
-			if info.IsDir() || !strings.HasSuffix(path, ".html") {
-				return nil
-			}
-			b, rerr := os.ReadFile(path)
-			if rerr != nil {
-				return rerr
-			}
-			for _, tag := range formTag.FindAllString(string(b), -1) {
-				if hxPost.MatchString(tag) && !strings.Contains(tag, "data-write") {
-					rel, _ := filepath.Rel(root, path)
-					offenders = append(offenders, filepath.ToSlash(rel))
-					break
+			raw := jetCommentRe.ReplaceAllString(readFile(t, path), "")
+			for _, tag := range formTag.FindAllString(raw, -1) {
+				if shell.MatchString(tag) {
+					continue
+				}
+				actions := nativeActionRe.FindAllStringSubmatch(tag, -1)
+				siteFragment := dir == "internal/templates/fragments" && strings.HasPrefix(info.Name(), "site_")
+				adminPost := !siteFragment && post.MatchString(tag) && len(actions) > 0
+				if !adminPost && !mark.MatchString(tag) && !target.MatchString(tag) && !swap.MatchString(tag) {
+					continue
+				}
+				if !mark.MatchString(tag) || !post.MatchString(tag) || len(actions) != 1 || actions[0][1]+actions[0][2] == "" ||
+					!target.MatchString(tag) || !swap.MatchString(tag) {
+					t.Errorf("%s 原生写表单必须声明 data-write、POST、唯一 action、data-write-target 和 data-write-swap：%s", path, tag)
 				}
 			}
 			return nil
@@ -111,7 +112,43 @@ func TestHxFormsDeclareWriteProtocol(t *testing.T) {
 			t.Fatalf("遍历模板失败: %v", err)
 		}
 	}
-	if len(offenders) > 0 {
-		t.Fatalf("以下模板存在裸 hx-post 表单（未声明 data-write，也未走 form_shell/drawerOpen 公共部件）：%v", offenders)
+}
+
+// 后台和工作台只生成原生交互声明。访客保留独立的脚本入口。
+func TestAdminTemplatesUseNativeInteractions(t *testing.T) {
+	hxAttr := regexp.MustCompile(`(?i)(?:^|\s|\}\}):?(?:hx-[a-z][a-z0-9:-]*|data-hx-(?:get|post|patch|put|delete|target|swap|swap-oob|trigger|include|headers|boost|vals|sync|disable))(?:\s|=|/?>|\{\{)`)
+	root := repoRoot(t)
+	submitter := regexp.MustCompile(`(?is)<(?:button|input)\b[^>]*\sformaction\s*=[^>]*>`)
+	for _, dir := range []string{"internal/templates/admin", "internal/templates/workbench", "internal/templates/fragments", "pkg/builder/editor/templates", "pkg/view/ui/templates/admin"} {
+		err := filepath.Walk(filepath.Join(root, dir), func(path string, info os.FileInfo, err error) error {
+			if err != nil || info.IsDir() || !strings.HasSuffix(path, ".html") {
+				return err
+			}
+			if dir == "internal/templates/fragments" && strings.HasPrefix(info.Name(), "site_") {
+				return nil
+			}
+			src := jetCommentRe.ReplaceAllString(readFile(t, path), "")
+			rel, _ := filepath.Rel(root, path)
+			expanded, err := viewjet.ExpandAdminSugar(filepath.ToSlash(rel), src)
+			if err != nil {
+				return err
+			}
+			// 同时检查作者输入与 Jet 生成的实际标签，防止公共指令重新引入请求属性。
+			for _, source := range []string{src, expanded} {
+				if attr := hxAttr.FindString(source); attr != "" {
+					t.Errorf("%s 出现 HTMX 属性 %q，请用表单、链接及 data-read-* / data-write-* 声明交互", rel, strings.TrimSpace(attr))
+					break
+				}
+			}
+			for _, tag := range submitter.FindAllString(expanded, -1) {
+				if !strings.Contains(tag, `type="submit"`) || !strings.Contains(tag, "data-write-target=") || !strings.Contains(tag, "data-write-swap=") {
+					t.Errorf("%s 独立提交按钮缺少提交类型或目标与替换方式：%s", rel, tag)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }

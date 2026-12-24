@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"fmt"
 	"go_wp/pkg/web/webtest"
 	"io"
 	"maps"
@@ -163,8 +164,13 @@ func TestReturnWarehouseFieldRenameIsCaughtWithEmptyWarehouses(t *testing.T) {
 		ID, Name, RenamedCode string
 		IsDefault             bool
 	}{}
+	before, _, found := strings.Cut(layeredTemplateSource(t, name), "w.Code")
+	if !found {
+		t.Fatalf("%s 中缺少仓库字段 w.Code", name)
+	}
+	location := fmt.Sprintf("%s:%d:", name, strings.Count(before, "\n")+1)
 	err = checker.Check(name, jettest.ViewMap(data, true))
-	if err == nil || !strings.Contains(err.Error(), name+":46:") || !strings.Contains(err.Error(), "w.Code") {
+	if err == nil || !strings.Contains(err.Error(), location) || !strings.Contains(err.Error(), "w.Code") {
 		t.Fatalf("即使没有仓库也必须定位模板中的旧字段：%v", err)
 	}
 }

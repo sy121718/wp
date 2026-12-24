@@ -36,6 +36,7 @@ func adminBrowser(t *testing.T) (*browser.Session, *gorm.DB, string, *atomic.Int
 	}
 	t.Setenv("GOWP_ENV", "test")
 	t.Setenv("GOWP_SERVER_MODE", "debug")
+	t.Setenv("GOWP_ENABLE_DEV_LOGIN", "1")
 	t.Setenv("GOWP_REQUIRE_PG", "1")
 	t.Setenv("GOWP_REQUIRE_REDIS", "1")
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
@@ -175,11 +176,26 @@ func TestAdminWrites(t *testing.T) {
 		checkUI(t, s.Navigate(path))
 		checkUI(t, s.Click(rowCheck(first), uiWait))
 		checkUI(t, s.Click(rowCheck(frozen), uiWait))
-		const form = `form[hx-post="/admin/inventory/purchases/bulk-cancel"]`
+		const form = `form[method="post"][action="/admin/inventory/purchases/bulk-cancel"]`
 		const submit = form + ` [data-bulk-bar]:not([hidden]) button[type="submit"]`
+		confirmPurchase := func() {
+			t.Helper()
+			checkUI(t, s.Click(submit, uiWait))
+			const dialog = `dialog.wb-confirm[open]`
+			checkUI(t, s.WaitFor(`!!document.querySelector('`+dialog+` .wb-confirm-msg')`, uiWait))
+			message, err := browser.Eval[string](s, `document.querySelector('`+dialog+` .wb-confirm-msg').textContent`)
+			checkUI(t, err)
+			if !strings.Contains(message, "取消") || !strings.Contains(message, "采购") {
+				t.Fatalf("采购单批量取消确认提示不符：%q", message)
+			}
+			if writes.Load() != start {
+				t.Fatal("确认前已经发出了库存写请求")
+			}
+			checkUI(t, s.Click(dialog+` .wb-confirm-ok`, uiWait))
+		}
 		before, err := s.DocID()
 		checkUI(t, err)
-		checkUI(t, s.ConfirmClick(submit, uiWait))
+		confirmPurchase()
 		checkUI(t, s.WaitFor(`!!document.querySelector(`+jsString(form+` [data-write-status]:not([hidden]) [data-ui-error]`)+`)`, uiWait))
 		after, err := s.DocID()
 		checkUI(t, err)
@@ -195,7 +211,7 @@ func TestAdminWrites(t *testing.T) {
 		start = writes.Load()
 		checkUI(t, s.Click(rowCheck(frozen), uiWait))
 		checkUI(t, s.Click(rowCheck(second), uiWait))
-		checkUI(t, s.ConfirmClick(submit, uiWait))
+		confirmPurchase()
 		checkUI(t, s.WaitNewDoc(before, uiWait))
 		var count int64
 		checkUI(t, db.Table("inventory_purchase_orders").Where("id IN ? AND status = ?", []string{first, second}, "cancelled").Count(&count).Error)

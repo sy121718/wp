@@ -60,8 +60,8 @@ func TestL10nSlotListRendersRichTextSlot(t *testing.T) {
 	}
 
 	// 单卡动作各自成表：独立表单才有 CSRF 头，才不会 403；批量表单不包卡片。
-	aiForm := strings.Index(out, `hx-post="/api/translations/ai"`)
-	clearForm := strings.Index(out, `hx-post="/api/translations/save"`)
+	aiForm := strings.Index(out, `method="post" action="/api/translations/ai"`)
+	clearForm := strings.Index(out, `method="post" action="/api/translations/save"`)
 	batchForm := strings.Index(out, `id="l10n-batch-form"`)
 	if aiForm < 0 || clearForm < 0 || batchForm < 0 {
 		t.Fatalf("AI / 回退 / 批量三个提交入口都必须存在：%s", out)
@@ -84,7 +84,7 @@ func TestL10nSlotListRendersRichTextSlot(t *testing.T) {
 	if end := strings.Index(ai, "</form>"); end >= 0 {
 		ai = ai[:end]
 	}
-	if !strings.Contains(ai, `hx-target="find [data-write-result]"`) || !strings.Contains(ai, `<div data-write-result></div>`) {
+	if !strings.Contains(ai, `data-write-target="result"`) || !strings.Contains(ai, `<div data-write-result></div>`) {
 		t.Errorf("单卡 AI 翻译必须声明卡内结果区：%s", ai)
 	}
 	if strings.Contains(ai, `#l10n-slots`) {

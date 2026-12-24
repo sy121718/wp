@@ -21,9 +21,9 @@ func assertPageCreateFormReplacesWithReceipt(t *testing.T, out, marker string) {
 	}
 	tag := out[start : start+end]
 	for _, want := range []string{
-		`hx-post="/admin/pages/create"`,
-		`hx-target="this"`,
-		`hx-swap="outerHTML"`,
+		`action="/admin/pages/create"`,
+		`data-write-target="this"`,
+		`data-write-swap="outerHTML"`,
 	} {
 		if !strings.Contains(tag, want) {
 			t.Errorf("表单 %q 缺少 %s：\n%s", marker, want, tag)
@@ -39,7 +39,7 @@ func assertPageCreateFormReplacesWithReceipt(t *testing.T, out, marker string) {
 			t.Errorf("表单 %q 不应声明 %s（成功回执只替换表单）：\n%s", marker, bad, tag)
 		}
 	}
-	if strings.Count(tag, "hx-post=") != 1 {
+	if strings.Count(tag, "action=") != 1 || strings.Contains(tag, "hx-post=") {
 		t.Errorf("表单 %q 必须只声明一个写方法：\n%s", marker, tag)
 	}
 	form := out[start:]

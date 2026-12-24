@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || 'puppeteer-core');
 
-// 真实 HTTP、Controller、Jet、CSRF 和 HTMX；不替换 fetch 或服务端响应。
+// 真实 HTTP、Controller、Jet、CSRF 和原生表单；不替换 fetch 或服务端响应。
 test('管理员角色、管理员菜单与角色权限的 HTML 授权闭环', async t => {
     const origin = process.env.GOWP_HTML_UI_BASE_URL;
     assert.ok(origin, '必须由 Go 测试提供服务地址');
@@ -20,7 +20,7 @@ test('管理员角色、管理员菜单与角色权限的 HTML 授权闭环', as
                     headers: request.headers(), body: request.postData() }));
                 await page.evaluateOnNewDocument(() => {
                     window.finals = 0;
-                    document.addEventListener('htmx:finally:request', () => window.finals++);
+                    document.addEventListener('wb:request-end', () => window.finals++);
                     document.addEventListener('write:success', () => sessionStorage.setItem('successes',
                         String(Number(sessionStorage.getItem('successes') || 0) + 1)));
                 });

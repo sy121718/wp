@@ -22,7 +22,7 @@ func TestProductTagHitsPaginationHasLocalControls(t *testing.T) {
 		if peAttr(button, "data-tag-page") != direction || peAttr(button, "type") != "button" || peText(button) == "" {
 			t.Fatalf("分页按钮缺少本地控件契约：%+v", button.Attr)
 		}
-		if peHasAttr(button, "hx-get") || peHasAttr(button, "hx-target") {
+		if peHasAttr(button, "data-read-target") || peHasAttr(button, "data-read-src") || peHasAttr(button, "hx-get") || peHasAttr(button, "hx-target") {
 			t.Fatal("分页不得再请求HTML片段")
 		}
 	}

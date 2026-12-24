@@ -288,6 +288,14 @@ func TestRound2IndexingLazyLoadAndViewportsBrowser(t *testing.T) {
 	assertNoRuntimeIssues(t, s)
 }
 
+const readScripts = `
+<script defer src="/static/js/ui/_util.js"></script>
+<script defer src="/static/js/ui/primitives.js"></script>
+<script defer src="/static/js/ui/request.js"></script>
+<script defer src="/static/js/ui/tabs.js"></script>
+<script defer src="/static/js/ui/read.js"></script>
+<script defer src="/static/js/ui/index.js"></script>`
+
 func TestRound2MultiInstanceFilterLinkageAndLateResponseBrowser(t *testing.T) {
 	var aReqs, bReqs, cReqs atomic.Int32
 	mux := http.NewServeMux()
@@ -295,16 +303,15 @@ func TestRound2MultiInstanceFilterLinkageAndLateResponseBrowser(t *testing.T) {
 	mux.HandleFunc("/host", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html><html><head><meta charset="utf-8">
-<script src="/static/js/ui/htmx.min.js"></script>
-<script src="/static/js/ui/wp-htmx.js"></script>
+` + readScripts + `
 </head><body>
-<form id="shared-filter" hx-get="/frag/a" hx-target="#inst-a" hx-swap="innerHTML" hx-sync="#inst-a:replace">
+<form id="shared-filter" method="get" action="/frag/a" data-read-target="#inst-a" data-read-swap="innerHTML">
   <input id="q-input" name="q" value="init">
   <button id="go-btn" type="submit">Apply</button>
 </form>
-<div id="inst-a" data-widget data-widget-state="loading" hx-get="/frag/a?q=init" hx-trigger="load, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
-<div id="inst-b" hidden data-widget data-widget-state="loading" hx-get="/frag/b?q=init" hx-trigger="intersect once, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
-<div id="inst-c" data-widget data-widget-state="loading" hx-get="/frag/c?q=init" hx-trigger="load, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+<div id="inst-a" data-widget data-widget-state="loading" data-read-src="/frag/a?q=init" data-read-trigger="load" data-read-target="this" data-read-swap="innerHTML"></div>
+<div id="inst-b" hidden data-widget data-widget-state="loading" data-read-src="/frag/b?q=init" data-read-trigger="intersect" data-read-target="this" data-read-swap="innerHTML"></div>
+<div id="inst-c" data-widget data-widget-state="loading" data-read-src="/frag/c?q=init" data-read-trigger="load" data-read-target="this" data-read-swap="innerHTML"></div>
 </body></html>`))
 	})
 	mux.HandleFunc("/frag/a", func(w http.ResponseWriter, r *http.Request) {
@@ -385,7 +392,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	var aErrOnce atomic.Bool
 
 	// 通过真实 Jet 引擎 + 生产 widget_shell.html 渲染宿主页面，
-	// 测试脚本不注入 preventDefault、htmx:after:swap 或 data-loaded 等任何联动逻辑。
+	// 测试脚本不注入 preventDefault、wb:content-ready 或 data-widget-loaded 等任何联动逻辑。
 	widgetSet := groupDSet(t)
 
 	mux := http.NewServeMux()
@@ -395,7 +402,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 			"canAccess": func(string, ...string) bool { return true },
 		}
 		var sb strings.Builder
-		sb.WriteString(`<!doctype html><html><head><meta charset="utf-8"><script src="/static/js/ui/htmx.min.js"></script><script src="/static/js/ui/wp-htmx.js"></script></head><body><div data-hx-progress data-msg-error="加载失败" data-msg-network="网络异常" data-retry="重试"></div><form id="shared-filter" data-widget-filter><input id="q-input" name="q" value="init"><button id="go-btn" type="submit">Apply</button></form>`)
+		sb.WriteString(`<!doctype html><html><head><meta charset="utf-8">` + readScripts + `</head><body><div data-request-progress data-msg-error="加载失败" data-msg-network="网络异常" data-retry="重试"></div><form id="shared-filter" data-widget-filter><input id="q-input" name="q" value="init"><button id="go-btn" type="submit">Apply</button></form>`)
 		renderSlot := func(id, src, includeSel, trigger, swap string) string {
 			tpl, err := widgetSet.Parse("host72-"+id, fmt.Sprintf(`{{import "admin/partials/widget_shell.html"}}{{yield widgetSlot(id=%q, src=%q, includeSel=%q, trigger=%q, swap=%q)}}`, id, src, includeSel, trigger, swap))
 			if err != nil {
@@ -412,9 +419,9 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 		}
 		sb.WriteString(`<section id="panel-a">`)
 		sb.WriteString(renderSlot("inst-a", "/frag72/a", "#shared-filter", "load", "innerHTML"))
-		sb.WriteString(`<button id="page-a-2" type="button" hx-get="/frag72/a?page=2" hx-include="#shared-filter" hx-target="#inst-a" hx-swap="innerHTML">A 第2页</button></section>`)
+		sb.WriteString(`<button id="page-a-2" type="button" data-read-src="/frag72/a?page=2" data-read-include="#shared-filter" data-read-target="#inst-a" data-read-swap="innerHTML">A 第2页</button></section>`)
 		sb.WriteString(`<section id="panel-b" hidden>`)
-		sb.WriteString(renderSlot("inst-b", "/frag72/b", "#shared-filter", "intersect once", "innerHTML"))
+		sb.WriteString(renderSlot("inst-b", "/frag72/b", "#shared-filter", "intersect", "innerHTML"))
 		sb.WriteString(`</section><section id="panel-c">`)
 		sb.WriteString(renderSlot("inst-c", "/frag72/c?p=1", "", "load", "innerHTML"))
 		sb.WriteString(`</section></body></html>`)
@@ -423,6 +430,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("/frag72/a", func(w http.ResponseWriter, r *http.Request) {
 		aReqs.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		q := r.URL.Query().Get("q")
 		pg := r.URL.Query().Get("page")
 		if pg == "" {
@@ -445,7 +453,6 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 			_, _ = w.Write([]byte(`<div data-ui-error role="alert">temp error</div>`))
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = fmt.Fprintf(w, `<span class="a-val">%s#%s</span>`, q, pg)
 	})
 	mux.HandleFunc("/frag72/b", func(w http.ResponseWriter, r *http.Request) {
@@ -528,7 +535,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	if err := s.WaitFor(`document.getElementById('inst-a').textContent.trim() === 'v2#1' && document.getElementById('inst-b').textContent.trim() === 'v2'`, 4*time.Second); err != nil {
 		aT, _ := browser.Eval[string](s, `document.getElementById('inst-a').textContent.trim()`)
 		bT, _ := browser.Eval[string](s, `document.getElementById('inst-b').textContent.trim()`)
-		bLoaded, _ := browser.Eval[string](s, `document.getElementById('inst-b').getAttribute('data-loaded') || ''`)
+		bLoaded, _ := browser.Eval[string](s, `document.getElementById('inst-b').getAttribute('data-widget-loaded') || ''`)
 		t.Fatalf("步骤3 A/B 未共同刷新到 v2: A=%q(%d) B=%q(%d,loaded=%q) C=%d err=%v", aT, aReqs.Load(), bT, bReqs.Load(), bLoaded, cReqs.Load(), err)
 	}
 	_ = s.Sleep(150 * time.Millisecond)
@@ -561,7 +568,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	submitFilter("fast-2")
 	_ = s.Sleep(450 * time.Millisecond)
 	aText, _ = browser.Eval[string](s, `document.getElementById('inst-a').textContent.trim()`)
-	hasErrAfterLateFail, _ := browser.Eval[bool](s, `!!document.querySelector('#inst-a [data-hx-partial-error]')`)
+	hasErrAfterLateFail, _ := browser.Eval[bool](s, `!!document.querySelector('#inst-a [data-read-error]')`)
 	if aText != "fast-2#1" || hasErrAfterLateFail {
 		t.Fatalf("步骤5 迟到失败污染了 A: text=%q hasErr=%v", aText, hasErrAfterLateFail)
 	}
@@ -569,7 +576,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	// 6. A 可恢复读取失败：仅 A 显示可重试错误区，单次重试只发 1 请求并恢复。
 	aErrOnce.Store(true)
 	submitFilter("err-once")
-	if err := s.WaitFor(`!!document.querySelector('#inst-a [data-hx-retry]')`, 4*time.Second); err != nil {
+	if err := s.WaitFor(`!!document.querySelector('#inst-a [data-read-retry]')`, 4*time.Second); err != nil {
 		inner, _ := browser.Eval[string](s, `document.getElementById('inst-a').innerHTML`)
 		t.Fatalf("步骤6 A 失败后未显示重试按钮: inner=%q issues=%+v err=%v", inner, s.Issues(), err)
 	}
@@ -578,7 +585,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 		t.Fatalf("步骤6 B 应正常加载 err-once，实际 %q", bText)
 	}
 	beforeRetry := aReqs.Load()
-	if err := s.Click(`#inst-a [data-hx-retry]`, 3*time.Second); err != nil {
+	if err := s.Click(`#inst-a [data-read-retry]`, 3*time.Second); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.WaitFor(`document.getElementById('inst-a').textContent.trim() === 'err-once#1'`, 4*time.Second); err != nil {

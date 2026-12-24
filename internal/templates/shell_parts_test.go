@@ -639,7 +639,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 		return out
 	}
 
-	page := `<x-widget id="orders-w" :src=".URL" trigger="intersect once" lines="4" include="#flt" class="span-2" />`
+	page := `<x-widget id="orders-w" :src=".URL" trigger="intersect" lines="4" include="#flt" class="span-2" />`
 	allowAll := func(string, ...string) bool { return true }
 	html := renderPage(page, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
@@ -651,11 +651,11 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 		`id="orders-w"`,
 		`data-widget`,
 		`data-widget-state="loading"`,
-		`hx-get="/admin/orders/widgets/recent"`,
-		`hx-trigger="intersect once, wb:widget-retry"`,
-		`hx-target="this"`,
-		`hx-swap="outerHTML"`,
-		`hx-include="#flt"`,
+		`data-read-src="/admin/orders/widgets/recent"`,
+		`data-read-trigger="intersect"`,
+		`data-read-target="this"`,
+		`data-read-swap="outerHTML"`,
+		`data-read-include="#flt"`,
 		`class="ui-skeleton-card"`,
 		`ui-skeleton-line--sm`,
 		`<div class="ui-widget-error" data-widget-error hidden>`,
@@ -699,7 +699,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 			return raw == "/api/order/overview"
 		},
 	})
-	if checkedPath != "/api/order/overview" || !strings.Contains(allowed, `hx-get="/admin/orders/widgets/recent?range=7d"`) {
+	if checkedPath != "/api/order/overview" || !strings.Contains(allowed, `data-read-src="/admin/orders/widgets/recent?range=7d"`) {
 		t.Fatalf("显式 authz 路径校验失败（checked=%q）：%s", checkedPath, allowed)
 	}
 }

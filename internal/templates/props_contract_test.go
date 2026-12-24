@@ -518,7 +518,7 @@ func TestBadgeToneVocabulary(t *testing.T) {
 // TestInheritedTargetScopeIsEmptyOrReadOnly 是 T9「目标继承」的核对结论。
 //
 // 调研结论（2026-11-18）：**当前没有安全的只读子树可套 hx-target:inherited**。
-// 抽屉开启按钮（data-drawer-open / 远程 hx-get 抽屉）的共同祖先里混有「无自身 target」的
+// 抽屉开启按钮（data-drawer-open / 远程抽屉）的共同祖先里混有「无自身 target」的
 // 写按钮，任何容器级的 hx-target 继承都会改写这些写按钮的落点。因此本轮以 0 处收口：
 // 不制造用例凑计数，也不为降低计数放宽写 form 的 target/swap 判据。
 //

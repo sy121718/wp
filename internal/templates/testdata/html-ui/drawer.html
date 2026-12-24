@@ -1,3 +1,3 @@
-<form data-drawer-fragment data-write data-write-close="[data-drawer]" hx-post="/write/form" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" method="post" action="/write/form" data-write-target="#result" data-write-swap="innerHTML">
     {{include "fields.html"}}
 </form>

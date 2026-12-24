@@ -48,8 +48,8 @@
                 {* 收起回答：把这一页交还给概览数据（清空轮次 + 去掉 .is-asking，
                    那三块数据随之展开回来）。它只在提问之后显示 —— 没有回答时
                    没有可关的东西。会话不删，再问一句就是接着上一轮。 *}
-                <x-button class="dash-ai-resume" data-ai-fab-resume>{{ t("dashAiResume", "继续上次对话") }}</x-button>
-                <x-button class="dash-ai-dismiss" data-ai-fab-dismiss>{{ t("dashAiDismiss", "收起回答") }}</x-button>
+                <button type="button" class="dash-ai-resume" data-ai-fab-resume>{{ t("dashAiResume", "继续上次对话") }}</button>
+                <button type="button" class="dash-ai-dismiss" data-ai-fab-dismiss>{{ t("dashAiDismiss", "收起回答") }}</button>
             </div>
             <div class="ai-fab-body" data-ai-fab-body>
                 <div class="ai-fab-turns" data-ai-fab-turns></div>
@@ -62,26 +62,26 @@
                    空着时就是一行 42px —— 之前固定两行加上 34vh 的居中占位，
                    把下面的卡片整个挤出了视口。 *}
                 <div class="dash-ai-row">
-                    <x-button class="ai-fab-pick" data-ai-fab-pick :title='t("aiFabPickImage", "加图片")' :aria-label='t("aiFabPickImage", "加图片")'><span aria-hidden="true">📎</span></x-button>
+                    <button type="button" class="ai-fab-pick" data-ai-fab-pick :title='t("aiFabPickImage", "加图片")' :aria-label='t("aiFabPickImage", "加图片")'><span aria-hidden="true">📎</span></button>
                     <input type="file" accept="image/*" multiple hidden data-ai-fab-file
                            aria-hidden="true" tabindex="-1">
                     <textarea class="form-textarea dash-ai-input" name="input" rows="1" required
                               data-ai-fab-input
                               placeholder="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"
                               aria-label="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"></textarea>
-                    <x-button class="btn btn-primary" data-ai-fab-send>{{ t("aiFabSend", "发送") }}</x-button>
+                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ t("aiFabSend", "发送") }}</button>
                 </div>
                 <div class="ai-fab-actions">
-                    <x-button data-ai-fab-stop hidden>{{ t("aiFabStop", "停止") }}</x-button>
+                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ t("aiFabStop", "停止") }}</button>
                 </div>
                 {* 快捷提问（设计稿的 .suggestions）。四条都对应真实存在的工具，
                    点了就填进输入框（不直接提交 —— 用户应当能改措辞再发）。 *}
                 <div class="dash-ai-chips">
-                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskSales", "这两周卖得怎么样？") }}</x-button>
-                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskShipDue", "哪几单还没发货？") }}</x-button>
-                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskCusts", "这个后台有多少客户？") }}</x-button>
-                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskTraffic", "这周流量怎么样？") }}</x-button>
-                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskReviews", "有哪些评论在等审核？") }}</x-button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskSales", "这两周卖得怎么样？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskShipDue", "哪几单还没发货？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskCusts", "这个后台有多少客户？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskTraffic", "这周流量怎么样？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskReviews", "有哪些评论在等审核？") }}</button>
                 </div>
             </form>
         </div>
@@ -237,7 +237,7 @@
                 <div class="gran-bar" role="group" aria-label="{{ t("dashTrendGran", "聚合粒度") }}">
                     {{range _, g := slice("hour","day","week","month")}}
                     {{link := queryURL("/admin","range",r.Key,"granularity",g,"project",project,"from",r.From,"to",r.To)}}
-                    <a class="{{ classList("gran-btn", "is-active", r.Granularity == g) }}" href="{{link}}"
+                    <a class="{{ classList("gran-btn", "is-active", r.Granularity == g) }}" href="{{safeURL((link))}}"
                        {{if r.Granularity == g}}aria-current="true"{{end}}>{{if g == "hour"}}{{t("dashTrendGranHr","小时")}}{{else if g == "day"}}{{t("dashGranDay","天")}}{{else if g == "week"}}{{t("dashGranWeek","周")}}{{else}}{{t("dashGranMonth","月")}}{{end}}</a>
                     {{end}}
                 </div>
@@ -251,7 +251,7 @@
                    与上期对比虚线；面板均由服务端写好数据项，切 Tab 零请求并由 ResizeObserver 重绘。 *}
                 <div class="tabs" data-tabs>
                     <div class="tab-list" role="tablist" aria-label="{{ t("dashChartTabs", "图表维度") }}">
-                        {{if .Overview.OrdersReady}}<x-button class="tab" role="tab" id="dash-tab-sales" aria-controls="dash-panel-sales" aria-selected="true" tabindex="0">{{ t("dashTabSales", "销售额与订单") }}</x-button>
+                        {{if .Overview.OrdersReady}}<button type="button" class="tab" role="tab" id="dash-tab-sales" aria-controls="dash-panel-sales" aria-selected="true" tabindex="0">{{ t("dashTabSales", "销售额与订单") }}</button>
                         {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-views" aria-controls="dash-panel-views"
                                 {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashTabViews", "页面浏览") }}</button>
                     {{end}}</div>
@@ -263,14 +263,14 @@
                              data-label-margin="">
                             <div class="compare-chart-bar">
                                 <div class="compare-chart-legend" role="group" aria-label="{{ t("dashTabSales", "销售额与订单") }}">
-                                    <x-button class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
                                         <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
                                         <span>{{ t("dashKpiSales", "销售额") }}</span>
-                                    </x-button>
-                                    <x-button class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                                    </button>
+                                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                                         <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                                         <span>{{ t("dashKpiOrders", "订单数") }}</span>
-                                    </x-button>
+                                    </button>
                                 </div>
                             </div>
                             <div class="compare-chart-stage">
@@ -294,10 +294,10 @@
                              data-label-margin="">
                             <div class="compare-chart-bar">
                                 <div class="compare-chart-legend" role="group" aria-label="{{ t("dashTabViews", "页面浏览") }}">
-                                    <x-button class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                                         <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                                         <span>{{ t("dashKpiPgViews", "页面浏览") }}</span>
-                                    </x-button>
+                                    </button>
                                 </div>
                             </div>
                             <div class="compare-chart-stage">
@@ -327,7 +327,7 @@
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
             <div class="tabs" data-tabs>
                 <div class="tab-list" role="tablist" aria-label="{{ t("dashRankTabs", "排行维度") }}">
-                    {{if .Overview.OrdersReady}}<x-button class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod" aria-selected="true" tabindex="0">{{ t("dashRankProds", "热销商品") }}</x-button>
+                    {{if .Overview.OrdersReady}}<button type="button" class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod" aria-selected="true" tabindex="0">{{ t("dashRankProds", "热销商品") }}</button>
                     {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-toppage" aria-controls="dash-panel-toppage"
                             {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashRankTabPgs", "热门页面") }}</button>
                 {{end}}</div>

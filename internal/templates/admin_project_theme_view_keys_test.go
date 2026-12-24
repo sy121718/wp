@@ -79,10 +79,9 @@ type themeSettingsViewData struct {
 
 	ThemeSettingsJSON string `view:"ThemeSettings"`
 
-	Groups       []themeFieldGroupView
-	Values       map[string]string
-	Workbench    bool
-	InvalidField string
+	Groups    []themeFieldGroupView
+	Values    map[string]string
+	Workbench bool
 
 	HeaderTemplateID       string
 	FooterTemplateID       string
@@ -93,8 +92,6 @@ type themeSettingsViewData struct {
 	HeaderTemplateOptions       []structureTemplateOptionView
 	FooterTemplateOptions       []structureTemplateOptionView
 	AnnouncementTemplateOptions []structureTemplateOptionView
-
-	Err facingMsgView
 }
 
 type themeFieldGroupView struct {
@@ -211,9 +208,7 @@ func TestThemeSettingsPageRendersWithStructViewKeys(t *testing.T) {
 	view := &themeSettingsViewData{
 		Title: "主题设置", ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1",
 		ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`,
-		// 夹具必须是**非空真实样例**：防漂移自检要递归收集键，空容器（空切片 /
-		// 零值 Msg）递归下去什么都拿不到，{{range .Groups}}{{.Fields}}{{end}} 与
-		// {{if .Err.Key}} 里的内部字段就会被误判成缺失。所以每个容器都给一个元素。
+		// 给每个容器填入一个样例，防漂移检查才能递归收集字段。
 		Groups: []themeFieldGroupView{{
 			TitleKey: "admin.theme_settings.group.colors", TitleFallback: "颜色",
 			Fields: []themeFieldView{{
@@ -231,7 +226,6 @@ func TestThemeSettingsPageRendersWithStructViewKeys(t *testing.T) {
 		FooterTemplateOptions:       []structureTemplateOptionView{{ID: "st-2", Name: "结构模板二", SuffixKey: "k2", SuffixFallback: "（当前生效）", Selected: true}},
 		AnnouncementTemplateOptions: []structureTemplateOptionView{{ID: "st-3", Name: "结构模板三", SuffixKey: "k3", SuffixFallback: "（当前生效）", Selected: true}},
 		SlotTemplates:               map[string]string{"checkout": "st-1"},
-		Err:                         facingMsgView{Key: "admin.theme_settings.err.sample", Fallback: "示例失败", Args: []string{"x"}},
 	}
 	data := themeRenderData(t, view)
 
