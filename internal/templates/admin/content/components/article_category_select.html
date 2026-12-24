@@ -1,6 +1,5 @@
 {* admin/content/components/article_category_select.html — 文章表单多分类搜索下拉框（也供就地新建分类后局部替换） *}
-{{root := .}}
-{{selID := ""}}{{if isset(.SelectedID)}}{{selID = .SelectedID}}{{end}}
+{{block articleCategorySelect(categoryOptions=(isset(.CategoryOptions) ? .CategoryOptions : nil), selectedID=(isset(.SelectedID) ? .SelectedID : ""), selectedIDs=(isset(.SelectedIDs) ? .SelectedIDs : nil))}}
 <div class="wbms" data-ui-multiselect data-placeholder="{{t("artCatNone", "未分类")}}">
     <button type="button" id="article-category" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
         <span class="wbms-chips" data-wbms-chips></span>
@@ -11,9 +10,9 @@
             <input type="search" class="form-input wbs-search" data-wbms-search :placeholder='t("artCatColName", "分类名称")' autocomplete="off">
         </div>
         <div class="wbms-list" role="listbox" aria-multiselectable="true">
-            {{if isset(.CategoryOptions)}}{{range _, cat := .CategoryOptions}}
-            {{isSel := cat.ID == selID && selID != ""}}
-            {{if !isSel && isset(root.SelectedIDs)}}{{range _, sid := root.SelectedIDs}}{{if sid == cat.ID}}{{isSel = true}}{{end}}{{end}}{{end}}
+            {{if isset(categoryOptions)}}{{range _, cat := categoryOptions}}
+            {{isSel := cat.ID == selectedID && selectedID != ""}}
+            {{if !isSel && isset(selectedIDs)}}{{range _, sid := selectedIDs}}{{if sid == cat.ID}}{{isSel = true}}{{end}}{{end}}{{end}}
             <label class="wbms-option" data-wbms-option>
                 <input type="checkbox" name="categoryIds" value="{{cat.ID}}"{{if isSel}} checked{{end}}>
                 <span class="wbms-option-label">{{cat.Title}} (/blog/{{cat.Slug}})</span>
@@ -23,3 +22,4 @@
         </div>
     </div>
 </div>
+{{end}}

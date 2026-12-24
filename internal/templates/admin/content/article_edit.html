@@ -4,6 +4,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
+{{import "components/article_category_select.html"}}
 {{block pageTitle()}}{{t("MsgArtsEditTtl", "编辑文章")}}{{end}}
 {{block body()}}
 {{form := .Form}}
@@ -104,13 +105,7 @@
                             </div>
                         </div>
                         <div id="article-category-select-wrap">
-                            {{if isset(.CategoryOptions) && isset(form.CategoryIDs)}}
-                            {{include "components/article_category_select.html" map("CategoryOptions", .CategoryOptions, "SelectedID", curCatID, "SelectedIDs", form.CategoryIDs)}}
-                            {{else if isset(.CategoryOptions)}}
-                            {{include "components/article_category_select.html" map("CategoryOptions", .CategoryOptions, "SelectedID", curCatID)}}
-                            {{else}}
-                            {{include "components/article_category_select.html" map("SelectedID", curCatID)}}
-                            {{end}}
+                            {{yield articleCategorySelect(categoryOptions=(isset(.CategoryOptions) ? .CategoryOptions : nil), selectedID=curCatID, selectedIDs=(isset(form.CategoryIDs) ? form.CategoryIDs : nil))}}
                         </div>
                     </div>
                     <div class="form-field">

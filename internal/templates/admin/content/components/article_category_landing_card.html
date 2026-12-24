@@ -1,7 +1,8 @@
 {* admin/content/components/article_category_landing_card.html — 文章分类「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
-{{l := .Landing}}
-{{pid := .ProjectID}}
-{{sid := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{sid = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{sid = .SiteID}}{{end}}
+{{block articleCategoryLandingCard(landing=(isset(.Landing) ? .Landing : nil), projectID=(isset(.ProjectID) ? .ProjectID : ""), siteID=(isset(.SiteID) ? .SiteID : ""), selectedSiteID=(isset(.SelectedSiteID) ? .SelectedSiteID : ""))}}
+{{l := landing}}
+{{pid := projectID}}
+{{sid := ""}}{{if selectedSiteID != ""}}{{sid = selectedSiteID}}{{else if siteID != ""}}{{sid = siteID}}{{end}}
 {{if l.Available}}
 {{canCreatePres := canAccess("/api/presentation/create", "POST")}}
 {{canRebuildPres := canAccess("/api/presentation/rebuild", "POST")}}
@@ -85,4 +86,5 @@
         {{end}}
     </div>
 </section>
+{{end}}
 {{end}}
