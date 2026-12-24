@@ -9,7 +9,6 @@
 {{canCoupon := canAccess("/admin/cart/abandoned/coupon", "POST")}}
 {{canEmail := canAccess("/admin/cart/abandoned/email", "POST")}}
 {{hasActions := canCoupon || canEmail}}
-{{emptyCols := 6 + (hasActions ? 1 : 0)}}
 <div class="stack">
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
@@ -48,20 +47,16 @@
         {{end}}
     </template>
 
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table">
-            <thead>
-            <tr>
-                <th>{{ t("crtAdvVisitor", "访客") }}</th>
-                <th>{{ t("crtAdvEmail", "邮箱") }}</th>
-                <th>{{ t("crtAdvStatus", "状态") }}</th>
-                <th>{{ t("crtAdvItems", "商品") }}</th>
-                <th>{{ t("crtAdvTotal", "金额") }}</th>
-                <th>{{ t("crtAdvLast", "最后活跃") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("crtRcvCol", "挽回") }}</th>{{end}}
-            </tr>
-            </thead>
-            <tbody>
+    <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("crtRcvCol", "挽回")'>
+<template x-slot="head">
+    <th t="crtAdvVisitor">访客</th>
+    <th t="crtAdvEmail">邮箱</th>
+    <th t="crtAdvStatus">状态</th>
+    <th t="crtAdvItems">商品</th>
+    <th t="crtAdvTotal">金额</th>
+    <th t="crtAdvLast">最后活跃</th>
+</template>
+
             {{if len(.Rows) > 0}}
             {{range _, r := .Rows}}
             {{recoverable := (r.Status == "abandoned" || r.Status == "active")}}
@@ -72,8 +67,7 @@
                 <td data-label="{{ t("crtAdvItems", "商品") }}">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
                 <td data-label="{{ t("crtAdvTotal", "金额") }}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td data-label="{{ t("crtAdvLast", "最后活跃") }}">{{dateTime(r.LastActiveAt)}}</td>
-                {{if hasActions}}
-                <td data-label="{{ t("crtRcvCol", "挽回") }}" class="col-actions">
+                <td x-row-actions>
                     <div class="action-row">
                         {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if canCoupon && recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
                         <form data-write method="post" action="/admin/cart/abandoned/coupon"
@@ -107,15 +101,12 @@
                         {{else if !r.RecoveryCouponCode}}—{{end}}
                     </div>
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{else}}
-            <tr><td colspan="{{emptyCols}}">{{emptyState(t("crtAdvEmpty", "还没有购物车快照。"))}}</td></tr>
+            <tr><td x-empty-cell>{{emptyState(t("crtAdvEmpty", "还没有购物车快照。"))}}</td></tr>
             {{end}}
-            </tbody>
-        </table>
-    </div>
+            </table>
     {{pagerBar(.Pagination, "/admin/cart/abandoned")}}
     </section>
 </div>
