@@ -125,19 +125,15 @@
     <div x-tab-panel panel="fx-logs">
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxLogs", "同步日志与待确认") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead>
-                <tr>
-                    <th>{{ t("fxColDay", "同步日") }}</th>
-                    <th>{{ t("fxColPair", "币对") }}</th>
-                    <th>{{ t("fxColRate", "汇率") }}</th>
-                    <th>{{ t("fxColDev", "偏离") }}</th>
-                    <th>{{ t("fxColStatus", "状态") }}</th>
-                    {{if hasLogActions}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :actions="hasLogActions" :actionsLabel='t("commonActions", "操作")'>
+<template x-slot="head">
+    <th t="fxColDay">同步日</th>
+    <th t="fxColPair">币对</th>
+    <th t="fxColRate">汇率</th>
+    <th t="fxColDev">偏离</th>
+    <th t="fxColStatus">状态</th>
+</template>
+
                 {{if len(.SyncLogs) == 0}}
                 <tr><td colspan="{{logCols}}" class="cell-wrap">{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
                 {{else}}
@@ -154,20 +150,16 @@
                         {{else if l.Status == "approved"}}{{badge("info", t("fxStApproved", "已确认"))}}
                         {{else}}{{badge("mute", t("fxStIgnored", "已忽略"))}}{{end}}
                     </td>
-                    {{if hasLogActions}}
-                    <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
+                    <td x-row-actions>
                         {{if l.Status == "pending_review"}}
                         <button type="submit" form="fx-approve-{{ l.ID }}" class="btn btn-sm btn-primary">{{ t("fxApprove", "确认入表") }}</button>
                         <button type="submit" form="fx-ignore-{{ l.ID }}" class="btn btn-sm btn-ghost">{{ t("fxIgnore", "忽略") }}</button>
                         {{else}}—{{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         {{if hasLogActions}}
         {{range _, l := .SyncLogs}}
         {{if l.Status == "pending_review"}}
