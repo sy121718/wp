@@ -28,7 +28,6 @@ const (
 
 	ArticleVisualBodyTemplate = "admin/content/components/article_visual_body.html"
 
-	ArticleStaleDrawerTemplate = "admin/partials/stale_pages_drawer.html"
 )
 
 const (
@@ -319,19 +318,20 @@ func articleStaleImpact(ctx context.Context, h *Handle) *contentdto.StaleImpactR
 	return &contentdto.StaleImpactResp{Available: true, Total: res.Total}
 }
 
-func (h *Handle) ArticleStaleDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleStaleDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if h.pages == nil {
 		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), http.StatusNotFound)
 	}
-	result, err := h.pages.ListStalePages(c.Request().Context(), &pagecontract.StalePageListReq{Limit: staleImpactPageLimit, Descending: true})
+	ctx := c.Request().Context()
+	result, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{Limit: staleImpactPageLimit, Descending: true})
 	if err != nil {
 		return nil, err
 	}
 	if result == nil {
 		return nil, errors.New("全站待重建清单返回空结果")
 	}
-	return c.Fragment(ArticleStaleDrawerTemplate, contentservice.ArticleStalePages(result, staleImpactPageLimit)), nil
+	return contentservice.ArticleStalePages(result, staleImpactPageLimit), nil
 }
 
 const articleErrScene = "content"
