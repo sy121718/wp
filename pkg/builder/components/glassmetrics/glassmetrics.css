@@ -106,6 +106,6 @@
   line-height: 1.45;
   color: var(--sky-c-muted, #6b7280);
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   & { grid-template-columns: 1fr; }
 }

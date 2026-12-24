@@ -83,8 +83,6 @@
   background: var(--sky-c-primary, #2563eb);
   color: var(--sky-c-on-primary, #fff);
 }
-@media (hover: hover) {
-  & .sky-dbg-pill:not(.is-active):hover {
-    color: var(--sky-c-text, #111827);
-  }
+@hover & .sky-dbg-pill:not(.is-active):hover {
+  color: var(--sky-c-text, #111827);
 }

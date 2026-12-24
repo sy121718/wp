@@ -624,4 +624,16 @@
 }
 @endif
 
-.sky-nav-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-pill, 9999px); background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); cursor: pointer; transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
+& .sky-nav-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-pill, 9999px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  cursor: pointer;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+}

@@ -18,10 +18,15 @@ func ApplyComponentCSSTmpl(b *CSSBuckets, scope, source string, vars map[string]
 	return ApplyComponentCSSTmplLists(b, scope, source, vars, nil)
 }
 
-func ApplyComponentCSSTmplLists(b *CSSBuckets, scope, source string, vars map[string]string, lists map[string][]map[string]string) error {
+func ApplyComponentCSSTmplLists(b *CSSBuckets, scope, source string, vars map[string]string, lists map[string][]map[string]string) (err error) {
 	if b == nil {
 		return fmt.Errorf("CSSBuckets 为空")
 	}
+	defer func() {
+		if err != nil && b.compileErr == nil {
+			b.compileErr = err
+		}
+	}()
 	if strings.TrimSpace(source) == "" {
 		return nil
 	}

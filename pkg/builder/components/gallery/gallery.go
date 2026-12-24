@@ -347,7 +347,7 @@ func isSafeURL(s string) bool {
 
 func defaultDur(d string) string {
 	if d == "" {
-		return "300ms"
+		return "var(--sky-tr-duration, 200ms)"
 	}
 	return d
 }

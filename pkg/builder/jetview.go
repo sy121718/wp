@@ -81,6 +81,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	}
 	variantLinked = len(variants) > 0
 	view, err = buildView(node, topLevel, ctx)
+	if err == nil && ctx.CSS.Err() != nil {
+		return nil, fmt.Errorf("节点 %s 组件 %q 样式编译失败: %w", node.ID, node.Type, ctx.CSS.Err())
+	}
 	if err == nil && view == nil {
 		return nil, fmt.Errorf("节点 %s 的组件 %q 未返回视图", node.ID, node.Type)
 	}

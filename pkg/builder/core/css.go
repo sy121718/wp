@@ -74,11 +74,20 @@ func (lb *layerBuckets) isEmpty() bool {
 		len(lb.hover) == 0 && len(lb.active) == 0
 }
 
+// Err 返回当前文档首次样式编译失败，供节点输出和缓存写入前检查。
+func (b *CSSBuckets) Err() error {
+	if b == nil {
+		return nil
+	}
+	return b.compileErr
+}
+
 type CSSBuckets struct {
-	discard bool
-	reset   layerBuckets
-	base    layerBuckets
-	local   layerBuckets
+	compileErr error
+	discard    bool
+	reset      layerBuckets
+	base       layerBuckets
+	local      layerBuckets
 
 	containersAuto  []string
 	containersTheme []string
