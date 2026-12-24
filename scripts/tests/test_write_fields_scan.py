@@ -431,7 +431,7 @@ class WriteFieldsScanTest(unittest.TestCase):
             self.assert_bad(contracts, {'list.html': form + '</form>' + markup}, 'ids')
 
     def test_shell_parameters_are_checked_at_each_call(self):
-        for name in ('form_shell', 'drawer_shell', 'resource'):
+        for name in ('form_shell', 'drawer_shell'):
             path = 'pkg/view/ui/templates/admin/partials/' + name + '.html'
             shell = ('{{block demo(action)}}<form method="post" action="{{ safeURL((action)) }}">'
                      '<input name="id"></form>{{end}}')
@@ -441,6 +441,43 @@ class WriteFieldsScanTest(unittest.TestCase):
                 result = self.run_fixture({'POST /save': contract('id')}, {path: shell, 'app/page.html': source},
                                           from_fixture=True, roots=('pkg/view', 'app'))
                 self.assertEqual(result.returncode == 0, ok, result.stdout + result.stderr)
+
+    def test_resource_action_placeholder_and_native_children(self):
+        path = 'pkg/view/ui/templates/admin/partials/resource.html'
+        shell = (SCANNER.parents[1] / path).read_text(encoding='utf-8')
+        form = ('<form x-action method="post" action="/save">'
+                '<input type="hidden" name="id" :value=".ID">'
+                '<button type="submit" name="intent" value="edit">保存</button></form>')
+
+        def check(definition, page, error=None):
+            result = self.run_fixture({'POST /save': contract('id', 'intent')},
+                                      {path: definition, 'app/page.html': page},
+                                      from_fixture=True, roots=('pkg/view', 'app'))
+            log = result.stdout + result.stderr
+            self.assertEqual(result.returncode == 0, error is None, log)
+            if error:
+                self.assertIn(error, log)
+            else:
+                self.assertIn('1 个提交入口', log)
+
+        check(shell, form)
+        for name in ('id', 'intent'):
+            check(shell, form.replace('name="' + name + '"', 'name="typo"'), 'typo')
+        unknown = '未检查动态或非本站端点'
+        check(shell, form.replace('/save', '{{safeURL((action.URL))}}'), unknown)
+        check(shell.replace('action.URL', 'other.URL'), form, unknown)
+        check(shell.replace('action.URL', 'action.URL + suffix'), form, unknown)
+        check(shell + form.replace('/save', '/unknown'), form, 'POST /unknown')
+
+    def test_resource_action_short_form_params(self):
+        source = """{{orderParams := map("projectId", selectedProject, "id", o.ID)}}
+          <form x-action method="post" :action='sprintf("/save?%s", .ListQuery)' :params="orderParams"></form>"""
+        contracts = {'POST /save': contract('projectId', 'id')}
+        self.assert_ok(contracts, {'app/page.html': source})
+        self.assert_ok(contracts, {'app/page.html': source.replace('"orderParams"', """'map("projectId", .Project, "id", 7)'""")})
+        self.assert_bad(contracts, {'app/page.html': source.replace('<form', '{{orderParams = .Other}}<form')}, ':params')
+        self.assert_bad(contracts, {'app/page.html': source.replace('"id"', '"typo"')}, 'typo')
+        self.assert_bad(contracts, {'app/page.html': source.replace('"orderParams"', '".Params"')}, ':params')
 
     def test_real_inventory_reason_drawers_have_checked_actions(self):
         repo = SCANNER.parents[1]

@@ -72,7 +72,6 @@ SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.jet'
 GENERIC_FORM_SHELL_PARAMS = {
     'pkg/view/ui/templates/admin/partials/drawer_shell.html': 'action',
     'pkg/view/ui/templates/admin/partials/form_shell.html': 'action',
-    'pkg/view/ui/templates/admin/partials/resource.html': 'action',
     'pkg/view/ui/templates/admin/partials/template_binding.html': 'bindURL',
 }
 
@@ -565,6 +564,22 @@ def unresolved_endpoint(attrs):
     return False
 
 
+def action_param_names(expr):
+    """x-action 简写的隐藏字段。只认字面键与简单值，不从嵌套调用里猜键。"""
+    params = re.fullmatch(r'map\((.*)\)', expr.strip(), re.S)
+    if not params:
+        return None
+    pair = re.compile(r'\s*"([\w.-]+)"\s*,\s*(?:\.?[A-Za-z_]\w*(?:\.\w+)*|-?\d+|"[^"\\]*")\s*(?:,|$)')
+    names, pos = set(), 0
+    while pos < len(params[1]):
+        match = pair.match(params[1], pos)
+        if not match or match[1] in names:
+            return None
+        names.add(match[1])
+        pos = match.end()
+    return names
+
+
 class FormParser(HTMLParser):
     """保留 form 归属与 template 边界，外部控件不能混入相邻批量表单。"""
     def __init__(self):
@@ -576,6 +591,16 @@ class FormParser(HTMLParser):
         self.elements = []
         self.serial = 0
         self.include_source = self
+        self.param_bindings = {}
+
+    def handle_data(self, data):
+        # 只接收表单前唯一声明的 map。重赋值或重名时不能确定实际可达字段。
+        for token in re.findall(r'__JET_[0-9a-f]{16}__', data):
+            assignment = re.fullmatch(r'([A-Za-z_]\w*)\s*(:?=)\s*(.*)', masked_expressions.get(token, ''), re.S)
+            if assignment:
+                name, op, expr = assignment.groups()
+                unique = op == ':=' and name not in self.param_bindings
+                self.param_bindings[name] = action_param_names(expr) if unique else None
 
     def row_selectable(self, attrs, external):
         """表级开启后行级只能收紧。动态条件按可能提交检查。"""
@@ -630,6 +655,13 @@ class FormParser(HTMLParser):
         if tag == 'form':
             self.form = {'attrs': attrs, 'scope': tuple(self.templates), 'parent': self.form,
                          'uncertain': uncertain}
+            if 'x-action' in attrs and ':params' in attrs:
+                expr = (attrs[':params'] or '').strip()
+                keys = self.param_bindings[expr] if expr in self.param_bindings else action_param_names(expr)
+                if keys is None:
+                    uncertain.add(':params')
+                else:
+                    self.form['param_names'] = keys
             self.form['result_count'] = 0
             self.forms.append(self.form)
         if self.form is not None and 'data-write-result' in attrs and self.form['scope'] == tuple(self.templates):
@@ -710,7 +742,7 @@ class FormParser(HTMLParser):
         for form in self.forms:
             controls = [control for control in self.controls if self.owner(control) is form
                         and control['scope'] == form['scope'] and not control['disabled']]
-            fields = set()
+            fields = set(form.get('param_names', ()))
             buttons = []
             shared_uncertain = set(form['uncertain'])
             for control in controls:
@@ -927,8 +959,12 @@ def commerce_fields(rel, endpoint, spec, parser, form, source):
     return observed
 
 
-def is_generic_form_shell(rel, url):
+def is_generic_form_shell(rel, method, url, attrs):
     """通用表单壳里由块参数占位的 action / bindURL：调用点已展开真实地址并接受字段对账。"""
+    # resourceActionOpen 接收 Jet 预先授权的资源对象。仅该壳的 POST 主地址使用它。
+    if rel == 'pkg/view/ui/templates/admin/partials/resource.html':
+        return (method == 'POST' and 'data-write' in attrs and 'formaction' not in attrs
+                and attrs.get('action') == url and masked_expressions.get(url) == 'safeURL((action.URL))')
     param = GENERIC_FORM_SHELL_PARAMS.get(rel)
     return param is not None and shell_parameter(masked_expressions.get(url, '')) == param
 
@@ -936,9 +972,11 @@ def is_generic_form_shell(rel, url):
 def check_endpoint(rel, method, urls, attrs, submitted, published_names):
     """对账一张表单（或其二元分支的两个端点）；由调用方仅在通过后计数一次。"""
     passed = True
+    checked = False
     for url in urls:
-        if is_generic_form_shell(rel, url):
+        if is_generic_form_shell(rel, method, url, attrs):
             continue
+        checked = True
         offered = submitted
         parsed = urlsplit(url)
         if '__JET_' in parsed.path or not parsed.path.startswith('/') or parsed.netloc or parsed.scheme:
@@ -1106,7 +1144,7 @@ def check_endpoint(rel, method, urls, attrs, submitted, published_names):
                 if field.get('required') and field['name'] not in offered:
                     report(f'{rel}：{spec["dto"]} 的必填字段 "{field["name"]}" 没有出现在表单里（端点 {endpoint}）')
                     passed = False
-    return passed
+    return checked and passed
 
 
 def shape_dto_name(spec, index):
