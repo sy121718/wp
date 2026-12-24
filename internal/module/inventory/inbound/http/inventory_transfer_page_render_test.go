@@ -83,6 +83,9 @@ func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *we
 	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers",
 		handle.InventoryTransfersPage)
+	if err := router.Group("/admin/inventory/transfers").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 
@@ -141,7 +144,7 @@ func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	stub := &transferPageRenderStub{total: 1}
 	router := newTransferPageRenderRouter(t, stub)
 	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
-	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage).Fragment(InventoryTransferActionPageTemplate)
+	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage).Fragment()
 	if err := router.Group("/admin/inventory/transfers/action").BindViews(); err != nil {
 		t.Fatal(err)
 	}

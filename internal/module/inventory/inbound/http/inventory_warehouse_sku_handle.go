@@ -19,26 +19,17 @@ import (
 
 const inventorySKUsPath = "/admin/inventory/skus"
 
-// InventoryStockSKUsPageTemplate 是仓库商品 SKU 列表页模板。
-const InventoryStockSKUsPageTemplate = "admin/inventory/inventory_stock_skus.html"
-
-// InventoryStockSKUNewPageTemplate 是仓库 SKU 新建页模板。
-const InventoryStockSKUNewPageTemplate = "admin/inventory/drawers/inventory_stock_sku_new.html"
-
-// InventoryStockSKUEditPageTemplate 是仓库 SKU 编辑页模板。
-const InventoryStockSKUEditPageTemplate = "admin/inventory/drawers/inventory_stock_sku_edit.html"
-
 // InventoryStockSKUsPage 渲染仓库商品 SKU 页。
-func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.StockSKUPageReq](c)
 	if err != nil {
 		return nil, err
 	}
 	data, err := h.stockSKUsData(c, query)
 	if err != nil {
-		return c.View(InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, err)), nil
+		return inventoryPageErrorData(c, err), nil
 	}
-	return c.View(InventoryStockSKUsPageTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) (*inventorydto.StockSKUListPageResp, error) {

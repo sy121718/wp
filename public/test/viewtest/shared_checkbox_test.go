@@ -13,7 +13,6 @@ import (
 
 	"go_wp/internal/builder/publish"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/view"
@@ -26,7 +25,7 @@ func TestSharedCheckboxHosts(t *testing.T) {
 		c.SetRenderer(templates.NewJetHTMLRender("", false))
 		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/skus", nil))
 		view.AttachScope(c)
-		view.RenderFragment(c, inventoryhttp.InventoryStockSKUNewPageTemplate, &inventorydto.StockSKUFormPageResp{})
+		view.RenderFragment(c, "admin/inventory/drawers/inventory_stock_sku_new.html", &inventorydto.StockSKUFormPageResp{})
 		if rec.Code != http.StatusOK || len(c.Errors()) != 0 {
 			t.Fatalf("库存页面渲染失败：%d %v", rec.Code, c.Errors())
 		}

@@ -530,14 +530,14 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
-	engine.GET("/admin/inventory/adjust", handle.InventoryAdjustPage).Fragment(inventoryhttp.InventoryAdjustPageTemplate)
-	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage).Page(inventoryhttp.InventoryStockDetailPageTemplate)
-	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
+	engine.GET("/admin/inventory/movements", pageview.Slot("admin/inventory/inventory_movements.html", pageview.RenderPage), handle.InventoryMovementsPage)
+	engine.GET("/admin/inventory/adjust", handle.InventoryAdjustPage).Fragment()
+	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage)
+	engine.GET("/admin/inventory/skus", pageview.Slot("admin/inventory/inventory_stock_skus.html", pageview.RenderPage), handle.InventoryStockSKUsPage)
 
-	engine.GET("/admin/inventory/warehouses", handle.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html")
-	engine.GET("/admin/inventory/warehouses/new", handle.InventoryWarehouseNewPage).Fragment("admin/inventory/drawers/inventory_warehouse_new.html")
-	engine.GET("/admin/inventory/warehouses/edit", handle.InventoryWarehouseEditPage).Fragment("admin/inventory/drawers/inventory_warehouse_edit.html")
+	engine.GET("/admin/inventory/warehouses", handle.InventoryWarehousesPage)
+	engine.GET("/admin/inventory/warehouses/new", handle.InventoryWarehouseNewPage).Fragment()
+	engine.GET("/admin/inventory/warehouses/edit", handle.InventoryWarehouseEditPage).Fragment()
 	engine.GET("/admin/inventory/reasons", handle.InventoryReasonsPage).Page()
 	engine.GET("/admin/inventory/reasons/new", handle.InventoryReasonNewPage).Fragment()
 	engine.GET("/admin/inventory/reasons/edit", handle.InventoryReasonEditPage).Fragment()
@@ -548,7 +548,7 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.POST("/admin/inventory/stock/change", handle.InventoryStockChange)
 	engine.POST("/admin/inventory/reason/create", handle.InventoryReasonCreate)
 	engine.POST("/admin/inventory/reason/update", handle.InventoryReasonUpdate)
-	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons", "/admin/inventory/adjust", "/admin/inventory/stock"} {
+	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons", "/admin/inventory/adjust", "/admin/inventory/stock", "/admin/inventory/movements", "/admin/inventory/skus"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
 		}

@@ -16,20 +16,17 @@ import (
 
 const inventoryMovementsPath = "/admin/inventory/movements"
 
-// InventoryMovementsPageTemplate 是库存流水页模板。
-const InventoryMovementsPageTemplate = "admin/inventory/inventory_movements.html"
-
 // InventoryMovementsPage 渲染库存流水页。
-func (h *Handle) InventoryMovementsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryMovementsPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.MovementPageReq](c)
 	if err != nil {
 		return nil, err
 	}
 	data, err := h.movementsData(c, query)
 	if err != nil {
-		return c.View(InventoryMovementsPageTemplate, inventoryPageErrorData(c, err)), nil
+		return inventoryPageErrorData(c, err), nil
 	}
-	return c.View(InventoryMovementsPageTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) (*inventorydto.InventoryPageResp, error) {

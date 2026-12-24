@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/stock *}
 {* admin/inventory/inventory_stock_detail.html — 某 SKU 的各仓库存编辑页：外部编码与跟踪开关按仓逐行维护。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .SelectedSKU != ""}}{{ .SelectedSKU }}{{else}}{{ t("skuColCode", "SKU 编码") }}{{end}}{{end}}

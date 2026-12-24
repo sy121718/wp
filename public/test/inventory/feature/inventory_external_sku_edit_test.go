@@ -36,7 +36,7 @@ func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 
 	})
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage).Page(inventoryhttp.InventoryStockDetailPageTemplate)
+	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage)
 	if err := engine.Group("/admin/inventory/stock").BindViews(); err != nil {
 		t.Fatal(err)
 	}

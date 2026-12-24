@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/warehouses/new *}
 {* admin/inventory/drawers/inventory_warehouse_new.html — 仓库新建抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
 <form x-drawer method="post" class="perm-drawer" id="warehouse-new-form"
       :action='sprintf("/admin/inventory/warehouse/create?%s", .ListQuery)'

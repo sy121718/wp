@@ -15,20 +15,13 @@ import (
 
 // 阶段 E：仓库「待出库」「退货入库」页面与宽抽屉。
 
-const outboundPageTemplate = "admin/inventory/inventory_outbound.html"
-
-const returnInboundPageTemplate = "admin/inventory/inventory_return_inbound.html"
+// PendingOutboundPage 渲染待出库单页。
 
 // 两个列表页的 URL 基址：分页链接要落在自己的页面上，不跨页跳。
 const outboundPath = "/admin/inventory/outbound"
 
 const returnInboundPath = "/admin/inventory/return-inbound"
 
-const outboundShipFormTemplate = "admin/inventory/drawers/inventory_outbound_ship.html"
-
-const returnInboundReceiveFormTemplate = "admin/inventory/drawers/inventory_return_inbound_receive.html"
-
-const outboundDetailTemplate = "admin/inventory/drawers/inventory_outbound_detail.html"
 
 type inventoryOutboundHandle struct {
 	svc      inventorycontract.InventoryService

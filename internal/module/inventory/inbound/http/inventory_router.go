@@ -124,20 +124,20 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 
 	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, Products: products})
 
-	mw.GuardPageAs(pages.GET("/inventory/adjust", inventoryPages.InventoryAdjustPage).Fragment(InventoryAdjustPageTemplate).Name("admin.inventory.adjust"), "/api/inventory/stock/change", http.MethodPost)
-	mw.GuardPageAs(pages.GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Page(InventoryStockDetailPageTemplate).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
+	mw.GuardPageAs(pages.GET("/inventory/adjust", inventoryPages.InventoryAdjustPage).Fragment().Name("admin.inventory.adjust"), "/api/inventory/stock/change", http.MethodPost)
+	mw.GuardPageAs(pages.GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
 
-	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html").Name("admin.inventory.warehouses")
-	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage).Fragment("admin/inventory/drawers/inventory_warehouse_new.html").Name("admin.inventory.warehousesNew")
-	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage).Fragment("admin/inventory/drawers/inventory_warehouse_edit.html").Name("admin.inventory.warehousesEdit")
+	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Name("admin.inventory.warehouses")
+	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage).Fragment().Name("admin.inventory.warehousesNew")
+	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage).Fragment().Name("admin.inventory.warehousesEdit")
 
 	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
 	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
 	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
 
 	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage).Name("admin.inventory.skus")
-	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage).Fragment(InventoryStockSKUNewPageTemplate).Name("admin.inventory.skusNew")
-	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockSKUEditPage).Fragment(InventoryStockSKUEditPageTemplate).Name("admin.inventory.skusEdit")
+	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage).Fragment().Name("admin.inventory.skusNew")
+	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockSKUEditPage).Fragment().Name("admin.inventory.skusEdit")
 
 	pages.Page().GET("/inventory/movements", mw.PageAuthz("/api/inventory/movement/list"), inventoryPages.InventoryMovementsPage).Name("admin.inventory.movements")
 
@@ -155,7 +155,7 @@ func setupInventoryBatchImportPages(pages *web.Router, inventoryPages *Handle) {
 	// 第一步：选目标仓 + 从媒体库选表格（抽屉片段）。
 	pages.GET("/inventory/skus/batch-import/new",
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
-		inventoryPages.InventoryStockImportForm).Fragment(InventoryStockImportFormTemplate).Name("admin.inventory.skusBatchImportNew")
+		inventoryPages.InventoryStockImportForm).Fragment().Name("admin.inventory.skusBatchImportNew")
 	// 预览只读查询（GET + ParseQuery）；提交才写库（POST + ParseJSON）。
 	pages.Fragment().GET("/inventory/skus/batch-import/template",
 		mw.PageAuthzAs("/api/inventory/stock/list", "GET"),
@@ -163,7 +163,7 @@ func setupInventoryBatchImportPages(pages *web.Router, inventoryPages *Handle) {
 
 	pages.GET("/inventory/skus/batch-import/preview",
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
-		inventoryPages.InventoryStockImportPreview).Fragment(InventoryStockImportPreviewTemplate).Name("admin.inventory.skusBatchImportPreview")
+		inventoryPages.InventoryStockImportPreview).Fragment().Name("admin.inventory.skusBatchImportPreview")
 	pages.POST("/inventory/skus/batch-import/commit",
 		mw.CasbinMiddlewareForPath("/api/inventory/stock/change"),
 		inventoryPages.InventoryStockImportCommit).Name("admin.inventory.skusBatchImportCommit")
@@ -198,29 +198,29 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	project projectcontract.ProjectLister, inventoryPages *Handle) {
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}
-	pages.GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Fragment(InventoryCostRevalFormTemplate).Name("admin.inventory.costRevalNew")
+	pages.GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Fragment().Name("admin.inventory.costRevalNew")
 	pages.POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
-	pages.GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Page(InventoryAlertsPageTemplate).Name("admin.inventory.alerts")
-	pages.GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage).Page(InventorySettingsPageTemplate).Name("admin.inventory.settings")
+	pages.GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Name("admin.inventory.alerts")
+	pages.GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage).Name("admin.inventory.settings")
 	pages.POST("/inventory/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), skuPages.InventorySettingsSave).Name("admin.inventory.settingsSave")
 
 	outboundPages := &inventoryOutboundHandle{svc: svc, projects: project}
-	pages.GET("/inventory/outbound", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.PendingOutboundPage).Page(outboundPageTemplate).Name("admin.inventory.outbound")
-	pages.GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage).Page(returnInboundPageTemplate).Name("admin.inventory.returnInbound")
-	pages.GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), outboundPages.OutboundShipForm).Fragment(outboundShipFormTemplate).Name("admin.inventory.outboundShipForm")
+	pages.GET("/inventory/outbound", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.PendingOutboundPage).Name("admin.inventory.outbound")
+	pages.GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage).Name("admin.inventory.returnInbound")
+	pages.GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), outboundPages.OutboundShipForm).Fragment().Name("admin.inventory.outboundShipForm")
 	pages.POST("/inventory/outbound/ship", mw.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ShipOutbound).Name("admin.inventory.outboundShip")
 	// 只读详情挂在两个列表页各自的授权下：从哪个页面点开，就按那个页面的权限判。
-	pages.GET("/inventory/outbound/detail", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.OutboundDetailForm).Fragment(outboundDetailTemplate).Name("admin.inventory.outboundDetail")
-	pages.GET("/inventory/return-inbound/detail", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundDetailForm).Fragment("admin/inventory/drawers/inventory_return_inbound_detail.html").Name("admin.inventory.returnInboundDetail")
-	pages.GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), outboundPages.ReturnInboundReceiveForm).Fragment(returnInboundReceiveFormTemplate).Name("admin.inventory.returnInboundReceiveForm")
+	pages.GET("/inventory/outbound/detail", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.OutboundDetailForm).Fragment().Name("admin.inventory.outboundDetail")
+	pages.GET("/inventory/return-inbound/detail", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundDetailForm).Fragment().Name("admin.inventory.returnInboundDetail")
+	pages.GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), outboundPages.ReturnInboundReceiveForm).Fragment().Name("admin.inventory.returnInboundReceiveForm")
 	pages.POST("/inventory/return-inbound/receive", mw.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), outboundPages.ReceiveReturnInbound).Name("admin.inventory.returnInboundReceive")
 
 	pages.Page().GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage).Name("admin.inventory.transfers")
-	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage).Page(InventoryTransferDetailPageTemplate).Name("admin.inventory.transfersDetail")
-	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage).Fragment(InventoryTransferNewPageTemplate).Name("admin.inventory.transfersNew")
+	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage).Name("admin.inventory.transfersDetail")
+	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage).Fragment().Name("admin.inventory.transfersNew")
 	pages.GET("/inventory/transfers/action/:action",
 		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
-		transferPages.InventoryTransferActionPage).Fragment(InventoryTransferActionPageTemplate).Name("admin.inventory.transfersActionAction")
+		transferPages.InventoryTransferActionPage).Fragment().Name("admin.inventory.transfersActionAction")
 	pages.POST("/inventory/transfers/bulk-approve", mw.CasbinMiddlewareForPath("/api/inventory/transfer/approve"), transferPages.InventoryTransfersBulkApprove).Name("admin.inventory.transfersBulkApprove")
 	pages.POST("/inventory/transfers/bulk-cancel", mw.CasbinMiddlewareForPath("/api/inventory/transfer/cancel"), transferPages.InventoryTransfersBulkCancel).Name("admin.inventory.transfersBulkCancel")
 }

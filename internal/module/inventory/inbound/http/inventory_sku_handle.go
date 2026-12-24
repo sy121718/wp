@@ -18,10 +18,6 @@ import (
 )
 
 // InventorySKUCatalogPageTemplate 是 SKU 目录页。
-const InventoryAlertsPageTemplate = "admin/inventory/inventory_alerts.html"
-
-// InventorySettingsPageTemplate 是仓库设置页。
-const InventorySettingsPageTemplate = "admin/inventory/inventory_settings.html"
 
 type skuCatalogHandle struct {
 	svc      inventoryContractSvc
@@ -38,8 +34,6 @@ func (h *skuCatalogHandle) skuCatalogProjects(c *web.Ctx, projectID string) (
 	return list, projectcontract.PickSelected(projectID, list), nil
 }
 
-// InventoryCostRevalFormTemplate 是成本重估抽屉。
-const InventoryCostRevalFormTemplate = "admin/inventory/drawers/inventory_cost_reval_form.html"
 
 // CostRevalForm 渲染成本重估抽屉。
 func (h *skuCatalogHandle) CostRevalForm(c *web.Ctx) (any, error) {

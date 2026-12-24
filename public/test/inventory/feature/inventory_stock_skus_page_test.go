@@ -31,10 +31,13 @@ func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
+	engine.GET("/admin/inventory/skus", pageview.Slot("admin/inventory/inventory_stock_skus.html", pageview.RenderPage), handle.InventoryStockSKUsPage)
 	engine.POST("/admin/inventory/stock/create", handle.InventoryStockCreate)
 	engine.POST("/admin/inventory/stock/update", handle.InventoryStockUpdate)
 	engine.POST("/admin/inventory/stock/status", handle.InventoryStockStatus)
+	if err := engine.Group("/admin/inventory/skus").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, f
 }
 

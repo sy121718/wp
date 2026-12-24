@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/transfers/detail *}
 {* admin/inventory/inventory_transfer_detail.html — 调拨单详情：只读事实与状态动作入口。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ if .HasTransfer }}{{ .Transfer.TransferNo }}{{ end }}{{end}}

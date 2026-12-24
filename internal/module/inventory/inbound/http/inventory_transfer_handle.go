@@ -20,17 +20,6 @@ import (
 
 const inventoryTransfersPath = "/admin/inventory/transfers"
 
-// InventoryTransfersPageTemplate 是调拨单列表页模板。
-const InventoryTransfersPageTemplate = "admin/inventory/inventory_transfers.html"
-
-// InventoryTransferDetailPageTemplate 是调拨单详情页模板。
-const InventoryTransferDetailPageTemplate = "admin/inventory/inventory_transfer_detail.html"
-
-// InventoryTransferNewPageTemplate 是调拨单创建页模板。
-const InventoryTransferNewPageTemplate = "admin/inventory/drawers/inventory_transfer_new.html"
-
-// InventoryTransferActionPageTemplate 是调拨单审批 / 驳回 / 出货 / 签收动作页模板。
-const InventoryTransferActionPageTemplate = "admin/inventory/drawers/inventory_transfer_action.html"
 
 const (
 	transferActionApprove = "approve"
@@ -40,16 +29,16 @@ const (
 )
 
 // InventoryTransfersPage 渲染调拨单页。
-func (h *Handle) InventoryTransfersPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryTransfersPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.ListTransferReq](c)
 	if err != nil {
 		return nil, err
 	}
 	data, err := h.transfersData(c, query)
 	if err != nil {
-		return c.View(InventoryTransfersPageTemplate, inventoryPageErrorData(c, err)), nil
+		return inventoryPageErrorData(c, err), nil
 	}
-	return c.View(InventoryTransfersPageTemplate, data), nil
+	return data, nil
 }
 
 func (h *Handle) transfersData(c *web.Ctx,

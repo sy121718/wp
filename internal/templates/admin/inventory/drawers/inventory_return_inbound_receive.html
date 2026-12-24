@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/return-inbound/receive-form *}
 {* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉（drawer_shell）：逐行选良品回库（选落仓）或报废。 *}
 {{o := .Inbound}}
 <form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" :saveLabel='t("odRetSubmit", "确认验货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">

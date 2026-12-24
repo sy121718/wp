@@ -190,11 +190,11 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	}
 	h := NewHandle(inv, InventoryPagePorts{Projects: projects, Products: products})
 	router.GET("/admin/inventory/movements", h.InventoryMovementsPage)
-	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html")
+	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
 	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
 	router.GET("/admin/inventory/reasons/new", h.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
 	router.GET("/admin/inventory/reasons/edit", h.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
-	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons"} {
+	for _, prefix := range []string{"/admin/inventory/movements", "/admin/inventory/warehouses", "/admin/inventory/reasons"} {
 		if err := router.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
 		}

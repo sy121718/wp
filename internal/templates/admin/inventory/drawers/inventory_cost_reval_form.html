@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/cost-reval/new *}
 {* admin/inventory/drawers/inventory_cost_reval_form.html — 成本重估抽屉（drawer_shell + form_field）：只影响后续出库，历史不动。 *}
 <form x-drawer method="post" id="cost-reval-form" action="/admin/inventory/cost-reval" :saveLabel='t("revalSubmit", "提交重估")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
