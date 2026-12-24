@@ -3,12 +3,13 @@ package productdto
 import "go_wp/pkg/utils"
 
 type PublishAttemptListResp struct {
-	Ready   bool                    `json:"ready"`
-	Rows    []PublishAttemptRowResp `json:"rows"`
-	Total   int64                   `json:"total"`
-	Page    int                     `json:"page"`
-	Size    int                     `json:"size"`
-	HasMore bool                    `json:"hasMore"`
+	Ready    bool                    `json:"ready"`
+	Rows     []PublishAttemptRowResp `json:"rows"`
+	Total    int64                   `json:"total"`
+	Page     int                     `json:"page"`
+	Size     int                     `json:"size"`
+	NextPage int                     `json:"nextPage"`
+	HasMore  bool                    `json:"hasMore"`
 }
 
 type PublishAttemptRowResp struct {

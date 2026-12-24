@@ -3,6 +3,7 @@ package productservice
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -96,6 +97,9 @@ func TestWave2DPublishAttemptsSlicesCurrentPage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("第二页查询失败: %v", err)
 	}
+	if p2.NextPage != 3 {
+		t.Fatalf("第二页的下一页应为 3，实际 %d", p2.NextPage)
+	}
 	if len(p2.Rows) != 10 || p2.Rows[0].ID != 11 || p2.Rows[9].ID != 20 || !p2.HasMore {
 		t.Fatalf("第二页应返回 11..20 且 HasMore=true，实际 len=%d first=%d hasMore=%v", len(p2.Rows), p2.Rows[0].ID, p2.HasMore)
 	}
@@ -106,6 +110,9 @@ func TestWave2DPublishAttemptsSlicesCurrentPage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("第三页查询失败: %v", err)
 	}
+	if p3.NextPage != 0 {
+		t.Fatalf("末页不应提供下一页，实际 %d", p3.NextPage)
+	}
 	if len(p3.Rows) != 5 || p3.Rows[0].ID != 21 || p3.Rows[4].ID != 25 || p3.HasMore {
 		t.Fatalf("第三页应返回 21..25 且 HasMore=false，实际 len=%d hasMore=%v", len(p3.Rows), p3.HasMore)
 	}
@@ -115,6 +122,12 @@ func TestWave2DPublishAttemptsSlicesCurrentPage(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("超页查询失败: %v", err)
+	}
+	huge, err := s.ProductPublishAttempts(context.Background(), &productdto.PublishAttemptListReq{
+		ProjectID: "p1", ProductID: "prod-1", Page: math.MaxInt, Size: 10,
+	})
+	if err != nil || len(huge.Rows) != 0 || huge.NextPage != 0 || huge.HasMore {
+		t.Fatalf("超大页码应返回空页，实际 %+v，错误 %v", huge, err)
 	}
 	if len(p4.Rows) != 0 || p4.HasMore {
 		t.Fatalf("超页应返回空集且 HasMore=false，实际 len=%d hasMore=%v", len(p4.Rows), p4.HasMore)

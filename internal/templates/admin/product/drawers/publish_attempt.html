@@ -1,9 +1,10 @@
-{* 发布历史按页返回 Jet 片段：行结构只在这里写一次，页面与「加载更多」共用。 *}
-{{attempts := .Attempts}}{{nextPage := .NextPage}}{{projectID := .ProjectID}}{{productID := .ProductID}}
-{{if len(attempts.Rows) == 0}}
+{* 首屏渲染抽屉，加载更多只取行块。 *}
+<div data-drawer-fragment data-drawer-readonly class="ph-box">
+{{block publishAttemptRows()}}
+{{if len(.Attempts.Rows) == 0}}
 <p class="page-sub ph-empty">{{t("pPubHistEmpty", "这个商品还没有发布尝试记录。")}}</p>
 {{else}}
-{{range _, a := attempts.Rows}}
+{{range _, a := .Attempts.Rows}}
 <div class="ph-row" data-row>
     <span class="ph-time">{{formatTime(a.CreatedAt)}}</span>
     <span class="ph-outcome">
@@ -11,7 +12,16 @@
     </span>
     <span class="ph-trigger">
         {{t("pPubHistTrigger", "触发")}}
-        {{if a.Trigger == "create"}}{{t("pPubHistTNew", "首次发布")}}{{else if a.Trigger == "manual"}}{{t("pPubHistTManual", "手动发布")}}{{else if a.Trigger == "template_switch"}}{{t("pPubHistTSwitch", "换模板")}}{{else if a.Trigger == "update_url"}}{{t("pPubHistTUrl", "改 URL")}}{{else if a.Trigger == "rollback"}}{{t("pPubHistTUndo", "回滚")}}{{else if a.Trigger == "override"}}{{t("pPubOverride", "改文档")}}{{else if a.Trigger == "auto_rebuild"}}{{t("pPubHistTAuto", "自动重建")}}{{else}}{{a.Trigger}}{{end}}
+        <template x-switch="a.Trigger">
+            <template x-case="create">{{t("pPubHistTNew", "首次发布")}}</template>
+            <template x-case="manual">{{t("pPubHistTManual", "手动发布")}}</template>
+            <template x-case="template_switch">{{t("pPubHistTSwitch", "换模板")}}</template>
+            <template x-case="update_url">{{t("pPubHistTUrl", "改 URL")}}</template>
+            <template x-case="rollback">{{t("pPubHistTUndo", "回滚")}}</template>
+            <template x-case="override">{{t("pPubOverride", "改文档")}}</template>
+            <template x-case="auto_rebuild">{{t("pPubHistTAuto", "自动重建")}}</template>
+            <template x-default>{{a.Trigger}}</template>
+        </template>
     </span>
     <span class="ph-who">{{a.OperatorName}}</span>
     <span class="ph-langs">{{range i, l := a.Langs}}{{if i}}, {{end}}{{l}}{{end}}</span>
@@ -21,8 +31,10 @@
     {{if a.Outcome != "success"}}<span class="ph-error">{{if a.ErrorText}}{{a.ErrorText}}{{else}}{{t("pPubHistFail", "失败")}}{{end}}</span>{{end}}
 </div>
 {{end}}
-{{if attempts.HasMore}}
-<button type="button" class="btn btn-sm" :data-read-src='queryURL("/api/product/publish-attempts", "project", projectID, "productId", productID, "page", nextPage)'
+{{if .Attempts.HasMore}}
+<button type="button" class="btn btn-sm" :data-read-src='queryURL("/api/product/publish-attempts", "project", .ProjectID, "productId", .ProductID, "page", .Attempts.NextPage, "size", .Attempts.Size)'
         data-read-target="this" data-read-swap="outerHTML">{{t("pPubHistMore", "加载更多")}}</button>
 {{end}}
 {{end}}
+{{end}}
+</div>

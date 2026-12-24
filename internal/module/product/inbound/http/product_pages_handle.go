@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	publishAttemptRowsTemplate   = "admin/product/components/publish_attempt_rows.html"
-	publishAttemptDrawerTemplate = "admin/product/components/publish_attempt_drawer.html"
+	publishAttemptDrawerTemplate = "admin/product/drawers/publish_attempt.html"
 	productPriceHistoryLimit     = 20
 )
 
@@ -456,13 +455,11 @@ func (h *ProductHandle) ProductPublishAttempts(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	// 抽屉模式套一层 drawer 片段根：右抽屉只认带 data-drawer-fragment 的单根片段。
-	if c.QueryValue("drawer") == "1" {
-		return c.Fragment(publishAttemptDrawerTemplate, web.Data{
-			"Attempts": res, "ProjectID": req.ProjectID,
-			"ProductID": req.ProductID, "NextPage": res.Page + 1}), nil
-	}
-	return c.Fragment(publishAttemptRowsTemplate, web.Data{
+	data := web.Data{
 		"Attempts": res, "ProjectID": req.ProjectID,
-		"ProductID": req.ProductID, "NextPage": res.Page + 1}), nil
+		"ProductID": req.ProductID}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(publishAttemptDrawerTemplate, data), nil
+	}
+	return c.Block(publishAttemptDrawerTemplate, "publishAttemptRows", data), nil
 }

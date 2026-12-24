@@ -350,16 +350,17 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 		size = publishAttemptMaxSize
 	}
 
-	offset := (pageNo - 1) * size
 	res := &productdto.PublishAttemptListResp{
 		Rows:  []productdto.PublishAttemptRowResp{},
 		Page:  pageNo,
 		Size:  size,
 		Ready: s.presentations != nil,
 	}
-	if !res.Ready || offset >= publishAttemptMaxSize {
+	// 先限制可读取页数，避免超大页码与每页条数相乘溢出。
+	if !res.Ready || pageNo > (publishAttemptMaxSize+size-1)/size {
 		return res, nil
 	}
+	offset := (pageNo - 1) * size
 	want := pageNo * size
 	if want > publishAttemptMaxSize {
 		want = publishAttemptMaxSize
@@ -394,5 +395,8 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 	}
 	res.Rows = rows
 	res.HasMore = (pg.HasMore && offset+len(pageRows) < publishAttemptMaxSize) || len(pg.Rows) > offset+len(pageRows)
+	if res.HasMore {
+		res.NextPage = pageNo + 1
+	}
 	return res, nil
 }

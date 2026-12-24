@@ -55,10 +55,11 @@ type wave2dAttemptReaderStub struct {
 func (s *wave2dAttemptReaderStub) ProductPublishAttempts(_ context.Context, req *productdto.PublishAttemptListReq) (*productdto.PublishAttemptListResp, error) {
 	s.gotReq = req
 	return &productdto.PublishAttemptListResp{
-		Ready:   true,
-		Page:    1,
-		Size:    10,
-		HasMore: true,
+		Ready:    true,
+		Page:     1,
+		Size:     10,
+		HasMore:  true,
+		NextPage: 2,
 		Rows: []productdto.PublishAttemptRowResp{
 			{ID: 1, Trigger: "manual", Outcome: "success"},
 		},
@@ -247,12 +248,23 @@ func TestWave2DPublishAttemptsNextPageUsesNormalizedPage(t *testing.T) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Group("").Scene("product").Fragment().GET("/api/product/publish-attempts", h.ProductPublishAttempts)
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/publish-attempts?projectId=p1&productId=prod-1&drawer=1", nil))
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/publish-attempts?project=p1&productId=prod-1&drawer=1", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("发布历史抽屉应 200，实际 %d：%s", rec.Code, headOf(rec.Body.String()))
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "page=2") {
-		t.Fatalf("未传 page 时 NextPage 应基于归一化后的 res.Page(=1) 算出 page=2：%s", body)
+	if strings.Count(body, "data-drawer-fragment") != 1 || strings.Count(body, "data-row") != 1 {
+		t.Fatalf("抽屉必须只输出一个根和一组发布记录：%s", body)
+	}
+	rec = httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/publish-attempts?project=p1&productId=prod-1", nil))
+	rows := strings.TrimSpace(rec.Body.String())
+	content, opened := strings.CutPrefix(strings.TrimSpace(body), `<div data-drawer-fragment data-drawer-readonly class="ph-box">`)
+	content, closed := strings.CutSuffix(content, "</div>")
+	if rec.Code != http.StatusOK || !opened || !closed || strings.TrimSpace(content) != rows {
+		t.Fatalf("独立行响应必须只包含同一组记录和翻页按钮：%d %s", rec.Code, rows)
+	}
+	if !strings.Contains(body, "project=p1&amp;productId=prod-1&amp;page=2&amp;size=10") {
+		t.Fatalf("加载更多应保留工程、商品及业务层给出的页码和每页条数：%s", body)
 	}
 }

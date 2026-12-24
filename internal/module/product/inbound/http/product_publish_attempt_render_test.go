@@ -66,22 +66,8 @@ func TestProductPublishRecordHistoryButtonAndTemplate(t *testing.T) {
 	}
 }
 
-// 抽屉片段必须单根带 data-drawer-fragment，否则前端会判成「无效抽屉片段」。
-func TestPublishAttemptDrawerFragmentRoot(t *testing.T) {
-	body, err := os.ReadFile("../../../../templates/admin/product/components/publish_attempt_drawer.html")
-	if err != nil {
-		t.Fatalf("读抽屉模板失败: %v", err)
-	}
-	if !strings.Contains(string(body), "data-drawer-fragment") {
-		t.Fatal("抽屉片段根缺少 data-drawer-fragment")
-	}
-	if !strings.Contains(string(body), "publish_attempt_rows.html") {
-		t.Fatal("抽屉片段应复用行模板，不另写一份行结构")
-	}
-}
-
 func TestPublishAttemptRowsFragmentOwnsRowShape(t *testing.T) {
-	body, err := os.ReadFile("../../../../templates/admin/product/components/publish_attempt_rows.html")
+	body, err := os.ReadFile("../../../../templates/admin/product/drawers/publish_attempt.html")
 	if err != nil {
 		t.Fatalf("读片段模板失败: %v", err)
 	}
