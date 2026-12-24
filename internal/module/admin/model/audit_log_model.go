@@ -100,7 +100,10 @@ func (m *AuditLogModel) withSettingScope(ctx context.Context, projectID string, 
 	if pid == "" {
 		return fn(m.db.WithContext(ctx))
 	}
-	return rls.InProjectScope(ctx, m.db, pid, fn)
+	return rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+		// 即使连接角色能绕过 RLS，指定工程时也只读本工程及全局行。
+		return fn(tx.Where("(project_id = ? OR project_id IS NULL)", pid))
+	})
 }
 
 func (m *AuditLogModel) Summary(ctx context.Context, projectID string) (AuditSummaryRow, error) {
