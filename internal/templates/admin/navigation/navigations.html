@@ -15,7 +15,6 @@
 {{canBulkDelete := canAccess("/api/navigation/delete-bulk", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{loadError := .["LoadError"]}}
 <div class="stack">
     {{if loadError}}
@@ -89,14 +88,16 @@
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。")' danger></button>
             </div>
             {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("navStructHead", "菜单结构")}}">
-            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("navColItem", "菜单项")}}</th><th>{{t("navColLink", "链接")}}</th><th>{{t("navColTarget", "打开方式")}}</th><th>{{t("navColSort", "排序")}}</th>{{if hasActions}}<th class="col-actions">{{t("navColActions", "操作")}}</th>{{end}}</tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("navColActions", "操作")' :ariaLabel='t("navStructHead", "菜单结构")'>
+<template x-slot="head">
+    <th t="navColItem">菜单项</th>
+    <th t="navColLink">链接</th>
+    <th t="navColTarget">打开方式</th>
+    <th t="navColSort">排序</th>
+</template>
+
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     {{emptyState(t("navEmpty", "这个位置还没有菜单项。"))}}
                 </td></tr>
                 {{else}}
@@ -104,11 +105,7 @@
                 {{targetLabel := t("navTargetSelf", "当前窗口")}}
                 {{if r.Target == "blank"}}{{targetLabel = t("navTargetBlank", "新标签页")}}{{end}}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
-                    {{if canBulk}}
-                    <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
-                    </td>
-                    {{end}}
+                    <td x-row-check :value='r.ID'></td>
                     <td data-label="{{t("navColItem", "菜单项")}}"><div class="tree-cell" data-tree-depth="{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
                     <td data-label="{{t("navColLink", "链接")}}"><code>{{r.Path}}</code></td>
                     <td data-label="{{t("navColTarget", "打开方式")}}">{{targetLabel}}</td>
@@ -120,8 +117,7 @@
                         <span class="text-mute">—</span>
                         {{end}}
                     </td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{t("uiActionEdit", "编辑")}}</a>
                         {{end}}
@@ -129,13 +125,10 @@
                         <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("navActionDelete", "删除")}}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </form>
         <p class="form-hint" data-filter-empty hidden>{{ t("navFilterEmpty", "没有匹配的菜单项。") }}</p>
     </section>
