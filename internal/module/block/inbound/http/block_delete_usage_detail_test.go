@@ -22,13 +22,14 @@ import (
 func deleteEngine(svc blockcontract.BlockService) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(r)
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Fragment().POST("/api/block/delete", (&Handle{svc: svc}).Delete)
+	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/delete", (&Handle{svc: svc}).Delete)
 	return r
 }
 

@@ -18,8 +18,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
-
 	"go_wp/pkg/web"
 )
 
@@ -91,81 +89,71 @@ func toBlockRow(b blockcontract.BlockResp) blockdto.BlockRow {
 }
 
 // BlocksNewPage 渲染新建块整页：单一表单，不放列表。
-func (h *Handle) BlocksNewPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[blockdto.BlocksPageQueryReq](c)
+func (h *Handle) BlocksNewPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, blockErrScene)
-		return
+		return nil, err
 	}
 	projects, perr := h.projects.List(c.Request().Context())
 	if perr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
-		return
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
 	selected := projectcontract.PickSelected(req.ProjectID, projects)
-	pageview.RenderPage(c, BlocksNewPageTemplate, &blockdto.BlockNewPageData{
+	return c.View(BlocksNewPageTemplate, &blockdto.BlockNewPageData{
 		Projects: projects, SelectedProject: selected,
-	})
+	}), nil
 }
 
 // BlocksEditPage 渲染编辑块整页：主表单只改名字 / 类型 / 复用方式，正文仍归工作台。
-func (h *Handle) BlocksEditPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[blockdto.BlockEditPageQueryReq](c)
+func (h *Handle) BlocksEditPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[blockdto.BlockEditPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, blockErrScene)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	blockID := strings.TrimSpace(req.ID)
 	if projectID == "" || blockID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
-		return
+		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
 	block, derr := h.svc.Detail(c.Request().Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
 	if derr != nil {
-		pageview.FailScene(c, blockErrScene, derr)
-		return
+		return nil, derr
 	}
-	pageview.RenderPage(c, BlocksEditPageTemplate, &blockdto.BlockEditPageData{
+	return c.View(BlocksEditPageTemplate, &blockdto.BlockEditPageData{
 		ID: block.ID, ProjectID: block.ProjectID, Name: block.Name,
 		Kind: block.Kind, Category: block.Category, ReuseMode: block.ReuseMode,
 		Version: block.Version,
-	})
+	}), nil
 }
 
 // BlockEditSave 是编辑块整页的标准表单写：只改主字段，正文仍由工作台保存。
-func (h *Handle) BlockEditSave(c *web.Ctx) {
+func (h *Handle) BlockEditSave(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[blockdto.BlockEditForm](c)
+	form, err := binding.Form[blockdto.BlockEditForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
-		return
+		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
 	version, perr := strconv.ParseUint(strings.TrimSpace(form.ExpectedVersion), 10, 64)
 	if perr != nil || version == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
-		return
+		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
 	if _, uerr := h.svc.Update(c.Request().Context(), &blockcontract.UpdateReq{
 		ID: form.ID, Name: form.Name, Kind: form.Kind, Category: form.Category,
 		ReuseMode: form.ReuseMode, ExpectedVersion: version,
 	}); uerr != nil {
-		pageview.FailScene(c, blockErrScene, uerr)
-		return
+		return nil, uerr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) BlocksList(c *web.Ctx) {
-	req, err := binding.ParseQuery[blockdto.BlocksPageQueryReq](c)
+func (h *Handle) BlocksList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, blockErrScene)
-		return
+		return nil, err
 	}
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
-		return
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
 	data := &blockdto.BlocksPageData{
 		Projects: projects,
@@ -174,8 +162,7 @@ func (h *Handle) BlocksList(c *web.Ctx) {
 	if data.SelectedProject != "" {
 		blocks, err := h.svc.List(c.Request().Context(), &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {
-			pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
-			return
+			return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 		}
 		data.Headers = toBlockRows(blocks, "header")
 		data.Footers = toBlockRows(blocks, "footer")
@@ -186,25 +173,22 @@ func (h *Handle) BlocksList(c *web.Ctx) {
 
 	data.StaleImpact = h.blockStaleImpact(c, c.Request().Context())
 
-	pageview.RenderPage(c, BlocksPageTemplate, data)
+	return c.View(BlocksPageTemplate, data), nil
 }
 
-func (h *Handle) SaveBlockContent(c *web.Ctx) {
+func (h *Handle) SaveBlockContent(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseJSON[blockdto.SaveContentReq](c)
+	req, err := binding.JSON[blockdto.SaveContentReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
-		return
+		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
 
 	current, err := h.svc.Detail(c.Request().Context(), &blockcontract.DetailReq{ID: req.ID})
 	if err != nil {
-		pageview.FailScene(c, blockErrScene, err)
-		return
+		return nil, err
 	}
 	if current == nil {
-		pageview.FailStatus(c, http.StatusNotFound, blockErrScene, blockenums.Err(blockenums.ErrBlockNotFound))
-		return
+		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockNotFound), http.StatusNotFound)
 	}
 	name := current.Name
 	if strings.TrimSpace(req.Name) != "" {
@@ -213,13 +197,12 @@ func (h *Handle) SaveBlockContent(c *web.Ctx) {
 	if _, uerr := h.svc.Update(c.Request().Context(), &blockcontract.UpdateReq{
 		ID: req.ID, Name: name, Document: req.Document, ExpectedVersion: req.ExpectedVersion,
 	}); uerr != nil {
-		pageview.FailScene(c, blockErrScene, uerr)
-		return
+		return nil, uerr
 	}
 
-	pageview.RenderFragment(c, BlockContentSavedTemplate, web.Data{
+	return c.Fragment(BlockContentSavedTemplate, web.Data{
 		"Name": name,
-	})
+	}), nil
 }
 
 const blockErrScene = "block"
@@ -321,11 +304,11 @@ func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...
 	}
 }
 
-func (h *Handle) BlocksStaleDrawer(c *web.Ctx) {
+func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if h == nil || h.pages == nil {
 		c.WriteHeader(http.StatusNotFound)
-		return
+		return nil, nil
 	}
 	res, err := h.pages.ListStalePages(c.Request().Context(), &pagecontract.StalePageListReq{
 		Limit:      blockStalePageLimit,
@@ -334,12 +317,12 @@ func (h *Handle) BlocksStaleDrawer(c *web.Ctx) {
 	if err != nil {
 		logger.Scene("block").Error(err, "读取全站待重建清单失败（抽屉片段）")
 		c.WriteHeader(http.StatusNotFound)
-		return
+		return nil, nil
 	}
 	if res == nil {
 		logger.Scene("block").Warn("全站待重建清单返回空结果（契约实现异常，抽屉片段）")
 		c.WriteHeader(http.StatusNotFound)
-		return
+		return nil, nil
 	}
 	rows := make([]blockdto.StaleDrawerRow, 0, len(res.Pages))
 	projects := make(map[string]struct{}, 2)
@@ -355,10 +338,10 @@ func (h *Handle) BlocksStaleDrawer(c *web.Ctx) {
 		})
 	}
 
-	pageview.RenderBare(c, StalePagesDrawerTemplate, blockdto.StalePagesDrawerView{
+	return c.BareView(StalePagesDrawerTemplate, blockdto.StalePagesDrawerView{
 		Rows: rows, Total: res.Total, Truncated: res.Truncated,
 		Limit: blockStalePageLimit, MultiProject: len(projects) > 1,
-	})
+	}), nil
 }
 
 func rebuildFailureViewOf(stage string, at *utils.JSONTime) blockdto.RebuildFailureView {

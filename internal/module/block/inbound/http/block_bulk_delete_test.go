@@ -76,13 +76,14 @@ func (s *bulkDeleteStubService) ListBlockSourceRefs(context.Context, string) ([]
 func bulkDeleteEngine(svc blockcontract.BlockService) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(r)
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Fragment().POST("/api/block/bulk-delete", (&Handle{svc: svc}).BulkDelete)
+	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/bulk-delete", (&Handle{svc: svc}).BulkDelete)
 	return r
 }
 

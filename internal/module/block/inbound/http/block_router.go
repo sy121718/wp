@@ -24,15 +24,15 @@ func setupBlockRoutes(api *web.Router, svc blockcontract.BlockService) {
 		return
 	}
 	h := &Handle{svc: svc}
-	g := api.Group("/block", mw.SessionAuthMiddleware())
-	g.GET("/list", h.List)
-	g.GET("/detail", h.Detail)
+	g := api.Group("/block", mw.SessionAuthMiddleware()).Scene(blockErrScene)
+	g.JSON().GET("/list", h.List)
+	g.JSON().GET("/detail", h.Detail)
 	g.Fragment().POST("/create", h.Create)
 	g.Fragment().POST("/update", h.Update)
 	g.Fragment().POST("/delete", h.Delete)
 
 	g.Fragment().POST("/bulk-delete", h.BulkDelete)
-	g.POST("/clone", h.CloneAST)
+	g.JSON().POST("/clone", h.CloneAST)
 }
 
 // setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
@@ -41,6 +41,7 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 	if adminPages == nil {
 		return
 	}
+	adminPages = adminPages.Scene(blockErrScene)
 	h := NewHandle(blocks, projects, pages...)
 
 	adminPages.GET("/blocks",
