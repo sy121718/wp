@@ -21,10 +21,12 @@
     }
     function entry(form) {
         const submitters = Array.from(form.elements).filter(el => el.type === 'submit' && !el.matches(':disabled'));
-        if (form.method !== 'post' || form.getAttribute('hx-post') !== form.getAttribute('action') || submitters.length !== 1) throw Error('未找到唯一就绪的原生 HTMX 表单');
+        if (!form.matches('form[method="post"][action^="/api/site/"][data-write][data-write-session="visitor"][data-write-target="result"][data-write-swap="innerHTML"]') ||
+            form.matches('[hx-post],[data-write-include],[data-write-builder]') || form.querySelectorAll('[data-write-result]').length !== 1 ||
+            submitters.length !== 1) throw Error('未找到唯一就绪的访客原生表单');
         const submitter = submitters[0];
-        if (Array.from(form.elements).some(el => !el.matches(':disabled') && el.matches('[formaction],[formmethod],[formenctype],[hx-post],[hx-delete],[hx-put],[hx-patch],[hx-include],[hx-vals]'))) throw Error('存在独立请求或额外参数，不能借用整张表单的证据');
-        return {endpoint: 'POST ' + form.getAttribute('hx-post'), body: new URLSearchParams(new FormData(form, submitter)).toString()};
+        if (Array.from(form.elements).some(el => !el.matches(':disabled') && el.matches('[formaction],[formmethod],[formenctype],[data-write-include],[data-write-builder],[hx-post],[hx-delete],[hx-put],[hx-patch],[hx-include],[hx-vals]'))) throw Error('存在独立请求或额外参数，不能借用整张表单的证据');
+        return {endpoint: 'POST ' + form.getAttribute('action'), body: new URLSearchParams(new FormData(form, submitter)).toString()};
     }
     window.addEventListener('load', async () => {
         const output = document.createElement('pre'); output.id = 'observed-write-fields'; document.body.append(output);

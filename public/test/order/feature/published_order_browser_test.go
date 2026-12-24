@@ -12,8 +12,10 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
+	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
+	"go_wp/internal/routers"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/jsonx"
@@ -24,7 +26,6 @@ import (
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -73,7 +74,21 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 		}
 	}
 
+	const host = "orders.example.test"
+	siteID := support.ActivateBrowserSite(t, f.db, f.projectID, host)
+	sites := projectservice.NewSiteService(f.db, nil)
+	registry := projectservice.NewHostRegistry()
+	bindings, err := projectservice.LoadHostBindings(t.Context(), f.db, false)
+	if err != nil || !registry.Replace(1, bindings) {
+		t.Fatalf("加载站点域名失败：%v", err)
+	}
+	root, err := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	r := web.New(nil)
+	r.Static(publish.RuntimeAssetURLDir, filepath.Join(publish.SharedAssetRoot(), publish.RuntimeAssetURLDir))
+	r.Use(routers.HostContextMiddleware(registry))
 	jet.InstallRenderScope()
 	r.SetRenderer(templates.NewJetHTMLRender("", false))
 	r.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
@@ -85,6 +100,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()
 
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: sites})
 	pages.SetTemplateExistencePort(contenttemplateservice.NewService(f.db, f.projects, core.NewEntitySourceRegistry()))
 	orderDoc, err := (presets.BusinessPresetRegistry{}).ResolvePreset(t.Context(), "commerce.orders", 1)
 	if err != nil {
@@ -96,7 +112,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 		if path == "/plain" {
 			kind = "archive"
 		}
-		page, err := pages.Create(t.Context(), &pagedto.CreateReq{ProjectID: f.projectID, Kind: kind, ContentTargetType: "none", DraftPath: path, DraftDocument: []byte(doc)})
+		page, err := pages.Create(t.Context(), &pagedto.CreateReq{ProjectID: f.projectID, SiteID: siteID, Kind: kind, ContentTargetType: "none", DraftPath: path, DraftDocument: []byte(doc)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,20 +129,19 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		entry, ok := publish.ResolveActiveEntry(publish.ActiveRoot(), artifact.CanonicalPath)
+		entry, ok := publish.ResolveActiveEntry(root, artifact.CanonicalPath)
 		if !ok {
 			t.Fatalf("%s 未解析到访问面的激活文件", artifact.CanonicalPath)
 		}
 		in[path] = artifact.CanonicalPath
-		r.StaticFile(artifact.CanonicalPath, filepath.Join(publish.ActiveRoot(), entry, "index.html"))
+		r.StaticFile(artifact.CanonicalPath, filepath.Join(root, entry, "index.html"))
 	}
 	preview, err := pages.CompilePreview(t.Context(), []byte(orderDoc), f.projectID, in["/orders"], "zh-CN", false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	r.GET("/preview", func(c *web.Ctx) { c.Bytes(http.StatusOK, "text/html; charset=utf-8", preview) })
-	server := httptest.NewServer(r)
-	defer server.Close()
+	server := support.NewBrowserSiteServer(t, r, host)
 	in["origin"] = server.URL
 	input, err := jsonx.Marshal(in)
 	if err != nil {

@@ -12,12 +12,12 @@
 <p class="sky-minicart-empty" data-cart-empty hidden>{{ t("cartempty", "购物车是空的") }}</p>
 <ul class="sky-minicart-items" data-cart-items></ul>
 <template data-cart-row><li class="sky-minicart-item"><span class="sky-minicart-name"><span data-cart-name></span><span class="sky-minicart-variant" data-cart-variant></span></span><span class="sky-minicart-unit" data-cart-unit></span>
-<form class="sky-minicart-qty" method="post" action="/api/site/cart/ui/quantity" data-cart-operation="quantity" data-cart-update data-write data-write-session="visitor" hx-post="/api/site/cart/ui/quantity" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+<form class="sky-minicart-qty" method="post" action="/api/site/cart/ui/quantity" data-cart-operation="quantity" data-cart-update data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <input type="hidden" name="projectId" value="{{ .V.ProjectID }}"><input type="hidden" name="variantId"><input class="sky-cart-qty-input" type="number" name="quantity" min="0" required inputmode="numeric" aria-label="{{ t("cartqtyaria", "数量") }}"><button class="sky-minicart-qty-submit" type="submit" data-cart-submit disabled>{{ t("cartupdate", "更新") }}</button>
-<div data-cart-result></div><div data-write-status role="status" hidden></div></form>
-<form class="sky-minicart-qty" method="post" action="/api/site/cart/ui/quantity" data-cart-operation="quantity" data-write data-write-session="visitor" hx-post="/api/site/cart/ui/quantity" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+<div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div></form>
+<form class="sky-minicart-qty" method="post" action="/api/site/cart/ui/quantity" data-cart-operation="quantity" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <input type="hidden" name="projectId" value="{{ .V.ProjectID }}"><input type="hidden" name="variantId"><input type="hidden" name="quantity" value="0"><button class="sky-minicart-qty-submit" type="submit" data-cart-submit data-cart-remove disabled>{{ t("cartremove", "移除") }}</button>
-<div data-cart-result></div><div data-write-status role="status" hidden></div></form>
+<div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div></form>
 <span class="sky-minicart-line" data-cart-line></span><span class="sky-minicart-note" data-cart-stock></span></li></template>
 <div class="sky-minicart-footer">
 <p class="sky-minicart-discount" data-cart-discount-wrap hidden><span>{{ t("cartdiscount", "活动优惠") }}</span><strong data-cart-discount></strong></p>

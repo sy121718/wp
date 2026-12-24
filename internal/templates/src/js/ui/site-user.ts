@@ -1,4 +1,4 @@
-/* 会话与私有事实来自站点读取基座；写入只消费 HTMX 已交换到本表单的 Jet 回执。 */
+/* 会话与私有事实来自站点读取基座；写入只消费 写基座已交换到本表单的 Jet 回执。 */
 
 /** 一则在途的资料/设备读取。 */
 interface UserPrivateRead {
@@ -247,8 +247,6 @@ interface SiteDataErrorDetail {
         });
         host.querySelector<HTMLElement>('[data-user-empty]')!.hidden = devices.length !== 0;
         enable(root);
-        // 行内撤销表单从 template 克隆；只把新插入的设备列表交给 HTMX 认领。
-        if (devices.length) list.dispatchEvent(new CustomEvent('wb:rescan', {bubbles:true, detail:{el:list}}));
     }
     siteData!.register('userSession', function (node, data) {
         if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean') return;
@@ -371,7 +369,7 @@ interface SiteDataErrorDetail {
     }
     global.document.addEventListener('write:success', function (event) {
         var form = event.target as HTMLFormElement, root = owner(form);
-        if (!root || !form.matches('form[data-user-flow][data-write-session="visitor"]') || !form.getAttribute('hx-post')?.startsWith('/api/site/user/ui/') || global.WPSitePreview?.active) return;
+        if (!root || !form.matches('form[data-user-flow][data-write-session="visitor"]') || !form.matches('form[data-write][method="post"]') || !form.getAttribute('action')?.startsWith('/api/site/user/ui/') || global.WPSitePreview?.active) return;
         var receipt = form.querySelector('[data-user-result] > [data-user-receipt][role="status"]');
         if (!receipt || receipt.closest('form') !== form) return;
         var flow = form.getAttribute('data-user-flow');

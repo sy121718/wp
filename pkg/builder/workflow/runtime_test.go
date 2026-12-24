@@ -76,8 +76,8 @@ func TestWorkflowRuntimeInNode(t *testing.T) {
 	}
 }
 
-// TestWorkflowHTMXBrowser 从源码转译，避免生成资产滞后掩盖请求协议缺陷。
-func TestWorkflowHTMXBrowser(t *testing.T) {
+// TestWorkflowNativeWriteBrowser 从源码转译，避免生成资产滞后掩盖请求协议缺陷。
+func TestWorkflowNativeWriteBrowser(t *testing.T) {
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用独立 Chromium")
 	}
@@ -85,8 +85,9 @@ func TestWorkflowHTMXBrowser(t *testing.T) {
 	root := filepath.Clean(filepath.Join(filepath.Dir(file), "../../.."))
 	dir := t.TempDir()
 	for name, source := range map[string]string{
-		"workflow.js": "pkg/builder/workflow/enhance.ts",
-		"wp-htmx.js":  "pkg/view/ui/src/js/ui/wp-htmx.ts",
+		"workflow.js":    "pkg/builder/workflow/enhance.ts",
+		"native-form.js": "pkg/view/ui/src/js/ui/native-form.ts",
+		"request.js":     "pkg/view/ui/src/js/ui/request.ts",
 	} {
 		raw, err := os.ReadFile(filepath.Join(root, source))
 		if os.Getenv("GOWP_WORKFLOW_HEAD_BASELINE") == "1" {
@@ -103,11 +104,11 @@ func TestWorkflowHTMXBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cmd := exec.Command("node", filepath.Join(root, "internal/module/workbench/inbound/fixtures/workflow_polish_browser.cjs"), "--source", dir, root)
+	cmd := exec.Command("node", filepath.Join(root, "internal/module/workbench/inbound/fixtures/workflow_polish_browser.cjs"), "--source", dir)
 	raw, err := cmd.CombinedOutput()
 	t.Log(string(raw))
 	if err != nil {
-		t.Fatalf("真实 HTMX 工作流失败: %v", err)
+		t.Fatalf("真实访客表单工作流失败: %v", err)
 	}
 }
 

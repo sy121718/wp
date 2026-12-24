@@ -23,7 +23,7 @@ func TestOrderListCompilesPrivateReadsAndHTMLReturnForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`data-component-instance="orders-a"`, `data-component-instance="orders-b"`, `data-site-view="ordersList"`, `/api/site/orders?`, `limit=5`, `data-component-part="list"`, `data-component-part="detail"`, `data-component-part="return"`, `data-component-part="result"`, `hx-post="/api/site/orders/ui/returns"`, `hx-target="find [data-orders-receipt]"`, `data-write-session="visitor"`, `data-orders-fields disabled`, `name="orderItemId" disabled`, `name="quantity"`, `我的订单记录`} {
+	for _, want := range []string{`data-component-instance="orders-a"`, `data-component-instance="orders-b"`, `data-site-view="ordersList"`, `/api/site/orders?`, `limit=5`, `data-component-part="list"`, `data-component-part="detail"`, `data-component-part="return"`, `data-component-part="result"`, `action="/api/site/orders/ui/returns"`, `data-write-target="result" data-write-swap="innerHTML"`, `data-orders-receipt data-write-result`, `data-write-session="visitor"`, `data-orders-fields disabled`, `name="orderItemId" disabled`, `name="quantity"`, `我的订单记录`} {
 		if !strings.Contains(cp.HTML, want) {
 			t.Errorf("缺完整静态流程 %s", want)
 		}

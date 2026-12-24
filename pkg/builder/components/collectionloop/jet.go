@@ -2,6 +2,7 @@ package collectionloop
 
 import (
 	"fmt"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,9 +35,17 @@ type View struct {
 	// ItemNodes 是单页模式的循环项；分页模式为 nil。
 	ItemNodes [][]*core.NodeView
 
-	// FilterEndpoint / TargetID 仅在作者显式配置外部筛选接口时填充，供 HTMX 增量替换与推入浏览器 URL。
+	// FilterEndpoint / TargetID 仅在作者显式配置外部筛选接口时填充，用于按页增强，浏览器历史由原生锚点负责。
 	FilterEndpoint string
 	TargetID       string
+}
+
+// DeclareFeatures 仅在确实输出动态页码时选择增强脚本。
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if len(v.Pages) > 0 && v.FilterEndpoint != "" {
+		return []string{"data-loop-page"}, nil
+	}
+	return nil, nil
 }
 
 // LoopPage 是一页的锚点、页码文案与已渲染的项。
@@ -105,12 +114,16 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	// 样本项不分页：画布上要看全「重复结构」，页码条留给真实数据。
 	ep := strings.TrimSpace(p.FilterEndpoint)
-	if ep != "" && !sample {
+	var endpoint *url.URL
+	if !sample && strings.HasPrefix(ep, "/") && !strings.HasPrefix(ep, "//") && !strings.ContainsAny(ep, "#\\") {
+		endpoint, _ = url.ParseRequestURI(ep)
+	}
+	if endpoint != nil {
 		view.FilterEndpoint = ep
 		view.TargetID = "sky-loop-" + core.NodeClass(node.ID)
 	}
 	if pageSize := effectivePageSize(p.PageSize); !empty && !sample && pageSize > 0 && len(itemNodes) > pageSize {
-		view.Pages = splitPages(node.ID, itemNodes, pageSize, view.FilterEndpoint)
+		view.Pages = splitPages(node.ID, itemNodes, pageSize, endpoint)
 	} else if !empty {
 		view.ItemNodes = itemNodes
 	}
@@ -133,8 +146,12 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 }
 
 // splitPages 按每页条数切块，锚点用节点 id 保证同页多个循环互不串页。
-func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int, filterEndpoint string) []LoopPage {
+func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int, endpoint *url.URL) []LoopPage {
 	pages := make([]LoopPage, 0, (len(itemNodes)+pageSize-1)/pageSize)
+	var q url.Values
+	if endpoint != nil {
+		q = endpoint.Query()
+	}
 	for start := 0; start < len(itemNodes); start += pageSize {
 		end := start + pageSize
 		if end > len(itemNodes) {
@@ -143,12 +160,11 @@ func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int, filte
 		index := len(pages) + 1
 		label := strconv.Itoa(index)
 		epURL := ""
-		if filterEndpoint != "" {
-			sep := "?"
-			if strings.Contains(filterEndpoint, "?") {
-				sep = "&"
-			}
-			epURL = filterEndpoint + sep + "page=" + label
+		if endpoint != nil {
+			u := *endpoint
+			q.Set("page", label)
+			u.RawQuery = q.Encode()
+			epURL = u.String()
 		}
 		pages = append(pages, LoopPage{
 			Anchor:      "sky-loop-" + nodeID + "-p" + label,

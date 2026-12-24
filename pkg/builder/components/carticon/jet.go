@@ -89,8 +89,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 
 		return attrs, nil
 	}
-	attrs = append(attrs, "data-site-read", "data-site-cart", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-part")
-	if v.HasCheckoutAction {
+	attrs = append(attrs, "data-site-read", "data-site-cart", "data-component-part")
+	if !v.Summary {
+		attrs = append(attrs, "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status")
+	}
+	if !v.Summary && v.HasCheckoutAction {
 		attrs = append(attrs, "data-component-action")
 	}
 	if v.UseDetails {

@@ -59,7 +59,7 @@ func uiCSSSections() []uiCSSSection {
 
 		{id: "tabs", anchor: "页签（tabs）基座 —— UIK-011", trigger: sectionTriggerClasses},
 
-		{id: "htmx-progress", anchor: "/* ===== HTMX 全局进度（js/ui/htmx-progress.js）=====", trigger: sectionTriggerClasses},
+		{id: "request-progress", anchor: "/* ===== 请求全局进度（js/ui/request-progress.js）=====", trigger: sectionTriggerClasses},
 	}
 }
 
@@ -71,15 +71,16 @@ func uiCSSSectionResourcesWithoutStyle() map[string]string {
 		"site-orders.js":   "订单售后JSON视图行为，外观由订单组件静态CSS提供",
 		"requires_js.js":   "放行依赖脚本的提交按钮，只有行为，无样式",
 		"showif.js":        "表单字段条件显示的行为脚本，无样式，外观由表单组件 CSS 提供",
-		"wp-htmx.js":       "写请求基座与控件到 HTMX 的接线，只有行为，无独立样式",
+		"request.js":       "原生写请求基座，只有行为，无独立样式",
 		"site-commerce.js": "消费购物车事实的行为脚本，外观由静态壳与组件样式提供",
 		"site-user.js":     "消费访客会话和账号表单 HTML 回执的行为脚本，外观由静态账号表单提供",
+		"site-loop.js":     "集合分页行为只更新当前锚点，样式由构建期组件提供",
 		"site-catalog.js":  "列表与搜索JSON视图行为，外观由组件静态CSS提供",
 		"site-product.js":  "商品事实展示的行为脚本，无样式，外观归宿主组件",
 		"site-variant.js":  "商品规格联动：按 data-sky-variant-* 原地替换已渲染内容，无样式，外观归宿主组件",
-		"htmx.min.js":      "行为库：htmx 指令不带来任何基座外观（它的过渡类在 htmx 源码里）",
+		"native-form.js":   "原生表单提交行为由事件委托处理，无样式",
 		"_util.js":         "基座助手：只提供 WBUI 注册表与工具函数，无样式",
-		"index.js":         "基座入口：DOM 扫描与 htmx:after:swap 重扫，无样式",
+		"index.js":         "基座入口：DOM 扫描与局部更新后重扫，无样式",
 		"iconfield.js":     "图标选择字段的外观属于宿主页面的表单布局（后台外壳的 theme.css），没有独立基座段；产物里没有它的消费方",
 	}
 }

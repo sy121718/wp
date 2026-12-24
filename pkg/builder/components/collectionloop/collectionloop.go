@@ -106,8 +106,8 @@ type Props struct {
 	// PageSize 大于 0 时按页切分，页码链接用 #锚点 切换，静态页无需脚本。
 	PageSize int `json:"pageSize,omitempty" ct:"number,min=0,max=48,sec=data,label=每页条数(0=不分页)"`
 
-	// FilterEndpoint 可选的 HTMX 外部筛选/分页接口：留空保持纯静态 HTML；
-	// 配置站内相对路径后输出稳定容器 ID 与 hx-get / hx-target / hx-swap / hx-push-url="true"。
+	// FilterEndpoint 可选的站内分页片段接口：留空保持纯静态 HTML；
+	// 无论是否增强，页码链接始终指向当前文档的静态页锚点。
 	FilterEndpoint string `json:"filterEndpoint,omitempty" ct:"url,maxlen=200,sec=data,label=外部筛选分页接口" l10n:"-"`
 
 	EmptyMode string `json:"emptyMode,omitempty" ct:"select,text=显示提示,hide=隐藏组件,node=用空态子节点,sec=data,label=空数据" l10n:"-"`

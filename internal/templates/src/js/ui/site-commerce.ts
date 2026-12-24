@@ -1,4 +1,4 @@
-/* 购物车只读视图消费服务端快照；写操作由 HTMX 提交，成功必须有本表单刚交换的 Jet 回执。 */
+/* 购物车只读视图消费服务端快照；写操作由写基座提交，成功必须有本表单刚交换的 Jet 回执。 */
 
 type CartItem = import('./browser-contracts.generated.d.ts').CartItem;
 type CartSnapshot = import('./browser-contracts.generated.d.ts').CartSnapshot;
@@ -278,7 +278,6 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 row.setAttribute('data-variant-id', item.variantId);
                 row.querySelectorAll<HTMLInputElement>('[name="variantId"]').forEach(function (field) { field.value = item.variantId; });
                 host!.appendChild(row);
-                global.document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: row } }));
             }
             old.delete(item.variantId);
             row.classList.toggle('is-missing', !!item.missing);

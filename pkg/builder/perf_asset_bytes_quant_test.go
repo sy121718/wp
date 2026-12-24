@@ -57,42 +57,20 @@ func perfCompile(t *testing.T, docJSON string) *CompiledPage {
 	return res
 }
 
-func TestPerfQuantHtmxInlineBytes(t *testing.T) {
-	htmx, err := templates.StaticJS("ui/htmx.min.js")
-	if err != nil {
-		t.Fatalf("读取 htmx.min.js: %v", err)
+func TestPerfQuantNativeWriteInlineBytes(t *testing.T) {
+	sources := realUISources(t)
+	static := perfCompile(t, rootDoc(`[{"id":"title","type":"core.heading","props":{"text":"页面"}}]`))
+	form := perfCompile(t, rootDoc(`[{"id":"contact","type":"core.form","props":{"fields":[{"name":"email","label":"邮箱","type":"email"}]}}]`))
+	base, result := renderOrFatal(t, static), renderOrFatal(t, form)
+	var bytes int
+	for _, file := range []string{"request.js", "native-form.js"} {
+		src := sources[file]
+		if src == "" || strings.Contains(base, src) || strings.Count(result, src) != 1 {
+			t.Fatalf("%s 只应出现在真实表单页且仅一次", file)
+		}
+		bytes += len(src)
 	}
-	ver, _ := templates.StaticJS("ui/htmx.VERSION")
-	t.Logf("[PERF-015] htmx 源文件字节 = %d（version=%q, gzip=%d）", len(htmx), strings.TrimSpace(ver), gzipLen(htmx))
-
-	doc := rootDoc("[" +
-		"{\"id\":\"b1\",\"type\":\"core.button\",\"props\":{\"text\":\"按钮一\",\"action\":\"internal\",\"value\":\"/a\"}}," +
-		"{\"id\":\"b2\",\"type\":\"core.button\",\"props\":{\"text\":\"按钮二\",\"action\":\"internal\",\"value\":\"/b\"}}" +
-		"]")
-	res := perfCompile(t, doc)
-
-	base := renderOrFatal(t, res)
-
-	withHx := *res
-	withHx.Features = nil
-	withHx.HTML = res.HTML + "<span class=\"sky-x-live\" hx-get=\"/_fragments/productVariantAvailability?variantIds=1\" hx-trigger=\"load, every 60s\" hx-swap=\"innerHTML\"></span>"
-	hy := renderOrFatal(t, &withHx)
-
-	delta := len(hy) - len(base)
-	t.Logf("[PERF-015] 无 hx- 页产物 = %d 字节", len(base))
-	t.Logf("[PERF-015] 含 hx- 页产物 = %d 字节", len(hy))
-	t.Logf("[PERF-015] 单条 hx- 属性换来的增量 = %d 字节（占含 hx- 页产物的 %.1f%%）",
-		delta, 100*float64(delta)/float64(len(hy)))
-	if delta > 0 {
-		t.Logf("[PERF-015] 增量中 htmx 占比 = %.1f%%", 100*float64(len(htmx))/float64(delta))
-	}
-	t.Logf("[PERF-015] 整页 gzip: 无 hx- %d → 含 hx- %d（增量 %d 字节）",
-		gzipLen(base), gzipLen(hy), gzipLen(hy)-gzipLen(base))
-
-	sig := htmx[:32]
-	if n := strings.Count(hy, sig); n != 1 {
-		t.Errorf("htmx 在同一产物中出现 %d 次（应恰好 1 次）", n)
-	}
+	t.Logf("原生写入脚本 %d 字节，纯展示 %d（gzip %d），通用表单 %d（gzip %d）", bytes, len(base), gzipLen(base), len(result), gzipLen(result))
 }
 
 func TestPerfQuantScopedCSSGrowth(t *testing.T) {

@@ -42,7 +42,7 @@ func TestPublishedFormFieldNames(t *testing.T) {
 			continue
 		}
 		a := formFieldAttrs(form)
-		if a["method"] != "post" || a["action"] != "/api/site/form/submit" || a["hx-post"] != a["action"] {
+		if a["method"] != "post" || a["action"] != "/api/site/form/submit" || a["data-write-target"] != "this" || a["data-write-swap"] != "outerHTML" {
 			t.Fatalf("实际表单未提交到站点收件端点：%v", a)
 		}
 		head := map[string]string{}

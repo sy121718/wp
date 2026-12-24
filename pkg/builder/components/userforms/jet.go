@@ -28,7 +28,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = []string{
 		"data-component-instance", "data-component-part", "data-user-form", "data-site-read", "data-site-view",
 		"data-user-flow", "data-user-result", "data-write", "data-write-session", "data-write-status",
-		"hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable",
+		"data-write-target", "data-write-swap", "data-write-result",
 	}
 	if v.HasAuthenticatedAction {
 		attrs = append(attrs, "data-component-action")

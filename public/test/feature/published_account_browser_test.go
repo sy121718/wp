@@ -47,13 +47,15 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
+	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: cfg, InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			// 保留真实装配的路由、守卫、服务与模板，不启动投递和巡检等后台循环。
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()
-			routers.StartAssembly(ctx, e, nil).Stop()
+			assembly = routers.StartAssembly(ctx, e, nil)
+			assembly.Stop()
 		},
 	})
 	if err != nil {
@@ -86,15 +88,19 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	if err := db.Create(&member).Error; err != nil {
 		t.Fatal(err)
 	}
-	// 正常的邮件抑制策略给出可核验的「未入队」事实，也不需要任何外部投递。
+	// 事务邮件拦截硬退信与投诉。真实硬退信名单可验证未入队回执，无需配置发信账号。
 	const suppressed = "suppressed@example.invalid"
-	if err := db.Create(&mailmodel.MailSuppressionEntity{Email: suppressed, Reason: mailmodel.SuppressionReasonManual}).Error; err != nil {
+	if err := db.Create(&mailmodel.MailSuppressionEntity{Email: suppressed, Reason: mailmodel.SuppressionReasonHardBounce}).Error; err != nil {
 		t.Fatal(err)
 	}
-	pageID, accountPath := publishAccountTestPage(t, engine, admin, projectID, "/member", "home", `[{"id":"entry","type":"core.userForms","props":{"mode":"login"}},{"id":"neighbor","type":"core.userForms","props":{"mode":"preference"}}]`)
-	_, plainPath := publishAccountTestPage(t, engine, admin, projectID, "/plain", "archive", `[{"id":"title","type":"core.heading","props":{"text":"普通页面正文"}}]`)
-	server := httptest.NewServer(engine)
-	t.Cleanup(server.Close)
+	const host = "account.example.test"
+	siteID := support.ActivateBrowserSite(t, db, projectID, host)
+	if _, err := assembly.ReloadHosts(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	pageID, accountPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/member", "home", `[{"id":"entry","type":"core.userForms","props":{"mode":"login"}},{"id":"neighbor","type":"core.userForms","props":{"mode":"preference"}}]`)
+	_, plainPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/plain", "archive", `[{"id":"title","type":"core.heading","props":{"text":"普通页面正文"}}]`)
+	server := support.NewBrowserSiteServer(t, engine, host)
 	input, err := json.Marshal(map[string]string{
 		"origin": server.URL, "account": accountPath, "plain": plainPath, "preview": "/workbench/preview?id=" + pageID,
 		"adminCookie": admin.Cookie, "username": member.Username, "password": password, "nickname": nickname, "suppressed": suppressed,
@@ -113,9 +119,9 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	}
 	var blocked int64
 	if err := db.Model(&mailmodel.MailLogEntity{}).Where("to_email = ? AND status = ?", suppressed, mailmodel.LogStatusSuppressed).Count(&blocked).Error; err != nil || blocked != 1 {
-		t.Fatalf("注册应有一次对应的邮件抑制记录，实际 %d：%v", blocked, err)
+		t.Fatalf("注册应有一次对应的硬退信抑制记录，实际 %d：%v", blocked, err)
 	}
-	t.Log("PG 核对：注册邮件抑制记录 1 条")
+	t.Log("PG 核对：注册邮件硬退信抑制记录 1 条")
 }
 
 func startAccountTestRedis(t *testing.T) {
@@ -138,7 +144,7 @@ func startAccountTestRedis(t *testing.T) {
 	t.Fatal("私有 Redis 未监听测试套接字；不回退到共享服务")
 }
 
-func publishAccountTestPage(t *testing.T, engine *web.Router, admin *support.AdminSession, projectID, path, kind, nodes string) (string, string) {
+func publishAccountTestPage(t *testing.T, engine *web.Router, admin *support.AdminSession, projectID, siteID, path, kind, nodes string) (string, string) {
 	t.Helper()
 	post := func(operation string, body any) *httptest.ResponseRecorder {
 		t.Helper()
@@ -157,7 +163,7 @@ func publishAccountTestPage(t *testing.T, engine *web.Router, admin *support.Adm
 		return r
 	}
 	var page struct{ ID string }
-	created := post("create", map[string]any{"projectId": projectID, "kind": kind, "contentTargetType": "none", "draftPath": path,
+	created := post("create", map[string]any{"projectId": projectID, "siteId": siteID, "kind": kind, "contentTargetType": "none", "draftPath": path,
 		"draftDocument": map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": json.RawMessage(nodes)}})
 	if err := support.DecodeResponseData(created, &page); err != nil || page.ID == "" {
 		t.Fatalf("创建 %s 未取得页面 ID：%v", path, err)

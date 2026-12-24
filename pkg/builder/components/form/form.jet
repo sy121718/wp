@@ -3,7 +3,7 @@
 {{ import "/ui/textarea.jet" }}
 {* 表单声明字段与校验要求；同一字段的标签和控件共享一个容器。
    失败只更新本表单的状态区，成功才替换本表单。无脚本时不开放提交。 *}
-<form class="{{ .Classes }}" method="post" action="/api/site/form/submit" data-write="custom" data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" hx-post="/api/site/form/submit" hx-target="closest form" hx-swap="outerHTML">
+<form class="{{ .Classes }}" method="post" action="/api/site/form/submit" data-write data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" data-write-target="this" data-write-swap="outerHTML">
     <input type="hidden" name="page_path" value="{{ .V.PagePath }}">
     <input type="hidden" name="project" value="{{ .V.ProjectID }}">
     <input class="sky-form-hp" type="text" name="_hp" tabindex="-1" autocomplete="off" aria-hidden="true" aria-label="_hp">

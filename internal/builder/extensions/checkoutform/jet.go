@@ -219,7 +219,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Unavailable {
 		return nil, nil
 	}
-	attrs = []string{"data-write", "data-site-read", "data-site-cart", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance", "data-component-part"}
+	attrs = []string{"data-write", "data-site-read", "data-site-cart", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance", "data-component-part"}
 	if v.HasBackAction || v.HasSuccessAction {
 		attrs = append(attrs, "data-component-action")
 	}

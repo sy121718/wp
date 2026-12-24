@@ -47,7 +47,7 @@
   display: grid;
 }
 
-&.sky-loop-paged:has(> .sky-loop-page:target) > .sky-loop-page:first-of-type {
+&.sky-loop-paged:has(> .sky-loop-page:target) > .sky-loop-page:first-of-type:not(:target) {
   display: none;
 }
 

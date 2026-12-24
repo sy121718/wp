@@ -61,6 +61,5 @@ function initMobileToolbarAutoHide(){
 function initMobileToolbarAll(){initMobileToolbarAutoHide();initSkyThemeToggle();}
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initMobileToolbarAll,{once:true});}
 else{initMobileToolbarAll();}
-document.addEventListener('htmx:after:swap',initMobileToolbarAll);
 document.addEventListener('wb:content-ready',initMobileToolbarAll);
 })();

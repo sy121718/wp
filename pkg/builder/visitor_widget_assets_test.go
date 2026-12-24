@@ -15,6 +15,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 	account := probeNode("account", "core.userForms", `{"mode":"login"}`)
 	add := probeNode("add", "core.addToCart", `{}`)
 	cart := probeNode("cart", "core.cartIcon", `{}`)
+	summary := probeNode("summary", "core.cartIcon", `{"mode":"summary"}`)
 	checkout := probeNode("checkout", "core.checkoutForm", `{}`)
 	orders := probeNode("orders", "core.orderList", `{}`)
 	text := probeNode("text", "core.heading", `{"text":"data-site-cart /api/site/cart data-site-orders /api/site/orders data-user-form"}`)
@@ -29,6 +30,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 		{"账号", []*core.Node{account}, []string{accountJS}},
 		{"加购", []*core.Node{add}, []string{cartJS}},
 		{"购物车", []*core.Node{cart}, []string{cartJS}},
+		{"只读摘要", []*core.Node{summary}, []string{cartJS}},
 		{"结算", []*core.Node{checkout}, []string{cartJS}},
 		{"订单", []*core.Node{orders}, []string{ordersJS}},
 		{"混合", []*core.Node{orders, checkout, cart, add, account}, []string{accountJS, cartJS, ordersJS}},
@@ -40,6 +42,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 				WithProjectID("project-1"), WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())),
 				WithArchiveEntity("product", "current-product"), WithContentResolver(variantFixtureResolver{}))
 			doc := renderOrFatal(t, page)
+			t.Logf("真实发布产物 %s 原始=%d gzip=%d", tc.name, len(doc), gzipLen(doc))
 			if tc.nodes[0] == countdown && !strings.Contains(doc, "function initCountdowns") {
 				t.Fatal("本地倒计时仍须携带自己的增强")
 			}
@@ -51,8 +54,10 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 			}
 
 			var want []string
-			if len(tc.widgets) != 0 {
-				want = slices.Concat([]string{"htmx.min.js", "site-data.js", "wp-htmx.js"}, tc.widgets)
+			if tc.nodes[0] == summary {
+				want = []string{"site-data.js", cartJS}
+			} else if len(tc.widgets) != 0 {
+				want = slices.Concat([]string{"site-data.js", "request.js", "native-form.js"}, tc.widgets)
 				if _, ok := attrs["data-requires-js"]; ok {
 					want = append(want, "requires_js.js")
 				}

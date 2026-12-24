@@ -17,10 +17,14 @@ test('模拟状态只来自预览meta，发布页面忽略遗留状态且上下�
  assert.equal(preview('readonly','forbidden').api.state,'forbidden');
  assert.equal(preview('readonly','variant-required').api.state,'variant-required');
 });
-test('模拟预览阻止旧片段/私人JSON的HTMX读取，不影响静态资源',()=>{
- const {events}=preview('readonly');
- for(const [path,blocked] of [['/api/site/user/account',true],['/_fragments/orderList',true],['/static/logo.svg',false]]){
-  let prevented=0;events['htmx:config:request']({detail:{ctx:{request:{action:path,method:'GET'}}},preventDefault:()=>prevented++});assert.equal(prevented,blocked?1:0);
+test('模拟预览阻止私人数据和业务片段读取，不影响静态资源', async () => {
+ const e = require('./write-base-test-env.cjs').env();
+ e.window.WPSitePreview = preview('readonly').api;
+ for (const action of ['/api/site/user/account','/_fragments/orderList']) {
+  assert.equal(await e.start({method:'GET',action}).done, false);
  }
- assert.equal(preview(null).events['htmx:config:request'],undefined);
+ assert.equal(e.sends.length,0);
+ const read = e.start({method:'GET',action:'/static/logo.svg'});
+ assert.equal(e.sends.length,1);
+ assert.equal(await e.finish(read),true);
 });

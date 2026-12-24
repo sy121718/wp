@@ -184,7 +184,7 @@ func TestDeclareFeatures(t *testing.T) {
 	choice := FormField{Type: FieldSelect}
 	conditional := FormField{Type: FieldText, ShowIfField: "name"}
 	both := FormField{Type: FieldSelect, ShowIfField: "name"}
-	base := []string{"data-write", "data-write-session", "data-site-read", "data-site-view", "data-requires-js", "data-write-status", "hx-post", "hx-target", "hx-swap"}
+	base := []string{"data-write", "data-write-session", "data-site-read", "data-site-view", "data-requires-js", "data-write-status", "data-write-target", "data-write-swap"}
 	for _, tc := range []struct {
 		name   string
 		fields []FormField
@@ -295,7 +295,7 @@ func TestFormTemplateRender(t *testing.T) {
 	got := buf.String()
 
 	wants := []string{
-		`<form class="sky-c-f1" method="post" action="/api/site/form/submit" data-write="custom" data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" hx-post="/api/site/form/submit" hx-target="closest form" hx-swap="outerHTML">`,
+		`<form class="sky-c-f1" method="post" action="/api/site/form/submit" data-write data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" data-write-target="this" data-write-swap="outerHTML">`,
 		`<input type="hidden" name="page_path" value="/contact">`,
 		`<input type="hidden" name="project" value="pj-1">`,
 		`<div class="sky-form-field sky-form-heading" role="heading" aria-level="3">联系信息</div>`,

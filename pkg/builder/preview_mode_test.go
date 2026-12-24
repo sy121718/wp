@@ -17,7 +17,7 @@ func TestSimulatedVisitorAssetsOnlyInReadOnlyPreview(t *testing.T) {
 		page := crosscheckCompile(t, set, []*core.Node{account}, WithCompileMode(CompileModePreview), WithUISources(sources))
 		doc := renderOrFatal(t, page)
 		previous := -1
-		for _, file := range []string{"htmx.min.js", "site-preview.js", "site-data.js", "wp-htmx.js", "site-user.js"} {
+		for _, file := range []string{"site-preview.js", "site-data.js", "request.js", "native-form.js", "site-user.js"} {
 			src := sources[file]
 			position := strings.Index(doc, src)
 			if src == "" || position <= previous || strings.Count(doc, src) != 1 {
@@ -30,7 +30,7 @@ func TestSimulatedVisitorAssetsOnlyInReadOnlyPreview(t *testing.T) {
 		heading := probeNode("title", "core.heading", `{"text":"标题"}`)
 		page := crosscheckCompile(t, set, []*core.Node{heading}, WithCompileMode(CompileModePreview), WithUISources(sources))
 		doc := renderOrFatal(t, page)
-		for _, file := range []string{"site-preview.js", "htmx.min.js"} {
+		for _, file := range []string{"site-preview.js", "request.js", "native-form.js"} {
 			if strings.Contains(doc, sources[file]) {
 				t.Fatalf("纯展示预览不应带入 %s", file)
 			}

@@ -12,14 +12,13 @@ import (
 // 悬停有视觉变化但整份样式没有任何过渡的组件：鼠标下是瞬时跳变，属低危手感项。
 // 新组件引入同类问题会失败；整改后把对应条目从基线删除，基线自身也要对账。
 var hoverNoTransitionBaseline = map[string]string{
-	"addtocart":      "悬停只换底色，瞬时切换",
-	"brandlogo":      "悬停只换透明度，瞬时切换",
-	"carticon":       "悬停只换底色，瞬时切换",
-	"cookiebanner":   "悬停只换底色，瞬时切换",
-	"entitycomments": "悬停链接只换文字色，瞬时切换",
-	"list":           "列表项悬停只换底色，瞬时切换",
-	"marquee":        "悬停按钮只换底色，瞬时切换",
-	"searchresults":  "悬停推荐项只换底色，瞬时切换",
+	"addtocart":     "悬停只换底色，瞬时切换",
+	"brandlogo":     "悬停只换透明度，瞬时切换",
+	"carticon":      "悬停只换底色，瞬时切换",
+	"cookiebanner":  "悬停只换底色，瞬时切换",
+	"list":          "列表项悬停只换底色，瞬时切换",
+	"marquee":       "悬停按钮只换底色，瞬时切换",
+	"searchresults": "悬停推荐项只换底色，瞬时切换",
 }
 
 var (

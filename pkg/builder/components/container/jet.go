@@ -136,7 +136,7 @@ func featureAttrKeys(kvs []AttributeKV) []string {
 	var out []string
 	for _, kv := range kvs {
 		key := strings.ToLower(strings.TrimSpace(kv.Key))
-		if strings.HasPrefix(key, "data-") || strings.HasPrefix(key, "hx-") {
+		if strings.HasPrefix(key, "data-") {
 			out = append(out, key)
 		}
 	}

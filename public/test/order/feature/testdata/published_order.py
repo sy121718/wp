@@ -12,7 +12,7 @@ origin = cfg['origin']
 assert urlsplit(origin).hostname == '127.0.0.1'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('GOWP_CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
-    ctx = browser.new_context(base_url=origin, locale='zh-CN')
+    ctx = browser.new_context(ignore_https_errors=True, base_url=origin, locale='zh-CN')
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin + '/') else route.abort())
     page = ctx.new_page()
     errors = []
@@ -20,7 +20,8 @@ with sync_playwright() as pw:
     plain = page.goto(cfg['/plain'])
     assert 'WPSiteOrdersReady' not in plain.text() and not page.evaluate('Boolean(window.WPSiteOrdersReady)'), '非订单产物不应内联订单脚本'
     published = page.goto(cfg['/orders'])
-    assert 'WPSiteOrdersReady' in published.text() and page.evaluate('Boolean(window.WPSiteOrdersReady)')
+    assert published.ok and '/_assets/js/runtime-' in published.text()
+    assert page.evaluate('Boolean(window.WPSiteOrdersReady) && typeof window.htmx === "undefined"'), errors
     expect(page.locator('[data-orders-guest]')).to_be_visible()
     expect(page.locator('[data-orders-panel="detail"]')).to_be_hidden()
 
@@ -105,7 +106,7 @@ with sync_playwright() as pw:
     expect(records).to_contain_text(number)
 
     # 真实另一设备登录，再从已发布预设的动态设备行撤销，仅另一设备的会话失效。
-    second = browser.new_context(base_url=origin, user_agent='Order browser second device')
+    second = browser.new_context(ignore_https_errors=True, base_url=origin, user_agent='Order browser second device')
     session = second.request.get('/api/site/user/session')
     assert session.ok
     second_login = second.request.post('/api/site/user/login', form={'account':cfg['account'], 'password':cfg['password']},
@@ -119,7 +120,7 @@ with sync_playwright() as pw:
     revoke = second_device.locator('form[data-user-flow="revoke"]')
     with page.expect_response(lambda res: res.url == origin + '/api/site/user/ui/sessions/revoke') as revoked:
         revoke.locator('[type=submit]').click()
-    assert revoked.value.ok and revoked.value.request.headers.get('hx-request') == 'true'
+    assert revoked.value.ok and 'hx-request' not in revoked.value.request.headers
     assert 'data-user-receipt' in revoked.value.text() and page.url == origin + cfg['/orders']
     expect(second_device).to_have_count(0)
     expect(devices.locator('li')).to_have_count(before - 1)

@@ -13,10 +13,9 @@ type uiBlock struct {
 	file  string
 	attrs []string
 
-	prefixes []string
-
-	noStyle     bool
-	previewOnly bool
+	noStyle       bool
+	previewOnly   bool
+	publishedOnly bool
 	// 纯行为控件也可通过 WBUI.register 登记，不因没有样式而跳过扫描基座。
 	scanControl bool
 }
@@ -48,15 +47,16 @@ var uiBaseClasses = []string{
 }
 
 var uiBlocks = []uiBlock{
-	{file: "htmx.min.js", attrs: []string{"data-write"}, prefixes: []string{"hx-"}, noStyle: true},
-	{file: "site-preview.js", attrs: []string{"data-site-read", "data-write", "data-component-instance"}, prefixes: []string{"hx-"}, noStyle: true, previewOnly: true},
+	{file: "site-preview.js", attrs: []string{"data-site-read", "data-write", "data-component-instance"}, noStyle: true, previewOnly: true},
 	{file: "site-actions.js", attrs: []string{"data-component-action"}, noStyle: true},
 	{file: "site-data.js", attrs: []string{"data-site-read"}, noStyle: true},
+	{file: "site-loop.js", attrs: []string{"data-loop-page"}, noStyle: true, publishedOnly: true},
 	{file: "site-catalog.js", attrs: []string{"data-site-catalog", "data-site-search"}, noStyle: true},
 	{file: "site-product.js", attrs: []string{"data-site-product"}, noStyle: true},
 	{file: "site-variant.js", attrs: []string{"data-sky-variant-field"}, noStyle: true},
-	// 写入扩展必须与 HTMX 本体成对选取，纯客户端弹窗和抽屉不需要传输层。
-	{file: "wp-htmx.js", attrs: []string{"data-write"}, prefixes: []string{"hx-"}, noStyle: true},
+	// 先注册写请求基座，再挂载原生表单监听器。纯展示和本地浮层不加载两者。
+	{file: "request.js", attrs: []string{"data-write"}, noStyle: true},
+	{file: "native-form.js", attrs: []string{"data-write"}, noStyle: true},
 	{file: "site-user.js", attrs: []string{"data-user-form"}, noStyle: true},
 	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true},
 	{file: "site-orders.js", attrs: []string{"data-site-orders"}, noStyle: true},
@@ -101,22 +101,15 @@ type htmlFeatures map[string]struct{}
 type htmlScan struct {
 	attrs   htmlFeatures
 	classes htmlFeatures
-
-	frags htmlFeatures
 }
 
 func (c *CompiledPage) featureScan() htmlScan {
 	if c.Features != nil {
 		attrs := htmlFeatures(c.Features.Attrs())
-		scan := htmlScan{
+		return htmlScan{
 			attrs:   attrs,
 			classes: htmlFeatures(c.Features.Classes()),
 		}
-
-		if hasHXAttr(attrs) || strings.Contains(c.HTML, fragmentPathPrefix) {
-			scan.frags = fragmentCapsFromHTML(c.HTML)
-		}
-		return scan
 	}
 	return collectHTMLScan(c.HTML)
 }
@@ -126,7 +119,7 @@ func collectHTMLFeatures(content string) htmlFeatures {
 }
 
 func collectHTMLScan(content string) htmlScan {
-	out := htmlScan{attrs: make(htmlFeatures), classes: make(htmlFeatures), frags: make(htmlFeatures)}
+	out := htmlScan{attrs: make(htmlFeatures), classes: make(htmlFeatures)}
 	z := html.NewTokenizer(strings.NewReader(content))
 	for {
 		kind := z.Next()
@@ -141,15 +134,10 @@ func collectHTMLScan(content string) htmlScan {
 			var key, val []byte
 			key, val, more = z.TagAttr()
 			name := strings.ToLower(string(key))
-			if strings.HasPrefix(name, "data-") || strings.HasPrefix(name, "hx-") {
+			if strings.HasPrefix(name, "data-") {
 				out.attrs[name] = struct{}{}
 			}
 
-			if strings.HasPrefix(name, "hx-") {
-				for _, cap := range fragmentCapsIn(string(val)) {
-					out.frags[cap] = struct{}{}
-				}
-			}
 			if name == "class" {
 				for _, token := range strings.Fields(string(val)) {
 					if c := strings.ToLower(strings.TrimSpace(token)); c != "" {
@@ -204,20 +192,13 @@ func (b uiBlock) hit(attrs htmlFeatures) bool {
 			return true
 		}
 	}
-	for _, prefix := range b.prefixes {
-		for name := range attrs {
-			if strings.HasPrefix(name, prefix) {
-				return true
-			}
-		}
-	}
 	return false
 }
 
 func usedUIFiles(attrs htmlFeatures, previewReadOnly bool) (files []string, needStyle bool) {
 	var needScan bool
 	for _, block := range uiBlocks {
-		if (block.previewOnly && !previewReadOnly) || !block.hit(attrs) {
+		if (block.publishedOnly && previewReadOnly) || (block.previewOnly && !previewReadOnly) || !block.hit(attrs) {
 			continue
 		}
 		files = append(files, block.file)
@@ -234,9 +215,9 @@ func uiAssetsForScan(scan htmlScan, css string, sources map[string]string, previ
 	files, needStyleFromAttrs := usedUIFiles(scan.attrs, previewReadOnly)
 	needStyle := needStyleFromAttrs || hasUIBaseClass(scan.classes)
 
-	fragCSS := fragmentBaseCSSFor(scan.frags)
+	var fragCSS string
 	if _, ok := scan.attrs["data-site-cart"]; ok {
-		fragCSS = joinCSS(fragCSS, cartFragmentBaseCSS())
+		fragCSS = cartFragmentBaseCSS()
 	}
 	if len(files) == 0 && !needStyle && fragCSS == "" {
 		return "", "", nil

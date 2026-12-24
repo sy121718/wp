@@ -1,6 +1,6 @@
 {* product_selector.jet — core.productSelector 规格选择器组件（issue #26）：维度值组 + 组合清单 + 实时库存位 *}
 {* 构建期只烘变体 id，可用量由访问面片段现取（库存是真源，烘进产物等于发布一份过期库存）。
-   无 JS / HTMX 时：radio + label 仍是原生控件（键盘 Tab 进组、方向键切换），全部组合平铺可见，
+   无 JS 时：radio + label 仍是原生控件（键盘 Tab 进组、方向键切换），全部组合平铺可见，
    库存位显示构建期兜底文案 —— 信息不丢，只是不联动。 *}
 <div class="{{ .Classes }}"{{ if .V.HasOptions }} data-site-product data-variant-picker="selector" data-swatch-style="{{ .V.SwatchStyle }}" data-project-id="{{ .V.ProjectID }}"{{ end }}>
 {{ if .V.HasOptions }}{{ showStock := .V.ShowStock }}{{ fallback := t("stockcheckout", "以结算时库存为准") }}{{ swatchStyle := .V.SwatchStyle }}

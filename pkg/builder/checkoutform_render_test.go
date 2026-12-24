@@ -64,9 +64,9 @@ func TestCheckoutFormRendersNativeForm(t *testing.T) {
 
 		`<div class="sky-c-cf1 sky-checkout" data-component-instance="cf1"`,
 		`<form class="sky-checkout-form" method="post" action="/api/site/cart/ui/checkout"`,
-		`data-write data-write-session="visitor" hx-post="/api/site/cart/ui/checkout"`,
-		`hx-target="find [data-cart-result]" hx-swap="innerHTML"`,
-		`data-component-part="result" tabindex="-1" data-cart-result data-checkout-result hidden`,
+		`data-write data-write-session="visitor"`,
+		`data-write-target="result" data-write-swap="innerHTML"`,
+		`data-component-part="result" tabindex="-1" data-cart-result data-write-result data-checkout-result hidden`,
 		`<div data-write-status role="status" hidden></div>`,
 
 		`<input type="hidden" name="projectId" value="p-1">`,
@@ -311,7 +311,7 @@ func TestCheckoutFormWithoutProjectIDRendersNotice(t *testing.T) {
 	if !strings.Contains(res.HTML, "sky-checkout-unavailable") {
 		t.Fatalf("缺工程 id 应渲染不可用提示\nHTML=%s", res.HTML)
 	}
-	if strings.Contains(res.HTML, "hx-post") {
-		t.Fatalf("提示分支不该输出 hx-*（会白送一份 htmx）\nHTML=%s", res.HTML)
+	if strings.Contains(res.HTML, "data-write") {
+		t.Fatalf("提示分支不该加载写入基座\nHTML=%s", res.HTML)
 	}
 }

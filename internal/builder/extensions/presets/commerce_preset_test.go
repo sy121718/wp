@@ -57,10 +57,10 @@ func TestCommercePresetCompilesWithoutSiteSlots(t *testing.T) {
 		for _, attr := range node.Attr {
 			a[attr.Key] = attr.Val
 		}
-		if _, write := a["data-write"]; !write || a["data-write"] != "" || a["data-write-session"] != "visitor" || a["method"] != "post" || a["action"] != a["hx-post"] || a["hx-target"] != "find [data-cart-result]" || a["hx-swap"] != "innerHTML" {
-			t.Errorf("预设表单未声明同源访客 HTMX 写入与本表单交换区：%v", a)
+		if _, write := a["data-write"]; !write || a["data-write"] != "" || a["data-write-session"] != "visitor" || a["method"] != "post" || a["data-write-target"] != "result" || a["data-write-swap"] != "innerHTML" {
+			t.Errorf("预设表单未声明同源访客原生写入与本表单交换区：%v", a)
 		}
-		got[a["hx-post"]]++
+		got[a["action"]]++
 	}
 	// 更新和移除分别拥有自己的表单，但两者都走数量端点。
 	wantPosts := map[string]int{"/api/site/cart/ui/quantity": 2, "/api/site/cart/ui/clear": 1, "/api/site/cart/ui/checkout": 1}

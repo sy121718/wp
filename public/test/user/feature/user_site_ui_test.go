@@ -131,7 +131,7 @@ func TestSiteUserUIWritesShareSessionAndJSONReads(t *testing.T) {
 	}
 	post := func(operation string, values map[string]string) {
 		t.Helper()
-		// 与发布页 HTMX 一致：普通字段在正文，访客令牌在请求头。
+		// 与发布页表单 一致：普通字段在正文，访客令牌在请求头。
 		rec := env.postForm(t, siteUserBase+"ui/"+operation, values, cookies, csrf)
 		assertUserReceipt(t, rec, "", "操作成功")
 		cookies, csrf = siteCookies(cookies, rec), rec.Header().Get("X-CSRF-Token")

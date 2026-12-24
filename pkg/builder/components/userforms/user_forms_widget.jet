@@ -11,22 +11,20 @@
 <div data-user-views>
 <section class="sky-user-form" data-user-section="login" data-component-part="login" tabindex="-1"{{ if .V.Mode != "login" }} hidden{{ end }}>
 <form class="sky-user-fields" method="post" action="/api/site/user/ui/login" data-user-flow="login"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/login" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <label class="sky-user-field">{{ t("ulgidentity", "邮箱或用户名") }}<input class="sky-user-input" type="text" name="account" required autocomplete="username"></label>
 <label class="sky-user-field">{{ t("ulgpassword", "密码") }}<input class="sky-user-input" type="password" name="password" required autocomplete="current-password"></label>
 {{ yield nativeCheckbox(name="remember", label=t("ulgremember", "记住我（7 天）"), labelClass="sky-user-check") }}
 <button class="sky-user-submit" type="submit">{{ t("ulgsubmit", "登录") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <nav class="sky-user-secondary"><button class="sky-user-link" type="button" data-user-mode="register">{{ t("ulgregister", "去注册") }}</button><button class="sky-user-link" type="button" data-user-mode="forgot">{{ t("ulgforgot", "忘记密码？") }}</button></nav>
 </section>
 <section class="sky-user-form" data-user-section="register" data-component-part="register" tabindex="-1"{{ if .V.Mode != "register" }} hidden{{ end }}>
 <form class="sky-user-fields" data-user-register-entry method="post" action="/api/site/user/ui/register" data-user-flow="register"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/register" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <label class="sky-user-field">{{ t("urgusername", "用户名") }}<input class="sky-user-input" type="text" name="username" required minlength="3" maxlength="50" autocomplete="username"></label>
 <label class="sky-user-field">{{ t("urgemail", "邮箱") }}<input class="sky-user-input" type="email" name="email" required autocomplete="email"></label>
@@ -34,66 +32,60 @@
 <label class="sky-user-field">{{ t("urgpassword", "密码") }}<input class="sky-user-input" type="password" name="password" required minlength="8" autocomplete="new-password"></label>
 <button class="sky-user-submit" type="submit">{{ t("urgsubmit", "注册") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <p class="sky-user-alt">{{ t("urgafternote", "注册后在这里输入邮箱验证码，完成账号激活。") }}</p>
 <form class="sky-user-fields" data-user-register-verify hidden method="post" action="/api/site/user/ui/activate" data-user-flow="activate"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/activate" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <label class="sky-user-field">{{ t("urgverifycode", "邮箱验证码") }}<input class="sky-user-input" type="text" name="key" required minlength="8" maxlength="8" inputmode="text" autocomplete="one-time-code"></label>
 <p class="sky-user-alt">{{ t("urgverifynote", "请输入邮箱收到的 8 位验证码。") }}</p><button class="sky-user-submit" type="submit">{{ t("urgverifysubmit", "完成激活") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <form class="sky-user-fields" data-user-register-resend hidden method="post" action="/api/site/user/ui/resend" data-user-flow="resend"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/resend" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled><label class="sky-user-field">{{ t("urgemail", "邮箱") }}<input class="sky-user-input" type="email" name="email" required autocomplete="email"></label><button class="sky-user-link" type="submit">{{ t("urgresend", "重新发送验证码") }}</button></fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <nav class="sky-user-secondary"><button class="sky-user-link" type="button" data-user-register-step="verify">{{ t("urghavecode", "已有验证码？") }}</button><button class="sky-user-link" type="button" data-user-register-step="entry" hidden>{{ t("urgback", "返回注册") }}</button><button class="sky-user-link" type="button" data-user-mode="login">{{ t("urglogin", "去登录") }}</button></nav>
 </section>
 <section class="sky-user-form" data-user-section="forgot" data-component-part="forgot" tabindex="-1"{{ if .V.Mode != "forgot" }} hidden{{ end }}>
 <form class="sky-user-fields" method="post" action="/api/site/user/ui/forgot" data-user-flow="forgot"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/forgot" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <label class="sky-user-field">{{ t("ufgemail", "注册邮箱") }}<input class="sky-user-input" type="email" name="email" required autocomplete="email"></label>
 <button class="sky-user-submit" type="submit">{{ t("ufgsubmit", "发送重置验证码") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <p class="sky-user-alt">{{ t("ufgprivacy", "如果该邮箱已注册，你将收到一封包含重置验证码的邮件。") }}</p><button class="sky-user-link" type="button" data-user-mode="login">{{ t("ufgbacklogin", "返回登录") }}</button>
 </section>
 <section class="sky-user-form" data-user-section="reset" data-component-part="reset" tabindex="-1"{{ if .V.Mode != "reset" }} hidden{{ end }}>
 <form class="sky-user-fields" method="post" action="/api/site/user/ui/reset" data-user-flow="reset"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/reset" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <label class="sky-user-field">{{ t("ursemail", "邮箱") }}<input class="sky-user-input" type="email" name="email" required autocomplete="email"></label>
 <label class="sky-user-field">{{ t("urscode", "邮箱验证码") }}<input class="sky-user-input" type="text" name="key" required minlength="8" maxlength="8" inputmode="text" autocomplete="one-time-code"></label>
 <label class="sky-user-field">{{ t("urspassword", "新密码") }}<input class="sky-user-input" type="password" name="password" required minlength="8" autocomplete="new-password"></label>
 <button class="sky-user-submit" type="submit">{{ t("urssubmit", "设置新密码") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <p class="sky-user-alt">{{ t("ursrevokenote", "改完密码会撤销该账号的全部登录会话（包括其它设备）。") }}</p><button class="sky-user-link" type="button" data-user-mode="login">{{ t("ufgbacklogin", "返回登录") }}</button>
 </section>
 <section class="sky-user-form" data-user-section="account" data-component-part="account" tabindex="-1"{{ if .V.Mode != "account" }} hidden{{ end }}>
 <p>{{ t("uplloggedin", "你已登录。") }} <strong data-user-value="displayName"></strong></p><nav class="sky-user-nav"><button type="button" class="sky-user-link" data-user-mode="profile">{{ t("ufTitleProfile", "账号资料") }}</button><button type="button" class="sky-user-link" data-user-mode="preference">{{ t("ufTtlPreference", "账号偏好") }}</button><button type="button" class="sky-user-link" data-user-mode="password">{{ t("ufTitlePassword", "修改密码") }}</button><button type="button" class="sky-user-link" data-user-mode="sessions">{{ t("ufTitleSessions", "登录设备") }}</button></nav><form class="sky-user-fields" method="post" action="/api/site/user/ui/logout" data-user-flow="logout"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/logout" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <button class="sky-user-submit" type="submit">{{ t("upllogout", "退出登录") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 </section>
 <section class="sky-user-form" data-user-section="profile" data-component-part="profile" tabindex="-1"{{ if .V.Mode != "profile" }} hidden{{ end }}>
 <dl class="sky-user-meta"><dt>{{ t("uacusername", "用户名") }}</dt><dd data-user-value="username"></dd><dt>{{ t("uacemail", "邮箱") }}</dt><dd data-user-value="email"></dd><dt>{{ t("uacregat", "注册时间") }}</dt><dd data-user-value="registeredAt"></dd><dt>{{ t("uaclastlogin", "上次登录") }}</dt><dd data-user-value="lastLoginTime"></dd></dl><form class="sky-user-fields" method="post" action="/api/site/user/ui/account/profile" data-user-flow="profile"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/account/profile" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <div class="sky-user-grid"><label class="sky-user-field">{{ t("uacnickname", "昵称") }}<input class="sky-user-input" type="text" name="nickname" autocomplete="nickname"></label>
 <label class="sky-user-field">{{ t("uacfirstname", "名") }}<input class="sky-user-input" type="text" name="firstName" autocomplete="given-name"></label>
@@ -109,14 +101,13 @@
 <label class="sky-user-field">{{ t("uacgender", "性别") }}<select class="sky-user-input" name="gender"><option value="0">{{ t("uacGenderUnset", "未填写") }}</option><option value="1">{{ t("uacGenderMale", "男") }}</option><option value="2">{{ t("uacGenderFemale", "女") }}</option></select></label></div><label class="sky-user-field">{{ t("uacaddress", "地址") }}<input class="sky-user-input" type="text" name="address" autocomplete="street-address"></label>
 <label class="sky-user-field">{{ t("uacbio", "简介") }}<textarea class="sky-user-input sky-user-textarea" name="bio"></textarea></label><input type="hidden" name="locale" data-user-field="profileLocale"><input type="hidden" name="timezone" data-user-field="profileTimezone"><button class="sky-user-submit" type="submit">{{ t("uacsaveprofile", "保存资料") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <button class="sky-user-link" type="button" data-user-mode="account">{{ t("uplacctcenter", "进入账号中心") }}</button>
 </section>
 <section class="sky-user-form" data-user-section="preference" data-component-part="preference" tabindex="-1"{{ if .V.Mode != "preference" }} hidden{{ end }}>
 <form class="sky-user-fields" method="post" action="/api/site/user/ui/account/preference" data-user-flow="preference"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/account/preference" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <input type="hidden" name="theme"><input type="hidden" name="locale"><label class="sky-user-field">{{ t("uacpagesize", "每页条数") }}<input class="sky-user-input" type="number" name="pageSize" required min="1" max="200"></label>
 <label class="sky-user-field">{{ t("uactimezone", "时区") }}<input class="sky-user-input" type="text" name="timezone" placeholder="Asia/Shanghai"></label>
@@ -126,39 +117,36 @@
 {{ yield nativeCheckbox(name="showOnline", label=t("uacshowonline", "公开我的在线状态"), labelClass="sky-user-check") }}
 <button class="sky-user-submit" type="submit">{{ t("uacsavepref", "保存偏好") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <button class="sky-user-link" type="button" data-user-mode="account">{{ t("uplacctcenter", "进入账号中心") }}</button>
 </section>
 <section class="sky-user-form" data-user-section="password" data-component-part="password" tabindex="-1"{{ if .V.Mode != "password" }} hidden{{ end }}>
 <form class="sky-user-fields" method="post" action="/api/site/user/ui/account/password" data-user-flow="password"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/account/password" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <label class="sky-user-field">{{ t("uaccurpass", "当前密码") }}<input class="sky-user-input" type="password" name="oldPassword" required autocomplete="current-password"></label>
 <label class="sky-user-field">{{ t("uacnewpass", "新密码") }}<input class="sky-user-input" type="password" name="newPassword" required minlength="8" autocomplete="new-password"></label>
 <p class="sky-user-alt">{{ t("uacpasshint", "至少 8 位。修改成功后所有设备都会退出登录。") }}</p><button class="sky-user-submit" type="submit">{{ t("uacchgpass", "修改密码") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 <button class="sky-user-link" type="button" data-user-mode="account">{{ t("uplacctcenter", "进入账号中心") }}</button>
 </section>
 <section class="sky-user-form" data-user-section="sessions" data-component-part="sessions" tabindex="-1"{{ if .V.Mode != "sessions" }} hidden{{ end }}>
 <div data-user-devices data-label-current="{{ t("uaccurdevice", "当前设备") }}" data-label-unknown="{{ t("uacunknownbr", "未知浏览器") }}" data-label-active="{{ t("uaclastactive", "最近活跃") }}" data-label-created="{{ t("uacloggedinat", "登录于") }}"><p data-user-empty hidden>{{ t("uacsessempty", "没有其它登录设备。") }}</p><ul class="sky-user-devices" data-user-device-list></ul><template data-user-device><li class="sky-user-device"><strong data-device-agent></strong><span class="sky-user-tag" data-device-current hidden>{{ t("uaccurdevice", "当前设备") }}</span><p class="sky-user-device-meta" data-device-meta></p><form class="sky-user-fields" method="post" action="/api/site/user/ui/sessions/revoke" data-user-flow="revoke"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/sessions/revoke" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <input type="hidden" name="id"><button class="sky-user-submit" type="submit">{{ t("uacrevoke", "踢出") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 </li></template><form class="sky-user-fields" method="post" action="/api/site/user/ui/sessions/revoke-others" data-user-flow="revoke-others"
-      data-write data-write-session="visitor" hx-post="/api/site/user/ui/sessions/revoke-others" hx-target="find [data-user-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+      data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-user-fields" data-user-fields disabled>
 <button class="sky-user-submit" type="submit">{{ t("uacRevokeOthers", "退出其它所有设备") }}</button>
 </fieldset>
-<div data-user-result></div><div data-write-status role="status" aria-live="polite"></div>
+<div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 </div><button class="sky-user-link" type="button" data-user-mode="account">{{ t("uplacctcenter", "进入账号中心") }}</button>
 </section>

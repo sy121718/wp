@@ -16,6 +16,7 @@ func uiAssetsFor(attrs htmlFeatures, css string, sources map[string]string) (str
 func uiSrcForTest() map[string]string {
 	return map[string]string{
 		"_util.js":        "/* util */ window.WBUI=window.WBUI||{};",
+		"site-loop.js":    "/* site-loop */",
 		"site-catalog.js": "/* site-catalog */",
 		"site-preview.js": "/* site-preview */",
 		"site-actions.js": "/* site-actions */",
@@ -24,8 +25,8 @@ func uiSrcForTest() map[string]string {
 		"site-variant.js": "/* site-variant */",
 		"site-user.js":    "/* site-user */",
 		"requires_js.js":  "/* requires_js */",
-		"wp-htmx.js":      "/* wp-htmx */",
-		"htmx.min.js":     "/* htmx */ var htmx=function(){};",
+		"request.js":      "/* request */",
+		"native-form.js":  "/* native-form */",
 		"select.js":       "/* select */ WBUI.register(function(){});",
 		"modal.js":        "/* modal */ WBUI.register(function(){});",
 		"drawer.js":       "/* drawer */ WBUI.register(function(){});",
@@ -139,8 +140,8 @@ func TestUIAssetVariantScriptOnlyWhenMarked(t *testing.T) {
 
 func TestUIAssetRegistryAndSelection(t *testing.T) {
 	want := []string{
-		"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js",
-		"site-product.js", "site-variant.js", "wp-htmx.js", "site-user.js", "site-commerce.js", "site-orders.js",
+		"_util.js", "site-preview.js", "site-actions.js", "site-data.js", "site-loop.js", "site-catalog.js",
+		"site-product.js", "site-variant.js", "request.js", "native-form.js", "site-user.js", "site-commerce.js", "site-orders.js",
 		"requires_js.js", "spring.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js",
 		"guarded_switch.js", "count_ring.js", "inline_edit.js", "split_button.js", "push_range.js", "aspect_lock.js",
 		"priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js", "select.js", "showif.js",
@@ -185,53 +186,47 @@ func TestUIAssetsExplicitNoScriptMode(t *testing.T) {
 	}
 }
 
-func TestHtmxInjectedOnlyWhenUsed(t *testing.T) {
+func TestRetiredHXAttributesDoNotLoadScripts(t *testing.T) {
 	for _, html := range []string{
 		`<div hx-get="/_fragments/ordersList" hx-trigger="load"></div>`,
 		`<button HX-POST="/_fragments/returnRequest">加购</button>`,
 		`<form hx-swap="outerHTML"><input name="q"></form>`,
-	} {
-		if got := uiScriptForTest(t, html, uiSrcForTest()); !strings.Contains(got, "/* htmx */") {
-			t.Errorf("命中 hx-* 属性时必须注入 htmx；输入 %s；结果 %q", html, got)
-		}
-	}
-	for _, html := range []string{
 		`<section><h1>纯内容</h1></section>`,
 		`<div data-hx-get="/x"></div>`,
 		`<script>var s = 'hx-get';</script>`,
 		`<p title="hx-get">示例</p>`,
 	} {
-		if got := uiScriptForTest(t, html, uiSrcForTest()); strings.Contains(got, "/* htmx */") {
-			t.Errorf("非 hx-* 属性不应触发 htmx 注入；输入 %s；结果 %q", html, got)
+		if got := uiScriptForTest(t, html, uiSrcForTest()); got != "" {
+			t.Errorf("无原生行为声明时不该引入脚本；输入 %s；结果 %q", html, got)
 		}
 	}
 }
 
-func TestHtmxDoesNotDragControlBase(t *testing.T) {
-	got := uiScriptForTest(t, `<div hx-get="/x" hx-trigger="load"></div>`, uiSrcForTest())
+func TestNativeWriteDoesNotDragControlBase(t *testing.T) {
+	got := uiScriptForTest(t, `<form data-write></form>`, uiSrcForTest())
 	for _, unwanted := range []string{"/* util */", "/* index */", "/* select */"} {
 		if strings.Contains(got, unwanted) {
-			t.Errorf("纯 htmx 页面不该注入 %q\n%s", unwanted, got)
+			t.Errorf("纯写入页面不该注入 %q\n%s", unwanted, got)
 		}
 	}
 
-	mixed := uiScriptForTest(t, `<div hx-get="/x" hx-trigger="load"></div><select data-ui-select></select>`, uiSrcForTest())
-	for _, want := range []string{"/* util */", "/* htmx */", "/* select */", "/* index */"} {
+	mixed := uiScriptForTest(t, `<form data-write></form><select data-ui-select></select>`, uiSrcForTest())
+	for _, want := range []string{"/* util */", "/* native-form */", "/* select */", "/* index */"} {
 		if !strings.Contains(mixed, want) {
 			t.Fatalf("混用页面缺少 %q\n%s", want, mixed)
 		}
 	}
-	if strings.Index(mixed, "/* htmx */") > strings.Index(mixed, "/* index */") {
-		t.Error("htmx 应在控件扫描入口之前就位")
+	if strings.Index(mixed, "/* native-form */") > strings.Index(mixed, "/* index */") {
+		t.Error("原生写表单应在控件扫描入口之前就位")
 	}
 }
 
-func TestHtmxOnlyPageNeedsNoUIStyle(t *testing.T) {
-	css, script, err := uiAssetsFor(collectHTMLFeatures(`<div hx-get="/x"></div>`), "", uiSrcForTest())
+func TestNativeWriteOnlyPageNeedsNoUIStyle(t *testing.T) {
+	css, script, err := uiAssetsFor(collectHTMLFeatures(`<form data-write></form>`), "", uiSrcForTest())
 	if err != nil {
-		t.Fatalf("htmx 页面不该因缺少控件样式而失败：%v", err)
+		t.Fatalf("原生写表单页面不该因缺少控件样式而失败：%v", err)
 	}
-	if css != "" || !strings.Contains(script, "/* htmx */") {
+	if css != "" || !strings.Contains(script, "/* native-form */") {
 		t.Fatalf("css=%q script=%q", css, script)
 	}
 
@@ -284,28 +279,28 @@ func TestRenderDocumentUIUsesAttributesOnly(t *testing.T) {
 	}
 }
 
-// TestLocalOverlayAssetsWithoutHtmx 防止纯客户端浮层在初始化前因写入扩展缺少依赖而中断。
-func TestLocalOverlayAssetsWithoutHtmx(t *testing.T) {
+// TestLocalOverlayAssetsWithoutWrites 防止纯客户端浮层在初始化前因写入扩展缺少依赖而中断。
+func TestLocalOverlayAssetsWithoutWrites(t *testing.T) {
 	for _, attr := range []string{"data-modal", "data-drawer"} {
 		script := uiScriptForTest(t, `<dialog `+attr+`></dialog>`, uiSrcForTest())
-		if script == "" || strings.Contains(script, "/* htmx */") || strings.Contains(script, "/* wp-htmx */") {
+		if script == "" || strings.Contains(script, "/* native-form */") || strings.Contains(script, "/* request */") {
 			t.Errorf("%s 应保留浮层脚本且不引入写入链路：%s", attr, script)
 		}
 	}
 }
 
-func TestWriteAssetsRequireHTMLBaseAndHtmxInOrder(t *testing.T) {
-	content := `<form data-write hx-post="/products/create" hx-target="#result" hx-swap="innerHTML"></form>`
+func TestWriteAssetsRequireBaseAndNativeFormsInOrder(t *testing.T) {
+	content := `<form data-write method="post" action="/products/create" data-write-target="#result" data-write-swap="innerHTML"></form>`
 	script := uiScriptForTest(t, content, uiSrcForTest())
 	previous := -1
-	for _, marker := range []string{"/* htmx */", "/* wp-htmx */"} {
+	for _, marker := range []string{"/* request */", "/* native-form */"} {
 		position := strings.Index(script, marker)
 		if position <= previous || strings.Count(script, marker) != 1 {
 			t.Fatalf("写依赖必须唯一且顺序正确：%s", marker)
 		}
 		previous = position
 	}
-	for _, missing := range []string{"htmx.min.js", "wp-htmx.js"} {
+	for _, missing := range []string{"request.js", "native-form.js"} {
 		sources := uiSrcForTest()
 		delete(sources, missing)
 		_, _, err := uiAssetsFor(collectHTMLFeatures(content), "", sources)
@@ -341,7 +336,7 @@ func TestSiteUserScriptOnlyInAccountArtifact(t *testing.T) {
 				return
 			}
 			previous := -1
-			for _, file := range []string{"htmx.min.js", "site-data.js", "wp-htmx.js", "site-user.js"} {
+			for _, file := range []string{"site-data.js", "request.js", "native-form.js", "site-user.js"} {
 				position := strings.Index(out, sources[file])
 				if position <= previous || strings.Count(out, sources[file]) != 1 {
 					t.Fatalf("账号产物依赖缺失、重复或顺序错误：%s", file)
@@ -379,10 +374,7 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 		}
 		count := strings.Count(string(entry), `/static/js/ui/`+name+`?v=`)
 		if name == "htmx.min.js" {
-			if count != 1 {
-				t.Fatalf("控制面入口必须且只能加载一次 HTMX：%s", name)
-			}
-			continue
+			t.Fatal("发布资产不得重新登记 HTMX")
 		}
 		// W5-01 起常见控件已并入 admin-ui.bundle.min.js，入口不再逐个外链；
 		// 发布侧仍以同源单文件拼装，两者共享同一份嵌入源。
@@ -398,12 +390,12 @@ func TestActionAndPreviewDependencyOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, marker := range []string{"/* site-preview */", "/* site-actions */", "/* site-data */", "/* wp-htmx */"} {
+	for _, marker := range []string{"/* site-preview */", "/* site-actions */", "/* site-data */", "/* request */", "/* native-form */"} {
 		if !strings.Contains(script, marker) {
 			t.Fatalf("缺少唯一依赖%s", marker)
 		}
 	}
-	if strings.Index(script, "/* site-preview */") > strings.Index(script, "/* site-data */") || strings.Index(script, "/* site-preview */") > strings.Index(script, "/* wp-htmx */") {
+	if strings.Index(script, "/* site-preview */") > strings.Index(script, "/* site-data */") || strings.Index(script, "/* site-preview */") > strings.Index(script, "/* request */") {
 		t.Fatal("预览事实必须先于真实读写基座")
 	}
 }

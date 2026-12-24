@@ -157,7 +157,7 @@ func TestActionValueLinkDeclaredAndChanged(t *testing.T) {
 }
 
 const actionValueProbeScript = `
-globalThis.document = { getElementById: () => null, addEventListener: () => {}, querySelectorAll: () => [] };
+globalThis.document = { getElementById: () => null, querySelector: () => null, addEventListener: () => {}, querySelectorAll: () => [] };
 const m = await import(%q);
 const actions = %s;
 const cases = [];

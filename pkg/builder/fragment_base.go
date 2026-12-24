@@ -1,66 +1,6 @@
 package builder
 
-import (
-	"sort"
-	"strings"
-
-	"go_wp/pkg/builder/core"
-)
-
-type fragmentStyleGroup struct {
-	id string
-
-	caps []string
-
-	css string
-}
-
-func fragmentStyleGroups() []fragmentStyleGroup { return nil }
-
-func fragmentUnstyledCapabilities() map[string]string { return map[string]string{} }
-
-func FragmentStyleCapabilities() []string {
-	var out []string
-	for _, g := range fragmentStyleGroups() {
-		out = append(out, g.caps...)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func FragmentUnstyledCapabilities() map[string]string {
-	in := fragmentUnstyledCapabilities()
-	out := make(map[string]string, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
-}
-
-func fragmentBaseCSSFor(caps htmlFeatures) string {
-	if len(caps) == 0 {
-		return ""
-	}
-	parts := make([]string, 0, 2)
-	for _, g := range fragmentStyleGroups() {
-		if !g.matches(caps) {
-			continue
-		}
-		if strings.TrimSpace(g.css) != "" {
-			parts = append(parts, g.css)
-		}
-	}
-	return strings.Join(parts, "\n\n")
-}
-
-func (g fragmentStyleGroup) matches(caps htmlFeatures) bool {
-	for _, c := range g.caps {
-		if _, ok := caps[strings.ToLower(c)]; ok {
-			return true
-		}
-	}
-	return false
-}
+import "go_wp/pkg/builder/core"
 
 func cartFragmentBaseCSS() string {
 	b := core.NewCSSBuckets()

@@ -63,7 +63,7 @@ func BuildView(p *Props, nodeID, pagePath, projectID string) View {
 
 // DeclareFeatures 只登记实际渲染的控件能力，字段顺序和重复字段不影响结果。
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	attrs = []string{"data-write", "data-write-session", "data-site-read", "data-site-view", "data-requires-js", "data-write-status", "hx-post", "hx-target", "hx-swap"}
+	attrs = []string{"data-write", "data-write-session", "data-site-read", "data-site-view", "data-requires-js", "data-write-status", "data-write-target", "data-write-swap"}
 	var hasSelect, hasShowIf, hasStepper, hasTags, hasRange bool
 	for _, f := range v.Fields {
 		hasSelect = hasSelect || f.Type == FieldSelect

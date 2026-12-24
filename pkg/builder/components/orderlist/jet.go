@@ -55,7 +55,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Notice {
 		return nil, nil
 	}
-	attrs = []string{"data-site-orders", "data-site-read", "data-site-view", "data-component-instance", "data-component-part", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable"}
+	attrs = []string{"data-site-orders", "data-site-read", "data-site-view", "data-component-instance", "data-component-part", "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status"}
 	if v.HasLoginAction {
 		attrs = append(attrs, "data-component-action")
 	}

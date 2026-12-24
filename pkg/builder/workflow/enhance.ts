@@ -72,9 +72,8 @@ function initWorkflows(): void {
     }
     if (!wfScriptsBound) {
         wfScriptsBound = true;
-        document.addEventListener('htmx:before:request', wfOnHtmxBeforeRequest);
+        document.addEventListener('write:start', wfOnWriteStart);
         document.addEventListener('write:success', wfOnWriteSuccess);
-        document.addEventListener('htmx:finally:request', wfOnHtmxFinallyRequest);
     }
     for (var s = 0; s < scripts.length; s++) {
         var script = scripts[s];
@@ -116,8 +115,11 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
     var fired = false;
 
     function fire(): void {
+        if (!fired && wfMatchGroup(rule.when, ctx)) run();
+    }
+
+    function run(): void {
         if (fired) return;
-        if (!wfMatchGroup(rule.when, ctx)) return;
         if (rule.once) fired = true;
         wfRunActions(rule);
     }
@@ -177,18 +179,20 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
                 : (ctx.el && ctx.el.closest ? (ctx.el.closest('form') as HTMLFormElement) : null);
             if (!form) return;
             ctx.form = form;
-            var htmx = form.hasAttribute('hx-post') || form.hasAttribute('hx-get') || form.hasAttribute('data-write');
-            if (htmx) {
-                var bindings = wfSubmitBindings.get(form) || [];
-                bindings.push({ eligible: function () { return !fired && wfMatchGroup(rule.when, ctx); }, fire: fire });
+            const asyncWrite = form.hasAttribute('data-write');
+            const eligible = () => !fired && wfMatchGroup(rule.when, ctx);
+            if (asyncWrite) {
+                const bindings = wfSubmitBindings.get(form) || [];
+                bindings.push({ eligible, fire: run });
                 wfSubmitBindings.set(form, bindings);
             }
-            form.addEventListener('submit', function (ev: Event) {
-                if (fired || !wfMatchGroup(rule.when, ctx)) return;
-                if (rule.trigger.block) ev.preventDefault();
-                // HTMX 规则只在共享写基座确认成功后兑现，原生表单保持提交时执行。
-                if (!htmx) fire();
-            });
+            if (!asyncWrite || rule.trigger.block) {
+                form.addEventListener('submit', function (ev: Event) {
+                    if (!eligible()) return;
+                    if (rule.trigger.block) ev.preventDefault();
+                    if (!asyncWrite) run();
+                });
+            }
             break;
         }
         case 'resize': {
@@ -214,29 +218,27 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
     }
 }
 
-function wfOnHtmxBeforeRequest(ev: Event): void {
-    var requestCtx = (ev as CustomEvent).detail?.ctx;
-    var owner = requestCtx?.request?.form as HTMLFormElement | undefined;
-    if (!owner || requestCtx.sourceEvent?.type !== 'submit') return;
-    var bindings = wfSubmitBindings.get(owner);
-    if (!bindings) return;
-    var eligible = bindings.filter(function (binding) { return binding.eligible(); });
-    if (eligible.length) wfPendingSubmits.set(requestCtx, { owner: owner, bindings: eligible });
+interface WfWriteDetail {
+    owner: HTMLFormElement;
+    requestKey: object;
 }
 
-// 状态码、HTML、导航与迟到响应的成功判据只归 write-base；交换后仍用原 owner。
+// 只记录提交当时满足条件的规则。失败与被取代的请求不会派发成功事件，键随请求释放。
+function wfOnWriteStart(ev: Event): void {
+    const detail = (ev as CustomEvent<WfWriteDetail>).detail;
+    if (!detail?.requestKey || detail.owner !== ev.target) return;
+    const bindings = wfSubmitBindings.get(detail.owner)?.filter(binding => binding.eligible());
+    if (bindings?.length) wfPendingSubmits.set(detail.requestKey, { owner: detail.owner, bindings });
+}
+
+// 整表单替换后 owner 已离开文档，成功事件仍携带原始提交者和同一请求键。
 function wfOnWriteSuccess(ev: Event): void {
-    var detail = (ev as CustomEvent).detail;
-    if (!detail?.ctx) return;
-    var pending = wfPendingSubmits.get(detail.ctx);
+    const detail = (ev as CustomEvent<WfWriteDetail>).detail;
+    if (!detail?.requestKey) return;
+    const pending = wfPendingSubmits.get(detail.requestKey);
     if (!pending || pending.owner !== detail.owner) return;
-    wfPendingSubmits.delete(detail.ctx);
-    for (var i = 0; i < pending.bindings.length; i++) pending.bindings[i].fire();
-}
-
-function wfOnHtmxFinallyRequest(ev: Event): void {
-    var requestCtx = (ev as CustomEvent).detail?.ctx;
-    if (requestCtx) wfPendingSubmits.delete(requestCtx);
+    wfPendingSubmits.delete(detail.requestKey);
+    for (const binding of pending.bindings) binding.fire();
 }
 
 function wfTriggerElement(trigger: WfTrigger, script: HTMLElement): HTMLElement | null {

@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-// TestSiteDataInitialSessionBrowser 在全新浏览器中用真实访客守卫和 HTMX 提交，只控制测试读取的完成顺序。
+// TestSiteDataInitialSessionBrowser 在全新浏览器中用真实访客守卫和原生表单提交，只控制测试读取的完成顺序。
 func TestSiteDataInitialSessionBrowser(t *testing.T) {
 	if os.Getenv("GOWP_ACCOUNT_BROWSER") != "1" {
 		t.Skip("设置 GOWP_ACCOUNT_BROWSER=1 运行本机会话并发验收")
@@ -23,11 +23,11 @@ func TestSiteDataInitialSessionBrowser(t *testing.T) {
 	engine.StaticFS("/assets", http.FS(ui.AssetsFS()))
 	engine.GET("/", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><meta charset="utf-8">
-<script defer src="/assets/js/ui/htmx.min.js"></script><script defer src="/assets/js/ui/wp-htmx.js"></script><script defer src="/assets/js/ui/site-data.js"></script>
+<script defer src="/assets/js/ui/request.js"></script><script defer src="/assets/js/ui/native-form.js"></script><script defer src="/assets/js/ui/site-data.js"></script>
 <div data-site-view="visitorSession" data-site-read="/api/site/cart"></div><div data-site-view="visitorSession" data-site-read="/api/site/orders"></div>
 <div data-site-view="visitorSession" data-site-read="/api/site/user/session"></div>
-<form data-write data-write-session="visitor" data-site-view="visitorSession" data-site-read="/api/site/user/session" hx-post="/api/site/user/ui/forgot" hx-target="#result" hx-swap="innerHTML">
-<input name="email" value="unregistered@example.invalid"><button>提交</button></form><div id="result"></div>`))
+<form data-write data-write-session="visitor" data-site-view="visitorSession" data-site-read="/api/site/user/session" method="post" action="/api/site/user/ui/forgot" data-write-target="result" data-write-swap="innerHTML">
+<input name="email" value="unregistered@example.invalid"><button>提交</button><div id="result" data-write-result></div></form>`))
 	})
 	// 两个测试读端点均使用生产访客 CSRF；不需要购物车、订单数据或已有账号。
 	for _, path := range []string{"/api/site/cart", "/api/site/orders"} {
@@ -82,6 +82,8 @@ async def run():
         await page.evaluate("fetch('/fixture/reads')")
         await expect(page.locator('[aria-busy=true]')).to_have_count(0)
         async with page.expect_response('**/api/site/user/ui/forgot') as posted: await page.get_by_role('button').click()
+        assert await page.evaluate("typeof window.htmx === 'undefined'")
+        assert 'hx-request' not in (await posted.value).request.headers
         status = (await posted.value).status
         print('初始化请求数=%d，提前读取数=%d，首次提交 HTTP %d' % (started.count(session), len(early), status), flush=True)
         assert started.count(session) == 1 and not early and status == 200

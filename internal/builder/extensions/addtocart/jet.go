@@ -91,7 +91,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if len(v.Rows) == 0 {
 		return nil, nil
 	}
-	attrs = []string{"data-site-read", "data-site-cart", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance"}
+	attrs = []string{"data-site-read", "data-site-cart", "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance"}
 	if v.ShowQuantity {
 		attrs = append(attrs, "data-atc-stepper")
 	}

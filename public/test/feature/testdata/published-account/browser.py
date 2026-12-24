@@ -36,7 +36,8 @@ def submit(page, form, operation, status=200):
         form.locator('button[type=submit]').click()
     r = pending.value
     assert r.status == status, f'{operation} 应返回 {status}，实际 {r.status}'
-    assert r.request.headers.get('hx-request') == 'true', f'{operation} 不是 HTMX 提交'
+    assert page.evaluate("typeof window.htmx === 'undefined'")
+    assert 'hx-request' not in r.request.headers, f'{operation} 不应带旧请求头'
     assert r.request.headers.get('content-type', '').startswith('application/x-www-form-urlencoded'), f'{operation} 不是普通表单编码'
     assert r.headers.get('content-type', '').split(';')[0] == 'text/html', f'{operation} 未返回 HTML'
     if status == 200:
@@ -123,7 +124,7 @@ def published(page, requests):
     api = page.context.request
     info = facts(api.get(origin + user_api + 'account'))
     assert info['username'] == fixture['username'] and info['nickname'] == fixture['nickname'], '登录后的界面与本人资料不符'
-    print('访客会话 200，登录校验 HTML 401 不导航且保留输入，真实 HTMX 登录 HTML 200 并显示本人账号', flush=True)
+    print('访客会话 200，登录校验 HTML 401 不导航且保留输入，真实原生表单登录 HTML 200 并显示本人账号', flush=True)
 
     pref = section(entry, 'preference').locator('form')
     names = ('emailNotify', 'smsNotify', 'showOnline')
@@ -147,7 +148,7 @@ def published(page, requests):
             mismatches.append(f'提交 {flags}，账号 API {persisted}，刷新回显 {reloaded}')
         section(entry, 'preference').locator('[data-user-mode=account]').click()
     if not mismatches:
-        print('两次真实 HTMX 偏好保存 HTML 200：三项复选框的勾选与取消均与账号 API、整页刷新回显一致', flush=True)
+        print('两次偏好保存均由原生表单提交并返回 HTML 200，三项复选框的勾选与取消均与账号 API、整页刷新回显一致', flush=True)
     submit(page, account.locator('form'), 'logout')
     expect(login.locator('button[type=submit]')).to_be_visible()
     expect(login.locator('button[type=submit]')).to_be_enabled()
@@ -156,7 +157,7 @@ def published(page, requests):
     facts(api.get(origin + user_api + 'account'), 401)
     posts = [p for method, p in requests if method == 'POST' and p.startswith(user_api)]
     assert posts == [user_api + 'ui/' + op for op in ('login', 'login', 'account/preference', 'account/preference', 'logout')], '发布页有遗漏或重复的账号写请求'
-    print('退出 HTML 200，访客重新匿名、资料 API 401；主链共 5 次真实 HTMX 提交', flush=True)
+    print('退出 HTML 200，访客重新匿名、资料 API 401；主链共 5 次原生表单提交', flush=True)
     assert not mismatches, f'偏好 {names}：' + '；'.join(mismatches)
 
 
@@ -171,7 +172,7 @@ def registration(page, requests):
     reg.locator('[name=password]').fill(fixture['password'])
     submit(page, reg, 'register')
     queued = reg.locator(receipt).get_attribute('data-user-mail-queued')
-    assert queued == 'false', f'抑制收件人未入队，注册回执 data-user-mail-queued 却为 {queued}'
+    assert queued == 'false', f'硬退信收件人未入队，注册回执 data-user-mail-queued 却为 {queued}'
     expect(entry.locator('[data-user-register-verify]')).to_be_visible()
     label = entry.locator('[data-user-flow-label=activation-mail-failed]').text_content()
     expect(entry.locator('[data-site-status]').first).to_have_text(label)
@@ -179,7 +180,7 @@ def registration(page, requests):
     expect(neighbor.locator('[data-user-receipt]')).to_have_count(0)
     posts = [p for method, p in requests if method == 'POST' and p.startswith(user_api)]
     assert posts == [user_api + 'ui/register'], '注册产生了重复或意外的账号写请求'
-    print('抑制收件人真实注册 HTML 200，只有本组件显示未入队回执与验证步骤', flush=True)
+    print('硬退信收件人真实注册 HTML 200，只有本组件显示未入队回执与验证步骤', flush=True)
 
 
 def data_consumer(page, _requests):
@@ -195,7 +196,7 @@ def data_consumer(page, _requests):
 
 
 def run(browser, case):
-    ctx = browser.new_context(locale='zh-CN', service_workers='block')
+    ctx = browser.new_context(ignore_https_errors=True, locale='zh-CN', service_workers='block')
     requests, replies, errors, external = [], [], [], []
     # 本机真实请求不匹配本规则，可直接由浏览器发送；意外的外站则阻断并判失败。
     def block(route):
@@ -203,7 +204,7 @@ def run(browser, case):
         route.abort()
     ctx.route(lambda u: u.startswith(('http://', 'https://')) and not u.startswith(origin + '/'), block)
     ctx.on('request', lambda r: requests.append((r.method, urlsplit(r.url).path)))
-    # 只旁听成功事件，不触发事件或介入 HTMX、网络和表单操作。
+    # 只旁听成功事件，不触发事件或介入写基座、网络和表单操作。
     ctx.add_init_script("document.addEventListener('write:success', e => { if (e.target instanceof HTMLFormElement) e.target._testAccepted = (e.target._testAccepted || 0) + 1; });")
     page = ctx.new_page()
     page.set_default_timeout(5000)

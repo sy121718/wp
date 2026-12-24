@@ -106,8 +106,8 @@ func assertUserPostForm(t *testing.T, form *html.Node, suffix, names string) {
 	t.Helper()
 	a := formFieldAttrs(form)
 	for key, want := range map[string]string{
-		"method": "post", "hx-post": a["action"], "data-write": "", "data-write-session": "visitor", "data-user-flow": path.Base(suffix),
-		"hx-target": "find [data-user-result]", "hx-swap": "innerHTML", "hx-sync": "this:drop", "hx-disable": "findAll button:not(:disabled)",
+		"method": "post", "data-write": "", "data-write-session": "visitor", "data-user-flow": path.Base(suffix),
+		"data-write-target": "result", "data-write-swap": "innerHTML",
 	} {
 		if got, present := a[key]; !present || got != want {
 			t.Errorf("表单属性 %s 应为 %q，实际 %q（存在=%v）", key, want, got, present)
@@ -143,6 +143,9 @@ func assertUserPostForm(t *testing.T, form *html.Node, suffix, names string) {
 	for n := range form.Descendants() {
 		a := formFieldAttrs(n)
 		if _, ok := a["data-user-result"]; ok {
+			if _, present := a["data-write-result"]; !present {
+				t.Fatal("账号回执必须是本表单的写入结果区")
+			}
 			if result != nil || n.Parent != form {
 				t.Fatal("成功目标应是该表单唯一且不在 fieldset 内的结果区")
 			}

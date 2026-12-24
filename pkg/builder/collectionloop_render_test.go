@@ -285,7 +285,7 @@ func TestCollectionLoopCanvasShowsSampleItems(t *testing.T) {
 	}
 }
 
-func TestCollectionLoopOptionalHTMXFilterAndPagination(t *testing.T) {
+func TestCollectionLoopProgressivePagination(t *testing.T) {
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
 		t.Fatal(err)
@@ -308,26 +308,41 @@ func TestCollectionLoopOptionalHTMXFilterAndPagination(t *testing.T) {
 		t.Fatalf("静态页首屏内容缺失:\n%s", staticCP.HTML)
 	}
 
-	htmxCP, err := Compile(
+	liveCP, err := Compile(
 		loopPage(`{"source":"content:product","pageSize":1,"filterEndpoint":"/_fragments/catalog"}`, "product.name"),
 		WithComponentSet(set), WithCollectionResolver(src), WithContentResolver(stubPropResolver{}),
 	)
 	if err != nil {
-		t.Fatalf("HTMX 外部筛选 Compile 失败: %v", err)
+		t.Fatalf("动态集合 Compile 失败: %v", err)
 	}
 	for _, want := range []string{
 		"A 商品",
 		"B 商品",
 		`id="sky-loop-sky-c-loop"`,
 		`data-sky-loop-endpoint="/_fragments/catalog"`,
-		`hx-get="/_fragments/catalog?page=1"`,
-		`hx-get="/_fragments/catalog?page=2"`,
-		`hx-target="#sky-loop-sky-c-loop"`,
-		`hx-swap="outerHTML"`,
-		`hx-push-url="true"`,
+		`data-loop-page="/_fragments/catalog?page=1"`,
+		`data-loop-page="/_fragments/catalog?page=2"`,
+		`href="#sky-loop-loop-p2"`,
 	} {
-		if !strings.Contains(htmxCP.HTML, want) {
-			t.Fatalf("HTMX 集合筛选产物缺少 %q:\n%s", want, htmxCP.HTML)
+		if !strings.Contains(liveCP.HTML, want) {
+			t.Fatalf("动态集合产物缺少 %q:\n%s", want, liveCP.HTML)
+		}
+	}
+
+	for _, tc := range []struct {
+		html     string
+		enhanced bool
+	}{{staticCP.HTML, false}, {liveCP.HTML, true}} {
+		script := uiScriptForTest(t, tc.html, uiSrcForTest())
+		if strings.Contains(script, "/* site-loop */") != tc.enhanced || strings.Contains(script, "htmx") || strings.Contains(tc.html, "hx-") {
+			t.Fatalf("集合分页选取了错误的脚本 %q", script)
+		}
+	}
+
+	for _, preview := range []bool{false, true} {
+		_, script, err := uiAssetsForScan(liveCP.featureScan(), "", uiSrcForTest(), preview)
+		if err != nil || strings.Contains(script, "/* site-loop */") == preview || strings.Contains(script, "htmx") {
+			t.Fatalf("预览=%v 发布脚本不符合预期 %q %v", preview, script, err)
 		}
 	}
 }
