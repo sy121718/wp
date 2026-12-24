@@ -1,3 +1,4 @@
+{* @route GET /admin/imbot/bindings/picker *}
 {* admin/imbot/drawers/binding_picker.html — 从飞书通讯录直接选择员工绑定后台管理员抽屉。 *}
 <form x-drawer method="post" id="imbot-direct-bind-form" action="/api/imbot/binding/direct" reload :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/imbot/binding/direct", "POST") && len(.Members) > 0'>
     <input type="hidden" name="botId" value="{{.Bot.ID}}">

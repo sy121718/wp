@@ -107,7 +107,7 @@ func setupImbotAPI(api *web.Router, h *Handle) {
 	g.JSON().GET("/delivery/list", h.ListDeliveries)
 
 	g.JSON().GET("/binding/list", h.ListBindings)
-	g.POST("/binding/code", h.IssueBindCode).Fragment("admin/imbot/components/bind_code_result.html")
+	g.POST("/binding/code", h.IssueBindCode).Fragment()
 	g.Fragment().POST("/binding/direct", h.DirectBind)
 	g.Fragment().POST("/binding/delete", h.DeleteBinding)
 }
@@ -121,9 +121,9 @@ func setupImbotPages(pages *web.Router, h *Handle) {
 	p.GET("/imbot/bots", mw.PageAuthz("/api/imbot/bot/list"), h.BotsPage).Page().Name("admin.imbot.bots")
 	p.GET("/imbot/bots/new", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotNewDrawer).Fragment().Name("admin.imbot.botNew")
 	p.GET("/imbot/bots/edit", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotEditDrawer).Fragment().Name("admin.imbot.botEdit")
-	p.GET("/imbot/bots/test", mw.PageAuthzAs("/api/imbot/bot/test", http.MethodPost), h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_test.html").Name("admin.imbot.botTest")
-	p.GET("/imbot/bots/capabilities", mw.PageAuthz("/api/imbot/bot/list"), h.BotCapabilitiesDrawer).Fragment("admin/imbot/drawers/bot_capabilities.html").Name("admin.imbot.botCaps")
-	p.GET("/imbot/bindings/picker", mw.PageAuthzAs("/api/imbot/binding/direct", http.MethodPost), h.DirectBindDrawer).Fragment("admin/imbot/drawers/binding_picker.html").Name("admin.imbot.bindPicker")
+	p.GET("/imbot/bots/test", mw.PageAuthzAs("/api/imbot/bot/test", http.MethodPost), h.BotTestDrawer).Fragment().Name("admin.imbot.botTest")
+	p.GET("/imbot/bots/capabilities", mw.PageAuthz("/api/imbot/bot/list"), h.BotCapabilitiesDrawer).Fragment().Name("admin.imbot.botCaps")
+	p.GET("/imbot/bindings/picker", mw.PageAuthzAs("/api/imbot/binding/direct", http.MethodPost), h.DirectBindDrawer).Fragment().Name("admin.imbot.bindPicker")
 
 	p.GET("/imbot/reports", mw.PageAuthz("/api/imbot/report/list"), h.ReportsPage).Page().Name("admin.imbot.reports")
 	p.GET("/imbot/reports/new", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportNewDrawer).Fragment().Name("admin.imbot.reportNew")

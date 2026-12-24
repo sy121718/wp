@@ -1,3 +1,4 @@
+{* @route GET /admin/imbot/bots/test *}
 {* admin/imbot/drawers/bot_test.html — IM 机器人测试发送抽屉。 *}
 {{b := .Bot}}
 <form x-drawer method="post" id="imbot-test-form" action="/api/imbot/bot/test" reload :saveLabel='t("imActTest", "测试发送")' :cancelLabel='t("uiActionCancel", "取消")'>
