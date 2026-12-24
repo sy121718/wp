@@ -129,7 +129,6 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/order/orders.html", Data: &orderdto.OrderListPageResp{}},
 	{Name: "admin/order/return_action.html", Data: &orderdto.ReturnActionPageResp{}},
 	{Name: "admin/order/return_detail.html", Data: &orderdto.ReturnDetailPageResp{}},
-	{Name: "admin/order/returns.html", Data: &orderdto.ReturnListPageResp{}},
 	{Name: "admin/page/components/page_created.html", Data: &pagedto.PageCreatedResp{}},
 	{Name: "admin/page/page_detail", Data: &pagedto.PageDetailPageResp{}},
 	{Name: "admin/page/page_new", Data: &pagedto.PageNewPageResp{}},

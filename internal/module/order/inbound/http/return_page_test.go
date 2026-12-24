@@ -113,43 +113,10 @@ func adminTemplatesDir(t *testing.T) string {
 		t.Fatal("runtime.Caller 拿不到本文件路径")
 	}
 	dir := filepath.Join(filepath.Dir(self), "..", "..", "..", "..", "templates")
-	if _, err := os.Stat(filepath.Join(dir, "admin", "order", "returns.html")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "admin", "order", "aftersales.html")); err != nil {
 		t.Fatalf("模板目录定位失败: %v", err)
 	}
 	return dir
-}
-
-func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) string {
-	t.Helper()
-	rec := httptest.NewRecorder()
-	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	r := web.New(nil)
-	view.InstallOnRouter(r)
-	r.SetRenderer(cap)
-	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/test/returns", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
-	if err := r.Group("/test/returns").BindViews(); err != nil {
-		t.Fatal(err)
-	}
-	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test/returns"+query, nil))
-	if cap.err != nil {
-		t.Fatalf("模板渲染失败: %v", cap.err)
-	}
-	if cap.name != "admin/order/returns.html" {
-		t.Fatalf("模板名 = %q", cap.name)
-	}
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
-	}
-	body := rec.Body.String()
-
-	if strings.Contains(body, "{{") {
-		t.Fatalf("输出残留模板语法字面量（渲染中途截断）")
-	}
-	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
-		t.Fatalf("页面没有渲染完整（末尾不是 </html>），末尾 = %q", tailOf(body, 120))
-	}
-	return body
 }
 
 func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService) string {
@@ -343,11 +310,6 @@ func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 			if !strings.Contains(detailBody, `badge-info">`+tc.wantOrderPaid+`</span>`) {
 				t.Fatalf("摘要订单状态未按 %s 取词", tc.lang)
 			}
-
-			listBody := renderReturnsPage(t, "?project=p-1&lang="+tc.lang, svc())
-			if !strings.Contains(listBody, `badge-warn">待收货</span>`) {
-				t.Fatalf("列表行状态未取自退货事实表（缺词条应回落兜底文本）")
-			}
 		})
 	}
 }
@@ -398,27 +360,6 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		r2.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&project=p-other&returnId=7", nil))
 		if rec2.Code == http.StatusOK || cap2.name == "admin/order/return_action.html" {
 			t.Fatalf("跨工程退货动作页不得渲染目标页: status=%d template=%s", rec2.Code, cap2.name)
-		}
-	})
-
-	t.Run("纯空白状态显示破折号", func(t *testing.T) {
-		body := renderReturnsPage(t, "?project=p-1", &returnLabelsService{
-			list: &orderdto.ReturnListResp{
-				Total: 1,
-				List:  []*orderdto.ReturnResp{{ID: 5, ReturnNo: "R-5", Status: "   "}},
-			},
-		})
-		if !strings.Contains(body, `badge-mute">—</span>`) {
-			t.Fatalf("空白状态应显示破折号")
-		}
-	})
-
-	t.Run("空列表下的未知筛选值原样显示", func(t *testing.T) {
-		body := renderReturnsPage(t, "?project=p-1&status=unknown-status", &returnLabelsService{
-			list: &orderdto.ReturnListResp{Total: 0},
-		})
-		if !strings.Contains(body, "unknown-status") {
-			t.Fatalf("空态筛选提示没有显示原始筛选值")
 		}
 	})
 }

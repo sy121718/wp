@@ -120,9 +120,6 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	case "coupons":
 		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage).Page("admin/order/coupons.html")
-	case "returns":
-		prefix = "/test/returns"
-		r.GET(prefix, NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage).Page(ReturnListPageTemplate)
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
@@ -140,7 +137,7 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 }
 
 func TestOrderListPagesPaginationBaseline(t *testing.T) {
-	for _, kind := range []string{"orders", "coupons", "returns"} {
+	for _, kind := range []string{"orders", "coupons"} {
 		t.Run(kind, func(t *testing.T) {
 			svc := &orderPaginationService{total: 45}
 			query := "?project=%20p-1%20&status=%20pending%20&keyword=%20A%2B%26%20&page=2&limit=20&paymentMethod=%20paypal%20&orderId=42"
@@ -315,7 +312,7 @@ func TestOrderListPageRendersUnifiedStatusDetails(t *testing.T) {
 }
 
 func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
-	for _, kind := range []string{"orders", "coupons", "returns"} {
+	for _, kind := range []string{"orders", "coupons"} {
 		for _, tc := range []struct {
 			name, query         string
 			total               int64

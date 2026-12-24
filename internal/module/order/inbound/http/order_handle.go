@@ -512,7 +512,6 @@ func statusTabValues(values []string) []orderdto.StatusTabResp {
 
 func orderStatusTabs() []orderdto.StatusTabResp { return statusTabValues(orderStatusValues) }
 
-func returnStatusTabs() []orderdto.StatusTabResp { return statusTabValues(returnStatusValues) }
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
 

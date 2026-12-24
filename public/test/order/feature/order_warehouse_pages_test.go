@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"fmt"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
@@ -20,11 +21,20 @@ func newWarehousePagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	text.SetRoutePort(engine.URL, false)
+	workbench := orderhttp.NewWorkbenchHandle(f.orders, f.projects)
 	returns := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects, Inventory: f.inventory, Dict: nil})
-	engine.GET("/admin/returns",
-		pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
+	engine.GET("/admin/returns", workbench.AftersaleWorkbench).Name("admin.order.returns")
+	engine.GET("/admin/returns/detail", returns.ReturnDetailPage).Name("admin.order.returnDetail")
+	engine.GET("/admin/orders/detail", returns.OrderDetailPage).Name("admin.order.detail")
+	for _, prefix := range []string{"/admin/returns", "/admin/orders/detail"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return engine
 }
 
@@ -55,23 +65,34 @@ func TestReturnPageShowsWarehouseFacts(t *testing.T) {
 	}
 
 	engine := newWarehousePagesEngine(t, f)
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+	// 先验证生产售后工作台列表包含退货单与详情入口。
+	listRec := httptest.NewRecorder()
+	engine.ServeHTTP(listRec, httptest.NewRequest(http.MethodGet,
 		"/admin/returns?project="+f.projectID, nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("退货页应 200，实际 %d：%s", rec.Code, rec.Body.String())
+	if listRec.Code != http.StatusOK {
+		t.Fatalf("售后工作台应 200，实际 %d：%s", listRec.Code, listRec.Body.String())
 	}
-	body := rec.Body.String()
+	detailHref := fmt.Sprintf("/admin/returns/detail?project=%s&amp;returnId=%d", f.projectID, created.ID)
+	if !strings.Contains(listRec.Body.String(), created.ReturnNo) || !strings.Contains(listRec.Body.String(), detailHref) {
+		t.Fatalf("售后工作台应列出退货单 %s 并链向详情 %s，实际 HTML：%s", created.ReturnNo, detailHref, clipHTML(listRec.Body.String()))
+	}
 
+	// 再验证生产退货详情页展示原发货仓与待入库行数事实。
+	detailRec := httptest.NewRecorder()
+	engine.ServeHTTP(detailRec, httptest.NewRequest(http.MethodGet,
+		fmt.Sprintf("/admin/returns/detail?project=%s&returnId=%d", f.projectID, created.ID), nil))
+	if detailRec.Code != http.StatusOK {
+		t.Fatalf("退货详情页应 200，实际 %d：%s", detailRec.Code, detailRec.Body.String())
+	}
+	body := detailRec.Body.String()
 	if !strings.Contains(body, "深圳仓") {
-		t.Fatalf("退货列表应显示原发货仓名称，实际 HTML：%s", clipHTML(body))
+		t.Fatalf("退货详情页应显示原发货仓名称，实际 HTML：%s", clipHTML(body))
 	}
 	if !strings.Contains(body, "待入库行数") {
-		t.Fatalf("退货列表应有「待入库行数」列")
+		t.Fatalf("退货详情页应包含「待入库行数」标签")
 	}
-
-	if !strings.Contains(body, `<strong>1</strong>`) {
-		t.Fatalf("待入库行数应为 1（有一行还没收货）")
+	if !strings.Contains(body, `<dd>1</dd>`) {
+		t.Fatalf("待入库行数应为 1（有一行还没收货），实际 HTML：%s", clipHTML(body))
 	}
 	_ = userID
 }

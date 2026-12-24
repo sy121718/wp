@@ -65,12 +65,13 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pages := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
 	returns := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil})
+	workbench := orderhttp.NewWorkbenchHandle(orders, projects)
 	engine.GET("/admin/orders", pages.OrdersPage)
 	engine.GET("/admin/orders/detail", pages.OrderDetailPage)
 	engine.POST("/admin/orders/bulk-finish", func(c *web.Ctx) (any, error) { return nil, nil }).Fragment()
-	engine.GET("/test/returns", returns.ReturnsPage).Page(orderhttp.ReturnListPageTemplate)
-	engine.GET("/admin/returns/detail", returns.ReturnDetailPage)
-	for _, prefix := range []string{"/admin/orders", "/test/returns", "/admin/returns/detail"} {
+	engine.GET("/admin/returns", workbench.AftersaleWorkbench).Name("admin.order.returns")
+	engine.GET("/admin/returns/detail", returns.ReturnDetailPage).Name("admin.order.returnDetail")
+	for _, prefix := range []string{"/admin/orders", "/admin/returns"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
 		}
@@ -252,9 +253,14 @@ func TestReturnsMissingDetailSaysNotFound(t *testing.T) {
 		t.Errorf("缺详情被归口成了系统故障：%q", alert)
 	}
 
-	invalid := orderPageAlert(env.get(t, "/test/returns?project="+env.project+"&returnId=abc"))
-	if strings.Contains(invalid, "退货申请不存在") {
-		t.Errorf("非数字 id 应说「编号不合法」，实际 %q", invalid)
+	invalidRec := httptest.NewRecorder()
+	env.engine.ServeHTTP(invalidRec, httptest.NewRequest(http.MethodGet,
+		"/admin/returns/detail?project="+env.project+"&returnId=abc", nil))
+	if invalidRec.Code != http.StatusBadRequest {
+		t.Errorf("非数字 returnId 应返回 400，实际 %d：%s", invalidRec.Code, invalidRec.Body.String())
+	}
+	if strings.Contains(invalidRec.Body.String(), "退货申请不存在") {
+		t.Errorf("非数字 id 应说「编号不合法」，实际 %q", invalidRec.Body.String())
 	}
 }
 

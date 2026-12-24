@@ -238,7 +238,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.POST("/orders/assign",
 		mw.CasbinMiddlewareForPath("/admin/orders/assign"),
 		orderPages.OrderAssignSave).Name("admin.order.assign")
-	setupOrderWorkbenchPages(pages, &orderWorkbenchHandle{svc: svc, projects: projects})
+	setupOrderWorkbenchPages(pages, NewWorkbenchHandle(svc, projects))
 	pages.GET("/orders/quick-action", orderPages.QuickOrderAction).Fragment().Name("admin.order.quickAction")
 
 	fulfil := &orderFulfilHandle{svc: svc}
@@ -361,7 +361,7 @@ func setupOrderOpenAPI(api *web.Router, svc ordercontract.OrderService) {
 	ag.POST("/{id}/resolve", h.ResolveAftersale).OpenAPI(web.APIMeta{Domain: "orders", Summary: "同意或拒绝售后申请（支持 ?dryRun=true）", Req: orderdto.OpenAPIAftersaleResolveReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
-func setupOrderWorkbenchPages(pages *web.Router, h *orderWorkbenchHandle) {
+func setupOrderWorkbenchPages(pages *web.Router, h *WorkbenchHandle) {
 	pages.GET("/orders/pending", mw.PageAuthz("/admin/orders/pending"), h.PendingWorkbench).Name("admin.order.pending")
 	pages.GET("/orders/completed", mw.PageAuthz("/admin/orders/completed"), h.CompletedWorkbench).Name("admin.order.completed")
 	pages.POST("/orders/shipping-address", mw.CasbinMiddlewareForPath("/admin/orders/shipping-address"), h.SaveShippingAddress).Name("admin.order.shippingAddress")

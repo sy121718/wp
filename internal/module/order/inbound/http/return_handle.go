@@ -2,26 +2,19 @@ package orderhttp
 
 import (
 	"context"
-	orderservice "go_wp/internal/module/order/service"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
-
-// ReturnListPageTemplate 是退货列表页模板。
-const ReturnListPageTemplate = "admin/order/returns.html"
 
 var returnStatusValues = []string{
 	"", "requested", "approved", "received", "completed", "rejected", "cancelled",
@@ -34,124 +27,6 @@ func statusLabelFacts(values []string, resolve func(string) (string, string)) ma
 		facts[value] = orderdto.StatusLabelFact{Key: key, Fallback: fallback}
 	}
 	return facts
-}
-
-// ReturnsPage 渲染退货列表页。
-func (h *Handle) ReturnsPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-	query, err := binding.Query[orderdto.ReturnPageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	projects, loadErr := h.projects.List(ctx)
-
-	loadErrText := ""
-	if loadErr != nil {
-		projects = nil
-		loadErrText = orderFacingError(c, loadErr)
-	}
-
-	selected := ""
-	if loadErr == nil {
-		selected = projectcontract.PickSelected(query.Project, projects)
-	}
-
-	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
-	filter := orderdto.ReturnPageFilter{
-		Status:    strings.TrimSpace(query.Status),
-		Keyword:   strings.TrimSpace(query.Keyword),
-		OrderID:   orderQueryID(query.OrderID),
-		ProductID: strings.TrimSpace(query.ProductID),
-	}
-
-	returns, counts, pg, loadErrText := h.loadReturnsPageData(
-		ctx, c, selected, filter, page, limit, loadErrText)
-
-	view := &orderdto.ReturnListPageResp{
-		Title:           orderenums.ReturnsHeading,
-		Projects:        projects,
-		SelectedProject: selected,
-
-		Returns: returns,
-		Counts:  counts,
-		Total:   pg.Total, Pagination: pg,
-
-		CountsAll: countsAll(counts),
-
-		StatusTabs:         returnStatusTabs(),
-		FilterStatus:       filter.Status,
-		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, returns, nil),
-		OrderStatusLabels:  orderStatusPageFacts(orderStatusValues, nil),
-		FilterKeyword:      filter.Keyword,
-		FilterOrderID:      filter.OrderID,
-		FilterProductID:    filter.ProductID,
-
-		LoadErr: loadErrText,
-
-		ListQuery: returnListQuery(selected, filter, pg.Page, pg.Limit),
-
-		CountryLabel: countryLabelFunc(c, h.dict),
-		Page:         pg.Page,
-		Limit:        pg.Limit,
-	}
-
-	return view, nil
-}
-
-func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
-	filter orderdto.ReturnPageFilter, page, limit int, loadErrText string) (
-	returns []*orderdto.ReturnResp, counts map[string]int64, pg pagination.Page, errText string) {
-	counts = countsFilled(nil, returnStatusValues)
-	errText = loadErrText
-	if selected == "" {
-		return nil, counts, pg, errText
-	}
-	list, lerr := h.svc.ListReturns(ctx, &orderdto.ReturnListReq{
-		ProjectID: selected,
-		Status:    filter.Status,
-		Keyword:   filter.Keyword,
-		OrderID:   filter.OrderID,
-		ProductID: filter.ProductID,
-		Page:      page,
-		Limit:     limit,
-	})
-	if lerr != nil {
-		return nil, counts, pg, firstNonEmpty(errText, orderFacingError(c, lerr))
-	}
-	return list.List, countsFilled(list.Counts, returnStatusValues), list.Pagination, errText
-}
-
-func returnFilterOf(query *orderdto.ReturnPageQuery) orderdto.ReturnPageFilter {
-	return orderdto.ReturnPageFilter{
-		Status:    strings.TrimSpace(query.Status),
-		Keyword:   strings.TrimSpace(query.Keyword),
-		OrderID:   orderQueryID(query.OrderID),
-		ProductID: strings.TrimSpace(query.ProductID),
-	}
-}
-
-func returnListQuery(projectID string, filter orderdto.ReturnPageFilter, page, limit int) string {
-	q := url.Values{}
-	set := func(key, value string) {
-		if strings.TrimSpace(value) != "" {
-			q.Set(key, value)
-		}
-	}
-	set("project", projectID)
-	set("keyword", filter.Keyword)
-	set("status", filter.Status)
-	if filter.OrderID > 0 {
-		set("orderId", strconv.FormatUint(filter.OrderID, 10))
-	}
-	set("productId", filter.ProductID)
-	if page > 0 {
-		set("page", strconv.Itoa(page))
-	}
-	if limit > 0 {
-		set("limit", strconv.Itoa(limit))
-	}
-	return q.Encode()
 }
 
 func returnStatusPageFacts(values []string, filterStatus string, returns []*orderdto.ReturnResp, detail *orderdto.ReturnDetailResp) map[string]orderdto.StatusLabelFact {
@@ -176,14 +51,6 @@ func orderStatusPageFacts(values []string, detail *orderdto.ReturnDetailResp) ma
 		statuses = append(statuses, detail.Order.Status)
 	}
 	return statusLabelFacts(statuses, orderenums.OrderStatusLabel)
-}
-
-func countsAll(counts map[string]int64) int64 {
-	var all int64
-	for _, v := range counts {
-		all += v
-	}
-	return all
 }
 
 func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorycontract.WarehouseResp {

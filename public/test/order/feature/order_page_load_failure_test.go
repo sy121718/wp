@@ -43,7 +43,7 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 	t.Helper()
 	orders := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
 	coupons := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{CouponProjects: projects})
-	returns := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil})
+	workbench := orderhttp.NewWorkbenchHandle(nil, projects)
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
@@ -52,12 +52,13 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 			pageview.InstallOnRouter(e)
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			text.SetRoutePort(e.URL, false)
 
 			e.GET("/admin/orders", orders.OrdersPage)
 			e.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 			e.GET("/admin/coupons", coupons.CouponsPage)
-			e.GET("/test/returns", returns.ReturnsPage).Page(orderhttp.ReturnListPageTemplate)
-			for _, prefix := range []string{"/admin/orders", "/admin/coupons", "/test/returns"} {
+			e.GET("/admin/returns", workbench.AftersaleWorkbench).Name("admin.order.returns")
+			for _, prefix := range []string{"/admin/orders", "/admin/coupons", "/admin/returns"} {
 				if err := e.Group(prefix).BindViews(); err != nil {
 					t.Fatal(err)
 				}
@@ -110,7 +111,46 @@ func assertOrderPageNoLeak(t *testing.T, where, body string) {
 var orderPageCases = []struct{ name, path string }{
 	{"订单", "/admin/orders"},
 	{"优惠码", "/admin/coupons"},
-	{"退货入库", "/test/returns"},
+}
+
+func TestAftersaleWorkbenchLoadFailureReturnsSanitized500HTML(t *testing.T) {
+	engine := newOrderPageEngine(t, &fakeOrderProjectService{err: errors.New(orderPageLoadErrText)})
+	stale := "订单不存在"
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns?err="+url.QueryEscape(stale), nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("售后工作台装载失败应返回 500 脱敏错误页，实际 %d：%s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "</html>") || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("售后工作台错误响应必须是完整 HTML 页")
+	}
+	if !strings.Contains(body, orderPageInternalText) {
+		t.Errorf("错误页应包含归口文案 %q，实际 %s", orderPageInternalText, body)
+	}
+	if strings.Contains(body, stale) {
+		t.Errorf("错误页不得回显伪造的 ?err= 参数 %q", stale)
+	}
+	for _, misleading := range misdirectingEmptyTexts {
+		if strings.Contains(body, misleading) {
+			t.Errorf("装载失败不得误导为 %q", misleading)
+		}
+	}
+	assertOrderPageNoLeak(t, "/admin/returns 装载失败", body)
+}
+
+func TestAftersaleWorkbenchEmptyStateWhenLoadSucceeds(t *testing.T) {
+	engine := newOrderPageEngine(t, &fakeOrderProjectService{})
+	body := fetchOrderPage(t, engine, "/admin/returns", "")
+	if !strings.Contains(body, "没有符合条件的售后单") {
+		t.Errorf("售后工作台无数据时应显示空态文案")
+	}
+	if strings.Contains(body, orderPageLoadFailedTitle) {
+		t.Errorf("装载成功时不得显示装载失败空态")
+	}
+	if orderPageAlert(body) != "" {
+		t.Errorf("装载成功时不应有提示条，got %q", orderPageAlert(body))
+	}
 }
 
 var misdirectingEmptyTexts = []string{"还没有站点工程", "这个工程还没有"}

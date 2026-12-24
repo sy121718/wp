@@ -287,40 +287,6 @@ type ReturnWarehouseResp struct {
 	IsDefault bool
 }
 
-// ReturnListPageResp 是退货列表页的渲染数据。
-type ReturnListPageResp struct {
-	Title           string `view:"title"`
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Returns []*ReturnResp
-	Counts  map[string]int64
-	Total   int64
-
-	CountsAll int64
-
-	StatusTabs []StatusTabResp
-
-	ReturnStatusLabels map[string]StatusLabelFact
-	OrderStatusLabels  map[string]StatusLabelFact
-
-	FilterStatus    string
-	FilterKeyword   string
-	FilterOrderID   uint64
-	FilterProductID string
-
-	LoadErr string
-
-	ListQuery string
-
-	CountryLabel func(string) string
-
-	Page  int
-	Limit int
-
-	Pagination pagination.Page
-}
-
 // ReturnDetailPageResp 是退货详情页的渲染数据：只读事实 + 状态决定的动作入口。
 type ReturnDetailPageResp struct {
 	Title string `view:"title"`

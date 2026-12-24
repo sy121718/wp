@@ -112,21 +112,6 @@ type CouponGetQuery struct {
 	CouponID string `form:"couponId"`
 }
 
-// ReturnPageQuery 是退货列表页的筛选与分页。
-type ReturnPageQuery struct {
-	Project string `form:"project"`
-	Status  string `form:"status"`
-	Keyword string `form:"keyword"`
-	// ProductID 按商品筛选退货单（来自商品概览页的带参跳转）。
-	ProductID string `form:"productId"`
-	OrderID   string `form:"orderId"`
-	// ReturnID 只用于把旧链接引导到独立详情页，列表本身不再加载详情。
-	ReturnID string `form:"returnId"`
-	Page     string `form:"page"`
-	Limit    string `form:"limit"`
-	Offset   string `form:"offset"`
-}
-
 // ReturnDetailPageQuery 是退货详情页的查询：列表上下文原样带回。
 type ReturnDetailPageQuery struct {
 	Project   string `form:"project"`

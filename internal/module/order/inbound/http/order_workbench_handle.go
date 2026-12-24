@@ -16,9 +16,15 @@ import (
 	"go_wp/pkg/web"
 )
 
-type orderWorkbenchHandle struct {
+// WorkbenchHandle 是订单/售后工作台的页面与动作控制器。
+type WorkbenchHandle struct {
 	svc      *orderservice.Service
 	projects projectcontract.ProjectLister
+}
+
+// NewWorkbenchHandle 构造工作台控制器。
+func NewWorkbenchHandle(svc *orderservice.Service, projects projectcontract.ProjectLister) *WorkbenchHandle {
+	return &WorkbenchHandle{svc: svc, projects: projects}
 }
 
 func routeAllowed(c *web.Ctx, path, method string) bool {
@@ -26,7 +32,7 @@ func routeAllowed(c *web.Ctx, path, method string) bool {
 	return status == 0
 }
 
-func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) (any, error) {
+func (h *WorkbenchHandle) PendingWorkbench(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.PendingWorkbenchQuery](c)
 	if err != nil {
 		return nil, err
@@ -38,7 +44,7 @@ func (h *orderWorkbenchHandle) PendingWorkbench(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWorkbenchQuery) (*orderdto.PendingWorkbenchView, error) {
+func (h *WorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWorkbenchQuery) (*orderdto.PendingWorkbenchView, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -66,7 +72,7 @@ func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.Pend
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) (any, error) {
+func (h *WorkbenchHandle) CompletedWorkbench(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err
@@ -78,7 +84,7 @@ func (h *orderWorkbenchHandle) CompletedWorkbench(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.OverviewQuery) (*orderdto.CompletedWorkbenchView, error) {
+func (h *WorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.OverviewQuery) (*orderdto.CompletedWorkbenchView, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -100,7 +106,7 @@ func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.Ov
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (any, error) {
+func (h *WorkbenchHandle) BulkFinish(c *web.Ctx) (any, error) {
 	req, err := binding.Form[orderdto.BulkFinishForm](c)
 	if err != nil {
 		return nil, err
@@ -117,7 +123,7 @@ func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (any, error) {
 	return res, nil
 }
 
-func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) (any, error) {
+func (h *WorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.WorkbenchLookupQuery](c)
 	if err != nil {
 		return nil, err
@@ -132,7 +138,7 @@ func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) (any, error) {
 	return rows, nil
 }
 
-func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (any, error) {
+func (h *WorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.AftersaleWorkbenchQuery](c)
 	if err != nil {
 		return nil, err
@@ -144,7 +150,7 @@ func (h *orderWorkbenchHandle) AftersaleWorkbench(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
+func (h *WorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -153,7 +159,14 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 	selected := projectcontract.PickSelected(q.Project, projects)
 	var data *orderdto.AftersaleWorkbenchView
 	if selected == "" {
-		data = &orderdto.AftersaleWorkbenchView{Counts: map[string]int64{}, Query: *q}
+		data = &orderdto.AftersaleWorkbenchView{
+			Counts: map[string]int64{
+				"requested": 0,
+				"approved":  0,
+				"received":  0,
+			},
+			Query: *q,
+		}
 	} else {
 		data, err = h.svc.AftersaleWorkbench(ctx, selected, q)
 		if err != nil {
@@ -165,7 +178,7 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) (any, error) {
+func (h *WorkbenchHandle) AftersaleDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.AftersaleDrawerQuery](c)
 	if err != nil {
 		return nil, err
@@ -178,7 +191,7 @@ func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) error {
+func (h *WorkbenchHandle) CreateAftersale(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.AftersaleCreateForm](c)
 	if err != nil {
 		return err
@@ -195,7 +208,7 @@ func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) error {
 	return nil
 }
 
-func (h *orderWorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) error {
+func (h *WorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.AftersaleActionForm](c)
 	if err != nil {
 		return err
@@ -212,7 +225,7 @@ func (h *orderWorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) error {
 	return nil
 }
 
-func (h *orderWorkbenchHandle) CancelAftersale(c *web.Ctx) error {
+func (h *WorkbenchHandle) CancelAftersale(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.AftersaleActionForm](c)
 	if err != nil {
 		return err
@@ -299,7 +312,7 @@ func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQue
 
 var quickOrderActionRoutes = map[string]string{"pay": "/api/order/status", "cancel": "/api/order/cancel", "note": "/api/order/note", "address": "/admin/orders/shipping-address"}
 
-func (h *orderWorkbenchHandle) SaveShippingAddress(c *web.Ctx) error {
+func (h *WorkbenchHandle) SaveShippingAddress(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.OrderShippingAddressForm](c)
 	if err != nil {
 		return err
