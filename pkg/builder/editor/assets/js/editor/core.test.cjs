@@ -1,59 +1,22 @@
-/* workbench_core.test.cjs — 工作台前端内核 core.js 的行为契约（node:test + vm）。
- *
- * 为什么这块过去一个测试都没有：workbench/ 下有 5 个文件、几千行 JS，此前**零行为测试**，
- * 只有几条 strings.Contains 守着字面量。而这里坏掉的表现几乎都是静默的 ——
- * CSRF 头没带上 = /api 组 403，页面上只看到一句通用失败；路径判定错了 = 链接点不动，
- * 而画布看起来完全正常。
- *
- * 手法照 ui/json_write.test.cjs：vm 里跑真文件（不桩掉被测函数），只桩 DOM 与
- * sessionStorage 这些环境依赖。core.js 是 ES module，vm 里用「去掉 export 关键字」
- * 的方式加载 —— 比引入转译器轻，而它本来就是无副作用的纯函数集合（文件头自己声明
- * 「无 DOM 环境（node 契约测试直接 import 本模块求值纯函数）」）。
- *
- * 运行：node --test pkg/builder/editor/assets/js/editor/core.test.cjs
- */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+// 在没有 DOM 的 Node 环境加载真实模块及其词库、目录依赖。
+const core = require('./core.js');
 
-function stripModuleSyntax(src) {
-    const exported = [];
-    const body = src
-        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
-            return bindings.split(',').map(function (part) {
-                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
-                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
-            }).join('');
-        })
-        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
-            list.split(',').forEach(function (part) {
-                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
-                if (m) exported.push([m[2], m[1]]);
-                else if (part.trim()) exported.push([part.trim(), part.trim()]);
-            });
-            return '';
-        })
-        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
-    const assign = exported.map(function (pair) {
-        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
-    }).join('');
-    return '(function(){\n' + body + '\n' + assign + '\n})();';
-}
-
-
-const source = fs.readFileSync(__dirname + '/core.js', 'utf8');
+test.afterEach(() => {
+    delete globalThis.document;
+    delete globalThis.sessionStorage;
+});
 
 /**
- * 在受控环境里求值 core.js，取回它导出的函数。
+ * 按用例设置令牌环境，使用真实模块导出。
  *
  * @param {object} opts
- * @param {object|null} opts.metaContent  <meta name="csrf-token"> 的 content（null = 没有这个标签）
+ * @param {string|null} opts.metaContent  <meta name="csrf-token"> 的 content（null = 没有这个标签）
  * @param {string|null} opts.sessionToken sessionStorage 里的 csrf_token（null = 未设置）
- * @param {object} opts.globals          额外注入的全局（window / WBUI 等）
  */
 function load(opts = {}) {
-    const { metaContent = null, sessionToken = null, globals = {} } = opts;
+    const { metaContent = null, sessionToken = null } = opts;
 
     // 最小 DOM：只需 querySelector('meta[name="csrf-token"]') 一条查询。
     const document = {
@@ -61,11 +24,6 @@ function load(opts = {}) {
             if (sel !== 'meta[name="csrf-token"]') return null;
             if (metaContent === null) return null;
             return { getAttribute: (name) => (name === 'content' ? metaContent : null) };
-        },
-        // core.js 顶层还会读 #wb-meta / #wb-bootstrap；返回 null 时两者退化为空对象，
-        // 这正是文件头承诺的「无 DOM 环境不抛错」路径，顺带被这里覆盖。
-        getElementById() {
-            return null;
         },
     };
 
@@ -76,40 +34,9 @@ function load(opts = {}) {
         setItem: (k, v) => store.set(k, String(v)),
     };
 
-    // core.js 是 ES module：vm 里跑需要换加载方式（不改被测代码）。
-    //   1. 剥掉 import / export 语句块 —— 产物由 esbuild 生成，形态是
-    //      `import {…} from "./catalog.js";` 与文末 `export { … };` 块（多行），
-    //      这里只做字符串加载，vm 不解析模块说明符；被转发出去的 palette.js 符号
-    //      与本题被测的纯函数无关，palette.js 自己的契约由
-    //      internal/builder/defaults_contract_test.go 覆盖（那里的注释写了这条分工）。
-    //   2. 顶层声明原样保留（vm 里会挂到 context 上即可取回）。
-    const plain = stripModuleSyntax(source);
-    const sandbox = {
-        document,
-        sessionStorage,
-        console,
-        JSON,
-        window: globals.window || {},
-        ...globals,
-    };
-    sandbox.globalThis = sandbox;
-
-    const ctx = vm.createContext(sandbox);
-    vm.runInContext(plain, ctx, { filename: 'core.js' });
-
-    // 取回本测试用到的导出（vm 里顶层函数声明会挂到 context 上）。
-    return {
-        getCSRFToken: ctx.getCSRFToken,
-        csrfHeaders: ctx.csrfHeaders,
-        wbInternalPathOf: ctx.wbInternalPathOf,
-        wbAnchorIDOf: ctx.wbAnchorIDOf,
-        wbActionValue: ctx.wbActionValue,
-        clone: ctx.clone,
-        controlLabel: ctx.controlLabel,
-        optionLabel: ctx.optionLabel,
-        meta: ctx.meta,
-        initialDoc: ctx.initialDoc,
-    };
+    globalThis.document = document;
+    globalThis.sessionStorage = sessionStorage;
+    return core;
 }
 
 // ── CSRF ────────────────────────────────────────────────────────────────────
@@ -277,11 +204,9 @@ test('optionLabel：未登记的 value 原样返回', () => {
 // ── 无 DOM 环境 ─────────────────────────────────────────────────────────────
 
 test('无 DOM 环境不抛错，且纯函数照常可用', () => {
-    // core.js 的文件头承诺「无 DOM 环境（node 契约测试直接 import 本模块求值纯函数）
-    // 下不抛错」。这条承诺是上面所有测试的前提，单独钉一次。
-    //
-    // 注意 vm 里 `export const` 会变成普通赋值、不挂到 context 顶层，所以这里不取
-    // meta / initialDoc 的值，而是断言「加载没抛 + 依赖 DOM 的函数仍然可用」。
+    assert.equal(typeof document, 'undefined');
+    assert.equal(core.wbInternalPathOf('/x'), '/x');
+    // 读取令牌依赖 document，空文档中应返回空串。
     const wb = load();
     assert.equal(typeof wb.getCSRFToken, 'function');
     assert.equal(wb.getCSRFToken(), '');

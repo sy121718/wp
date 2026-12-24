@@ -1,21 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { canvasMethods: methods } = require('./assets/js/editor/methods/canvas.js');
+const { stateMethods: state } = require('./assets/js/editor/methods/state.js');
 
 function fixture() {
-  const context = vm.createContext({clone: structuredClone, console, cancelGeometry() {}, observeGeometrySnapshot() {}, invalidateGeometry() {}, rebaseGeometryJournal() {}});
-  function load(path, name) {
-    const source = fs.readFileSync(__dirname + '/assets/js/editor/' + path, 'utf8').replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '').replace(/export\s*\{[\s\S]*?\};?/g, '');
-    vm.runInContext(source + '\nglobalThis.loaded=' + name, context);
-    return context.loaded;
-  }
-  context.applyFieldWrite = load('canvas-field.js', 'applyCanvasField');
-  context.unbindBoundProp = load('methods/controls/base.js', 'unbindBoundProp');
-  const methods = load('methods/canvas.js', 'canvasMethods');
-  const state = load('methods/state.js', 'stateMethods');
   const self = {doc:{root:[{id:'table',type:'core.table',props:{caption:'原始标题',headers:['项目'],rows:[['原始内容']]}}]},undoStack:[],redoStack:[],findNode(id){return this.doc.root.find(node=>node.id===id);},backupDoc(){},invalidateInspector(){},showEditPanel(){},renderTree(){},refreshCanvas(){},renderUI(){},syncInspector(){}};
-  for (const key of ['snapshot','undo','redo']) self[key] = state[key];
+  for (const key of ['snapshot','commitPendingHistory','undo','redo']) self[key] = state[key];
   return {self, apply:(field,value)=>methods.applyCanvasField.call(self,'table',field,value)};
 }
 

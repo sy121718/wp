@@ -3,7 +3,11 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {stripTypeScriptTypes}=require('node:module');
 const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
-const source=stripTypeScriptTypes(fs.readFileSync(__dirname+'/src/js/editor/methods/controls/articlepicker.ts','utf8').replace(/^import .*;$/gm,'').replace('export function articlePickerControl','function articlePickerControl'));
+// 同时装入编辑器实际的词典读取与命名参数格式化逻辑。
+const source=['i18n','methods/controls/articlepicker'].map(file =>
+ stripTypeScriptTypes(fs.readFileSync(__dirname+'/src/js/editor/'+file+'.ts','utf8')
+  .replace(/^import .*;$/gm,'').replace(/^export function /gm,'function '))
+).join('\n');
 test('文章选择器回填、输入代次、错误和失效面板互不串写',async()=>{
  const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try {

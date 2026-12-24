@@ -3,7 +3,11 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {stripTypeScriptTypes}=require('node:module');
 const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'puppeteer');
-const source=stripTypeScriptTypes(fs.readFileSync(__dirname+'/src/js/editor/methods/controls/structured.ts','utf8').replace(/^import .*;$/gm,'').replace(/export function /g,'function '));
+// 同时装入编辑器实际的词典读取与命名参数格式化逻辑。
+const source=['i18n','methods/controls/structured'].map(file =>
+ stripTypeScriptTypes(fs.readFileSync(__dirname+'/src/js/editor/'+file+'.ts','utf8')
+  .replace(/^import .*;$/gm,'').replace(/^export function /gm,'function '))
+).join('\n');
 test('表单对象选项、引用、历史及失效面板',async()=>{
  const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||puppeteer.executablePath(),headless:true,args:['--no-sandbox']});
  try{
