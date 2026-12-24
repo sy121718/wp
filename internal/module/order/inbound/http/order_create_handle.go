@@ -55,7 +55,7 @@ func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string
 	return safepath.WithParams("/admin/orders", params)
 }
 
-func (h *Handle) OrderCreateSubmit(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	// 代客建单是普通表单写：显式表单入口只读 body，失败交本域 HTML 出口；
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
@@ -79,7 +79,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (web.Result, error) {
 	}
 
 	// 成功：结论片段带上按实体事实生成的下一步链接，前端按声明导航。
-	return c.Fragment("admin/order/components/order_write_result.html", map[string]any{"Key": "ordCreated", "Href": orderCreatedBackURL(req.ProjectID, res)}), nil
+	return map[string]any{"Key": "ordCreated", "Href": orderCreatedBackURL(req.ProjectID, res)}, nil
 }
 
 // createFormFieldError 把字段级校验错误收成一条业务失败事实：

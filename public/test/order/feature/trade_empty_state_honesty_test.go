@@ -401,7 +401,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	page := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Catalog: f.products, Dict: dict})
 	engine.Page().GET("/admin/orders/new", page.OrderCreatePage)
 	engine.Group("").Fragment().POST("/admin/orders/create", page.OrderCreateSubmit)
-	if err := engine.Group("/admin/orders/new").BindViews(); err != nil {
+	if err := engine.Group("/admin/orders").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 	return &orderCreatePageEnv{engine: engine, fixture: f, project: f.projectID}
