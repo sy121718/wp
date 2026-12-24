@@ -13,32 +13,18 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            {{if tr.Status == "requested"}}
-            {{if canAccess("/api/inventory/transfer/approve", "POST")}}
-            <button type="button" class="btn btn-primary"
-                    data-drawer-open data-drawer-size="wide"
-                    data-drawer-src="/admin/inventory/transfers/action/approve?projectId={{selectedProject}}&amp;id={{tr.ID}}"
-                    data-drawer-title="{{t("invTrApprove", "同意")}}">{{t("invTrApprove", "同意")}}</button>
-            {{end}}
-            {{if canAccess("/api/inventory/transfer/reject", "POST")}}
-            <button type="button" class="btn btn-danger"
-                    data-drawer-open data-drawer-size="wide"
-                    data-drawer-src="/admin/inventory/transfers/action/reject?projectId={{selectedProject}}&amp;id={{tr.ID}}"
-                    data-drawer-title="{{t("invTrReject", "驳回")}}">{{t("invTrReject", "驳回")}}</button>
-            {{end}}
-            {{end}}
-            {{if tr.Status == "pending" && canAccess("/api/inventory/transfer/ship", "POST")}}
-            <button type="button" class="btn btn-primary"
-                    data-drawer-open data-drawer-size="wide"
-                    data-drawer-src="/admin/inventory/transfers/action/ship?projectId={{selectedProject}}&amp;id={{tr.ID}}"
-                    data-drawer-title="{{t("invTrShip", "出货")}}">{{t("invTrShip", "出货")}}</button>
-            {{end}}
-            {{if tr.Status == "in_transit" && canAccess("/api/inventory/transfer/receive", "POST")}}
-            <button type="button" class="btn btn-primary"
-                    data-drawer-open data-drawer-size="wide"
-                    data-drawer-src="/admin/inventory/transfers/action/receive?projectId={{selectedProject}}&amp;id={{tr.ID}}"
-                    data-drawer-title="{{t("invTrReceive", "签收")}}">{{t("invTrReceive", "签收")}}</button>
-            {{end}}
+            <button x-drawer-trigger x-if='tr.Status == "requested"' type="button" class="btn btn-primary" size="wide"
+                    :src='queryURL("/admin/inventory/transfers/action/approve", "projectId", selectedProject, "id", tr.ID)'
+                    t:label="invTrApprove|同意"></button>
+            <button x-drawer-trigger x-if='tr.Status == "requested"' type="button" class="btn btn-danger" size="wide"
+                    :src='queryURL("/admin/inventory/transfers/action/reject", "projectId", selectedProject, "id", tr.ID)'
+                    t:label="invTrReject|驳回"></button>
+            <button x-drawer-trigger x-if='tr.Status == "pending"' type="button" class="btn btn-primary" size="wide"
+                    :src='queryURL("/admin/inventory/transfers/action/ship", "projectId", selectedProject, "id", tr.ID)'
+                    t:label="invTrShip|出货"></button>
+            <button x-drawer-trigger x-if='tr.Status == "in_transit"' type="button" class="btn btn-primary" size="wide"
+                    :src='queryURL("/admin/inventory/transfers/action/receive", "projectId", selectedProject, "id", tr.ID)'
+                    t:label="invTrReceive|签收"></button>
         </div>
     </header>
 

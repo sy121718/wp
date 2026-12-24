@@ -192,8 +192,7 @@ func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 	pages.POST("/inventory/reasons/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonsBulkDelete).Name("admin.inventory.reasonsBulkDelete")
 }
 
-// setupInventoryTransferPages 挂调拨与批量导入页面。
-// 拆出来只为让两个装配函数都留在控制器方法长度上限内；装配语义与主函数一致。
+// setupInventoryTransferPages 挂调拨、出入库与库存设置页面。
 func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectLister, inventoryPages *Handle) {
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
@@ -218,11 +217,26 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.Page().GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage).Name("admin.inventory.transfers")
 	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage).Name("admin.inventory.transfersDetail")
 	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage).Fragment().Name("admin.inventory.transfersNew")
-	pages.GET("/inventory/transfers/action/:action",
-		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
-		transferPages.InventoryTransferActionPage).Fragment().Name("admin.inventory.transfersActionAction")
+	setupTransferActionDrawers(pages, transferPages)
 	pages.POST("/inventory/transfers/bulk-approve", mw.CasbinMiddlewareForPath("/api/inventory/transfer/approve"), transferPages.InventoryTransfersBulkApprove).Name("admin.inventory.transfersBulkApprove")
 	pages.POST("/inventory/transfers/bulk-cancel", mw.CasbinMiddlewareForPath("/api/inventory/transfer/cancel"), transferPages.InventoryTransfersBulkCancel).Name("admin.inventory.transfersBulkCancel")
+}
+
+// 每个抽屉按对应动作授权，打开前还必须具备调拨单读取权限。
+func setupTransferActionDrawers(pages *web.Router, h *Handle) {
+	read := mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet)
+	pages.GET("/inventory/transfers/action/approve",
+		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/approve", http.MethodPost), read,
+		h.transferActionPage("approve")).Fragment().Name("admin.inventory.transfers.action.approve")
+	pages.GET("/inventory/transfers/action/reject",
+		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/reject", http.MethodPost), read,
+		h.transferActionPage("reject")).Fragment().Name("admin.inventory.transfers.action.reject")
+	pages.GET("/inventory/transfers/action/ship",
+		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/ship", http.MethodPost), read,
+		h.transferActionPage("ship")).Fragment().Name("admin.inventory.transfers.action.ship")
+	pages.GET("/inventory/transfers/action/receive",
+		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/receive", http.MethodPost), read,
+		h.transferActionPage("receive")).Fragment().Name("admin.inventory.transfers.action.receive")
 }
 
 // Tasks 交出仓库的后台循环（夜间 SKU 出库汇总）。

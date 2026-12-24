@@ -1,4 +1,7 @@
-{* @route GET /admin/inventory/transfers/action/:action *}
+{* @route GET /admin/inventory/transfers/action/approve *}
+{* @route GET /admin/inventory/transfers/action/reject *}
+{* @route GET /admin/inventory/transfers/action/ship *}
+{* @route GET /admin/inventory/transfers/action/receive *}
 {* admin/inventory/drawers/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
 {{tr := .Transfer}}
 {{if .Action == "approve"}}

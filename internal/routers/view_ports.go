@@ -29,11 +29,20 @@ func wireViewPorts(router *web.Router, debug bool) {
 	enforce := reqscope.OnceFor(func(_ context.Context, k decision) (bool, error) { return mw.EnforceForUser(k.uid, k.path, k.method) })
 	pageview.SetAdminPort(pageview.AdminPort{
 		Resource: func(c *web.Ctx, path, method string) *pageview.Resource {
-			pattern, ok := router.MatchRoute(method, path)
+			route, ok := router.LookupRoute(method, path)
 			if !ok {
 				return nil
 			}
-			item, ok := adminctx.ResourceLabel(c, pattern, method)
+			// 复合守卫入口不单独授予。CanAccess 已核验全部目标，这里只取主目标的名称和图标。
+			path = route.Pattern
+			if route.Meta(mw.AdditionalAuthzKey) != nil {
+				target, valid := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget)
+				if !valid || target.Obj == "" || target.Act == "" {
+					return nil
+				}
+				path, method = target.Obj, target.Act
+			}
+			item, ok := adminctx.ResourceLabel(c, path, method)
 			if !ok {
 				return nil
 			}

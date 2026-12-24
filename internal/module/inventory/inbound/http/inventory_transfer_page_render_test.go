@@ -10,6 +10,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/casbin"
 	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -147,11 +148,45 @@ func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	stub := &transferPageRenderStub{total: 1}
 	router := newTransferPageRenderRouter(t, stub)
 	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
-	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage).Fragment()
+	e, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(e))
+	for _, p := range [][]string{
+		{"1", "/api/inventory/transfer/get", "GET", "read"},
+		{"2", "/api/inventory/transfer/approve", "POST", "approve"},
+		{"3", "/api/inventory/transfer/get", "GET", "read"},
+		{"3", "/api/inventory/transfer/approve", "POST", "approve"},
+	} {
+		if _, err := e.AddPolicy(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var uid int64
+	setupTransferActionDrawers(router.Group("/admin", func(c *web.Ctx) { c.Set("user_id", uid); c.Next() }), handle)
 	if err := router.Group("/admin/inventory/transfers/action").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 
+	for _, tc := range []struct {
+		user   int64
+		action string
+		status int
+	}{
+		{1, "approve", http.StatusForbidden},
+		{2, "approve", http.StatusForbidden},
+		{3, "reject", http.StatusForbidden},
+		{3, "cancel", http.StatusNotFound},
+	} {
+		uid = tc.user
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory/transfers/action/"+tc.action+"?projectId=project-2&id=1", nil))
+		if rec.Code != tc.status || stub.selected != "" || strings.Contains(rec.Body.String(), "TR-0001") {
+			t.Fatalf("用户 %d 访问 %s 应在读取调拨单之前拒绝，实际 %d，工程 %q", uid, tc.action, rec.Code, stub.selected)
+		}
+	}
+	uid = 3
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
 		"/admin/inventory/transfers/action/approve?projectId=project-2&id=1", nil))

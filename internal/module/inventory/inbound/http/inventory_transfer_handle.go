@@ -3,7 +3,6 @@ package inventoryhttp
 import (
 	"context"
 	"net/http"
-
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -19,14 +18,6 @@ import (
 )
 
 const inventoryTransfersPath = "/admin/inventory/transfers"
-
-
-const (
-	transferActionApprove = "approve"
-	transferActionReject  = "reject"
-	transferActionShip    = "ship"
-	transferActionReceive = "receive"
-)
 
 // InventoryTransfersPage 渲染调拨单页。
 func (h *Handle) InventoryTransfersPage(c *web.Ctx) (any, error) {
@@ -131,43 +122,33 @@ func (h *Handle) InventoryTransferNewPage(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-// InventoryTransferActionPage 渲染调拨单审批 / 驳回 / 出货 / 签收动作页。
-func (h *Handle) InventoryTransferActionPage(c *web.Ctx) (any, error) {
-	action := strings.TrimSpace(c.Param("action"))
-	if !isTransferAction(action) {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+// transferActionPage 仅接收路由注册时确定的动作。
+func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
+	return func(c *web.Ctx) (any, error) {
+		req, err := binding.Query[inventorydto.GetTransferReq](c)
+		if err != nil || strings.TrimSpace(req.ID) == "" {
+			return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		}
+		projects, selected, warehouses, err := h.transferPageWarehouses(c, req.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		req.ProjectID = selected
+		ctx := c.Request().Context()
+		detail, err := h.transfers.GetTransfer(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return &inventorydto.TransferActionPageResp{
+			Projects:        projectOptions(projects),
+			SelectedProject: selected,
+			Warehouses:      warehouses,
+			Action:          action,
+			Transfer:        detail.Transfer,
+			HasTransfer:     detail.Transfer != nil,
+			ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
+		}, nil
 	}
-	req, err := binding.Query[inventorydto.GetTransferReq](c)
-	if err != nil || strings.TrimSpace(req.ID) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
-	}
-	projects, selected, warehouses, err := h.transferPageWarehouses(c, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	req.ProjectID = selected
-	ctx := c.Request().Context()
-	detail, err := h.transfers.GetTransfer(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return &inventorydto.TransferActionPageResp{
-		Projects:        projectOptions(projects),
-		SelectedProject: selected,
-		Warehouses:      warehouses,
-		Action:          action,
-		Transfer:        detail.Transfer,
-		HasTransfer:     detail.Transfer != nil,
-		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
-	}, nil
-}
-
-func isTransferAction(action string) bool {
-	switch action {
-	case transferActionApprove, transferActionReject, transferActionShip, transferActionReceive:
-		return true
-	}
-	return false
 }
 
 // transferPageBasics 取工程上下文与当前工程。
