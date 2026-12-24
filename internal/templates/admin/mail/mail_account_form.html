@@ -2,7 +2,9 @@
 {* @route GET /admin/mail/accounts/edit *}
 {* admin/mail/mail_account_form.html — 发信账号新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}
+{{block pageTitle()}}
+{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}
+{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.index")}}
 {{a := .Account}}
@@ -42,57 +44,27 @@
                 <input x-field :label='t("mlAccFormFromNm", "发件人名称")' class="form-input" id="acc-fromname" type="text" name="from_name" value="{{if .Account}}{{a.FromName}}{{end}}" autocomplete="off">
                 <input x-field :label='t("mlAccFromEmail", "发件邮箱")' class="form-input" id="acc-fromemail" type="email" name="from_email" value="{{if .Account}}{{a.FromEmail}}{{end}}" required autocomplete="off">
                 <input x-field :label='t("mlAccReplyTo", "回复地址")' class="form-input" id="acc-reply" type="email" name="reply_to" value="{{if .Account}}{{a.ReplyTo}}{{end}}" autocomplete="off">
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-host">{{t("mlAccFormHost", "服务器") }}</label>
-                    <input class="form-input" id="acc-host" type="text" name="host" value="{{if .Account}}{{a.Host}}{{end}}" placeholder="mail.example.com" required autocomplete="off">
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-port">{{t("mlAccFormPort", "端口") }}</label>
-                    <input class="form-input" id="acc-port" type="number" name="port" value="{{if .Account}}{{a.Port}}{{else}}587{{end}}" inputmode="numeric">
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-enc">{{t("mlAccFormCrypto", "加密") }}</label>
-                    <select class="form-select" id="acc-enc" name="encryption">
-                        <option value="starttls"{{if .Account}}{{if a.Encryption == "starttls"}} selected{{end}}{{else}} selected{{end}}>STARTTLS (587)</option>
-                        <option value="ssl"{{if .Account}}{{if a.Encryption == "ssl"}} selected{{end}}{{end}}>SSL (465)</option>
-                        <option value="none"{{if .Account}}{{if a.Encryption == "none"}} selected{{end}}{{end}}>{{t("mlAccNoCrypto", "不加密")}}</option>
-                    </select>
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-user">{{t("mlAccFormUser", "用户名") }}</label>
-                    <input class="form-input" id="acc-user" type="text" name="username" value="{{if .Account}}{{a.Username}}{{end}}" autocomplete="off">
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-pass">{{t("mlAccFormPwd", "密码") }}{{if !.Account}} <span class="req" aria-hidden="true">*</span>{{end}}</label>
-                    <input class="form-input" id="acc-pass" type="password" name="password"
-                           placeholder="{{if .Account}}{{t("mlAccFormPhPwd", "留空表示不改")}}{{else}}{{t("mlAccPhPwdNew", "请输入 SMTP 密码或授权码")}}{{end}}"
-                           {{if !.Account}}required{{end}} autocomplete="new-password">
-                </div>
+                <input x-field :label='t("mlAccFormHost", "服务器")' class="form-input" id="acc-host" type="text" name="host" value="{{if .Account}}{{a.Host}}{{end}}" placeholder="mail.example.com" required autocomplete="off" data-show-if-field="provider" data-show-if-value="smtp">
+                <input x-field :label='t("mlAccFormPort", "端口")' class="form-input" id="acc-port" type="number" name="port" value="{{if .Account}}{{a.Port}}{{else}}587{{end}}" inputmode="numeric" data-show-if-field="provider" data-show-if-value="smtp">
+                <select x-field :label='t("mlAccFormCrypto", "加密")' class="form-select" id="acc-enc" name="encryption" data-show-if-field="provider" data-show-if-value="smtp">
+                    <option value="starttls"{{if .Account}}{{if a.Encryption == "starttls"}} selected{{end}}{{else}} selected{{end}}>STARTTLS (587)</option>
+                    <option value="ssl"{{if .Account}}{{if a.Encryption == "ssl"}} selected{{end}}{{end}}>SSL (465)</option>
+                    <option value="none"{{if .Account}}{{if a.Encryption == "none"}} selected{{end}}{{end}}>{{t("mlAccNoCrypto", "不加密")}}</option>
+                </select>
+                <input x-field :label='t("mlAccFormUser", "用户名")' class="form-input" id="acc-user" type="text" name="username" value="{{if .Account}}{{a.Username}}{{end}}" autocomplete="off" data-show-if-field="provider" data-show-if-value="smtp">
+                <input x-field :label='t("mlAccFormPwd", "密码")' class="form-input" id="acc-pass" type="password" name="password"
+                       :placeholder='.Account ? t("mlAccFormPhPwd", "留空表示不改") : t("mlAccPhPwdNew", "请输入 SMTP 密码或授权码")'
+                       :required='!.Account' autocomplete="new-password" data-show-if-field="provider" data-show-if-value="smtp">
                 <input x-field :label='t("mlAccFormRate", "每小时上限")' class="form-input" id="acc-rate" type="number" name="rate_per_hour" value="{{if .Account}}{{a.RatePerHour}}{{else}}0{{end}}" inputmode="numeric">
                 <input x-field :label='t("mailAccDaily", "每日上限（0 = 不限制）")' class="form-input" id="acc-daily" type="number" name="daily_limit" value="{{if .Account}}{{a.DailyLimit}}{{else}}0{{end}}" inputmode="numeric">
                 <input x-field :label='t("mailAccBounce", "退信率熔断阈值 %（0 = 不启用）")' class="form-input" id="acc-bounce" type="number" name="bounce_break_pct" value="{{if .Account}}{{a.BounceBreakPct}}{{else}}0{{end}}" inputmode="numeric">
                 <input x-field :label='t("mailAccGap", "同域最小间隔秒（0 = 不启用）")' class="form-input" id="acc-gap" type="number" name="domain_gap_sec" value="{{if .Account}}{{a.DomainGapSec}}{{else}}0{{end}}" inputmode="numeric">
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
-                    <label class="form-label" for="acc-ses-region">{{t("mailSesRegion", "SES 区域（仅 SES 账号）") }}</label>
-                    <input class="form-input" id="acc-ses-region" type="text" name="ses_region" value="{{if .Account}}{{a.SESRegion}}{{end}}" autocomplete="off">
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
-                    <label class="form-label" for="acc-ses-ak">{{t("mailSesAk", "SES Access Key") }}</label>
-                    <input class="form-input" id="acc-ses-ak" type="text" name="ses_access_key" autocomplete="off" :placeholder='t("mlSesAkPh", "AKIA…")'>
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
-                    <label class="form-label" for="acc-ses-sk">{{if .Account}}{{t("mailSesSk", "SES Secret Key（留空不改）") }}{{else}}{{t("mlSesSkNew", "SES Secret Key") }}{{end}}</label>
-                    <input class="form-input" id="acc-ses-sk" type="password" name="ses_secret_key" autocomplete="new-password">
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
-                    <label class="form-label" for="acc-sns-topic">{{t("mailSnsTopic", "SNS 主题 ARN（留空禁用 SNS 回调）")}}</label>
-                    <input class="form-input" id="acc-sns-topic" name="sns_topic_arn" value="{{if .Account}}{{a.SNSTopicARN}}{{end}}" autocomplete="off">
-                </div>
-                <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
-                    <label class="form-label" for="acc-wh">{{t("mailWhKey", "回调签名密钥（webhook）") }}</label>
-                    <input class="form-input" id="acc-wh" type="password" name="webhook_key" autocomplete="new-password"
-                           placeholder="{{if .Account}}{{t("mlAccFormPhPwd", "留空表示不改")}}{{else}}{{t("mlWhKeyPh", "可选：用于校验回调签名")}}{{end}}">
-                </div>
+                <input x-field :label='t("mailSesRegion", "SES 区域（仅 SES 账号）")' class="form-input" id="acc-ses-region" type="text" name="ses_region" value="{{if .Account}}{{a.SESRegion}}{{end}}" autocomplete="off" data-show-if-field="provider" data-show-if-value="ses">
+                <input x-field :label='t("mailSesAk", "SES Access Key")' class="form-input" id="acc-ses-ak" type="text" name="ses_access_key" autocomplete="off" :placeholder='t("mlSesAkPh", "AKIA…")' data-show-if-field="provider" data-show-if-value="ses">
+                <input x-field :label='.Account ? t("mailSesSk", "SES Secret Key（留空不改）") : t("mlSesSkNew", "SES Secret Key")' class="form-input" id="acc-ses-sk" type="password" name="ses_secret_key" autocomplete="new-password" data-show-if-field="provider" data-show-if-value="ses">
+                <input x-field :label='t("mailSnsTopic", "SNS 主题 ARN（留空禁用 SNS 回调）")' class="form-input" id="acc-sns-topic" name="sns_topic_arn" value="{{if .Account}}{{a.SNSTopicARN}}{{end}}" autocomplete="off" data-show-if-field="provider" data-show-if-value="ses">
+                <input x-field :label='t("mailWhKey", "回调签名密钥（webhook）")' class="form-input" id="acc-wh" type="password" name="webhook_key" autocomplete="new-password"
+                       :placeholder='.Account ? t("mlAccFormPhPwd", "留空表示不改") : t("mlWhKeyPh", "可选：用于校验回调签名")' data-show-if-field="provider" data-show-if-value="ses">
             </div>
             {{if .Account}}{{if a.WebhookURL != ""}}
             <p class="form-hint">{{t("mailWhUrl", "回调地址：")}}<code>{{a.WebhookURL}}</code></p>
