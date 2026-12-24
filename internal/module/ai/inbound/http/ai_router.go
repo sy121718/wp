@@ -120,7 +120,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	g.POST("/session/rename", sessionHandle.Rename)
 	g.POST("/session/archive", sessionHandle.Archive)
 	g.POST("/session/fold", sessionHandle.Fold)
-	g.POST("/session/send", sessionHandle.Send)
+	RegisterSessionSendRoute(g, sessionHandle)
 
 	gJSON.POST("/chat", handle.Chat)
 
@@ -135,6 +135,14 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	gJSON.GET("/toolcall/list", auditHandle.List)
 
 	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, cfg, dir)
+}
+
+// RegisterSessionSendRoute 在明确 JSON 组上注册会话发送入口，供生产与集成测试共用。
+func RegisterSessionSendRoute(g *web.Router, h *SessionHandle) {
+	if g == nil || h == nil {
+		return
+	}
+	g.JSON().POST("/session/send", h.Send)
 }
 
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。

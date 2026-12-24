@@ -87,14 +87,14 @@ const sessionSendUserID int64 = 1
 func serveSessionSend(t *testing.T, h *aihttp.SessionHandle, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
-
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", sessionSendUserID)
 		c.Next()
 	})
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/ai/session/send", h.Send)
+	aihttp.RegisterSessionSendRoute(engine.Group("/api/ai"), h)
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
