@@ -1,6 +1,8 @@
 {* @route GET /admin/inventory/purchases/detail *}
 {* 采购单详情：只读事实 + 按状态可用的动作，表单只在动作块内。 *}
 {{extends "../layout.html"}}
+{{import "../partials/correction_drawer.html"}}
+{{import "../partials/correction_history.html"}}
 {{block pageTitle()}}{{ .Order.Code }}{{end}}
 {{block topbarTitle()}}{{if .Order.Code != ""}}{{.Order.Code}}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
@@ -144,10 +146,10 @@
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-corr-{{o.ID}}" data-drawer-size="wide"
                     data-drawer-title="{{ t("corrTitle", "更正") }}">{{ t("corrTitle", "更正") }}</button>
         </div>
-        {{include "../partials/correction_drawer.html" map("DocType", "purchase_order", "DocID", o.ID, "ProjectID", selectedProject, "Fields", .CorrectionFields)}}
+        {{yield correctionDrawer(docType="purchase_order", docID=o.ID, projectID=selectedProject, fields=.CorrectionFields)}}
     </section>
     {{end}}
-    {{include "../partials/correction_history.html" map("Versions", .Versions, "DocType", "purchase_order", "DocID", o.ID)}}
+    {{yield correctionHistory(versions=.Versions)}}
     {{end}}
 </div>
 {{end}}
