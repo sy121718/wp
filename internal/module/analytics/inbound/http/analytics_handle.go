@@ -62,14 +62,18 @@ func (h *Handle) Collect(c *web.Ctx) {
 }
 
 // Summary 输出访问汇总。
-func (h *Handle) Summary(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Summary(c *web.Ctx) (any, error) {
 	req, err := binding.Query[analyticsdto.SummaryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Summary(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.Summary(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
