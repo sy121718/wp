@@ -8,30 +8,14 @@
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="id" value="{{if e}}{{e.ID}}{{end}}">
     <div class="form-grid">
-        <div class="form-field form-field--wide">
-            <label class="form-label req" for="disc-name">{{ t("discName", "名称") }}</label>
-            <input class="form-input" id="disc-name" type="text" name="name" value="{{if e}}{{e.Name}}{{end}}" maxlength="120" required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="disc-priority">{{ t("discPriority", "优先级") }}</label>
-            <input class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" value="{{if e}}{{e.Priority}}{{else}}100{{end}}">
-            <p class="hint">{{ t("discPrioHint", "数字越小越先匹配（默认 100）。") }}</p>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="disc-status">{{ t("discStatus", "状态") }}</label>
-            <select class="form-select" id="disc-status" name="status">
+        <input x-field :label='t("discName", "名称")' wide class="form-input" id="disc-name" type="text" name="name" value="{{if e}}{{e.Name}}{{end}}" maxlength="120" required>
+        <input x-field :label='t("discPriority", "优先级")' :help='t("discPrioHint", "数字越小越先匹配（默认 100）。")' class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" value="{{if e}}{{e.Priority}}{{else}}100{{end}}">
+        <select x-field :label='t("discStatus", "状态")' class="form-select" id="disc-status" name="status">
                 <option value="1" {{if !e || e.Status == 1}}selected{{end}}>{{ t("discOn", "启用") }}</option>
                 <option value="0" {{if e && e.Status == 0}}selected{{end}}>{{ t("discOff", "停用") }}</option>
             </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="disc-start">{{ t("discStart", "开始时间") }}</label>
-            <input class="form-input" id="disc-start" type="datetime-local" name="startsAt" value="{{if e}}{{e.StartsAt}}{{end}}">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="disc-end">{{ t("discEnd", "结束时间") }}</label>
-            <input class="form-input" id="disc-end" type="datetime-local" name="endsAt" value="{{if e}}{{e.EndsAt}}{{end}}">
-        </div>
+        <input x-field :label='t("discStart", "开始时间")' class="form-input" id="disc-start" type="datetime-local" name="startsAt" value="{{if e}}{{e.StartsAt}}{{end}}">
+        <input x-field :label='t("discEnd", "结束时间")' class="form-input" id="disc-end" type="datetime-local" name="endsAt" value="{{if e}}{{e.EndsAt}}{{end}}">
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="stackable" value="1" {{if !e || e.Stackable}}checked{{end}}> {{ t("discStackable", "允许与后续规则叠加") }}</label>
             <label class="checkbox"><input type="checkbox" name="stopFurther" value="1" {{if e && e.StopFurther}}checked{{end}}> {{ t("discStop", "命中后停止评估后续规则") }}</label>

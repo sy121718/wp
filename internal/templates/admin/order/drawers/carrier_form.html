@@ -16,22 +16,9 @@
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     {{if isEdit}}<input type="hidden" name="id" value="{{c.ID}}">{{end}}
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="carrier-drawer-code">{{t("carrierColCode", "代码")}}</label>
-            <input id="carrier-drawer-code" type="text" class="form-input" name="code" required maxlength="32" value="{{if isEdit}}{{c.Code}}{{end}}" autocomplete="off" placeholder="{{t("carrierCodePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
-        </div>
-        <div class="form-field">
-            <label class="form-label req" for="carrier-drawer-name">{{t("carrierColName", "名称")}}</label>
-            <input id="carrier-drawer-name" type="text" class="form-input" name="name" required maxlength="64" value="{{if isEdit}}{{c.Name}}{{end}}" autocomplete="off" placeholder="{{t("carrierNamePh", "如 顺丰速运")}}">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="carrier-drawer-tracking">{{t("carrierTrackUrl", "跟踪页模板")}}</label>
-            <input id="carrier-drawer-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" value="{{if isEdit}}{{c.TrackingURLTemplate}}{{end}}" autocomplete="off" placeholder="{{t("shipTrackURLPh", "如 https://example.com/track?no={tracking_no}")}}">
-            <p class="hint">{{t("shipTrackHelp", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="carrier-drawer-sort">{{t("carrierColSort", "排序")}}</label>
-            <input id="carrier-drawer-sort" type="number" class="form-input" name="sort" value="{{if isEdit}}{{c.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
-        </div>
+        <input x-field :label='t("carrierColCode", "代码")' id="carrier-drawer-code" type="text" class="form-input" name="code" required maxlength="32" value="{{if isEdit}}{{c.Code}}{{end}}" autocomplete="off" placeholder="{{t("carrierCodePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
+        <input x-field :label='t("carrierColName", "名称")' id="carrier-drawer-name" type="text" class="form-input" name="name" required maxlength="64" value="{{if isEdit}}{{c.Name}}{{end}}" autocomplete="off" placeholder="{{t("carrierNamePh", "如 顺丰速运")}}">
+        <input x-field :label='t("carrierTrackUrl", "跟踪页模板")' wide :help='t("shipTrackHelp", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")' id="carrier-drawer-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" value="{{if isEdit}}{{c.TrackingURLTemplate}}{{end}}" autocomplete="off" placeholder="{{t("shipTrackURLPh", "如 https://example.com/track?no={tracking_no}")}}">
+        <input x-field :label='t("carrierColSort", "排序")' id="carrier-drawer-sort" type="number" class="form-input" name="sort" value="{{if isEdit}}{{c.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
     </div>
 </form>

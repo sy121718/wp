@@ -41,10 +41,7 @@
           data-read-search="#as-lookup" data-read-delay="300"
           data-read-target="#as-lookup-results" data-read-select="#as-lookup-results" data-read-swap="innerHTML" class="form-stack">
         <input type="hidden" name="project" value="{{.Project}}">
-        <div class="form-field">
-            <label for="as-lookup">{{t("owSearchOrder", "搜索订单")}}</label>
-            <input class="form-input" id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
-        </div>
+        <input x-field :label='t("owSearchOrder", "搜索订单")' class="form-input" id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
     </form>
     {{project := .Project}}
     <div id="as-lookup-results" class="stack" aria-live="polite">

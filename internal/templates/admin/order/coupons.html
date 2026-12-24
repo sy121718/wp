@@ -32,7 +32,6 @@
 {{canDelete := canAccess("/api/order/coupon/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canDetail || canBulk}}
-{{emptyCols := 9 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack coupons-page">
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
        而真正的原因就在这一条里。 *}
@@ -78,9 +77,9 @@
         </form>
         {{end}}
         {{if selectedProject}}{{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                data-drawer-src="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
-                data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='sprintf("/admin/coupons/new?project=%s", selectedProject)'
+                t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
         {{end}}{{end}}
     </template>
 
@@ -115,18 +114,20 @@
             <div id="cp-bulk-result" role="status"></div>
             <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             {{end}}
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("cpnListHeading", "优惠码")}}">
-            <table class="data-table data-table-wide coupons-page-table"{{if canBulk}} data-selectable{{end}}>
-            <thead>
-            <tr>
-                {{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}
-                <th>{{t("cpnColCode", "券码")}}</th><th>{{t("cpnColName", "名称")}}</th><th>{{t("cpnColDiscount", "折扣")}}</th><th>{{t("cpnColMinSubtot", "门槛")}}</th><th>{{t("cpnColUsage", "已用 / 上限")}}</th>
-                <th>{{t("cpnColPerUser", "每人限次")}}</th><th>{{t("cpnColWindow", "时间窗")}}</th><th>{{t("cpnColStatus", "状态")}}</th><th>{{t("cpnColRemark", "备注")}}</th>{{if hasActions}}<th class="col-actions">{{t("cpnColActions", "操作")}}</th>{{end}}
-            </tr>
-            </thead>
-            <tbody>
+            <table x-table class="data-table data-table-wide coupons-page-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("cpnColActions", "操作")' :ariaLabel='t("cpnListHeading", "优惠码")'>
+            <template x-slot="head">
+                <th t="cpnColCode">券码</th>
+                <th t="cpnColName">名称</th>
+                <th t="cpnColDiscount">折扣</th>
+                <th t="cpnColMinSubtot">门槛</th>
+                <th t="cpnColUsage">已用 / 上限</th>
+                <th t="cpnColPerUser">每人限次</th>
+                <th t="cpnColWindow">时间窗</th>
+                <th t="cpnColStatus">状态</th>
+                <th t="cpnColRemark">备注</th>
+            </template>
             {{if len(coupons) == 0}}
-            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+            <tr><td x-empty-cell>
         {{if .LoadErr != ""}}
         <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
         {{else}}
@@ -137,9 +138,9 @@
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("cpnNoProjLink", "页面管理")}}</a>
                 {{else}}
                 {{if canCreate}}
-                <button type="button" class="btn btn-primary" data-drawer-open
-                        data-drawer-src="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
-                        data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
+                <button x-drawer-trigger type="button" class="btn btn-primary"
+                        :src='sprintf("/admin/coupons/new?project=%s", selectedProject)'
+                        t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
                 <a class="btn btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("cpnFilterClear", "清掉筛选")}}</a>
@@ -152,32 +153,31 @@
             {{else}}
             {{range _, cp := coupons}}
             <tr>
-                {{if canBulk}}<td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
-                <td data-label="{{t("cpnColCode", "券码")}}">{{if canDetail}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}"><code>{{cp.Code}}</code></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
-                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                        data-drawer-src="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
-                        data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</button>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
+                <td x-row-check :value="cp.ID"></td>
+                <td>{{if canDetail}}<a class="row-title-link" :href='sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)'><code>{{cp.Code}}</code></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
+                <td>{{if canUpdate}}<button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                        :src='sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)'
+                        :title='cp.Name ? cp.Name : cp.Code'>{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</button>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
-                <td data-label="{{t("cpnColDiscount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
-                <td data-label="{{t("cpnColMinSubtot", "门槛")}}">{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</td>
-                <td data-label="{{t("cpnColUsage", "已用 / 上限")}}">{{cp.UsedCount}} / {{if cp.MaxUses > 0}}{{cp.MaxUses}}{{else}}{{unlimited}}{{end}}</td>
-                <td data-label="{{t("cpnColPerUser", "每人限次")}}">{{if cp.PerUserLimit > 0}}{{cp.PerUserLimit}}{{else}}{{unlimited}}{{end}}</td>
+                <td>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
+                <td>{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</td>
+                <td>{{cp.UsedCount}} / {{if cp.MaxUses > 0}}{{cp.MaxUses}}{{else}}{{unlimited}}{{end}}</td>
+                <td>{{if cp.PerUserLimit > 0}}{{cp.PerUserLimit}}{{else}}{{unlimited}}{{end}}</td>
                 {* 两端都不限时只说一次「不限」，不做「不限 ~ 不限」这种噪音。 *}
-                <td data-label="{{t("cpnColWindow", "时间窗")}}">{{if cp.StartsAt || cp.EndsAt}}{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}{{else}}{{unlimited}}{{end}}</td>
+                <td>{{if cp.StartsAt || cp.EndsAt}}{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}{{else}}{{unlimited}}{{end}}</td>
                 {* 徽章颜色按**口径值**判（不是展示文案）：文案会随词条与语言变，拿它当键等于
                    「后台改一句词条 → 徽章静默变灰」。 *}
-                <td data-label="{{t("cpnColStatus", "状态")}}">{{if cp.State}}{{f := .StateLabels[cp.State]}}{{enumBadge("couponState", cp.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}</td>
-                <td data-label="{{t("cpnColRemark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
+                <td>{{if cp.State}}{{f := .StateLabels[cp.State]}}{{enumBadge("couponState", cp.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}</td>
+                <td>{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
+                <td x-row-actions>
                     {{if canUpdate}}
-                    <button type="button" class="btn btn-sm" data-drawer-open
-                            data-drawer-src="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
-                            data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{t("cpnActionEdit", "修改")}}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm"
+                            :src='sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)'
+                            :title='cp.Name ? cp.Name : cp.Code' t="cpnActionEdit">修改</button>
                     {{end}}
                     {{if canDetail}}
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnRedemptions", "核销记录")}}</a>
+                    <a class="btn btn-sm btn-ghost" :href='sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)' t="cpnRedemptions">核销记录</a>
                     {{end}}
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
                        服务端是整体更新，漏送的字段会被写成零值（把门槛悄悄清零）。
@@ -189,13 +189,10 @@
                     <button data-requires-js hidden type="submit" form="coupon-del-{{cp.ID}}" class="btn btn-sm btn-danger">{{t("cpnActionDelete", "删除")}}</button>
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{end}}
-            </tbody>
         </table>
-        </div>
         </form>
         {{if canUpdate}}
         <form id="cp-bulk-toggle-form" data-write method="post" action="/api/order/coupon/update" data-write-target="#cp-bulk-result" data-write-swap="innerHTML" data-write-include="cp-list-form" hidden>

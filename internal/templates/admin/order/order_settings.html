@@ -52,16 +52,8 @@
                 <h2 class="card-title">{{ t("oeSetTiming", "支付与售后") }}</h2>
                 <p class="page-sub">{{ t("oeSetTradeDesc", "未支付订单的自动取消，以及待完结订单的提醒节奏。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label req" for="oe-unpaid">{{ t("oeSetUnpaid", "未支付自动取消（分钟）") }}</label>
-                        <input class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required :value='st.UnpaidCancelMinutes'>
-                        <p class="hint">{{ t("oeSetUnpaidHint", "下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。") }}</p>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label req" for="oe-remind">{{ t("oeSetRemind", "待完结提醒（天）") }}</label>
-                        <input class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required :value='st.PendingRemindDays'>
-                        <p class="hint">{{ t("oeSetRemindHint", "待处理订单超过该天数后计入工作台提醒；0 表示不提醒。") }}</p>
-                    </div>
+                    <input x-field :label='t("oeSetUnpaid", "未支付自动取消（分钟）")' :help='t("oeSetUnpaidHint", "下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。")' class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required :value='st.UnpaidCancelMinutes'>
+                    <input x-field :label='t("oeSetRemind", "待完结提醒（天）")' :help='t("oeSetRemindHint", "待处理订单超过该天数后计入工作台提醒；0 表示不提醒。")' class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required :value='st.PendingRemindDays'>
                 </div>
                 {{if canSaveOrder}}
                 <div class="form-actions">
@@ -76,15 +68,8 @@
                 <h2 class="card-title">{{ t("owAutoFinish", "发货后无售后自动完结") }}</h2>
                 <p class="page-sub">{{ t("oeSetAfterDesc", "退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label req" for="oe-window">{{ t("oeSetReturn", "退货窗口（天）") }}</label>
-                        <input class="form-input" id="oe-window" type="number" name="returnWindowDays" min="0" required :value='st.ReturnWindowDays'>
-                        <p class="hint">{{ t("oeSetReturnHint", "订单完结后多少天内允许发起退货；0 表示不限制退货窗口。") }}</p>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-auto-days">{{ t("owAutoDays", "自动完结天数（1–365 天）") }}</label>
-                        <input class="form-input" id="oe-auto-days" type="number" name="autoFinishDays" min="1" max="365" :value='st.AutoFinishDays' required>
-                    </div>
+                    <input x-field :label='t("oeSetReturn", "退货窗口（天）")' :help='t("oeSetReturnHint", "订单完结后多少天内允许发起退货；0 表示不限制退货窗口。")' class="form-input" id="oe-window" type="number" name="returnWindowDays" min="0" required :value='st.ReturnWindowDays'>
+                    <input x-field :label='t("owAutoDays", "自动完结天数（1–365 天）")' class="form-input" id="oe-auto-days" type="number" name="autoFinishDays" min="1" max="365" :value='st.AutoFinishDays' required>
                     <div class="form-field form-field--wide">
                         <label class="checkbox"><input id="oe-auto-finish" name="autoFinishEnabled" type="checkbox" value="true" {{if st.AutoFinishEnabled}}checked{{end}}> {{ t("owAutoFinish", "发货后无售后自动完结") }}</label>
                         <p class="hint">{{ t("owAutoHint", "仅全包已发、到期且无进行中售后的订单会自动完结并冻结。此后请发起完结后售后。") }}</p>
@@ -104,11 +89,7 @@
                 <h2 class="card-title">{{ t("oeSetTabNo", "订单编号") }}</h2>
                 <p class="page-sub">{{ t("oeSetNoDesc", "订单号生成规则；修改只影响此后创建的新订单。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label" for="oe-prefix">{{ t("oeSetPrefix", "订单号前缀") }}</label>
-                        <input class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" :value='st.OrderNoPrefix'>
-                        <p class="hint">{{ t("oeSetPrefixHint", "新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。") }}</p>
-                    </div>
+                    <input x-field :label='t("oeSetPrefix", "订单号前缀")' :help='t("oeSetPrefixHint", "新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。")' class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" :value='st.OrderNoPrefix'>
                 </div>
                 {{if canSaveOrder}}
                 <div class="form-actions">
@@ -131,78 +112,54 @@
                 <h2 class="card-title">{{ t("oeNotifyTitle", "订单通知模板") }}</h2>
                 <p class="page-sub">{{ t("oeNotifyDesc", "每个订单状态选一封邮件模板；留空表示该状态不发邮件。") }}</p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-pending">{{ t("oeNotifyPending", "待处理") }}</label>
-                        <select class="form-select" id="oe-notify-pending" name="pendingTemplate">
+                    <select x-field :label='t("oeNotifyPending", "待处理")' class="form-select" id="oe-notify-pending" name="pendingTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.PendingTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-paid">{{ t("oeNotifyPaid", "已付款") }}</label>
-                        <select class="form-select" id="oe-notify-paid" name="paidTemplate">
+                    <select x-field :label='t("oeNotifyPaid", "已付款")' class="form-select" id="oe-notify-paid" name="paidTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.PaidTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-proc">{{ t("oeNotifyProc", "处理中") }}</label>
-                        <select class="form-select" id="oe-notify-proc" name="processingTemplate">
+                    <select x-field :label='t("oeNotifyProc", "处理中")' class="form-select" id="oe-notify-proc" name="processingTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.ProcessingTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-shipped">{{ t("oeNotifyShipped", "已发货") }}</label>
-                        <select class="form-select" id="oe-notify-shipped" name="shippedTemplate">
+                    <select x-field :label='t("oeNotifyShipped", "已发货")' class="form-select" id="oe-notify-shipped" name="shippedTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.ShippedTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-done">{{ t("oeNotifyDone", "已完成") }}</label>
-                        <select class="form-select" id="oe-notify-done" name="completedTemplate">
+                    <select x-field :label='t("oeNotifyDone", "已完成")' class="form-select" id="oe-notify-done" name="completedTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.CompletedTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-cancel">{{ t("oeNotifyCancel", "已取消") }}</label>
-                        <select class="form-select" id="oe-notify-cancel" name="cancelledTemplate">
+                    <select x-field :label='t("oeNotifyCancel", "已取消")' class="form-select" id="oe-notify-cancel" name="cancelledTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.CancelledTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-refund">{{ t("oeNotifyRefund", "已退款") }}</label>
-                        <select class="form-select" id="oe-notify-refund" name="refundedTemplate">
+                    <select x-field :label='t("oeNotifyRefund", "已退款")' class="form-select" id="oe-notify-refund" name="refundedTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.RefundedTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="oe-notify-note">{{ t("oeNotifyNote", "客户留言") }}</label>
-                        <select class="form-select" id="oe-notify-note" name="noteTemplate">
+                    <select x-field :label='t("oeNotifyNote", "客户留言")' class="form-select" id="oe-notify-note" name="noteTemplate">
                             <option value="">{{ t("oeNotifyNone", "不发邮件") }}</option>
                             {{range _, o := .TemplateOptions}}
                             <option value="{{o.Key}}"{{if o.Key == ns.NoteTemplate}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
                             {{end}}
                         </select>
-                    </div>
                 </div>
                 {{if canSaveNotify}}
                 <div class="form-actions">

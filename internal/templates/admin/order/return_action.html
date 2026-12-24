@@ -34,23 +34,14 @@
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
-                        <div class="form-field">
-                            <label class="form-label" for="return-approve-remark">{{t("retReviewNotePh", "审核意见（可选，客户可见）")}}</label>
-                            <input class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
-                        </div>
-                        <div class="form-field">
-                            <label class="form-label" for="return-approve-warehouse">{{t("retDtlWarehouse", "原发货仓")}}</label>
-                            <select class="form-select" id="return-approve-warehouse" name="warehouseId">
+                        <input x-field :label='t("retReviewNotePh", "审核意见（可选，客户可见）")' class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
+                        <select x-field :label='t("retDtlWarehouse", "原发货仓")' class="form-select" id="return-approve-warehouse" name="warehouseId">
                                 <option value="">{{t("retWarehouseDef", "入库仓库（默认仓）")}}</option>
                                 {{range _, w := .Warehouses}}
                                 <option value="{{w.ID}}">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
                                 {{end}}
                             </select>
-                        </div>
-                        <div class="form-field">
-                            <label class="form-label" for="return-approve-txn">{{t("retDtlTxn", "退款流水号")}}</label>
-                            <input class="form-input" id="return-approve-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
-                        </div>
+                        <input x-field :label='t("retDtlTxn", "退款流水号")' class="form-input" id="return-approve-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
                         <div class="form-field">
                             <label class="checkbox"><input type="checkbox" name="autoReceive" value="1"> {{t("retAutoRecvMini", "同意并立即完成入库 + 退款")}}</label>
                         </div>
@@ -74,10 +65,7 @@
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
-                        <div class="form-field form-field--wide">
-                            <label class="form-label req" for="return-reject-remark">{{t("retDenyNoteHint", "拒绝原因（必填，客户要知道为什么）")}}</label>
-                            <input class="form-input" id="return-reject-remark" type="text" name="remark" required autocomplete="off">
-                        </div>
+                        <input x-field :label='t("retDenyNoteHint", "拒绝原因（必填，客户要知道为什么）")' wide class="form-input" id="return-reject-remark" type="text" name="remark" required autocomplete="off">
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>
@@ -98,24 +86,15 @@
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
-                        <div class="form-field">
-                            <label class="form-label" for="return-receive-warehouse">{{t("retDtlWarehouse", "原发货仓")}}</label>
-                            <select class="form-select" id="return-receive-warehouse" name="warehouseId">
+                        <select x-field :label='t("retDtlWarehouse", "原发货仓")' class="form-select" id="return-receive-warehouse" name="warehouseId">
                                 <option value="">{{t("retWarehouseDef", "入库仓库（默认仓）")}}</option>
                                 {{range _, w := .Warehouses}}
                                 <option value="{{w.ID}}">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
                                 {{end}}
                             </select>
-                        </div>
-                        <div class="form-field">
-                            <label class="form-label" for="return-receive-txn">{{t("retDtlTxn", "退款流水号")}}</label>
-                            <input class="form-input" id="return-receive-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
-                        </div>
+                        <input x-field :label='t("retDtlTxn", "退款流水号")' class="form-input" id="return-receive-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
                         <label><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
-                        <div class="form-field form-field--wide">
-                            <label class="form-label" for="return-receive-remark">{{t("ordColRemark", "备注")}}</label>
-                            <input class="form-input" id="return-receive-remark" type="text" name="remark" :placeholder='t("retOptNoteHint", "备注（可选，如「外箱破损已拍照」）")' autocomplete="off">
-                        </div>
+                        <input x-field :label='t("ordColRemark", "备注")' wide class="form-input" id="return-receive-remark" type="text" name="remark" :placeholder='t("retOptNoteHint", "备注（可选，如「外箱破损已拍照」）")' autocomplete="off">
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>
@@ -136,14 +115,8 @@
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
-                        <div class="form-field">
-                            <label class="form-label" for="return-retry-txn">{{t("retDtlTxn", "退款流水号")}}</label>
-                            <input class="form-input" id="return-retry-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
-                        </div>
-                        <div class="form-field">
-                            <label class="form-label" for="return-retry-remark">{{t("ordColRemark", "备注")}}</label>
-                            <input class="form-input" id="return-retry-remark" type="text" name="remark" :placeholder='t("retPhRemarkMini", "备注（可选）")' autocomplete="off">
-                        </div>
+                        <input x-field :label='t("retDtlTxn", "退款流水号")' class="form-input" id="return-retry-txn" type="text" name="transactionId" :placeholder='t("retOptTxnHint", "退款流水号（可选，留空则沿用原流水号）")' autocomplete="off">
+                        <input x-field :label='t("ordColRemark", "备注")' class="form-input" id="return-retry-remark" type="text" name="remark" :placeholder='t("retPhRemarkMini", "备注（可选）")' autocomplete="off">
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>

@@ -5,6 +5,7 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/view"
 	"golang.org/x/net/html"
 	"io/fs"
 	"net/url"
@@ -103,7 +104,11 @@ func TestCouponWindowInputsUseDateTimeLocal(t *testing.T) {
 }
 
 func TestCouponEditDrawerEveryFieldIsLabelled(t *testing.T) {
-	drawer := adminTemplateSource(t, "coupon_edit_form.html")
+	editData := couponEditFragmentData()
+	editData["HasCoupon"] = true
+	editData["SelectedProject"] = "pr1"
+	editData["CancelHref"] = "/admin/coupons?project=pr1"
+	drawer := renderAdminPage(t, "drawers/coupon_form.html", editData)
 
 	controlRe := regexp.MustCompile(`<(?:input|select)[^>]*\bname="([a-zA-Z]+)"[^>]*>`)
 	var missing []string
@@ -118,15 +123,14 @@ func TestCouponEditDrawerEveryFieldIsLabelled(t *testing.T) {
 			missing = append(missing, "name="+m[1]+"（没有 id）")
 			continue
 		}
-		if !strings.Contains(drawer, `for="`+idMatch[1]+"\"") {
+		if !strings.Contains(drawer, `for="`+idMatch[1]+`"`) {
 			missing = append(missing, "name="+m[1]+"（id="+idMatch[1]+" 没有 label 指到它）")
 		}
 	}
 	if len(missing) > 0 {
 		t.Fatalf("编辑抽屉里这些字段没有可关联的 label：%s", strings.Join(missing, "、"))
 	}
-
-	if !strings.Contains(drawer, `for="coupon-{{id}}-code"`) {
+	if !strings.Contains(drawer, `for="coupon-7-code"`) {
 		t.Error("只读的券码字段缺少 label 关联")
 	}
 }
@@ -246,6 +250,12 @@ func couponPageData() map[string]any {
 
 		"canAccess": func(path string, method ...string) bool {
 			return path == "/api/order/coupon/create" || path == "/api/order/coupon/update"
+		},
+		"resource": func(u, m string) *view.Resource {
+			if m != "GET" {
+				return nil
+			}
+			return &view.Resource{URL: u, Title: "优惠码操作"}
 		},
 	})
 }

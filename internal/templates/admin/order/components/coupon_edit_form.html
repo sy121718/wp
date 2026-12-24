@@ -18,61 +18,28 @@
                     <input type="hidden" name="id" value="{{id}}">
                     <input type="hidden" name="projectId" value="{{cp.ProjectID}}">
                     <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-code">{{t("cpnCodeAria", "券码（不可修改）")}}</label>
-                            <input type="text" class="form-input" id="coupon-{{id}}-code" value="{{cp.Code}}" readonly>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-name">{{t("cpnEditPhName", "名称")}}</label>
-                            <input type="text" class="form-input" id="coupon-{{id}}-name" name="name" value="{{cp.Name}}" maxlength="120" autocomplete="off">
-                        </div>
+                        <input x-field :label='t("cpnCodeAria", "券码（不可修改）")' type="text" class="form-input" :id='sprintf("coupon-%s-code", id)' value="{{cp.Code}}" readonly>
+                        <input x-field :label='t("cpnEditPhName", "名称")' type="text" class="form-input" :id='sprintf("coupon-%s-name", id)' name="name" value="{{cp.Name}}" maxlength="120" autocomplete="off">
                     </div>
                     <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-discount-type">{{t("cpnColDiscount", "折扣")}}</label>
-                            <select class="form-select" id="coupon-{{id}}-discount-type" name="discountType" required>
+                        <select x-field :label='t("cpnColDiscount", "折扣")' class="form-select" :id='sprintf("coupon-%s-discount-type", id)' name="discountType" required>
                                 <option value="percent" {{if cp.DiscountType == "percent"}}selected{{end}}>{{t("cpnTypePercent", "按比例（折扣力度 1..100）")}}</option>
                                 <option value="fixed" {{if cp.DiscountType == "fixed"}}selected{{end}}>{{t("cpnTypeFixed", "固定金额（单位：分）")}}</option>
                             </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-status">{{t("cpnColStatus", "状态")}}</label>
-                            <select class="form-select" id="coupon-{{id}}-status" name="status">
+                        <select x-field :label='t("cpnColStatus", "状态")' class="form-select" :id='sprintf("coupon-%s-status", id)' name="status">
                                 <option value="1" {{if cp.Status == 1}}selected{{end}}>{{t("cpnFormEnabled", "启用")}}</option>
                                 <option value="0" {{if cp.Status == 0}}selected{{end}}>{{t("cpnFormDisabled", "停用")}}</option>
                             </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-min-subtotal">{{t("cpnEditMinHint", "使用门槛（分）")}}</label>
-                            <input type="number" class="form-input" id="coupon-{{id}}-min-subtotal" name="minSubtotal" value="{{cp.MinSubtotal}}" inputmode="numeric" step="1" min="0">
-                        </div>
+                        <input x-field :label='t("cpnEditMinHint", "使用门槛（分）")' type="number" class="form-input" :id='sprintf("coupon-%s-min-subtotal", id)' name="minSubtotal" value="{{cp.MinSubtotal}}" inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-discount-value">{{t("cpnEditValHint", "折扣值")}}</label>
-                            <input type="number" class="form-input" id="coupon-{{id}}-discount-value" name="discountValue" value="{{cp.DiscountValue}}" inputmode="numeric" step="1" min="1" required>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-max-uses">{{t("cpnMaxUsesHint", "总次数上限（0 = 不限）")}}</label>
-                            <input type="number" class="form-input" id="coupon-{{id}}-max-uses" name="maxUses" value="{{cp.MaxUses}}" inputmode="numeric" step="1" min="0">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-per-user-limit">{{t("cpnUserCapHint", "每人限次（0 = 不限）")}}</label>
-                            <input type="number" class="form-input" id="coupon-{{id}}-per-user-limit" name="perUserLimit" value="{{cp.PerUserLimit}}" inputmode="numeric" step="1" min="0">
-                        </div>
+                        <input x-field :label='t("cpnEditValHint", "折扣值")' type="number" class="form-input" :id='sprintf("coupon-%s-discount-value", id)' name="discountValue" value="{{cp.DiscountValue}}" inputmode="numeric" step="1" min="1" required>
+                        <input x-field :label='t("cpnMaxUsesHint", "总次数上限（0 = 不限）")' type="number" class="form-input" :id='sprintf("coupon-%s-max-uses", id)' name="maxUses" value="{{cp.MaxUses}}" inputmode="numeric" step="1" min="0">
+                        <input x-field :label='t("cpnUserCapHint", "每人限次（0 = 不限）")' type="number" class="form-input" :id='sprintf("coupon-%s-per-user-limit", id)' name="perUserLimit" value="{{cp.PerUserLimit}}" inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-starts-at">{{t("cpnStartAtHint", "开始时间（留空 = 不限）")}}</label>
-                            <input type="datetime-local" step="1" class="form-input" id="coupon-{{id}}-starts-at" name="startsAt" value="{{dateTimeLocal(cp.StartsAt)}}">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-ends-at">{{t("cpnEditPhEndsAt", "结束时间（留空 = 不限）")}}</label>
-                            <input type="datetime-local" step="1" class="form-input" id="coupon-{{id}}-ends-at" name="endsAt" value="{{dateTimeLocal(cp.EndsAt)}}">
-                        </div>
+                        <input x-field :label='t("cpnStartAtHint", "开始时间（留空 = 不限）")' type="datetime-local" step="1" class="form-input" :id='sprintf("coupon-%s-starts-at", id)' name="startsAt" value="{{dateTimeLocal(cp.StartsAt)}}">
+                        <input x-field :label='t("cpnEditPhEndsAt", "结束时间（留空 = 不限）")' type="datetime-local" step="1" class="form-input" :id='sprintf("coupon-%s-ends-at", id)' name="endsAt" value="{{dateTimeLocal(cp.EndsAt)}}">
                     </div>
-                    <div class="form-group">
-                        <label class="form-label" for="coupon-{{id}}-remark">{{t("cpnEditPhRemark", "备注")}}</label>
-                        <input type="text" class="form-input" id="coupon-{{id}}-remark" name="remark" value="{{cp.Remark}}" maxlength="255" autocomplete="off" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}">
-                    </div>
+                    <input x-field :label='t("cpnEditPhRemark", "备注")' type="text" class="form-input" :id='sprintf("coupon-%s-remark", id)' name="remark" value="{{cp.Remark}}" maxlength="255" autocomplete="off" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}">
 
