@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/alerts *}
 {* admin/inventory/inventory_alerts.html — 库存预警三 Tab 清单（缺货 / 低库存 / 积压）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/alert_table.html"}}
 {{block pageTitle()}}{{ t("alertsTitle", "库存预警") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -41,13 +42,13 @@
                 <button x-tab type="button" panel="alerts-over" :label='sprintf("%s（%s）", t("alertsOver", "积压"), len(.Over))'></button>
             </div>
             <div x-tab-panel panel="alerts-out" active>
-                {{include "../partials/alert_table.html" map("Rows", .OutOfStock, "SelectedProject", selectedProject, "EmptyText", t("alertsOutEmpty", "没有缺货 SKU"))}}
+                {{yield alertTable(rows=.OutOfStock, selectedProject=selectedProject, emptyText=t("alertsOutEmpty", "没有缺货 SKU"))}}
             </div>
             <div x-tab-panel panel="alerts-low">
-                {{include "../partials/alert_table.html" map("Rows", .Low, "SelectedProject", selectedProject, "EmptyText", t("alertsLowEmpty", "没有低库存 SKU"))}}
+                {{yield alertTable(rows=.Low, selectedProject=selectedProject, emptyText=t("alertsLowEmpty", "没有低库存 SKU"))}}
             </div>
             <div x-tab-panel panel="alerts-over">
-                {{include "../partials/alert_table.html" map("Rows", .Over, "SelectedProject", selectedProject, "EmptyText", t("alertsOverEmpty", "没有积压 SKU"))}}
+                {{yield alertTable(rows=.Over, selectedProject=selectedProject, emptyText=t("alertsOverEmpty", "没有积压 SKU"))}}
             </div>
         </div>
     </section>

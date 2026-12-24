@@ -1,6 +1,5 @@
-{* 库存预警表片段：Rows + EmptyText + SelectedProject。 *}
-{{rows := .Rows}}
-{{selectedProject := isset(.SelectedProject) ? .SelectedProject : ""}}
+{* 库存预警表片段：由调用方按分组传入行、工程与空态文案。 *}
+{{block alertTable(rows=(isset(.Rows) ? .Rows : nil), selectedProject=(isset(.SelectedProject) ? .SelectedProject : ""), emptyText=(isset(.EmptyText) ? .EmptyText : ""))}}
 {{canPurchase := canAccess("/api/inventory/purchase/create", "POST")}}
 {{canTransfer := canAccess("/api/inventory/transfer/create", "POST")}}
 {{canAdjust := canAccess("/api/inventory/stock/change", "POST")}}
@@ -23,7 +22,7 @@
         </tr></thead>
         <tbody>
         {{if len(rows) == 0}}
-        <tr><td colspan="{{emptyCols}}" class="cell-wrap">{{ .EmptyText }}</td></tr>
+        <tr><td colspan="{{emptyCols}}" class="cell-wrap">{{ emptyText }}</td></tr>
         {{else}}
         {{range _, a := rows}}
         <tr>
@@ -59,3 +58,4 @@
         </tbody>
     </table>
 </div>
+{{end}}
