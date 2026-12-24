@@ -10,13 +10,16 @@ import (
 	"go_wp/pkg/web"
 )
 
-func PublicationPendingReceipts(svc pubcontract.PublicationService) web.ResultHandler {
-	return func(c *web.Ctx) (web.Result, error) {
-		list, err := svc.ListPendingReceipts(c.Request().Context())
+func PublicationPendingReceipts(svc pubcontract.PublicationService) func(c *web.Ctx) (any, error) {
+	return func(c *web.Ctx) (any, error) {
+		ctx := c.Request().Context()
+
+		list, err := svc.ListPendingReceipts(ctx)
 		if err != nil {
 			logger.Scene("publication").With("path", c.Request().URL.Path).Error(err, "待处理回执查询失败")
 			return nil, facing.WithStatus(facing.New(pubenums.ErrInternal), http.StatusInternalServerError)
 		}
-		return web.OK(map[string]any{"items": list, "total": len(list)}), nil
+
+		return map[string]any{"items": list, "total": len(list)}, nil
 	}
 }

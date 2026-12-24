@@ -20,7 +20,7 @@ func TestPendingReceiptsEndpointReturnsRealData(t *testing.T) {
 	h := pubhttp.PublicationPendingReceipts(svc)
 
 	engine := web.New(nil)
-	engine.GET("/api/publication/receipts/pending", h)
+	engine.Group("/api/publication").Scene("publication").JSON().GET("/receipts/pending", h)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/publication/receipts/pending", nil))
 	if rec.Code != http.StatusOK {
