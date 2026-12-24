@@ -94,11 +94,12 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	tokenHandle := NewTokenHandle(tokenSvc)
 
 	g := p.API.Scene(aiErrScene).Group("/ai")
+	gJSON := g.JSON()
 	frag := g.Fragment()
 
-	g.GET("/provider/list", handle.ListProviders)
-	g.GET("/provider/get", handle.GetProvider)
-	g.GET("/provider/models/list", handle.ListModels)
+	gJSON.GET("/provider/list", handle.ListProviders)
+	gJSON.GET("/provider/get", handle.GetProvider)
+	gJSON.GET("/provider/models/list", handle.ListModels)
 
 	frag.POST("/provider/save", handle.SaveProvider)
 	frag.POST("/provider/delete", handle.DeleteProvider)
@@ -111,19 +112,19 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	frag.POST("/provider/models/candidates", handle.ModelCandidates)
 	frag.POST("/provider/models/append", handle.AppendModels)
 
-	g.GET("/session/list", sessionHandle.List)
-	g.GET("/session/get", sessionHandle.Get)
-	g.GET("/session/events", sessionHandle.Events)
-	g.POST("/session/fold/plan", sessionHandle.FoldPlan)
+	gJSON.GET("/session/list", sessionHandle.List)
+	gJSON.GET("/session/get", sessionHandle.Get)
+	gJSON.GET("/session/events", sessionHandle.Events)
+	gJSON.POST("/session/fold/plan", sessionHandle.FoldPlan)
 	g.POST("/session/append", sessionHandle.Append)
 	g.POST("/session/rename", sessionHandle.Rename)
 	g.POST("/session/archive", sessionHandle.Archive)
 	g.POST("/session/fold", sessionHandle.Fold)
 	g.POST("/session/send", sessionHandle.Send)
 
-	g.POST("/chat", handle.Chat)
+	gJSON.POST("/chat", handle.Chat)
 
-	g.GET("/token/list", tokenHandle.List)
+	gJSON.GET("/token/list", tokenHandle.List)
 	frag.POST("/token/create", tokenHandle.Create)
 	frag.POST("/token/revoke", tokenHandle.Revoke)
 	// 清理已撤销令牌复用 revoke 的策略：能撤销就能收拾自己撤销出来的行，不需要新权限码。
@@ -131,7 +132,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 
 	// 工具调用审计：只读出口。/admin/ai/audit 页面与这条 JSON 共用同一个查询。
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
-	g.GET("/toolcall/list", auditHandle.List)
+	gJSON.GET("/toolcall/list", auditHandle.List)
 
 	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, cfg, dir)
 }
