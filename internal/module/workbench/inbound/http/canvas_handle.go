@@ -28,11 +28,8 @@ import (
 	"go_wp/pkg/web/safepath"
 )
 
-// CanvasLayoutTemplate 是工作台编辑器画布布局模板。
-const CanvasLayoutTemplate = "workbench/layout"
-
 // Workbench 渲染工作台编辑器页面：按查询参数分流页面、全局块、模板与实例。
-func (h *Handle) Workbench(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 	req, err := binding.Query[workbenchdto.EditorQueryReq](c)
 	if err != nil {
 		return nil, err
@@ -90,7 +87,7 @@ func (h *Handle) canvasLangFacts(c *web.Ctx, projectID, requested string) (langs
 	return langs, defaultLang, currentLang
 }
 
-func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {
+func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {
 	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
 	if err != nil || block == nil {
 		if err != nil {
@@ -144,7 +141,7 @@ func blockPreviewURL(blockID, lang, entityType, entityID, projectID string) stri
 	return "/workbench/block/preview?" + q.Encode()
 }
 
-func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {
+func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {
 	if !h.svc.ContentTemplatesReady() {
 
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).
@@ -241,7 +238,7 @@ func encodeCanvasSchemas(schemas map[string]json.RawMessage, err error) (string,
 }
 
 // renderCanvas 统一序列化四类编辑目标的元数据和组件描述，向画布交付同一套启动数据。
-func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (web.Result, error) {
+func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (*workbenchdto.CanvasPageResp, error) {
 	schemas, err := componentsForCanvas()
 	if err != nil {
 		return nil, err
@@ -258,7 +255,7 @@ func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMe
 	view.Schemas = schemas
 	view.JSVer = templates.StaticJSVersion()
 	view.EditorEntry = workbenchservice.EditorEntryURL(!mw.DevMode())
-	return c.View(CanvasLayoutTemplate, view), nil
+	return view, nil
 }
 
 // canvasMeta 装配各宿主都提供的元数据，宿主专属字段由各入口设置。

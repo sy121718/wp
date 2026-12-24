@@ -83,6 +83,9 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(engine)
 	engine.Group("").Scene("workbench").Page().GET("/workbench", h.Workbench)
+	if err := engine.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.Group("").Scene("workbench").Page().GET("/workbench/template/preview", h.TemplatePreview)
 	engine.Group("").Scene("workbench").Page().POST("/workbench/template/preview", h.TemplatePreviewDraft)
 	return &workbenchTemplateEnv{engine: engine, projectID: project.ID, templates: templatesSvc, preview: previewPort}

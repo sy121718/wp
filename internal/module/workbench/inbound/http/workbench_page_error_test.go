@@ -60,6 +60,9 @@ func newWorkbenchDocumentRouter(t *testing.T, path string, handler any) *web.Rou
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	view.InstallOnRouter(router)
 	router.Group("").Page().GET(path, handler)
+	if err := router.Group(path).BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 
@@ -522,18 +525,18 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		want []string
 	}{
 		{
-			"func (h *Handle) Workbench(c *web.Ctx) (web.Result, error) {",
+			"func (h *Handle) Workbench(c *web.Ctx) (any, error) {",
 			[]string{"renderCanvas(c, &meta, documentJSON,"},
 		},
 		{
-			"func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (web.Result, error) {",
+			"func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMessage, view *workbenchdto.CanvasPageResp) (*workbenchdto.CanvasPageResp, error) {",
 			[]string{
 				`return nil, facing.WithStatus(facing.New(workbenchenums.ErrEditorMetaEncodeFailed), http.StatusInternalServerError)`,
-				"return c.View(CanvasLayoutTemplate, view), nil",
+				"return view, nil",
 			},
 		},
 		{
-			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {",
+			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {",
 			[]string{
 				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)",
 				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockEncodeFailed), http.StatusInternalServerError)",
@@ -541,7 +544,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			},
 		},
 		{
-			"func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {",
+			"func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {",
 			[]string{
 				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)",
 				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)",
@@ -551,7 +554,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			},
 		},
 		{
-			"func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {",
+			"func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {",
 			[]string{
 				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceEditNotAssembled), http.StatusServiceUnavailable)",
 				"return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceNotFound), http.StatusNotFound)",

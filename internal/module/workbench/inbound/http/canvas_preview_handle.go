@@ -163,7 +163,7 @@ func (h *Handle) SetInstanceOverrideDeps(instances presentationcontract.Presenta
 	h.instances = instances
 }
 
-func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (web.Result, error) {
+func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {
 	if h.instances == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).
 			Warn("实例编辑能力未装配")

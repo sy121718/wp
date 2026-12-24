@@ -122,6 +122,9 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(engine)
 	engine.Group("").Scene("workbench").Page().GET("/workbench", h.Workbench)
+	if err := engine.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return &layoutRenderEnv{
 		engine: engine, projectID: project.ID, pageID: page.ID,
 		blockID: block.ID, templateID: tpl.ID, instanceID: instanceID,

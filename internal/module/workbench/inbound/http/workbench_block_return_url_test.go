@@ -28,6 +28,9 @@ func newWorkbenchBlockReturnURLRouter(t *testing.T) *web.Router {
 	}}}
 	view.InstallOnRouter(router)
 	router.Group("").Scene(workbenchErrScene).Page().GET("/workbench", deps.newHandle().Workbench)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 
