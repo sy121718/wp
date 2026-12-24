@@ -153,9 +153,10 @@ func (s ctFailingTemplates) List(context.Context, *contenttemplatedto.ListReq) (
 func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
 	handle := NewHandle(ctFailingTemplates{}, ContentTemplatePagePorts{Projects: ctOKProjects{}, Products: nil, Contents: nil})
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/content-templates",
+	engine.Scene(contentTemplateErrScene).JSON().GET("/admin/content-templates",
 		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
 		handle.ContentTemplatesPage)
 
@@ -221,9 +222,10 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 
 	handle := NewHandle(templatesSvc, ContentTemplatePagePorts{Projects: projects, Products: products, Contents: contents})
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/content-templates",
+	engine.Scene(contentTemplateErrScene).JSON().GET("/admin/content-templates",
 		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
 		handle.ContentTemplatesPage)
 

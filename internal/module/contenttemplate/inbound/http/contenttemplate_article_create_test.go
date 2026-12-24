@@ -36,6 +36,7 @@ func (s *ctArticleCreateStub) Create(_ context.Context, req *contenttemplatedto.
 func postArticleTemplateCreate(t *testing.T, svc contenttemplatecontract.ContentTemplateService, form url.Values) (*httptest.ResponseRecorder, string) {
 	t.Helper()
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

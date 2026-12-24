@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	pageview "go_wp/pkg/view"
-
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
@@ -15,8 +13,8 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -51,56 +49,48 @@ func NewHandle(svc contenttemplatecontract.ContentTemplateService,
 	return h
 }
 
-func (h *Handle) Create(c *web.Ctx) {
-	req, err := binding.ParseJSON[contenttemplatedto.CreateReq](c)
+func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[contenttemplatedto.CreateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, contenttemplateenums.MsgCreateSuccess, res)
+	return web.OKMsg(contenttemplateenums.MsgCreateSuccess, res), nil
 }
 
 // Activate 接收标准表单，成功后由 Jet 返回统一成功片段。
-func (h *Handle) Activate(c *web.Ctx) {
+func (h *Handle) Activate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[contenttemplatedto.ActivateReq](c)
+	req, err := binding.Form[contenttemplatedto.ActivateReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if _, err := h.svc.Activate(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 const contentTemplateConditionsFormTemplate = "admin/contenttemplate/drawers/content_template_conditions_form.html"
 
 // ContentTemplateConditionsForm 渲染内容模板分发条件配置抽屉。
-func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) {
-	q, err := binding.ParseQuery[contenttemplatedto.ConditionsFormQueryReq](c)
+func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[contenttemplatedto.ConditionsFormQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, contentTemplateErrScene)
-		return
+		return nil, err
 	}
 	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID), ProjectID: strings.TrimSpace(q.ProjectID)})
 	if err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
+		return nil, err
 	}
 	if tpl == nil {
-		pageview.FailStatus(c, http.StatusNotFound, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrNotFound))
-		return
+		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
 	}
-	pageview.RenderFragment(c, contentTemplateConditionsFormTemplate,
-		buildConditionsDrawerView(strings.TrimSpace(q.ProjectID), tpl))
+	return c.Fragment(contentTemplateConditionsFormTemplate,
+		buildConditionsDrawerView(strings.TrimSpace(q.ProjectID), tpl)), nil
 }
 
 func buildConditionsDrawerView(projectID string, tpl *contenttemplatedto.TemplateResp) *contenttemplatedto.TemplateConditionsDrawerResp {
@@ -122,33 +112,28 @@ func buildConditionsDrawerView(projectID string, tpl *contenttemplatedto.Templat
 }
 
 // UpdateConditionsForm 更新模板的条件分发规则与优先级，复用模板修改权限点。
-func (h *Handle) UpdateConditionsForm(c *web.Ctx) {
+func (h *Handle) UpdateConditionsForm(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[contenttemplatedto.UpdateConditionsReq](c)
+	req, err := binding.Form[contenttemplatedto.UpdateConditionsReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if _, err := h.svc.UpdateConditions(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) Update(c *web.Ctx) {
-	req, err := binding.ParseJSON[contenttemplatedto.UpdateReq](c)
+func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[contenttemplatedto.UpdateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, contenttemplateenums.MsgUpdateSuccess, res)
+	return web.OKMsg(contenttemplateenums.MsgUpdateSuccess, res), nil
 }
 
 // Delete 接收标准表单：id 表示单条，ids 表示批量，两种形态互斥；
@@ -187,18 +172,14 @@ func (h *Handle) CreateTemplate(c *web.Ctx) (web.Result, error) {
 
 // CreateArticleTemplate 是内容模板页「新建文章详情模板」的页面写端点：
 // 用默认文章结构建一套 detail 模板，成功后回到列表进入编辑入口。
-func (h *Handle) CreateArticleTemplate(c *web.Ctx) {
-	req, err := binding.ParseForm[contenttemplatedto.ArticleTemplateCreateReq](c)
+func (h *Handle) CreateArticleTemplate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[contenttemplatedto.ArticleTemplateCreateReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	if _, err := h.svc.Create(c.Request().Context(), &contenttemplatedto.CreateReq{
@@ -208,36 +189,31 @@ func (h *Handle) CreateArticleTemplate(c *web.Ctx) {
 		ProjectID:     projectID,
 		DraftDocument: contenttemplateservice.ArticleDetailPreset(),
 	}); err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) Get(c *web.Ctx) {
-	req, err := binding.ParseQuery[contenttemplatedto.GetReq](c)
+func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contenttemplatedto.GetReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, contenttemplateenums.MsgDetailSuccess, res)
+	return web.OKMsg(contenttemplateenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[contenttemplatedto.ListReq](c)
+func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contenttemplatedto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, contenttemplateenums.MsgListSuccess, list)
+	return web.OKMsg(contenttemplateenums.MsgListSuccess, list), nil
 }

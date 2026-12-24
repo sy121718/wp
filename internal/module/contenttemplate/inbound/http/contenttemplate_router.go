@@ -25,14 +25,14 @@ func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.Con
 	}
 	handle := NewHandle(svc)
 
-	g := api.Group("/contenttemplate")
-	g.POST("/create", handle.Create)
-	g.POST("/update", handle.Update)
+	g := api.Group("/contenttemplate").Scene(contentTemplateErrScene)
+	g.JSON().POST("/create", handle.Create)
+	g.JSON().POST("/update", handle.Update)
 
 	g.Fragment().POST("/activate", handle.Activate)
 	g.Fragment().POST("/delete", handle.Delete)
-	g.GET("/get", handle.Get)
-	g.GET("/list", handle.List)
+	g.JSON().GET("/get", handle.Get)
+	g.JSON().GET("/list", handle.List)
 }
 
 // setupSiteTemplateBindingRoutes 挂站点级默认内容模板绑定 API。
@@ -41,7 +41,7 @@ func setupSiteTemplateBindingRoutes(api *web.Router, svc *contenttemplateservice
 		return
 	}
 	handle := NewSiteTemplateBindingHandle(svc)
-	g := api.Group("/content-template/site-bindings", mw.SessionAuthMiddleware())
+	g := api.Group("/content-template/site-bindings", mw.SessionAuthMiddleware()).Scene(contentTemplateErrScene)
 	g.JSON().GET("/list", handle.List)
 	g.JSON().POST("/set", handle.Set)
 }
@@ -54,6 +54,7 @@ func setupContentTemplatePages(adminPages *web.Router,
 	if adminPages == nil {
 		return
 	}
+	adminPages = adminPages.Scene(contentTemplateErrScene)
 	pageHandle := NewHandle(templates, ContentTemplatePagePorts{Projects: projects,
 		Products: products, Contents: contents, Assignments: store, Assignables: assignables})
 	writeHandle := NewHandle(templates)

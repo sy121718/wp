@@ -4,8 +4,6 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -18,29 +16,25 @@ func NewSiteTemplateBindingHandle(svc *contenttemplateservice.SiteTemplateBindin
 	return &SiteTemplateBindingHandle{svc: svc}
 }
 
-func (h *SiteTemplateBindingHandle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[contenttemplatedto.ListSiteTemplatesReq](c)
+func (h *SiteTemplateBindingHandle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contenttemplatedto.ListSiteTemplatesReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListBySite(c.Request().Context(), req.ProjectID, req.SiteID)
 	if err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	response.Success(c, list)
+	return web.OK(list), nil
 }
 
-func (h *SiteTemplateBindingHandle) Set(c *web.Ctx) {
-	req, err := binding.ParseJSON[contenttemplatedto.BindSiteTemplateReq](c)
+func (h *SiteTemplateBindingHandle) Set(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[contenttemplatedto.BindSiteTemplateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	if err := h.svc.BindSiteDefault(c.Request().Context(), req.ProjectID, req.SiteID, req.EntityType, req.TemplateRole, req.TemplateID); err != nil {
-		pageview.FailScene(c, "contenttemplate", err)
-		return
+		return nil, err
 	}
-	response.Success(c, nil)
+	return web.OK(nil), nil
 }

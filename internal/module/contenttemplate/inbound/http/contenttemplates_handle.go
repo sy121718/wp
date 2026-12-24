@@ -93,60 +93,48 @@ var contentTemplateImpactUnparsableMsg = facing.Msg{
 	Fallback: "有 %s 份文档无法解析，影响面可能不完整（这些文档仍可能引用本模板）。",
 }
 
-func contentTemplateJump(c *web.Ctx, ok bool, msg contentTemplateMsg) {
-	// 回跳由发起页面声明；这里只交结果事实。
-	if ok {
-		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
-		return
-	}
-	pageview.FailMessage(c, contentTemplateErrScene, msg.Key, msg.Fallback, msg.Args...)
+func contentTemplateMsgErr(msg contentTemplateMsg) error {
+	return facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
 }
 
-func (h *Handle) ContentTemplatesPage(c *web.Ctx) {
-	h.contentTemplatesPage(c, false)
+func (h *Handle) ContentTemplatesPage(c *web.Ctx) (web.Result, error) {
+	return h.contentTemplatesPage(c, false)
 }
 
 // MyContentTemplatesPage 渲染分配给我的内容模板。
-func (h *Handle) MyContentTemplatesPage(c *web.Ctx) {
-	h.contentTemplatesPage(c, true)
+func (h *Handle) MyContentTemplatesPage(c *web.Ctx) (web.Result, error) {
+	return h.contentTemplatesPage(c, true)
 }
 
 // ContentTemplateNewPage 渲染新建文章详情模板的独立页。
-func (h *Handle) ContentTemplateNewPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
+func (h *Handle) ContentTemplateNewPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, contentTemplateErrScene)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(req.Project)
 	if projectID == "" {
-		pageview.FailParam(c, contentTemplateErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	pageview.RenderPage(c, ContentTemplateNewPageTemplate, &contenttemplatedto.ContentTemplateFormPageResp{
+	return c.View(ContentTemplateNewPageTemplate, &contenttemplatedto.ContentTemplateFormPageResp{
 		SelectedProject: projectID,
-	})
+	}), nil
 }
 
-func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) {
+func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
 	ctx := c.Request().Context()
-	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
+	req, err := binding.Query[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
+		return nil, err
 	}
 	view := newContentTemplatesView(req, projects, mineOnly)
 	if h.svc == nil {
-
 		view.Ready = false
-		pageview.RenderPage(c, ContentTemplatesPageTemplate, view)
-		return
+		return c.View(ContentTemplatesPageTemplate, view), nil
 	}
 
 	var ids []string
@@ -162,8 +150,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) {
 		EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids,
 	}, view.Category)
 	if err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
+		return nil, err
 	}
 	view.Templates = h.templateRows(c, list.Templates, contentTemplateRefsByTemplate(list.References), view.SelectedProject)
 	view.TemplateCount = len(view.Templates)
@@ -172,7 +159,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) {
 	view.ImpactAvailable = list.Impact.Available
 	view.ImpactNote = contentTemplateImpactNote(list.Impact, list.ImpactErr)
 
-	pageview.RenderPage(c, ContentTemplatesPageTemplate, view)
+	return c.View(ContentTemplatesPageTemplate, view), nil
 }
 
 // newContentTemplatesView 组装列表页共用的工程与筛选事实。
@@ -248,16 +235,14 @@ func (h *Handle) templateRows(c *web.Ctx,
 	return rows
 }
 
-func (h *Handle) ContentTemplateEditPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplateEditPageQueryReq](c)
+func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[contenttemplatedto.ContentTemplateEditPageQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "contenttemplate")
-		return
+		return nil, err
 	}
 	templateID := strings.TrimSpace(req.ID)
 	if templateID == "" {
-		contentTemplateJump(c, false, contentTemplateMissingIDMsg)
-		return
+		return nil, contentTemplateMsgErr(contentTemplateMissingIDMsg)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	if projectID == "" {
@@ -265,8 +250,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) {
 	}
 	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
 	if err != nil {
-		contentTemplateJump(c, false, contentTemplateNotFoundMsg)
-		return
+		return nil, contentTemplateMsgErr(contentTemplateNotFoundMsg)
 	}
 	entityID := strings.TrimSpace(req.EntityID)
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
@@ -274,16 +258,15 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) {
 	} else if entityID == "" {
 		sampleID, hint, serr := h.sampleEntityID(c.Request().Context(), tpl.ProjectID, tpl.EntityType)
 		if serr != nil || hint.Key != "" {
-			contentTemplateJump(c, false, sampleErrMsg(c, hint, serr))
-			return
+			return nil, contentTemplateMsgErr(sampleErrMsg(c, hint, serr))
 		}
 		if sampleID == "" {
-			contentTemplateJump(c, false, contentTemplateSampleMissingMsg)
-			return
+			return nil, contentTemplateMsgErr(contentTemplateSampleMissingMsg)
 		}
 		entityID = sampleID
 	}
 	c.Redirect(http.StatusFound, workbenchTemplateURL(tpl.ID, tpl.EntityType, entityID, tpl.ProjectID))
+	return nil, nil
 }
 
 func workbenchTemplateURL(templateID, entityType, entityID, projectID string) string {

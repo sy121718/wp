@@ -46,27 +46,22 @@ func (h *Handle) myContentTemplateIDs(c *web.Ctx) ([]string, error) {
 }
 
 // ContentTemplateAssignForm 渲染内容模板分配抽屉。
-func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) {
-	query, err := binding.ParseQuery[contenttemplatedto.ContentTemplateAssignQueryReq](c)
+func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[contenttemplatedto.ContentTemplateAssignQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, contentTemplateErrScene)
-		return
+		return nil, err
 	}
 	projectID := strings.TrimSpace(query.ProjectID)
 	recordID := strings.TrimSpace(query.RecordID)
 	if projectID == "" || recordID == "" {
-		pageview.FailParam(c, contentTemplateErrScene)
-		return
+		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
-		pageview.FailScene(c, contentTemplateErrScene, gerr)
-		return
+		return nil, gerr
 	}
 	if tpl == nil {
-		pageview.FailStatus(c, http.StatusNotFound, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrNotFound))
-		return
+		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
 	}
 	view := &assignment.FormView{
 		CSRF:      pageview.CSRF(c),
@@ -75,49 +70,39 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) {
 	}
 	subjects, serr := h.assignments.Subjects(c.Request().Context(), contentTemplateAssignModule, recordID)
 	if serr != nil {
-		pageview.FailScene(c, contentTemplateErrScene, serr)
-		return
+		return nil, serr
 	}
 	checked := assignment.Checked(subjects)
 	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
-		pageview.FailScene(c, contentTemplateErrScene, cerr)
-		return
+		return nil, cerr
 	}
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
-	pageview.RenderFragment(c, ContentTemplateAssignFormTemplate, view)
+	return c.Fragment(ContentTemplateAssignFormTemplate, view), nil
 }
 
 // ContentTemplateAssignSave 整体替换内容模板的分配。
-func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) {
-	form, err := binding.ParseForm[contenttemplatedto.ContentTemplateAssignFormReq](c)
+func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contenttemplatedto.ContentTemplateAssignFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
-			facing.New(contenttemplateenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	if projectID == "" || recordID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
-			facing.New(contenttemplateenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
-		pageview.FailScene(c, contentTemplateErrScene, gerr)
-		return
+		return nil, gerr
 	}
 	if tpl == nil {
-		pageview.FailStatus(c, http.StatusNotFound, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrNotFound))
-		return
+		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
 	}
 	if err := h.assignments.Replace(c.Request().Context(), contentTemplateAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c)); err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
