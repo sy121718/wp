@@ -41,7 +41,10 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 		return path == "/api/content/update" && method == http.MethodPost
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	e.Group("").Scene(articleSettingsErrScene).Page().GET("/admin/articles/settings", h.ArticleSettingsPage)
+	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", h.ArticleSettingsPage).Page(ArticleSettingsPageTemplate)
+	if err := e.Group("/admin/articles/settings").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/settings?projectId=p1", nil))
 	if rec.Code != http.StatusOK || svc.selected != "p1" {
@@ -67,7 +70,10 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 func TestArticleSettingsPageRejectsReadFailure(t *testing.T) {
 	svc := &settingsReader{err: errors.New("settings-internal-detail")}
 	e := articleSettingsBindEngine()
-	e.Group("").Scene(articleSettingsErrScene).Page().GET("/admin/articles/settings", (&Handle{svc: svc}).ArticleSettingsPage)
+	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", (&Handle{svc: svc}).ArticleSettingsPage).Page(ArticleSettingsPageTemplate)
+	if err := e.Group("/admin/articles/settings").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/settings?projectId=p1", nil))
 	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || strings.Contains(rec.Body.String(), svc.err.Error()) || strings.Contains(rec.Body.String(), "articlePageSize") {
@@ -80,7 +86,7 @@ func articleSettingsBindEngine() *web.Router {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/settings/bind", (&Handle{}).ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
+	e.POST("/admin/articles/settings/bind", (&Handle{}).ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
 	return e
 }
 

@@ -35,7 +35,10 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := contenthttp.NewHandle(svc, nil)
 	e.POST("/admin/articles/update", h.ArticleUpdate)
-	e.Page().GET("/admin/articles/edit", h.ArticleEditPage)
+	e.GET("/admin/articles/edit", h.ArticleEditPage).Page(contenthttp.ArticleEditPageTemplate)
+	if err := e.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	posted := url.Values{
 		"id": {id}, "projectId": {projectID}, "title": {"草稿 & <特别> \"引号\""},
@@ -99,7 +102,10 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewHandle(svc, nil)
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
-	e.Page().GET("/admin/articles/edit", h.ArticleEditPage)
+	e.GET("/admin/articles/edit", h.ArticleEditPage).Page(contenthttp.ArticleEditPageTemplate)
+	if err := e.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	posted := url.Values{
 		"id": {id}, "projectId": {projectID}, "title": {"原标题"}, "body": {"<p>正文</p>"},

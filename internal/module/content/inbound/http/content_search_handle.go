@@ -32,19 +32,24 @@ func resolvePublicSearchProjectID(c *web.Ctx, raw string) (string, bool) {
 	return reqProjectID, true
 }
 
-func (h *ContentPublicHandle) Search(c *web.Ctx) (web.Result, error) {
+func (h *ContentPublicHandle) Search(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contentdto.PublicSearchReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	projectID, ok := resolvePublicSearchProjectID(c, req.ProjectID)
 	if !ok {
 		return nil, facing.WithStatus(facing.New(contentenums.ErrInvalidParam), http.StatusForbidden)
 	}
+
 	req.ProjectID = projectID
-	data, err := h.svc.PublicSearch(c.Request().Context(), req)
+	ctx := c.Request().Context()
+
+	data, err := h.svc.PublicSearch(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data), nil
+
+	return data, nil
 }

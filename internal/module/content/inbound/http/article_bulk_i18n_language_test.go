@@ -32,8 +32,8 @@ func TestArticleBulkNoticeFollowsRequestLanguage(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("成功提示状态 %d：%s", rec.Code, rec.Body.String())
 	}
-	// 成功走统一提示组件：批量结果只播报默认文案，逐条结果属业务数据。
-	if body := rec.Body.String(); !strings.Contains(body, "role=\"status\"") {
-		t.Errorf("成功应走统一提示组件：%s", body[:min(len(body), 240)])
+	// 成功走统一 Action 出口：批量结果只播报默认文案，逐条结果属业务数据。
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":200`) {
+		t.Errorf("成功应走统一 Action 出口：%s", rec.Body.String()[:min(len(rec.Body.String()), 240)])
 	}
 }

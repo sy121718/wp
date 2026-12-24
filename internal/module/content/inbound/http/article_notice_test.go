@@ -104,7 +104,7 @@ func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/bulk-delete", (&Handle{svc: s}).ArticlesBulkDelete)
+	e.POST("/admin/articles/bulk-delete", (&Handle{svc: s}).ArticlesBulkDelete)
 	return e
 }
 
@@ -127,33 +127,30 @@ func TestArticlesBulkDeleteRendersJumpPage(t *testing.T) {
 		state string
 		want  string
 	}{
-		{name: "全成功", ids: []string{"a", "b"}, state: "ok", want: "操作成功"},
+		{name: "全成功", ids: []string{"a", "b"}, state: "ok", want: `"code":200`},
 		// 全成或全败：任一条失败整批拒绝，只播报一句失败。
-		{name: "部分失败", ids: []string{"a", "bad"}, state: "err", want: "data-ui-error"},
-		{name: "全部失败", ids: []string{"bad"}, state: "err", want: "data-ui-error"},
+		{name: "部分失败", ids: []string{"a", "bad"}, state: "err", want: `"code":`},
+		{name: "全部失败", ids: []string{"bad"}, state: "err", want: `"code":`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e := articleBulkTestEngine(&articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}})
 			rec := articleBulkPost(e, url.Values{"ids": tc.ids})
 			body := rec.Body.String()
+			if rec.Header().Get("X-UI-Action") != "1" {
+				t.Fatalf("应走统一 Action 出口：status=%d body=%s", rec.Code, body)
+			}
 			if tc.state == "ok" {
 				if rec.Code != http.StatusOK {
 					t.Fatalf("成功应 200，实际 %d（body=%s）", rec.Code, body)
-				}
-				if !strings.Contains(body, `role="status"`) {
-					t.Errorf("成功应使用共享提示组件：%s", body)
 				}
 			} else {
 				if rec.Code < 400 {
 					t.Fatalf("失败应给真实 4xx，实际 %d（body=%s）", rec.Code, body)
 				}
-				if !strings.Contains(body, `data-ui-error`) {
-					t.Errorf("失败应走共享失败出口的受控错误区：%s", body)
-				}
 			}
 			if !strings.Contains(body, tc.want) {
-				t.Errorf("响应缺少结论文案 %q：%s", tc.want, body)
+				t.Errorf("响应缺少 %q：%s", tc.want, body)
 			}
 		})
 	}
@@ -162,13 +159,12 @@ func TestArticlesBulkDeleteRendersJumpPage(t *testing.T) {
 func TestArticlesBulkDeleteNoSelectionRendersJumpPage(t *testing.T) {
 	e := articleBulkTestEngine(&articleBulkDeleteStub{})
 	rec := articleBulkPost(e, url.Values{})
-	// 空选择不是「删了 0 条」的成功：整批拒绝，交共享失败出口。
+	// 空选择不是「删了 0 条」的成功：整批拒绝，交统一 Action 出口。
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("未选中应整批拒绝 400，实际 %d", rec.Code)
 	}
-	body := rec.Body.String()
-	if !strings.Contains(body, `data-ui-error`) {
-		t.Errorf("未选中应渲染错误区：%s", body[:min(len(body), 240)])
+	if rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("未选中应走统一 Action 出口：%s", rec.Body.String())
 	}
 }
 
@@ -187,7 +183,7 @@ func TestArticlesBulkDeleteLimitRendersControlledText(t *testing.T) {
 		t.Fatalf("超限应给真实 4xx，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, `data-ui-error`) || !strings.Contains(body, "一次最多操作") {
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(body, "一次最多操作") {
 		t.Errorf("超限应给出受控提示：%s", body[:min(len(body), 240)])
 	}
 }
@@ -199,7 +195,10 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(e)
-	e.Page().GET("/admin/articles", (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage)
+	e.GET("/admin/articles", (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage).Page(ArticlesPageTemplate)
+	if err := e.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,

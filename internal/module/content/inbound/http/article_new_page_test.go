@@ -93,7 +93,10 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	engine := newEngine()
-	engine.Page().GET("/admin/articles/new", h.ArticleNewPage)
+	engine.GET("/admin/articles/new", h.ArticleNewPage).Page(ArticleNewPageTemplate)
+	if err := engine.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/new", nil))
 	if rec.Code != http.StatusOK {
@@ -107,7 +110,10 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	guarded := newEngine()
-	guarded.Page().GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage)
+	guarded.GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage).Page(ArticleNewPageTemplate)
+	if err := guarded.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	rec2 := httptest.NewRecorder()
 	guarded.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/articles/new", nil))
 	if rec2.Code != http.StatusUnauthorized {

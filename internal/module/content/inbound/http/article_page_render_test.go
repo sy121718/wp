@@ -167,7 +167,10 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	})
 	contents := &articleSearchContentStub{total: 2}
 	h := &Handle{svc: contents}
-	engine.Page().GET("/admin/articles", h.ArticlesPage)
+	engine.GET("/admin/articles", h.ArticlesPage).Page(ArticlesPageTemplate)
+	if err := engine.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?keyword=+needle+&page=99&limit=1", nil))
@@ -216,7 +219,10 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 		c.Next()
 	})
 	contents := &articleSearchContentStub{total: 0}
-	engine.Page().GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage)
+	engine.GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage).Page(ArticlesPageTemplate)
+	if err := engine.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?keyword=missing&page=8", nil))
@@ -442,7 +448,10 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	})
 
 	h := &Handle{}
-	engine.Fragment().POST("/admin/articles/score", h.ArticleScorePanel)
+	engine.POST("/admin/articles/score", h.ArticleScorePanel).Fragment(SeoScoreFragmentTemplate)
+	if err := engine.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	form := url.Values{
 		"title":        {"一篇有标题的文章"},
@@ -580,7 +589,10 @@ func TestArticlesPageStatusFilterInForm(t *testing.T) {
 			{ID: "cat-2", Data: map[string]any{"title": "故障排查"}},
 		},
 	}
-	engine.Page().GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage)
+	engine.GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage).Page(ArticlesPageTemplate)
+	if err := engine.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?projectId=11111111-1111-4111-8111-111111111111&status=published&categoryId=cat-1&categoryId=cat-2&dateFrom=2026-12-01&dateTo=2026-12-14", nil))

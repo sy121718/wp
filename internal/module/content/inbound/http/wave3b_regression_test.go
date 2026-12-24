@@ -166,7 +166,10 @@ func TestArticleDetailReadsOnlySelectedSite(t *testing.T) {
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
-			r.Page().GET("/admin/articles/detail", h.ArticleDetailPage)
+			r.GET("/admin/articles/detail", h.ArticleDetailPage).Page(ArticleDetailPageTemplate)
+			if err := r.Group("/admin/articles").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/detail?projectId="+importProjectID+"&id="+importArticleID+"&siteId="+tc.siteID, nil))
 			if rec.Code != tc.code || sites.calls != tc.defaults {

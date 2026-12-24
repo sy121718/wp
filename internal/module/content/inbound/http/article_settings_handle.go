@@ -22,20 +22,24 @@ const ArticleSettingsPageTemplate = "admin/content/article_settings.html"
 const articleSettingsErrScene = "article-settings"
 
 // ArticleSettingsPage 渲染文章设置页。
-func (h *Handle) ArticleSettingsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleSettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleSettingsQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	ctx := c.Request().Context()
+
 	selected, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	settings, err := h.svc.GetContentSettings(ctx, selected)
 	if err != nil {
 		return nil, err
 	}
+
 	var list []*contenttemplatedto.TemplateResp
 	if h.tpl != nil {
 		list, err = h.tpl.List(ctx, &contenttemplatedto.ListReq{ProjectID: selected, EntityType: articleEntityType})
@@ -43,43 +47,59 @@ func (h *Handle) ArticleSettingsPage(c *web.Ctx) (web.Result, error) {
 			return nil, err
 		}
 	}
-	return c.View(ArticleSettingsPageTemplate, &contentdto.ArticleSettingsPageResp{Projects: projects, SelectedProject: selected, Settings: settings, Binding: contentservice.ArticleTemplateBinding(list)}), nil
+
+	return &contentdto.ArticleSettingsPageResp{
+		Projects: projects, SelectedProject: selected, Settings: settings, Binding: contentservice.ArticleTemplateBinding(list),
+	}, nil
 }
 
 // ArticleSettingsTemplateBind 把选中的文章类云模板设为该角色的默认模板。
-func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleTemplateBindFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	if h.tpl == nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	if _, err := h.tpl.Activate(c.Request().Context(), &contenttemplatedto.ActivateReq{
+
+	ctx := c.Request().Context()
+
+	_, err = h.tpl.Activate(ctx, &contenttemplatedto.ActivateReq{
 		ID: form.TemplateID, Scope: &contenttemplatedto.ActivationScope{
 			ProjectID: form.ProjectID, EntityType: articleEntityType, TemplateRole: form.Role,
 		},
-	}); err != nil {
-		return nil, err
+	})
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // ArticleSettingsSave 保存文章设置（文章列表默认每页条数）。
-func (h *Handle) ArticleSettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleSettingsSave(c *web.Ctx) error {
 	c.SetScene(articleSettingsErrScene)
+
 	form, err := binding.Form[contentdto.ContentSettingsFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	size, aerr := strconv.Atoi(strings.TrimSpace(form.ArticlePageSize))
 	if aerr != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if serr := h.svc.SaveContentSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID),
+
+	ctx := c.Request().Context()
+
+	serr := h.svc.SaveContentSettings(ctx, strings.TrimSpace(form.ProjectID),
 		&contentdto.ContentSettingsResp{ArticlePageSize: size, AllowComments: form.AllowComments == "1"},
-		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
-		return nil, serr
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
+	if serr != nil {
+		return serr
 	}
-	return web.Success(), nil
+
+	return nil
 }

@@ -76,59 +76,73 @@ type ArticlePublishTargetPort interface {
 	ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error)
 }
 
-func (h *Handle) ArticlesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticlesPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleListQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	ctx := c.Request().Context()
+
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	cats, err := contentservice.ArticleCategoryOptions(ctx, h.svc, projectID)
 	if err != nil {
 		return nil, err
 	}
+
 	list, err := contentservice.ReadArticles(ctx, h.svc, h.publishedEntities, projectID, q, cats)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ArticlesPageTemplate, &contentdto.ArticleListPageResp{ArticleListResult: *list, Projects: projects, StaleImpact: articleStaleImpact(ctx, h)}), nil
+
+	return &contentdto.ArticleListPageResp{
+		ArticleListResult: *list, Projects: projects, StaleImpact: articleStaleImpact(ctx, h),
+	}, nil
 }
 
-func (h *Handle) ArticleNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleNewPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	ctx := c.Request().Context()
+
 	projectID, _, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	cats, err := contentservice.ArticleCategoryOptions(ctx, h.svc, projectID)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ArticleNewPageTemplate, &contentdto.ArticleNewPageResp{
+
+	return &contentdto.ArticleNewPageResp{
 		Form:                &contentdto.ArticleFormResp{ProjectID: projectID},
 		CategoryOptions:     cats,
 		VisualBodyAvailable: h.blocks != nil,
-	}), nil
+	}, nil
 }
 
-func (h *Handle) ArticleEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleEditPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	q.Normalize()
 	ctx := c.Request().Context()
+
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	var item *contentdto.ContentResp
 	if q.ID != "" {
 		item, err = contentservice.ArticleByID(ctx, h.svc, projectID, q.ID)
@@ -136,11 +150,13 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) (web.Result, error) {
 			return nil, err
 		}
 	}
+
 	data, err := h.articleEditData(ctx, item, projectID, projects, q.Lang, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ArticleEditPageTemplate, data), nil
+
+	return data, nil
 }
 
 func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentResp, projectID string, projects []contentdto.OptionResp, lang, scoreLang string) (*contentdto.ArticleEditPageResp, error) {
@@ -168,28 +184,34 @@ func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentRe
 	return data, nil
 }
 
-func (h *Handle) ArticleDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	q.Normalize()
 	if q.ID == "" {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
+
 	ctx := c.Request().Context()
+
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	siteID, err := contentservice.ArticleSiteID(ctx, h.sites, projectID, q.SiteID)
 	if err != nil {
 		return nil, err
 	}
+
 	item, err := contentservice.ArticleByID(ctx, h.svc, projectID, q.ID)
 	if err != nil {
 		return nil, err
 	}
+
 	data := &contentdto.ArticleDetailPageResp{Form: contentservice.ArticleForm(item, projectID, nil), SelectedSiteID: siteID, SiteID: siteID}
 	if h.publishInstances == nil {
 		data.ArticlePublishBlockResp = articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing, Fallback: "发布能力未装配（装配缺陷），本页只显示文章内容。"})
@@ -210,7 +232,8 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (web.Result, error) {
 			data.TemplateID = resolved.TemplateID
 		}
 	}
-	return c.View(ArticleDetailPageTemplate, data), nil
+
+	return data, nil
 }
 
 func (h *Handle) ArticleCreate(c *web.Ctx) (web.Result, error) {
@@ -259,16 +282,21 @@ func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(contentenums.OkDeleted, "文章已删除。"), nil
 }
 
-func (h *Handle) ArticlesBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
+	ctx := c.Request().Context()
+
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
-	if err := h.svc.BulkDeleteArticles(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
-		return nil, err
+	err = h.svc.BulkDeleteArticles(ctx, req.ProjectID, req.IDs)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *Handle) ArticlesBulkCategory(c *web.Ctx) (web.Result, error) {

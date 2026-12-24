@@ -192,12 +192,15 @@ func importTestRouter(h *Handle) *web.Router {
 	engine := web.New(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	g := engine.Group("/admin/articles").Fragment()
-	g.POST("/import-preview", h.ArticleImportPreview)
-	g.POST("/import-page", h.ArticleImportCreate)
-	g.POST("/score", h.ArticleScorePanel)
-	g.GET("/seo/drawer", h.ArticleSeoDrawer)
+	g := engine.Group("/admin/articles")
+	g.POST("/import-preview", h.ArticleImportPreview).Fragment(ArticleImportFragmentTemplate)
+	g.Fragment().POST("/import-page", h.ArticleImportCreate)
+	g.POST("/score", h.ArticleScorePanel).Fragment(SeoScoreFragmentTemplate)
+	g.Fragment().GET("/seo/drawer", h.ArticleSeoDrawer)
 	engine.Group("/admin/articles").Stream().GET("/preview-frame", h.ArticlePreviewFrame)
+	if err := g.BindViews(); err != nil {
+		panic(err)
+	}
 	return engine
 }
 

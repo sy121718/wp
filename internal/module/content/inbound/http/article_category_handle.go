@@ -22,42 +22,55 @@ const (
 	ArticleCategorySelectTemplate   = "admin/content/components/article_category_select.html"
 )
 
-func (h *Handle) ArticleCategoriesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoriesPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleCategoryListQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	ctx := c.Request().Context()
+
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	siteID, err := contentservice.ArticleSiteID(ctx, h.sites, projectID, q.SiteID)
 	if err != nil {
 		return nil, err
 	}
+
 	rows, err := contentservice.ArticleCategoryRows(ctx, h.svc, h.publishInstances, projectID, siteID, q.Keyword)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ArticleCategoriesPageTemplate, &contentdto.ArticleCategoryListPageResp{ProjectID: projectID, SiteID: siteID, Projects: projects, Keyword: q.Keyword, Rows: rows}), nil
+
+	return &contentdto.ArticleCategoryListPageResp{
+		ProjectID: projectID, SiteID: siteID, Projects: projects, Keyword: q.Keyword, Rows: rows,
+	}, nil
 }
 
-func (h *Handle) ArticleCategoryNewDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryNewDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleCategoryIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	ctx := c.Request().Context()
+
 	projectID, _, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
+
 	parents, err := h.svc.ArticleCategoryParentOptions(ctx, projectID, "")
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(ArticleCategoryDrawerTemplate, &contentdto.ArticleCategoryDrawerResp{IsNew: true, InlineSelect: q.Mode == "inline", Form: contentdto.ArticleCategoryDrawerForm{ProjectID: projectID}, ParentOptions: parents}), nil
+
+	return &contentdto.ArticleCategoryDrawerResp{
+		IsNew: true, InlineSelect: q.Mode == "inline", Form: contentdto.ArticleCategoryDrawerForm{ProjectID: projectID}, ParentOptions: parents,
+	}, nil
 }
 
 func (h *Handle) articleCategoryEdit(ctx context.Context, q *contentdto.ArticleCategoryIDQuery) (*contentdto.ArticleCategoryDrawerResp, error) {
@@ -76,37 +89,48 @@ func (h *Handle) articleCategoryEdit(ctx context.Context, q *contentdto.ArticleC
 	return &contentdto.ArticleCategoryDrawerResp{Form: form, ParentOptions: parents}, nil
 }
 
-func (h *Handle) ArticleCategoryEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryEditDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleCategoryIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.articleCategoryEdit(c.Request().Context(), q)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(ArticleCategoryDrawerTemplate, data), nil
-}
 
-func (h *Handle) ArticleCategoryEditPage(c *web.Ctx) (web.Result, error) {
-	q, err := binding.Query[contentdto.ArticleCategoryIDQuery](c)
-	if err != nil {
-		return nil, err
-	}
 	ctx := c.Request().Context()
+
 	data, err := h.articleCategoryEdit(ctx, q)
 	if err != nil {
 		return nil, err
 	}
+
+	return data, nil
+}
+
+func (h *Handle) ArticleCategoryEditPage(c *web.Ctx) (any, error) {
+	q, err := binding.Query[contentdto.ArticleCategoryIDQuery](c)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx := c.Request().Context()
+
+	data, err := h.articleCategoryEdit(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+
 	siteID, err := contentservice.ArticleSiteID(ctx, h.sites, data.Form.ProjectID, q.SiteID)
 	if err != nil {
 		return nil, err
 	}
+
 	landing, err := contentservice.ArticleCategoryLanding(ctx, h.tpl, h.publishInstances, data.Form.ProjectID, siteID, data.Form.ID)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ArticleCategoryEditPageTemplate, &contentdto.ArticleCategoryEditPageResp{ProjectID: data.Form.ProjectID, Form: data.Form, ParentOptions: data.ParentOptions, Landing: landing}), nil
+
+	return &contentdto.ArticleCategoryEditPageResp{
+		ProjectID: data.Form.ProjectID, Form: data.Form, ParentOptions: data.ParentOptions, Landing: landing,
+	}, nil
 }
 
 func (h *Handle) ArticleCategoryCreate(c *web.Ctx) (web.Result, error) {

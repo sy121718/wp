@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	SeoScoreFragmentTemplate      = "fragments/seo_score"
-	ArticleImportFragmentTemplate = "fragments/article_import"
+	SeoScoreFragmentTemplate      = "fragments/seo_score.html"
+	ArticleImportFragmentTemplate = "fragments/article_import.html"
 
 	ArticleSeoDrawerTemplate = "admin/content/drawers/article_seo_drawer.html"
 
@@ -30,15 +30,17 @@ const (
 
 type scoreView = scoreview.View
 
-func (h *Handle) ArticleScorePanel(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleScorePanel(c *web.Ctx) (any, error) {
 	form, err := binding.Form[contentdto.ArticleFormReq](c)
 	if err != nil {
 		return nil, err
 	}
+
 	form.Normalize()
-	return c.Fragment(SeoScoreFragmentTemplate, &contentdto.SeoScoreFragmentView{
+
+	return &contentdto.SeoScoreFragmentView{
 		Score: contentservice.ArticleScore(form.Data(), form.URL, response.RequestLanguage(c)),
-	}), nil
+	}, nil
 }
 
 func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (web.Result, error) {
@@ -98,20 +100,25 @@ func (h *Handle) ArticlePreviewFrame(c *web.Ctx) (web.Result, error) {
 	return web.Bytes("text/html; charset=utf-8", []byte(utils.StripHTMLRuntimeTags(res.HTML))), nil
 }
 
-func (h *Handle) ArticleImportPreview(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleImportPreview(c *web.Ctx) (any, error) {
 	form, err := binding.Form[contentdto.GetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	item, err := contentservice.ArticleByID(c.Request().Context(), h.svc, form.ProjectID, form.ID)
+
+	ctx := c.Request().Context()
+
+	item, err := contentservice.ArticleByID(ctx, h.svc, form.ProjectID, form.ID)
 	if err != nil {
 		return nil, err
 	}
+
 	preview, err := contentservice.ArticleImportPreview(item.Data)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(ArticleImportFragmentTemplate, preview), nil
+
+	return preview, nil
 }
 
 func (h *Handle) ArticleImportCreate(c *web.Ctx) (web.Result, error) {
