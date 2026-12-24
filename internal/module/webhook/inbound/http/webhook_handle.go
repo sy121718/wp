@@ -19,16 +19,20 @@ type Handle struct {
 
 func NewHandle(svc webhookcontract.EndpointService) *Handle { return &Handle{svc: svc} }
 
-func (h *Handle) EndpointList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) EndpointList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[webhookdto.EndpointListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListEndpoints(c.Request().Context(), req.EventType)
+
+	ctx := c.Request().Context()
+
+	list, err := h.svc.ListEndpoints(ctx, req.EventType)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(list), nil
+
+	return list, nil
 }
 
 func (h *Handle) EndpointSave(c *web.Ctx) (web.Result, error) {
@@ -77,18 +81,21 @@ func (h *Handle) EndpointStatus(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(webhookenums.MsgStatusSuccess, nil), nil
 }
 
-func (h *Handle) DeliveryList(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DeliveryList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[webhookdto.DeliveryListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ListDeliveries(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListDeliveries(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 
 	webhookDeliveryTexts(c, res.Items)
-	return web.OK(res), nil
+	return res, nil
 }
 
 func (h *Handle) DeliveryRetry(c *web.Ctx) (web.Result, error) {
