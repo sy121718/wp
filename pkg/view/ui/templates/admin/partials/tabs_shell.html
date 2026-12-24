@@ -1,5 +1,5 @@
 {* div x-tabs 包含 div x-tab-list 和各个 div x-tab-panel。
-   button x-tab 与相应面板共用 panel，初始选中项在按钮和面板上同时标 active。
+   button x-tab 与相应面板共用 panel，在 x-tabs 用 active 指定初始面板 ID。
    Jet 输出关联的 id、aria-controls、aria-labelledby 及初始可见状态，
    页面加载后由标签页控件同步焦点、选中状态和面板显示。 *}
 {* @component x-tabs tabsOpen tabsClose +on:div *}
@@ -10,12 +10,15 @@
     <div class="tab-list" role="tablist" data-slot="tabs-list">{{end}}
 
 {* @component x-tab tabButton +on:button +type:button *}
-{{block tabButton(panel, label, active=false)}}<button type="button" role="tab" data-slot="tabs-trigger" id="{{panel}}-tab" aria-controls="{{panel}}" aria-selected="{{active}}"{{if !active}} tabindex="-1"{{end}}>{{label}}</button>{{end}}
+{{block tabButton(panel, label="", active=false)}}{{yield tabButtonOpen(panel=panel, active=active)}}{{label}}{{yield tabButtonClose()}}{{end}}
+
+{{block tabButtonOpen(panel, active=false)}}{{if isset(__tabsActive) && __tabsActive != ""}}{{active = __tabsActive == panel}}{{end}}<button type="button" role="tab" data-slot="tabs-trigger" id="{{panel}}-tab" aria-controls="{{panel}}" aria-selected="{{active}}"{{if !active}} tabindex="-1"{{end}}>{{end}}
+{{block tabButtonClose()}}</button>{{end}}
 
 {{block tabListClose()}}</div>{{end}}
 
 {* @component x-tab-panel tabPanelOpen tabPanelClose +on:div *}
-{{block tabPanelOpen(panel, active=false)}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if !active}} hidden{{end}}>{{end}}
+{{block tabPanelOpen(panel, active=false)}}{{if isset(__tabsActive) && __tabsActive != ""}}{{active = __tabsActive == panel}}{{end}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if !active}} hidden{{end}}>{{end}}
 
 {{block tabPanelClose()}}</div>{{end}}
 

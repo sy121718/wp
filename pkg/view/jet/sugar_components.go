@@ -25,6 +25,15 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 		}
 		for i := range defs {
 			switch defs[i].Tag {
+			case "x-tabs":
+				defs[i].Props = append(defs[i].Props, "active")
+				defs[i].BindScope = bindTabs
+			case "x-tab":
+				defs[i].ImplicitFixed = true
+				defs[i].DualMode = true
+				defs[i].RequireLabelIfLeaf = true
+				defs[i].OpenBlock = "tabButtonOpen"
+				defs[i].CloseBlock = "tabButtonClose"
 			case "x-empty-cell", "x-empty-row":
 				defs[i].InScope = bindEmptySpan
 			case "x-row-check", "x-row-check-for":
