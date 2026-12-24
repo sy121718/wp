@@ -90,6 +90,26 @@ func IsBusinessError(err error) bool {
 	return facing.IsBusinessError(err)
 }
 
+type keyedError struct {
+	error
+	key string
+}
+
+func (e *keyedError) Unwrap() error { return e.error }
+
+// WithErrorKey 显式允许 JSON 客户端按业务键分支。只公开声明的键，不从错误文本推断或暴露编码参数。
+func WithErrorKey(err error) error {
+	var src facing.Source
+	if !errors.As(err, &src) {
+		return err
+	}
+	key, _ := src.Facing()
+	if !facing.IsBusinessKey(key) || strings.Contains(key, "|") {
+		return err
+	}
+	return &keyedError{error: err, key: key}
+}
+
 func ErrorAuto(c *web.Ctx, code int, scene string, err error) {
 	var bodyLimit *http.MaxBytesError
 	if errors.As(err, &bodyLimit) {
@@ -98,16 +118,20 @@ func ErrorAuto(c *web.Ctx, code int, scene string, err error) {
 	}
 	if fact, ok := facing.FactOf(err); ok && fact.Business {
 		// 主 message 只给一条公共文案；逐条 id / 明细只进 data，不自动展示。
-		// blocked 与受控编码明细共用同一个 data 出口，不另造响应形状。
-		data, hasData := blockedDataOf(c, scene, err)
-		if details := errorDetailsOf(fact.Tail); len(details) > 0 {
+		data, _ := blockedDataOf(c, scene, err)
+		details := errorDetailsOf(fact.Tail)
+		var public *keyedError
+		showKey := errors.As(err, &public) && public.key == fact.Key
+		if data != nil || len(details) > 0 || showKey {
 			if data == nil {
 				data = map[string]any{}
 			}
-			data["details"] = details
-			hasData = true
-		}
-		if hasData {
+			if len(details) > 0 {
+				data["details"] = details
+			}
+			if showKey {
+				data["errorKey"] = fact.Key
+			}
 			ErrorWithData(c, code, businessText(c, scene, fact), data)
 			return
 		}

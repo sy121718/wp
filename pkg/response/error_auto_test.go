@@ -507,3 +507,28 @@ func TestNonBusinessExitsUseWordLibraryWhenPresent(t *testing.T) {
 		})
 	}
 }
+
+func TestErrorAutoExplicitPublicKey(t *testing.T) {
+	conflict := facing.WithStatus(facing.NewMessage("ErrConflict", "请刷新后重试"), http.StatusConflict)
+	for _, tc := range []struct {
+		name   string
+		err    error
+		public bool
+	}{
+		{"显式公开并包装", fmt.Errorf("private: %w", WithErrorKey(conflict)), true},
+		{"未标记", conflict, false},
+		{"普通错误文本", WithErrorKey(errors.New("ErrConflict")), false},
+		{"内部错误", WithErrorKey(errors.New("private")), false},
+		{"含编码参数", WithErrorKey(facing.NewMessage("ErrConflict|private", "请刷新后重试")), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c := webtest.Context(httptest.NewRequest(http.MethodPost, "/test", nil), w)
+			ErrorStatusAuto(c, "test", tc.err)
+			body := w.Body.String()
+			if strings.Contains(body, "private") || strings.Contains(body, `"data":`) != tc.public || tc.public && (!strings.Contains(body, `"errorKey":"ErrConflict"`) || w.Code != http.StatusConflict) {
+				t.Errorf("状态 %d，错误响应 %s", w.Code, body)
+			}
+		})
+	}
+}
