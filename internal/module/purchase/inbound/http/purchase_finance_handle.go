@@ -19,7 +19,6 @@ import (
 
 // 采购财务页模板。
 const (
-	PurchaseSettingsPageTemplate = "admin/purchase/purchase_settings.html"
 )
 
 type purchaseFinanceHandle struct {
@@ -47,11 +46,6 @@ func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
 	return list, projectcontract.PickSelected(projectID, list), nil
 }
 
-// PurchaseBillFormTemplate / PurchasePaymentFormTemplate 是账单/付款抽屉。
-const (
-	PurchaseBillFormTemplate    = "admin/purchase/drawers/purchase_bill_form.html"
-	PurchasePaymentFormTemplate = "admin/purchase/drawers/purchase_payment_form.html"
-)
 
 // PurchaseBillForm 渲染记账单抽屉。
 func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {

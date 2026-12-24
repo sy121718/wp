@@ -1,3 +1,4 @@
+{* @route GET /admin/inventory/purchases/bill-form *}
 {* admin/purchase/drawers/purchase_bill_form.html — 记采购账单抽屉：记账即冻结，到期日 = 记账日 + 账期。 *}
 {{import "../../partials/form_field.html"}}
 <form x-drawer method="post" id="purchase-bill-form" action="/admin/inventory/purchases/bill" :saveLabel='t("poRecordBill", "记采购账单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">

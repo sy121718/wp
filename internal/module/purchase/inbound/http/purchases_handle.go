@@ -25,20 +25,6 @@ import (
 const (
 	purchasesPath = "/admin/inventory/purchases"
 
-	// PurchasesPageTemplate 是采购单列表整页模板。
-	PurchasesPageTemplate = "admin/purchase/purchases.html"
-	// PurchaseNewPageTemplate 是采购单新建整页模板。
-	PurchaseNewPageTemplate = "admin/purchase/purchase_new.html"
-	// PurchaseDetailPageTemplate 是采购单详情整页模板。
-	PurchaseDetailPageTemplate = "admin/purchase/purchase_detail.html"
-	// PurchaseFinanceFragmentTemplate 是采购单财务明细（账单与付款）按需片段。
-	PurchaseFinanceFragmentTemplate = "admin/purchase/components/purchase_finance_records.html"
-	// PurchaseReturnsFragmentTemplate 是采购单退货与附件按需片段。
-	PurchaseReturnsFragmentTemplate = "admin/purchase/components/purchase_returns_panel.html"
-	// PurchaseReceiptPageTemplate 是采购单登记入库整页模板。
-	PurchaseReceiptPageTemplate = "admin/purchase/drawers/purchase_receipt.html"
-	// PurchaseProductionPageTemplate 是生产入库整页模板。
-	PurchaseProductionPageTemplate = "admin/purchase/purchase_production.html"
 )
 
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。

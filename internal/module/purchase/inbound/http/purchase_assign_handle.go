@@ -19,8 +19,6 @@ import (
 
 const (
 	purchaseAssignModule = "purchase"
-	// PurchaseAssignFormTemplate 是采购单分配抽屉：模块表单外壳 + 公共字段片段。
-	PurchaseAssignFormTemplate = "admin/purchase/drawers/purchase_assign_form.html"
 )
 
 func purchaseListPath(mineOnly bool) string {

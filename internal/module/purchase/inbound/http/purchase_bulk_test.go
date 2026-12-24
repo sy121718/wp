@@ -68,7 +68,7 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, PurchasePagePorts{Projects: purchaseProjectsStub{}})
-	r.GET("/admin/inventory/purchases", h.PurchasesPage).Page(PurchasesPageTemplate)
+	r.GET("/admin/inventory/purchases", h.PurchasesPage)
 	r.GET("/admin/inventory/purchases/return-form", h.PurchaseReturnForm).Fragment()
 	r.POST("/admin/inventory/purchases/bulk-cancel", h.PurchaseBulkCancel)
 	if err := r.Group("/admin/inventory/purchases").BindViews(); err != nil {

@@ -23,12 +23,6 @@ import (
 const (
 	sourceStatusFilterAll = "all"
 
-	// SourcesPageTemplate 是采购来源列表整页模板。
-	SourcesPageTemplate = "admin/purchase/sources.html"
-	// SourceNewPageTemplate 是货源新建抽屉模板。
-	SourceNewPageTemplate = "admin/purchase/drawers/source_new.html"
-	// SourceEditPageTemplate 是货源编辑抽屉模板。
-	SourceEditPageTemplate = "admin/purchase/drawers/source_edit.html"
 )
 
 func fillSourceOptions(d *purchasedto.SourcesPageResp, c *web.Ctx) *purchasedto.SourcesPageResp {
