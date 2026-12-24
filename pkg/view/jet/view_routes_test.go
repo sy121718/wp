@@ -49,6 +49,32 @@ func TestBoundResponses(t *testing.T) {
 		t.Fatal("错误必须原样传递")
 	}
 }
+func TestBareRouteHeader(t *testing.T) {
+	r := viewRouter(map[string]string{
+		"bare.html":   "{* @route POST /bare bare *}\n{{.}}",
+		"normal.html": "{* @route POST /normal *}\n{{.}}",
+	})
+	r.SetViewPreparer(func(c *web.Ctx, bare bool, _ web.Data, data any) (int, any) {
+		if c.Protocol != web.ProtocolHTMLFragment || bare != (c.Request().URL.Path == "/bare") {
+			t.Fatalf("错误的视图准备参数 %v bare=%v", c.Protocol, bare)
+		}
+		return 200, data
+	})
+	data := func(*web.Ctx) (any, error) { return "片段", nil }
+	r.Page().POST("/bare", data)
+	r.Fragment().POST("/normal", data)
+	if err := r.BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/bare", "/normal"} {
+		rr := httptest.NewRecorder()
+		r.ServeHTTP(rr, httptest.NewRequest("POST", path, nil))
+		if rr.Code != 200 || strings.TrimSpace(rr.Body.String()) != "片段" {
+			t.Fatalf("%s %d %s", path, rr.Code, rr.Body.String())
+		}
+	}
+}
+
 func TestBadViewBindings(t *testing.T) {
 	for _, tc := range []struct {
 		name, header string
@@ -61,6 +87,9 @@ func TestBadViewBindings(t *testing.T) {
 		{"非法声明", "{* @route GET *}", nil},
 		{"块不存在", "{* @route GET /a block=unknown *}", func(h *web.RouteHandle) { h.Fragment() }},
 		{"整页误用块", "{* @route GET /a block=rows *}", func(h *web.RouteHandle) { h.Page() }},
+		{"整页误用 bare", "{* @route GET /a bare *}", func(h *web.RouteHandle) { h.Page() }},
+		{"bare 与块互斥", "{* @route GET /a bare block=rows *}", func(h *web.RouteHandle) { h.Fragment() }},
+		{"未知选项", "{* @route GET /a bare=true *}", func(h *web.RouteHandle) { h.Fragment() }},
 		{"协议不匹配", "{* @route GET /a *}", func(h *web.RouteHandle) { h.JSON() }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

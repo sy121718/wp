@@ -61,11 +61,13 @@ func ReadViewHeader(f io.Reader, name string, out map[string]web.ViewBinding) er
 		key := fields[2] + " " + fields[3]
 		v := web.ViewBinding{Template: name}
 		if len(fields) == 6 {
-			block, ok := strings.CutPrefix(fields[4], "block=")
-			if !ok || block == "" {
-				return fmt.Errorf("%s:%d 非法 block", name, line)
+			if fields[4] == "bare" {
+				v.Bare = true
+			} else if block, ok := strings.CutPrefix(fields[4], "block="); ok && block != "" {
+				v.Block = block
+			} else {
+				return fmt.Errorf("%s:%d 非法 @route 选项 %q", name, line, fields[4])
 			}
-			v.Block = block
 		}
 		if old, ok := out[key]; ok {
 			return fmt.Errorf("%s:%d 重复声明 %s，已在 %s 声明", name, line, key, old.Template)

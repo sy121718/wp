@@ -35,8 +35,8 @@ func (h *directController) List(*Ctx) (any, error) { h.calls++; return "private-
 
 func TestDirectHandlersIdentityProtocolAndErrors(t *testing.T) {
 	catalog := &directCatalog{declarations: map[string]ViewBinding{
-		"GET /shop":       {"shop.html", ""},
-		"GET /shop/panel": {"shop.html", "panel"},
+		"GET /shop":       {Template: "shop.html"},
+		"GET /shop/panel": {Template: "shop.html", Block: "panel"},
 	}}
 	h := &directController{}
 	r := New(catalog)
@@ -114,7 +114,7 @@ func TestDirectHandlersIdentityProtocolAndErrors(t *testing.T) {
 func TestDirectBindingAtomicAndFailClosed(t *testing.T) {
 	for _, failure := range []string{"missing declaration", "invalid template", "explicit page block", "declared json", "explicit protocol block"} {
 		t.Run(failure, func(t *testing.T) {
-			d := &directCatalog{declarations: map[string]ViewBinding{"GET /panel": {"page.html", "panel"}}}
+			d := &directCatalog{declarations: map[string]ViewBinding{"GET /panel": {Template: "page.html", Block: "panel"}}}
 			r := New(d)
 			h := &directController{}
 			first := r.GET("/panel", h.List)
@@ -128,7 +128,7 @@ func TestDirectBindingAtomicAndFailClosed(t *testing.T) {
 			case "declared json":
 				first.JSON()
 			case "explicit protocol block":
-				d.declarations["GET /bad"] = ViewBinding{"bad.html", "x"}
+				d.declarations["GET /bad"] = ViewBinding{Template: "bad.html", Block: "x"}
 				r.HandleWithProtocol("GET", "/bad", ProtocolHTMLPage, h.List)
 			}
 			if err := r.BindViews(); err == nil {
@@ -177,7 +177,7 @@ func TestDirectProtocolConflicts(t *testing.T) {
 }
 
 func TestTemplateDeclarationBeforeRejection(t *testing.T) {
-	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /page": {"page.html", ""}, "GET /part": {"page.html", "part"}}})
+	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /page": {Template: "page.html"}, "GET /part": {Template: "page.html", Block: "part"}}})
 	r.Use(func(c *Ctx) {
 		if !c.ProtocolDeclared() {
 			t.Fatal("协议未声明")
@@ -236,7 +236,7 @@ func TestDirectMiddlewareDeclarationsAndExplicitStream(t *testing.T) {
 }
 
 func TestResultHandlerBlockRequiresFragment(t *testing.T) {
-	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /rows": {"page.html", "rows"}}})
+	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /rows": {Template: "page.html", Block: "rows"}}})
 	r.Page().GET("/rows", func(c *Ctx) (Result, error) { return c.Respond(nil, nil) })
 	if err := r.BindViews(); err == nil {
 		t.Fatal("显式结果不能自动覆盖整页协议")
@@ -268,9 +268,9 @@ func TestFallbackActionEnvelope(t *testing.T) {
 
 func TestBindViewsIsolatedGroupAndStrictRoot(t *testing.T) {
 	r := New(&directCatalog{declarations: map[string]ViewBinding{
-		"GET /shop":       {"shop.html", ""},
-		"GET /shop/panel": {"shop.html", "panel"},
-		"GET /shopping":   {"other.html", ""},
+		"GET /shop":       {Template: "shop.html"},
+		"GET /shop/panel": {Template: "shop.html", Block: "panel"},
+		"GET /shopping":   {Template: "other.html"},
 	}})
 	h := &directController{}
 	shop := r.GET("/shop", h.List)

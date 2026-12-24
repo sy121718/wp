@@ -254,6 +254,16 @@ func TestDirectReturnsInferFragmentBlock(t *testing.T) {
 	}
 }
 
+func TestBareTemplateRequiresFragment(t *testing.T) {
+	files := map[string]string{"rows.html": "{* @route GET /admin/rows bare *}\n{{.Orders}}"}
+	if _, err := checkGroupedRespond(t, `p.AdminPages.Page().GET("/rows",h.Data)`, files); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := checkGroupedRespond(t, `p.AdminPages.GET("/rows",h.Data).Page()`, files); err == nil || !strings.Contains(err.Error(), "bare") {
+		t.Fatalf("显式 Page 与 bare 不应同时生效: %v", err)
+	}
+}
+
 func TestDirectReturnsCheckStaticBindingOnly(t *testing.T) {
 	_, err := checkGroupedRespond(t, `p.AdminPages.GET("/missing",h.Data)`, nil)
 	if err == nil || !strings.Contains(err.Error(), "GET /admin/missing") {

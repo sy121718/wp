@@ -265,14 +265,15 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 		switch {
 		case binding != nil && len(binding.Args) > 0:
 			tpl, _ = constStringValue(info, 0, binding)
-			if declared && tpl != "" && (view.Template != tpl || view.Block != "") {
+			if declared && tpl != "" && (view.Template != tpl || view.FragmentOnly()) {
 				return fmt.Errorf("%s 视图冲突 %s 与 %s", key, view.Template, tpl)
 			}
 		case declared:
+			if view.FragmentOnly() && protocol == "Page" && (!data || binding != nil) {
+				return fmt.Errorf("%s 仅局部响应可绑定 block 或 bare", key)
+			}
 			if view.Block == "" {
 				tpl = view.Template
-			} else if protocol == "Page" && (!data || binding != nil) {
-				return fmt.Errorf("%s 仅局部响应可绑定 block", key)
 			}
 		case binding != nil && key != "":
 			tpl = strings.TrimPrefix(path, "/") + ".html"

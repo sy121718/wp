@@ -58,7 +58,7 @@ const implicitProtocol Protocol = -1
 // route 是编译后的路由条目：段级模式，`{name}` 捕获单段。
 type route struct {
 	kind             handlerKind
-	explicitProtocol bool // 只记录路由自身声明，模板 block 可以细化组级页面默认值。
+	explicitProtocol bool // 只记录路由自身声明，模板 block 或 bare 可以细化组级页面默认值。
 	bindView         bool
 	explicitView     string
 	view             ViewBinding

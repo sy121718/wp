@@ -7,7 +7,13 @@ import (
 )
 
 // ViewBinding 是装配期解析后的渲染目标。空 Block 表示执行整个模板。
-type ViewBinding struct{ Template, Block string }
+type ViewBinding struct {
+	Template, Block string
+	Bare            bool // 独立片段不注入后台导航与权限公共事实。
+}
+
+// FragmentOnly 判断声明是否要求局部协议。
+func (v ViewBinding) FragmentOnly() bool { return v.Bare || v.Block != "" }
 
 // ViewCatalog 由视图层提供，路由层不解释模板语法。
 type ViewCatalog interface {
@@ -67,7 +73,7 @@ func (r *Router) BindViews() error {
 			if matched != nil {
 				matched[key] = true
 			}
-			if rt.explicitView != "" && (v.Template != rt.explicitView || v.Block != "") {
+			if rt.explicitView != "" && (v.Template != rt.explicitView || v.FragmentOnly()) {
 				return fmt.Errorf("%s 视图冲突 %s 与 %s", key, v.Template, rt.explicitView)
 			}
 		} else {
@@ -79,8 +85,11 @@ func (r *Router) BindViews() error {
 		if !fs.ValidPath(v.Template) || !strings.HasSuffix(v.Template, ".html") || strings.ContainsAny(v.Template, "{}\\") {
 			return fmt.Errorf("%s 无效模板 %q", key, v.Template)
 		}
-		if v.Block != "" && rt.protocol != ProtocolHTMLFragment && (rt.kind != dataHandler || rt.explicitProtocol) {
-			return fmt.Errorf("%s 仅局部响应可绑定 block", key)
+		if v.Bare && v.Block != "" {
+			return fmt.Errorf("%s bare 与 block 不能同时指定", key)
+		}
+		if v.FragmentOnly() && rt.protocol != ProtocolHTMLFragment && (rt.kind != dataHandler || rt.explicitProtocol) {
+			return fmt.Errorf("%s 仅局部响应可绑定 block 或 bare", key)
 		}
 		if err := catalog.CheckView(v); err != nil {
 			return fmt.Errorf("%s 绑定 %s 失败: %w", key, v.Template, err)
@@ -97,7 +106,7 @@ func (r *Router) BindViews() error {
 	for rt, v := range pending {
 		rt.view = v
 		rt.declared = true
-		if v.Block != "" {
+		if v.FragmentOnly() {
 			rt.protocol = ProtocolHTMLFragment
 		}
 	}
@@ -121,6 +130,9 @@ func (c *Ctx) Respond(data any, err error) (Result, error) {
 		v := c.route.view
 		if v.Template == "" {
 			return nil, fmt.Errorf("web: 路由未绑定视图")
+		}
+		if v.Bare {
+			return c.BareView(v.Template, data), nil
 		}
 		if v.Block != "" {
 			return c.Block(v.Template, v.Block, data), nil
