@@ -15,6 +15,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -49,7 +50,8 @@ func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
 	for _, tc := range listCases {
 		t.Run("list/"+tc.name, func(t *testing.T) {
 			r := web.New(nil)
-			r.GET("/api/media/list", NewHandle(&statusContractMediaStub{listErr: tc.err}).List)
+			view.InstallOnRouter(r)
+			r.Scene("media").JSON().GET("/api/media/list", NewHandle(&statusContractMediaStub{listErr: tc.err}).List)
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/media/list?cursor=bad", nil))
 			if rec.Code != tc.want {
@@ -78,7 +80,8 @@ func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
 			_ = w.Close()
 
 			r := web.New(nil)
-			r.JSON().POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace)
+			view.InstallOnRouter(r)
+			r.Scene("media").JSON().POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace)
 			req := httptest.NewRequest(http.MethodPost, "/api/media/replace", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()
@@ -103,14 +106,15 @@ func TestMediaUploadAndReplaceReturn413OnMaxBytesError(t *testing.T) {
 
 			h := NewHandle(&statusContractMediaStub{})
 			r := web.New(nil)
+			view.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) {
 				c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, 256)
 				c.Next()
 			})
 			if path == "/api/media/upload" {
-				r.JSON().POST(path, h.Upload)
+				r.Scene("media").JSON().POST(path, h.Upload)
 			} else {
-				r.JSON().POST(path, h.Replace)
+				r.Scene("media").JSON().POST(path, h.Replace)
 			}
 			req := httptest.NewRequest(http.MethodPost, path, &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
@@ -150,7 +154,8 @@ func TestMediaReplaceInvalidMultipart(t *testing.T) {
 				t.Fatal(err)
 			}
 			r := web.New(nil)
-			r.JSON().POST("/replace", NewHandle(&statusContractMediaStub{}).Replace)
+			view.InstallOnRouter(r)
+			r.Scene("media").JSON().POST("/replace", NewHandle(&statusContractMediaStub{}).Replace)
 			req := httptest.NewRequest(http.MethodPost, "/replace?id=42", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()

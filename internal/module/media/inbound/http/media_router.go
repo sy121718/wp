@@ -76,14 +76,14 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 		return
 	}
 	handle := NewHandle(svc)
-	group := g.Group("/media", mw.SessionAuthMiddleware())
-	group.Scene("media").JSON().POST("/upload", mw.AllowUploadBody, handle.Upload)
+	group := g.Group("/media", mw.SessionAuthMiddleware()).Scene("media").JSON()
+	group.POST("/upload", mw.AllowUploadBody, handle.Upload)
 	group.GET("/list", handle.List)
 	group.GET("/detail", handle.Detail)
 	group.POST("/delete", handle.Delete)
 	group.POST("/update", handle.UpdateAttachment)
 
-	group.Scene("media").JSON().POST("/replace", mw.AllowUploadBody, handle.Replace)
+	group.POST("/replace", mw.AllowUploadBody, handle.Replace)
 	group.GET("/references", handle.References)
 	group.GET("/category/tree", handle.CategoryTree)
 	group.POST("/category/create", handle.CategoryCreate)
@@ -100,6 +100,7 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 	if adminPages == nil {
 		return
 	}
+	adminPages = adminPages.Scene("media")
 	adminPages.GET("/media",
 		mw.PageAuthz("/api/media/list"),
 		MediaPage).Name("admin.media.media")

@@ -17,6 +17,7 @@ import (
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/storage/upload"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -35,9 +36,11 @@ func TestMediaAbsoluteURLLifecycle(t *testing.T) {
 	imageBytes := makeStoragePNG(t, dir, "fixture.png", 1600, 900)
 	handle := mediahttp.NewHandle(svc)
 	router := web.New(nil)
-	router.POST("/api/media/upload", handle.Upload)
-	router.GET("/api/media/list", handle.List)
-	router.GET("/api/media/detail", handle.Detail)
+	view.InstallOnRouter(router)
+	g := router.Group("").Scene("media").JSON()
+	g.POST("/api/media/upload", handle.Upload)
+	g.GET("/api/media/list", handle.List)
+	g.GET("/api/media/detail", handle.Detail)
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	part, err := writer.CreateFormFile("file", "photo.png")

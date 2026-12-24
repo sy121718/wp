@@ -18,9 +18,9 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediarender "go_wp/internal/module/media/render"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/storage/upload"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -44,23 +44,23 @@ func NewHandle(svc mediacontract.MediaService) *Handle {
 }
 
 // MediaPage 渲染媒体库后台页。
-func MediaPage(c *web.Ctx) {
-	pageview.RenderPage(c, MediaPageTemplate, &mediadto.MediaPageResp{
+func MediaPage(c *web.Ctx) (web.Result, error) {
+	return c.View(MediaPageTemplate, &mediadto.MediaPageResp{
 		Title: mediaenums.Heading,
 		JSVer: mediaLibJsVer(),
-	})
+	}), nil
 }
 
 // MediaUploadPage 渲染上传页：上传是独立动作，不与浏览列表混在同一屏。
-func MediaUploadPage(c *web.Ctx) {
+func MediaUploadPage(c *web.Ctx) (web.Result, error) {
 	exts := upload.DefaultAllowedExtensions()
-	pageview.RenderPage(c, MediaUploadPageTemplate, &mediadto.MediaPageResp{
+	return c.View(MediaUploadPageTemplate, &mediadto.MediaPageResp{
 		Title:       mediaenums.Heading,
 		JSVer:       mediaLibJsVer(),
 		MaxSize:     humanSize(upload.DefaultMaxSize()),
 		AllowedExts: strings.Join(exts, "、"),
 		AcceptAttr:  strings.Join(exts, ","),
-	})
+	}), nil
 }
 
 // humanSize 把字节数折成上传页要展示的一行人类可读上限。
@@ -83,21 +83,18 @@ func humanSize(size int64) string {
 }
 
 // MediaEditPage 渲染单个附件的编辑页：只读事实 + 一个保存表单。
-func (h *Handle) MediaEditPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[mediadto.MediaEditQuery](c)
+func (h *Handle) MediaEditPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[mediadto.MediaEditQuery](c)
 	if err != nil || req.ID == 0 {
-		pageview.FailParam(c, "media")
-		return
+		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
 	}
 	att, derr := h.svc.Detail(c.Request().Context(), &mediadto.DetailReq{ID: req.ID})
 	if derr != nil {
-		pageview.FailScene(c, "media", derr)
-		return
+		return nil, derr
 	}
 	tree, terr := h.svc.CategoryTree(c.Request().Context())
 	if terr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "media", terr)
-		return
+		return nil, facing.WithStatus(terr, http.StatusInternalServerError)
 	}
 	extra := mediadto.ParseExtraInfo(att.ExtraInfo)
 	view := &mediadto.MediaEditPageResp{
@@ -110,7 +107,7 @@ func (h *Handle) MediaEditPage(c *web.Ctx) {
 	if att.CategoryID != nil {
 		view.CategoryID = *att.CategoryID
 	}
-	pageview.RenderPage(c, MediaEditPageTemplate, view)
+	return c.View(MediaEditPageTemplate, view), nil
 }
 
 // mediaCategoryOptions 把分类树摊平成下拉项，层级作为事实交给模板。
@@ -124,11 +121,10 @@ func mediaCategoryOptions(nodes []mediadto.CategoryTreeNode, depth int) []mediad
 }
 
 // MediaEditSave 是媒体编辑页的标准表单写：只改名称 / 分类 / 文案字段。
-func (h *Handle) MediaEditSave(c *web.Ctx) {
-	form, err := binding.ParseForm[mediadto.MediaEditForm](c)
+func (h *Handle) MediaEditSave(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[mediadto.MediaEditForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "media", mediaenums.Err(mediaenums.MsgBadRequest))
-		return
+		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
 	}
 	fileName := strings.TrimSpace(form.FileName)
 	categoryID := form.CategoryID
@@ -137,25 +133,22 @@ func (h *Handle) MediaEditSave(c *web.Ctx) {
 		ID: form.ID, FileName: &fileName, CategoryID: &categoryID,
 		Alt: &alt, Title: &title, Description: &description,
 	}); uerr != nil {
-		pageview.FailScene(c, "media", uerr)
-		return
+		return nil, uerr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // MediaEditDelete 是编辑页的删除动作：页面写请求走表单绑定与 HTML 出口，
 // 删除成功后由发起模板声明回到列表。
-func (h *Handle) MediaEditDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[mediadto.DeleteReq](c)
+func (h *Handle) MediaEditDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[mediadto.DeleteReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "media", mediaenums.Err(mediaenums.MsgBadRequest))
-		return
+		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
 	}
 	if derr := h.svc.Delete(c.Request().Context(), &mediadto.DeleteReq{ID: form.ID}); derr != nil {
-		pageview.FailScene(c, "media", derr)
-		return
+		return nil, derr
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。
@@ -196,48 +189,42 @@ func (h *Handle) Upload(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(mediaenums.MsgSuccess, att), nil
 }
 
-func (h *Handle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[mediadto.ListReq](c)
+func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[mediadto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 
 	resp, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, resp)
+	return web.OK(resp), nil
 }
 
-func (h *Handle) Detail(c *web.Ctx) {
-	req, err := binding.ParseQuery[mediadto.DetailReq](c)
+func (h *Handle) Detail(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[mediadto.DetailReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 
 	att, err := h.svc.Detail(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, att)
+	return web.OK(att), nil
 }
 
-func (h *Handle) Delete(c *web.Ctx) {
-	req, err := binding.ParseJSON[mediadto.DeleteReq](c)
+func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[mediadto.DeleteReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 
 	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, mediaenums.MsgSuccess, nil)
+	return web.OKMsg(mediaenums.MsgSuccess, nil), nil
 }
 
 func (h *Handle) Replace(c *web.Ctx) (web.Result, error) {
@@ -258,128 +245,112 @@ func (h *Handle) Replace(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(mediaenums.MsgSuccess, att), nil
 }
 
-func (h *Handle) References(c *web.Ctx) {
-	query, err := binding.ParseQuery[mediadto.ReferencesQuery](c)
+func (h *Handle) References(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[mediadto.ReferencesQuery](c)
 	if err != nil {
-		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
-		return
+		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 	refs, err := h.svc.References(c.Request().Context(), query.ID)
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, refs)
+	return web.OK(refs), nil
 }
 
-func (h *Handle) CategoryTree(c *web.Ctx) {
+func (h *Handle) CategoryTree(c *web.Ctx) (web.Result, error) {
 	tree, err := h.svc.CategoryTree(c.Request().Context())
 	if err != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "media", err)
-		return
+		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	response.Success(c, tree)
+	return web.OK(tree), nil
 }
 
-func (h *Handle) CategoryCreate(c *web.Ctx) {
-	req, err := binding.ParseJSON[mediadto.CategoryCreateReq](c)
+func (h *Handle) CategoryCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[mediadto.CategoryCreateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 	res, err := h.svc.CreateCategory(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }
 
-func (h *Handle) CategoryUpdate(c *web.Ctx) {
-	req, err := binding.ParseJSON[mediadto.CategoryUpdateReq](c)
+func (h *Handle) CategoryUpdate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[mediadto.CategoryUpdateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 	if err := h.svc.UpdateCategory(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, nil)
+	return web.OK(nil), nil
 }
 
-func (h *Handle) CategoryDelete(c *web.Ctx) {
-	req, err := binding.ParseJSON[mediadto.CategoryDeleteReq](c)
+func (h *Handle) CategoryDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[mediadto.CategoryDeleteReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 	if err := h.svc.DeleteCategory(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, nil)
+	return web.OK(nil), nil
 }
 
-func (h *Handle) UpdateAttachment(c *web.Ctx) {
-	req, err := binding.ParseJSON[mediadto.AttachmentUpdateReq](c)
+func (h *Handle) UpdateAttachment(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[mediadto.AttachmentUpdateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 	if err := h.svc.UpdateAttachment(c.Request().Context(), req); err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, nil)
+	return web.OK(nil), nil
 }
 
-func (h *Handle) GenerateVariants(c *web.Ctx) {
-	req, err := binding.ParseJSON[mediadto.VariantsGenerateReq](c)
+func (h *Handle) GenerateVariants(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[mediadto.VariantsGenerateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "media")
-		return
+		return nil, err
 	}
 	variants, err := h.svc.GenerateVariants(c.Request().Context(), req.ID)
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, mediaenums.MsgSuccess, variants)
+	return web.OKMsg(mediaenums.MsgSuccess, variants), nil
 }
 
-func (h *Handle) Download(c *web.Ctx) {
-	query, err := binding.ParseQuery[mediadto.DownloadQuery](c)
+func (h *Handle) Download(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[mediadto.DownloadQuery](c)
 	if err != nil {
-		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
-		return
+		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 
 	plan, err := h.svc.BuildDownloadPlan(c.Request().Context(), query.ID, response.RequestLanguage(c))
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
 	writeZipResponse(c, plan)
+	return nil, nil
 }
 
-func (h *Handle) DownloadBatch(c *web.Ctx) {
-	query, err := binding.ParseQuery[mediadto.DownloadBatchQuery](c)
+func (h *Handle) DownloadBatch(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[mediadto.DownloadBatchQuery](c)
 	if err != nil {
-		pageview.FailMessage(c, "media", mediaenums.ErrDownloadEmpty, "")
-		return
+		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
 	}
 	ids := parseIDList(query.IDs)
 	if len(ids) == 0 {
-		pageview.FailMessage(c, "media", mediaenums.ErrDownloadEmpty, "")
-		return
+		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
 	}
 	plan, err := h.svc.BuildBatchDownloadPlan(c.Request().Context(), ids, response.RequestLanguage(c))
 	if err != nil {
-		pageview.FailScene(c, "media", err)
-		return
+		return nil, err
 	}
 	writeZipResponse(c, plan)
+	return nil, nil
 }
 
 // parseIDList 解析逗号分隔的附件 id，非法段与 0 值静默跳过。

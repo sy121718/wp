@@ -9,6 +9,7 @@ import (
 
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -37,7 +38,8 @@ func TestDeleteWithoutProjectIDIsAccepted(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &deleteProbeMedia{}
 			router := web.New(nil)
-			router.POST("/delete", NewHandle(svc).Delete)
+			view.InstallOnRouter(router)
+			router.Scene("media").JSON().POST("/delete", NewHandle(svc).Delete)
 			req := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
@@ -56,7 +58,8 @@ func TestDeleteWithoutProjectIDIsAccepted(t *testing.T) {
 func TestDeleteStillRequiresID(t *testing.T) {
 	svc := &deleteProbeMedia{}
 	router := web.New(nil)
-	router.POST("/delete", NewHandle(svc).Delete)
+	view.InstallOnRouter(router)
+	router.Scene("media").JSON().POST("/delete", NewHandle(svc).Delete)
 	req := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(`{"projectId":"p-1"}`))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

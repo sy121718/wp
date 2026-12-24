@@ -19,6 +19,7 @@ import (
 	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/storage/upload"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
@@ -39,7 +40,8 @@ func newDownloadRouter(t *testing.T) (*web.Router, *gorm.DB) {
 	svc := mediaservice.NewService(db, mediarender.Renderer{})
 	handle := mediahttp.NewHandle(svc)
 	router := web.New(nil)
-	g := router.Group("/api/media")
+	view.InstallOnRouter(router)
+	g := router.Group("/api/media").Scene("media").JSON()
 	{
 		g.GET("/download", handle.Download)
 		g.GET("/download/batch", handle.DownloadBatch)

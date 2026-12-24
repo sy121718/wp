@@ -10,6 +10,7 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
 
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
@@ -28,7 +29,8 @@ func newMediaStatusRouter(t *testing.T) (*web.Router, *gorm.DB) {
 	db, svc := newMediaService(t)
 	handle := mediahttp.NewHandle(svc)
 	router := web.New(nil)
-	g := router.Group("/api/media")
+	view.InstallOnRouter(router)
+	g := router.Group("/api/media").Scene("media").JSON()
 	{
 		// 逐条对齐 media_router.go 的 SetupMediaRoutes：这里去掉权限中间件（测试的
 		// 关注点是状态码而不是授权），但**路径与 handler 必须一条不少** —— 漏注册
