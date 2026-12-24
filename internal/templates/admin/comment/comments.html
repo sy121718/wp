@@ -22,7 +22,6 @@
 {{canReview := canAccess("/api/comment/review", "POST")}}
 {{canBulk := canReview}}
 {{hasActions := canReview}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
@@ -90,28 +89,23 @@
             {{end}}
             <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
         {{end}}
-            <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
-                <thead><tr>
-                    {{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}
-                    <th>{{ t("cmtColBody", "内容") }}</th>
-                    <th>{{ t("cmtColEntity", "评论对象") }}</th>
-                    <th>{{ t("cmtColAuthor", "评论人") }}</th>
-                    <th>{{ t("cmtColStatus", "状态") }}</th>
-                    <th>{{ t("cmtColTime", "提交时间") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("cmtColActions", "操作") }}</th>{{end}}
-                </tr></thead>
-                <tbody>
+            <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("cmtColActions", "操作")'>
+<template x-slot="head">
+    <th t="cmtColBody">内容</th>
+    <th t="cmtColEntity">评论对象</th>
+    <th t="cmtColAuthor">评论人</th>
+    <th t="cmtColStatus">状态</th>
+    <th t="cmtColTime">提交时间</th>
+</template>
+
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty><p class="empty-title" t="cmtNoComments">没有符合条件的评论。</p></div>
                 </td></tr>
                 {{end}}
                 {{range _, r := .Rows}}
                 <tr>
-                    {{if canBulk}}
-                    <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-                    {{end}}
+                    <td x-row-check :value='r.ID'></td>
                     <td class="cell-wrap" data-label="{{ t("cmtColBody", "内容") }}">
                         {{if r.IsReply}}<span class="badge">{{ t("cmtReplyBadge", "回复") }}</span>{{end}}
                         {{if r.Rating > 0}}{{badge("warning", sprintf("%v★", r.Rating))}}{{end}}
@@ -127,19 +121,15 @@
                     {{stLabel := r.StatusFallb}}{{if r.StatusKey}}{{stLabel = t(r.StatusKey, r.StatusFallb)}}{{end}}
                     <td data-label="{{ t("cmtColStatus", "状态") }}">{{if r.Status == "approved"}}{{badge("success", stLabel)}}{{else if r.Status == "rejected"}}{{badge("warning", stLabel)}}{{else if r.Status == "spam"}}{{badge("danger", stLabel)}}{{else}}{{badge("mute", stLabel)}}{{end}}{{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}</td>
                     <td data-label="{{ t("cmtColTime", "提交时间") }}">{{r.CreateTime}}</td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>{{end}}
                         {{if r.Status != "rejected"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden>{{t("cmtActionReject", "驳回")}}</button>{{end}}
                         {{if r.Status != "spam"}}<button type="submit" class="btn btn-sm btn-danger" name="rows" value="{{r.ID}}:spam" data-requires-js hidden>{{t("cmtActionSpam", "垃圾")}}</button>{{end}}
                         {{if r.Reviewed != ""}}<span class="form-hint">{{r.Reviewed}}</span>{{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
-                </tbody>
-            </table>
-            </div>
+                </table>
         {{if canBulk}}
         </form>
         {{end}}
