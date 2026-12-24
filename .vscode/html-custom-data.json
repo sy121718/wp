@@ -50,7 +50,7 @@
         },
         {
           "name": "x-drawer-trigger",
-          "description": "/admin/partials/resource.html · drawerTrigger。type=\"button\"。必填 src。可选 label、title、icon-name、class-name、size。别名 class → class-name",
+          "description": "/admin/partials/resource.html · drawerTrigger。type=\"button\"。必填 src。可选 label、title、icon-name、class-name、size。别名 class → class-name。正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置",
           "valueSet": "v"
         },
         {
@@ -240,7 +240,7 @@
       "attributes": [
         {
           "name": "x-action",
-          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、reload、target。别名 class → class-name",
+          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、reload、target。别名 class → class-name。独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单",
           "valueSet": "v"
         },
         {
@@ -355,7 +355,7 @@
       "attributes": [
         {
           "name": "x-badge",
-          "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip",
+          "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip。tone 指定外观，正文取词可用 t 配合标签内的兜底文本",
           "valueSet": "v"
         },
         {
@@ -392,6 +392,11 @@
           "name": "x-thumb",
           "description": "/admin/partials/table_shell.html · tableThumb。必填 src。可选 alt、size",
           "valueSet": "v"
+        },
+        {
+          "name": "x-time-range",
+          "description": "/admin/partials/time_range.html · timeRange。可选 from、to。只读时间区间，from 与 to 传 datetime-local 字符串，缺失端点用空串",
+          "valueSet": "v"
         }
       ]
     },
@@ -400,7 +405,7 @@
       "attributes": [
         {
           "name": "x-table",
-          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、actions、actions-label、key、aria-label、pin-check、pin-actions。别名 class → cls。必填插槽 head。head 只写业务列，selectable 控制勾选列，actions 控制操作列",
+          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、actions、actions-label、key、aria-label、pin-check、pin-actions。别名 class → cls。必填插槽 head。head 只写业务列，selectable 控制勾选列，actions 控制操作列。脚本从单行表头补齐普通单元格的 data-label，保留显式值",
           "valueSet": "v"
         }
       ]

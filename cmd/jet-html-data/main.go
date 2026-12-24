@@ -169,12 +169,20 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "自动将帮助与错误 ID 并入 aria-describedby")
 	case "x-date-range":
 		parts = append(parts, "按起止顺序放两个原生日期输入，分别保留字段名")
+	case "x-time-range":
+		parts = append(parts, "只读时间区间，from 与 to 传 datetime-local 字符串，缺失端点用空串")
+	case "x-action":
+		parts = append(parts, "独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单")
+	case "x-drawer-trigger":
+		parts = append(parts, "正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置")
+	case "x-badge":
+		parts = append(parts, "tone 指定外观，正文取词可用 t 配合标签内的兜底文本")
 	case "x-bulk-bar":
 		parts = append(parts, "默认使用已选数量词条，自定义 count 保留 {n}")
 	case "x-bulk-btn":
 		parts = append(parts, "保留原生 form、formaction、formmethod、name、value 和 disabled，正文支持 t 取词")
 	case "x-table":
-		parts = append(parts, "head 只写业务列，selectable 控制勾选列，actions 控制操作列")
+		parts = append(parts, "head 只写业务列，selectable 控制勾选列，actions 控制操作列。脚本从单行表头补齐普通单元格的 data-label，保留显式值")
 	case "x-row-actions":
 		parts = append(parts, "仅用于 x-table 内，单个按钮的条件写在格内")
 	case "x-row-check", "x-row-check-for":
