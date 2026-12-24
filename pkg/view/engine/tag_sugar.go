@@ -303,6 +303,18 @@ func (p *sugarParser) attrsHaveSugar(attrs []parsedAttr) bool {
 	return false
 }
 
+// bodyTranslation 只接受纯文本兜底。调用处负责报错位置和原文换行。
+func bodyTranslation(key, raw string) (string, error) {
+	fallback := strings.TrimSpace(raw)
+	if fallback == "" {
+		return "", fmt.Errorf("标签体内必须提供非空默认兜底文案")
+	}
+	if strings.Contains(fallback, "<") || strings.Contains(fallback, "{{") {
+		return "", fmt.Errorf("标签体内只允许纯文本默认兜底文案，不可嵌套子标签或模板表达式")
+	}
+	return fmt.Sprintf("t(%q, %q)", key, fallback), nil
+}
+
 // expandHTMLSugarElement 展开带 `x-if`、`t="key"`、`t:attr="key|兜底"` 或 `:attr="expr"` 的普通 HTML 元素。
 // 对普通 HTML 属性不做白名单限制，但严格拦截重复/冲突的同名属性（静态与动态、静态与 t:、重复 x-if/t）。
 func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagName, lowerTag string, attrs []parsedAttr, selfClosing bool, optCtx *parentOptionCtx, whole bool) (string, int, error) {
@@ -430,14 +442,11 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 		}
 		innerRendered = "{{yield " + sc.guard.BodyBlock + "(" + sc.guard.BodyArg + ")}}" + preserveNewlinesOnly(rawBody)
 	} else if hasInnerT {
-		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
-			return "", 0, p.lineErr(innerTLine, `<%s t=%q> 标签体内只允许纯文本默认兜底文案，不可嵌套子标签或模板表达式`, tagName, innerTKey)
+		expr, err := bodyTranslation(innerTKey, rawBody)
+		if err != nil {
+			return "", 0, p.lineErr(innerTLine, `<%s t=%q> %v`, tagName, innerTKey, err)
 		}
-		fallback := strings.TrimSpace(rawBody)
-		if fallback == "" {
-			return "", 0, p.lineErr(innerTLine, `<%s t=%q> 标签体内必须提供非空默认兜底文案`, tagName, innerTKey)
-		}
-		innerRendered = fmt.Sprintf("{{ t(%q, %q) }}%s", innerTKey, fallback, strings.Repeat("\n", strings.Count(rawBody, "\n")))
+		innerRendered = "{{ " + expr + " }}" + preserveNewlinesOnly(rawBody)
 	} else {
 		var err error
 		innerRendered, err = p.transformRange(openEnd, bodyEnd, "", optCtx)
@@ -482,14 +491,10 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 		}
 		labelExpr = lbl
 	} else if innerTKey != "" {
-		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
-			return "", 0, p.lineErr(innerTLine, `<option t=%q> 标签体内只允许纯文本默认兜底文案`, innerTKey)
+		labelExpr, err = bodyTranslation(innerTKey, rawBody)
+		if err != nil {
+			return "", 0, p.lineErr(innerTLine, `<option t=%q> %v`, innerTKey, err)
 		}
-		fallback := strings.TrimSpace(rawBody)
-		if fallback == "" {
-			return "", 0, p.lineErr(innerTLine, `<option t=%q> 标签体必须提供默认文案`, innerTKey)
-		}
-		labelExpr = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
 	} else if trimmed := strings.TrimSpace(rawBody); strings.HasPrefix(trimmed, "{{") && strings.HasSuffix(trimmed, "}}") && strings.Count(trimmed, "{{") == 1 {
 		labelExpr = strings.TrimSpace(trimmed[2 : len(trimmed)-2])
 	} else {
@@ -825,15 +830,10 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		if selfClosing {
 			return "", 0, p.lineErr(innerTLine, `%s 自闭合标签不能使用 t=%q 标签体取词，请改用 t:label="key|兜底"`, tagLabel, innerTKey)
 		}
-		rawBody := p.src[bodyRawStart:bodyRawEnd]
-		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
-			return "", 0, p.lineErr(innerTLine, `%s t=%q 标签体内只允许纯文本默认兜底文案`, tagLabel, innerTKey)
+		props["label"], err = bodyTranslation(innerTKey, p.src[bodyRawStart:bodyRawEnd])
+		if err != nil {
+			return "", 0, p.lineErr(innerTLine, `%s t=%q %v`, tagLabel, innerTKey, err)
 		}
-		fallback := strings.TrimSpace(rawBody)
-		if fallback == "" {
-			return "", 0, p.lineErr(innerTLine, `%s t=%q 标签体必须提供非空默认文案`, tagLabel, innerTKey)
-		}
-		props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
 	}
 
 	for _, req := range cc.required {

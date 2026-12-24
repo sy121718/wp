@@ -880,3 +880,34 @@ func TestBoundOptionRejectsChecked(t *testing.T) {
 		}
 	}
 }
+
+func TestBodyTranslationAcrossElements(t *testing.T) {
+	reg, err := NewSugarRegistry([]SugarComponent{
+		{Tag: "x-caption", Element: "button", Import: "/controls.jet", Block: "caption", Kind: SugarLeaf, AllowBodyT: true, Props: []string{"label"}},
+		{Tag: "x-options", Element: "select", Import: "/controls.jet", Block: "open", CloseBlock: "close", Kind: SugarPair, OptionKind: "select"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, tag, open, close string }{
+		{"普通标签", "span", "<span", "</span>"},
+		{"绑定选项", "option", "<select x-options><option", "</option></select>"},
+		{"组件", "button x-caption", "<button x-caption", "</button>"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := tc.open + "\n  t=\"confirm\">\n"
+			for _, body := range []string{"<b>确认</b>", "{{.Label}}", "\u3000\u00a0"} {
+				_, err := ExpandSugar("body.html", prefix+body+tc.close, reg)
+				var te *TemplateError
+				if !errors.As(err, &te) || te.Line != 2 || !strings.Contains(err.Error(), tc.tag) || !strings.Contains(err.Error(), `t="confirm"`) {
+					t.Errorf("正文 %q 应在 t 属性第 2 行报错，实际 %v", body, err)
+				}
+			}
+			src := prefix + "\u3000确认\n操作 " + `"A" \ { B` + "\u00a0\n" + tc.close
+			got, err := ExpandSugar("body.html", src, reg)
+			if err != nil || !strings.Contains(got, `t("confirm", "确认\n操作 \"A\" \\ { B")`) || strings.Count(got, "\n") != strings.Count(src, "\n") {
+				t.Fatalf("多行取词正文或行号错误：%v，展开为 %q", err, got)
+			}
+		})
+	}
+}
