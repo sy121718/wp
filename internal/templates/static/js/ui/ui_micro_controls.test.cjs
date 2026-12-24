@@ -29,6 +29,7 @@ function element(attrs = {}) {
     removeAttribute(name) { delete attrs[name]; },
     hasAttribute(name) { return name in attrs; },
     addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+    dispatchEvent(event) { this.fire(event.type, event); },
     fire(type, event) {
       let prevented = false;
       const e = event || { preventDefault() { prevented = true; } };
@@ -82,6 +83,7 @@ function sandbox(control, registry = {}, opts = {}) {
   const sandboxGlobals = {
     window: { WBUI: ui, location: { assign() {} }, addEventListener() {}, confirm: () => true },
     document: documentStub,
+    CustomEvent, HTMLElement: class {}, HTMLFormElement: class {},
     navigator: opts.clipboard === false ? {} : { clipboard: opts.clipboard || { writeText: async () => {} } },
     FormData: opts.FormData || function FormData() { return { forEach() {} }; },
     console,
@@ -238,6 +240,7 @@ test('tabs 点击切换 aria-selected / tabindex / 面板 hidden', () => {
   group._owns = [first, second, panel1, panel2];
   first._closest = { '[data-tabs]': group };
   second._closest = { '[data-tabs]': group };
+  panel1._closest = panel2._closest = { '[data-tabs]': group };
   group._queries = {
     '[role="tab"]': [first, second],
     '[role="tab"][aria-selected="true"]': first,
@@ -251,9 +254,17 @@ test('tabs 点击切换 aria-selected / tabindex / 面板 hidden', () => {
   assert.equal(first.getAttribute('tabindex'), '0');
   assert.equal(second.getAttribute('tabindex'), '-1');
 
+  let changes = 0;
+  second.addEventListener('wbui:tabs-change', e => {
+    assert.equal(e.detail.root, group);
+    assert.equal(e.detail.panel, 'p2');
+    assert.equal(panel2.hidden, false);
+    changes++;
+  });
   clicked = second;
   group._click({ target: { closest: () => clicked }, preventDefault() {} });
 
+  assert.equal(changes, 1);
   assert.equal(first.getAttribute('aria-selected'), 'false');
   assert.equal(second.getAttribute('aria-selected'), 'true');
   assert.equal(second.getAttribute('tabindex'), '0');
@@ -271,6 +282,7 @@ test('tabs 方向键在组内循环切换并移动焦点', () => {
   group._owns = [first, second, panel1, panel2];
   first._closest = { '[data-tabs]': group };
   second._closest = { '[data-tabs]': group };
+  panel1._closest = panel2._closest = { '[data-tabs]': group };
   group._queries = { '[role="tab"]': [first, second], '[role="tab"][aria-selected="true"]': first };
   const s = sandbox('tabs', { root: { querySelectorAll: () => [group] } });
   group.ownerDocument = { getElementById: id => (id === 'p1' ? panel1 : id === 'p2' ? panel2 : null) };

@@ -1,7 +1,7 @@
 /* ui/rich-editor-boot.js — 富文本字段的自给自足装配（抽屉里也能用）。
  *
  * 为什么需要它：rich_editor.html 只出结构（隐藏 input + trix-editor），资源原先靠片段里的
- * 内联 <script> 带出。抽屉片段不允许任何 <script>（wp-htmx 的 drawerFragmentOf 会直接判
+ * 内联 <script> 带出。抽屉片段不允许任何 <script>（request 的 drawerFragmentOf 会直接判
  * 片段无效），所以脚本必须由控件在 DOM 出现后按需装配：
  *   1. 样式 trix.css / rich-editor.css（缺了编辑器排版散架）；
  *   2. vendor trix.umd.min.js（页面没引过时才补，已引则等它加载完）；

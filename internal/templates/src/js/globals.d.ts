@@ -1,7 +1,7 @@
 // 应用侧（internal/templates 前端树）的全局声明。
 //
 // 这里只补**本树独有**的全局：公共控件基座（WBUIGlobalHost / WBUIRuntime 等）来自
-// pkg/view/ui/src/js/ui/globals.d.ts，编辑器宿主的 Window.WBUI / WPIcons / htmx 来自
+// pkg/view/ui/src/js/ui/globals.d.ts，编辑器宿主的 Window.WBUI / WPIcons 来自
 // pkg/builder/editor/src/js/editor/globals.d.ts。三处 interface 会合并，同名属性必须完全
 // 一致，因此不在本文件重复声明已存在的成员。
 //

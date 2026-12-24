@@ -1,5 +1,3 @@
-{* 控制面的控件基座唯一入口：后台、工作台和控件验证页共用。
-   W5-01 起常驻控件合并为单一压缩 bundle，后台每页只加载 htmx + bundle 两个脚本；
-   访客专用脚本（site-data/catalog/product/variant）不再进入全局入口。 *}
-<script src="{{ safeURL(sprintf("/static/js/ui/htmx.min.js?v=%s", (.["jsVer"]))) }}"></script>
+{* 后台与工作台共用的原生控件，调试脚本按需加载。 *}
+{{if .["interactionDebug"]}}<script src="{{ safeURL(sprintf("/static/js/ui/interaction-debug.js?v=%s", (.["jsVer"]))) }}"></script>{{end}}
 <script src="{{ safeURL(sprintf("/static/js/ui/admin-ui.bundle.min.js?v=%s", (.["jsVer"]))) }}"></script>

@@ -1,8 +1,9 @@
 // admin-ui-bundle.ts — 后台/工作台常驻 UI 控件单入口，由 assetbuild 打成 admin-ui.bundle.min.js。
 import '../../../../pkg/view/ui/src/js/ui/site-actions.ts';
-import '../../../../pkg/view/ui/src/js/ui/wp-htmx.ts';
-import '../../../../pkg/view/ui/src/js/ui/requires_js.ts';
 import '../../../../pkg/view/ui/src/js/ui/_util.ts';
+import '../../../../pkg/view/ui/src/js/ui/request.ts';
+import '../../../../pkg/view/ui/src/js/ui/native-form.ts';
+import '../../../../pkg/view/ui/src/js/ui/requires_js.ts';
 import '../../../../pkg/view/ui/src/js/ui/primitives.ts';
 import '../../../../pkg/view/ui/src/js/ui/spring.ts';
 import '../../../../pkg/view/ui/src/js/ui/scrub.ts';
@@ -20,7 +21,7 @@ import '../../../../pkg/view/ui/src/js/ui/confirm.ts';
 import '../../../../pkg/view/ui/src/js/ui/modal.ts';
 import '../../../../pkg/view/ui/src/js/ui/toast.ts';
 import '../../../../pkg/view/ui/src/js/ui/showif.ts';
-import '../../../../pkg/view/ui/src/js/ui/htmx-progress.ts';
+import '../../../../pkg/view/ui/src/js/ui/request-progress.ts';
 // 控制台统一由首屏 theme-boot 接管，访客切换器不进入此包。
 import '../../../../pkg/view/ui/src/js/ui/lazy-controls.ts';
 import '../../../../pkg/view/ui/src/js/ui/product-category-tree.ts';
@@ -47,6 +48,7 @@ import '../../../../pkg/view/ui/src/js/ui/copy.ts';
 import '../../../../pkg/view/ui/src/js/ui/dirty_guard.ts';
 import '../../../../pkg/view/ui/src/js/ui/sse_zone.ts';
 import '../../../../pkg/view/ui/src/js/ui/tabs.ts';
+import '../../../../pkg/view/ui/src/js/ui/read.ts';
 import '../../../../pkg/view/ui/src/js/ui/segmented.ts';
 import '../../../../pkg/view/ui/src/js/ui/dropdown.ts';
 import '../../../../pkg/view/ui/src/js/ui/hovercard.ts';

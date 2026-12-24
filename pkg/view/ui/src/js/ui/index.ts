@@ -3,17 +3,7 @@
  * 职责：加载控件实现、DOM 就绪后扫描、**DOM 变化后重扫**。
  * 新增控件：写 ui/<control>.js，在里面 WBUI.register(init)，并加进加载列表。
  *
- * 重扫机制：MutationObserver 而不是 htmx 事件。
- *
- * 为什么换掉：`document.addEventListener('htmx:after:swap', …)` 让「控件增强」这件事
- * 依赖 htmx 存在 —— 而 htmx 只是**换入内容的一种方式**（还有 drawer 克隆模板、
- * modal 注入 HTML、控件自己 replaceChildren）。那些路径不派发 htmx 事件，于是新内容
- * 里的控件全部失效，且不报错。
- *
- * MutationObserver 覆盖所有路径：只要节点进了文档，就重扫那棵子树。
- * htmx 事件仍保留为一条**可选**的立即触发路径 —— 它比 MutationObserver 早一个微任务，
- * 能让 htmx 换入的控件在首帧就是增强态（避免「先看到原生 select，再跳成自绘」）。
- * 没有 htmx 时那条监听不会注册，其余逻辑不受影响。
+ * 交换后立即扫描换入的区域，MutationObserver 覆盖其他 DOM 操作。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
@@ -82,13 +72,8 @@
 
     global.WBUI.ready(observe);
 
-    // ── 可选加速：htmx 换入时立即扫（比上面早一个微任务）────────────────────
-    //
-    // 不存在也不影响：没有 htmx 时这段不注册，MutationObserver 仍然会扫到。
-    // htmx 4 的事件名是冒号分段（afterSwap → after:swap）。
-    document.addEventListener('htmx:after:swap', function (e) {
-        var target = e.target;
-        // 交换事件的 target 是换入的元素；拿不到元素时退回整页扫描。
-        scan(target instanceof Element ? target : document);
+    document.addEventListener('wb:rescan', function (e) {
+        const el = (e as CustomEvent<WBRescanDetail>).detail?.el;
+        if (el?.isConnected) scan(el);
     });
 })(window as WBUIGlobalHost);

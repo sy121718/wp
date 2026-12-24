@@ -15,8 +15,7 @@
                    文章设置页当前走这条；提供时每个槽位渲染「当前生效大图 + 候选卡片缩略」。
    通用文案（标题 / 副标题 / 当前 / 设为默认 / 编辑该模板 / 全部模板 / 空态）由本组件取词。
 
-   不写 hx-disable="findAll button:not(:disabled)"：HTMX 4 收尾会把 disabled 直接置 false，
-   原有的禁用态回不来（internal/templates/CLAUDE.md 已记这条）。防重复用 hx-sync drop。
+   提交期间由原生写入脚本拦截重复操作，并保留原禁用态。
 
    候选超过 8 套时，第 9 套起不再给 iframe（只给名称卡）：预览按需编译，卡片再多也不该把请求数堆到后端。
 
@@ -25,7 +24,7 @@
    （商品设置页实测 CLS 0.013）。JS 仍负责按容器宽算 --preview-scale（resize 时重算）。
 
    两个槽位直写、不抽嵌套 block：写端点门禁按 block 调用点的字面量还原真实地址，
-   多一层 block 传参会让 hx-post 退化成 {{ bindURL }} 而无法静态对账。 *}
+   多一层 block 传参会让 action 退化成 {{ bindURL }} 而无法静态对账。 *}
 
 {{block templateBinding(detailLabel, archiveLabel, detailOptions, detailDefault, archiveOptions, archiveDefault, bindURL, dispatchURL, projectID, previewURL="", allowed=true)}}
 <section class="card card-body">
@@ -50,8 +49,8 @@
             </div>
             {{end}}
             <form data-write method="post" action="{{ safeURL(bindURL) }}"
-                  hx-post="{{ safeURL(bindURL) }}" hx-target="find [data-write-result]"
-                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+                  data-write-target="result"
+                  data-write-swap="innerHTML" data-write-reload
                   class="form-stack">
                 <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                 <input type="hidden" name="projectId" value="{{projectID}}">
@@ -112,8 +111,8 @@
             </div>
             {{end}}
             <form data-write method="post" action="{{ safeURL(bindURL) }}"
-                  hx-post="{{ safeURL(bindURL) }}" hx-target="find [data-write-result]"
-                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+                  data-write-target="result"
+                  data-write-swap="innerHTML" data-write-reload
                   class="form-stack">
                 <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                 <input type="hidden" name="projectId" value="{{projectID}}">

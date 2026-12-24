@@ -1,4 +1,4 @@
-/* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由 HTMX 执行。 */
+/* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由原生表单基座执行。 */
 
 type ProductUpdateReq = import('./application-json.generated.d.ts').ProductUpdateReq;
 type CustomSpecItem = { name: string; value: string };

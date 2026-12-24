@@ -14,7 +14,7 @@
     type RuleSchema = import('./browser-contracts.generated.d.ts').RuleDomainDetail;
     type SchemaResponse = WPHTTP<RuleSchema | null>;
 
-    /* 原型的存放位置：抽屉片段禁止 <template>（wp-htmx 的 drawerFragmentOf 会把整份片段判为
+    /* 原型的存放位置：抽屉片段禁止 <template>（request 的 drawerFragmentOf 会把整份片段判为
        无效），所以原型是一组隐藏在 [data-datarule-prototypes] 里的普通节点。
        它们放在编辑器根之外：根内 querySelectorAll('[data-datarule-group]') 之类会把原型里的
        行与组当成真实数据。 */

@@ -1,6 +1,6 @@
 // theme-settings.ts — 主题设置页表单回显与结构模板槽位联动（原内联脚本迁移为模块资产）。
 (function () {
-        // 同一页不重复初始化：本模板若被 HTMX 整块换入，旧实例的节点已随 DOM 消失，
+        // 同一页不重复初始化：本模板若被整块换入，旧实例的节点已随 DOM 消失，
         // 新实例照常跑一遍（标记挂在 form 上，跟着被换掉）；同页再执行则直接退出。
         var rawForm = document.getElementById('theme-settings-form');
         if (rawForm && rawForm.getAttribute('data-theme-settings-ready') === '1') return;

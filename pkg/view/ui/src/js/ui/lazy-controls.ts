@@ -3,7 +3,7 @@
  * 与 icons-loader.js 同思路：不把只在特定页面、抽屉或点击后才用到的重控件
  * 全塞进每个后台页面的首屏同步 <script>；统一经 WBUI.lazy 按两种粒度动态 import：
  *   1. 交互级（带 events）：例如全局 AI 悬浮球，平时零请求，首次点击才加载并展开；
- *   2. DOM 级（无 events）：首屏或 HTMX/抽屉换入对应选择器时才加载，加载后自动重扫。
+ *   2. DOM 级（无 events）：首屏或 动态插入对应选择器时才加载，加载后自动重扫。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
@@ -47,7 +47,7 @@ WBUI.lazy({
         }
     });
 
-    // 2. DOM 出现级懒加载（首屏或 HTMX 抽屉/局部片段换入时自动触发）。
+    // 2. DOM 出现级懒加载（首屏或 抽屉/局部片段换入时自动触发）。
     // 注：daterange.js 已在 ui_scripts.html 随 select.js 同步加载，彻底消除首屏双 date 框闪烁。
     WBUI.lazy({ url: MEDIA_FIELD_URL, selector: '[data-media-field]' });
     WBUI.lazy({ url: '/static/js/ui/media-gallery.js', selector: '[data-media-gallery], [data-gallery-grid]' });

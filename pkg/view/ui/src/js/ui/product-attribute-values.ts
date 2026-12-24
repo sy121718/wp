@@ -22,7 +22,7 @@
             var host = add.closest('[data-attribute-values]') as Element;
             var list = host.querySelector('[data-attribute-value-list]') as Element;
             // 原型是隐藏的普通节点（不是 <template>）：抽屉片段禁止 <template>，
-            // wp-htmx 的 drawerFragmentOf 会把整份片段判为无效。
+            // request 的 drawerFragmentOf 会把整份片段判为无效。
             var proto = host.querySelector('[data-attribute-prototype]') as Element | null;
             var row = proto && proto.firstElementChild ? proto.firstElementChild.cloneNode(true) as Element : null;
             if (!row) { return; }

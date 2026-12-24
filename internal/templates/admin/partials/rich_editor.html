@@ -17,7 +17,7 @@
  *   · key 只用来拼唯一 id（同一个字段在一个页面里会出现 N 次：每一行一个抽屉）；
  *   · Trix 会为每个编辑器自动创建一个内部 <trix-toolbar>（vendor 源码 trix.umd.js:13781），
  *     工具条内容由 rich-editor/toolbar.js 整体替换，这里不需要写工具条结构；
- *   · 片段只出结构，**不出任何 <script>**：抽屉片段禁止脚本（wp-htmx 的 drawerFragmentOf
+ *   · 片段只出结构，**不出任何 <script>**：抽屉片段禁止脚本（request 的 drawerFragmentOf
  *     会把带 <script> 的整份片段判为无效）。四个资源统一由 ui/rich-editor-boot.js 在
  *     [data-rich-editor] 出现后装配（trix.css / rich-editor.css / trix.umd.min.js /
  *     rich-editor/index.js），列表页等从未引过 vendor 的页面因此也能在抽屉里用编辑器。

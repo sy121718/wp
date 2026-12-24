@@ -5,7 +5,7 @@
 // 这里只声明**确实存在**的 API，不给万能索引签名：成员缺了就是编译期报错。
 //
 // 不声明 `interface Window`：pkg/builder/editor 与 internal/templates 的编辑器宿主
-// 对 Window.WBUI / Window.WPIcons / Window.htmx 各有自己的声明，再声明一次会改变
+// 对 Window.WBUI / Window.WPIcons 各有自己的声明，再声明一次会改变
 // 它们的类型解析。本树用独立的宿主接口，IIFE 入口断言 window 收窄。
 
 /** 控件初始化函数：DOM 就绪或子树重扫时调用，root 是被扫描的子树根。 */
@@ -26,6 +26,7 @@ interface WBBusyOptions {
 
 /** 确认框选项。 */
 interface WBConfirmOptions {
+    onCancel?: () => void;
     title?: string;
     ok?: string;
     cancel?: string;
@@ -112,12 +113,18 @@ interface WBDaterangeApi {
     closeAll(): void;
 }
 
-/** 写基座对外接口。 */
+/** 原生 HTML 请求。抽屉读取不携带表单写令牌，写入由提交表单约束交换方式。 */
+type WBHTMLRequest = {action: string; target: Element} & (
+    {method: 'GET'; signal: AbortSignal; source?: HTMLElement; swap?: 'outerHTML' | 'innerHTML';
+        prepare?(fragment: DocumentFragment): boolean;
+        onError?(message: string, box: Element | null): void} |
+    {method: 'POST'; signal?: AbortSignal; form: HTMLFormElement; submitter: HTMLElement | null;
+        body: FormData | URLSearchParams; swap: 'outerHTML' | 'innerHTML' | 'delete' | 'morph'; isCurrent(): boolean}
+);
+
 interface WBWriteBaseApi {
-    owns(ctx: unknown): boolean;
-    begin(form: HTMLFormElement): () => void;
-    errorBoxOf(form: HTMLFormElement): HTMLElement | null;
-    registerPayloadBuilder(name: string, build: (form: HTMLFormElement) => unknown): void;
+    request(options: WBHTMLRequest): Promise<boolean>;
+    registerPayloadBuilder(name: string, build: (form: HTMLFormElement, submitter: Element | null) => unknown): void;
 }
 
 /** 媒体选择器也接受只保存了 URL 的旧编辑值；服务端字段从真实附件类型派生。 */
@@ -267,57 +274,10 @@ interface WBHoverApi {
     readonly current: Element | null;
 }
 
-/** HTMX 运行时的窄形状（编辑器宿主只声明 process / trigger）。 */
-interface WBMinimalHtmxApi {
-    process(el: Element): void;
-    trigger(el: Element, event: string, detail?: unknown): void;
-}
-
-/** HTMX after:swap 事件的 detail（只声明本树读取的字段）。 */
-interface HTMXAfterSwapDetail {
-    /** 请求上下文。 */
-    ctx?: HTMXRequestContext;
-}
-
 /** 控件广播 wb:rescan：需要重新认领的新 DOM。 */
 interface WBRescanDetail {
     /** 需要认领的元素。 */
     el?: Element;
-}
-
-/** 控件广播 wbui:drawer-discard：作废该 opener 的在途请求。 */
-interface WBDrawerDiscardDetail {
-    /** 发起抽屉的 opener。 */
-    opener?: Element;
-}
-
-/** HTMX 请求配置事件的 detail（只声明本树读取的字段）。 */
-interface HTMXConfigDetail {
-    /** 请求上下文。 */
-    ctx?: HTMXRequestContext;
-}
-
-/** HTMX 请求上下文。 */
-interface HTMXRequestContext {
-    /** 请求描述。 */
-    request?: { action?: unknown; [key: string]: unknown };
-    /** 本次交换的目标元素。 */
-    target?: Element;
-    /** 交换后的来源或新插入节点（outerHTML 场景旧目标会脱离文档）。 */
-    sourceElement?: Node | null;
-    [key: string]: unknown;
-}
-
-/** HTMX 运行时。 */
-interface WBHtmxApi {
-    process(el: Element): void;
-    trigger(el: Element, event: string, detail?: unknown): void;
-    registerExtension(name: string, ext: Record<string, unknown>): void;
-    config: {
-        history?: boolean;
-        defaultTimeout?: number;
-        [key: string]: unknown;
-    };
 }
 
 /** 叠层栈条目（WBUI.layer）：统一管理 Escape 与外部点击关闭顺序。 */
@@ -681,8 +641,9 @@ interface WBUIRuntime {
     daterange?: WBDaterangeApi;
     /** 写基座（首次加载 write-base 后可用）。 */
     writeBase?: WBWriteBaseApi;
-    /** HTMX 进度（首次加载 htmx-progress 后可用）。 */
-    htmxProgress?: Record<string, unknown>;
+    morphHTML?(target: Element, html: string): void;
+    /** 请求进度（首次加载 request-progress 后可用）。 */
+    requestProgress?: Record<string, unknown>;
     /** 按需加载图标库。 */
     ensureIcons?(): Promise<WBControlIconsApi | undefined>;
     /** 图标库是否就绪。 */
@@ -711,14 +672,17 @@ interface WBUIRuntime {
 
 /** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */
 interface WBUIGlobalHost {
+    interactionDebug?: {
+        begin(method: string): (stage: string, status?: number, requestID?: string | null) => void;
+        records(): readonly object[];
+        clear(): void;
+    };
     /** window.confirm：控件在没有基座确认框时退回浏览器的原生实现。 */
     confirm?(message: string): boolean;
     /** 公共控件基座。另一支是编辑器宿主已声明的窄形状，读取时收窄成本树完整形状。 */
     WBUI?: WBUIRuntime | WBUIGlobal;
     /** 图标库（/static/js/icons.js 按需注册）。另一支是编辑器宿主的窄声明。 */
     WPIcons?: WBControlIconsApi | WBMinimalIconsApi;
-    /** HTMX 运行时。另一支是编辑器宿主的窄声明。 */
-    htmx?: WBHtmxApi | WBMinimalHtmxApi;
     /** 站点预览事实（site-preview.js 注册）。 */
     WPSitePreview?: WBSitePreviewApi;
     /** 访客会话。 */
@@ -784,7 +748,3 @@ interface WBUIGlobalHost {
     /** 移除窗口级事件。 */
     removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
-
-
-/** HTMX 扩展 API 以裸全局名使用（write-base 只在 htmx 已加载时执行）。 */
-declare var htmx: WBHtmxApi;

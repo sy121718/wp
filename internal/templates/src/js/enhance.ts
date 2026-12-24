@@ -118,8 +118,8 @@ function runSiteEnhancements(entries: SiteEnhanceEntry[]): void {
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
     else run();
-    // 编辑器画布的局部刷新与访客面 HTMX 局部交换只替换节点 HTML，不会执行新脚本：
-    // 把初始化入口留给桥接（__WB_REINIT_ENHANCE__）并在真实浏览器中监听 htmx:after:swap / wb:content-ready
+    // 编辑器画布的局部刷新与访客面局部交换只替换节点 HTML，不会执行新脚本：
+    // 把初始化入口留给桥接（__WB_REINIT_ENHANCE__）并在真实浏览器中监听 wb:content-ready
     // 微任务合并重跑。各增强函数都带 data-*-bound 幂等守卫，重跑安全无副作用。
     if (typeof window !== 'undefined') {
         (window as unknown as { __WB_REINIT_ENHANCE__?: () => void; skySyncStickyScrollPadding?: () => void }).__WB_REINIT_ENHANCE__ = runAllImmediate;
@@ -135,7 +135,6 @@ function runSiteEnhancements(entries: SiteEnhanceEntry[]): void {
                     runAllImmediate();
                 });
             };
-            document.addEventListener('htmx:after:swap', scheduleReinit);
             document.addEventListener('wb:content-ready', scheduleReinit);
         }
     }

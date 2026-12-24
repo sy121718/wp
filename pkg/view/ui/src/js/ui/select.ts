@@ -377,7 +377,7 @@
         sel.addEventListener('click', preventNativePicker);
         sel.addEventListener('focus', focusTrigger);
         sel.addEventListener('change', sync);
-        // option 增删/禁用/隐藏后重建菜单；若 HTMX settle 抹掉 wbs-native 等隐藏属性，立即补回。
+        // option 增删/禁用/隐藏后重建菜单；若 局部更新移除 wbs-native 等隐藏属性，立即补回。
         var observer: MutationObserver | null = null;
         if (window.MutationObserver) {
             observer = new MutationObserver(function (records) {
@@ -503,7 +503,7 @@
             return vals.join('\x00');
         }
 
-        // 若刚刚经历了 HTMX 局部替换（例如就地新建分类后刷新列表），合并保留用户已勾选项。
+        // 若刚刚经历了局部替换（例如就地新建分类后刷新列表），合并保留用户已勾选项。
         var host = root.parentElement;
         if (host && preservedMultiByHost.has(host)) {
             var keep = preservedMultiByHost.get(host) || [];
@@ -716,9 +716,8 @@
         });
     });
 
-    document.addEventListener('htmx:before:swap', function (e) {
-        var detail = (e as CustomEvent<HTMXAfterSwapDetail>).detail;
-        var target = detail?.ctx?.target || (e.target instanceof Element ? e.target : null);
+    document.addEventListener('wb:before-swap', function (e) {
+        var target = e.target instanceof Element ? e.target : null;
         if (!target || !target.querySelector) { return; }
         var cur = target.querySelector('[data-ui-multiselect]');
         if (!cur) { return; }

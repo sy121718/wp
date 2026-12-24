@@ -1,13 +1,7 @@
 /* analytics-view.js — 把「当前看哪一维」同步进页面里要带 view 的 GET 表单。
  *
- * 为什么需要：标签切换是纯前端行为（admin.js 的 tabs 基座只改 aria-selected /
- * tabindex / hidden，不改 URL），而工程选择与时间筛选两张表单提交时读的是隐藏域，
- * 于是「切到按路径再改筛选」会带着旧 view 重载，用户被弹回原标签。
- *
- * 为什么订阅事件而不是自己监听点击：analytics-view.js 在 ui_scripts.html 里、
- * 早于 admin.js 加载，自己挂 click 会先于 activate 跑到，读到的还是旧选中态。
- * 基座在 activate 完成后广播 wbui:tabs-change，这里只订阅 —— 顺序由基座保证，
- * 也不需要复制一份键盘选择算法。
+ * 时间筛选与工程选择通过隐藏域提交当前维度。tabs.ts 在选中态更新后
+ * 广播 wbui:tabs-change，这里只订阅事件，点击、键盘与跳转共用同一套行为。
  *
  * 视图状态的唯一来源仍是标签自己（aria-controls / id），Go 侧不派生。
  */

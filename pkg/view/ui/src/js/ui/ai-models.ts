@@ -3,7 +3,7 @@
  * 保存目录（POST /api/ai/provider/models/save）是明确的 JSON 输入：目录行是结构化对象，
  * 表单里的 modelId / modelDisplayName / modelContextWindow / modelMaxOutputTokens /
  * input_text_N / input_image_N 只是编辑草稿的载体。写基座按 data-write-builder
- * 找这里注册的组装器，在提交前把当前 DOM 转成 SaveModelsReq.models，发送仍由 HTMX 执行。
+ * 找这里注册的组装器，在提交前把当前 DOM 转成 SaveModelsReq.models，由公共请求基座发送。
  *
  * 「加一行 / 移除一行」是**纯前端本地**动作：草稿行是用户还没保存的表单状态，
  * 改它在本地改 DOM 就够了；为它开一个接口既多一次往返，又会把「未保存」与「已保存」
@@ -198,7 +198,7 @@
     });
 
     // 模型目录的 payload：模板上声明 data-write-builder="ai-provider-models" 后，
-    // 写基座提交前会调这里，把草稿行转成 models[]。发送仍由 HTMX 执行。
+    // 写基座提交前会调这里，把草稿行转成 models[]。由公共请求基座发送。
     ui.writeBase.registerPayloadBuilder('ai-provider-models', function (form) {
         return {
             providerId: numOf(form, '[name="providerId"]'),

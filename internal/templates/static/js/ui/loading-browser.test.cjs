@@ -5,7 +5,7 @@ const http = require('node:http');
 const path = require('node:path');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-// 公共控件属主在 pkg/view/ui；进度与失败提示的属主是公共控件 htmx-progress.js，
+// 公共控件属主在 pkg/view/ui；进度由 request-progress.js 维护，失败提示由 request.js 处理，
 // 后台与工作台共用这一份，不再从 admin.js 加载第二套实现。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
@@ -23,7 +23,8 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
         const status = url.pathname.match(/^\/status\/(\d+)$/);
         res.statusCode = status ? Number(status[1]) : 200;
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        if (status) res.end('<div role="alert" data-ui-error>rejected</div>');
+        if (url.pathname === '/status/503') res.end('<p>private</p>');
+        else if (status) res.end('<div role="alert" data-ui-error>rejected</div>');
         else if (url.pathname === '/read') res.end('<p id="thing">read</p>');
         else res.end('<p id="thing">saved</p>');
     });
@@ -36,41 +37,38 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
             const p = await browser.newPage();
             await p.setViewport({ width: 1280, height: 900 });
             await p.goto(origin);
-            await p.setContent(`<meta name="csrf-token" content="tok">${progress ? '<div data-hx-progress hidden></div>' : ''}
-<section data-write-host>${form ? '<form id="f" hx-post="/save" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write><input name="title" value="keep"><input name="csrf_token" value="tok"><div data-write-status hidden></div><button type="submit" id="save">save</button></form>' : ''}<div id="result">original</div></section>
-<button id="read" type="button" hx-get="/read" hx-target="#result" hx-swap="innerHTML">read</button>`);
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx.min.js'), 'utf8') });
+            await p.setContent(`<meta name="csrf-token" content="tok">${progress ? '<div data-request-progress data-msg-error="Failed" data-msg-network="Offline" data-msg-timeout="Timed out" hidden></div>' : ''}
+<section data-write-host>${form ? '<form id="f" method="post" action="/save" data-write-target="#result" data-write-swap="innerHTML" data-write><input name="title" value="keep"><input name="csrf_token" value="tok"><div data-write-status hidden></div><button type="submit" id="save">save</button></form>' : ''}<div id="result">original</div></section>
+<button id="read" type="button" data-read-src="/read" data-read-target="#result" data-read-swap="innerHTML">read</button>`);
             await p.evaluate(() => {
                 window.toasts = []; window.finals = 0;
                 window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
-                document.addEventListener('htmx:finally:request', () => window.finals++);
+                document.addEventListener('wb:request-end', () => window.finals++);
             });
-            for (const file of [path.join(UI_SRC, 'wp-htmx.js'), path.join(UI_SRC, 'htmx-progress.js')]) {
-                await p.addScriptTag({ content: fs.readFileSync(file, 'utf8') });
+            for (const name of ['_util','primitives','request','native-form','request-progress','tabs','read','index']) {
+                await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, name+'.js'), 'utf8') });
             }
-            await p.evaluate(() => htmx.process(document.body));
             return p;
         }
         const snapshot = p => p.evaluate(() => ({
             busy: Array.from(document.querySelectorAll('[aria-busy]')).map(node => node.id || node.tagName),
-            progress: !!(document.querySelector('[data-hx-progress]') && !document.querySelector('[data-hx-progress]').hidden),
+            progress: !!(document.querySelector('[data-request-progress]') && !document.querySelector('[data-request-progress]').hidden),
             save: document.querySelector('#save') ? document.querySelector('#save').disabled : null,
             result: document.querySelector('#result')?.textContent,
         }));
         async function settle(p, finals = 1) {
             await p.waitForFunction(n => window.finals >= n, { timeout: 4000 }, finals);
-            await p.waitForFunction(() => !document.querySelector('[data-hx-progress]') ||
-                document.querySelector('[data-hx-progress]').hidden, { timeout: 4000 });
+            await p.waitForFunction(() => !document.querySelector('[data-request-progress]') ||
+                document.querySelector('[data-request-progress]').hidden, { timeout: 4000 });
             // 收尾是 finally 后的微任务与样式类移除，再等一轮宏任务。
             await p.evaluate(() => new Promise(resolve => setTimeout(resolve, 20)));
         }
 
         await t.test('正常、4xx、5xx、断开、超时：忙碌态全部解除，进度条隐藏，按钮恢复', async () => {
-            for (const [target, expect] of [['/save', 'saved'], ['/status/422', 'original'], ['/status/500', 'original'], ['/network', 'original']]) {
+            for (const [target, expect] of [['/save', 'saved'], ['/status/422', 'original'], ['/status/500', 'original'], ['/status/503', 'original'], ['/network', 'original']]) {
                 const p = await setup();
                 await p.evaluate(target => {
-                    document.querySelector('#f').setAttribute('hx-post', target);
-                    htmx.process(document.querySelector('#f'));
+                    document.querySelector('#f').setAttribute('action', target);
                     document.querySelector('#f').requestSubmit();
                 }, target);
                 await settle(p);
@@ -79,13 +77,16 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
                 assert.equal(s.progress, false, target);
                 assert.equal(s.save, false, target);
                 assert.equal(s.result, expect, target);
+                const expected = target === '/save' ? '' : target === '/network' ? 'Offline'
+                    : target === '/status/503' ? 'Failed' : 'rejected';
+                assert.equal(await p.$eval('[data-write-status]', el => el.textContent), expected, target);
                 await p.close();
             }
             const timeout = await setup();
             await timeout.evaluate(() => {
-                htmx.config.defaultTimeout = 30;
-                document.querySelector('#f').setAttribute('hx-post', '/save?delay=200');
-                htmx.process(document.querySelector('#f'));
+                const timer = window.setTimeout;
+                window.setTimeout = (fn, ms, ...args) => timer(fn, ms === 30000 ? 30 : ms, ...args);
+                document.querySelector('#f').setAttribute('action', '/save?delay=200');
                 document.querySelector('#f').requestSubmit();
             });
             await settle(timeout);
@@ -93,26 +94,25 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
             assert.deepEqual(s.busy, []);
             assert.equal(s.progress, false);
             assert.equal(s.save, false);
+            assert.equal(await timeout.$eval('[data-write-status]', el => el.textContent), 'Timed out');
             await timeout.close();
         });
 
-        await t.test('取消（htmx:abort）与控件移除后仍收尾，无残留 aria-busy', async () => {
+        await t.test('页面离开取消与控件移除后仍收尾，无残留 aria-busy', async () => {
             const p = await setup();
             await p.evaluate(() => {
-                document.querySelector('#f').setAttribute('hx-post', '/save?delay=200');
-                htmx.process(document.querySelector('#f'));
+                document.querySelector('#f').setAttribute('action', '/save?delay=200');
                 document.querySelector('#f').requestSubmit();
             });
             await p.waitForFunction(() => document.querySelector('#f').getAttribute('aria-busy') === 'true');
-            await p.evaluate(() => document.querySelector('#f').dispatchEvent(new CustomEvent('htmx:abort')));
+            await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
             await settle(p);
             assert.deepEqual((await snapshot(p)).busy, []);
 
             // 移除整块宿主：在途请求的 finally 仍在文档级监听器上执行。
             const removed = await setup();
             await removed.evaluate(() => {
-                document.querySelector('#f').setAttribute('hx-post', '/save?delay=150');
-                htmx.process(document.querySelector('#f'));
+                document.querySelector('#f').setAttribute('action', '/save?delay=150');
                 document.querySelector('#f').requestSubmit();
                 document.querySelector('#f').remove();
             });
@@ -127,10 +127,8 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
         await t.test('并发请求只显示一条进度，最后一个收尾才隐藏', async () => {
             const p = await setup();
             await p.evaluate(() => {
-                document.querySelector('#f').setAttribute('hx-post', '/save?delay=200');
-                htmx.process(document.querySelector('#f'));
-                document.body.insertAdjacentHTML('beforeend', '<button id="slow" type="button" hx-get="/read?delay=300" hx-target="#result" hx-swap="innerHTML">slow</button>');
-                htmx.process(document.querySelector('#slow'));
+                document.querySelector('#f').setAttribute('action', '/save?delay=200');
+                document.body.insertAdjacentHTML('beforeend', '<button id="slow" type="button" data-read-src="/read?delay=300" data-read-target="#result" data-read-swap="innerHTML">slow</button>');
                 document.querySelector('#f').requestSubmit();
                 document.querySelector('#slow').click();
             });

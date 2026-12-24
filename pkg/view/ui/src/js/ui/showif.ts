@@ -5,7 +5,7 @@
  *   · 命中（字段值 === 期望值）→ 移除 hidden，恢复参与提交；
  *   · 未命中 → 加 hidden 并给容器内全部输入挂 disabled，
  *     隐藏字段不提交（HTML 规范：disabled 输入不进表单编码）。
- * 不监听 htmx 事件、不读业务端点：扫描走 WBUI.register（index.js 的
+ * 不读取业务端点：扫描走 WBUI.register（index.js 的
  * MutationObserver 会把交换进来的新表单再次交给这里）。
  */
 (function (global: WBUIGlobalHost) {

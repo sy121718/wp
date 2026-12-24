@@ -5,7 +5,7 @@ const http = require('node:http');
 const path = require('node:path');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-// 公共控件属主在 pkg/view/ui；这里让真实 Chrome 执行仓内 drawer.js 与 htmx。
+// 公共控件属主在 pkg/view/ui；这里让真实 Chrome 执行仓内 原生抽屉与表单。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
 // URL 协议与历史分流必须由真实 history/popstate 验证：vm 桩无法证明浏览器行为。
@@ -13,7 +13,37 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
     const received = [];
     const server = http.createServer(async (req, res) => {
         const url = new URL(req.url, 'http://localhost');
-        received.push({ path: url.pathname, search: url.search });
+        received.push({ path: url.pathname, search: url.search, method:req.method });
+        if (url.pathname === '/workflow') {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            if (received.filter(r => r.path === '/workflow').length === 1) {
+                res.statusCode = 503;
+                res.end('<div data-ui-error role="alert">稍后重试</div>');
+            } else {
+                res.end('<div data-drawer-fragment data-drawer-readonly><button type="button" id="choose" data-drawer-src="/choose?project=p1">选择</button></div>');
+            }
+            return;
+        }
+        if (url.pathname === '/choose') {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(`<form data-drawer-fragment data-drawer-step method="get" action="/search?category=all">
+                <input name="project" type="hidden" value="p1"><input name="csrf_token" type="hidden" value="private">
+                <input name="q" id="q"><input name="tag" value="a"><input name="tag" value="b">
+                <input name="off" value="ignored" disabled>
+                <button type="submit" name="intent" value="find" id="find">查找</button>
+            </form>`);
+            return;
+        }
+        if (url.pathname === '/search') {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            if (received.filter(r => r.path === '/search').length === 1) {
+                res.statusCode = 422;
+                res.end('<div data-ui-error role="alert">请修改条件</div>');
+            } else {
+                res.end('<div data-drawer-fragment data-drawer-readonly><p data-found>结果</p></div>');
+            }
+            return;
+        }
         if (url.pathname === '/save') {
             // 写基座只接纳显式声明的单根抽屉片段。
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -31,13 +61,15 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
         res.end(`<!DOCTYPE html><html><body>
 <button id="open-a" type="button" data-drawer-open="#tpl-a" data-drawer-title="A">A</button>
 <button id="open-b" type="button" data-drawer-open="#tpl-b" data-drawer-title="B">B</button>
-<button id="open-remote" type="button" data-drawer-open hx-get="/drawer?id=1&amp;kind=edit" hx-target="#drawer-body" hx-swap="innerHTML" data-drawer-title="R1">R1</button>
-<button id="open-remote-2" type="button" data-drawer-open hx-get="/drawer?id=2&amp;kind=edit" hx-target="#drawer-body" hx-swap="innerHTML" data-drawer-title="R2">R2</button>
+<button id="workflow" type="button" data-drawer-open data-drawer-src="/workflow?project=p1" data-drawer-title="查找">查找</button>
+<button id="open-remote" type="button" data-drawer-open data-drawer-src="/drawer?id=1&amp;kind=edit" data-drawer-title="R1">R1</button>
+<button id="open-remote-2" type="button" data-drawer-open data-drawer-src="/drawer?id=2&amp;kind=edit" data-drawer-title="R2">R2</button>
 <template id="tpl-a"><p data-content="a">A</p><button id="switch-b" type="button" data-drawer-open="#tpl-b">to B</button><button id="local-save" type="button">save</button></template>
 <template id="tpl-b"><p data-content="b">B</p><button id="switch-a" type="button" data-drawer-open="#tpl-a">to A</button></template>
 <div data-drawer-mask hidden></div>
-<aside data-drawer hidden aria-hidden="true">
+<aside data-drawer data-write-host hidden aria-hidden="true">
   <header><span data-drawer-title></span><button type="button" data-drawer-close>close</button></header>
+  <p data-write-status role="alert" hidden></p>
   <div id="drawer-body" data-drawer-body></div>
 </aside>
 </body></html>`);
@@ -56,11 +88,11 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
                 window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
                 document.addEventListener('wbui:drawer-invalid', () => window.invalids++);
             });
-            // 同一段内联脚本：htmx-bridge 必须在 htmx 初始化前关掉其自带历史拦截。
-            const bundle = ['htmx.min.js', '_util.js', 'wp-htmx.js', 'drawer.js', 'index.js']
+            const bundle = ['_util.js', 'request.js', 'native-form.js', 'drawer.js', 'index.js']
                 .map(name => fs.readFileSync(path.join(UI_SRC, name), 'utf8')).join('\n');
             await p.addScriptTag({ content: bundle });
-            await p.evaluate(() => htmx.process(document.body));
+            assert.equal(await p.evaluate(() => typeof window.htmx), 'undefined');
+            p.setDefaultTimeout(4000);
             return p;
         }
         const isOpen = p => p.$eval('[data-drawer]', node => !node.hidden);
@@ -75,6 +107,85 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
         async function waitClosed(p) {
             await p.waitForFunction(() => document.querySelector('[data-drawer]').hidden);
         }
+
+        await t.test('首载失败可重试，步骤按 GET 提交并保留抽屉身份和失败输入', async () => {
+            const p = await setup('?tab=active');
+            try {
+                // 同一个入口被连续触发，只允许发起一次首载。
+                await p.evaluate(() => {
+                    const opener = document.getElementById('workflow');
+                    opener.click();
+                    opener.click();
+                });
+                await p.waitForSelector('[data-drawer-retry]', { visible:true });
+                assert.match(await p.$eval('[data-write-status]', el => el.textContent), /稍后重试/);
+                const initial = await query(p);
+                assert.equal(new URLSearchParams(initial).get('drawer-url'), '/workflow?project=p1');
+                await p.click('[data-drawer-retry]');
+                await p.waitForSelector('#choose');
+                assert.equal(received.filter(r => r.path === '/workflow').length, 2);
+                await p.click('#choose');
+                await p.waitForSelector('#q');
+                assert.deepEqual(received.filter(r => r.path === '/choose').map(r => r.search), ['?project=p1']);
+                assert.equal(await query(p), initial);
+                const value = '中文 + &';
+                await p.type('#q', value);
+                await p.click('#find');
+                await p.waitForFunction(() => document.querySelector('[data-write-status]').textContent.includes('请修改条件'));
+                assert.equal(await p.$eval('#q', el => el.value), value);
+                assert.equal(await query(p), initial);
+                await p.type('#q', '修正');
+                await p.click('[data-drawer-retry]');
+                await p.waitForSelector('[data-found]');
+                const searches = received.filter(r => r.path === '/search');
+                assert.equal(searches.length, 2);
+                for (const [index, request] of searches.entries()) {
+                    assert.equal(request.method, 'GET');
+                    assert.deepEqual([...new URLSearchParams(request.search)], [
+                        ['category','all'], ['project','p1'], ['q', index === 0 ? value : value + '修正'], ['tag','a'], ['tag','b'], ['intent','find']
+                    ]);
+                }
+                assert.equal(await p.$eval('[data-write-status]', el => el.hidden), true);
+                assert.equal(await p.$eval('[data-drawer] [data-drawer-title]', el => el.textContent), '查找');
+                assert.equal(await query(p), initial);
+                await p.goBack(); await waitClosed(p);
+                assert.equal(await query(p), '?tab=active');
+                await p.goForward();
+                await p.waitForSelector('#choose');
+                assert.equal(received.filter(r => r.path === '/workflow').length, 3);
+                assert.equal(await query(p), initial);
+            } finally { await p.close(); }
+        });
+
+        await t.test('开关和切换抽屉保留其他控件的历史状态', async () => {
+            const p = await setup();
+            try {
+                await p.evaluate(() => history.replaceState({filters:{page:3}}, '', location.href));
+                await p.click('#open-a'); await waitOpen(p);
+                assert.deepEqual(await p.evaluate(() => history.state.filters), {page:3});
+                await p.click('#switch-b');
+                assert.deepEqual(await p.evaluate(() => history.state.filters), {page:3});
+                await p.goBack(); await waitClosed(p);
+                assert.deepEqual(await p.evaluate(() => history.state.filters), {page:3});
+            } finally { await p.close(); }
+        });
+
+        await t.test('历史恢复时禁用的入口不再发起远程请求', async () => {
+            const p = await setup();
+            try {
+                await p.click('#open-remote');
+                await p.waitForSelector('[data-detail]');
+                await p.goBack(); await waitClosed(p);
+                await p.$eval('#open-remote', el => { el.disabled = true; });
+                const count = received.filter(r => r.path === '/drawer').length;
+                await p.goForward();
+                await p.waitForFunction(() => window.invalids || !document.querySelector('[data-drawer]').hidden);
+                assert.equal(await isOpen(p), false);
+                assert.equal(await p.evaluate(() => window.invalids), 1);
+                assert.equal(new URLSearchParams(await query(p)).get('drawer-url'), null);
+                assert.equal(received.filter(r => r.path === '/drawer').length, count);
+            } finally { await p.close(); }
+        });
 
         await t.test('本页打开：本地与远程都带足身份，关闭回退自建条目', async () => {
             const p = await setup();
@@ -97,7 +208,7 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
             await p.close();
         });
 
-        await t.test('首次访问带抽屉 URL 自动恢复：本地选择器与远程 hx-get 匹配', async () => {
+        await t.test('首次访问带抽屉 URL 自动恢复：本地选择器与远程 data-drawer-src 匹配', async () => {
             const local = await setup('?drawer=%23tpl-b');
             await waitOpen(local);
             assert.equal(await content(local), 'B');
@@ -173,12 +284,12 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
                 const form = document.createElement('form');
                 form.setAttribute('data-write', '');
                 form.setAttribute('data-write-close', '[data-drawer]');
-                form.setAttribute('hx-post', '/save');
-                form.setAttribute('hx-target', '#drawer-body');
-                form.setAttribute('hx-swap', 'innerHTML');
+                form.method = 'post';
+                form.action = '/save';
+                form.setAttribute('data-write-target', '#drawer-body');
+                form.setAttribute('data-write-swap', 'innerHTML');
                 form.innerHTML = '<input name="csrf_token" value="tok">';
                 document.querySelector('[data-drawer-body]').appendChild(form);
-                htmx.process(form);
                 form.requestSubmit();
             });
             await waitClosed(p);
@@ -199,7 +310,7 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
                     const state = () => ({
                         hidden: document.querySelector('[data-drawer]').hidden,
                         content: document.querySelector('[data-drawer-body] [data-content]')?.textContent || '',
-                        title: document.querySelector('[data-drawer-title]')?.textContent || '',
+                        title: document.querySelector('[data-drawer] [data-drawer-title]')?.textContent || '',
                         search: location.search,
                         state: history.state,
                     });
@@ -222,7 +333,7 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
                         return {
                             hidden: drawer?.hidden,
                             content: content?.textContent,
-                            title: document.querySelector('[data-drawer-title]')?.textContent,
+                            title: document.querySelector('[data-drawer] [data-drawer-title]')?.textContent,
                             search: location.search,
                             state: history.state,
                         };
@@ -244,7 +355,7 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
             // 关闭后没有新开抽屉：迟到的旧响应既不能落地内容，也不能重开外壳。
             const idle = await setup();
             const slow = idle.waitForRequest(request => request.url().includes('delay=250'));
-            await idle.evaluate(() => document.querySelector('#open-remote').setAttribute('hx-get', '/drawer?id=old&kind=edit&delay=250'));
+            await idle.evaluate(() => document.querySelector('#open-remote').setAttribute('data-drawer-src', '/drawer?id=old&kind=edit&delay=250'));
             await idle.click('#open-remote'); await slow;
             await idle.keyboard.press('Escape'); await waitClosed(idle);
             await new Promise(resolve => setTimeout(resolve, 400));
@@ -256,7 +367,7 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
             // 关闭后立刻打开另一个抽屉：旧响应的参数不得覆盖新内容。
             const p = await setup();
             const older = p.waitForRequest(request => request.url().includes('delay=250'));
-            await p.evaluate(() => document.querySelector('#open-remote').setAttribute('hx-get', '/drawer?id=old&kind=edit&delay=250'));
+            await p.evaluate(() => document.querySelector('#open-remote').setAttribute('data-drawer-src', '/drawer?id=old&kind=edit&delay=250'));
             await p.click('#open-remote'); await older;
             await p.keyboard.press('Escape'); await waitClosed(p);
             await p.click('#open-remote-2');

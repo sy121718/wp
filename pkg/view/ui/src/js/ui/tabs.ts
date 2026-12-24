@@ -25,7 +25,7 @@
         var doc = group.ownerDocument;
         var panel = doc ? doc.getElementById(id) : null;
         // 面板必须是本组的：aria-controls 写错或嵌套 tabs 时不能跨组点亮别人的面板。
-        return panel && group.contains(panel) ? (panel as HTMLElement) : null;
+        return panel && panel.closest('[data-tabs]') === group ? (panel as HTMLElement) : null;
     }
 
     function ownTabs(group: Element): HTMLElement[] {
@@ -53,40 +53,6 @@
         tablist.setAttribute('data-tab-ready', '1');
     }
 
-    function isWidgetVisible(widget: Element): boolean {
-        var doc = widget.ownerDocument;
-        var cur: Element | null = widget.parentElement;
-        while (cur) {
-            if (cur.getAttribute('role') === 'tabpanel') {
-                if ((cur as HTMLElement).hidden || cur.getAttribute('data-state') === 'inactive') {
-                    return false;
-                }
-                if (doc && cur.id) {
-                    var safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(cur.id) : cur.id.replace(/["\\]/g, '\\$&');
-                    var ownerTab = doc.querySelector('[role="tab"][aria-controls="' + safeId + '"]');
-                    if (ownerTab && ownerTab.getAttribute('aria-selected') === 'false') {
-                        return false;
-                    }
-                }
-            }
-            cur = cur.parentElement;
-        }
-        return true;
-    }
-
-    function triggerPanelWidgets(panel: Element, selector: string): void {
-        var widgets = panel.querySelectorAll(selector);
-        for (var i = 0; i < widgets.length; i++) {
-            var w = widgets[i];
-            if (!isWidgetVisible(w)) {
-                continue;
-            }
-            if (!w.hasAttribute('data-widget-loaded') && w.getAttribute('aria-busy') !== 'true') {
-                w.dispatchEvent(new CustomEvent('wb:widget-load', { bubbles: false }));
-            }
-        }
-    }
-
     function select(group: Element, tab: Element, animate?: boolean): void {
         var tabs = ownTabs(group);
         for (var i = 0; i < tabs.length; i++) {
@@ -102,12 +68,8 @@
             }
             var panel = panelOf(group, item);
             if (panel) {
-                var wasHidden = panel.hidden;
                 panel.hidden = !active;
                 panel.setAttribute('data-state', active ? 'active' : 'inactive');
-                if (active && wasHidden) {
-                    triggerPanelWidgets(panel, '[data-widget]');
-                }
             }
         }
         syncIndicator(group, tab as HTMLElement, !!animate);
@@ -116,6 +78,12 @@
             if (targetId && global.location && global.location.hash !== '#' + targetId) {
                 global.history.replaceState(global.history.state, '', '#' + targetId);
             }
+        }
+        if (animate) {
+            tab.dispatchEvent(new CustomEvent('wbui:tabs-change', {
+                bubbles: true,
+                detail: { root: group, tab, panel: tab.getAttribute('aria-controls') || '' }
+            }));
         }
     }
 
@@ -142,7 +110,12 @@
     }
 
     function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-tabs]', root), function (group) {
+        function matches(selector: string) {
+            const nodes = Array.from(WBUI.$$<HTMLElement>(selector, root));
+            if (root instanceof HTMLElement && root.matches(selector)) nodes.unshift(root);
+            return nodes;
+        }
+        matches('[data-tabs]').forEach(function (group) {
             var setup = function (signal?: AbortSignal) {
                 // 首次增强时校准一次：模板可能只标了 aria-selected，没有 tabindex/hidden。
                 var tabs = ownTabs(group);
@@ -158,21 +131,18 @@
                 }
                 if (current) {
                     select(group, current, false);
-                    var activePanel = panelOf(group, current);
-                    if (activePanel && !activePanel.hidden) {
-                        triggerPanelWidgets(activePanel, '[data-widget][data-widget-trigger="tab"]');
-                    }
                 }
 
                 var onClick = function (ev: Event) {
-                    var tab = (ev.target as Element | null)?.closest('[role="tab"]');
+                    var tab = (ev.target as Element | null)?.closest<HTMLElement>('[role="tab"]');
                     if (!tab || tab.closest('[data-tabs]') !== group) { return; }
                     ev.preventDefault();
                     select(group, tab, true);
+                    tab.focus();
                 };
 
                 var onKeydown = function (ev: KeyboardEvent) {
-                    var tab = (ev.target as Element | null)?.closest('[role="tab"]');
+                    var tab = (ev.target as Element | null)?.closest<HTMLElement>('[role="tab"]');
                     if (!tab || tab.closest('[data-tabs]') !== group) { return; }
                     if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft' && ev.key !== 'Home' && ev.key !== 'End') { return; }
                     ev.preventDefault();
@@ -209,7 +179,7 @@
             }
         });
 
-        WBUI.each(WBUI.$$<HTMLElement>('[data-tab-jump]', root), function (btn) {
+        matches('[data-tab-jump]').forEach(function (btn) {
             var bindJump = function (signal?: AbortSignal) {
                 btn.addEventListener('click', function () {
                     var panelId = btn.getAttribute('data-tab-jump');
@@ -221,10 +191,6 @@
                     if (!group) { return; }
                     select(group, tab, true);
                     tab.focus();
-                    tab.dispatchEvent(new CustomEvent('wbui:tabs-change', {
-                        bubbles: true,
-                        detail: { root: group, tab: tab, panel: panelId }
-                    }));
                 }, signal ? { signal: signal } : undefined);
             };
             if (typeof WBUI.mount === 'function') {

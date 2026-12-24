@@ -8,7 +8,7 @@
  * - data-check-count 标在**显示数字的元素**上；作用域取 data-check-count-scope 选择器，
  *   未声明时退回最近的 <form>（没有 form 就整页）。
  * - 只在 DOM 里数 number，不参与业务判断：提交与否仍由表单字段与后端裁决。
- * - htmx 局部替换后重扫：scope 换了会重新绑定（markOnce 只保护同一元素）。
+ * - 局部替换后重扫：scope 换了会重新绑定（markOnce 只保护同一元素）。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';

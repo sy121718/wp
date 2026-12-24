@@ -24,7 +24,7 @@ const skipReason = !puppeteer
 //
 // 阈值来源（本机 Chrome + puppeteer-core 25.11，--disable-gpu 无头，连续 5 次及并发 2 次复跑）：
 // 预热后连续跑 50 轮，DOM 节点、document、监听器实测回到基线（差值 0）；JS 堆增长 2~5KB。
-// 另跑 300 轮探测：堆增长约 82KB 后收敛，属 JIT / htmx 内部缓存的一次性沉淀，不随轮次线性涨。
+// 另跑 300 轮探测：堆增长约 82KB 后收敛，属 JIT的一次性沉淀，不随轮次线性涨。
 // 因此节点/文档/监听器只留极小余量；堆上限取 1MiB，约为 50 轮实测噪声的 200 倍，
 // 同时能被「每轮保留约 40KB 的闭包数组」这类真实泄漏触发（负向对照实测增长约 2MB）。
 // 真正的 DOM/监听器留存会先表现为随轮次增长，堆上限只用来兜住纯 JS 对象泄漏。
@@ -40,7 +40,7 @@ function sleep(ms) {
 }
 
 test('抽屉长会话：50 轮开合/后退后 DOM、document、监听器与堆回到基线', { skip: skipReason }, async t => {
-    // 50 个本地抽屉 + 50 个远程 URL：每轮换一个真实节点实例，覆盖克隆注入与 HTMX 交换两种创建路径。
+    // 50 个本地抽屉 + 50 个远程 URL：每轮换一个真实节点实例，覆盖克隆注入与 远程 HTML 交换两种创建路径。
     const POOL = 50;
     const server = http.createServer(async (req, res) => {
         const url = new URL(req.url, 'http://localhost');
@@ -62,8 +62,8 @@ test('抽屉长会话：50 轮开合/后退后 DOM、document、监听器与堆�
                 + ` data-drawer-title="L${i}">L${i}</button>`;
             // 远程条目保留 opener 的完整 path+query 作为身份，恢复时才能命中同一条记录。
             remoteButtons += `<button id="open-r${i}" type="button" data-drawer-open`
-                + ` hx-get="/drawer?id=${i}&amp;kind=edit" hx-target="#drawer-body"`
-                + ` hx-swap="innerHTML" data-drawer-title="R${i}">R${i}</button>`;
+                + ` data-drawer-src="/drawer?id=${i}&amp;kind=edit"`
+                + ` data-drawer-title="R${i}">R${i}</button>`;
             templates += `<template id="tpl-${i}"><p data-content="l${i}">L${i}</p>`
                 + `<input name="v${i}" value="${i}">`
                 + `<button type="button" data-drawer-open="#tpl-${(i + 1) % POOL}">next</button></template>`;
@@ -97,11 +97,11 @@ ${templates}
             window.ready = true;
             window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
         });
-        // 与 drawer-url-browser.test.cjs 相同的真实 bundle；write-base 一并加载，保持真实运行环境。
-        const bundle = ['htmx.min.js', '_util.js', 'wp-htmx.js', 'drawer.js', 'index.js']
+        // 只加载原生抽屉及共享请求策略，验证独立运行。
+        const bundle = ['_util.js', 'request.js', 'drawer.js', 'index.js']
             .map(name => fs.readFileSync(path.join(UI_SRC, name), 'utf8')).join('\n');
         await page.addScriptTag({ content: bundle });
-        await page.evaluate(() => htmx.process(document.body));
+        assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
 
         const cdp = await page.createCDPSession();
         await cdp.send('Performance.enable');
@@ -177,8 +177,6 @@ ${templates}
         }
 
         // 预热：所有 50 个本地模板和 50 个远程 opener 各真实开合一次。
-        // HTMX 在某个 opener 首次发请求时会挂一次性的 htmx:abort 监听；不预热就会被
-        // 计成「随轮次增长」。预热后基线才代表稳定态，后续 50 轮复用同一批 opener。
         for (let i = 0; i < POOL; i++) {
             await openLocal(i);
             await closeBy(i % 2 ? 'escape' : 'button');
@@ -227,7 +225,7 @@ ${templates}
         assert.ok(delta('jsListeners') <= LISTENER_MARGIN,
             `浏览器监听器总数未回到基线：${baseline.jsListeners} -> ${final.jsListeners}`);
 
-        // 堆只给上限，不要求每轮不上升：JIT 与 htmx 内部缓存会有一次性沉淀。
+        // 堆只给上限，不要求每轮不上升：JIT会有一次性沉淀。
         assert.ok(delta('heap') <= HEAP_GROWTH_LIMIT,
             `JS 堆增长超出上限：${baseline.heap} -> ${final.heap}`
             + `（增长 ${delta('heap')}B，上限 ${HEAP_GROWTH_LIMIT}B）`);

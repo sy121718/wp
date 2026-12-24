@@ -22,7 +22,7 @@
  *   data-modal-autofocus     打开后聚焦的选择器（缺省按可聚焦顺序取第一个）
  *   data-modal-auto-open     扫描到就地打开（服务端渲染的「结果弹窗」用：整页渲染完
  *                            直接弹出来，不需要页面再写一句 JS 去开它）。打开后属性被摘掉，
- *                            后续 htmx 扫描不会把用户刚关掉的窗重新弹开。
+ *                            后续 重扫不会把用户刚关掉的窗重新弹开。
  *
  * 代码调用：
  *   WBUI.modal.open('ml-cat-modal')     WBUI.modal.close('ml-cat-modal')
@@ -101,7 +101,7 @@
         if (el && el.focus) { el.focus(); } else if (dlg.focus) { dlg.focus(); }
     }
 
-    // enhance 一次性初始化：markOnce 防 htmx 重扫时叠出第二套监听。
+    // enhance 一次性初始化：markOnce 防 重扫时叠出第二套监听。
     function enhance(dlg: ModalDialog) {
         if (!WBUI.markOnce(dlg, 'Modal')) { return; }
         // 静态定位容器由作者指定开关 ID；接入与 data-modal-open 相同的打开路径。
@@ -209,7 +209,7 @@
         doClose();
     }
 
-    // 声明式触发走 document 委托：触发按钮可能是 htmx 换进来的，逐个绑定必漏。
+    // 声明式触发走 document 委托：触发按钮可能是 动态换入的，逐个绑定必漏。
     document.addEventListener('click', function (e) {
         var target = elementOf(e.target);
         if (!target) { return; }
@@ -227,7 +227,7 @@
     });
 
     // autoOpen 打开声明了 data-modal-auto-open 的弹窗（用一次即摘属性）。
-    // 摘属性是必须的：WBUI.scan 在每次 htmx:after:swap 后都会重跑这个注册回调，
+    // 摘属性是必须的：WBUI.scan 在每次 局部交换 后都会重跑这个注册回调，
     // 留着属性等于「用户关一次、下一次局部刷新又给他弹回来」。
     function autoOpen(dlg: ModalDialog) {
         if (!dlg.hasAttribute('data-modal-auto-open')) { return; }

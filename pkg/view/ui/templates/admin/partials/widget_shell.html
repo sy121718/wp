@@ -2,8 +2,8 @@
 
    搭配 `<x-widget ... />` 语法糖使用（或直接 import 后 yield）：
      - 占位态：内置 skeletonCard(lines) 与 data-widget-state="loading"；
-     - 成功态：HTMX 4 hx-get + hx-swap="outerHTML" 整块替换为真实业务组件；
-     - 失败态：write-base 隐藏骨架，显示内联错误条与重试按钮（[data-widget-retry] 触发 wb:widget-retry）。
+     - 成功态：按 swap 选择替换占位区域或其中的内容；
+     - 失败态：隐藏骨架，显示内联错误条与重试按钮。
 
    约束（AGENTS.md / check-write-attributes.sh）：
      - data-write-status 必须写成裸属性；
@@ -16,9 +16,7 @@
 {{- if trigger == "" }}{{ trigger = "load" }}{{- end -}}
 {{- if swap == "" }}{{ swap = "outerHTML" }}{{- end -}}
 {{- if retryLabel == "" }}{{ retryLabel = t("wbEditorRetry", "重试") }}{{- end -}}
-{{- hxTrigger := trigger + ", wb:widget-retry" -}}
-{{- if trigger == "tab" }}{{ hxTrigger = "wb:widget-load once, wb:widget-retry" }}{{- end -}}
-<div class="ui-widget{{if className}} {{className}}{{end}}"{{if id}} id="{{id}}"{{end}} data-widget data-widget-state="loading"{{if trigger == "tab"}} data-widget-trigger="tab"{{end}} hx-get="{{safeURL(src)}}" hx-trigger="{{hxTrigger}}" hx-target="this" hx-swap="{{swap}}" hx-sync="this:replace"{{if includeSel}} hx-include="{{includeSel}}"{{end}}>
+<div class="ui-widget{{if className}} {{className}}{{end}}"{{if id}} id="{{id}}"{{end}} data-widget data-widget-state="loading" data-read-src="{{safeURL(src)}}" data-read-trigger="{{trigger}}" data-read-target="this" data-read-swap="{{swap}}"{{if includeSel}} data-read-include="{{includeSel}}"{{end}}>
     {{yield skeletonCard(lines=lines)}}
     <div class="ui-widget-error" data-widget-error hidden>
         <div class="ui-widget-error-msg" data-write-status role="status" hidden></div>

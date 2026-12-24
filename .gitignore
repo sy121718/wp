@@ -387,12 +387,11 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/guarded_switch.js
 /pkg/view/ui/assets/js/ui/hovercard.js
 /pkg/view/ui/assets/js/ui/hovercard.js.gz
-/pkg/view/ui/assets/js/ui/htmx-progress.js
-/pkg/view/ui/assets/js/ui/htmx.min.js.gz
 /pkg/view/ui/assets/js/ui/iconfield.js
 /pkg/view/ui/assets/js/ui/icons-loader.js
 /pkg/view/ui/assets/js/ui/index.js
 /pkg/view/ui/assets/js/ui/inline_edit.js
+/pkg/view/ui/assets/js/ui/interaction-debug.js
 /pkg/view/ui/assets/js/ui/lazy-controls.js
 /pkg/view/ui/assets/js/ui/media-gallery.js
 /pkg/view/ui/assets/js/ui/media-gallery.js.gz
@@ -401,6 +400,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/micro_charts.js
 /pkg/view/ui/assets/js/ui/micro_charts.js.gz
 /pkg/view/ui/assets/js/ui/modal.js
+/pkg/view/ui/assets/js/ui/native-form.js
 /pkg/view/ui/assets/js/ui/order_lines.js
 /pkg/view/ui/assets/js/ui/password-toggle.js
 /pkg/view/ui/assets/js/ui/perm-picker.js
@@ -418,6 +418,11 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/product-tag-hits.js
 /pkg/view/ui/assets/js/ui/purchase_lines.js
 /pkg/view/ui/assets/js/ui/push_range.js
+/pkg/view/ui/assets/js/ui/read.js
+/pkg/view/ui/assets/js/ui/read.js.gz
+/pkg/view/ui/assets/js/ui/request-progress.js
+/pkg/view/ui/assets/js/ui/request.js
+/pkg/view/ui/assets/js/ui/request.js.gz
 /pkg/view/ui/assets/js/ui/requires_js.js
 /pkg/view/ui/assets/js/ui/reset_dot.js
 /pkg/view/ui/assets/js/ui/rich-editor-boot.js
@@ -435,6 +440,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/site-catalog.js.gz
 /pkg/view/ui/assets/js/ui/site-data.js
 /pkg/view/ui/assets/js/ui/site-data.js.gz
+/pkg/view/ui/assets/js/ui/site-loop.js
 /pkg/view/ui/assets/js/ui/site-preview.js
 /pkg/view/ui/assets/js/ui/site-product.js
 /pkg/view/ui/assets/js/ui/site-product.js.gz
@@ -445,7 +451,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/sse_zone.js
 /pkg/view/ui/assets/js/ui/swipe_check.js
 /pkg/view/ui/assets/js/ui/tabs.js
-/pkg/view/ui/assets/js/ui/tabs.js.gz
 /pkg/view/ui/assets/js/ui/themetoggle.js
 /pkg/view/ui/assets/js/ui/toast.js
 /pkg/view/ui/assets/js/ui/toggle_target.js
@@ -454,8 +459,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/tree-table.js
 /pkg/view/ui/assets/js/ui/vernier.js
 /pkg/view/ui/assets/js/ui/vernier.js.gz
-/pkg/view/ui/assets/js/ui/wp-htmx.js
-/pkg/view/ui/assets/js/ui/wp-htmx.js.gz
 # END assetbuild
 
 # IDE

@@ -99,3 +99,34 @@ test('取消不执行回调，下一次确认不残留上一次动作', () => {
     assert.equal(first, 0, '上一次的动作不得残留');
     assert.equal(second, 1);
 });
+
+test('取消按钮、Esc 和原生取消均只结算一次，迟到的关闭事件不影响下一次确认', () => {
+    const { dlg, window } = load();
+    let confirmed = 0, cancelled = 0;
+    const ask = () => window.WBUI.confirm('覆盖冲突？', () => { confirmed++; }, {
+        onCancel() { cancelled++; },
+    });
+    ask();
+    dlg.nodes['.wb-confirm-cancel'].fire('click');
+    assert.equal(cancelled, 1);
+    dlg.fire('close');
+    assert.equal(cancelled, 1);
+
+    ask();
+    dlg.fire('keydown', { key: 'Escape', preventDefault() {}, stopPropagation() {} });
+    assert.equal(cancelled, 2);
+    dlg.fire('cancel', { preventDefault() {} });
+    assert.equal(cancelled, 2);
+    assert.equal(confirmed, 0);
+
+    ask();
+    dlg.fire('cancel', { preventDefault() {} });
+    assert.equal(cancelled, 3);
+    ask();
+    dlg.fire('close');
+    dlg.nodes['.wb-confirm-ok'].fire('click');
+    dlg.close('ok');
+    dlg.fire('close');
+    assert.equal(confirmed, 1);
+    assert.equal(cancelled, 3);
+});

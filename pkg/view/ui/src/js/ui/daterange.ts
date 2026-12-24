@@ -801,7 +801,7 @@
         closeAll: function () { closeAll(null); }
     } as unknown as WBDaterangeApi;
 
-    // 控件登记：index.js 与 htmx 重扫都会调用。找不到元素时什么都不做（不 return 掉整个扫描），
+    // 控件登记：首屏扫描与局部重扫都会调用。找不到元素时什么都不做（不 return 掉整个扫描），
     // 字段随抽屉进 DOM 的场景由 MutationObserver 的重扫接上。
     WBUI.register(function (scope) {
         var el = scope as Element;

@@ -22,7 +22,7 @@
  * data-wb-hover="pin" 用于表格明细预览：悬停预览、点击固定（data-pinned，鼠标移开不关，
  * 点空白处 / 再点触发器 / 点面板内 [data-wb-hover-close] / 按 Escape / 滚表关闭）。
  *
- * 不做 init 扫描：全部走 document 级委托，htmx 换入的新行天然生效，不必登记 WBUI.scan。
+ * 不做 init 扫描：全部走 document 级委托，动态换入的新行天然生效，不必登记 WBUI.scan。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';

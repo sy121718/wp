@@ -17,11 +17,6 @@ const vm = require('node:vm');
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
 const SRC = path.join(UI_SRC, 'analytics-view.js');
-// 测试在 static/js/ui/ 下，admin.js 在 static/js/ —— 只退一级。
-// 断言的是作者写法（广播事件与 aria-selected 的先后），所以读 TS 真源：
-// 产物由 esbuild 重新排版、引号统一成双引号，按产物断言会误报。
-const ADMIN_SRC = path.join(__dirname, '..', '..', '..', 'src', 'js', 'admin.ts');
-
 function makeNode(tag) {
     const el = {
         tagName: String(tag || 'div').toUpperCase(),
@@ -195,17 +190,4 @@ test('页面上没有 data-view-input 时安全返回 0', () => {
     const env = makeEnv('daily');
     env.inputs.forEach((i) => { i.attrs = { type: 'hidden' }; });
     assert.equal(env.view.sync(env.doc, 'paths'), 0);
-});
-
-test('基座在 activate 之后才广播，订阅方读到的必是新状态', () => {
-    // 从真实 admin.js 里抠出 tabs 基座那一段来执行，确认它派发了 wbui:tabs-change，
-    // 且派发点在 aria-selected 改写之后 —— 这是「先 activate 后同步」的硬证据。
-    const src = fs.readFileSync(ADMIN_SRC, 'utf8');
-    assert.ok(src.includes("document.dispatchEvent(new CustomEvent('wbui:tabs-change'"),
-        'tabs 基座必须广播 wbui:tabs-change，否则订阅方拿不到切换时机');
-
-    const idxActivate = src.indexOf("t.setAttribute('aria-selected'");
-    const idxDispatch = src.indexOf("new CustomEvent('wbui:tabs-change'");
-    assert.ok(idxActivate > 0 && idxDispatch > idxActivate,
-        '广播必须排在 aria-selected 改写之后（先 activate 再通知）');
 });

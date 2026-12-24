@@ -1,7 +1,7 @@
 // 发布历史「加载更多」的真实浏览器判据。
 //
-// 片段里的按钮必须自替换（hx-target="this" + outerHTML）：如果按 beforeend 追加，
-// 旧按钮会继续留在 DOM，下一次点击会把同一页再插一遍。这里用仓内 htmx 4 跑真实
+// 片段里的按钮必须自替换（data-read-target="this" + outerHTML）：如果按 beforeend 追加，
+// 旧按钮会继续留在 DOM，下一次点击会把同一页再插一遍。这里用仓内原生请求基座跑真实
 // Chrome，连续加载两页，锁定行序、按钮数量和请求次数。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,8 +20,8 @@ function row(page) {
 
 function moreButton(page) {
     return `<button type="button" class="btn btn-sm load-more" data-next="${page}"
-      hx-get="/api/product/publish-attempts?project=p1&amp;productId=prod-1&amp;page=${page}"
-      hx-target="this" hx-swap="outerHTML" hx-sync="this:drop">加载更多</button>`;
+      data-read-src="/api/product/publish-attempts?project=p1&amp;productId=prod-1&amp;page=${page}"
+      data-read-target="this" data-read-swap="outerHTML">加载更多</button>`;
 }
 
 function payload(page) {
@@ -40,8 +40,7 @@ function startServer() {
         if (url.pathname === '/') {
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.end(`<!doctype html><html lang="zh-CN"><body>${hostHTML}
-<script>${fs.readFileSync(path.join(UI_SRC, 'htmx.min.js'), 'utf8')}</script>
-<script>htmx.process(document.body); window.__ready = true;</script>
+${['_util','primitives','request','tabs','read','index'].map(name => `<script>${fs.readFileSync(path.join(UI_SRC, name + '.js'), 'utf8')}</script>`).join('\n')}
 </body></html>`);
             return;
         }
@@ -82,13 +81,17 @@ test('加载更多自替换：连续两页不重复、旧按钮不残留', async
         const page = await browser.newPage();
         await page.setViewport({ width: 1280, height: 900 });
         await page.goto(origin);
-        await page.waitForFunction(() => window.__ready && window.htmx);
+        assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
 
         const initial = await snapshot(page);
         assert.deepEqual(initial.pages, [1]);
         assert.deepEqual(initial.buttons, [2], '初始只有一个指向第 2 页的按钮');
 
-        await page.click('.load-more');
+        await page.evaluate(() => {
+            const button = document.querySelector('.load-more');
+            button.click();
+            button.click();
+        });
         await page.waitForFunction(() => document.querySelectorAll('[data-row]').length === 2
             && document.querySelector('.load-more')?.dataset.next === '3', { timeout: 4000 });
         const second = await snapshot(page);

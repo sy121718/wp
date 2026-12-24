@@ -25,22 +25,21 @@
               两段都落在根表单内部，因此插槽里的字段照常随表单提交。
    插槽内容是字符串：slot() 会转义；受信任的本站 HTML 才用 slotRaw()。
 
-   标准声明与 form_shell 同源：data-write + 唯一 hx-post + hx-target/hx-swap +
-   hx-sync="this:drop" + hx-disable="findAll button:not(:disabled)"；
+   与 form_shell 共用原生表单提交和区域更新，地址只写在 action 上。
    成功后默认关闭抽屉（data-write-close="[data-drawer]"）并整页刷新（data-write-reload），
    需要成功导航时传 next= 改走 data-write-next。
    CSRF 隐藏域由本片段统一渲染，页面不重复写。 *}
 {{import "csrf_field.html"}}
 
 {* drawerOpen：抽屉片段根表单 + 独立错误回显槽 + 可选上下文条。 *}
-{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML", nav="", builder="", dirtyGuard=false, attrs="")}}<form data-drawer-fragment data-write{{if dirtyGuard}} data-dirty-guard{{end}} id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}}{{if attrs != ""}} {{attrs}}{{end}} class="form-stack">
+{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="result", swap="innerHTML", nav="", builder="", dirtyGuard=false, className="")}}<form data-drawer-fragment data-write{{if dirtyGuard}} data-dirty-guard{{end}} id="{{id}}" method="post" action="{{ safeURL((action)) }}" data-write-target="{{target}}" data-write-swap="{{swap}}"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}} class="form-stack{{if className}} {{className}}{{end}}"{{yield content}}>
     {{yield csrfField()}}
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>{{if hasSlot("header")}}
     <div class="action-row">{{yieldSlot("header")}}</div>{{end}}{{end}}
 
 {* drawerClose：可选底栏说明 + 底栏动作区（取消 = 关闭抽屉）+ 关闭片段表单。 *}
-{{block drawerClose(saveLabel="", cancelLabel="", allowed=true)}}{{if hasSlot("footer")}}    <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}
+{{block drawerClose(saveLabel="", cancelLabel="", allowed=false)}}{{if hasSlot("footer")}}    <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{cancelLabel}}</button>
         {{if allowed}}{{if saveLabel != ""}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{saveLabel}}</button>{{end}}{{end}}

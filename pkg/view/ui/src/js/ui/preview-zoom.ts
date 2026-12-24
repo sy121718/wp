@@ -210,7 +210,7 @@
             }
             // 闭包内复用一个已确认非空的引用。
             var frameEl = frame;
-            // 幂等标记落在**内容节点**（iframe）而不是容器上：htmx 复用容器、只换里面的内容时，
+            // 幂等标记落在**内容节点**（iframe）而不是容器上：局部更新复用容器、只换里面的内容时，
             // 容器级标记会让新的 iframe 失去点击能力（见 internal/templates/CLAUDE.md 的同类教训）。
             if (!WBUI.markOnce(frameEl, 'PreviewZoom')) {
                 return;

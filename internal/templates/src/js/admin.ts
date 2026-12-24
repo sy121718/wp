@@ -210,14 +210,14 @@
 
     // 同源整页导航进度条：点击普通后台链接时立即点亮顶部进度条，避免慢查询期间页面僵住或生硬闪烁。
     (function initNavProgress() {
-        var bar = document.querySelector<HTMLElement>('[data-hx-progress]');
+        var bar = document.querySelector<HTMLElement>('[data-request-progress]');
         if (!bar) return;
         document.addEventListener('click', function (e) {
             if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             var a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
             if (!a) return;
             if (a.target && a.target !== '_self') return;
-            if (a.hasAttribute('download') || a.hasAttribute('hx-get') || a.hasAttribute('hx-post')) return;
+            if (a.hasAttribute('download') || a.hasAttribute('data-read-target')) return;
             var href = a.getAttribute('href') || '';
             if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
             try {
@@ -327,9 +327,9 @@
         else if (mq.addListener) mq.addListener(onBreakpoint);
     })();
     // 列表图标与图标字段的渲染已随基座扫描执行（js/ui/iconfield.js），
-    // 且不再局限在页面加载这一次 —— htmx 局部替换后会重扫。
-    // HTMX 全局进度与请求生命周期反馈已迁到公共控件 ui/htmx-progress.js：
-    // 后台与工作台共用同一条 [data-hx-progress]，写请求的 aria-busy 仍归 write-base。
+    // 且不再局限在页面加载这一次 —— 局部替换后会重扫。
+    // 全局进度与请求生命周期反馈已迁到公共控件 ui/request-progress.js：
+    // 后台与工作台共用同一条 [data-request-progress]，写请求的 aria-busy 仍归 write-base。
 })();
 
 /* 描述类字段的字数提示（评审规则 admin-ui-logic §9）。
@@ -429,69 +429,8 @@
     });
 })();
 
-/* 标签页（评审规则 admin-ui-logic §7 附则）：同一数据的多视图切换。
-   按 WAI-ARIA tabs 模式实现 —— 点击切换，左右方向键在标签间移动，Home/End 到首尾，
-   选中态用 aria-selected，面板用 hidden 控制（不用 display:none 内联样式，
-   否则打印与"仅 CSS 可见性"的断言都会失真）。
-   面板在服务端全部渲染好，切换是纯前端行为，不产生请求。
-
-   **走事件委托，不在加载时逐节点绑**：标签组还会出现在加载之后才进 DOM 的容器里
-   （抽屉从 <template> 克隆进来、htmx swap 进来的片段），一次性 querySelectorAll
-   会漏掉它们 —— 表现是「点标签毫无反应、控制台也不报错」，比抛错更难查。
-   委托版本对静态与动态两种来源一视同仁，也不需要重复初始化。 */
-(function () {
-    function activate(root: Element, target: Element) {
-        var tabs = root.querySelectorAll<HTMLElement>('[role="tab"]');
-        Array.prototype.forEach.call(tabs, function (t: HTMLElement) {
-            var on = t === target;
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
-            t.setAttribute('tabindex', on ? '0' : '-1');
-            var id = t.getAttribute('aria-controls');
-            var panel = id ? root.querySelector<HTMLElement>('#' + id) : null;
-            if (panel) panel.hidden = !on;
-        });
-        // 状态改完之后再广播一次，订阅方拿到的一定是新状态。
-        // 监听方不必自己猜「admin.js 什么时候激活完」，也不需要复制一份选中算法。
-        document.dispatchEvent(new CustomEvent('wbui:tabs-change', {
-            detail: { root: root, tab: target, panel: target.getAttribute('aria-controls') || '' }
-        }));
-    }
-
-    /* 命中的节点必须是「某个 [data-tabs] 之内的 [role=tab]」——
-       前者限定作用域（页面可有多个标签组），后者排除图表等自带 role=tab 的第三方结构。 */
-    function tabOf(node: Element | null): HTMLElement | null {
-        if (!node || !node.closest) return null;
-        var tab = node.closest<HTMLElement>('[role="tab"]');
-        return tab && tab.closest('[data-tabs]') ? tab : null;
-    }
-
-    document.addEventListener('click', function (e) {
-        var tab = tabOf(e.target as Element | null);
-        if (!tab) return;
-        activate(tab.closest<HTMLElement>('[data-tabs]')!, tab);
-        tab.focus();
-    });
-
-    document.addEventListener('keydown', function (e) {
-        var tab = tabOf(e.target as Element | null);
-        if (!tab) return;
-        var root = tab.closest<HTMLElement>('[data-tabs]')!;
-        var tabs = Array.prototype.slice.call(root.querySelectorAll<HTMLElement>('[role="tab"]')) as HTMLElement[];
-        var i = tabs.indexOf(tab);
-        var next = null;
-        if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
-        else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
-        else if (e.key === 'Home') next = tabs[0];
-        else if (e.key === 'End') next = tabs[tabs.length - 1];
-        if (!next) return;
-        e.preventDefault();
-        activate(root, next);
-        next.focus();
-    });
-})();
-
 /* 列表批量选择（评审规则 admin-ui-logic §7 + 通用 table_shell 开关）：
-   全文档事件委托：无论初始渲染、HTMX 局部交换还是无限滚动追加行均开箱即用；
+   全文档事件委托：无论初始渲染、局部交换还是无限滚动追加行均开箱即用；
    支持 <form> 包 <table>、外部 form="id" 归属以及纯 .list-card / table[data-selectable]。
    筛选隐藏行（tr.hidden）与 disabled 勾选框不参与全选与计数。 */
 (function () {
@@ -502,7 +441,8 @@
     }
 
     function scopeOf(el: Element): Element | Document {
-        return formOf(el)
+        // 提交归属由 form 决定，跨表单的勾选框、全选和计数可显式共用同一个界面范围。
+        return el.closest?.('[data-bulk-scope]') || formOf(el)
             || (el.closest && (el.closest('.list-card') || el.closest('table[data-selectable]') || el.closest('table')))
             || document;
     }
@@ -714,17 +654,17 @@
         var detail = (e as CustomEvent).detail;
         var el = detail && detail.el ? detail.el as Element | Document : document;
         if (el && 'closest' in el && typeof el.closest === 'function') {
-            var scope = el.closest('form') || el.closest('.list-card') || el.closest('table');
-            if (scope) { refresh(scope); return; }
+            var scope = scopeOf(el);
+            if (scope !== document) {
+                // 同一列表可包含多个独立操作区，重扫父节点时也按各自的全选框刷新。
+                if (scope.querySelector('[data-bulk-scope]')) refreshAll(scope);
+                else refresh(scope);
+                return;
+            }
         }
         refreshAll(el);
     });
 
-    document.addEventListener('htmx:after:swap', function (e) {
-        var detail = (e as CustomEvent).detail as { ctx?: { target?: Element }; target?: Element } | undefined;
-        var target = (detail && detail.ctx && detail.ctx.target) || (detail && detail.target) || (e.target instanceof Element ? e.target : undefined);
-        refreshAll(target || document);
-    });
 })();
 
 /* 菜单项悬浮面板预览（超级菜单）：服务端渲染触发器与 iframe（见 admin/navigations.html），
@@ -2277,7 +2217,6 @@
             syncContentScrollFlag();
         });
     }
-    document.addEventListener('htmx:after:swap', initAll);
     document.addEventListener('wb:rescan', initAll);
 })();
 
@@ -2298,7 +2237,7 @@
 })();
 
 /* 翻译工作台：一键复制原文 / 单卡复制 / 套用记忆。
-   三者都只改前端控件值，保存仍由 #l10n-batch-form 的 HTMX 提交完成 ——
+   三者都只改前端控件值，保存仍由 #l10n-batch-form 的原生提交完成 ——
    这里不发起任何写请求，也不碰 CSRF。html 槽位挂的是 Trix，值要经 editor API 灌入。 */
 (function () {
     function targetOf(index: string): HTMLInputElement | HTMLTextAreaElement | null {

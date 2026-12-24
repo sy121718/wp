@@ -1,5 +1,7 @@
 {* 内容槽以当前值为上下文；选项文案由调用方提供，表单与标签仍由宿主编排。 *}
+{* @component x-options nativeSelect +on:select +content *}
 {{block nativeSelect(name, id, current, className="", required=false)}}
 <select data-ui-select id="{{id}}" name="{{name}}"{{if className}} class="{{className}}"{{end}}{{if required}} required{{end}}>{{yield content current}}</select>
 {{end}}
+{* @component x-choice selectOption +on:option *}
 {{block selectOption(value, label)}}<option value="{{value}}"{{if value == .}} selected{{end}}>{{label}}</option>{{end}}

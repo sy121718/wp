@@ -6,11 +6,13 @@ const path = require('node:path');
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
 // 网络、交换、失败保留与迟到响应由真实 HTTP/Chrome 用例验证；这里反查已退役的第二套实现。
-test('抽屉不保留 fetch、JSON 绑定解释器、旧属性或直接 HTMX 调用', () => {
+test('抽屉只通过共享请求基座加载，禁止自行请求、解释 JSON 或调用 HTMX', () => {
     const source = fs.readFileSync(path.join(UI_SRC, 'drawer.js'), 'utf8');
-    assert.doesNotMatch(source, /\bfetch\s*\(|\bAbortController\b|\bJSON\.|data-bind|fillTemplate|bindValue|data-drawer-url|data-drawer-template|data-drawer-retry|\bhtmx\s*\./);
-    assert.doesNotMatch(source, /createElement\s*\(|innerHTML\s*=/);
-    assert.match(source, /wb:content-ready/);
+    assert.doesNotMatch(source, /\bfetch\s*\(|hx-get|hx-target|hx-swap|\bJSON\.|data-bind|fillTemplate|bindValue|data-drawer-url|data-drawer-template|\bhtmx\s*\./);
+    assert.doesNotMatch(source, /innerHTML\s*=/);
+    assert.match(source, /data-drawer-src/);
+    assert.match(source, /writeBase/);
+    assert.match(source, /AbortController/);
 });
 
 test('Jet 外壳声明远程抽屉目标和独立错误区', () => {

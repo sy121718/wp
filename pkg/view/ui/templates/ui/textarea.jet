@@ -1,5 +1,5 @@
 {* 浏览器会略过 textarea 开头的第一个换行；仅在正文以换行开头时补上它。 *}
-{* @component x-textarea nativeTextarea *}
+{* @component x-bind nativeTextarea +on:textarea *}
 {{block nativeTextarea(name, id, value, className="", rows=0, placeholder="", minLength=0, maxLength=0, required=false)}}
 <textarea id="{{id}}" name="{{name}}"{{if className}} class="{{className}}"{{end}}{{if rows}} rows="{{rows}}"{{end}}{{if placeholder}} placeholder="{{placeholder}}"{{end}}{{if minLength}} minlength="{{minLength}}"{{end}}{{if maxLength}} maxlength="{{maxLength}}"{{end}}{{if required}} required{{end}}>{{if hasPrefix(value, "\n") || hasPrefix(value, "\r")}}{{"\n"}}{{end}}{{value}}</textarea>
 {{end}}

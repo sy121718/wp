@@ -5,10 +5,10 @@ const http = require('node:http');
 const path = require('node:path');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-// 公共控件属主在 pkg/view/ui（含进度与请求生命周期反馈 htmx-progress.js）。
+// 公共控件属主在 pkg/view/ui（含进度与请求生命周期反馈 request-progress.js）。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
-// 不替换 fetch：编码、网络、交换、取消与 finally 均由仓内 HTMX 执行。
+// 不替换 fetch：编码、网络、交换、取消与 finally 均经过真实浏览器。
 test('HTML 写基座的真实浏览器契约', async t => {
     const received = [];
     const server = http.createServer(async (req, res) => {
@@ -38,11 +38,15 @@ test('HTML 写基座的真实浏览器契约', async t => {
         else if (url.pathname === '/login') res.end('<!DOCTYPE html><html><body><form id="login">login</form></body></html>');
         else if (url.pathname === '/empty') { res.statusCode = 500; res.end(); }
         else if (url.pathname === '/unsafe-error') { res.statusCode = 409; res.end('<div role="alert" data-ui-error>rejected<hx-partial hx-target="#result">wrong</hx-partial></div>'); }
-        else if (url.pathname === '/drawer') res.end('<form data-drawer-fragment data-write hx-post="/status/422" hx-target="#result" hx-swap="innerHTML"><input name="title" value="' + (url.searchParams.get('message') || 'remote') + '"><select name="choice"><option value="a">A</option><option value="b">B</option></select><div data-write-status hidden></div><button id="save" type="submit">save</button></form>');
+        else if (url.pathname === '/visitor-active') res.end('<section onclick="window.forbidden++">bad</section>');
+        else if (url.pathname === '/drawer') res.end('<form data-drawer-fragment data-write method="post" action="/status/422" data-write-target="#result" data-write-swap="innerHTML"><input name="title" value="' + (url.searchParams.get('message') || 'remote') + '"><select name="choice"><option value="a">A</option><option value="b">B</option></select><div data-write-status hidden></div><button id="save" type="submit">save</button></form>');
         else if (url.pathname === '/drawer-active') res.end('<form data-drawer-fragment onclick="window.forbidden++"><script>window.forbidden++</script></form>');
-        else if (url.pathname === '/drawer-external') res.end('<form data-drawer-fragment hx-post="https://example.invalid/write"></form>');
+        else if (url.pathname === '/drawer-bad-action') res.end('<form data-drawer-fragment method="post" action="https://example.invalid/write"></form>');
+        else if (url.pathname === '/drawer-bad-step') res.end('<div data-drawer-fragment data-drawer-readonly><button type="button" data-drawer-src="//example.invalid/step">go</button></div>');
+        else if (url.pathname === '/drawer-multiple') res.end('<form data-drawer-fragment></form><form data-drawer-fragment></form>');
+        else if (url.pathname === '/drawer-external') res.end('<form data-drawer-fragment method="post" action="https://example.invalid/write"></form>');
         else if (status) res.end('<div role="alert" data-ui-error><p>rejected ' + res.statusCode + '</p></div>');
-        else res.end('<p data-saved>' + (url.searchParams.get('message') || 'saved') + '</p><a data-write-next href="/saved/a%2Fb">edit</a><button type="button" id="dynamic" hx-post="/dynamic" hx-target="#result" data-write>again</button>');
+        else res.end('<p data-saved>' + (url.searchParams.get('message') || 'saved') + '</p><a data-write-next href="/saved/a%2Fb">edit</a><form method="post" action="/dynamic" data-write-target="#result" data-write-swap="innerHTML" data-write><button type="submit" id="dynamic">again</button></form>');
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -53,19 +57,23 @@ test('HTML 写基座的真实浏览器契约', async t => {
             const p = await browser.newPage();
             await p.setViewport({ width, height: 900, hasTouch });
             await p.goto(origin);
-            await p.setContent(`<meta name="csrf-token" content="meta-token"><div data-hx-progress hidden></div><section data-write-host><form id="f" hx-post="${target}" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write ${attrs}><input name="title" value="keep"><input name="csrf_token" value="form-token"><input name="tags" value="a"><input name="tags" value="b"><input type="file" name="file"><textarea name="editor">unsaved document</textarea>${fields}<div data-write-status hidden></div><button type="submit" id="save" name="intent" value="save">save</button><button id="disabled" disabled>disabled</button></form><div id="result">original</div></section>`);
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx.min.js'), 'utf8') });
+            await p.setContent(`<meta name="csrf-token" content="meta-token"><div data-request-progress hidden></div><section data-write-host><form id="f" method="post" action="${target}" data-write-target="#result" data-write-swap="innerHTML" data-write ${attrs}><input name="title" value="keep"><input name="csrf_token" value="form-token"><input name="tags" value="a"><input name="tags" value="b"><input type="file" ${attrs.includes('multipart/form-data') ? 'name="file"' : ''}><textarea name="editor">unsaved document</textarea>${fields}<div data-write-status hidden></div><button type="submit" id="save" name="intent" value="save">save</button><button id="disabled" disabled>disabled</button></form><div id="result">original</div></section>`);
             await p.evaluate(() => {
                 window.toasts = []; window.successes = 0; window.finals = 0; window.forbidden = 0;
                 window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
                 document.addEventListener('write:success', () => window.successes++);
-                document.addEventListener('htmx:finally:request', () => window.finals++);
+                document.addEventListener('wb:request-end', () => window.finals++);
                 document.addEventListener('forbidden-event', () => window.forbidden++);
             });
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8') });
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8') });
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx-progress.js'), 'utf8') });
-            await p.evaluate(() => htmx.process(document.body));
+            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'request.js'), 'utf8') });
+            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'request.js'), 'utf8') });
+            for (const name of ['native-form', 'request-progress']) await p.addScriptTag({path:path.join(UI_SRC, name + '.js')});
+            return p;
+        }
+        async function setupRead() {
+            const p = await setup();
+            for (const name of ['_util', 'primitives', 'read', 'index'])
+                await p.addScriptTag({path:path.join(UI_SRC, name + '.js')});
             return p;
         }
         async function settle(p, count = 1) {
@@ -78,9 +86,209 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 tone: document.querySelector('[data-write-status]')?.getAttribute('data-tone'),
                 result: document.querySelector('#result')?.textContent,
                 toasts: window.toasts, successes: window.successes, forbidden: window.forbidden,
-                progress: !document.querySelector('[data-hx-progress]').hidden,
+                progress: !document.querySelector('[data-request-progress]').hidden,
                 disabled: document.querySelector('#disabled')?.disabled, path: location.pathname }));
         }
+        await t.test('原生写表单独立运行', async () => {
+            const p = await browser.newPage();
+            try {
+                await p.goto(origin);
+                await p.setContent(`<div data-request-progress hidden></div>
+                    <form id="f" data-write method="post" action="/native-test?delay=100" data-write-target="result" data-write-swap="innerHTML">
+                    <input name="csrf_token" value="native-token"><input name="tags" value="a"><input name="tags" value="b">
+                    <input disabled name="ignore" value="x"><textarea name="editor">keep</textarea>
+                    <div data-write-status hidden></div><div data-write-result></div></form>
+                    <button form="f" id="save" name="intent" value="save" type="submit">save</button>`);
+                await p.evaluate(() => {
+                    window.finals = window.successes = 0;
+                    document.addEventListener('wb:request-end', () => window.finals++);
+                    document.addEventListener('write:success', () => window.successes++);
+                });
+                for (const name of ['request', 'native-form', 'request-progress', 'confirm'])
+                    await p.addScriptTag({path: path.join(UI_SRC, name + '.js')});
+                let count = 0;
+                const wait = (n = 1) => p.waitForFunction(expect => window.finals >= expect, {timeout:4000}, count += n);
+                const before = received.length;
+                assert.equal(await p.evaluate(() => {
+                    f.requestSubmit(save);
+                    f.requestSubmit();
+                    return save.disabled && f.getAttribute('aria-busy') === 'true';
+                }), true);
+                await wait();
+                const writes = received.slice(before).filter(r => r.path === '/native-test');
+                assert.equal(writes.length, 1);
+                assert.equal(writes[0].headers['x-csrf-token'], 'native-token');
+                assert.deepEqual([...new URLSearchParams(writes[0].body)], [
+                    ['csrf_token','native-token'], ['tags','a'], ['tags','b'], ['editor','keep'], ['intent','save']
+                ]);
+                assert.equal(await p.evaluate(() => save.disabled || f.hasAttribute('aria-busy')), false);
+                for (const url of ['/status/422', '/status/200', '/json', '/login', '/hx', '/redirect', '/network']) {
+                    await p.evaluate(url => { f.setAttribute('action', url); f.requestSubmit(save); }, url);
+                    await wait();
+                    const s = await p.evaluate(() => ({
+                        successes, input:f.elements.editor.value, error:f.querySelector('[data-write-status]').textContent,
+                        saved:f.querySelector('[data-saved]')?.textContent
+                    }));
+                    assert.equal(s.successes, 1, url);
+                    assert.equal(s.input, 'keep');
+                    assert.equal(s.saved, 'saved');
+                    assert.ok(s.error, url);
+                    if (url === '/status/422') assert.match(s.error, /rejected 422/);
+                }
+                await p.evaluate(() => {
+                    f.dataset.confirm = '确认提交？';
+                    f.setAttribute('action', '/native-confirm');
+                    f.requestSubmit(save);
+                });
+                await p.click('.wb-confirm-cancel');
+                await p.waitForSelector('dialog:not([open])');
+                assert.equal(await p.evaluate(() => window.finals), count);
+                await p.click('#save');
+                await p.click('.wb-confirm-ok');
+                await wait();
+                const confirmed = received.slice(before).filter(r => r.path === '/native-confirm');
+                assert.equal(confirmed.length, 1);
+                assert.equal(new URLSearchParams(confirmed[0].body).get('intent'), 'save');
+                await p.evaluate(() => { delete f.dataset.confirm; });
+                await p.evaluate(() => {
+                    WBUI.writeBase.registerPayloadBuilder('structured', (form, button) => ({intent:button.value}));
+                    f.dataset.writeBuilder = 'structured';
+                    f.setAttribute('action', '/native-json');
+                    f.requestSubmit(save);
+                });
+                await wait();
+                const json = received.findLast(r => r.path === '/native-json');
+                assert.equal(json.headers['content-type'], 'application/json');
+                assert.deepEqual(JSON.parse(json.body), {intent:'save'});
+                await p.evaluate(() => {
+                    document.body.insertAdjacentHTML('beforeend', `<form id="upload" data-write method="post" action="/native-upload"
+                        enctype="multipart/form-data" data-write-target="this" data-write-swap="outerHTML">
+                        <input name="csrf_token" value="token"><input type="file" name="file"></form>`);
+                    const data = new DataTransfer();
+                    data.items.add(new File(['file contents'], 'sample.txt'));
+                    upload.elements.file.files = data.files;
+                    upload.requestSubmit();
+                });
+                await wait();
+                const multipart = received.findLast(r => r.path === '/native-upload');
+                assert.match(multipart.headers['content-type'], /multipart\/form-data; boundary=/);
+                assert.match(multipart.body, /filename="sample.txt"[\s\S]+file contents/);
+                assert.equal(await p.$('#upload'), null);
+                await p.evaluate(() => {
+                    document.body.insertAdjacentHTML('beforeend', '<div id="shared"></div>');
+                    for (const query of ['delay=200&message=slow','message=fast']) {
+                        const form = f.cloneNode(true);
+                        form.removeAttribute('id');
+                        delete form.dataset.writeBuilder;
+                        form.dataset.writeTarget = '#shared';
+                        form.setAttribute('action','/native-race?' + query);
+                        document.body.append(form);
+                        form.requestSubmit();
+                    }
+                });
+                await wait(2);
+                assert.deepEqual(await p.evaluate(() => [successes, shared.querySelector('[data-saved]').textContent]), [5,'fast']);
+                await p.evaluate(() => {
+                    f.setAttribute('action', '/native-blocked');
+                    delete f.dataset.writeBuilder;
+                    window.WPSitePreview = {active:true};
+                    f.requestSubmit(save);
+                    window.WPSitePreview.active = false;
+                    f.elements.csrf_token.remove();
+                    f.requestSubmit(save);
+                });
+                await wait();
+                assert.equal(await p.evaluate(() => window.finals), count);
+                assert.equal(await p.evaluate(() => window.successes), 5);
+                assert.equal(received.some(r => r.path === '/native-blocked'), false);
+            } finally { await p.close(); }
+        });
+        await t.test('原生批量写入只锁所属按钮，具名提交、重复字段和同名属性不会错投', async () => {
+            const p = await setup();
+            try {
+                for (const name of ['_util','confirm','dirty_guard','index'])
+                    await p.addScriptTag({path:path.join(UI_SRC, name + '.js')});
+                await p.evaluate(() => {
+                    document.body.innerHTML = `<form id="bulk" method="post" action="/native-bulk?delay=300"
+                        data-write data-write-target="result" data-write-swap="innerHTML" data-dirty-guard data-confirm="保存？">
+                        <input name="method" value="transfer"><input name="enctype" value="text">
+                        <input name="ids" type="checkbox" checked value="one">
+                        <button id="inner" type="button">修改选项</button>
+                        <button id="locked" type="button" disabled>无权限</button>
+                        <button id="foreign" type="submit" form="other">其他表单</button>
+                        <p data-write-status hidden></p><div data-write-result></div></form>
+                        <form id="other"></form>
+                        <input form="bulk" name="ids" type="checkbox" checked value="two">
+                        <button id="outside" type="submit" form="bulk" name="action" value="approve" data-confirm="批准？">批准</button>`;
+                });
+                const before = received.length;
+                await p.evaluate(() => bulk.requestSubmit(outside));
+                assert.equal(await p.$eval('.wb-confirm-msg', el => el.textContent), '批准？');
+                await p.click('.wb-confirm-cancel');
+                await p.waitForSelector('dialog:not([open])');
+                assert.equal(received.length, before);
+                await p.click('#outside');
+                await p.click('.wb-confirm-ok');
+                assert.deepEqual(await p.evaluate(() => {
+                    bulk.requestSubmit();
+                    return [outside.disabled, inner.disabled, locked.disabled, foreign.disabled, document.querySelector('dialog').open];
+                }), [true, true, true, false, false]);
+                await settle(p);
+                assert.deepEqual(await p.evaluate(() => [outside.disabled, inner.disabled, locked.disabled, foreign.disabled]), [false,false,true,false]);
+                assert.deepEqual(received.slice(before).map(r => r.path), ['/native-bulk']);
+                assert.deepEqual([...new URLSearchParams(received[before].body)], [
+                    ['method','transfer'], ['enctype','text'], ['ids','one'], ['ids','two'], ['action','approve']
+                ]);
+                await p.click('#outside');
+                await p.waitForSelector('dialog[open]');
+                await p.evaluate(() => outside.setAttribute('form', 'other'));
+                await p.click('.wb-confirm-ok');
+                await p.waitForSelector('dialog:not([open])');
+                assert.equal(await p.evaluate(() => window.finals), 1);
+            } finally { await p.close(); }
+        });
+        await t.test('原生保存表单内独立 formaction 操作不继承保存副作用，成功失败各自更新', async () => {
+            const p = await browser.newPage();
+            await p.goto(origin);
+            try {
+                await p.evaluate(() => {
+                    document.addEventListener('wb:request-end', () => window.finals++);
+                    window.finals = 0;
+                    window.owners = [];
+                    document.addEventListener('write:success', e => owners.push(e.detail.owner.id));
+                    document.body.innerHTML = `<form id="locale" method="post" action="/native-save" data-dirty-guard
+                        data-write data-write-target="result" data-write-swap="innerHTML" data-write-next="/forbidden">
+                        <input name="csrf_token" value="current"><input name="lang" id="lang">
+                        <div id="rows">original</div>
+                        <button id="add" type="submit" formmethod="post" name="action" value="add" data-confirm="添加？" formaction="/native-row"
+                            data-write-target="#rows" data-write-swap="innerHTML">添加</button>
+                        <button id="reject" type="submit" formaction="/status/422" data-write-target="#rows" data-write-swap="innerHTML">错误</button>
+                        <button id="save" type="submit">保存</button>
+                        <p data-write-status hidden></p><div data-write-result></div></form>`;
+                });
+                await p.addScriptTag({path:path.join(__dirname, 'admin-ui.bundle.min.js')});
+                assert.equal(await p.evaluate(() => typeof window.htmx), 'undefined');
+                const before = received.length;
+                await p.type('#lang', 'fr');
+                await p.click('#add');
+                await p.click('.wb-confirm-ok');
+                await settle(p);
+                assert.equal(received[before].path, '/native-row');
+                assert.equal(received[before].headers['x-csrf-token'], 'current');
+                assert.equal(new URLSearchParams(received[before].body).get('lang'), 'fr');
+                assert.equal(new URLSearchParams(received[before].body).get('action'), 'add');
+                assert.deepEqual(await p.evaluate(() => [owners, locale.dataset.dirty, rows.querySelector('[data-saved]')?.textContent]), [['add'],'1','saved']);
+                await p.click('#reject');
+                await settle(p,2);
+                assert.match(await p.$eval('[data-write-status]', el => el.textContent), /rejected 422/);
+                assert.equal(await p.$eval('#rows [data-saved]', el => el.textContent), 'saved');
+                await p.evaluate(() => delete locale.dataset.writeNext);
+                await p.click('#save');
+                await settle(p,3);
+                assert.deepEqual(received.slice(before).map(r => r.path), ['/native-row','/status/422','/native-save']);
+                assert.deepEqual(await p.evaluate(() => [owners, locale.hasAttribute('data-dirty'), locale.querySelector('[data-write-status]').hidden]), [['add','locale'],false,true]);
+            } finally { await p.close(); }
+        });
         await t.test('三个视口：标准表单、重复字段、具名按钮、CSRF 与 HTML 原生交换', async () => {
             for (const width of [1440, 768, 375]) {
                 const p = await setup('/save', '', '', width);
@@ -125,14 +333,15 @@ test('HTML 写基座的真实浏览器契约', async t => {
         });
         await t.test('GET 局部界面同样拒绝失败交换、JSON、整页与后端导航，不发送写令牌', async () => {
             for (const path of ['/read', '/status/401', '/status/422', '/json', '/login', '/network', '/redirect', '/hx']) {
-                const p = await setup(path);
+                const p = await setupRead();
                 await p.evaluate(path => {
-                    const form = document.querySelector('form');
-                    form.removeAttribute('hx-post'); form.removeAttribute('data-write');
-                    form.setAttribute('hx-get', path);
-                    form.querySelector('[name=csrf_token]').remove();
-                    document.querySelector('meta').remove();
-                    htmx.process(form);
+                    const form = document.createElement('form');
+                    form.method = 'get';
+                    form.action = path;
+                    form.dataset.readTarget = '#result';
+                    form.dataset.readSwap = 'innerHTML';
+                    form.innerHTML = '<input name="title" value="keep"><button id="save" type="submit">查找</button><p data-write-status hidden></p>';
+                    document.querySelector('#f').replaceWith(form);
                 }, path);
                 await p.click('#save'); await settle(p);
                 const s = await state(p);
@@ -143,35 +352,37 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 const request = received.filter(r => r.path === path).at(-1);
                 assert.equal(request.headers['x-csrf-token'], undefined, path);
                 assert.equal(request.headers.accept, 'text/html', path);
+                assert.equal(request.headers['hx-request'], undefined, path);
                 await p.close();
             }
         });
         await t.test('不同 GET 入口共用目标时只接受最新请求，各自目标互不失效', async () => {
             for (const older of ['/read', '/status/409', '/json']) {
                 for (const newer of ['/read', '/status/422']) {
-                    const p = await setup();
+                    const p = await setupRead();
                     await p.evaluate(({ older, newer }) => {
                         const host = document.createElement('section');
                         host.setAttribute('data-write-host', '');
-                        host.innerHTML = `<button id="older" type="button" hx-get="${older}?delay=150&message=older" hx-target="#result" hx-swap="innerHTML">older</button><button id="newer" type="button" hx-get="${newer}?delay=10&message=newer" hx-target="#result" hx-swap="innerHTML">newer</button><div id="read-status" data-write-status hidden></div>`;
-                        document.body.appendChild(host); htmx.process(host);
+                        host.innerHTML = `<button id="older" type="button" data-read-src="${older}?delay=150&message=older" data-read-target="#result" data-read-swap="innerHTML">older</button><button id="newer" type="button" data-read-src="${newer}?delay=10&message=newer" data-read-target="#result" data-read-swap="innerHTML">newer</button><div id="read-status" data-write-status hidden></div>`;
+                        document.body.appendChild(host);
                     }, { older, newer });
                     const started = p.waitForRequest(request => request.url().includes('delay=150'));
                     await p.click('#older'); await started;
                     await p.click('#newer'); await settle(p, 2);
                     const s = await state(p);
                     assert.equal(s.result, newer === '/read' ? 'newereditagain' : 'original', older + ' -> ' + newer);
-                    assert.equal(await p.$eval('#read-status', node => node.textContent), newer === '/read' ? '' : 'rejected 422');
+                    assert.equal(await p.$eval('#read-status', node => node.firstChild?.textContent || ''), newer === '/read' ? '' : 'rejected 422');
+                    assert.equal(await p.$$eval('#read-status [data-read-retry]', nodes => nodes.length), newer === '/read' ? 0 : 1);
                     assert.equal(s.toasts.length, 0); assert.equal(s.successes, 0); assert.equal(s.progress, false);
                     assert.equal(await p.$$eval('#older, #newer', nodes => nodes.some(node => node.hasAttribute('aria-busy'))), false);
                     await p.close();
                 }
             }
-            const p = await setup();
+            const p = await setupRead();
             await p.evaluate(() => {
                 const host = document.createElement('section');
-                host.innerHTML = '<button id="older" hx-get="/read?delay=100&message=older" hx-target="#result">older</button><button id="newer" hx-get="/read?delay=10&message=newer" hx-target="#other">newer</button><div id="other"></div>';
-                document.body.appendChild(host); htmx.process(host);
+                host.innerHTML = '<button id="older" data-read-src="/read?delay=100&message=older" data-read-target="#result" data-read-swap="innerHTML">older</button><button id="newer" data-read-src="/read?delay=10&message=newer" data-read-target="#other" data-read-swap="innerHTML">newer</button><div id="other"></div>';
+                document.body.appendChild(host);
             });
             await p.click('#older'); await p.click('#newer'); await settle(p, 2);
             assert.equal((await state(p)).result, 'oldereditagain');
@@ -197,7 +408,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 p.on('pageerror', error => errors.push(error.message));
                 await p.evaluate(() => {
                     document.querySelector('[data-write-host]').remove();
-                    document.body.insertAdjacentHTML('beforeend', '<button id="open" data-drawer-open="#edit-template">open</button><template id="edit-template"><form data-write hx-post="/status/422" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"><input name="title" value="draft"><select name="choice" data-ui-select><option value="a">A</option><option value="b">B</option></select><div data-write-status hidden></div><button id="save" type="submit">save</button></form></template><aside data-drawer hidden><header><span data-drawer-title></span><button data-drawer-close>close</button></header><div data-drawer-body></div></aside><div data-drawer-mask hidden></div><div id="result">original</div>');
+                    document.body.insertAdjacentHTML('beforeend', '<button id="open" data-drawer-open="#edit-template">open</button><template id="edit-template"><form data-write method="post" action="/status/422" data-write-target="#result" data-write-swap="innerHTML"><input name="title" value="draft"><select name="choice" data-ui-select><option value="a">A</option><option value="b">B</option></select><div data-write-status hidden></div><button id="save" type="submit">save</button></form></template><aside data-drawer hidden><header><span data-drawer-title></span><button data-drawer-close>close</button></header><div data-drawer-body></div></aside><div data-drawer-mask hidden></div><div id="result">original</div>');
                 });
                 for (const name of ['_util.js', 'select.js', 'drawer.js', 'index.js']) {
                     await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, name), 'utf8') });
@@ -215,7 +426,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 assert.equal(await p.$eval('[name=title]', node => node.value), 'draft');
                 assert.equal(await p.$eval('select', node => node.value), 'b');
                 await p.evaluate(() => {
-                    document.querySelector('[data-drawer] form').setAttribute('hx-post', '/drawer-late?delay=150');
+                    document.querySelector('[data-drawer] form').setAttribute('action', '/drawer-late?delay=150');
                     document.querySelector('#save').click();
                 });
                 await p.keyboard.press('Escape');
@@ -233,19 +444,18 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 await p.close();
             }
         });
-        await t.test('远程抽屉由 HTMX 加载 HTML：三视口、失败隔离及关闭重开后的迟到响应', async () => {
+        await t.test('原生远程抽屉表单：三视口、失败隔离及关闭重开后的迟到响应', async () => {
             for (const width of [1440, 768, 375]) {
                 const p = await setup('/unused', '', '', width, true);
                 const errors = [];
                 p.on('pageerror', error => errors.push(error.message));
                 await p.evaluate(() => {
                     document.querySelector('[data-write-host]').remove();
-                    document.body.insertAdjacentHTML('beforeend', '<form id="background-form"><div id="background-error" data-write-status>bulk-error</div><button id="remote" type="button" data-drawer-open hx-get="/drawer" hx-target="#remote-body" hx-swap="innerHTML">remote</button></form><aside data-drawer data-write-host hidden><header><span data-drawer-title></span><button data-drawer-close>close</button></header><div id="remote-error" data-write-status hidden></div><div id="remote-body" data-drawer-body></div></aside><div data-drawer-mask hidden></div><div id="result">original</div>');
+                    document.body.insertAdjacentHTML('beforeend', '<form id="background-form"><div id="background-error" data-write-status>bulk-error</div><button id="remote" type="button" data-drawer-open data-drawer-src="/drawer">remote</button></form><aside data-drawer data-write-host hidden><header><span data-drawer-title></span><button data-drawer-close>close</button></header><div id="remote-error" data-write-status hidden></div><div id="remote-body" data-drawer-body></div></aside><div data-drawer-mask hidden></div><div id="result">original</div>');
                 });
                 for (const name of ['_util.js', 'select.js', 'drawer.js', 'index.js']) {
                     await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, name), 'utf8') });
                 }
-                await p.evaluate(() => htmx.process(document.body));
                 await p.tap('#remote'); await settle(p);
                 assert.equal(await p.$eval('[data-drawer]', node => node.hidden), false);
                 await p.waitForSelector('#remote-body .wbs-trigger');
@@ -259,8 +469,9 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 await p.keyboard.press('Escape');
                 assert.equal(await p.evaluate(() => document.activeElement.id), 'remote');
                 let finals = 2;
-                for (const path of ['/status/401', '/status/422', '/json', '/login', '/network', '/redirect', '/hx', '/drawer-active', '/drawer-external', '/read']) {
-                    await p.evaluate(path => document.querySelector('#remote').setAttribute('hx-get', path), path);
+                for (const path of ['/status/401', '/status/422', '/json', '/login', '/network', '/redirect', '/hx', '/drawer-active',
+                    '/drawer-external', '/drawer-bad-action', '/drawer-bad-step', '/drawer-multiple', '/read']) {
+                    await p.evaluate(path => document.querySelector('#remote').setAttribute('data-drawer-src', path), path);
                     await p.tap('#remote'); await settle(p, ++finals);
                     assert.equal(await p.$eval('#remote-body', node => node.children.length), 0, path);
                     assert.equal(await p.$eval('#remote-error', node => node.hidden), false, path);
@@ -270,11 +481,11 @@ test('HTML 写基座的真实浏览器契约', async t => {
                     await p.keyboard.press('Escape');
                 }
                 for (const path of ['/drawer', '/status/409', '/json']) {
-                    await p.evaluate(path => document.querySelector('#remote').setAttribute('hx-get', path + '?delay=150&message=obsolete'), path);
+                    await p.evaluate(path => document.querySelector('#remote').setAttribute('data-drawer-src', path + '?delay=150&message=obsolete'), path);
                     const started = p.waitForRequest(request => request.url().includes('delay=150'));
                     await p.tap('#remote'); await started;
                     await p.keyboard.press('Escape');
-                    await p.evaluate(() => document.querySelector('#remote').setAttribute('hx-get', '/drawer?message=current'));
+                    await p.evaluate(() => document.querySelector('#remote').setAttribute('data-drawer-src', '/drawer?message=current'));
                     await p.tap('#remote'); await settle(p, finals += 2);
                     assert.equal(await p.$eval('#remote-body input', node => node.value), 'current');
                     assert.equal(await p.$eval('#remote-error', node => node.hidden), true);
@@ -290,6 +501,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
             for (const request of received.filter(request => request.path === '/drawer')) {
                 assert.equal(request.headers.accept, 'text/html');
                 assert.equal(request.headers['x-csrf-token'], undefined);
+                assert.equal(request.headers['hx-request'], undefined);
             }
         });
         await t.test('下拉移除后断开观察与旧监听，节点移动不销毁，重新挂载只增强一次', async () => {
@@ -340,7 +552,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
             await p.close();
         });
         await t.test('明确 multipart 保留文件与 boundary', async () => {
-            const p = await setup('/upload', 'hx-encoding="multipart/form-data"');
+            const p = await setup('/upload', 'enctype="multipart/form-data"');
             await p.evaluate(() => {
                 const transfer = new DataTransfer(); transfer.items.add(new File(['upload-content'], 'sample.txt'));
                 document.querySelector('[type=file]').files = transfer.files;
@@ -372,12 +584,78 @@ test('HTML 写基座的真实浏览器契约', async t => {
                     const f = document.querySelector('form');
                     if (kind === 'csrf') { f.elements.csrf_token.remove(); document.querySelector('meta').remove(); }
                     if (kind === 'builder') f.setAttribute('data-write-builder', 'unknown');
-                    if (kind === 'origin') f.setAttribute('hx-post', 'https://example.invalid/write');
+                    if (kind === 'origin') f.setAttribute('action', 'https://example.invalid/write');
                 }, kind);
                 const before = received.filter(r => r.path === '/not-sent').length;
-                await p.click('#save'); await settle(p);
-                assert.equal((await state(p)).tone, 'error'); assert.equal((await state(p)).toasts.length, 1);
+                await p.click('#save');
+                if (kind !== 'origin') await settle(p);
+                assert.equal((await state(p)).tone, 'error');
+                assert.equal((await state(p)).toasts.length, kind === 'origin' ? 0 : 1);
                 assert.equal(received.filter(r => r.path === '/not-sent').length, before);
+                await p.close();
+            }
+        });
+        await t.test('访客只加载两个公共脚本，外层替换后仍按本次提交对象通知成功，预览禁止写入', async () => {
+            for (const preview of [true, false]) {
+                const p = await browser.newPage();
+                await p.goto(origin);
+                await p.setContent(`<meta name="site-preview-mode" content="${preview ? 'readonly' : ''}">
+                    <form id="workflow" method="post" action="/workflow" data-write data-write-session="visitor"
+                        data-write-target="this" data-write-swap="outerHTML">
+                        <input name="draft" value="original"><input type="password" name="password" value="private">
+                        <div data-write-status hidden></div><button id="submit">send</button>
+                    </form>`);
+                await p.evaluate(() => {
+                    window.WPSiteSession = {csrfToken:'visitor-token'};
+                    window.log = [];
+                    const snapshots = new WeakMap();
+                    const form = document.querySelector('form');
+                    document.addEventListener('write:start', ({detail}) => {
+                        snapshots.set(detail.requestKey, detail.owner.elements.draft.value);
+                        log.push([Object.keys(detail).sort(), detail.owner === form, detail.owner.isConnected]);
+                    });
+                    document.addEventListener('write:success', ({detail}) => {
+                        log.push([Object.keys(detail).sort(), detail.owner === form, detail.owner.isConnected,
+                            snapshots.get(detail.requestKey), Object.keys(detail.requestKey)]);
+                    });
+                });
+                if (preview) await p.addScriptTag({path:path.join(UI_SRC, 'site-preview.js')});
+                for (const name of ['request', 'native-form']) await p.addScriptTag({path:path.join(UI_SRC,name+'.js')});
+                const before = received.filter(r => r.path === '/workflow').length;
+                await p.evaluate(() => {
+                    const form = document.querySelector('form');
+                    form.requestSubmit();
+                    form.elements.draft.value = 'edited';
+                });
+                if (preview) {
+                    assert.match(await p.$eval('[data-write-status]', el => el.textContent), /模拟预览/);
+                    assert.deepEqual(await p.evaluate(() => log), []);
+                } else {
+                    await p.waitForSelector('[data-saved]', {timeout:3000});
+                    assert.deepEqual(await p.evaluate(() => log), [
+                        [['owner','requestKey'], true, true],
+                        [['owner','requestKey'], true, false, 'original', []]
+                    ]);
+                }
+                assert.equal(received.filter(r => r.path === '/workflow').length, before + Number(!preview));
+                assert.equal(await p.evaluate(() => typeof window.htmx), 'undefined');
+                await p.close();
+            }
+        });
+        await t.test('访客成功状态码不能放行活动内容或已切换会话的旧响应', async () => {
+            for (const path of ['/visitor-active', '/visitor-replaced?delay=150']) {
+                const p = await setup(path, 'data-write-session="visitor"');
+                await p.evaluate(() => {
+                    window.WPSiteSession = { csrfToken: 'old' };
+                    document.querySelector('#f').requestSubmit();
+                    if (document.querySelector('#f').action.includes('replaced')) window.WPSiteSession = {csrfToken:'new'};
+                });
+                await settle(p);
+                const s = await state(p);
+                assert.equal(s.result, 'original', path);
+                assert.equal(s.successes, 0, path);
+                if (path === '/visitor-active') assert.equal(s.tone, 'error');
+                else assert.equal(s.toasts.length, 0);
                 await p.close();
             }
         });
@@ -402,12 +680,11 @@ test('HTML 写基座的真实浏览器契约', async t => {
                     window.WPSiteSession = { csrfToken: 'visitor-token' };
                     const other = document.querySelector('#f').cloneNode(true);
                     other.id = 'visitor-other';
-                    other.setAttribute('hx-post', newer + '?delay=10');
-                    other.setAttribute('hx-target', '#other-result');
+                    other.setAttribute('action', newer + '?delay=10');
+                    other.setAttribute('data-write-target', '#other-result');
                     for (const node of other.querySelectorAll('[id]')) node.removeAttribute('id');
                     document.body.append(other);
                     document.body.insertAdjacentHTML('beforeend', '<div id="other-result">other original</div>');
-                    htmx.process(other);
                 }, newer);
                 const started = p.waitForRequest(request => request.url().includes(older + '?delay=150'));
                 await p.click('#save'); await started;
@@ -450,14 +727,16 @@ test('HTML 写基座的真实浏览器契约', async t => {
             assert.equal(received.filter(r => r.path === '/slow').length, 1);
             assert.equal((await state(p)).successes, 1);
             await p.close();
-            const cancel = await setup('/cancel', 'hx-confirm="确认提交？"');
-            const dismissed = new Promise(resolve => cancel.once('dialog', async dialog => { await dialog.dismiss(); resolve(); }));
-            await cancel.click('#save'); await dismissed; await settle(cancel);
+            const cancel = await setup('/cancel', 'data-confirm="确认提交？"');
+            for (const name of ['_util','confirm']) await cancel.addScriptTag({path:path.join(UI_SRC,name+'.js')});
+            await cancel.click('#save'); await cancel.click('.wb-confirm-cancel');
+            assert.equal(await cancel.evaluate(() => window.finals), 0);
             assert.equal(received.filter(r => r.path === '/cancel').length, 0);
             assert.equal((await state(cancel)).toasts.length, 0); assert.equal((await state(cancel)).progress, false);
             await cancel.close();
             const slow = await setup('/timeout?delay=150');
-            await slow.evaluate(() => { htmx.config.defaultTimeout = 30; });
+            await slow.evaluate(() => { const timer = window.setTimeout;
+                window.setTimeout = (fn, ms, ...args) => timer(fn, ms === 30000 ? 30 : ms, ...args); });
             await slow.click('#save'); await settle(slow);
             assert.equal((await state(slow)).tone, 'error'); assert.equal((await state(slow)).toasts.length, 1);
             assert.equal((await state(slow)).result, 'original'); await slow.close();
@@ -467,11 +746,10 @@ test('HTML 写基座的真实浏览器契约', async t => {
             await p.evaluate(() => {
                 const other = document.querySelector('form').cloneNode(true);
                 other.id = 'other';
-                other.setAttribute('hx-post', '/status/422');
+                other.setAttribute('action', '/status/422');
                 other.querySelector('[data-write-status]').remove();
                 for (const node of other.querySelectorAll('[id]')) node.removeAttribute('id');
                 document.querySelector('[data-write-host]').append(other);
-                htmx.process(other);
                 other.requestSubmit();
             });
             await settle(p);
@@ -488,12 +766,12 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 const p = await setup(oldPath);
                 await p.evaluate(() => {
                     const form = document.querySelector('form');
-                    form.removeAttribute('hx-sync');
-                    form.removeAttribute('hx-disable');
-                    form.insertAdjacentHTML('beforeend', '<button type="button" id="newer" hx-post="/race-new?message=new" hx-target="#result" hx-sync="this:drop" data-write>newer</button>');
-                    htmx.process(form);
-                    form.requestSubmit();
-                    document.querySelector('#newer').click();
+                    const send = action => WBUI.writeBase.request({
+                        method:'POST', action, form, target:document.getElementById('result'),
+                        swap:'innerHTML', body:new URLSearchParams(), isCurrent:()=>true
+                    });
+                    send(form.getAttribute('action'));
+                    send('/race-new?message=new');
                 });
                 await p.waitForFunction(() => window.finals === 1);
                 assert.match((await state(p)).result, /new/);

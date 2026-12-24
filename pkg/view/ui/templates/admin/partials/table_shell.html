@@ -48,7 +48,7 @@
 
 {* tableOpen：滚动容器 + <table> + <thead><tr> + 可选全选列。 *}
 {{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true)}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
-    <table class="{{cls}}"{{if selectable}} data-selectable{{end}}{{if key != ""}} data-list-key="{{key}}"{{end}}{{if !pinCheck}} data-pin-check="false"{{end}}{{if !pinActions}} data-pin-actions="false"{{end}}>
+    <table class="{{cls}}"{{if selectable}} data-selectable{{end}}{{if key != ""}} data-list-key="{{key}}"{{end}}{{if !pinCheck}} data-pin-check="false"{{end}}{{if !pinActions}} data-pin-actions="false"{{end}}{{yield content}}>
         <thead>
             <tr>{{if selectable}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}{{end}}
 

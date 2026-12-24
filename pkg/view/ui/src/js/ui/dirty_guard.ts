@@ -1,14 +1,14 @@
 /* ui/dirty_guard.ts — 表单「有未保存改动」的守卫。
 
  * 契约（模板侧）：
- *   <form data-dirty-guard hx-post="/admin/x">…
+ *   <form data-dirty-guard data-write method="post" action="/admin/x" data-write-target="result" data-write-swap="innerHTML">…
  *     <a href="/admin/list" data-dirty-guard-exit>取消</a>
  *   </form>
  *
  * 三件事：
  * 1. 有改动时给 form 打 data-dirty="1"（CSS 可据此显示「未保存」）；
  * 2. 点 [data-dirty-guard-exit] 或切走页面时先确认（WBUI.confirm / beforeunload）；
- * 3. 提交成功后清标记 —— 由 write-base 在成功交换后调 WBUI.dirty.clear(form)。
+ * 3. 提交成功后清标记 —— 仅在收到当前表单的 write:success 后清除。
  *
  * 为什么单独一个文件：dirty 状态是跨控件事实（抽屉关闭、tab 切换都要问它），
  * 挂在某个业务控件里会让其它控件反向依赖它。
@@ -62,7 +62,9 @@
     }
 
     function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLFormElement>('form[data-dirty-guard]', root), function (form) {
+        const forms = Array.from(WBUI.$$<HTMLFormElement>('form[data-dirty-guard]', root));
+        if (root instanceof HTMLFormElement && root.hasAttribute('data-dirty-guard')) forms.unshift(root);
+        forms.forEach(function (form) {
             if (!WBUI.markOnce(form, 'Dirty')) { return; }
             form.dataset['wbuiBaseline'] = snapshot(form);
 
@@ -84,8 +86,8 @@
             };
             form.addEventListener('input', mark);
             form.addEventListener('change', mark);
-            // HTMX 写表单仅在 write:success 确认成功后才清脏与标 saved（失败/断网绝不误标已保存）；
-            // 普通非 HTMX 原生提交表单仍在 submit 时放行离开。
+            // 局部写表单仅在 write:success 确认成功后才清脏与标 saved（失败/断网绝不误标已保存）；
+            // 整页提交的表单仍在 submit 时放行离开。
             if (form.hasAttribute('data-write')) {
                 form.addEventListener('write:success', function (e) {
                     if (e.target === form) { markSaved(); }

@@ -1,8 +1,8 @@
 /* ui/drawer.js — 抽屉开合、焦点、内容生命周期与 URL 历史，不负责网络或 JSON 展示。
- * 本地：data-drawer-open="#template"；远程：data-drawer-open + hx-get + hx-target。
- * Jet 提供外壳、错误区和片段；远程请求与交换统一交给 HTMX。
+ * 本地：data-drawer-open="#template"；远程：data-drawer-open + data-drawer-src。
+ * Jet 提供外壳、错误区和片段；远程请求和片段校验交给共享请求基座。
  *
- * URL 协议：本地写 ?drawer=<选择器>，远程写 ?drawer-url=<opener 的 hx-get 原值>。
+ * URL 协议：本地写 ?drawer=<选择器>，远程写 ?drawer-url=<opener 的 data-drawer-src 原值>。
  * 打开时 push 一条本页条目；抽屉已开时切换内容原地 replace，避免后退回到上一个抽屉。
  * 关闭时按条目来源分流：本页 push 的条目 history.back()；带抽屉 URL 直达的条目
  * replaceState 清除参数，绝不 history.back() 离开页面。
@@ -12,12 +12,11 @@
 
     // 抽屉落点的最小形状：按 URL/历史状态查找 opener 只需要标识与远程标记。
     interface DrawerRef {
-        opener?: HTMLElement | null;
         identity?: string | null;
         remote: boolean;
     }
 
-    // 写进 history.state.wbDrawer 的抽屉条目；opener 只在打开期间挂在内存里的 current 上。
+    // 写进 history.state.wbDrawer 的抽屉条目只记录地址和来源。
     interface DrawerEntry extends DrawerRef {
         pushed: boolean;
     }
@@ -44,8 +43,8 @@
     var returnFocus: HTMLElement | null = null, inertSiblings: HTMLElement[] = [];
     var historyApi = global.history;
     var locationApi = global.location;
-    var current: DrawerEntry | null = null;      // { opener, identity, remote, pushed }
-    var restoring = false;   // 直达/历史恢复期间，真实 opener 点击不得再写历史
+    var current: DrawerEntry | null = null;
+    var loading: {action: string; controller: AbortController} | null = null;
     var popping = false;     // popstate 驱动期间不再写历史
     var pendingBack = false; // 主动关闭已回退自建条目，等待 popstate 收尾
     var pendingOpen: PendingOpen | null = null;  // 回退收尾期间的新打开请求，等落点稳定后重放
@@ -65,9 +64,7 @@
         if (state && typeof state === 'object') {
             var src = state as Record<string, unknown>;
             Object.keys(src).forEach(function (key) {
-                // 抽屉条目不携带 htmx 的历史标记：它会让 htmx 在回退时整页恢复，
-                // 覆盖抽屉自己的 URL/界面落点。
-                if (key !== 'wbDrawer' && key !== 'htmx') next[key] = src[key];
+                if (key !== 'wbDrawer') next[key] = src[key];
             });
         }
         return next;
@@ -109,17 +106,11 @@
 
     function findOpener(entry: DrawerRef | null): HTMLElement | null {
         if (!entry || !entry.identity || !document.querySelectorAll) return null;
-        if (entry.remote) {
-            var openers = document.querySelectorAll('[data-drawer-open][hx-get]');
-            for (var i = 0; i < openers.length; i++) {
-                if (openers[i].getAttribute('hx-get') === entry.identity) return openers[i] as HTMLElement;
-            }
-            return null;
-        }
-        // 本地标识是模板选择器：逐个 opener 比对属性原值，避免把值拼进选择器后注入。
-        var local = document.querySelectorAll('[data-drawer-open]:not([hx-get])');
-        for (var j = 0; j < local.length; j++) {
-            if (local[j].getAttribute('data-drawer-open') === entry.identity) return local[j] as HTMLElement;
+        // 逐个比对属性原值，避免拼接选择器。恢复时只认仍可操作的入口。
+        const selector = entry.remote ? '[data-drawer-open][data-drawer-src]' : '[data-drawer-open]:not([data-drawer-src])';
+        const key = entry.remote ? 'data-drawer-src' : 'data-drawer-open';
+        for (const opener of document.querySelectorAll<HTMLElement>(selector)) {
+            if (opener.getAttribute(key) === entry.identity && !opener.matches(':disabled, [aria-disabled="true"]')) return opener;
         }
         return null;
     }
@@ -130,15 +121,48 @@
     }
 
     function clearInvalid() {
-        current = null;
+        if (!drawer.hidden) finishClose(true);
         if (canHistory()) writeState(null, clearURL(), true);
         notifyInvalid();
     }
 
-    // 控件不直接触传输层：只广播被替换的 opener，由 htmx-bridge 翻译成 htmx:abort。
-    function discard(entry: DrawerRef | null) {
-        if (!entry || !entry.remote) return;
-        document.dispatchEvent(new CustomEvent('wbui:drawer-discard', { detail: { opener: entry.opener } }));
+    function discard() {
+        loading?.controller.abort();
+        loading = null;
+    }
+
+    function validSource(action: string | null): action is string {
+        return !!action && /^\/(?![/\\])/.test(action) && !/[\r\n\t]/.test(action);
+    }
+
+    // 初次打开和抽屉内的下一步共享一个请求槽。后者只在成功后替换内容。
+    async function load(action: string, retryStep?: () => void) {
+        if (!validSource(action) || !WBUI.writeBase) { notifyInvalid(); return; }
+        if (loading?.action === action) return;
+        discard();
+        const controller = new AbortController();
+        loading = {action, controller};
+        const target = body;
+        const status = drawer.querySelector<HTMLElement>(':scope > [data-write-status]');
+        if (status) {
+            status.hidden = true;
+            status.replaceChildren();
+        }
+        try {
+            const ok = await WBUI.writeBase.request({method:'GET', action, target, signal:controller.signal});
+            if (!ok && !controller.signal.aborted && target === body && status && !status.hidden) {
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'btn btn-sm';
+                retry.setAttribute('data-drawer-retry', '');
+                retry.textContent = document.querySelector('[data-request-progress]')?.getAttribute('data-retry') || '重试';
+                // 表单重试必须重新经过原生校验并采集最新输入。
+                retry.addEventListener('click', retryStep || (() => { void load(action); }));
+                status.append(retry);
+            }
+        } finally {
+            if (loading?.controller === controller) loading = null;
+        }
     }
 
     function resetBody() {
@@ -165,7 +189,7 @@
         }) as HTMLElement[];
     }
 
-    function requestHtmxScan(el: Element) {
+    function requestScan(el: Element) {
         document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: el } }));
     }
 
@@ -180,14 +204,14 @@
 
     function openDrawer(opener: HTMLElement, opts?: DrawerOpenOptions) {
         opts = opts || {};
-        var remote = opener.hasAttribute('hx-get');
+        var remote = opener.hasAttribute('data-drawer-src');
         var tplSel = opener.getAttribute('data-drawer-open');
         var tpl: HTMLTemplateElement | null = null;
         if (!remote && tplSel) {
             // 模板选择器可能随页面改版失效；querySelector 抛错不能中断整个点击。
             try { tpl = document.querySelector(tplSel) as HTMLTemplateElement | null; } catch (error) { tpl = null; }
         }
-        if (!tpl && !remote) {
+        if (!tpl?.content && !remote) {
             notifyInvalid();
             return;
         }
@@ -196,11 +220,12 @@
     }
 
     function openRemote(opener: HTMLElement, opts: DrawerOpenOptions) {
-        var identity = opener.getAttribute('hx-get');
-        if (!identity) { notifyInvalid(); return; }
+        var identity = opener.getAttribute('data-drawer-src');
+        if (!validSource(identity) || !WBUI.writeBase) { notifyInvalid(); return; }
+        if (current?.remote && current.identity === identity && loading?.action === identity) return;
         commit(opener, identity, true, opts);
-        body.setAttribute('aria-busy', 'true');
         drawer.focus();
+        void load(identity);
     }
 
     function openLocal(opener: HTMLElement, tpl: HTMLTemplateElement | null, tplSel: string | null, opts: DrawerOpenOptions) {
@@ -208,13 +233,12 @@
         commit(opener, tplSel, false, opts);
         // commit 已重置目标；本地模板必须随这一轮实例一起注入。
         body.appendChild(tpl!.content.cloneNode(true));
-        requestHtmxScan(body);
+        requestScan(body);
         activateDrawer(tplSel);
     }
 
     function commit(opener: HTMLElement, identity: string, remote: boolean, opts: DrawerOpenOptions) {
-        // 新内容不再使用旧请求：远程 GET 由适配层作废，其迟到响应不能命中新目标。
-        if (current && current.remote && current.identity !== identity) discard(current);
+        discard();
         var wasHidden = drawer.hidden || drawer.hasAttribute('data-closing');
         if (wasHidden) returnFocus = document.activeElement as HTMLElement | null;
         resetBody();
@@ -222,15 +246,12 @@
         setSize(opener);
         var state = drawerState();
         // 历史前进后退或直达恢复都不再写历史，只让界面与当前落点一致。
-        var mode: 'none' | 'push' | 'replace' = (popping || restoring) ? 'none' : (opts.history || (wasHidden ? 'push' : 'replace'));
+        var mode: 'none' | 'push' | 'replace' = popping ? 'none' : (opts.history || (wasHidden ? 'push' : 'replace'));
         // 条目来源决定关闭方式：push 的条目可后退，直达/替换来的条目只能原地清除。
         var pushed = mode === 'push' ? true
             : (mode === 'replace' ? (state ? !!state.pushed : !!(current && current.pushed)) : !!state);
-        current = { opener: opener, identity: identity, remote: remote, pushed: pushed };
+        current = { identity: identity, remote: remote, pushed: pushed };
         if (mode !== 'none' && canHistory()) {
-            // 当前条目去掉 htmx 历史标记：本仓不使用 hx-push-url，留着它回退时会被
-            // htmx 整页恢复，覆盖抽屉自己的关闭落点。
-            historyApi.replaceState(cleanState(state), '', locationApi.href);
             // 抽屉已开时切换内容原地替换，后退回到打开抽屉之前，而不是上一个抽屉。
             writeState({ identity: identity, remote: remote, pushed: pushed },
                 drawerURL(identity, remote), mode === 'replace');
@@ -322,6 +343,7 @@
         // 不在这里先关，否则浏览器回退时的聚焦恢复会被抽屉的焦点归还覆盖。
         if (!immediate && canHistory() && entry && entry.pushed && !popping) {
             // 只回退一次；重复的关闭入口（按钮 + Esc）不得再退一层。
+            discard();
             pendingBack = true;
             historyApi.back();
             return;
@@ -334,7 +356,7 @@
     function finishClose(immediate?: boolean) {
         if (!drawer || drawer.hidden) return;
         if (drawer.hasAttribute('data-closing') && !immediate) return;
-        if (current && current.remote) discard(current);
+        discard();
         current = null;
         inertSiblings.forEach(function (el) { el.inert = false; });
         inertSiblings = [];
@@ -364,19 +386,12 @@
         completeHide();
     }
 
-    // 按 URL/历史状态重开：远程走真实 opener 点击，让 HTMX 自己发出请求。
+    // 恢复只能使用当前页面授权后真实存在的入口，URL 参数不直接参与请求。
     function restoreFrom(entry: DrawerEntry) {
         var opener = findOpener(entry);
-        if (!opener) { clearInvalid(); return; }
+        if (!opener || (entry.remote && !validSource(entry.identity || null))) { clearInvalid(); return; }
         if (!drawer.hidden && current && current.identity === entry.identity) return;
-        if (current && current.remote && current.identity !== entry.identity) discard(current);
-        if (opener.hasAttribute('hx-get')) {
-            // 真实点击会再次进入 openDrawer；恢复期间按历史落点语义处理，不重复写历史。
-            restoring = true;
-            try { opener.click(); } finally { restoring = false; }
-        } else {
-            openDrawer(opener, { history: 'none' });
-        }
+        openDrawer(opener, {history:'none'});
     }
 
     // 回退收尾后再重放打开：不能直接提交新抽屉，否则随后的 popstate 会把新条目关掉。
@@ -384,14 +399,13 @@
         if (!queued || !queued.opener) return;
         var opener = queued.opener;
         if (opener.isConnected) {
-            // 真实点击让 HTMX 自己发请求；本地入口也会重新走 openDrawer。
-            opener.click();
+            openDrawer(opener, queued.opts);
             return;
         }
-        var remote = opener.hasAttribute('hx-get');
+        var remote = opener.hasAttribute('data-drawer-src');
         if (remote) {
-            var found = findOpener({ identity: opener.getAttribute('hx-get'), remote: true });
-            if (found) { found.click(); return; }
+            var found = findOpener({ identity: opener.getAttribute('data-drawer-src'), remote: true });
+            if (found) { openDrawer(found, queued.opts); return; }
             notifyInvalid();
             return;
         }
@@ -416,7 +430,7 @@
     function restoreOnLoad() {
         if (!drawer.hidden && !drawer.hasAttribute('data-closing')) return;
         var entry = drawerState() || restoreEntry();
-        // 等传输层完成首轮扫描再借真实 opener 点击：htmx 在自己的启动任务里认领 DOM。
+        // 等页面控件注册完成后再恢复，确保首次聚焦落在增强后的控件上。
         if (entry) {
             var restored = entry;
             setTimeout(function () { if (drawer.hidden || drawer.hasAttribute('data-closing')) restoreFrom(restored); }, 0);
@@ -440,11 +454,18 @@
             drawer.setAttribute('aria-labelledby', titleEl.id);
         }
 
-        // 捕获阶段先准备新目标；HTMX 随后的点击处理才解析 hx-target。
+        // 委托处理动态插入的入口和抽屉内切换。
         document.addEventListener('click', function (e) {
             var target = e.target as Element;
             var opener = target.closest('[data-drawer-open]') as HTMLElement | null;
-            if (!opener) return;
+            if (!opener) {
+                const step = target.closest('button[data-drawer-src]');
+                if (step && body.contains(step) && current && !pendingBack) {
+                    e.preventDefault();
+                    void load(step.getAttribute('data-drawer-src') || '');
+                }
+                return;
+            }
             // 关闭回退尚未收尾：先排队，等 popstate 稳定后再重放；现在提交会被回退关掉。
             if (pendingBack) {
                 pendingOpen = { opener: opener, opts: {} };
@@ -452,10 +473,34 @@
                 e.stopImmediatePropagation();
                 return;
             }
-            // 直达 URL 的恢复借真实 opener 点击触发 HTMX 请求，历史写入由 restoring 抑制。
-            if (!opener.hasAttribute('hx-get')) e.preventDefault();
+            e.preventDefault();
             openDrawer(opener);
         }, true);
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (e.defaultPrevented || !(form instanceof HTMLFormElement) ||
+                !form.hasAttribute('data-drawer-step') || !body.contains(form)) return;
+            e.preventDefault();
+            if (!current || pendingBack || loading) return;
+            const action = form.getAttribute('action');
+            if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get' || !validSource(action)) { notifyInvalid(); return; }
+            const url = new URL(action, document.baseURI);
+            const data = new FormData(form, e.submitter);
+            for (const [key, value] of data) {
+                if (typeof value !== 'string' || key === 'csrf_token') continue;
+                url.searchParams.append(key, value);
+            }
+            const buttons = Array.from(form.querySelectorAll<HTMLButtonElement>('button:enabled'));
+            buttons.forEach(button => { button.disabled = true; });
+            const submitter = e.submitter;
+            void load(url.pathname + url.search, () => {
+                if (!body.contains(form)) return;
+                if (submitter && (!form.contains(submitter) || submitter.matches(':disabled'))) return;
+                form.requestSubmit(submitter || undefined);
+            }).finally(() => {
+                buttons.forEach(button => { button.disabled = false; });
+            });
+        });
         if (global.addEventListener) global.addEventListener('popstate', onPopState);
         if (WBUI.ready) WBUI.ready(restoreOnLoad);
         document.addEventListener('click', function (e) {

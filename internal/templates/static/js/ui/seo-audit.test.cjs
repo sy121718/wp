@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 // 体检结果改由 Jet 片段渲染：页面只声明表单与结果区，不再有 JSON→DOM 解释器。
-test('SEO 体检页使用 HTMX + Jet 片段，不保留 JSON 解释器', () => {
+test('SEO 体检页使用 原生表单与 Jet 片段，不保留 JSON 解释器', () => {
     const page = fs.readFileSync(__dirname + '/../../../admin/analytics/seo.html', 'utf8');
-    assert.match(page, /<form\b[^>]*hx-post="\/api\/publication\/seo-audit"[^>]*>/);
-    assert.match(page, /hx-target="find \[data-seo-audit-result\]"/);
-    assert.match(page, /data-seo-audit-result/);
+    assert.match(page, /<form\b[^>]*method="post" action="\/api\/publication\/seo-audit"[^>]*>/);
+    assert.match(page, /data-write-target="result" data-write-swap="innerHTML"/);
+    assert.match(page, /data-seo-audit-result data-write-result/);
     for (const gone of ['data-write-url', 'data-write-handler', 'data-write-latest', 'seo-audit-dictionary']) {
         assert.ok(!page.includes(gone), '页面仍残留 ' + gone);
     }

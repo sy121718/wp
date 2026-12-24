@@ -1,7 +1,7 @@
 {* admin/partials/locale_rows.html — 站点语言清单行（多语言 P3，project_locales）。
    渲染数据：Locales = [{Lang, IsDefault, Enabled}]（服务端按 project 契约 ListLocales 读出，
    或由行片段端点按表单回显）。行身份用「提交顺序下标」，用户改语言码不会丢失勾选。
-   hx-post 到 /admin/settings/locales/rows 的按钮会带上整表（hx-include="#locale-form"），
+   增删动作将当前语言清单提交到 /admin/settings/locales/rows，
    服务端增/删一行后重渲染本片段——未落库，保存仍由整表提交触发。 *}
 {{hasRows := false}}
 {* 存在性 + 长度双判归一成 hasRows，两种「无行」统一走空态：
@@ -20,7 +20,7 @@
     <label class="locale-flag"><input type="radio" name="defaultIndex" value="{{i}}"{{if l.IsDefault}} checked{{end}}> {{ t("uiDefault", "默认") }}</label>
     <label class="locale-flag"><input type="checkbox" name="enabledIndex" value="{{i}}"{{if l.Enabled}} checked{{end}}> {{ t("uiLocaleEnabled", "启用") }}</label>
     {{if isset(l.ActiveRoutes)}}{{if l.ActiveRoutes > 0}}{{badge("warning", sprintf(t("cfgActivePath", "已激活路径：%s 条"), l.ActiveRoutes))}}{{end}}{{end}}
-    {{if canAccess("/api/project/update", "POST")}}<button type="button" class="btn btn-sm" hx-post="/admin/settings/locales/rows" hx-vals='{"action":"remove","removeIndex":"{{i}}"}' hx-include="#locale-form" hx-target="#locale-rows" hx-swap="innerHTML">{{ t("uiActionDelete", "删除") }}</button>{{end}}
+    {{if canAccess("/api/project/update", "POST")}}<button type="submit" class="btn btn-sm" form="locale-remove" name="removeIndex" value="{{i}}">{{ t("uiActionDelete", "删除") }}</button>{{end}}
 </div>
 {{end}}
 {{else}}

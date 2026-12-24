@@ -24,7 +24,7 @@
 {{block tabListOpen()}}
     <div class="tab-list" role="tablist" data-slot="tabs-list">{{end}}
 
-{* @component x-tab tabButton *}
+{* @component x-tab tabButton +on:button +type:button *}
 {{block tabButton(panel, label, active=false)}}<button type="button" role="tab" data-slot="tabs-trigger" id="{{panel}}-tab" aria-controls="{{panel}}" aria-selected="{{active}}"{{if !active}} tabindex="-1"{{end}}>{{label}}</button>{{end}}
 
 {{block tabListClose()}}</div>{{end}}

@@ -5,7 +5,7 @@ const vm = require('node:vm');
 // 公共控件属主在 pkg/view/ui；测试留在应用侧，读取路径显式指向真实属主。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
-// 这里只验证配置与生命周期钩子；HTML 解析、真实编码和交换由浏览器测试覆盖。
+// 这里只验证原生请求与生命周期；HTML 解析、真实编码和交换由浏览器测试覆盖。
 function env(attrs = {}, options = {}) {
     function node(values = {}) {
         const attributes = { ...values };
@@ -18,50 +18,57 @@ function env(attrs = {}, options = {}) {
             querySelector: () => null,
             querySelectorAll: () => [],
             closest: () => null,
+            matches: () => false, dispatchEvent() {}, replaceChildren() {},
         };
     }
     const status = node(), form = node({ 'data-write': '', ...attrs });
     status.replaceChildren = child => { status.textContent = child?.textContent ?? ''; };
-    form.method = 'post';
-    form.querySelector = selector => selector === '[data-write-status]' ? status : { value: 'csrf-token' };
+    const target = node();
+    form.querySelector = selector => selector === '[data-write-status]' ? status : selector.includes('csrf_token') ? { value: 'csrf-token' } : null;
     const events = [], toasts = [], nav = [], listeners = {};
     form.dispatchEvent = event => events.push(event);
     const document = {
         baseURI: 'https://example.test/',
-        createElement: tag => tag === 'template' ? { content: {} } : null,
+        createElement: () => ({ content: { ...node(), firstElementChild: node(), children:[node()] } }),
+        dispatchEvent: event => docEvents.push(event),
         addEventListener: (name, fn) => { listeners[name] = fn; },
         querySelector: () => null,
     };
-    let hooks;
+    const docEvents = [], sends = [];
     const window = {
+        addEventListener() {}, removeEventListener() {},
         WBUI: { toast: (text, options) => toasts.push({ text, options }) },
         location: { origin: 'https://example.test', assign: url => nav.push(url), reload: () => nav.push('reload') },
         WPSitePreview: { active: !!options.preview },
     };
     const context = vm.createContext({
         window, document, location: window.location, URL, URLSearchParams,
-        htmx: { config: {}, registerExtension: (_name, value) => { hooks = value; } },
+        Event, AbortController, clearTimeout, setTimeout: (fn, ms) => setTimeout(fn, ms).unref(),
+        fetch(action, request) {
+            return new Promise((resolve, reject) => sends.push({ action, request, resolve, reject }));
+        },
         CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } },
     });
-    const source = fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8');
+    const source = fs.readFileSync(path.join(UI_SRC, 'request.js'), 'utf8');
     vm.runInContext(source, context);
     const base = window.WBUI.writeBase;
-    function configure(submitter = null, action = '/write', method = 'POST') {
-        const ctx = { request: { form, submitter, method, action, headers: {}, body: new URLSearchParams('title=keep') } };
-        hooks.htmx_config_request(form, { ctx });
-        return ctx;
+    function start(options = {}) {
+        const index = sends.length;
+        const done = base.request({
+            method:'POST', action:'/write', form, target, submitter:null, swap:'innerHTML',
+            isCurrent: () => true, body:new URLSearchParams('title=keep'), ...options
+        });
+        return { done, ...sends[index] };
     }
-    function start(submitter = null) {
-        const ctx = configure(submitter);
-        hooks.htmx_before_request(form, { ctx });
-        return ctx;
+    function finish(call, headers = {}) {
+        call.resolve(new Response('<p>saved</p>', {headers: {'Content-Type':'text/html', ...headers}}));
+        return call.done;
     }
-    function finish(ctx) { hooks.htmx_finally_request(form, { ctx }); }
-    function error(ctx) {
-        hooks.htmx_error(form, { ctx, error: new Error('private-network-detail') });
-        finish(ctx);
+    function error(call) {
+        call.reject(new Error('private-network-detail'));
+        return call.done;
     }
-    return { base, hooks, form, status, events, toasts, nav, listeners, window, document, node,
-        configure, start, finish, error, reload: () => vm.runInContext(source, context) };
+    return { base, form, target, status, events, docEvents, toasts, nav, listeners, window, document, node,
+        sends, start, finish, error, reload: () => vm.runInContext(source, context) };
 }
 module.exports = { env };

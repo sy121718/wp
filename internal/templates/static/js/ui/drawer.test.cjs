@@ -9,7 +9,7 @@ const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui'
 const source = fs.readFileSync(path.join(UI_SRC, 'drawer.js'), 'utf8');
 
 function setup() {
-    const listeners = {}, events = [], calls = [];
+    const listeners = {}, events = [], calls = [], requests = [];
     let focused = null, body;
     const makeNode = (attrs = {}) => ({
         attrs, hidden: false, inert: false, isConnected: true, children: [],
@@ -54,15 +54,17 @@ function setup() {
         },
     };
     const marked = new WeakSet();
-    const WBUI = { markOnce(el) { if (marked.has(el)) return false; marked.add(el); return true; },
+    const WBUI = {
+        writeBase: { request(opts) { requests.push(opts); return new Promise(() => {}); } },
+        markOnce(el) { if (marked.has(el)) return false; marked.add(el); return true; },
         register(fn) { this.init = fn; }, scan() { calls.push('scan'); } };
-    vm.runInNewContext(source, { window: { WBUI }, document,
+    vm.runInNewContext(source, { window: { WBUI }, document, AbortController,
         fetch() { throw new Error('抽屉控件不得发送网络请求'); },
         CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options?.detail; } } });
     WBUI.init(document);
     const click = node => { for (const fn of listeners.click) fn({ target: node, preventDefault() {} }); };
     const close = () => click(Object.assign(makeNode(), { close: true }));
-    return { get body() { return body; }, drawer, trigger, title, background, alreadyInert, status, calls, events,
+    return { get body() { return body; }, drawer, trigger, title, background, alreadyInert, status, calls, events, requests,
         click, close, document, WBUI, get focused() { return focused; } };
 }
 
@@ -95,16 +97,24 @@ test('关闭移除本轮目标并恢复焦点和自身设置的 inert，重开�
     assert.equal(s.body.children.length, 1);
 });
 
-test('远程打开只准备新目标，内容就绪由适配层通知，旧目标通知不激活', () => {
+test('远程打开由请求基座加载，关闭取消请求，旧目标通知不激活', () => {
     const s = setup();
-    s.trigger.attrs['hx-get'] = '/form';
+    s.trigger.attrs['data-drawer-open'] = '';
+    s.trigger.attrs['data-drawer-src'] = '/form';
     s.click(s.trigger);
     assert.equal(s.drawer.hidden, false);
     assert.equal(s.body.children.length, 0);
     assert.deepEqual(s.calls, ['focus']);
+    assert.equal(s.requests.length, 1);
+    assert.equal(s.requests[0].method, 'GET');
+    assert.equal(s.requests[0].action, '/form');
+    assert.equal(s.requests[0].target, s.body);
     const oldBody = s.body;
     s.close();
+    assert.equal(s.requests[0].signal.aborted, true);
     s.click(s.trigger);
+    assert.equal(s.requests.length, 2);
+    assert.equal(s.requests[1].signal.aborted, false);
     s.document.dispatchEvent({ type: 'wb:content-ready', detail: { el: oldBody } });
     assert.equal(s.events.filter(e => e.type === 'wbui:drawer-open').length, 0);
     s.document.dispatchEvent({ type: 'wb:content-ready', detail: { el: s.body } });
