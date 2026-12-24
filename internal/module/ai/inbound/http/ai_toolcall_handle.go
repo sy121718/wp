@@ -23,7 +23,7 @@ func NewToolCallAuditHandle(svc *aiservice.SessionService) *ToolCallAuditHandle 
 //
 // 绑定失败一律按参数错（400）出口：查询串里的页码、状态、日期区间都是用户可改的输入，
 // 静默回退成「全部」会让界面显示的条件与实际查询不一致。
-func (h *ToolCallAuditHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *ToolCallAuditHandle) List(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
@@ -33,12 +33,16 @@ func (h *ToolCallAuditHandle) List(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
-	result, err := h.svc.ToolCallsOf(c.Request().Context(), ownerID, toolCallQueryOf(req), req.Page, req.Size)
+
+	ctx := c.Request().Context()
+
+	result, err := h.svc.ToolCallsOf(ctx, ownerID, toolCallQueryOf(req), req.Page, req.Size)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
+
 	// 强类型响应：JSON 出口的键是协议，不进模板契约，也不走 map[string]any。
-	return web.OK(aidto.ToolCallListResp{Items: result.Items, Total: result.Total, Page: result.Page, Size: result.Limit}), nil
+	return aidto.ToolCallListResp{Items: result.Items, Total: result.Total, Page: result.Page, Size: result.Limit}, nil
 }
 
 // toolCallQueryOf 把绑定结构转成服务层筛选事实；身份不在其中。

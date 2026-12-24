@@ -44,8 +44,11 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 
 		c.Next()
 	})
-	engine.Page().GET("/admin/ai/providers", sessionPage.ProvidersPage)
-	engine.Page().GET("/admin/ai/sessions", sessionPage.SessionsPage)
+	engine.GET("/admin/ai/providers", sessionPage.ProvidersPage).Page(aihttp.ProvidersPageTemplate)
+	engine.GET("/admin/ai/sessions", sessionPage.SessionsPage).Page(aihttp.SessionsPageTemplate)
+	if err := engine.Group("/admin/ai").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine
 }
 

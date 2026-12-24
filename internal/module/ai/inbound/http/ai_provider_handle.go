@@ -54,25 +54,32 @@ func NewHandle(svc aicontract.AIService, pages ...AIPagePorts) *Handle {
 }
 
 // ListProviders 返回供应商列表。
-func (h *Handle) ListProviders(c *web.Ctx) (web.Result, error) {
-	rows, err := h.svc.ListProviders(c.Request().Context())
+func (h *Handle) ListProviders(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	rows, err := h.svc.ListProviders(ctx)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(map[string]any{"list": rows}), nil
+
+	return map[string]any{"list": rows}, nil
 }
 
 // GetProvider 按 id 返回单个供应商。
-func (h *Handle) GetProvider(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetProvider(c *web.Ctx) (any, error) {
 	query, err := binding.Query[aidto.IDQuery](c)
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
-	provider, err := h.svc.GetProvider(c.Request().Context(), query.ID)
+
+	ctx := c.Request().Context()
+
+	provider, err := h.svc.GetProvider(ctx, query.ID)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(provider), nil
+
+	return provider, nil
 }
 
 // SaveProvider 保存供应商；已有卡片回卡片片段，新建回统一成功提示。
@@ -122,16 +129,20 @@ func (h *Handle) SetProviderStatus(c *web.Ctx) (web.Result, error) {
 }
 
 // ListModels 返回供应商已登记的模型目录。
-func (h *Handle) ListModels(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListModels(c *web.Ctx) (any, error) {
 	id, err := bindID(c)
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
-	provider, err := h.svc.GetProvider(c.Request().Context(), id)
+
+	ctx := c.Request().Context()
+
+	provider, err := h.svc.GetProvider(ctx, id)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(map[string]any{"providerId": provider.ID, "list": provider.Models}), nil
+
+	return map[string]any{"providerId": provider.ID, "list": provider.Models}, nil
 }
 
 // SaveModels 用 JSON 输入整体替换模型目录并回卡片片段。

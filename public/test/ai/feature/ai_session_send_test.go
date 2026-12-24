@@ -206,9 +206,13 @@ func serveSessionsPage(t *testing.T, ph *aihttp.Handle) *httptest.ResponseRecord
 
 		c.Next()
 	})
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/ai/sessions", pageview.Slot(aihttp.SessionsPageTemplate, pageview.RenderPage), ph.SessionsPage)
+	engine.GET("/admin/ai/sessions", ph.SessionsPage).Page(aihttp.SessionsPageTemplate)
+	if err := engine.Group("/admin/ai").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/ai/sessions", nil)
 	rec := httptest.NewRecorder()

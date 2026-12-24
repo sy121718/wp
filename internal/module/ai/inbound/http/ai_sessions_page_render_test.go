@@ -209,8 +209,11 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 	handle := NewHandle(nil, AIPagePorts{SessionPort: svc, Providers: providers})
 
 	aiRoutes := router.Scene(aiErrScene)
-	aiRoutes.GET("/admin/ai/sessions", handle.SessionsPage)
-	aiRoutes.GET("/admin/ai/providers", handle.ProvidersPage)
+	aiRoutes.GET("/admin/ai/sessions", handle.SessionsPage).Page(SessionsPageTemplate)
+	aiRoutes.GET("/admin/ai/providers", handle.ProvidersPage).Page(ProvidersPageTemplate)
+	if err := router.Group("/admin/ai").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router, httptest.NewRecorder()
 }
 
@@ -254,14 +257,17 @@ func TestAISessionsPageMainListFailureReturnsJSON(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("主数据读不到应为 500，实际 %d：%s", rec.Code, body)
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Errorf("失败出口应为 JSON，得到 %q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Errorf("页面失败出口应为 HTML，得到 %q", ct)
 	}
 
-	for _, banned := range []string{"</body>", "</html>", `id="adminRail"`, `class="tabs ai-tabs"`} {
+	for _, banned := range []string{`id="adminRail"`, `class="tabs ai-tabs"`} {
 		if strings.Contains(body, banned) {
 			t.Errorf("失败出口不该渲染页壳（出现 %q）：%s", banned, body)
 		}
+	}
+	if !strings.Contains(body, "data-ui-error") {
+		t.Errorf("失败响应应带错误区标记 data-ui-error：%s", body)
 	}
 	if !strings.Contains(body, "系统内部错误，请稍后重试") {
 		t.Errorf("失败响应应带归口文案：%s", body)
@@ -497,13 +503,16 @@ func TestAISessionsPageFailureDoesNotRenderShell(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("主数据失败应为 500，实际 %d：%s", rec.Code, body)
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Errorf("失败出口应为 JSON，得到 %q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Errorf("页面失败出口应为 HTML，得到 %q", ct)
 	}
-	for _, banned := range []string{"csrf_token", "<form", "</body>", "</html>"} {
+	for _, banned := range []string{"csrf_token", "<form", `id="adminRail"`, `class="tabs ai-tabs"`} {
 		if strings.Contains(body, banned) {
 			t.Errorf("失败出口不该渲染页壳（出现 %q）：%s", banned, body)
 		}
+	}
+	if !strings.Contains(body, "data-ui-error") {
+		t.Errorf("失败响应应带错误区标记 data-ui-error：%s", body)
 	}
 }
 

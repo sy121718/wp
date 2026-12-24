@@ -11,27 +11,39 @@ import (
 )
 
 // AuditPageTemplate 是工具调用审计页的整页模板。
-const AuditPageTemplate = "admin/ai/audit"
+const AuditPageTemplate = "admin/ai/audit.html"
 
 // AuditPage 渲染工具调用审计页（/admin/ai/audit）。
-func (h *Handle) AuditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AuditPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return h.renderAudit(c, ownerID, "/admin/ai/audit", false)
+
+	view, err := h.loadAudit(c, ownerID, "/admin/ai/audit", false)
+	if err != nil {
+		return nil, err
+	}
+
+	return view, nil
 }
 
 // MyAuditPage 渲染当前登录人的工具调用流水。
-func (h *Handle) MyAuditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MyAuditPage(c *web.Ctx) (any, error) {
 	uid := userID(c)
 	if uid <= 0 {
 		return nil, aiErrFact(aienums.Err(aienums.ErrUserRequired))
 	}
-	return h.renderAudit(c, uid, "/admin/my/ai-audit", true)
+
+	view, err := h.loadAudit(c, uid, "/admin/my/ai-audit", true)
+	if err != nil {
+		return nil, err
+	}
+
+	return view, nil
 }
 
-func (h *Handle) renderAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) (web.Result, error) {
+func (h *Handle) loadAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	req, err := binding.Query[aidto.ToolCallListReq](c)
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
@@ -40,7 +52,7 @@ func (h *Handle) renderAudit(c *web.Ctx, ownerID int64, basePath string, mineOnl
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return c.View(AuditPageTemplate, view), nil
+	return view, nil
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。

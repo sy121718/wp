@@ -22,13 +22,13 @@ import (
 )
 
 // SessionsPageTemplate 是 AI 会话页的整页模板。
-const SessionsPageTemplate = "admin/ai/sessions"
+const SessionsPageTemplate = "admin/ai/sessions.html"
 
 // ProvidersPageTemplate 是 AI 模型配置页的整页模板。
-const ProvidersPageTemplate = "admin/ai/providers"
+const ProvidersPageTemplate = "admin/ai/providers.html"
 
 // OverviewPageTemplate 是 AI 用量概览页模板：统计卡 + Token 趋势，点击跳会话列表并带筛选。
-const OverviewPageTemplate = "admin/ai/overview"
+const OverviewPageTemplate = "admin/ai/overview.html"
 
 // SessionDetailPageTemplate 是 AI 会话独立详情页模板。
 const SessionDetailPageTemplate = "admin/ai/session_detail.html"
@@ -76,16 +76,22 @@ type sessionServicePort interface {
 
 // Handle 是「AI 会话」页的读视图。
 // SessionsPage 渲染会话列表页。
-func (h *Handle) SessionsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SessionsPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return h.renderSessionsPage(c, "", ownerID, "/admin/ai/sessions", false)
+
+	view, err := h.loadSessionsPage(c, "", ownerID, "/admin/ai/sessions", false)
+	if err != nil {
+		return nil, err
+	}
+
+	return view, nil
 }
 
 // OverviewPage 渲染 AI 用量概览：只取统计与趋势，列表在会话页。
-func (h *Handle) OverviewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
@@ -95,59 +101,85 @@ func (h *Handle) OverviewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
+
+	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
 	facts := pageview.PageFacts(c)
 	view.CSRFToken = facts.CSRFToken
-	if err := h.attachSessionUsage(c.Request().Context(), view, filter, ownerID); err != nil {
+
+	err = h.attachSessionUsage(ctx, view, filter, ownerID)
+	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return c.View(OverviewPageTemplate, view), nil
+
+	return view, nil
 }
 
 // ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
-func (h *Handle) ProvidersPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
 	facts := pageview.PageFacts(c)
 	view.CSRFToken = facts.CSRFToken
 	view.CanViewModels = pageview.CanAccess(c, "/api/ai/provider/list", "GET")
 	view.CanViewSessions = pageview.CanAccess(c, "/api/ai/session/list", "GET")
-	if err := h.attachProviderCards(ctx, view); err != nil {
+
+	err := h.attachProviderCards(ctx, view)
+	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return c.View(ProvidersPageTemplate, view), nil
+
+	return view, nil
 }
 
 // MySessionsPage 渲染当前登录人的会话：服务端强制 CreateBy，查询串里的 user 无效。
-func (h *Handle) MySessionsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MySessionsPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, true)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return h.renderSessionsPage(c, "", ownerID, "/admin/my/ai-sessions", true)
+
+	view, err := h.loadSessionsPage(c, "", ownerID, "/admin/my/ai-sessions", true)
+	if err != nil {
+		return nil, err
+	}
+
+	return view, nil
 }
 
 // SessionDetailPage 按可信身份读取会话及事件。
-func (h *Handle) SessionDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SessionDetailPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return h.renderSessionDetailPage(c, ownerID, false)
+
+	view, err := h.loadSessionDetailPage(c, ownerID, false)
+	if err != nil {
+		return nil, err
+	}
+
+	return view, nil
 }
 
 // MySessionDetailPage 渲染当前登录人的会话详情：服务端强制 CreateBy。
-func (h *Handle) MySessionDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MySessionDetailPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, true)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return h.renderSessionDetailPage(c, ownerID, true)
+
+	view, err := h.loadSessionDetailPage(c, ownerID, true)
+	if err != nil {
+		return nil, err
+	}
+
+	return view, nil
 }
 
-// renderSessionDetailPage 装配独立详情页：只读事实 + 事件时间线 + 返回列表的筛选上下文。
-func (h *Handle) renderSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) (web.Result, error) {
+// loadSessionDetailPage 装配独立详情页：只读事实 + 事件时间线 + 返回列表的筛选上下文。
+func (h *Handle) loadSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) (*aidto.SessionDetailPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
@@ -162,17 +194,17 @@ func (h *Handle) renderSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly boo
 	if err := h.attachSessionDetail(c, ctx, detailView, id, ownerID); err != nil {
 		return nil, aiErrFact(err)
 	}
-	return c.View(SessionDetailPageTemplate, &aidto.SessionDetailPageResp{
+	return &aidto.SessionDetailPageResp{
 		Detail:   detailView.Detail,
 		Events:   detailView.Events,
 		Filter:   filter,
 		MineOnly: mineOnly,
-	}), nil
+	}, nil
 }
 
-// renderSessionsPage 是整页装配入口：绑定查询 → 取业务事实 → 渲染真实模板。
-func (h *Handle) renderSessionsPage(c *web.Ctx, forcedTab string,
-	ownerID int64, basePath string, mineOnly bool) (web.Result, error) {
+// loadSessionsPage 是整页装配入口：绑定查询 → 取业务事实。
+func (h *Handle) loadSessionsPage(c *web.Ctx, forcedTab string,
+	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
@@ -187,7 +219,7 @@ func (h *Handle) renderSessionsPage(c *web.Ctx, forcedTab string,
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return c.View(SessionsPageTemplate, view), nil
+	return view, nil
 }
 
 // sessionsPageView 把一页业务事实装配成模板契约。
@@ -434,7 +466,7 @@ type SessionHandle struct{ svc *aiservice.SessionService }
 func NewSessionHandle(svc *aiservice.SessionService) *SessionHandle { return &SessionHandle{svc: svc} }
 
 // List 返回会话列表。
-func (h *SessionHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) List(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
@@ -444,11 +476,15 @@ func (h *SessionHandle) List(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
-	result, err := h.svc.ListSessionsFiltered(c.Request().Context(), aiservice.SessionFilter(req, ownerID), req.Page, req.Size)
+
+	ctx := c.Request().Context()
+
+	result, err := h.svc.ListSessionsFiltered(ctx, aiservice.SessionFilter(req, ownerID), req.Page, req.Size)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(map[string]any{"items": result.Items, "total": result.Total, "page": result.Page, "size": result.Limit}), nil
+
+	return map[string]any{"items": result.Items, "total": result.Total, "page": result.Page, "size": result.Limit}, nil
 }
 
 // sessionOwnerID 仅在会话身份一致且为超管时允许跨账号。缓存读取失败降为本人。
@@ -466,7 +502,7 @@ func sessionOwnerID(c *web.Ctx, mineOnly bool) (int64, error) {
 }
 
 // Get 按 id 返回会话详情。
-func (h *SessionHandle) Get(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Get(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
@@ -476,15 +512,19 @@ func (h *SessionHandle) Get(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	detail, err := h.svc.GetSession(c.Request().Context(), id, ownerID)
+
+	ctx := c.Request().Context()
+
+	detail, err := h.svc.GetSession(ctx, id, ownerID)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(detail), nil
+
+	return detail, nil
 }
 
 // Events 返回会话事件的一页。
-func (h *SessionHandle) Events(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Events(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
@@ -494,11 +534,15 @@ func (h *SessionHandle) Events(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
-	rows, total, err := h.svc.ListEvents(c.Request().Context(), req.ID, req.Page, req.Size, ownerID)
+
+	ctx := c.Request().Context()
+
+	rows, total, err := h.svc.ListEvents(ctx, req.ID, req.Page, req.Size, ownerID)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(map[string]any{"items": rows, "total": total}), nil
+
+	return map[string]any{"items": rows, "total": total}, nil
 }
 
 // Append 往会话追加一条事件。
@@ -567,7 +611,7 @@ func (h *SessionHandle) Archive(c *web.Ctx) (web.Result, error) {
 }
 
 // FoldPlan 计算折叠方案。
-func (h *SessionHandle) FoldPlan(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) FoldPlan(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, aiErrFact(err)
@@ -577,11 +621,15 @@ func (h *SessionHandle) FoldPlan(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	plan, err := h.svc.FoldPlan(c.Request().Context(), *body, ownerID)
+
+	ctx := c.Request().Context()
+
+	plan, err := h.svc.FoldPlan(ctx, *body, ownerID)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(plan), nil
+
+	return plan, nil
 }
 
 // Fold 执行折叠。

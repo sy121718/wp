@@ -39,23 +39,28 @@ func (h *TokenHandle) isSuperAdmin(c *web.Ctx) bool {
 }
 
 // List 返回当前登录人可读的令牌列表。
-func (h *TokenHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 	if h.svc == nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
 	}
+
 	req, err := binding.Query[aidto.TokenListReq](c)
 	if err != nil {
 		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
 	}
+
 	req.UserID = userID(c)
 	if !h.isSuperAdmin(c) {
 		req.All = false
 	}
-	rows, err := h.svc.List(c.Request().Context(), req)
+	ctx := c.Request().Context()
+
+	rows, err := h.svc.List(ctx, req)
 	if err != nil {
 		return nil, aiErrFact(err)
 	}
-	return web.OK(map[string]any{"list": rows}), nil
+
+	return map[string]any{"list": rows}, nil
 }
 
 // Create 签发一把令牌，并把一次性明文连同最新令牌列表回成片段。

@@ -373,7 +373,7 @@ func serveSessionEvents(t *testing.T, ph *aihttp.SessionHandle) *web.Router {
 		c.Set("user_id", sessionSendUserID)
 		c.Next()
 	})
-	engine.GET("/api/ai/session/events", ph.Events)
+	engine.JSON().GET("/api/ai/session/events", ph.Events)
 	return engine
 }
 
