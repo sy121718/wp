@@ -36,22 +36,23 @@ type inventoryOutboundHandle struct {
 }
 
 // PendingOutboundPage 渲染仓库待出库页。
-func (h *inventoryOutboundHandle) PendingOutboundPage(c *web.Ctx) (web.Result, error) {
-	return h.renderList(c, outboundPageTemplate, true)
+func (h *inventoryOutboundHandle) PendingOutboundPage(c *web.Ctx) (any, error) {
+	return h.loadList(c, true)
 }
 
 // ReturnInboundPage 渲染退货入库页。
-func (h *inventoryOutboundHandle) ReturnInboundPage(c *web.Ctx) (web.Result, error) {
-	return h.renderList(c, returnInboundPageTemplate, false)
+func (h *inventoryOutboundHandle) ReturnInboundPage(c *web.Ctx) (any, error) {
+	return h.loadList(c, false)
 }
 
-// renderList 列表页统一装配。
-func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bool) (web.Result, error) {
+// loadList 列表页统一装配。
+func (h *inventoryOutboundHandle) loadList(c *web.Ctx, outbound bool) (*inventorydto.OutboundOrderPageResp, error) {
 	q, err := binding.Query[inventorydto.OutboundOrderQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.projects.List(c.Request().Context())
+	ctx := c.Request().Context()
+	list, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
@@ -63,9 +64,9 @@ func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bo
 	}
 	var res *inventorydto.OutboundOrderPageResp
 	if outbound {
-		res, err = h.svc.ListOutboundOrders(c.Request().Context(), q)
+		res, err = h.svc.ListOutboundOrders(ctx, q)
 	} else {
-		res, err = h.svc.ListReturnInboundOrders(c.Request().Context(), q)
+		res, err = h.svc.ListReturnInboundOrders(ctx, q)
 	}
 	if err != nil {
 		return nil, err
@@ -73,7 +74,7 @@ func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bo
 	res.Projects, res.SelectedProject = list, selected
 	res.StatusOptions = outboundStatusOptions(outbound)
 	res.Warehouses = warehouseOptionsOf(h.warehouses(c, selected))
-	return c.View(tpl, res), nil
+	return res, nil
 }
 
 // outboundStatusOptions 只交值：标签由模板按请求语言取词。
@@ -97,88 +98,102 @@ func warehouseOptionsOf(list []*inventorydto.WarehouseResp) []inventorydto.Outbo
 }
 
 // OutboundShipForm 渲染发包宽抽屉。
-func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) (web.Result, error) {
+func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetOutboundOrder(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	detail, err := h.svc.GetOutboundOrder(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(outboundShipFormTemplate, &inventorydto.OutboundFormResp{
+	return &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
-	}), nil
+	}, nil
 }
 
 // OutboundDetailForm 渲染已办结单据的只读详情抽屉：
 // 发包/验收动作只对 pending 出现，办结后仍需能回看单号、承运、运单与凭证。
-func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (web.Result, error) {
+func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetOutboundOrder(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	detail, err := h.svc.GetOutboundOrder(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(outboundDetailTemplate, &inventorydto.OutboundFormResp{
+	return &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail,
-	}), nil
+	}, nil
 }
 
 // ReturnInboundDetailForm 退货入库单只读详情。
-func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) (web.Result, error) {
+func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	detail, err := h.svc.GetReturnInboundOrder(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/inventory/drawers/inventory_return_inbound_detail.html", detail), nil
+	return detail, nil
 }
 
 // ShipOutbound 提交发包（必带凭证）。
-func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) (web.Result, error) {
+func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ShipOutboundReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
-	if _, err := h.svc.ShipOutbound(c.Request().Context(), form); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.ShipOutbound(ctx, form)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // ReturnInboundReceiveForm 渲染退货验货宽抽屉。
-func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) (web.Result, error) {
+func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
+	ctx := c.Request().Context()
+	detail, err := h.svc.GetReturnInboundOrder(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(returnInboundReceiveFormTemplate, &inventorydto.ReturnInboundFormResp{
+	return &inventorydto.ReturnInboundFormResp{
 		SelectedProject: q.ProjectID, Inbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
-	}), nil
+	}, nil
 }
 
 // ReceiveReturnInbound 提交退货验货。
-func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) (web.Result, error) {
+func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReceiveReturnInboundReq](c)
 	if err != nil || len(form.LineItemID) == 0 {
-		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
+
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
-	if _, err := h.svc.ReceiveReturnInbound(c.Request().Context(), form); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.ReceiveReturnInbound(ctx, form)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // parseIDList 解析逗号分隔的整数 ID（抽屉里的凭证输入）。

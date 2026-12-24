@@ -27,7 +27,7 @@ const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail
 const ()
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
-func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.StockPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -40,13 +40,13 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (web.Result, error) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 	sku := strings.TrimSpace(query.SKUCode)
 	if sku == "" {
-		return c.View(InventoryStockDetailPageTemplate, &inventorydto.InventoryPageResp{
+		return &inventorydto.InventoryPageResp{
 			Projects:        projectOptions(projects),
 			SelectedProject: selected,
 			ReturnURL:       safepath.LocalReturnPath(query.ReturnURL),
 			StockRows:       []inventorydto.StockByWarehouseRowResp{},
 			ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
-		}), nil
+		}, nil
 	}
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
@@ -97,11 +97,11 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (web.Result, error) {
 		StockRows:       stockRows,
 		ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
 	}
-	return c.View(InventoryStockDetailPageTemplate, data), nil
+	return data, nil
 }
 
 // InventoryAdjustPage 渲染库存调整（盘点 / 报损 / 入库）抽屉片段。
-func (h *Handle) InventoryAdjustPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryAdjustPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.StockPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -143,7 +143,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (web.Result, error) {
 		}
 		reasons = matched
 	}
-	return c.Fragment(InventoryAdjustPageTemplate, &inventorydto.InventoryAdjustPageResp{
+	return &inventorydto.InventoryAdjustPageResp{
 		Projects:          projectOptions(projects),
 		SelectedProject:   selected,
 		Warehouses:        warehouses,
@@ -154,7 +154,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (web.Result, error) {
 		SelectedWarehouse: strings.TrimSpace(query.WarehouseID),
 		SelectedDirection: strings.TrimSpace(query.Direction),
 		ListQuery:         binding.ListQuery(c, inventoryStockBackKeys...),
-	}), nil
+	}, nil
 }
 
 func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs []string,

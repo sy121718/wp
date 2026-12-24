@@ -35,8 +35,8 @@ func inventoryFormRouter() *web.Router {
 
 func inventoryFormEngine(handler any) *web.Router {
 	r := inventoryFormRouter()
-	r.Group("").Fragment().POST("/admin/inventory/form", handler)
-	r.Group("").Fragment().POST("/admin/inventory/reasons/bulk-status", handler)
+	r.Group("").POST("/admin/inventory/form", handler)
+	r.Group("").POST("/admin/inventory/reasons/bulk-status", handler)
 	return r
 }
 
@@ -57,7 +57,7 @@ func (s *rejectedInventory) UpdateReason(context.Context, *inventorydto.UpdateRe
 	return nil, s.err
 }
 
-func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
+func TestInventoryDrawerFailureReturnsActionError(t *testing.T) {
 	for _, tt := range []struct {
 		name, path string
 		err        error
@@ -75,7 +75,7 @@ func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
 			t.Run(tt.name+"/hx="+header, func(t *testing.T) {
 				h := &Handle{svc: &rejectedInventory{err: tt.err}}
 				engine := inventoryFormRouter()
-				route := engine.Group("/admin/inventory").Fragment()
+				route := engine.Group("/admin/inventory")
 				route.POST("/reason/create", h.InventoryReasonCreate)
 				route.POST("/reason/update", h.InventoryReasonUpdate)
 				route.POST("/warehouse/create", h.InventoryWarehouseCreate)
@@ -93,12 +93,15 @@ func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
 				if got := rec.Header().Get("HX-Redirect"); got != "" {
 					t.Fatalf("失败不该整页跳转，HX-Redirect = %q", got)
 				}
-				if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-					t.Fatalf("Content-Type = %q，want text/html", ct)
+				if rec.Header().Get("X-UI-Action") != "1" {
+					t.Fatalf("X-UI-Action = %q，want 1", rec.Header().Get("X-UI-Action"))
+				}
+				if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+					t.Fatalf("Content-Type = %q，want application/json", ct)
 				}
 				body := rec.Body.String()
-				if !strings.Contains(body, `data-ui-error`) {
-					t.Fatalf("失败应渲染错误片段：%s", body)
+				if !strings.Contains(body, `"message"`) {
+					t.Fatalf("失败应返回动作错误 JSON：%s", body)
 				}
 				for _, leak := range []string{"pq:", "SQLSTATE", "inventory_warehouses"} {
 					if strings.Contains(body, leak) {

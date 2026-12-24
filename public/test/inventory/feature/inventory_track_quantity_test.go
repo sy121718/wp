@@ -365,8 +365,11 @@ func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 
 	})
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
-	engine.Group("").Fragment().POST("/admin/inventory/stock/tracking", handle.InventoryStockTrackingUpdate)
+	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage).Page(inventoryhttp.InventoryStockDetailPageTemplate)
+	if err := engine.Group("/admin/inventory/stock").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	engine.POST("/admin/inventory/stock/tracking", handle.InventoryStockTrackingUpdate)
 	return engine, f
 }
 

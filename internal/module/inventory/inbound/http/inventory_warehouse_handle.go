@@ -16,7 +16,7 @@ import (
 )
 
 // InventoryWarehousesPage 渲染仓库管理页。
-func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -31,14 +31,15 @@ func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(&inventorydto.WarehousesPageResp{
+	resp := &inventorydto.WarehousesPageResp{
 		Projects:        utils.AnySlice(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
 		WarehouseTypes:  warehouseTypeOptions(),
 
 		ListQuery: binding.ListQuery(c, inventoryWarehouseBackKeys...),
-	}, nil)
+	}
+	return resp, nil
 }
 
 // warehouseFormPage 取工程上下文，供仓库新建 / 编辑页共用。
@@ -61,13 +62,16 @@ func (h *Handle) warehouseFormPage(c *web.Ctx) (*inventorydto.WarehouseFormPageR
 }
 
 // InventoryWarehouseNewPage 渲染仓库新建抽屉片段。
-func (h *Handle) InventoryWarehouseNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehouseNewPage(c *web.Ctx) (any, error) {
 	d, _, _, err := h.warehouseFormPage(c)
-	return c.Respond(d, err)
+	if err != nil {
+		return nil, err
+	}
+	return d, nil
 }
 
 // InventoryWarehouseEditPage 渲染仓库编辑抽屉片段：仓库事实由 service 读取。
-func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (any, error) {
 	d, selected, id, err := h.warehouseFormPage(c)
 	if err != nil {
 		return nil, err
@@ -75,7 +79,8 @@ func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (web.Result, error) {
 	if id == "" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	wh, err := h.svc.GetWarehouse(c.Request().Context(), &inventorydto.GetWarehouseReq{
+	ctx := c.Request().Context()
+	wh, err := h.svc.GetWarehouse(ctx, &inventorydto.GetWarehouseReq{
 		ID: id, ProjectID: selected,
 	})
 	if err != nil {
@@ -85,62 +90,89 @@ func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (web.Result, error) {
 	d.HasRow = true
 	d.Row = warehouseRow(wh)
 	d.SelectedProject = wh.ProjectID
-	return c.Respond(d, nil)
+	return d, nil
 }
 
-func (h *Handle) InventoryWarehouseCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehouseCreate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.WarehouseFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	_, err = h.svc.CreateWarehouse(c.Request().Context(), form.CreateReq())
-	return web.Done(err)
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateWarehouse(ctx, form.CreateReq())
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-func (h *Handle) InventoryWarehouseUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehouseUpdate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.WarehouseFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	_, err = h.svc.UpdateWarehouse(c.Request().Context(), form.UpdateReq())
-	return web.Done(err)
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateWarehouse(ctx, form.UpdateReq())
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.WarehouseDefaultFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
+	ctx := c.Request().Context()
 	yes := true
 	req := &inventorydto.UpdateWarehouseReq{ProjectID: form.ProjectID, ID: form.ID, IsDefault: &yes}
-	_, err = h.svc.UpdateWarehouse(c.Request().Context(), req)
-	return web.Done(err)
-}
-
-func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) (web.Result, error) {
-	form, err := binding.Form[inventorydto.WarehouseDeleteFormReq](c)
+	_, err = h.svc.UpdateWarehouse(ctx, req)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return web.Done(h.svc.DeleteWarehouse(c.Request().Context(),
-		&inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID}))
+	return nil
 }
 
-func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) error {
+	form, err := binding.Form[inventorydto.WarehouseDeleteFormReq](c)
+	if err != nil {
+		return err
+	}
+
+	ctx := c.Request().Context()
+	err = h.svc.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID})
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.WarehouseBulkFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	req, err := form.BulkDeleteRequest()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return web.Done(h.svc.BulkDeleteWarehouses(c.Request().Context(), req))
+
+	ctx := c.Request().Context()
+	err = h.svc.BulkDeleteWarehouses(ctx, req)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (h *Handle) listWarehouses(c *web.Ctx, projectID string) (out []inventorydto.WarehouseRowResp, err error) {

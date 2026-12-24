@@ -48,6 +48,11 @@ func TestReturnInboundDetailAndRevaluationProjectScope(t *testing.T) {
 	p := &platform.Platform{DB: f.db, Router: engine, API: engine.Group("/api"), AdminPages: engine.Group("/admin")}
 	m := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: f.projects, Products: f.products, Media: mediaservice.NewService(f.db, mediarender.Renderer{})})
 	m.Setup()
+	for _, prefix := range []string{"/admin/inventory/return-inbound/detail", "/admin/inventory/cost-reval/new"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	wh := seedWarehouse(t, f.db, other.ID, "R1", true, 1)
 	seedStock(t, f.db, other.ID, wh, "RETURN-1", 4, 0)
 	voucher := f.voucher(t)

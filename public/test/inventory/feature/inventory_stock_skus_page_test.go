@@ -210,7 +210,7 @@ func TestInventoryStockActorFromSession(t *testing.T) {
 	group := router.Group("/actor")
 	group.Use(func(c *web.Ctx) { c.Set("user_id", int64(123)); c.Set("username", "仓管"); c.Next() })
 	h := inventoryhttp.NewHandle(f.inventory)
-	group.Group("").Fragment().POST("/create", h.InventoryStockCreate)
+	group.POST("/create", h.InventoryStockCreate)
 	group.Group("").JSON().POST("/change", h.ChangeStock)
 	group.Group("").JSON().POST("/deduct", h.DeductStock)
 	rec := postForm(router, "/actor/create", url.Values{"projectId": {f.projectID}, "warehouseId": {wh.ID}, "skuCode": {"ACTOR"}, "quantity": {"3"}, "trackQuantity": {"1"}, "operatorId": {"666"}, "operatorName": {"其他人"}})

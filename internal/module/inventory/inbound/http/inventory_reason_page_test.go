@@ -55,11 +55,11 @@ func TestInventoryReasonsBulkStatus(t *testing.T) {
 		wantTitle string
 	}{
 		// 任一条失败整批拒绝：失败只给一句提示，不渲染逐条明细。
-		{"partial", url.Values{"projectId": {"p1"}, "status": {"disabled"}, "ids": {"1", "2", "1"}}, "1", 2, "data-ui-error"},
+		{"partial", url.Values{"projectId": {"p1"}, "status": {"disabled"}, "ids": {"1", "2", "1"}}, "1", 2, `"code":400`},
 
 		// 没注入词库：业务错误落到共享归口文案，不泄漏裸 key。
 		{"invalid status", url.Values{"projectId": {"p1"}, "status": {"unknown"}, "ids": {"1"}}, "", 0, "参数有误"},
-		{"empty selection", url.Values{"projectId": {"p1"}, "status": {"active"}}, "", 0, "data-ui-error"},
+		{"empty selection", url.Values{"projectId": {"p1"}, "status": {"active"}}, "", 0, `"code":400`},
 		{"limit", func() url.Values {
 			v := url.Values{"projectId": {"p1"}, "status": {"active"}}
 			for i := 0; i <= bulkids.MaxIDs; i++ {
@@ -102,7 +102,7 @@ func TestInventoryReasonBulkUsesUpdatePermission(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	route := regexp.MustCompile(`pages\.Fragment\(\)\.POST\("/inventory/reasons/bulk-status",\s*mw\.CasbinMiddlewareForPath\("/api/inventory/reason/update"\),\s*[\w.]+\.InventoryReasonsBulkStatus\)`)
+	route := regexp.MustCompile(`pages\.POST\("/inventory/reasons/bulk-status",\s*mw\.CasbinMiddlewareForPath\("/api/inventory/reason/update"\),\s*[\w.]+\.InventoryReasonsBulkStatus\)`)
 	if !route.Match(body) {
 		t.Fatal("bulk route must share reason_update enforcement")
 	}
@@ -174,7 +174,7 @@ func TestInventoryReasonViews(t *testing.T) {
 func TestInventoryReasonUpdateNotice(t *testing.T) {
 	spy := &reasonUpdateSpy{}
 	router := inventoryFormRouter()
-	router.Group("").Fragment().POST("/admin/inventory/reason/update", (&Handle{svc: spy}).InventoryReasonUpdate)
+	router.Group("").POST("/admin/inventory/reason/update", (&Handle{svc: spy}).InventoryReasonUpdate)
 	for _, header := range []string{"", "true"} {
 		t.Run("hx="+header, func(t *testing.T) {
 			spy.calls = nil
@@ -185,8 +185,8 @@ func TestInventoryReasonUpdateNotice(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
-			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `role="status"`) || !strings.Contains(rec.Body.String(), "操作成功") || rec.Header().Get("Location") != "" || rec.Header().Get("HX-Redirect") != "" {
-				t.Fatalf("写入成功应只交付提示片段：%d %s", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":200`) || !strings.Contains(rec.Body.String(), "操作成功") || rec.Header().Get("Location") != "" || rec.Header().Get("HX-Redirect") != "" {
+				t.Fatalf("写入成功应返回动作成功 JSON：%d %s", rec.Code, rec.Body.String())
 			}
 			if len(spy.calls) != 1 {
 				t.Fatalf("更新次数 %d", len(spy.calls))

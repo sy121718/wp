@@ -11,37 +11,49 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) InventoryStockChange(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockChange(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.StockChangeFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.ChangeStock(c.Request().Context(), form.ChangeReq(builtin.CurrentUserIDText(c), builtin.OperatorName(c))); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.ChangeStock(ctx, form.ChangeReq(builtin.CurrentUserIDText(c), builtin.OperatorName(c)))
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) InventoryExternalSKUUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryExternalSKUUpdate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ExternalSKUFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.BindExternalSKU(c.Request().Context(), form.BindReq()); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.BindExternalSKU(ctx, form.BindReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) InventoryStockTrackingUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockTrackingUpdate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.StockTrackingFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateStockTracking(c.Request().Context(), form.TrackingReq()); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateStockTracking(ctx, form.TrackingReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
@@ -62,14 +74,17 @@ func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []in
 	return out, nil
 }
 
-func (h *Handle) StockAlert(c *web.Ctx) (web.Result, error) {
+func (h *Handle) StockAlert(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.StockAlertQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.StockAlert(c.Request().Context(), query.ProjectID)
+
+	ctx := c.Request().Context()
+	res, err := h.svc.StockAlert(ctx, query.ProjectID)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }

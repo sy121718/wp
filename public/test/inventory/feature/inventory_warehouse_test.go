@@ -531,8 +531,8 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
-	engine.Group("").Fragment().GET("/admin/inventory/adjust", handle.InventoryAdjustPage)
-	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
+	engine.GET("/admin/inventory/adjust", handle.InventoryAdjustPage).Fragment(inventoryhttp.InventoryAdjustPageTemplate)
+	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage).Page(inventoryhttp.InventoryStockDetailPageTemplate)
 	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
 
 	engine.GET("/admin/inventory/warehouses", handle.InventoryWarehousesPage).Page("admin/inventory/inventory_warehouses.html")
@@ -541,14 +541,14 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.GET("/admin/inventory/reasons", handle.InventoryReasonsPage).Page()
 	engine.GET("/admin/inventory/reasons/new", handle.InventoryReasonNewPage).Fragment()
 	engine.GET("/admin/inventory/reasons/edit", handle.InventoryReasonEditPage).Fragment()
-	engine.Group("").Fragment().POST("/admin/inventory/warehouse/create", handle.InventoryWarehouseCreate)
-	engine.Group("").Fragment().POST("/admin/inventory/warehouse/update", handle.InventoryWarehouseUpdate)
-	engine.Group("").Fragment().POST("/admin/inventory/warehouse/default", handle.InventoryWarehouseDefault)
-	engine.Group("").Fragment().POST("/admin/inventory/warehouse/delete", handle.InventoryWarehouseDelete)
-	engine.Group("").Fragment().POST("/admin/inventory/stock/change", handle.InventoryStockChange)
-	engine.Group("").Fragment().POST("/admin/inventory/reason/create", handle.InventoryReasonCreate)
-	engine.Group("").Fragment().POST("/admin/inventory/reason/update", handle.InventoryReasonUpdate)
-	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons"} {
+	engine.POST("/admin/inventory/warehouse/create", handle.InventoryWarehouseCreate)
+	engine.POST("/admin/inventory/warehouse/update", handle.InventoryWarehouseUpdate)
+	engine.POST("/admin/inventory/warehouse/default", handle.InventoryWarehouseDefault)
+	engine.POST("/admin/inventory/warehouse/delete", handle.InventoryWarehouseDelete)
+	engine.POST("/admin/inventory/stock/change", handle.InventoryStockChange)
+	engine.POST("/admin/inventory/reason/create", handle.InventoryReasonCreate)
+	engine.POST("/admin/inventory/reason/update", handle.InventoryReasonUpdate)
+	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons", "/admin/inventory/adjust", "/admin/inventory/stock"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
 		}

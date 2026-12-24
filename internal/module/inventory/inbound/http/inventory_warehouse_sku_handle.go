@@ -119,16 +119,16 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 }
 
 // InventoryStockSKUNewPage 渲染仓库 SKU 新建抽屉片段。
-func (h *Handle) InventoryStockSKUNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockSKUNewPage(c *web.Ctx) (any, error) {
 	d, _, _, _, _, err := h.stockSKUFormPage(c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(InventoryStockSKUNewPageTemplate, d), nil
+	return d, nil
 }
 
 // InventoryStockSKUEditPage 渲染仓库 SKU 编辑页：行事实由仓库 SKU 详情读口给出。
-func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (any, error) {
 	d, selected, id, warehouseID, sku, err := h.stockSKUFormPage(c)
 	if err != nil {
 		return nil, err
@@ -137,7 +137,8 @@ func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (web.Result, error) {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	// 按主键精确查询单行，避免默认分页上限与模糊 Keyword 匹配导致编辑抽屉误报 404。
-	rows, err := h.svc.ListStockSKURows(c.Request().Context(), &inventorydto.ListWarehouseSKUReq{
+	ctx := c.Request().Context()
+	rows, err := h.svc.ListStockSKURows(ctx, &inventorydto.ListWarehouseSKUReq{
 		ProjectID: selected, ID: id, WarehouseID: warehouseID,
 	})
 	if err != nil {
@@ -148,60 +149,74 @@ func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (web.Result, error) {
 			d.IsEdit = true
 			d.HasRow = true
 			d.Row = row
-			return c.Fragment(InventoryStockSKUEditPageTemplate, d), nil
+			return d, nil
 		}
 	}
 	return nil, inventoryenums.Err(inventoryenums.ErrStockNotFound)
 }
 
-func (h *Handle) InventoryStockCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockCreate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.WarehouseSKUFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	req := form.CreateReq()
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
-	if _, err := h.svc.CreateStock(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateStock(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) InventoryStockUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockUpdate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.WarehouseSKUFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	if _, err := h.svc.UpdateStock(c.Request().Context(), form.UpdateReq()); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateStock(ctx, form.UpdateReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
-func (h *Handle) InventoryStockStatus(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockStatus(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.StockStatusFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	if _, err := h.svc.UpdateStockStatus(c.Request().Context(), form.StatusReq()); err != nil {
-		return nil, err
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateStockStatus(ctx, form.StatusReq())
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // InventoryStockBulkAlertThreshold 批量设置选中仓库库存行对应 SKU 的低库存预警阈值。
-func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.BulkStockAlertThresholdReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if _, err := h.svc.BulkUpdateStockAlertThreshold(c.Request().Context(), form); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+	_, err = h.svc.BulkUpdateStockAlertThreshold(ctx, form)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // stockStatusOptions 只交值与顺序；标签由模板按请求语言取词。

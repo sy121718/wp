@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) InventoryReasonsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonsPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.ProjectPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -30,9 +30,13 @@ func (h *Handle) InventoryReasonsPage(c *web.Ctx) (web.Result, error) {
 		ListQuery: binding.ListQuery(c, inventoryReasonBackKeys...),
 	}
 	if selected != "" {
-		data.Reasons, err = h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: selected, IncludeDisabled: true})
+		reasons, err := h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: selected, IncludeDisabled: true})
+		if err != nil {
+			return nil, err
+		}
+		data.Reasons = reasons
 	}
-	return c.Respond(data, err)
+	return data, nil
 }
 
 func (h *Handle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, string, error) {
@@ -50,16 +54,16 @@ func (h *Handle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, s
 	}, strings.TrimSpace(query.ID), nil
 }
 
-func (h *Handle) InventoryReasonNewPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonNewPage(c *web.Ctx) (any, error) {
 	data, _, err := h.reasonFormPage(c)
 	if err != nil {
 		return nil, err
 	}
 	data.Directions = directionOptions()
-	return c.Respond(data, nil)
+	return data, nil
 }
 
-func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (any, error) {
 	data, id, err := h.reasonFormPage(c)
 	if err != nil {
 		return nil, err
@@ -67,58 +71,98 @@ func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (web.Result, error) {
 	if id == "" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
-	data.Row, err = h.svc.EditableReason(c.Request().Context(), data.SelectedProject, id)
-	return c.Respond(data, err)
-}
-
-func (h *Handle) InventoryReasonCreate(c *web.Ctx) (web.Result, error) {
-	form, err := binding.Form[inventorydto.ReasonFormReq](c)
+	ctx := c.Request().Context()
+	row, err := h.svc.EditableReason(ctx, data.SelectedProject, id)
 	if err != nil {
 		return nil, err
 	}
-	_, err = h.svc.CreateReason(c.Request().Context(), form.CreateReq())
-	return web.Done(err)
+	data.Row = row
+	return data, nil
 }
 
-func (h *Handle) InventoryReasonUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonCreate(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReasonFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	_, err = h.svc.UpdateReason(c.Request().Context(), form.UpdateReq())
-	return web.Done(err)
+
+	ctx := c.Request().Context()
+	_, err = h.svc.CreateReason(ctx, form.CreateReq())
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-func (h *Handle) InventoryReasonDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonUpdate(c *web.Ctx) error {
+	form, err := binding.Form[inventorydto.ReasonFormReq](c)
+	if err != nil {
+		return err
+	}
+
+	ctx := c.Request().Context()
+	_, err = h.svc.UpdateReason(ctx, form.UpdateReq())
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (h *Handle) InventoryReasonDelete(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReasonDeleteFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return web.Done(h.svc.DeleteReason(c.Request().Context(), form.DeleteReq()))
+
+	ctx := c.Request().Context()
+	err = h.svc.DeleteReason(ctx, form.DeleteReq())
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReasonBulkFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req, err := form.BulkStatusRequest()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return web.Done(h.svc.BulkUpdateReasonStatus(c.Request().Context(), req))
+
+	ctx := c.Request().Context()
+	err = h.svc.BulkUpdateReasonStatus(ctx, req)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReasonBulkDeleteFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
+
 	req, err := form.BulkDeleteRequest()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return web.Done(h.svc.BulkDeleteReasons(c.Request().Context(), req))
+
+	ctx := c.Request().Context()
+	err = h.svc.BulkDeleteReasons(ctx, req)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {

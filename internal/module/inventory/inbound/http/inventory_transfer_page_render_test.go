@@ -141,7 +141,10 @@ func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	stub := &transferPageRenderStub{total: 1}
 	router := newTransferPageRenderRouter(t, stub)
 	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
-	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage)
+	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage).Fragment(InventoryTransferActionPageTemplate)
+	if err := router.Group("/admin/inventory/transfers/action").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
