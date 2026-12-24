@@ -6,6 +6,14 @@ import projectcontract "go_wp/internal/module/project/contract"
 type DiscountRuleConditionReq struct {
 	Kind   string   `json:"kind"`
 	Values []string `json:"values"`
+	// 仅由读取服务填充，写入时只校验原始 Values。非金额条件为 nil。
+	Amount *DiscountConditionAmount `json:"-" form:"-"`
+}
+
+// DiscountConditionAmount 区分有效零门槛和无法解析的存量条件。
+type DiscountConditionAmount struct {
+	Cents int64
+	Valid bool
 }
 
 // DiscountRuleActionReq 是规则的一个动作（kind + value + 可选 bogo 参数）。

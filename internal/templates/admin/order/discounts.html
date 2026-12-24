@@ -73,12 +73,14 @@
                     {{range i, cn := r.Conditions}}
                         {{if i > 0}}<br>{{end}}
                         {{if isset(.CondLabels[cn.Kind]) && .CondLabels[cn.Kind].LabelKey}}{{ t(.CondLabels[cn.Kind].LabelKey, .CondLabels[cn.Kind].LabelFallback) }}{{else}}{{cn.Kind}}{{end}}
-                        {{if len(cn.Values) > 0}}：
-                            <template x-switch="cn.Kind">
-                                <template x-case="min_subtotal">{{money(1 * cn.Values[0], "¥")}}</template>
-                                <template x-case="min_spent">{{money(1 * cn.Values[0], "¥")}}</template>
-                                <template x-default>{{range j, v := cn.Values}}{{if j > 0}}, {{end}}{{v}}{{end}}</template>
-                            </template>
+                        {{if cn.Amount}}：
+                            {{if cn.Amount.Valid}}
+                                {{money(cn.Amount.Cents, "¥")}}
+                            {{else}}
+                                <span class="hint" t="fmsginvalid">参数不合法</span>
+                            {{end}}
+                        {{else if len(cn.Values) > 0}}：
+                            {{range j, v := cn.Values}}{{if j > 0}}, {{end}}{{v}}{{end}}
                         {{end}}
                     {{end}}
                     {{end}}

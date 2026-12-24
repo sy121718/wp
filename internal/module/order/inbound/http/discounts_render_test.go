@@ -84,7 +84,7 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 			ID: "r-both", Name: "双端时间规则", Status: 1, Priority: 1, Stackable: true, StopFurther: true,
 			StartsAt: "2026-12-01T09:30", EndsAt: "2026-12-31T23:59",
 			Conditions: []orderdto.DiscountRuleConditionReq{
-				{Kind: "min_subtotal", Values: []string{"10000"}},
+				{Kind: "min_subtotal", Values: []string{"10000"}, Amount: &orderdto.DiscountConditionAmount{Cents: 10000, Valid: true}},
 				{Kind: "sku", Values: []string{"A1", "B2"}},
 				{Kind: "custom_cond", Values: []string{"X"}},
 			},
@@ -198,5 +198,35 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDiscountsPageConditionAmounts(t *testing.T) {
+	for _, kind := range []string{"min_subtotal", "min_spent"} {
+		for _, tc := range []struct {
+			raw   string
+			cents int64
+			valid bool
+			want  string
+		}{
+			{"0", 0, true, "¥0.00"}, {"1", 1, true, "¥0.01"}, {"1999", 1999, true, "¥19.99"},
+			{"9007199254740993", 9007199254740993, true, "¥90071992547409.93"},
+			{"abc", 0, false, "参数不合法"}, {"", 0, false, "参数不合法"}, {"9223372036854775808", 0, false, "参数不合法"},
+		} {
+			t.Run(kind+"/"+tc.raw, func(t *testing.T) {
+				c := orderdto.DiscountRuleConditionReq{Kind: kind, Amount: &orderdto.DiscountConditionAmount{Cents: tc.cents, Valid: tc.valid}}
+				if tc.raw != "" {
+					c.Values = []string{tc.raw}
+				}
+				html := renderDiscountsPage(t, nil, &orderdto.DiscountRulesPageResp{
+					Projects:        []projectcontract.ProjectResp{{ID: "p-1"}},
+					SelectedProject: "p-1",
+					Rules:           []*orderdto.DiscountRuleResp{{Conditions: []orderdto.DiscountRuleConditionReq{c}}},
+				})
+				if !strings.Contains(html, tc.want) || (!tc.valid && strings.Contains(html, "¥0.00")) {
+					t.Errorf("条件金额 %q 应显示 %q", tc.raw, tc.want)
+				}
+			})
+		}
 	}
 }

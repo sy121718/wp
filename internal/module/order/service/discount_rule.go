@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -50,8 +51,12 @@ func (s *Service) ListDiscountRules(ctx context.Context, projectID string) ([]*o
 		}
 		for _, c := range r.Conditions {
 			var vals []string
-			_ = json.Unmarshal(c.Values, &vals)
-			item.Conditions = append(item.Conditions, orderdto.DiscountRuleConditionReq{Kind: c.Kind, Values: vals})
+			if err := json.Unmarshal(c.Values, &vals); err != nil {
+				vals = nil
+			}
+			item.Conditions = append(item.Conditions, orderdto.DiscountRuleConditionReq{
+				Kind: c.Kind, Values: vals, Amount: discountConditionAmount(c.Kind, vals),
+			})
 		}
 		for _, a := range r.Actions {
 			act := orderdto.DiscountRuleActionReq{
@@ -117,7 +122,11 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	for _, c := range in.Conditions {
-		if !discountConditionKinds[strings.TrimSpace(c.Kind)] {
+		kind := strings.TrimSpace(c.Kind)
+		if !discountConditionKinds[kind] {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if amount := discountConditionAmount(kind, c.Values); amount != nil && !amount.Valid {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		raw, jerr := json.Marshal(c.Values)
@@ -125,7 +134,7 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		e.Conditions = append(e.Conditions, &ordermodel.DiscountConditionEntity{
-			Kind: strings.TrimSpace(c.Kind), Values: raw,
+			Kind: kind, Values: raw,
 		})
 	}
 	for _, a := range in.Actions {
@@ -282,10 +291,8 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 		}
 		for _, cn := range view.Editing.Conditions {
 			vals := cn.Values
-			if isMoneyConditionKind(cn.Kind) && len(vals) > 0 {
-				if cents, perr := strconv.ParseInt(strings.TrimSpace(vals[0]), 10, 64); perr == nil {
-					vals = []string{formatCentsToYuan(cents)}
-				}
+			if cn.Amount != nil && cn.Amount.Valid {
+				vals = []string{formatCentsToYuan(cn.Amount.Cents)}
 			}
 			view.CondRows = append(view.CondRows, orderdto.DiscountCondRowResp{Kind: cn.Kind, Values: strings.Join(vals, ",")})
 		}
@@ -352,6 +359,19 @@ func isMoneyConditionKind(kind string) bool {
 	return kind == "min_subtotal" || kind == "min_spent"
 }
 
+func discountConditionAmount(kind string, values []string) *orderdto.DiscountConditionAmount {
+	if !isMoneyConditionKind(kind) {
+		return nil
+	}
+	if len(values) == 1 {
+		cents, err := strconv.ParseInt(strings.TrimSpace(values[0]), 10, 64)
+		if err == nil && cents >= 0 {
+			return &orderdto.DiscountConditionAmount{Cents: cents, Valid: true}
+		}
+	}
+	return &orderdto.DiscountConditionAmount{}
+}
+
 func isMoneyActionKind(kind string) bool {
 	return kind == "fixed" || kind == "set_price"
 }
@@ -373,7 +393,7 @@ func parseYuanToCents(raw string) (int64, bool) {
 	var frac int64
 	if len(parts) == 2 {
 		f := parts[1]
-		if len(f) == 0 || len(f) > 2 {
+		if len(f) == 0 || len(f) > 2 || f[0] == '+' || f[0] == '-' {
 			return 0, false
 		}
 		if len(f) == 1 {
@@ -383,6 +403,9 @@ func parseYuanToCents(raw string) (int64, bool) {
 		if err != nil || frac < 0 {
 			return 0, false
 		}
+	}
+	if whole > (math.MaxInt64-frac)/100 {
+		return 0, false
 	}
 	return whole*100 + frac, true
 }
