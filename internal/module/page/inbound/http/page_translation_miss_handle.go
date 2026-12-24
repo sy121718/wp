@@ -3,7 +3,6 @@ package pagehttp
 import (
 	"context"
 	"errors"
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -13,7 +12,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -46,14 +44,13 @@ func (h *pagesAdminHandle) enabledLangsOf(ctx context.Context, projectID string)
 	return []string{i18n.GetDefaultLang()}
 }
 
-func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) {
-	filter, err := binding.ParseQuery[pagedto.TranslationMissQueryReq](c)
+func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) (web.Result, error) {
+	filter, err := binding.Query[pagedto.TranslationMissQueryReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
-		return
+		return nil, pageInvalidParamErr()
 	}
 	projectID, rows, errFact := h.translationMissFacts(c, filter.Project)
-	pageview.RenderPage(c, PageTranslationMissesTemplate, h.translationMissPageData(c, projectID, rows, errFact))
+	return c.View(PageTranslationMissesTemplate, h.translationMissPageData(c, projectID, rows, errFact)), nil
 }
 
 // translationMissFacts 解析工程并取出缺译行；工程缺失时给界面事实，不报错。
@@ -75,20 +72,18 @@ func (h *pagesAdminHandle) translationMissFacts(c *web.Ctx, projectFilter string
 	return projectID, list, pageMsg{}
 }
 
-func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) {
-	req, err := binding.ParseForm[pagedto.PageLangFormReq](c)
+func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[pagedto.PageLangFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
-		return
+		return nil, pageInvalidParamErr()
 	}
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
 	if _, err := h.pages.ExcludePageLang(c.Request().Context(), pageID, lang); err != nil {
-		translationMissJump(c, false, pageErrMsg(c, err))
-		return
+		return nil, pageMsgErr(pageErrMsg(c, err))
 	}
-	translationMissJump(c, true, pageMsg{Key: pageenums.TranslationMissCanceled,
-		Fallback: "已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里"})
+	return web.SuccessMessage(pageenums.TranslationMissCanceled,
+		"已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里"), nil
 }
 
 func (h *pagesAdminHandle) translationMissPageData(c *web.Ctx, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *pagedto.TranslationMissPageResp {
@@ -110,8 +105,4 @@ func (h *pagesAdminHandle) translationMissPageData(c *web.Ctx, projectID string,
 		Rows:            rows,
 		Err:             errFact,
 	}
-}
-
-func translationMissJump(c *web.Ctx, ok bool, msg pageMsg) {
-	pageJump(c, ok, msg)
 }

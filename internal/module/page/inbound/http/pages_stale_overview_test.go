@@ -27,6 +27,7 @@ func staleOverviewHandle(t *testing.T, projects []projectcontract.ProjectResp,
 func renderStalePage(t *testing.T, h *pagesAdminHandle) *httptest.ResponseRecorder {
 	t.Helper()
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages/stale", h.PagesStalePage)

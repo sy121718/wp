@@ -46,6 +46,7 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/page-redirects", pageview.Slot(pagehttp.RedirectPageTemplate, pageview.RenderPage), pagehttp.NewHandle(svc).RedirectPage)

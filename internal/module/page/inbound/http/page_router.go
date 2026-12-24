@@ -41,7 +41,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 		adminHandle.sites = sites
 	}
 
-	g := api.Group("/page", mw.SessionAuthMiddleware())
+	g := api.Group("/page", mw.SessionAuthMiddleware()).Scene(pageErrScene)
 
 	g.JSON().POST("/create", handle.Create)
 	g.JSON().GET("/list", handle.List)
@@ -63,15 +63,16 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	g.JSON().POST("/artifact/gc", handle.GarbageCollectArtifacts)
 
 	if adminPages != nil {
+		adminPages = adminPages.Scene(pageErrScene)
 		adminHandle.sites = sites
 		handle.sites = sites
 		adminPages.Page().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
-		adminPages.Scene(pageErrScene).Page().GET("/pages/new",
+		adminPages.Page().GET("/pages/new",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
 			adminHandle.PageNew).Name("admin.page.new")
 
-		adminPages.Scene(pageErrScene).Fragment().GET("/pages/new-drawer",
+		adminPages.Fragment().GET("/pages/new-drawer",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
 			adminHandle.PageNew).Name("admin.page.newDrawer")
 
@@ -96,6 +97,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 		adminPages.Fragment().POST("/projects/create", mw.CasbinMiddlewareForPath("/api/project/create"), adminHandle.CreateProject).Name("admin.page.projectCreate")
 
 		if workbenchPages != nil {
+			workbenchPages = workbenchPages.Scene(pageErrScene)
 			workbenchPages.Fragment().POST("/workbench/history", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 				adminHandle.HistoryPanel)
 

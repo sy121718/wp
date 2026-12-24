@@ -9,6 +9,7 @@ import (
 
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -54,9 +55,11 @@ func TestPageEditorJSONBinding(t *testing.T) {
 			svc := &editorBindingPages{}
 			h := NewHandle(svc)
 			router := web.New(nil)
-			router.POST("/draft", h.SaveDraft)
-			router.POST("/build", h.Build)
-			router.POST("/publish", h.Publish)
+			pageview.InstallOnRouter(router)
+			api := router.Scene(pageErrScene).JSON()
+			api.POST("/draft", h.SaveDraft)
+			api.POST("/build", h.Build)
+			api.POST("/publish", h.Publish)
 			req := httptest.NewRequest(http.MethodPost, tc.path+"?id=query&expectedVersion=99&lang=query&allLangs=true", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
@@ -94,9 +97,11 @@ func TestPageEditorJSONBinding(t *testing.T) {
 				svc := &editorBindingPages{}
 				h := NewHandle(svc)
 				router := web.New(nil)
-				router.POST("/draft", h.SaveDraft)
-				router.POST("/build", h.Build)
-				router.POST("/publish", h.Publish)
+				pageview.InstallOnRouter(router)
+				api := router.Scene(pageErrScene).JSON()
+				api.POST("/draft", h.SaveDraft)
+				api.POST("/build", h.Build)
+				api.POST("/publish", h.Publish)
 				req := httptest.NewRequest(http.MethodPost, path+"?id=p1&draftPath=%2F&draftDocument=%7B%7D", strings.NewReader(tc.body))
 				req.Header.Set("Content-Type", tc.contentType)
 				rec := httptest.NewRecorder()

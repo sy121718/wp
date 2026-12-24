@@ -122,6 +122,7 @@ func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httpt
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)

@@ -43,6 +43,7 @@ func pageTimePresUseSeparatedTimezones(t *testing.T) {
 func pageTimePresRender(t *testing.T, name string, data map[string]any) (int, string) {
 	t.Helper()
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/t", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
@@ -83,6 +84,7 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	projects := projectservice.NewService(db)

@@ -13,6 +13,7 @@ import (
 func newPageErrEngine(t *testing.T) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
+	view.InstallOnRouter(engine)
 	engine.SetRenderer(newPageErrTestRender(t))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))

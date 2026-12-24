@@ -166,6 +166,7 @@ func TestCreateFormFailuresJumpWithNotice(t *testing.T) {
 
 func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
 	router := web.New(nil)
+	view.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: filterProjectList{list: twoProjects()}, pages: &filterPageList{}}
@@ -229,6 +230,7 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 
 func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
 	router := web.New(nil)
+	view.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: failingProjectList{err: errors.New(`pq: relation "projects" does not exist (SQLSTATE 42P01)`)}}

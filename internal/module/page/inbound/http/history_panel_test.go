@@ -9,13 +9,14 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
-
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 func TestHistoryPanelEmptyState(t *testing.T) {
 	handle := NewPagesAdminHandle(nil, nil, nil, nil)
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.POST("/workbench/history", handle.HistoryPanel)

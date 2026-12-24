@@ -11,6 +11,7 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -27,8 +28,9 @@ func TestRedirectPageLoadFailureReturnsJSON(t *testing.T) {
 	rawErr := errors.New(`pq: relation "page_redirect" does not exist`)
 
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
-	router.GET("/api/page/redirect", NewHandle(&redirectListFailStub{err: rawErr}).RedirectPage)
+	router.Scene(pageErrScene).JSON().GET("/api/page/redirect", NewHandle(&redirectListFailStub{err: rawErr}).RedirectPage)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/page/redirect?project=p1&lang=zh-CN", nil))
