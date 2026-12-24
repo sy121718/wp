@@ -64,10 +64,7 @@
           data-write-target="#mcp-token-create-result" data-write-swap="innerHTML" data-write-regions="mcp-token-panel">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="mine" value="{{if .MineOnly}}1{{else}}0{{end}}">
-        <div class="form-group">
-            <label class="form-label req" for="mcp-token-name">{{t("aiTokNewName", "用途备注")}}</label>
-            <input class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" :placeholder='t("aiTokNewNamePh", "例如：dsh 本地客户端")'>
-        </div>
+        <input x-field :label='t("aiTokNewName", "用途备注")' class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" :placeholder='t("aiTokNewNamePh", "例如：dsh 本地客户端")'>
         <div class="form-group">
             {{if .ScopeOptions}}
             {* 候选近 300 条：逐条平铺是找不到的，复用菜单模块的复选清单（分组 + 搜索 + 清空 + 计数），
@@ -80,10 +77,7 @@
             <p class="form-hint">{{t("aiTokNoScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>
             {{end}}
         </div>
-        <div class="form-group">
-            <label class="form-label" for="mcp-token-expires">{{t("aiTokNewExpires", "过期日（可空，当天有效）")}}</label>
-            <input class="form-input" id="mcp-token-expires" type="date" name="expiresAt">
-        </div>
+        <input x-field :label='t("aiTokNewExpires", "过期日（可空，当天有效）")' class="form-input" id="mcp-token-expires" type="date" name="expiresAt">
         <div class="action-row">
             <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("aiTokNewSubmit", "生成令牌")}}</button>
         </div>

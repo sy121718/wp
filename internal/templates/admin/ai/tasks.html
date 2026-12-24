@@ -46,11 +46,8 @@
                 <input type="hidden" name="project" value="{{sel}}">
                 <div data-write-result aria-live="polite"></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <div class="form-field">
-                    <label class="form-label req" for="ai-job-goal">{{t("aiJobGoal", "任务目标")}}</label>
-                    <textarea class="form-textarea" id="ai-job-goal" name="goal" maxlength="4000" rows="3"
+                <textarea x-field :label='t("aiJobGoal", "任务目标")' class="form-textarea" id="ai-job-goal" name="goal" maxlength="4000" rows="3"
                               placeholder="{{t("aiJobGoalPh", "例如：汇总退款政策中与七天期限相关的条款")}}" required></textarea>
-                </div>
                 <div class="action-row">
                     <button type="submit" class="btn btn-primary">{{t("aiJobAdd", "创建")}}</button>
                 </div>
@@ -138,14 +135,8 @@
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="ai-budget-currency">{{t("aiBudgetCur", "币种")}}</label>
-                    <input class="form-input" id="ai-budget-currency" name="currency" maxlength="3" value="USD" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="ai-budget-limit">{{t("aiBudgetLimit", "上限")}}</label>
-                    <input class="form-input" id="ai-budget-limit" name="limit" maxlength="24" inputmode="decimal" required>
-                </div>
+                <input x-field :label='t("aiBudgetCur", "币种")' class="form-input" id="ai-budget-currency" name="currency" maxlength="3" value="USD" required>
+                <input x-field :label='t("aiBudgetLimit", "上限")' class="form-input" id="ai-budget-limit" name="limit" maxlength="24" inputmode="decimal" required>
             </div>
             <div class="action-row">
                 <button type="submit" class="btn btn-primary">{{t("aiBudgetSave", "保存")}}</button>

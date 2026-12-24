@@ -74,18 +74,12 @@
                 <input type="hidden" name="project" value="{{sel}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label class="form-label req" for="skill-run-key">{{t("skColName", "技能")}}</label>
-                        <select class="form-select" id="skill-run-key" name="skill">
+                    <select x-field :label='t("skColName", "技能")' class="form-select" id="skill-run-key" name="skill" required>
                             {{range _, s := .Skills}}
                             <option value="{{s.Key}}"{{if !s.Enabled}} disabled{{end}}>{{s.Name}}</option>
                             {{end}}
                         </select>
-                    </div>
-                    <div class="form-field form-field--wide">
-                        <label class="form-label" for="skill-run-params">{{t("skParams", "参数")}}</label>
-                        <textarea class="form-textarea" id="skill-run-params" name="params" rows="4" placeholder="{{t("skParamsPh", "参数 JSON")}}"></textarea>
-                    </div>
+                    <textarea x-field :label='t("skParams", "参数")' wide class="form-textarea" id="skill-run-params" name="params" rows="4" placeholder="{{t("skParamsPh", "参数 JSON")}}"></textarea>
                 </div>
                 <div class="action-row">
                     <button type="submit" class="btn btn-primary">{{t("skRunAction", "运行")}}</button>
