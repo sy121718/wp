@@ -194,8 +194,10 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
 	router.GET("/admin/inventory/reasons/new", h.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
 	router.GET("/admin/inventory/reasons/edit", h.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
-	if err := router.Group("/admin/inventory").BindViews(); err != nil {
-		t.Fatal(err)
+	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons"} {
+		if err := router.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return router
 }

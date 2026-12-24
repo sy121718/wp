@@ -548,8 +548,10 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.Group("").Fragment().POST("/admin/inventory/stock/change", handle.InventoryStockChange)
 	engine.Group("").Fragment().POST("/admin/inventory/reason/create", handle.InventoryReasonCreate)
 	engine.Group("").Fragment().POST("/admin/inventory/reason/update", handle.InventoryReasonUpdate)
-	if err := engine.Group("/admin/inventory").BindViews(); err != nil {
-		t.Fatal(err)
+	for _, prefix := range []string{"/admin/inventory/warehouses", "/admin/inventory/reasons"} {
+		if err := engine.Group(prefix).BindViews(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return engine, f
 }

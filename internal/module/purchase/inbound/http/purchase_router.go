@@ -380,7 +380,7 @@ func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 	mw.GuardFragment(pages.Fragment().GET("/inventory/purchases/detail/finance", h.PurchaseFinanceFragment).Name("admin.purchase.purchasesDetailFinance"), "/api/inventory/purchase/get")
 	mw.GuardFragment(pages.Fragment().GET("/inventory/purchases/detail/returns", h.PurchaseReturnsFragment).Name("admin.purchase.purchasesDetailReturns"), "/api/inventory/purchase/get")
 	pages.Fragment().GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), h.PurchaseReceiptPage).Name("admin.purchase.purchasesReceipt")
-	pages.Fragment().GET("/inventory/purchases/return-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseReturnForm).Name("admin.purchase.purchasesReturnForm")
+	pages.GET("/inventory/purchases/return-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseReturnForm).Fragment().Name("admin.purchase.purchasesReturnForm")
 	pages.Page().GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), h.PurchaseProductionPage).Name("admin.purchase.purchasesProduction")
 }
 

@@ -499,22 +499,13 @@ func purchaseStatusOptions() []purchasedto.OptionResp {
 	return out
 }
 
-// moneyText 把整单费用格式化成两位小数，供详情页直接显示。
-
-// PurchaseReturnFormTemplate 是采购退货宽抽屉。
-const PurchaseReturnFormTemplate = "admin/purchase/drawers/purchase_return_form.html"
-
 // PurchaseReturnForm 渲染采购退货抽屉（按已收 SKU 与原成本给可退行）。
 func (h *Handle) PurchaseReturnForm(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[purchasedto.PurchaseReturnQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.PurchaseReturnPage(c.Request().Context(), q, q.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(PurchaseReturnFormTemplate, data), nil
+	return c.Respond(h.svc.PurchaseReturnPage(c.Request().Context(), q, q.ProjectID))
 }
 
 // PurchaseReturn 提交采购退货（质量退回走这里，录错走更正）。

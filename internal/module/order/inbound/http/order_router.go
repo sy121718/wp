@@ -364,7 +364,7 @@ func setupOrderWorkbenchPages(pages *web.Router, h *orderWorkbenchHandle) {
 	pages.Page().GET("/orders/pending", mw.PageAuthz("/admin/orders/pending"), h.PendingWorkbench).Name("admin.order.pending")
 	pages.Page().GET("/orders/completed", mw.PageAuthz("/admin/orders/completed"), h.CompletedWorkbench).Name("admin.order.completed")
 	pages.Fragment().POST("/orders/shipping-address", mw.CasbinMiddlewareForPath("/admin/orders/shipping-address"), h.SaveShippingAddress).Name("admin.order.shippingAddress")
-	pages.Fragment().POST("/orders/bulk-finish", mw.CasbinMiddlewareForPath("/admin/orders/bulk-finish"), h.BulkFinish).Name("admin.order.bulkFinish")
+	pages.POST("/orders/bulk-finish", mw.CasbinMiddlewareForPath("/admin/orders/bulk-finish"), h.BulkFinish).Fragment().Name("admin.order.bulkFinish")
 	pages.Page().GET("/returns", mw.PageAuthz("/admin/returns"), h.AftersaleWorkbench).Name("admin.order.returns")
 	pages.JSON().GET("/returns/order-lookup", mw.CasbinMiddlewareForPath("/admin/returns/order-lookup"), h.WorkbenchOrderLookup).Name("admin.order.returnOrderLookup")
 	pages.Fragment().GET("/returns/new", mw.PageAuthz("/admin/returns/new"), h.AftersaleDrawer).Name("admin.order.returnNew")

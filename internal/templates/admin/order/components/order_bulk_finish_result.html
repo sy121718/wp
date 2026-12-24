@@ -1,3 +1,4 @@
+{* @route POST /admin/orders/bulk-finish *}
 <section aria-live="polite">
     <p>{{t("owBulkSuccess", "成功")}} {{.Succeeded}} · {{t("owBulkFailed", "失败")}} {{len(.Failed)}}</p>
     {{if len(.Failed) > 0}}<ul>

@@ -110,7 +110,7 @@ func (m *CartModule) Setup() {
 	// 后台「弃购购物车」列表页。
 	if p.AdminPages != nil {
 		ah := &CartAdminHandle{svc: m.Service, projects: m.Deps.Projects}
-		p.AdminPages.GET("/cart/abandoned", mw.PageAuthz("/admin/cart/abandoned"), ah.AbandonedCartsPage).Name("admin.cart.abandoned")
+		p.AdminPages.GET("/cart/abandoned", mw.PageAuthz("/admin/cart/abandoned"), ah.AbandonedCartsPage).Page().Name("admin.cart.abandoned")
 		p.AdminPages.Fragment().POST("/cart/abandoned/settings/save", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/settings/save"), ah.CartSettingsSave).Name("admin.cart.abandonedSettingsSave")
 		p.AdminPages.Fragment().POST("/cart/abandoned/coupon", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/coupon"), ah.RecoveryCoupon).Name("admin.cart.abandonedCoupon")
 		p.AdminPages.Fragment().POST("/cart/abandoned/email", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/email"), ah.RecoveryEmail).Name("admin.cart.abandonedEmail")

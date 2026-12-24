@@ -65,11 +65,14 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.GET("/admin/inventory/purchases/production", pageview.Slot(purchasehttp.PurchaseProductionPageTemplate, pageview.RenderPage), handle.PurchaseProductionPage)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/create", handle.PurchaseCreate)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/receipt", handle.PurchaseReceipt)
-	engine.Group("").Fragment().GET("/admin/inventory/purchases/return-form", handle.PurchaseReturnForm)
+	engine.GET("/admin/inventory/purchases/return-form", handle.PurchaseReturnForm).Fragment()
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
 	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), pageHandle.InventoryMovementsPage)
+	if err := engine.Group("/admin/inventory/purchases/return-form").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, f
 }
 

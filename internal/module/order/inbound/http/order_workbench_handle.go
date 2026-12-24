@@ -24,7 +24,6 @@ const (
 	completedWorkbenchTemplate = "admin/order/order_completed.html"
 	aftersaleWorkbenchTemplate = "admin/order/aftersales.html"
 	aftersaleDrawerTemplate    = "admin/order/drawers/aftersale_form.html"
-	bulkFinishResultTemplate   = "admin/order/components/order_bulk_finish_result.html"
 )
 
 type orderWorkbenchHandle struct {
@@ -121,11 +120,7 @@ func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	res, err := h.svc.BulkFinishOrders(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(bulkFinishResultTemplate, res), nil
+	return c.Respond(h.svc.BulkFinishOrders(c.Request().Context(), req))
 }
 
 func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) {

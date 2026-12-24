@@ -48,6 +48,9 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()), AdminPages: e.Group("/admin").Page()}
 	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
+	if err := e.Group("/admin/orders/bulk-finish").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return e
 }
 

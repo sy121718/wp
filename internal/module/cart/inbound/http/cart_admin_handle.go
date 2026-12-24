@@ -42,11 +42,7 @@ func (h *CartAdminHandle) AbandonedCartsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	page, err := h.svc.AbandonedCartsPageData(c.Request().Context(), h.projectList(c), q)
-	if err != nil {
-		return nil, err
-	}
-	return c.View("admin/cart/abandoned_carts.html", page), nil
+	return c.Respond(h.svc.AbandonedCartsPageData(c.Request().Context(), h.projectList(c), q))
 }
 
 // CartSettingsSave 保存购物车/弃购设置（追踪开关、判定分钟）。
