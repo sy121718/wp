@@ -60,6 +60,13 @@ func linkSnippet(body string) string {
 
 // 槽位片段：左原文右译文，不同 FieldKind 走不同控件，保存动作齐全。
 func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return path == "/api/translations/save" && method == http.MethodPost
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
