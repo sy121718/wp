@@ -416,7 +416,7 @@ func TestResourceActionFormAssociationAndSwap(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{`form="edit-7"`, `<form data-write id="edit-7" method="post" action="/edit" data-write-target="#row-7" data-write-swap="outerHTML"`, `name="id" value="7"`, `<form data-write id="remove" method="post" action="/remove" data-write-target="#row-7" data-write-swap="delete" data-confirm="删除？"`} {
+	for _, want := range []string{`form="edit-7"`, `<form data-write method="post" action="/edit" id="edit-7" data-write-target="#row-7" data-write-swap="outerHTML"`, `name="id" value="7"`, `<form data-write method="post" action="/remove" id="remove" data-write-target="#row-7" data-write-swap="delete" data-confirm="删除？"`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("未生成 %s：%s", want, got)
 		}

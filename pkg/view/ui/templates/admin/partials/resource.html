@@ -20,7 +20,7 @@
 {{end}}
 
 {{block resourceActionOpen(action, confirm="", reload=false, target="result", id="", swap="innerHTML")}}
-<form data-write{{if id}} id="{{id}}"{{end}} method="post" action="{{safeURL((action.URL))}}" data-write-target="{{target}}" data-write-swap="{{swap}}"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
+<form data-write method="post" action="{{safeURL((action.URL))}}"{{if id}} id="{{id}}"{{end}} data-write-target="{{target}}" data-write-swap="{{swap}}"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
     {{csrfField()}}{{end}}
 
 {{block resourceActionClose()}}
