@@ -11,7 +11,6 @@
 {{canEnterSkus := canAccess("/api/inventory/stock/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canEnterSkus || canUpdate || canDelete}}
-{{emptyCols := 2 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -41,75 +40,59 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if len(.Warehouses) > 0}}
-            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-                <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger" :data-confirm='t("whBulkDelAsk", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")'>{{t("uiBulkDelete", "批量删除")}}</button>
+            <div x-bulk-bar>
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:confirm="whBulkDelAsk|删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。">批量删除</button>
             </div>
             {{end}}
         {{end}}
-            <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
-            <thead>
-            <tr>
-                {{if canBulk}}
-                <th class="col-check">
-                    <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
-                </th>
-                {{end}}
-                <th>{{ t("invLabelName", "仓库名称") }}</th>
-                <th>{{ t("invLabelCode", "短码") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
-            </tr>
-            </thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+            <template x-slot="head">
+                <th t="invLabelName">仓库名称</th>
+                <th t="invLabelCode">短码</th>
+            </template>
             {{if len(.Warehouses) == 0}}
-            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                {{emptyState(t("invEmptyHeading", "还没有仓库"))}}
-            </td></tr>
+            <tr x-empty-row :title='t("invEmptyHeading", "还没有仓库")'></tr>
             {{else}}
-            <tr x-for="w in .Warehouses">
-                {{if canBulk}}
-                <td class="col-check">
-                    <input type="checkbox" name="ids" value="{{w.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
-                </td>
-                {{end}}
+            {{range _, w := .Warehouses}}
+            <tr>
+                <td x-row-check :value="w.ID"></td>
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
-                <td data-label="{{ t("invLabelName", "仓库名称") }}">
+                <td>
                     <div class="cell-stack">
-                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code>{{if w.IsDefault}} {{badge("info", t("invDefWarehouse", "默认仓"))}}{{end}}</span>
+                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code> <span x-if="w.IsDefault" x-badge tone="info" t="invDefWarehouse">默认仓</span></span>
                         <span class="move-meta">
-                            {{if w.Type == "self"}}{{ t("whTypeSelf", "自营仓") }}
-                            {{else if w.Type == "third_party"}}{{ t("whThirdParty", "第三方仓") }}
-                            {{else if w.Type == "virtual"}}{{ t("whTypeVirtual", "虚拟仓") }}
-                            {{else}}{{w.Type}}{{end}}
+                            <template x-switch="w.Type">
+                                <template x-case="self">{{ t("whTypeSelf", "自营仓") }}</template>
+                                <template x-case="third_party">{{ t("whThirdParty", "第三方仓") }}</template>
+                                <template x-case="virtual">{{ t("whTypeVirtual", "虚拟仓") }}</template>
+                                <template x-default>{{w.Type}}</template>
+                            </template>
                             {{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}}
-                            · {{if w.Status == "active"}}{{ t("invStatusActive", "启用中") }}
-                            {{else if w.Status == "disabled"}}{{ t("invStatusOff", "已停用") }}
-                            {{else}}{{w.Status}}{{end}}
+                            · <template x-switch="w.Status">
+                                <template x-case="active">{{ t("invStatusActive", "启用中") }}</template>
+                                <template x-case="disabled">{{ t("invStatusOff", "已停用") }}</template>
+                                <template x-default>{{w.Status}}</template>
+                            </template>
                             · {{ t("whDeductOrder", "扣减优先级") }} {{w.DeductPriority}}
                         </span>
                     </div>
                 </td>
-                <td data-label="{{ t("invLabelCode", "短码") }}"><code>{{w.Code}}</code></td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                <td><code>{{w.Code}}</code></td>
+                <td x-row-actions>
                     <a x-can :href='route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID)' class="btn btn-sm btn-ghost" t="invEnterSkus">进入该仓 SKU</a>
-                    {{if canUpdate}}
-                    <button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)' class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
-                    {{if not w.IsDefault}}
-                    <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm">{{ t("invSetDefault", "设为默认仓") }}</button>
-                    {{end}}
+                    <button x-drawer-trigger type="button" x-if="canUpdate" :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)' class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
+                    {{if canUpdate && !w.IsDefault}}
+                    <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm" t="invSetDefault">设为默认仓</button>
                     {{end}}
                     {{if canDelete}}
                     <button data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
-                            data-confirm="{{ t("invDelConfirm", "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。") }}" data-confirm-danger>{{ t("invActionDelete", "删除") }}</button>
+                            data-confirm="{{ t("invDelConfirm", "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。") }}" data-confirm-danger t="invActionDelete">删除</button>
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
-            </tbody>
-            </table>
-            </div>
+            {{end}}
+        </table>
         {{if canBulk}}
         </form>
         {{end}}
