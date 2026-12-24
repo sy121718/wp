@@ -6,7 +6,6 @@
 {{canSaveSpace := canAccess("/admin/knowledge/spaces/save", "POST")}}
 {{canBuildSpace := canAccess("/admin/knowledge/spaces/build", "POST")}}
 {{hasActions := canBuildSpace}}
-{{emptyCols := 4 + (hasActions ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
@@ -48,24 +47,21 @@
     {{end}}
     <section x-list-card :title='t("kbVector", "向量空间")'>
         {{if .VectorAvailable}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbVector", "向量空间")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("kbSpaceName", "名称")}}</th>
-                    <th>{{t("kbModel", "Embedding 模型")}}</th>
-                    <th>{{t("kbEmbeddings", "向量数")}}</th>
-                    <th>{{t("kbSpaceStatus", "状态")}}</th>
-                    {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("kbVector", "向量空间")'>
+<template x-slot="head">
+    <th t="kbSpaceName">名称</th>
+    <th t="kbModel">Embedding 模型</th>
+    <th t="kbEmbeddings">向量数</th>
+    <th t="kbSpaceStatus">状态</th>
+</template>
+
                     {{range _, sp := .Spaces}}
                     <tr>
                         <td data-label="{{t("kbSpaceName", "名称")}}">{{sp.Name}}<br><code>{{sp.SpaceKey}}</code></td>
                         <td data-label="{{t("kbModel", "Embedding 模型")}}">{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
                         <td data-label="{{t("kbEmbeddings", "向量数")}}">{{sp.Embeddings}}</td>
                         <td data-label="{{t("kbSpaceStatus", "状态")}}">{{if sp.Status == "active"}}{{badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{badge("info", t("trfRunning", "运行中"))}}{{else}}{{badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
-                        {{if hasActions}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             {{if sp.CanBuild}}
                             <form data-write method="post" action="/admin/knowledge/spaces/build"
                                   data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -78,14 +74,11 @@
                             </form>
                             {{end}}
                         </td>
-                        {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{emptyCols}}"><div x-empty><p class="empty-title" t="kbNoSpaces">还没有向量空间</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kbNoSpaces">还没有向量空间</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         {{else}}
         <div x-empty><p class="empty-title" t="kbNoVector">pgvector 未启用</p></div>
         {{end}}
