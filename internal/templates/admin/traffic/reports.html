@@ -62,14 +62,11 @@
         <form x-write method="post" id="report-run-form" action="/admin/traffic/reports/run" reload bare :saveLabel='t("rptRunAction", "运行")' :allowed='canRun'>
             <input type="hidden" name="project" value="{{sel}}">
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="report-id">{{t("rptReport", "报告")}}</label>
-                    <select class="form-select" id="report-id" name="report">
+                <select x-field :label='t("rptReport", "报告")' class="form-select" id="report-id" name="report" required>
                         {{range _, r := .Reports}}
                         <option value="{{r.ID}}">{{t(r.TitleKey, r.TitleFallback)}}</option>
                         {{end}}
                     </select>
-                </div>
                 <div class="form-field" data-show-if-field="report" data-show-if-value="{{limitIDs}}">
                     <label class="form-label" for="report-limit">{{t("rptLimit", "返回条数")}}</label>
                     <input class="form-input" type="number" id="report-limit" name="limit" min="1" max="100" step="1" :value='.Limit'>

@@ -15,10 +15,7 @@
     {{end}}
     <div data-write-result aria-live="polite"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <div class="form-field">
-        <label class="form-label req" for="sitemap-source">{{t("trfSitemapURL", "Sitemap 地址")}}</label>
-        <input class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required{{if !hasSite}} disabled{{end}}>
-    </div>
+    <input x-field :label='t("trfSitemapURL", "Sitemap 地址")' class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required{{if !hasSite}} disabled{{end}}>
     <div x-form-actions form="sitemap-sync-form" :allowed="canSync && hasSite" t:save-label="trfSyncSitemap|同步 Sitemap"></div>
 </form>
 {{end}}

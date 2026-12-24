@@ -62,22 +62,13 @@
             </div>
             {{end}}
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="kw-action">{{t("kwAction", "动作")}}</label>
-                    <select class="form-select" id="kw-action" name="action">
+                <select x-field :label='t("kwAction", "动作")' class="form-select" id="kw-action" name="action" required>
                         {{range _, a := .Actions}}
                         <option value="{{a.ID}}">{{t(a.TitleKey, a.TitleFallback)}}</option>
                         {{end}}
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="kw-country">{{t("kwCountry", "国家/地区")}}</label>
-                    <input class="form-input" id="kw-country" name="country" value="{{.Country}}" maxlength="100">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="kw-language">{{t("kwLanguage", "语言")}}</label>
-                    <input class="form-input" id="kw-language" name="language" value="{{.Language}}" maxlength="20">
-                </div>
+                <input x-field :label='t("kwCountry", "国家/地区")' class="form-input" id="kw-country" name="country" value="{{.Country}}" maxlength="100">
+                <input x-field :label='t("kwLanguage", "语言")' class="form-input" id="kw-language" name="language" value="{{.Language}}" maxlength="20">
                 <div class="form-field" data-show-if-field="action" data-show-if-value="{{deviceIDs}}"{{if deviceHidden != ""}} hidden{{end}}>
                     <label class="form-label" for="kw-device">{{t("kwDevice", "设备")}}</label>
                     <select class="form-select" id="kw-device" name="device">
@@ -85,10 +76,7 @@
                         <option value="mobile">{{t("kwDevMobile", "移动端")}}</option>
                     </select>
                 </div>
-                <div class="form-field">
-                    <label class="form-label" for="kw-limit">{{t("kwLimit", "返回条数")}}</label>
-                    <input class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" :value='.Limit'>
-                </div>
+                <input x-field :label='t("kwLimit", "返回条数")' class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" :value='.Limit'>
                 <div class="form-field" data-show-if-field="action" data-show-if-value="{{targetIDs}}"{{if targetHidden != ""}} hidden{{end}}>
                     <label class="form-label" for="kw-target">{{t("kwTarget", "目标域名/URL")}}</label>
                     <input class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com">
