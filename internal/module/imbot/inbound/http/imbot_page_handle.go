@@ -7,66 +7,140 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) BotsPage(c *web.Ctx) (web.Result, error) {
-	return c.Respond(h.svc.BotsPageData(c.Request().Context(), builtin.CurrentUserID(c), h.isSuper(c)))
+func (h *Handle) BotsPage(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+	isSuper := h.isSuper(c)
+
+	data, err := h.svc.BotsPageData(ctx, uid, isSuper)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) BotNewDrawer(c *web.Ctx) (web.Result, error) {
-	return c.Respond(h.svc.BotFormPageData(c.Request().Context(), ""))
+func (h *Handle) BotNewDrawer(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	data, err := h.svc.BotFormPageData(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) BotEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BotEditDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.BotEditQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.BotFormPageData(c.Request().Context(), q.ID))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.BotFormPageData(ctx, q.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) BotTestDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BotTestDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.BotEditQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.BotTestPageData(c.Request().Context(), q.ID))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.BotTestPageData(ctx, q.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) ReportsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ReportsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.ReportsPageData(c.Request().Context(), q))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.ReportsPageData(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) ReportNewDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ReportNewDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.ReportFormPageData(c.Request().Context(), q))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.ReportFormPageData(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) ReportEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ReportEditDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.ReportFormPageData(c.Request().Context(), q))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.ReportFormPageData(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) BotCapabilitiesDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BotCapabilitiesDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.BotEditQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.BotCapabilitiesPageData(c.Request().Context(), q.ID))
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.BotCapabilitiesPageData(ctx, q.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-func (h *Handle) DirectBindDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DirectBindDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.BotEditQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.DirectBindDrawerData(c.Request().Context(), builtin.CurrentUserID(c), h.isSuper(c), q.ID))
+
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+	isSuper := h.isSuper(c)
+
+	data, err := h.svc.DirectBindDrawerData(ctx, uid, isSuper, q.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }

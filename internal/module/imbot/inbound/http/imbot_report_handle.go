@@ -9,16 +9,20 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) ListReports(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListReports(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.ReportsPageData(c.Request().Context(), q)
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.ReportsPageData(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(data.Jobs), nil
+
+	return data.Jobs, nil
 }
 
 func (h *Handle) SaveReport(c *web.Ctx) (web.Result, error) {
@@ -54,17 +58,21 @@ func (h *Handle) RunReportNow(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(imbotenums.MsgImRptSent, "汇报已发送"), nil
 }
 
-func (h *Handle) ListDeliveries(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListDeliveries(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	if strings.TrimSpace(q.Project) == "" {
 		return nil, imbotenums.Err(imbotenums.ErrImProjReq)
 	}
-	res, err := h.svc.ListDeliveryLogs(c.Request().Context(), q.Project, q.Page, q.Limit)
+	ctx := c.Request().Context()
+
+	res, err := h.svc.ListDeliveryLogs(ctx, q.Project, q.Page, q.Limit)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }

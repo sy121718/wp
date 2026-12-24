@@ -29,8 +29,15 @@ func (h *Handle) isSuper(c *web.Ctx) bool {
 	return err == nil && ok
 }
 
-func (h *Handle) ListBots(c *web.Ctx) (web.Result, error) {
-	return c.Respond(h.svc.ListBots(c.Request().Context()))
+func (h *Handle) ListBots(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	data, err := h.svc.ListBots(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
 func (h *Handle) SaveBot(c *web.Ctx) (web.Result, error) {
@@ -77,15 +84,34 @@ func (h *Handle) TestBotSend(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(imbotenums.MsgImTestSent, "测试消息已发送"), nil
 }
 
-func (h *Handle) ListBindings(c *web.Ctx) (web.Result, error) {
-	return c.Respond(h.svc.ListBindings(c.Request().Context(), builtin.CurrentUserID(c), h.isSuper(c)))
-}
+func (h *Handle) ListBindings(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+	isSuper := h.isSuper(c)
 
-func (h *Handle) IssueBindCode(c *web.Ctx) (web.Result, error) {
-	if _, err := binding.Form[imbotdto.BindCodeReq](c); err != nil {
+	data, err := h.svc.ListBindings(ctx, uid, isSuper)
+	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.IssueBindCode(c.Request().Context(), builtin.CurrentUserID(c)))
+
+	return data, nil
+}
+
+func (h *Handle) IssueBindCode(c *web.Ctx) (any, error) {
+	_, err := binding.Form[imbotdto.BindCodeReq](c)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx := c.Request().Context()
+	uid := builtin.CurrentUserID(c)
+
+	data, err := h.svc.IssueBindCode(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
 func (h *Handle) DeleteBinding(c *web.Ctx) (web.Result, error) {
