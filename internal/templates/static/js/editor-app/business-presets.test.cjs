@@ -70,7 +70,7 @@ function setup(blocks = []) {
     };
     const meta = {projectId:'project-A',blocks};
     const preset = {presetKey:'user.account',presetVersion:2,label:'账号中心',category:'general'};
-    const window = {location:{origin:'https://example.test'}, htmx:{}, WBUI:{writeBase:base}};
+    const window = {location:{origin:'https://example.test'}, WBUI:{writeBase:base}};
     const requests=[];
     const sandbox = vm.createContext({document,window,URL,FormData,CustomEvent:class{constructor(type,detail){this.type=type;this.detail=detail;}},wbText:(_key, fallback)=>fallback,wbFormat:(tpl,args)=>String(tpl).replace(/\{(\w+)\}/g,(m,k)=>Object.prototype.hasOwnProperty.call(args,k)?String(args[k]):m),fetch:async(url,opts)=>{requests.push({url,opts});throw new Error('业务预设不得自行发请求');}});
     document.addEventListener('wb:rescan', () => state.rescans++);
@@ -90,11 +90,12 @@ function successFragment(e, dialog, id) {
     return result;
 }
 
-test('首次命名只声明来源，省略文档并沿标准 HTMX 表单提交', () => {
+test('首次命名只声明来源，省略文档并沿原生表单提交', () => {
     const e = setup(), dialog = e.open(), nodes = e.all(dialog), form = nodes.find(node=>node.tagName==='FORM');
-    assert.equal(form.getAttribute('hx-post'),'/api/block/create');
-    assert.equal(form.getAttribute('hx-target'),'find [data-write-result]');
-    assert.equal(form.getAttribute('hx-swap'),'innerHTML');
+    assert.equal(form.method,'post');
+    assert.equal(form.getAttribute('action'),'/api/block/create');
+    assert.equal(form.getAttribute('data-write-target'),'result');
+    assert.equal(form.getAttribute('data-write-swap'),'innerHTML');
     assert.equal(form.getAttribute('data-write'),'');
     assert.equal(form.getAttribute('data-write-url'),null);
     assert.equal(form.getAttribute('data-write-handler'),null);
@@ -108,7 +109,7 @@ test('首次命名只声明来源，省略文档并沿标准 HTMX 表单提交',
     e.document.activeElement.value='用户刚命名'; e.open();
     assert.equal(e.all(e.document.body).filter(node=>node.tagName==='DIALOG').length,1);
     assert.equal(e.document.activeElement.value,'用户刚命名');
-    assert.equal(e.state.rescans,1, '动态表单必须广播一次 wb:rescan');
+    assert.equal(e.state.rescans,0, '原生表单由委托监听提交');
 });
 
 test('成功回执只插全局引用，回执AST不留作前端预设源', () => {

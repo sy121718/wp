@@ -467,7 +467,7 @@ export function workflowPanel(ctx: ControlContext): void {
         } else if (rule.trigger.type === 'load') {
             box.appendChild(hintLine(wbText('wbWid168', '页面一加载就执行，适合改初始状态。')));
         } else if (rule.trigger.type === 'submit') {
-            box.appendChild(hintLine(wbText('wbWid169', '表单提交成功后执行；原生表单提交即触发，HTMX 表单等请求成功。')));
+            box.appendChild(hintLine(wbText('wbWid169', '按提交时的条件判断。异步表单在请求成功后执行，普通表单在提交时执行。')));
         } else if (rule.trigger.type === 'resize') {
             box.appendChild(hintLine(wbText('wbWid170', '视口跨过 768 / 1024 像素时执行，可用于按设备改布局。')));
         }

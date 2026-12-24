@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	viewjet "go_wp/pkg/view/jet"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,7 +30,7 @@ func renderInspectorFragment(t *testing.T, nodeID string, sections []editor.Insp
 		}
 		mem.Set(key, string(raw))
 	}
-	set := jet.NewSet(mem)
+	set := jet.NewSet(mem, viewjet.WithAdminSugar())
 	tpl, err := set.GetTemplate("fragments/inspector_panel.html")
 	if err != nil {
 		t.Fatalf("编译检查器模板失败: %v", err)
@@ -631,7 +633,7 @@ function createEditHarness(id, type, props) {
     refreshCanvas() {},
     renderUI() {},
     refreshFieldHints() {},
-    syncInspector() { inspectorMethods.bindInspectorHtmx.call(this); },
+    syncInspector() { inspectorMethods.bindInspector.call(this); },
   };
 }
 
@@ -672,8 +674,8 @@ function createEditHarness(id, type, props) {
     body.appendChild(panel);
 
     const wb = createEditHarness('mc1', 'core.multicard', { visibleCount: 3 });
-    inspectorMethods.bindInspectorHtmx.call(wb);
-    inspectorMethods.bindInspectorHtmx.call(wb);
+    inspectorMethods.bindInspector.call(wb);
+    inspectorMethods.bindInspector.call(wb);
     assert.strictEqual(panel._listeners.get('error').length, 1, '重复绑定不得积累图片错误监听器');
 
     // 1a. 整型下拉选 "2" -> 写入 number 2；选 "" -> 写入 number 0
@@ -784,7 +786,7 @@ function createEditHarness(id, type, props) {
       afterSrc: 'https://cdn.test/after-old.png',
     });
     cmpWb.openMediaPicker = function(cb) { cb('https://cdn.test/after-new.png'); };
-    inspectorMethods.bindInspectorHtmx.call(cmpWb);
+    inspectorMethods.bindInspector.call(cmpWb);
     const pickAfter = panel.querySelector('[data-wb-media-pick="afterSrc"]');
     panel.onclick({ target: pickAfter, preventDefault() {} });
     assert.strictEqual(cmpWb.findNode('cmp1').props.beforeSrc, 'https://cdn.test/before.png', '第 1 个媒体字段不得被串写');

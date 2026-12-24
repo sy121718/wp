@@ -28,7 +28,7 @@ const assert = require("node:assert/strict");
 // 应用宿主适配器：保存/发布/预览/冲突确认的实际载荷与拒绝语义。
 function loadHost(meta, options = {}) {
   const requests = [];
-  let confirmAnswer = options.confirm !== false;
+  const confirmAnswer = options.confirm !== false;
   const navigations = [];
   const document = {
     getElementById() {
@@ -47,7 +47,7 @@ function loadHost(meta, options = {}) {
       search: "?page=p1",
       assign: (url) => navigations.push(url),
     },
-    confirm: () => confirmAnswer,
+    WBUI: { confirm(_message, accept, opts) { if (confirmAnswer) accept(); else opts.onCancel(); } },
   };
   const request = async (url, body) => {
     requests.push({ url, body });
@@ -118,9 +118,6 @@ function loadHost(meta, options = {}) {
     context,
     requests,
     navigations,
-    setConfirm(v) {
-      confirmAnswer = v;
-    },
     window,
     document,
   };
@@ -197,7 +194,7 @@ test("实例 409 需确认才带 confirmDetach 重试，取消则原样抛错", 
     e.status = 409;
     return e;
   };
-  const { host, requests, setConfirm } = loadHost(meta, {
+  const { host, requests } = loadHost(meta, {
     respond: (url, body, n) => (n === 1 ? conflict() : { version: 3 }),
   });
   const wb = { draftVersion: 1, doc: { root: [] } };
@@ -206,9 +203,11 @@ test("实例 409 需确认才带 confirmDetach 重试，取消则原样抛错", 
   assert.equal(requests[1].body.confirmDetach, true);
   assert.equal(requests[1].body.freezeBindings, undefined);
   assert.equal(ok.version, 3);
-  setConfirm(false);
-  const cancelHost = loadHost(meta, { respond: () => conflict() }).host;
-  await assert.rejects(() => cancelHost.save(wb, JSON.stringify(wb.doc)));
+  const rejected = conflict();
+  const cancelled = loadHost(meta, { confirm: false, respond: () => rejected });
+  await assert.rejects(() => cancelled.host.save(wb, JSON.stringify(wb.doc)), err => err === rejected);
+  assert.equal(cancelled.requests.length, 1);
+  assert.equal(cancelled.requests[0].body.confirmDetach, undefined);
 });
 
 test("区块保存后仅在文档未变且回跳安全时导航，请求期间输入不回跳", async () => {

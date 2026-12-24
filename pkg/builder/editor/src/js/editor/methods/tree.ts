@@ -1,4 +1,4 @@
-// editor/methods/tree.js — 结构树（含 HTMX 路径）（docs/09 §3 拆分）。
+// editor/methods/tree.js — 结构树（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { controlLabel, getHost } from '../core.js';
 import { wbText, wbFormat } from '../i18n.js';
@@ -25,14 +25,14 @@ interface StructureSlot {
 type TreeRoot = Element & { dataset: DOMStringMap };
 
 export const treeMethods: EditorMethods<
-    | 'renderTreeHtmx' | 'bindTreeHtmx' | 'localizeTree' | 'renderThemeStructure'
+    | 'renderTreeFragment' | 'bindTree' | 'localizeTree' | 'renderThemeStructure'
     | 'markTreeSelection' | 'renderTree' | 'renameNode' | 'toggleHidden' | 'toggleLocked'
 > &
     ThisType<EditorInstance> = {
-    // ---- 结构树 HTMX 路径（docs/09 §3）----
+    // ---- 结构树片段（docs/09 §3）----
     // 树 HTML 由服务端渲染（fragments/outline_tree），客户端只做一次事件委托：
     // 选中/右键/双击重命名/caret 折叠/拖拽排序（含组件库拖入）。
-    renderTreeHtmx(rootUl) {
+    renderTreeFragment(rootUl) {
         var self = this;
         var sequence = this._treeRequest = (this._treeRequest || 0) + 1;
         // 大纲 HTML 由宿主端点按当前文档渲染；工具只做请求代次与折叠态保留。
@@ -49,14 +49,14 @@ export const treeMethods: EditorMethods<
                 var caret = rowEl.querySelector('.wb-caret');
                 if (caret) caret.textContent = '▸';
             });
-            self.bindTreeHtmx(rootUl);
+            self.bindTree(rootUl);
             self.renderThemeStructure(rootUl);
         }).catch(function () {
             if (sequence !== self._treeRequest) return;
             rootUl.innerHTML = '<li class="wb-empty">' + wbText('wbSys237', '结构树加载失败') + '</li>';
         });
     },
-    bindTreeHtmx(rootUl) {
+    bindTree(rootUl) {
         if ((rootUl as TreeRoot).dataset['wbBound'] === '1') {
             // 已绑定：仅修正未命名节点的中文显示名。
             this.localizeTree(rootUl);
@@ -319,7 +319,7 @@ export const treeMethods: EditorMethods<
     renderTree() {
         var rootUl = document.getElementById('wb-tree');
         if (!rootUl) return;
-        this.renderTreeHtmx(rootUl);
+        this.renderTreeFragment(rootUl);
     },
     renameNode(id) {
         var node = this.findNode(id);

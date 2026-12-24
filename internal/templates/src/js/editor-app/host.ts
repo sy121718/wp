@@ -156,6 +156,7 @@ function showConflictDialog(
   peer: ConflictPeer,
   onReplay: () => void,
   onSaveCopy: () => void,
+  onCancel: () => void,
   onReload?: () => void,
 ): void {
   var dlg = document.createElement("dialog");
@@ -198,11 +199,12 @@ function showConflictDialog(
     if (dlg.open && typeof dlg.close === "function") dlg.close();
     if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
   }
-  cancelBtn.addEventListener("click", function () { finish(); });
+  function cancel(): void { finish(); onCancel(); }
+  cancelBtn.addEventListener("click", cancel);
   copyBtn.addEventListener("click", function () { finish(); onSaveCopy(); });
   replayBtn.addEventListener("click", function () { finish(); onReplay(); });
-  dlg.addEventListener("cancel", function (e) { e.preventDefault(); finish(); });
-  if (typeof dlg.showModal === "function") dlg.showModal(); else finish();
+  dlg.addEventListener("cancel", function (e) { e.preventDefault(); cancel(); });
+  if (typeof dlg.showModal === "function") dlg.showModal(); else cancel();
 }
 
 function isConflictError(error: { status?: number; message?: string } | null | undefined): boolean {
@@ -798,13 +800,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               body["confirmDetach"] = true;
               request(url, body).then(function (data) { clearBackup(); resolve(data); }, reject);
             };
-            var ui = (window as unknown as { WBUI?: { confirm?: (msg: string, ok: () => void, opts?: Record<string, string>) => void } }).WBUI;
-            if (ui && typeof ui.confirm === "function") {
-              ui.confirm(message, accept, { title: "转为独立文档", ok: "继续保存", cancel: "取消" });
-              return;
-            }
-            if (typeof window.confirm === "function" && window.confirm(message)) accept();
-            else reject(error);
+            window.WBUI.confirm(message, accept, {
+              title: "转为独立文档", ok: "继续保存", cancel: "取消",
+              onCancel: function () { reject(error); },
+            });
           });
         }
         if (!isConflictError(error)) throw error;
@@ -840,6 +839,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
                 saveLocalCopy(wb);
                 reject(new Error("已另存副本到本地，未覆盖服务器版本。"));
               },
+              function () { reject(error); },
               function () { window.location.reload(); },
             );
           };

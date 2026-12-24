@@ -97,7 +97,7 @@ function numberEditor(props = {}) {
         renderTree() {}, refreshCanvas() {}, renderUI() {}, refreshFieldHints() {}
     };
     editors.push(wb);
-    context.inspectorMethods.bindInspectorHtmx.call(wb);
+    context.inspectorMethods.bindInspector.call(wb);
     function field(path, value) {
         return Object.assign(new HTMLInputElement(), {
             type: 'number', value, validity: { badInput: false },

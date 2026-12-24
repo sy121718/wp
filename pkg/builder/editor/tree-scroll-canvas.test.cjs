@@ -15,10 +15,14 @@ registerHooks({
   },
 });
 
+// 桥通道模块只安装一次父页监听。每个用例模拟一次新的不透明源画布加载。
+const hostWindowListeners = new Map();
+const bridgeJS = fs.readFileSync(require.resolve("../../../internal/templates/static/js/workbench/editor_bridge.js"), "utf8");
+
 async function createScrollHarness(options = {}) {
   const scrollCalls = [];
   const postMessages = [];
-  const hostWindowListeners = new Map();
+  const frameListeners = [];
   const hostDocListeners = new Map();
 
   const elements = options.elements || {};
@@ -28,6 +32,12 @@ async function createScrollHarness(options = {}) {
   const viewportH = options.viewportH ?? 800;
 
   const frameDoc = {
+    head: { appendChild() {} },
+    body: { appendChild() {} },
+    getElementById() { return null; },
+    createElement() {
+      return { style: {}, classList: { add() {} }, addEventListener() {}, setAttribute() {}, appendChild() {} };
+    },
     readyState: "loading",
     documentElement: {
       style: {},
@@ -59,7 +69,9 @@ async function createScrollHarness(options = {}) {
   };
 
   const frameWin = {
-    document: frameDoc,
+    addEventListener(type, fn) {
+      if (type === "message") frameListeners.push(fn);
+    },
     innerWidth: viewportW,
     innerHeight: viewportH,
     get scrollX() {
@@ -75,12 +87,30 @@ async function createScrollHarness(options = {}) {
       return { matches: !!(options.reducedMotion && q.includes("reduce")) };
     },
     scrollTo(arg) {
-      scrollCalls.push(arg);
+      scrollCalls.push({ ...arg });
       if (typeof arg.top === "number") scrollY = arg.top;
       if (typeof arg.left === "number") scrollX = arg.left;
     },
+  };
+  // 父页只暴露消息入口，查询和滚动由真实的画布端桥脚本执行。
+  let token;
+  const parent = {
+    postMessage(data) {
+      if (data.type === "wb-bridge-ready") queueMicrotask(() => window.dispatchMessage(data));
+      if (data.type === "wb-query-result") {
+        assert.equal(data.ok, true, data.error);
+        window.dispatchMessage(data);
+      }
+    },
+  };
+  const framePort = {
     postMessage(msg, origin) {
       postMessages.push({ msg, origin });
+      assert.equal(origin, "*");
+      if (msg.type === "wb-bridge-init") token = msg.token;
+      if (msg.type === "wb-query" || msg.type === "wb-bridge-init") {
+        for (const fn of frameListeners) fn({ source: parent, data: msg });
+      }
     },
   };
 
@@ -90,12 +120,13 @@ async function createScrollHarness(options = {}) {
   const frame = Object.assign(new FakeIFrameElement(), {
     id: "wb-canvas",
     dataset: options.canvasLoading ? { canvasLoading: "true" } : {},
-    contentWindow: frameWin,
-    contentDocument: frameDoc,
+    contentWindow: framePort,
     addEventListener() {},
   });
 
+  global.getComputedStyle = () => ({ getPropertyValue: () => "" });
   global.window = {
+    setTimeout, clearTimeout,
     location: { origin: "https://cms.example.test" },
     innerWidth: 1440,
     innerHeight: 900,
@@ -107,9 +138,9 @@ async function createScrollHarness(options = {}) {
       list.push(fn);
       hostWindowListeners.set(type, list);
     },
-    dispatchMessage(data, source = frameWin) {
+    dispatchMessage(data, source = framePort) {
       for (const fn of hostWindowListeners.get("message") || []) {
-        fn({ origin: "https://cms.example.test", source, data });
+        fn({ origin: "null", source, data: { wb: "editor-bridge", v: 1, token, ...data } });
       }
     },
   };
@@ -143,6 +174,12 @@ async function createScrollHarness(options = {}) {
     body: { appendChild() {} },
   };
 
+  require("node:vm").runInNewContext(bridgeJS, {
+    window: frameWin, document: frameDoc, parent, getComputedStyle: frameWin.getComputedStyle,
+  });
+  const { installBridgeChannel, sendBridgeInit } = await import("./src/js/editor/bridge-channel.ts");
+  installBridgeChannel();
+  sendBridgeInit();
   const { nodesMethods } = await import("./src/js/editor/methods/nodes.ts");
   const { canvasMethods } = await import("./src/js/editor/methods/canvas.ts");
   const { treeMethods } = await import("./src/js/editor/methods/tree.ts");
@@ -191,7 +228,7 @@ async function createScrollHarness(options = {}) {
     shortcutsMethods,
   );
 
-  return { wb, frameWin, scrollCalls, postMessages };
+  return { wb, scrollCalls, postMessages };
 }
 
 function makeTreeRoot(wb, rowIds) {
@@ -221,7 +258,7 @@ function makeTreeRoot(wb, rowIds) {
     querySelectorAll: () => rows,
     addEventListener: (type, fn) => listeners.set(type, fn),
   };
-  wb.bindTreeHtmx(rootUl);
+  wb.bindTree(rootUl);
   return {
     rows,
     click(id) {
@@ -257,10 +294,11 @@ test("结构树点击或回车选中屏外节点时，画布 iframe 滚动到使
     },
   });
   const tree = makeTreeRoot(wb, ["hero", "footer-cta"]);
-  tree.click("footer-cta");
+  tree.enter("footer-cta");
 
   assert.equal(wb.selectedId, "footer-cta");
-  assert.equal(postMessages.at(-1)?.msg?.type, "wb-mark-selected");
+  assert.ok(postMessages.some(({ msg }) => msg.type === "wb-mark-selected" && msg.id === "footer-cta"));
+  assert.equal(postMessages.at(-1)?.msg?.op, "scroll-to-node");
   assert.equal(scrollCalls.length, 1);
   // scrollY(100) + top(1400) - (800 - 60) / 2 = 1130
   assert.deepEqual(scrollCalls[0], {
@@ -337,7 +375,7 @@ test("超高容器：已占据当前视口时不跳动，完全在屏外时对�
 });
 
 test("画布内直接点击、双击富文本与右键样式均不触发画布滚动（防拖拽/点选跳动）", async () => {
-  const { wb, scrollCalls } = await createScrollHarness({
+  const { wb, scrollCalls, postMessages } = await createScrollHarness({
     scrollY: 300,
     viewportH: 800,
     elements: {
@@ -365,6 +403,8 @@ test("画布内直接点击、双击富文本与右键样式均不触发画布�
     },
   });
   wb.init();
+  await Promise.resolve();
+  postMessages.length = 0;
 
   // 1. 画布内点击元素上报 wb-select
   global.window.dispatchMessage({ type: "wb-select", id: "footer-cta" });
@@ -385,6 +425,7 @@ test("画布内直接点击、双击富文本与右键样式均不触发画布�
   });
   assert.equal(wb.selectedId, "footer-cta");
   assert.equal(scrollCalls.length, 0);
+  assert.equal(postMessages.some(({ msg }) => msg.op === "scroll-to-node"), false);
 });
 
 test("fixed 悬浮节点与零尺寸隐藏节点不会误把画布滚回顶部", async () => {

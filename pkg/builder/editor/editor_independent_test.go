@@ -7,7 +7,6 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
-	"go_wp/pkg/view/ui"
 
 	"go_wp/pkg/builder/editor"
 )
@@ -60,11 +59,6 @@ func TestEditorTemplatesLoadWithEmbedOnly(t *testing.T) {
 		}
 		mem.Set(key, string(src))
 	}
-	controls, err := fs.ReadFile(ui.TemplatesFS(), "ui/controls.jet")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mem.Set("ui/controls.jet", string(controls))
 	set := jet.NewSet(mem, jet.InDevelopmentMode(), viewjet.WithAdminSugar())
 	for _, key := range files {
 		if _, err := set.GetTemplate(key); err != nil {

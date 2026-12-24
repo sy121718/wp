@@ -37,11 +37,20 @@ async function checkEditorRetention(page, writes) {
                 await page.keyboard.press('KeyD');
                 await page.keyboard.up('Control');
                 await page.waitForFunction(() => window.__wb.doc.root.length === 2 && window.__wb.selectedId === window.__wb.doc.root[1].id);
-                // 设备按钮持有焦点时 Delete 按设计不删除画布节点。
-                await page.evaluate(() => document.activeElement.blur());
+                // 只有结构树或画布持有焦点时，删除快捷键才操作当前选中项。
+                await page.waitForNetworkIdle({idleTime: 100});
+                await page.waitForFunction(() => {
+                    const row = document.querySelector('#wb-tree .wb-node');
+                    row?.focus();
+                    return !!row && row === document.activeElement;
+                });
                 await page.keyboard.press('Delete');
             }
-            await page.waitForFunction(expected => JSON.stringify(window.__wb.doc) === expected, {}, initial);
+            await page.waitForFunction(expected => JSON.stringify(window.__wb.doc) === expected, {}, initial).catch(async error => {
+                const state = await page.evaluate(() => ({ doc: window.__wb.doc, selected: window.__wb.selectedId, active: document.activeElement.tagName }));
+                throw new Error(`第 ${round} 轮未恢复文档，预期 ${initial}，实际 ${JSON.stringify(state)}。
+${error}`);
+            });
             if (round > 45) await page.evaluate(() => window.__wb.select('n1'));
             if (round % 5 !== 0) continue;
             await page.waitForNetworkIdle({idleTime: 300});
@@ -107,7 +116,7 @@ async function checkEditorRetention(page, writes) {
                 page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
                 page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()); });
                 page.on('request', req => { if (req.method() === 'POST') writes.push({ url: req.url(), body: req.postData() }); });
-                // 实例宿主的 409 走 window.confirm（转为独立文档）；不接 dialog 会卡住页面。
+                // 原生对话框不应替代工作台的统一确认控件。
                 const dialogs = [];
                 page.on('dialog', async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });
                 await page.setViewport({ width, height: 900, hasTouch: true });
@@ -119,6 +128,8 @@ async function checkEditorRetention(page, writes) {
                 } catch (e) {
                     throw new Error(`${label} 编辑器未装配；控制台：${JSON.stringify(errors.slice(0, 8))}`);
                 }
+
+                if (await page.evaluate(() => typeof window.htmx !== 'undefined')) throw new Error(label + ' 加载了 HTMX');
 
                 // 三视口都必须无横向溢出。
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -198,10 +209,10 @@ async function checkEditorRetention(page, writes) {
                     req => req.method() === 'POST' && req.url().includes(mode.preview),
                     { timeout: 6000 });
                 await page.evaluate(() => window.__wb.flushCanvas());
-                await previewRequest;
-                await page.waitForFunction(text => {
-                    const frame = document.getElementById('wb-canvas');
-                    const body = frame && frame.contentDocument && frame.contentDocument.body;
+                // sandbox 不允许宿主直接读取预览 DOM，在该次请求对应的帧内核对回显。
+                const frame = (await previewRequest).frame();
+                await frame.waitForFunction(text => {
+                    const body = document.body;
                     return body && body.textContent.includes('预览正文') && body.textContent.includes(text);
                 }, { timeout: 6000 }, currentText);
                 const previewWrites = writes.slice(beforePreview);
@@ -217,14 +228,27 @@ async function checkEditorRetention(page, writes) {
                 await page.evaluate(() => fetch('/qa/reset', { method: 'POST' }));
                 if (modeName === 'instance') {
                     await page.click('#wb-save-draft');
+                    const confirm = 'dialog.wb-confirm[open]';
+                    await page.waitForSelector(confirm);
+                    const message = await page.$eval(confirm, el => el.textContent);
+                    if (!message.includes('转为独立文档')) throw new Error(label + ' 未提示独立文档冲突');
+                    if (width === 768) await page.keyboard.press('Escape');
+                    else await page.click(confirm + ' .wb-confirm-cancel');
+                    await page.waitForFunction(() => !window.__wb.busy && !document.querySelector('dialog.wb-confirm[open]'));
+                    const attempts = writes.filter(w => mode.save.test(w.url));
+                    if (attempts.length !== 1 || /"confirmDetach":true/.test(attempts[0].body)) throw new Error(label + ' 取消时意外确认分离');
+                    if (await page.evaluate(() => window.__wb.doc.root[0].props.text) !== currentText) throw new Error(label + ' 取消后输入丢失');
+                    await page.click('#wb-save-draft');
+                    await page.waitForSelector(confirm);
+                    await page.click(confirm + ' .wb-confirm-ok');
                     try {
                         await page.waitForFunction(() => window.__wb && window.__wb.saveState === 'saved' && !window.__wb.busy);
                     } catch (e) {
                         const dbg = await page.evaluate(() => ({ saveState: window.__wb && window.__wb.saveState, busy: window.__wb && window.__wb.busy }));
                         throw new Error(label + ' 实例冲突未按确认重试 ' + JSON.stringify(dbg) + ' dialogs=' + JSON.stringify(dialogs));
                     }
-                    if (dialogs.filter(t => /版本冲突|独立文档/.test(t)).length !== 1) {
-                        throw new Error(`${label} 实例 409 未弹确认：${JSON.stringify(dialogs)}`);
+                    if (dialogs.length !== 0) {
+                        throw new Error(`${label} 实例 409 不应弹原生确认：${JSON.stringify(dialogs)}`);
                     }
                     const retry = writes.filter(w => mode.save.test(w.url)).pop();
                     if (!retry || !/"confirmDetach":true/.test(retry.body || '')) {
@@ -233,6 +257,15 @@ async function checkEditorRetention(page, writes) {
                     if ((await page.evaluate(() => window.__wb.draftVersion)) !== 2) throw new Error(`${label} 实例保存后版本未更新`);
                 } else {
                     await page.click('#wb-save-draft');
+                    if (modeName !== 'block') {
+                        const dialog = 'dialog.wb-conflict-dialog[open]';
+                        await page.waitForSelector(dialog);
+                        const message = await page.$eval(dialog, el => el.textContent);
+                        if (!message.includes('版本冲突')) throw new Error(label + ' 未提示版本冲突');
+                        if (width === 768) await page.keyboard.press('Escape');
+                        else await page.click(dialog + ' button:first-child');
+                        await page.waitForFunction(() => !window.__wb.busy && !document.querySelector('.wb-conflict-dialog'));
+                    }
                     try {
                         await page.waitForFunction(() => window.__wb && window.__wb.saveState === 'error', { timeout: 5000 });
                     } catch (e) {

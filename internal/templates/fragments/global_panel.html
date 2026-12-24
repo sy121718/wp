@@ -2,21 +2,17 @@
    数据：ThemeID / Values（静态字段值映射）/ HeaderTemplateID / FooterTemplateID / SlotTemplates
    约定：普通字段带 name（提交键）与 value；color 字段输出槽，客户端用取色器增强并注入 hidden input。
 
-   面板既是**取数结果**也是**保存表单**：字段与端点在同一段里，写基座（ui/write-base.js）
+   面板既是**取数结果**也是**保存表单**：字段与端点在同一段里，原生写入脚本
    负责 CSRF、HTML/状态校验、失败区与迟到响应隔离；成功回执换进结果区，失败只进
    宿主的 data-write-status 行，不替换正在编辑的字段。
 
-   取词：本片段不经 PrepareBare，t / tf 由数据注入（Go 侧经 adminui.Prepare）；
-   分组标题 / 字段 label / 选项 label 收的是**事实**（TitleKey+TitleFallback 这类两字段），
-   取词在本片段做（tr）—— 控制器只交 key + 中文兜底。
-   noTheme 复用迁移 452 的词条（与工作台画布 layout.html 的空态同一句）。 *}
+   保存回调根据提交时的快照区分请求期间产生的新修改。 *}
 
 {{if .ThemeID == ""}}
 <p class="wb-empty">{{t("wbSettingsNoThm", "当前页面未挂接主题。")}}<br>{{t("wbCfgNoThmHint", "到后台「主题管理」创建并激活主题后，这里可就地调整。")}}</p>
 {{else}}
-<form id="wb-global-save" data-write hx-post="/admin/themes/settings/save"
-      hx-target="#wb-global-save-result" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+<form id="wb-global-save" data-write data-write-snapshot method="post" action="/admin/themes/settings/save"
+      data-write-target="#wb-global-save-result" data-write-swap="innerHTML"
       data-msg-failed="{{t("wbCfgSaveFailed", "主题设置未保存，请检查输入值。")}}">
     {* 主题 id 由片段给出：它只来自服务端事实，客户端不拼。 *}
     <input type="hidden" name="id" value="{{.ThemeID}}">
@@ -54,7 +50,7 @@
       {{end}}
     {{end}}
 {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
-{{ include "theme_fields.html" map("Values", values, "Workbench", true, "InvalidField", "") }}
+{{ include "theme_fields.html" map("Values", values, "Workbench", true) }}
 
     <div class="wb-field" data-wb-fonts>
         <label>{{ t("thmFonts", "自托管字体") }}</label>
@@ -85,15 +81,15 @@
 <div class="wb-field">
     <a class="wb-btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}" target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
 </div>
-<details class="wb-palette-group">
+<details id="wb-theme-exchange" class="wb-palette-group">
     <summary>{{ t("thmExchange", "导入 / 复制主题") }}</summary>
-    <form id="wb-global-import" data-write hx-post="/admin/themes/import" hx-target="#wb-global-save-result" hx-swap="innerHTML" hx-sync="this:drop">
+    <form id="wb-global-import" data-write method="post" action="/admin/themes/import" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
         <input type="hidden" name="id" value="{{.ThemeID}}">
         <div class="wb-field"><label>{{ t("thmImport", "导入主题 JSON") }}</label><textarea name="settings" rows="3" placeholder="{{ t("thmImportPh", "粘贴导出的主题 JSON") }}"></textarea></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <button type="submit" class="wb-btn">{{ t("thmImportBtn", "导入覆盖") }}</button>
     </form>
-    <form id="wb-global-copy" data-write hx-post="/admin/themes/copy" hx-target="#wb-global-save-result" hx-swap="innerHTML" hx-sync="this:drop">
+    <form id="wb-global-copy" data-write method="post" action="/admin/themes/copy" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <div class="wb-field"><label>{{ t("thmCopy", "从其他工程复制主题") }}</label><input type="text" name="sourceId" placeholder="{{ t("thmCopySrcPh", "其他工程主题 ID") }}"><input type="text" name="name" placeholder="{{ t("thmCopyName", "新主题名称（可留空沿用）") }}"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>

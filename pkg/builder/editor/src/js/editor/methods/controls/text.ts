@@ -219,7 +219,7 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-richtext';
     var caption = document.createElement('label'); caption.textContent = wbFormat(wbText('wbCtl096', '{label}（富文本）'), {label: label}); wrap.appendChild(caption);
 
-    // 关联隐藏 input：Trix 随编辑实时写入 value，表单 / htmx 序列化即可取到正文。
+    // 关联隐藏 input：Trix 随编辑实时写入 value，表单序列化即可取到正文。
     var inputId = 'wb-richtext-' + (++richTextFieldSeq);
     var input = document.createElement('input');
     input.type = 'hidden';

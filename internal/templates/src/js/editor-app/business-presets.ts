@@ -49,7 +49,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     // 它的使用入口是设置页的「前端模板绑定」。
     if (preset.kind === 'template') { self.setNotice('该预设是内容模板，请在商品或文章设置页勾选。'); return; }
     if (!meta.projectId) { self.setNotice('请先选择站点工程，再创建业务区块。'); return; }
-    if (!window.htmx || !window.WBUI || !window.WBUI.writeBase) { self.setNotice('写入基座未就绪，请刷新编辑器后重试。'); return; }
+    if (!window.WBUI || !window.WBUI.writeBase) { self.setNotice('写入基座未就绪，请刷新编辑器后重试。'); return; }
     const previous = document.getElementById('wb-business-preset-dialog');
     if (previous) { (previous.querySelector('[name="name"]') as HTMLInputElement | null)?.focus(); return; }
     const opener = document.activeElement;
@@ -61,13 +61,11 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     dialog.setAttribute('aria-labelledby', 'wb-business-preset-title');
     const form = element('form', 'wb-confirm-inner') as HTMLFormElement;
     form.method = 'post';
-    // 标准 HTMX 表单：方法/地址/目标写在 hx-* 上；data-write 只作写基座认领标记。
+    form.method = 'post';
+    form.setAttribute('action', '/api/block/create');
     form.setAttribute('data-write', '');
-    form.setAttribute('hx-post', '/api/block/create');
-    form.setAttribute('hx-target', 'find [data-write-result]');
-    form.setAttribute('hx-swap', 'innerHTML');
-    form.setAttribute('hx-sync', 'this:drop');
-    form.setAttribute('hx-disable', 'findAll button:not(:disabled)');
+    form.setAttribute('data-write-target', 'result');
+    form.setAttribute('data-write-swap', 'innerHTML');
     form.setAttribute('data-msg-failed', '创建失败，请稍后重试。');
     const title = element('h3', 'wb-confirm-title', preset.label || '业务预设');
     title.id = 'wb-business-preset-title';
@@ -117,7 +115,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     status.id = 'wb-business-preset-status'; status.hidden = true;
     status.setAttribute('data-write-status', ''); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     form.append(status);
-    // 成功片段由 HTMX 换进结果区；前端只认 Jet 生成的实体链接，不解释 JSON、不读回执 AST。
+    // 成功片段由写基座 换进结果区；前端只认 Jet 生成的实体链接，不解释 JSON、不读回执 AST。
     let completed = false;
     form.addEventListener('write:success', () => {
         if (completed || !dialog.open) return;
@@ -154,6 +152,4 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     actions.append(cancel, submit); form.append(actions); dialog.append(form); document.body.append(dialog);
     dialog.showModal();
     name.focus(); name.select();
-    // 动态表单需要 HTMX 认领；控件层只广播 wb:rescan，由 htmx-bridge 翻译。
-    document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: form } }));
 }

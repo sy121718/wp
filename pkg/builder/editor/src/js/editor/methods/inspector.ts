@@ -68,7 +68,7 @@ interface InspectorOverrides {
     invalidateInspector(): void;
     fetchInspectorPanel(node: ComponentNode, panel: Element, done: () => void): void;
     arrangeInspector(ctx: ControlContext): void;
-    bindInspectorHtmx(): void;
+    bindInspector(): void;
     refreshFieldHints(): void;
     applyLinkedFields(changedPath: string): boolean;
     syncInspector(): void;
@@ -112,7 +112,7 @@ export const inspectorMethods = {
                 this._inspectorNode = null;
             },
             // 说明：面板/结构树/设置的 HTML 全部由服务端渲染（fragments/*），客户端只做
-            // 「值回写 + 事件委托」。旧的前端渲染路径已删除，故不再有 htmx 开关。
+            // 「值回写 + 事件委托」。
             // fetchInspectorPanel 拉取服务端渲染的面板片段并填入面板（done 回调在片段就绪后执行）。
             fetchInspectorPanel(node: ComponentNode, panel: Element, done: () => void): void {
                 var self = this;
@@ -219,7 +219,7 @@ export const inspectorMethods = {
                     if (inspectorTabOf(group.dataset.wbSection || '') !== tab || group.children.length < 2) group.remove();
                 });
             },
-            bindInspectorHtmx(): void {
+            bindInspector(): void {
                 var panel = document.getElementById('inspector-panel') as InspectorPanel | null;
                 if (!panel) return;
                 var self = this;
@@ -644,7 +644,7 @@ export const inspectorMethods = {
             },
 
             // applyLinkedFields 字段联动落地：声明在 core.js 的 WB_FIELD_LINKS（唯一实现），
-            // 两条提交路径（本文件 bindInspectorHtmx.commit 与 controls/base.js commit）
+            // 两条提交路径（本文件 bindInspector.commit 与 controls/base.js commit）
             // 都在写入源字段后调用它，避免各写一份联动逻辑。返回 true 表示有改写。
             applyLinkedFields(changedPath: string): boolean {
                 var node = this.findNode(this.selectedId);
@@ -669,7 +669,7 @@ export const inspectorMethods = {
                     button.setAttribute('aria-selected', selected ? 'true' : 'false');
                 });
                 // 注意：服务端片段就绪后的填充依赖下方闭包控件函数（函数声明会提升）——
-                // htmx 路径要用同一批闭包控件函数填充 slot，提前 return 会导致面板控件为空。
+                // 片段更新要用同一批闭包控件函数填充 slot，提前 return 会导致面板控件为空。
                 // 说明：控件函数已按功能拆分到 methods/controls/*，统一通过 ctx 传递面板/节点/实例。
                 var panel = document.getElementById('inspector-panel') as InspectorPanel | null;
                 if (!panel) return;
@@ -768,7 +768,7 @@ export const inspectorMethods = {
                     // 联动后仍非法的字段给出就地提示（如 native 动作缺号码）。
                     renderFieldHints(ctx);
                     window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
-                    self.bindInspectorHtmx();
+                    self.bindInspector();
                     if (focusRequest && textFocusRequests.get(self) === focusRequest) {
                         textFocusRequests.delete(self);
                         if (self.doc === focusRequest.doc && self.findNode(node!.id) === focusRequest.node &&

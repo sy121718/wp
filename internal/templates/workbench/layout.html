@@ -40,10 +40,10 @@
 </head>
 <body class="wb-body">
 
-    {* 全局 HTMX 进度条：与后台外壳同形（同一个公共控件 ui/htmx-progress.js、同一条
-       [data-hx-progress]），面板的局部请求也走这条指示。data-msg-* 是失败提示的三段
-       文案，由控件读取；属性缺失时 JS 回退中文原文。 *}
-    <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
+    {* 全局请求进度条：与后台外壳同形（同一个公共控件 ui/request-progress.js、同一条
+       [data-request-progress]），面板的局部请求也走这条指示。data-msg-* 是失败提示的三段
+       文案，由 ui/request.js 在无具体错误时读取。 *}
+    <div class="request-progress" data-request-progress hidden aria-hidden="true"
          data-msg-error="{{t("hxError", "请求失败，请重试")}}"
          data-msg-network="{{t("hxNetwork", "网络异常，请求未送达")}}"
          data-msg-timeout="{{t("hxTimeout", "请求超时，请重试")}}"><span></span></div>
@@ -180,26 +180,22 @@
             {{include "../editor/library_panel.html" .}}
             {{include "../editor/edit_panel.html" .}}
             {* 页面设置视图：SEO / 版心 / body class。
-               面板与评分都是**服务端渲染的片段**：请求走共享 HTMX 执行链
+               面板与评分都是**服务端渲染的片段**：独立空表单负责请求，编辑区按回车不会触发面板刷新
                （写基座负责 CSRF、HTML 校验、失败区与迟到响应），客户端只提供请求对象。
                失败只写进本宿主的状态行，不替换正在编辑的表单。 *}
             <section class="wb-panel" id="wb-panel-settings" aria-label="{{t("wbNavPgSettings", "页面设置")}}" hidden>
                 <div class="wb-panel-head"><strong>{{t("wbNavPgSettings", "页面设置")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-settings-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
-                    <form id="wb-settings-form" data-write hx-post="/workbench/settings"
-                          hx-trigger="wb:settings-panel from:body" hx-target="#wb-settings-content"
-                          hx-swap="innerMorph" hx-sync="this:replace"
-                          data-write-builder="workbench-settings">
-                        <div id="wb-settings-content"></div>
-                    </form>
-                    <form id="wb-settings-password-form" data-write hx-post="/workbench/settings"
-                          hx-trigger="wb:settings-password from:body" hx-target="#wb-settings-content"
-                          hx-swap="innerMorph" hx-sync="#wb-settings-content:replace"
+                    <form id="wb-settings-form" data-write method="post" action="/workbench/settings" novalidate
+                          data-write-target="#wb-settings-content" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-settings"></form>
-                    <form id="wb-seo-form" data-write hx-post="/workbench/seo-score-panel"
-                          hx-trigger="wb:seo-panel from:body" hx-target="#wb-seo-score"
-                          hx-swap="innerMorph" hx-sync="this:replace"
+                    <div id="wb-settings-content"></div>
+                    <form id="wb-settings-password-form" data-write method="post" action="/workbench/settings" novalidate
+                          data-write-target="#wb-settings-content" data-write-swap="morph" data-write-sync="replace"
+                          data-write-builder="workbench-settings"></form>
+                    <form id="wb-seo-form" data-write method="post" action="/workbench/seo-score-panel" novalidate
+                          data-write-target="#wb-seo-score" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-seo"></form>
                 </div>
             </section>
@@ -209,9 +205,8 @@
                 <div class="wb-inspector-body" id="wb-global-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     {* 取面板：把服务端渲染的保存表单换进 #wb-global-content。 *}
-                    <form id="wb-global-load" data-write hx-post="/workbench/global"
-                          hx-trigger="wb:global-panel from:body" hx-target="#wb-global-content"
-                          hx-swap="innerMorph" hx-sync="this:replace"
+                    <form id="wb-global-load" data-write method="post" action="/workbench/global" novalidate
+                          data-write-target="#wb-global-content" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-global"></form>
                     {* 保存表单在片段里（字段与端点必须同段，静态门禁才查得到）；
                        这里只留交换目标。 *}
@@ -237,9 +232,8 @@
                 </div>
                 <div class="wb-inspector-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
-                    <form id="wb-diagnostics-form" data-write hx-post="/workbench/diagnostics"
-                          hx-trigger="wb:diagnostics-panel from:body" hx-target="#wb-diagnostics-body"
-                          hx-swap="innerMorph" hx-sync="this:replace"
+                    <form id="wb-diagnostics-form" data-write method="post" action="/workbench/diagnostics" novalidate
+                          data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-diagnostics"></form>
                     <div id="wb-diagnostics-body">
                         <p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p>
@@ -332,10 +326,8 @@
         （docs/06-C §四）。必须早于编辑器入口（editor-app/index.js）加载：工具 core.js 的 morphHTML 直接调全局 Idiomorph。 *}
     <script src="{{ safeURL(sprintf("/static/vendor/idiomorph/idiomorph.min.js?v=%s", (.jsVer))) }}"></script>
     {{include "../partials/ui_scripts.html"}}
-    {* 面板的 JSON 请求对象必须先于编辑器入口注册：写基座在发起请求时查注册表，
-       入口挂载后面板才触发，所以顺序只要求「注册早于触发」。 *}
+    {* 编辑器入口静态导入面板请求对象。 *}
     <script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.jsVer))) }}" defer></script>
-    <script src="{{ safeURL(sprintf("/static/js/editor-app/panel-requests.js?v=%s", (.jsVer))) }}"></script>
     {* 工作台前端已按功能拆分为 ES modules（core + methods/*），入口 index.js（docs/09 §3） *}
     {* 入口由服务端按运行模式给出：release = 单文件产物；开发态 = 未打包源码（断点可见原文件）。
        缺键时回退产物，避免在旧数据/夹具里渲染成空 src。 *}

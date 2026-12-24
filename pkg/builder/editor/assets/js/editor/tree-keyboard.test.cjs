@@ -61,7 +61,7 @@ function treeEvents() {
         duplicate() { calls.push(['duplicate', this.selectedId]); },
         deleteSelected() { calls.push(['delete', this.selectedId]); }
     };
-    context.treeMethods.bindTreeHtmx.call(wb, root);
+    context.treeMethods.bindTree.call(wb, root);
     const descendant = (row, operation) => ({
         closest(selector) {
             if (selector === '.wb-node') return row;

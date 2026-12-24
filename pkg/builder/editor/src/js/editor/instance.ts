@@ -207,8 +207,8 @@ export interface EditorInstance {
     selectSlotFrame(frame: unknown): void;
 
     // ---------------- 结构树（methods/tree） ----------------
-    renderTreeHtmx(rootUl: Element): void;
-    bindTreeHtmx(rootUl: Element): void;
+    renderTreeFragment(rootUl: Element): void;
+    bindTree(rootUl: Element): void;
     localizeTree(rootUl: Element): void;
     renderThemeStructure(rootUl: Element): void;
     markTreeSelection(): void;
@@ -221,7 +221,7 @@ export interface EditorInstance {
     invalidateInspector(): void;
     fetchInspectorPanel(node: ComponentNode, panel: string, done: (html: string) => void): void;
     arrangeInspector(ctx: Element): void;
-    bindInspectorHtmx(): void;
+    bindInspector(): void;
     refreshFieldHints(): void;
     applyLinkedFields(changedPath: string): boolean;
     syncInspector(): void;

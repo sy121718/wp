@@ -11,10 +11,10 @@
 {{if n.Hidden}}<span class="wb-node-flag" title="{{t("wbOutHiddenHint", "编辑期隐藏")}}">{{t("wbOutHiddenTag", "隐")}}</span>{{end}}
 {{if n.Locked}}<span class="wb-node-flag" title="{{t("wbOutLockedHint", "已锁定")}}">{{t("wbOutLockBadge", "锁")}}</span>{{end}}
 <span class="wb-node-actions">
-<button type="button" class="wb-node-action" data-wb-op="up" title="{{t("wbOutOpUp", "上移")}}">↑</button>
-<button type="button" class="wb-node-action" data-wb-op="down" title="{{t("wbOutOpDown", "下移")}}">↓</button>
-<button type="button" class="wb-node-action" data-wb-op="dup" title="{{t("wbOutOpDup", "复制")}}">⧉</button>
-<button type="button" class="wb-node-action" data-wb-op="del" title="{{t("wbOutOpDel", "删除")}}">✕</button>
+<button type="button" class="wb-node-action" data-wb-op="up" :title='t("wbOutOpUp", "上移")'>↑</button>
+<button type="button" class="wb-node-action" data-wb-op="down" :title='t("wbOutOpDown", "下移")'>↓</button>
+<button type="button" class="wb-node-action" data-wb-op="dup" :title='t("wbOutOpDup", "复制")'>⧉</button>
+<button type="button" class="wb-node-action" data-wb-op="del" :title='t("wbOutOpDel", "删除")'>✕</button>
 </span></div>
 {{if n.HasChildren}}{{yield outlineNodes(nodes=n.Children)}}{{end}}
 </li>

@@ -1,7 +1,7 @@
 {* editor/inspector_panel.html — 检查器面板片段（通用控件结构）。
    字段事实由 pkg/builder/editor 的检查器构建；文案写 key 与兜底，由请求作用域 t() 取词。 *}
 {{if !isset(.NodeID) || .NodeID == ""}}
-<p class="wb-empty">{{ .["t"]("wbInspectorNil", "在画布或大纲树中选择组件") }}</p>
+<p class="wb-empty">{{ t("wbInspectorNil", "在画布或大纲树中选择组件") }}</p>
 {{else if isset(.L10nEnabled) && .L10nEnabled}}
 {* 非主语言：检查器只解锁可本地化槽位。卡片结构与翻译中心共用同一片段，
    保存/审核/清空都走 /api/translations/save，与翻译中心同一套写入服务。 *}
@@ -29,18 +29,18 @@
     <div class="wb-field wb-field-seg">
         <label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} data-wb-native hidden tabindex="-1" aria-hidden="true">
-            {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("wbDefaultOption", "（默认）") }}</option>{{end}}
+            {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ t("wbDefaultOption", "（默认）") }}</option>{{end}}
             {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{if o.Any}}{{t("wbInsNavAny", "（不限）")}}{{else if o.Kind == "header"}}{{t("wbKindHeader", "页眉")}}{{if o.Label}} · {{o.Label}}{{end}}{{else if o.Kind == "header_mobile"}}{{t("wbMobHeader", "页眉（移动端）")}}{{if o.Label}} · {{o.Label}}{{end}}{{else if o.Kind == "footer"}}{{t("wbKindFooter", "页脚")}}{{if o.Label}} · {{o.Label}}{{end}}{{else if o.Kind == "footer_mobile"}}{{t("wbMobFooter", "页脚（移动端）")}}{{if o.Label}} · {{o.Label}}{{end}}{{else}}{{o.Label}}{{end}}</option>{{end}}
         </select>
         <div class="wb-seg" role="radiogroup" aria-label="{{f.Label}}">
-            {{if f.SegmentDefault}}<button type="button" class="wb-seg-btn{{if f.Value == ""}} is-active{{end}}" role="radio" aria-checked="{{if f.Value == ""}}true{{else}}false{{end}}" data-wb-seg-value="">{{ .["t"]("wbDefaultOption", "（默认）") }}</button>{{end}}
+            {{if f.SegmentDefault}}<button type="button" class="wb-seg-btn{{if f.Value == ""}} is-active{{end}}" role="radio" aria-checked="{{if f.Value == ""}}true{{else}}false{{end}}" data-wb-seg-value="">{{ t("wbDefaultOption", "（默认）") }}</button>{{end}}
             {{range _, o := f.Options}}<button type="button" class="wb-seg-btn{{if o.Selected}} is-active{{end}}" role="radio" aria-checked="{{if o.Selected}}true{{else}}false{{end}}" data-wb-seg-value="{{o.Value}}">{{o.Label}}</button>{{end}}
         </div>
     </div>
     {{else if f.UI == "select"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} aria-label="{{f.Label}}">
-            {{if f.SegmentDefault || f.Value == ""}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("wbDefaultOption", "（默认）") }}</option>{{end}}
+            {{if f.SegmentDefault || f.Value == ""}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ t("wbDefaultOption", "（默认）") }}</option>{{end}}
             {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
         </select>
         {{if f.Extra}}
@@ -86,22 +86,22 @@
         <div class="wb-range-rows">
             {{range _, r := f.Rows}}
             <div class="wb-range-row">
-                <input type="text" data-wb-range="min" value="{{r.Min}}" placeholder="{{ .["t"]("wbInsRangeMin", "起") }}">
+                <input type="text" data-wb-range="min" value="{{r.Min}}" placeholder="{{ t("wbInsRangeMin", "起") }}">
                 <span class="wb-range-sep">—</span>
-                <input type="text" data-wb-range="max" value="{{r.Max}}" placeholder="{{ .["t"]("wbInsRangeMax", "止（留空 = 以上）") }}">
-                <button type="button" class="wb-range-del" data-wb-range-op="del" aria-label="{{t("wbInsRangeDel", "删除档位")}}">×</button>
+                <input type="text" data-wb-range="max" value="{{r.Max}}" placeholder="{{ t("wbInsRangeMax", "止（留空 = 以上）") }}">
+                <button type="button" class="wb-range-del" data-wb-range-op="del" :aria-label='t("wbInsRangeDel", "删除档位")'>×</button>
             </div>
             {{end}}
         </div>
         <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-range-op="add">{{t("wbInsRangeAdd", "添加档位")}}</button>
-        <p class="wb-hint">{{ .["t"]("wbInsRangeHint", "每行一个档位；上限留空表示「以上」（如 799+）") }}</p>
+        <p class="wb-hint">{{ t("wbInsRangeHint", "每行一个档位；上限留空表示「以上」（如 799+）") }}</p>
     </div>
     {{else if f.UI == "textarea"}}
     <div class="wb-field"><label>{{f.Label}}</label><textarea rows="4" data-wb-path="{{f.Key}}" data-wb-kind="text">{{f.Value}}</textarea></div>
     {{else if f.UI == "cssdecls"}}
     <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="cssdecls" placeholder="{{if f.Placeholder}}{{f.Placeholder}}{{else}}{{t("wbInsCssDecls", "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333")}}{{end}}">{{f.Value}}</textarea></div>
     {{else if f.UI == "mediaList"}}
-    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ .["t"]("wbMediaListHint", "每行一个图片地址") }}">{{f.Value}}</textarea></div>
+    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ t("wbMediaListHint", "每行一个图片地址") }}">{{f.Value}}</textarea></div>
     {{else if f.UI == "datetime"}}
     <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)"></label></div>
     {{else if f.UI == "slider"}}
@@ -113,7 +113,7 @@
     {{else if f.UI == "media"}}
     <div class="wb-field wb-field-media"><label>{{f.Label}}</label>
         <input type="text" data-wb-path="{{f.Key}}" data-wb-kind="media" value="{{f.Value}}">
-        <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-wb-media-pick="{{f.Key}}">{{ .["t"]("wbInsPickMedia", "选择") }}</button>
+        <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" :data-wb-media-pick='f.Key'>{{ t("wbInsPickMedia", "选择") }}</button>
     </div>
     {{else if f.UI == "spacing"}}
     <div class="wb-field wb-field-dims"><label>{{f.Label}}</label>
@@ -157,7 +157,7 @@
     {{if f.ThemeOverride}}
     <div class="wb-theme-override-hint" role="status">
         <span>{{ t("wbThmOvrHint", "已覆盖全局主题令牌（可一键恢复跟随主题）") }}</span>
-        <button type="button" class="wb-btn wb-btn-sm" data-wb-theme-reset="{{f.Key}}">{{ t("wbThmReset", "恢复跟随主题") }}</button>
+        <button type="button" class="wb-btn wb-btn-sm" :data-wb-theme-reset='f.Key'>{{ t("wbThmReset", "恢复跟随主题") }}</button>
     </div>
     {{end}}
     {{if f.ShowIf}}

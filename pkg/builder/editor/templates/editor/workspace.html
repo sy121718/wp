@@ -3,7 +3,7 @@
    品牌、后台链接、发布按钮与页面/块/模板/实例模式差异也归应用布局。 *}
 <div class="wb-main" id="wb-main">
     <aside class="wb-inspector" id="wb-inspector">
-        <div class="wb-sidebar-top"><x-button class="wb-back-lib" id="wb-back-library" hidden>← {{ t("wbLibraryHead", "组件库") }}</x-button><span>{{ t("wbLibraryHead", "组件库") }}</span><x-button class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ t("wbActCollapse", "收起") }}</x-button></div>
+        <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{ t("wbLibraryHead", "组件库") }}</button><span>{{ t("wbLibraryHead", "组件库") }}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ t("wbActCollapse", "收起") }}</button></div>
         {{include "library_panel.html"}}
         {{include "edit_panel.html"}}
     </aside>
@@ -12,7 +12,7 @@
     {{include "navigator.html"}}
 </div>
 
-<x-button id="wb-sidebar-restore" class="wb-sidebar-restore" hidden :aria-label='t("wbRestorePanel", "恢复编辑面板")'>›</x-button>
+<button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden :aria-label='t("wbRestorePanel", "恢复编辑面板")'>›</button>
 
 <div id="wb-editor-labels" hidden
     data-destinations="{{ t("wbEditorDests", "跳转到") }}"

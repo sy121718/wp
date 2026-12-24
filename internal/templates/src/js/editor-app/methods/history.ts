@@ -9,8 +9,8 @@ import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js
  * 属于应用宿主能力，只有本模块会互调，因此在本层补齐它们的签名。
  */
 interface HistoryEditor extends EditorInstance {
-    loadHistoryHtmx(): void;
-    bindHistoryHtmx(body: HTMLElement): void;
+    loadHistory(): void;
+    bindHistory(body: HTMLElement): void;
 }
 
 /** 恢复接口的 JSON 回执：只读 code / message。 */
@@ -19,7 +19,7 @@ type RestoreResp = WPHTTP;
 export const historyMethods = {
     // ---- 修订历史面板：草稿快照列表 + 一键恢复 ----
     // 列表由服务端渲染（fragments/history_list）；恢复动作服务端覆盖保存后整页刷新。
-    loadHistoryHtmx() {
+    loadHistory() {
         var bodyNode = document.getElementById('wb-history-body');
         if (!bodyNode) return;
         // 收窄后另存 const：Promise 闭包里仍是非空元素。
@@ -41,13 +41,13 @@ export const historyMethods = {
             if (seq !== (self as unknown as { _historyReq?: number })._historyReq) return;
             // morph 替换：修订列表原地更新，滚动位置不跳回顶部（docs/06-C §四）。
             morphHTML(body, html);
-            self.bindHistoryHtmx(body);
+            self.bindHistory(body);
         }).catch(function () {
             if (seq !== (self as unknown as { _historyReq?: number })._historyReq) return;
             morphHTML(body, '<p class="wb-empty">加载失败</p>');
         });
     },
-    bindHistoryHtmx(body: HTMLElement) {
+    bindHistory(body: HTMLElement) {
         var self = this;
         body.onclick = function (e: Event) {
             var target = e.target;
@@ -80,7 +80,5 @@ export const historyMethods = {
         };
     },
 
-    // 修订历史：列表与恢复均由服务端渲染（loadHistoryHtmx）。
-    loadHistory() { this.loadHistoryHtmx(); },
 
-} satisfies Pick<HistoryEditor, 'loadHistoryHtmx' | 'bindHistoryHtmx' | 'loadHistory'> & ThisType<HistoryEditor>;
+} satisfies Pick<HistoryEditor, 'loadHistory' | 'bindHistory'> & ThisType<HistoryEditor>;

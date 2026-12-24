@@ -22,16 +22,6 @@ function recordOf(value: unknown): Record<string, unknown> | null {
     var ui = global.WBUI;
     if (!ui || !ui.writeBase) { return; }
 
-    // registerPayloadBuilder 不在本目录声明的 WBUIWriteBase 窄接口里：这里按
-    // 反射取值后以写基座本身为 this 调用，不复制实现、也不伪造类型。
-    var candidate: unknown = Reflect.get(ui.writeBase, 'registerPayloadBuilder');
-    if (typeof candidate !== 'function') { return; }
-    // 复制成 const：闭包内不沿用外层 typeof 收窄，const 初值的收窄类型才保留。
-    var register = candidate;
-    function registerPayloadBuilder(name: string, build: (form?: Element) => unknown): void {
-        Reflect.apply(register, ui.writeBase, [name, build]);
-    }
-
     // docOf 以编辑器实例的当前文档为准；测试/驱动环境没有实例时给空文档，
     // 键仍然存在（对象形状不因环境改变）。
     function docOf(): EditorDocument {
@@ -75,13 +65,10 @@ function recordOf(value: unknown): Record<string, unknown> | null {
         };
     }
 
-    // 设置面板与「设置访问密码」是同一个端点、同一份 DTO：密码只从密码表单自己的
-    // 隐藏域读（普通加载表单没有这个字段，取到空串 = 不改密码）。明文只在这一跳
-    // 出现，不写进文档。
-    registerPayloadBuilder('workbench-settings', function (form) {
-        // 密码是宿主表单里的隐藏域（设置动作在提交前写入），普通加载表单没有它 ——
-        // 取到空串即「本跳不改密码」。按 FormData 读，与其它对象提供器同一口径。
-        var pwd = form instanceof HTMLFormElement ? new FormData(form).get('wb-access-password') : '';
+    // 仅密码表单可提交明文。可见输入通过 form 属性关联，不保留隐藏副本。
+    ui.writeBase.registerPayloadBuilder('workbench-settings', function (form) {
+        var pwd = form.getAttribute('id') === 'wb-settings-password-form'
+            ? new FormData(form).get('wb-access-password') : '';
         var meta = metaOf();
         var projectId = meta.saveBase === 'block' ? '' : (meta.projectId || '');
         return {
@@ -92,17 +79,17 @@ function recordOf(value: unknown): Record<string, unknown> | null {
         } satisfies SettingsPanelReq;
     });
 
-    registerPayloadBuilder('workbench-seo', function () {
+    ui.writeBase.registerPayloadBuilder('workbench-seo', function () {
         return { document: docOf(), url: metaOf().draftPath || '' } satisfies SeoScorePanelReq;
     });
 
     // 检查面板只读：提交编辑器当前文档，不携带页面 id / 版本，也不写库。
     // 文档形状与保存、预览完全一致，端点侧直接走 builder.ParsePage。
-    registerPayloadBuilder('workbench-diagnostics', function () {
+    ui.writeBase.registerPayloadBuilder('workbench-diagnostics', function () {
         return { document: docOf() } satisfies DiagnosticsReq;
     });
 
-    registerPayloadBuilder('workbench-global', function () {
+    ui.writeBase.registerPayloadBuilder('workbench-global', function () {
         var meta = metaOf();
         return { themeId: meta.themeId || '', projectId: meta.projectId || '', settings: meta.themeSettings || {} } satisfies GlobalPanelReq;
     });

@@ -97,45 +97,46 @@ const panelFlowShell = `<!DOCTYPE html><html lang="zh-CN"><head>
 <body>
 <section data-write-host id="wb-settings-body">
   <p class="form-hint" data-write-status role="status" hidden></p>
-  <form id="wb-settings-form" data-write hx-post="/workbench/settings"
-        hx-trigger="wb:settings-panel from:body" hx-target="#wb-settings-content"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-settings">
-    <div id="wb-settings-content"></div>
-  </form>
-  <form id="wb-settings-password-form" data-write hx-post="/workbench/settings"
-        hx-trigger="wb:settings-password from:body" hx-target="#wb-settings-content"
-        hx-swap="innerMorph" hx-sync="#wb-settings-content:replace"
+  <form id="wb-settings-form" data-write method="post" action="/workbench/settings" novalidate
+        data-write-target="#wb-settings-content" data-write-swap="morph" data-write-sync="replace"
         data-write-builder="workbench-settings"></form>
-  <form id="wb-seo-form" data-write hx-post="/workbench/seo-score-panel"
-        hx-trigger="wb:seo-panel from:body" hx-target="#wb-seo-score"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-seo"></form>
+  <div id="wb-settings-content"></div>
+  <form id="wb-settings-password-form" data-write method="post" action="/workbench/settings" novalidate
+        data-write-target="#wb-settings-content" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-settings"></form>
+  <form id="wb-seo-form" data-write method="post" action="/workbench/seo-score-panel" novalidate
+        data-write-target="#wb-seo-score" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-seo"></form>
 </section>
 <section data-write-host id="wb-global-body">
   <p class="form-hint" data-write-status role="status" hidden></p>
-  <form id="wb-global-load" data-write hx-post="/workbench/global"
-        hx-trigger="wb:global-panel from:body" hx-target="#wb-global-content"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-global"></form>
+  <form id="wb-global-load" data-write method="post" action="/workbench/global" novalidate
+        data-write-target="#wb-global-content" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-global"></form>
   <div id="wb-global-content"></div>
   <div role="status" aria-live="polite" id="wb-global-save-result"></div>
 </section>
 <section data-write-host id="wb-diagnostics-host">
   <p class="form-hint" data-write-status role="status" hidden></p>
-  <form id="wb-diagnostics-form" data-write hx-post="/workbench/diagnostics"
-        hx-trigger="wb:diagnostics-panel from:body" hx-target="#wb-diagnostics-body"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-diagnostics"></form>
+  <form id="wb-diagnostics-form" data-write method="post" action="/workbench/diagnostics" novalidate
+        data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-diagnostics"></form>
   <button type="button" id="wb-diagnostics-run">重新检查</button>
   <div id="wb-diagnostics-body"><p class="wb-empty">加载中…</p></div>
 </section>
 <script type="application/json" id="wb-meta">{"themeId":"theme-flow-1","themeSettings":{"colors":{"primary":"#111111","text":"#333333"},"typography":{"heading":{"fontWeight":"600"}},"headerTemplateId":"tpl-header"},"draftPath":"/flow"}</script>
 <script type="application/json" id="wb-bootstrap">{"settings":{"access":{"type":"password"},"seo":{"title":"标题"}},"root":[]}</script>
 <script type="application/json" id="wb-schemas">{}</script>
-<script src="/static/js/ui/htmx.min.js"></script>
-<script src="/static/js/ui/wp-htmx.js"></script>
-<script src="/static/js/editor-app/panel-requests.js"></script>
+<script src="/static/vendor/idiomorph/idiomorph.min.js"></script>
+<script src="/static/js/ui/_util.js"></script>
+<script src="/static/js/ui/request.js"></script>
+<script src="/static/js/ui/native-form.js"></script>
 <script type="module">
+import '/static/js/editor-app/panel-requests.js';
 import { workbench } from '/static/js/editor/index.js';
-import { meta } from '/static/js/editor/core.js';
+import { meta, morphHTML } from '/static/js/editor/core.js';
 import { appPanelMethods } from '/static/js/editor-app/methods/app-panels.js';
+window.WBUI.morphHTML = morphHTML;
 
 // 宿主副作用替身：只记录，不实现应用业务（应用层行为不属本用例）。
 const wb = workbench(appPanelMethods);
@@ -147,28 +148,6 @@ wb.refreshCanvas = function () { window.__refreshed = (window.__refreshed || 0) 
 wb.snapshot = function () { window.__snapshots = (window.__snapshots || 0) + 1; this.saveState = 'dirty'; };
 window.__wb = wb;
 
-// 请求观测：XHR 层记录真实发出/回执，不修改任何请求语义。
-window.__saves = [];
-window.__loads = [];
-const open = XMLHttpRequest.prototype.open;
-const send = XMLHttpRequest.prototype.send;
-XMLHttpRequest.prototype.open = function (method, url) { this.__url = url; this.__method = method; return open.apply(this, arguments); };
-XMLHttpRequest.prototype.send = function (body) {
-  const url = String(this.__url || '');
-  const entry = { method: this.__method, path: new URL(url, location.href).pathname,
-                  contentType: this.getRequestHeader ? '' : '', body: typeof body === 'string' ? body : '' };
-  const header = this.setRequestHeader;
-  this.__ct = '';
-  this.setRequestHeader = function (k, v) { if (String(k).toLowerCase() === 'content-type') this.__ct = v; return header.apply(this, arguments); };
-  entry.contentType = this.__ct;
-  this.addEventListener('load', function () {
-    entry.contentType = this.__ct || entry.contentType;
-    try { const parsed = JSON.parse(entry.body); if (entry.path === '/workbench/global') window.__loads.push(parsed); } catch (e) { /* 非 JSON */ }
-    if (entry.path === '/admin/themes/settings/save') window.__saves.push(entry);
-  });
-  return send.apply(this, arguments);
-};
-htmx.process(document.body);
 window.__flowReady = true;
 </script>
 </body></html>`

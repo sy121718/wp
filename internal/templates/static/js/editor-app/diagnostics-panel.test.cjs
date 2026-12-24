@@ -1,7 +1,7 @@
 /* diagnostics-panel.test.cjs — 检查面板的触发与节点跳转（node:test + vm，无浏览器）。
  *
  * 覆盖三件真实行为：
- *   1. 打开面板时广播一次 wb:diagnostics-panel，由写基座带当前文档请求；
+ *   1. 打开面板时提交一次检查表单，由写基座带当前文档请求；
  *   2. 点带 data-wb-node 的问题项复用 wb.select(nodeId)，不重造选择器；
  *   3. 面板外壳只绑定一次监听：片段整块替换后仍能点击，且不累积监听器。
  *
@@ -73,9 +73,15 @@ function setup() {
     const run = new Element('button');
     run.id = 'wb-diagnostics-run';
     body.append(panelBody, run);
+    class HTMLFormElement extends Element {
+        requestSubmit() { triggered.push(this.id); }
+    }
+    const form = new HTMLFormElement('form');
+    form.id = 'wb-diagnostics-form';
     const document = {
         body,
         getElementById(id) {
+            if (id === form.id) return form;
             if (id === 'wb-diagnostics-body') return panelBody;
             if (id === 'wb-diagnostics-run') return run;
             return null;
@@ -86,11 +92,10 @@ function setup() {
     };
     const triggered = [];
     class CustomEvent { constructor(type, opts) { this.type = type; this.bubbles = !!opts?.bubbles; } }
-    body.dispatchEvent = e => triggered.push(e.type);
     const selected = [];
     const self = { doc: { settings: {}, root: [] }, select: id => selected.push(id) };
     // Element 也要注入：来源用 `instanceof Element` 收窄事件目标，vm 里没有 DOM 全局。
-    const sandbox = vm.createContext({ document, window: {}, CustomEvent, Element, console });
+    const sandbox = vm.createContext({ document, window: {}, CustomEvent, Element, HTMLFormElement, console });
     const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/app-panels.js', 'utf8'));
     sandbox.meta = {};
     sandbox.clone = v => v;
@@ -100,10 +105,10 @@ function setup() {
     return { self, panelBody, run, triggered, selected };
 }
 
-test('打开检查面板只广播一次触发事件', () => {
+test('打开检查面板只提交一次表单', () => {
     const e = setup();
     e.self.renderDiagnosticsPanel();
-    assert.deepEqual(e.triggered, ['wb:diagnostics-panel']);
+    assert.deepEqual(e.triggered, ['wb-diagnostics-form']);
     // 绑定标记已改为模块内 WeakSet（不再挂在元素属性上）：以「监听只挂一次」的可观察结果为判据。
     assert.equal((e.panelBody.events.click || []).length, 1);
     assert.equal((e.run.events.click || []).length, 1);
@@ -128,5 +133,5 @@ test('外壳监听只绑定一次，重复打开不累积', () => {
     e.self.renderDiagnosticsPanel();
     assert.equal((e.panelBody.events.click || []).length, 1);
     assert.equal((e.run.events.click || []).length, 1);
-    assert.deepEqual(e.triggered, ['wb:diagnostics-panel', 'wb:diagnostics-panel']);
+    assert.deepEqual(e.triggered, ['wb-diagnostics-form', 'wb-diagnostics-form']);
 });

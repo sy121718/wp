@@ -105,6 +105,7 @@ export function morphHTML(el: Element | null | undefined, html: string): void {
             var activeEl = typeof document !== 'undefined' ? document.activeElement : null;
             var options = {
                 morphStyle: 'innerHTML',
+                ignoreActiveValue: true,
                 callbacks: {
                     beforeNodeMorphed: function (oldNode: Element, newNode: Element) {
                         var oldSection = oldNode.getAttribute && oldNode.getAttribute('data-wb-section');

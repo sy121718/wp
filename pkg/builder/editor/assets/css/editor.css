@@ -22,7 +22,7 @@
 .wb-document-menu summary { display: flex; align-items: center; gap: 12px; padding: 8px; cursor: pointer; list-style: none; }
 .wb-document-menu summary::-webkit-details-marker { display: none; }
 .wb-document-name { max-width: 180px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.wb-document-options { position: absolute; left: 0; top: calc(100% + 8px); width: min(220px, 80vw); background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); box-shadow: var(--shadow-md); padding: 6px; border-radius: 10px; }
+.wb-document-options { position: absolute; z-index: 1; left: 0; top: calc(100% + 8px); width: min(220px, 80vw); background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); box-shadow: var(--shadow-md); padding: 6px; border-radius: 10px; }
 .wb-document-options button, .wb-document-options a { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 6px; background: transparent; color: inherit; text-decoration: none; padding: 10px; font-size: var(--ui-fs-sm); cursor: pointer; text-align: left; }
 .wb-topbar-center { display: flex; gap: 3px; padding: 4px; border: 1px solid var(--sky-c-border); border-radius: var(--r-pill); background: var(--sky-c-bg-soft); }
 .wb-device { display: grid; place-items: center; width: 34px; height: 29px; color: var(--sky-c-text-mute); background: transparent; border: 0; border-radius: var(--r-pill); cursor: pointer; }

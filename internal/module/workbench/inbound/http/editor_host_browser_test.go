@@ -1,13 +1,13 @@
 package workbenchhttp
 
 import (
-	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -38,21 +38,26 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 
 	// 宿主桩：保存第一次冲突、第二次成功；构建失败；发布成功。
 	// 每个视口先调 /qa/reset 开始新一代；每代第一次保存返回 409，重试成功。
-	generation := 0
+	var conflicted atomic.Bool
 	router.POST("/qa/reset", func(c *web.Ctx) {
-		generation++
+		conflicted.Store(false)
 		c.WriteHeader(http.StatusNoContent)
 	})
-	conflicted := map[string]bool{}
 	save := func(c *web.Ctx) {
 		raw, _ := c.GetRawData()
 		var body map[string]any
 		_ = json.Unmarshal(raw, &body)
-		version, _ := body["expectedVersion"].(float64)
-		key := fmt.Sprintf("%d|%v|%v", generation, version, body["draftDocument"])
+		// 实例跟随模板时，只有明确确认分离才能保存。这不是版本冲突。
+		if c.Request().URL.Path == "/workbench/instance/save" {
+			if body["confirmDetach"] != true {
+				c.JSON(http.StatusConflict, map[string]any{"code": 409, "message": "这次改动会让本商品转为独立文档，继续？"})
+				return
+			}
+			c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2, "renderMode": "document"}})
+			return
+		}
 		block := c.Request().URL.Path == "/admin/blocks/save-content"
-		if version < 2 && !conflicted[key] {
-			conflicted[key] = true
+		if !conflicted.Swap(true) {
 			if block {
 				c.Bytes(http.StatusConflict, "text/html; charset=utf-8", []byte(`<p data-ui-error>版本冲突：请先核对修订历史</p>`))
 				return
@@ -102,6 +107,15 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 	})
 
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.text","props":{"text":"你好"}}]}`
+	// 版本冲突面板读取可重放的服务端文档，必须是 JSON 对象。
+	router.GET("/api/page/detail", func(c *web.Ctx) {
+		query := c.Request().URL.Query()
+		if query.Get("projectId") != "proj" || (query.Get("id") != "p1" && query.Get("id") != "t1") {
+			c.JSON(http.StatusNotFound, map[string]any{"code": 404})
+			return
+		}
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2, "draftDocument": json.RawMessage(doc)}})
+	})
 	type mode struct {
 		name, preview, meta string
 		data                map[string]any

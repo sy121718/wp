@@ -1,9 +1,7 @@
-{* fragments/settings_panel.html — 页面设置表单（HTMX 服务端渲染，docs/09 §3）
+{* fragments/settings_panel.html — 页面设置片段
    约定：字段带 data-wb-setting（doc 内路径）与可选 data-wb-kind（list=空格分隔数组）；
    segment 按钮带 data-wb-setting + data-wb-value，客户端统一事件委托回写。
-   取词：本片段不经 PrepareBare，t / tf 由数据注入（Go 侧经 adminui.Prepare，
-   见 project/inbound/http/project_page.go 的 workbenchSettingsPanel）；
-   缺 t 时 Jet 把 t(...) 求值成空串（不报错、不 500）—— 所以调用点必须给。 *}
+   密码输入仅关联独立密码表单。 *}
 
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgLayoutMode", "版心模式")}}</label>
@@ -76,7 +74,7 @@
 <div class="wb-field">
     <label>{{t("wbAccessPassLbl", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("wbAccessPassSet", "已设置")}}{{else}}{{t("wbAccPassUnset", "未设置")}}{{end}}</label>
     <div class="wb-access-row">
-        <input type="password" name="wb-access-password" autocomplete="new-password" maxlength="72" placeholder="{{t("wbAccPasswordPh", "输入新密码后点「设置」")}}">
+        <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" placeholder="{{t("wbAccPasswordPh", "输入新密码后点「设置」")}}">
         <button type="button" class="wb-access-apply" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
     {{if .Settings.AccessError}}<p class="wb-field-err">{{.Settings.AccessError}}</p>{{end}}

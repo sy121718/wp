@@ -117,9 +117,9 @@ func TestWorkbenchLayoutHasDiagnosticsPanel(t *testing.T) {
 		`data-wb-view="diagnostics"`,
 		`id="wb-panel-diagnostics"`,
 		`id="wb-diagnostics-body"`,
-		`hx-post="/workbench/diagnostics"`,
+		`method="post" action="/workbench/diagnostics" novalidate`,
 		`data-write-builder="workbench-diagnostics"`,
-		`hx-trigger="wb:diagnostics-panel from:body"`,
+		`data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"`,
 		`id="wb-diagnostics-run"`,
 	} {
 		if !strings.Contains(body, want) {

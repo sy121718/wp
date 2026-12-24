@@ -39,7 +39,7 @@ test('工作台主题保存：真实处理器 + 真实落库', async (t) => {
         await page.waitForFunction(() => window.__persistReady === true, { timeout: 10000 });
 
         await t.test('全局面板可渲染并提交', async () => {
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
             await page.waitForSelector('#wb-global-save input[type=hidden][name="colors.primary"]', { timeout: 8000 });
 
             await page.evaluate(() => {

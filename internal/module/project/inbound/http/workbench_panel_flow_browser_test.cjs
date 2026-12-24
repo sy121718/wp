@@ -4,7 +4,7 @@
 // 覆盖三个客户端断点：保存入口、成功监听、密码哈希回填、主题状态单源。
 //
 // 请求观测在 **Puppeteer 层**（page.on('request')）而不是页面里包 XMLHttpRequest：
-// htmx 4 走 fetch，包 XHR 会一条都记不到，测试会以「请求没发出」的方式假红。
+// 原生表单走 fetch，包 XHR 会一条都记不到，测试会以「请求没发出」的方式假红。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
@@ -41,7 +41,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
     try {
         await t.test('全局面板自带可提交控件', async () => {
             const page = await open(browser);
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
             await page.waitForFunction(() => document.querySelector('#wb-global-save'), { timeout: 6000 });
             const count = await page.evaluate(() => {
                 const form = document.querySelector('#wb-global-save');
@@ -54,7 +54,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
 
         await t.test('全局保存：编码、绑定事实、成功合回、再打开提交新值', async () => {
             const page = await open(browser);
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
             await page.waitForFunction(() => document.querySelector('#wb-global-save input[type=hidden][name="colors.primary"]'), { timeout: 6000 });
             // 走真实取色器路径：改文本框并派发 change —— 控件会同时更新隐藏域。
             // 只改隐藏域是测试造出来的状态，commitGlobalSave 读的是控件当前值。
@@ -90,7 +90,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
 
             // 再打开面板：请求对象必须来自更新后的 meta，而不是页面加载时的数据岛。
             const before = page.sent.filter((r) => r.path === '/workbench/global').length;
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
             let load = null;
             for (let i = 0; i < 60; i++) {
                 const hits = page.sent.filter((r) => r.path === '/workbench/global');
@@ -105,7 +105,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
         await t.test('全局保存后重开：select 跟随服务端已保存值', async () => {
             const page = await open(browser);
             const selector = '#wb-global-save select[name="typography.heading.weight"]';
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
             await page.waitForSelector(selector, { timeout: 6000 });
             const initial = await page.evaluate((sel) => {
                 const select = document.querySelector(sel);
@@ -133,7 +133,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
             // 不能把这次未提交的 500 当成服务端事实留在 DOM 里。
             await page.select(selector, '500');
             await page.evaluate((sel) => document.querySelector(sel).blur(), selector);
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
 
             try {
                 await page.waitForFunction(
@@ -214,7 +214,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
         await t.test('延迟保存只确认本次提交，保留并提示后续编辑', async () => {
             const page = await open(browser);
             try {
-                await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+                await page.evaluate(() => window.__wb.renderGlobalPanel());
                 await page.waitForSelector('#wb-global-save .wb-color-text');
                 await page.setRequestInterception(true);
                 let release;
@@ -262,7 +262,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
 
         await t.test('设置访问密码：哈希回填进文档并产生快照', async () => {
             const page = await open(browser);
-            await page.evaluate(() => window.__wb.renderSettingsPanelHtmx());
+            await page.evaluate(() => window.__wb.renderSettingsPanel());
             await page.waitForFunction(() => document.querySelector('#wb-settings-content [name="wb-access-password"]'), { timeout: 6000 });
             await page.type('#wb-settings-content [name="wb-access-password"]', 'p@ssw0rd');
             await page.click('#wb-settings-content [data-wb-access-set]');
@@ -287,7 +287,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
 
         await t.test('name="id" 会遮蔽 form.id：成功监听必须读 id 属性', async () => {
             const page = await open(browser);
-            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
             await page.waitForFunction(() => document.querySelector('#wb-global-save'), { timeout: 6000 });
             const shadowed = await page.evaluate(() => {
                 const form = document.querySelector('#wb-global-save');

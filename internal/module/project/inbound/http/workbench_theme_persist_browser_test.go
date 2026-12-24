@@ -85,7 +85,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 		c.Bytes(http.StatusOK, contentType, body)
 	})
 	// 生产保存端点：真实处理器，失败与成功都走共享出口。
-	engine.Group("").Page().POST("/admin/themes/settings/save", h.SaveThemeSettings)
+	engine.Group("").Fragment().POST("/admin/themes/settings/save", h.SaveThemeSettings)
 	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
 	engine.GET("/", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(persistenceShell(theme.ID)))
@@ -126,22 +126,25 @@ func persistenceShell(themeID string) string {
 <body>
 <section data-write-host id="wb-global-body">
   <p class="form-hint" data-write-status role="status" hidden></p>
-  <form id="wb-global-load" data-write hx-post="/workbench/global"
-        hx-trigger="wb:global-panel from:body" hx-target="#wb-global-content"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-global"></form>
+  <form id="wb-global-load" data-write method="post" action="/workbench/global" novalidate
+        data-write-target="#wb-global-content" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-global"></form>
   <div id="wb-global-content"></div>
   <div role="status" aria-live="polite" id="wb-global-save-result"></div>
 </section>
 <script type="application/json" id="wb-meta">{"themeId":"` + themeID + `","themeSettings":{"colors":{"primary":"#111111","text":"#333333"}},"draftPath":"/persist"}</script>
 <script type="application/json" id="wb-bootstrap">{"settings":{},"root":[]}</script>
 <script type="application/json" id="wb-schemas">{}</script>
-<script src="/static/js/ui/htmx.min.js"></script>
-<script src="/static/js/ui/wp-htmx.js"></script>
-<script src="/static/js/editor-app/panel-requests.js"></script>
+<script src="/static/vendor/idiomorph/idiomorph.min.js"></script>
+<script src="/static/js/ui/_util.js"></script>
+<script src="/static/js/ui/request.js"></script>
+<script src="/static/js/ui/native-form.js"></script>
 <script type="module">
+import '/static/js/editor-app/panel-requests.js';
 import { workbench } from '/static/js/editor/index.js';
-import { meta } from '/static/js/editor/core.js';
+import { meta, morphHTML } from '/static/js/editor/core.js';
 import { appPanelMethods } from '/static/js/editor-app/methods/app-panels.js';
+window.WBUI.morphHTML = morphHTML;
 const wb = workbench(appPanelMethods);
 wb.meta = meta;
 wb.notice = '';
@@ -150,7 +153,6 @@ wb.setNotice = function (text) { this.notice = text || ''; };
 wb.refreshCanvas = function () {};
 wb.snapshot = function () { this.saveState = 'dirty'; };
 window.__wb = wb;
-htmx.process(document.body);
 window.__persistReady = true;
 </script>
 </body></html>`

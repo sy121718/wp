@@ -1,7 +1,7 @@
 // Run with: node --test internal/templates/workbench_panel_browser_test.cjs
 //
-// 工作台三块业务面板的浏览器契约：取数与保存都走共享写基座（HTMX 4 + write-base），
-// 客户端只提供请求对象。这里用真实 Chrome 跑仓内 HTMX 与基座，不替换 fetch，
+// 工作台三块业务面板的浏览器契约：取数与保存都走共享写基座，
+// 客户端只提供请求对象。这里用真实 Chrome 跑真实编辑器模块与基座，不替换 fetch，
 // 覆盖六种真实结局：成功、业务失败保留输入、非 HTML、整页响应、重定向、网络失败，
 // 以及「新请求先返回、旧请求后返回」的迟到覆盖。
 const { test } = require('node:test');
@@ -12,49 +12,59 @@ const path = require('node:path');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
 const ROOT = path.resolve(__dirname, '../..');
-const UI_SRC = path.join(ROOT, 'pkg/view/ui/assets/js/ui');
+const UI_SRC = path.join(__dirname, 'static/js/ui');
 const APP_SRC = path.join(__dirname, 'static/js/editor-app');
 
 // 与 workbench/layout.html 同形的三块面板外壳（少了它，测的就不是生产形状）。
 const PANEL_HTML = `
 <meta name="csrf-token" content="panel-token">
-<script type="application/json" id="wb-meta">{"themeId":"theme-1","themeSettings":{"colors":{"primary":"#111"},"headerBlockId":"blk-h"},"draftPath":"/about"}</script>
+<script type="application/json" id="wb-meta">{"entityType":"page","projectId":"project-1","themeId":"theme-1","themeSettings":{"colors":{"primary":"#111"},"headerBlockId":"blk-h"},"draftPath":"/about"}</script>
 <section data-write-host id="wb-settings-body">
   <p class="form-hint" data-write-status role="status" hidden></p>
-  <form id="wb-settings-form" data-write hx-post="/workbench/settings"
-        hx-trigger="wb:settings-panel from:body" hx-target="#wb-settings-content"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-settings">
-    <div id="wb-settings-content"><p data-panel>original settings</p></div>
-  </form>
-  <form id="wb-seo-form" data-write hx-post="/workbench/seo-score-panel"
-        hx-trigger="wb:seo-panel from:body" hx-target="#wb-seo-score"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-seo"></form>
+  <form id="wb-settings-form" data-write method="post" novalidate action="/workbench/settings"
+        data-write-target="#wb-settings-content"
+        data-write-swap="morph" data-write-sync="replace" data-write-builder="workbench-settings"></form>
+  <div id="wb-settings-content"><p data-panel>original settings</p></div>
+  <form id="wb-settings-password-form" data-write method="post" novalidate action="/workbench/settings"
+        data-write-target="#wb-settings-content" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-settings"></form>
+  <form id="wb-seo-form" data-write method="post" novalidate action="/workbench/seo-score-panel"
+        data-write-target="#wb-seo-score"
+        data-write-swap="morph" data-write-sync="replace" data-write-builder="workbench-seo"></form>
 </section>
 <section data-write-host id="wb-global-body">
   <p class="form-hint" data-write-status role="status" hidden></p>
-  <form id="wb-global-load" data-write hx-post="/workbench/global"
-        hx-trigger="wb:global-panel from:body" hx-target="#wb-global-content"
-        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-global"></form>
-  <div id="wb-global-content">
-    <form id="wb-global-save" data-write hx-post="/admin/themes/settings/save"
-          hx-target="#wb-global-save-result" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-msg-failed="save failed">
-      <input type="hidden" name="id" value="theme-1">
-      <input type="hidden" name="headerBlockId" value="blk-h">
-      <input type="hidden" name="colors.primary" value="#111">
-      <div role="status" aria-live="polite" id="wb-global-save-result"></div>
-      <button type="submit" id="wb-global-save-btn" data-wb-global-save>save</button>
-    </form>
-  </div>
+  <form id="wb-global-load" data-write method="post" novalidate action="/workbench/global"
+        data-write-target="#wb-global-content"
+        data-write-swap="morph" data-write-sync="replace" data-write-builder="workbench-global"></form>
+  <div id="wb-global-content"></div>
 </section>
-<div id="wb-seo-score"><p data-seo>original score</p></div>`;
+<section data-write-host>
+  <p data-write-status hidden></p>
+  <button type="button" id="wb-diagnostics-run">重新检查</button>
+  <form id="wb-diagnostics-form" data-write method="post" novalidate action="/workbench/diagnostics"
+        data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"
+        data-write-builder="workbench-diagnostics"></form>
+  <div id="wb-diagnostics-body"></div>
+</section>`;
 
 function startServer() {
+    const editor = path.join(ROOT, 'pkg/builder/editor/assets/js/editor');
+    const scripts = new Map([
+        ['/editor-app/methods/app-panels.js', path.join(APP_SRC, 'methods/app-panels.js')],
+        ['/editor-app/panel-requests.js', path.join(APP_SRC, 'panel-requests.js')],
+        ...['core.js','catalog.js','i18n.js'].map(file => ['/editor/' + file, path.join(editor, file)]),
+    ]);
     const received = [];
     const server = http.createServer(async (req, res) => {
         let body = '';
         for await (const chunk of req) body += chunk;
         const url = new URL(req.url, 'http://localhost');
+        if (scripts.has(url.pathname)) {
+            res.setHeader('Content-Type','text/javascript');
+            res.end(fs.readFileSync(scripts.get(url.pathname)));
+            return;
+        }
         received.push({ path: url.pathname, body, headers: req.headers });
         if (url.pathname === '/') {
             res.setHeader('Content-Type', 'text/html');
@@ -89,6 +99,28 @@ function startServer() {
             res.end('<p role="status" data-saved>主题已保存</p>');
             return;
         }
+        if (url.pathname === '/workbench/global') {
+            res.end(`
+    <form id="wb-global-save" data-write data-write-snapshot method="post" novalidate action="/admin/themes/settings/save"
+          data-write-target="#wb-global-save-result" data-write-swap="innerHTML"
+          data-msg-failed="save failed">
+      <input type="hidden" name="id" value="theme-1">
+      <input type="hidden" name="headerBlockId" value="blk-h">
+      <input type="hidden" name="colors.primary" data-wb-theme-path="colors.primary" value="#222">
+      <div role="status" aria-live="polite" id="wb-global-save-result"></div>
+      <button type="submit" id="wb-global-save-btn" data-wb-global-save>save</button>
+    </form>`);
+            return;
+        }
+        if (url.pathname === '/workbench/diagnostics') {
+            res.end('<button data-wb-node="node-1">定位</button>');
+            return;
+        }
+        if (mode === 'access') {
+            const hash = JSON.parse(body).accessPassword ? '<input type="hidden" data-wb-setting="settings.access.passwordHash" data-wb-apply value="hash-only">' : '';
+            res.end('<input name="wb-access-password" type="password" form="wb-settings-password-form"><button data-wb-access-set>设置</button><div id="wb-seo-score"></div>' + hash);
+            return;
+        }
         const tag = url.searchParams.get('tag') || 'fresh';
         res.end('<p data-panel data-tag="' + tag + '">' + tag + '</p>');
     });
@@ -103,34 +135,31 @@ async function setup(browser, origin, opts = {}) {
     await page.goto(origin);
     await page.setContent(PANEL_HTML);
     await page.evaluate(() => {
-        window.toasts = [];
         window.successes = 0;
-        window.WBUI = {
-            toast: (text) => window.toasts.push(text),
-            // 面板里的取色器增调用不到真实 DOM 控件，这里给一个占位实现，
-            // 避免视觉增强失败影响执行链断言。
-            markOnce: () => true,
-            controls: [],
-        };
         document.addEventListener('write:success', () => window.successes++);
-        // 编辑器实例：面板的请求对象从这里取当前文档。
-        window.__wb = { doc: { settings: { seo: { title: 'T' } }, root: [] } };
     });
-    await page.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx.min.js'), 'utf8') });
-    await page.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8') });
-    await page.addScriptTag({ content: fs.readFileSync(path.join(APP_SRC, 'panel-requests.js'), 'utf8') });
-    await page.evaluate(() => htmx.process(document.body));
+    await page.addScriptTag({ path: path.join(UI_SRC, '../../vendor/idiomorph/idiomorph.min.js') });
+    await page.addScriptTag({ path: path.join(UI_SRC, 'admin-ui.bundle.min.js') });
+    await page.evaluate(async () => {
+        const { morphHTML, meta } = await import('/editor/core.js');
+        window.WBUI.morphHTML = morphHTML;
+        await import('/editor-app/panel-requests.js');
+        const { appPanelMethods } = await import('/editor-app/methods/app-panels.js');
+        window.__wb = {
+            ...appPanelMethods, meta, doc: { settings: { seo: { title: 'T' }, access: {} }, root: [] },
+            snapshot() {}, setNotice() {}, refreshCanvas() {}, select(id) { this.selected = id; },
+        };
+    });
+    assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
     return page;
 }
 
-// trigger 派发面板取数事件（生产代码用同一事件名，从 body 冒泡）。
-async function trigger(page, name) {
-    await page.evaluate((n) => document.body.dispatchEvent(new CustomEvent(n, { bubbles: true })), name);
+async function loadSettings(page) {
+    await page.evaluate(() => window.__wb.renderSettingsPanel());
 }
 
 async function settle(page, count = 1) {
-    await page.waitForFunction((n) => window.successes >= n || window.__settled >= n, { timeout: 4000 }, count).catch(() => {});
-    await new Promise((r) => setTimeout(r, 120));
+    await page.waitForFunction((n) => window.successes >= n, { timeout: 4000 }, count);
 }
 
 function state(page) {
@@ -143,12 +172,11 @@ function state(page) {
             statusText: status?.textContent || '',
             statusHidden: status ? status.hidden : null,
             successes: window.successes,
-            toasts: window.toasts,
         };
     });
 }
 
-test('工作台面板走共享写基座的六种真实结局', async (t) => {
+test('工作台面板走共享写基座', async (t) => {
     const { server, received, origin } = await startServer();
     const browser = await puppeteer.launch({
         executablePath: '/usr/bin/google-chrome', headless: true,
@@ -158,13 +186,15 @@ test('工作台面板走共享写基座的六种真实结局', async (t) => {
         await t.test('成功：JSON 请求对象 + CSRF 头，HTML 片段换进目标', async () => {
             for (const width of [1440, 768, 375]) {
                 const page = await setup(browser, origin, { width });
-                await trigger(page, 'wb:settings-panel');
+                await loadSettings(page);
                 await settle(page);
                 const sent = received.filter((r) => r.path === '/workbench/settings').at(-1);
                 assert.equal(sent.headers['x-csrf-token'], 'panel-token', `宽度 ${width}`);
                 assert.match(sent.headers['content-type'], /^application\/json/);
                 const body = JSON.parse(sent.body);
-                assert.deepEqual(Object.keys(body).sort(), ['accessPassword', 'document']);
+                assert.deepEqual(Object.keys(body).sort(), ['accessPassword', 'document', 'entityType', 'projectId']);
+                assert.equal(body.entityType, 'page');
+                assert.equal(body.projectId, 'project-1');
                 assert.equal(body.accessPassword, '', '普通加载不应提交密码');
                 assert.equal(body.document.settings.seo.title, 'T');
                 const s = await state(page);
@@ -177,15 +207,14 @@ test('工作台面板走共享写基座的六种真实结局', async (t) => {
 
         await t.test('业务失败：错误进声明区，正在编辑的面板不被替换', async () => {
             const page = await setup(browser, origin);
-            await trigger(page, 'wb:settings-panel');
+            await loadSettings(page);
             await settle(page);
             const s = await state(page);
             assert.equal(s.successes, 1);
             await page.evaluate(() => {
-                document.querySelector('#wb-settings-form').setAttribute('hx-post', '/workbench/settings?mode=fail');
-                htmx.process(document.querySelector('#wb-settings-form'));
+                document.querySelector('#wb-settings-form').setAttribute('action', '/workbench/settings?mode=fail');
             });
-            await trigger(page, 'wb:settings-panel');
+            await loadSettings(page);
             await new Promise((r) => setTimeout(r, 400));
             const after = await state(page);
             assert.equal(after.text, 'fresh', '失败不能替换已渲染的面板内容');
@@ -198,10 +227,9 @@ test('工作台面板走共享写基座的六种真实结局', async (t) => {
             for (const mode of ['json', 'fullpage']) {
                 const page = await setup(browser, origin);
                 await page.evaluate((m) => {
-                    document.querySelector('#wb-settings-form').setAttribute('hx-post', '/workbench/settings?mode=' + m);
-                    htmx.process(document.querySelector('#wb-settings-form'));
+                    document.querySelector('#wb-settings-form').setAttribute('action', '/workbench/settings?mode=' + m);
                 }, mode);
-                await trigger(page, 'wb:settings-panel');
+                await loadSettings(page);
                 await new Promise((r) => setTimeout(r, 400));
                 const s = await state(page);
                 assert.equal(s.text, 'original settings', `${mode} 不得替换目标`);
@@ -215,10 +243,9 @@ test('工作台面板走共享写基座的六种真实结局', async (t) => {
             for (const target of ['/redirect', '/network']) {
                 const page = await setup(browser, origin);
                 await page.evaluate((t) => {
-                    document.querySelector('#wb-settings-form').setAttribute('hx-post', t);
-                    htmx.process(document.querySelector('#wb-settings-form'));
+                    document.querySelector('#wb-settings-form').setAttribute('action', t);
                 }, target);
-                await trigger(page, 'wb:settings-panel');
+                await loadSettings(page);
                 await new Promise((r) => setTimeout(r, 500));
                 const s = await state(page);
                 assert.equal(s.successes, 0, `${target} 不得成功`);
@@ -230,43 +257,91 @@ test('工作台面板走共享写基座的六种真实结局', async (t) => {
 
         await t.test('迟到响应：新请求先返回，旧请求后返回不覆盖', async () => {
             const page = await setup(browser, origin);
-            // 先用慢请求（2s）触发一次，再用快请求覆盖同一表单。
+            // 先用慢请求（1.2s）触发一次，再用快请求覆盖同一表单。
             await page.evaluate(() => {
                 const form = document.querySelector('#wb-settings-form');
-                form.setAttribute('hx-post', '/workbench/settings?tag=old&delay=1200');
-                htmx.process(form);
+                form.setAttribute('action', '/workbench/settings?tag=old&delay=1200');
             });
-            await trigger(page, 'wb:settings-panel');
+            await loadSettings(page);
             await new Promise((r) => setTimeout(r, 60));
             await page.evaluate(() => {
                 const form = document.querySelector('#wb-settings-form');
-                form.setAttribute('hx-post', '/workbench/settings?tag=new');
-                htmx.process(form);
+                form.setAttribute('action', '/workbench/settings?tag=new');
             });
-            await trigger(page, 'wb:settings-panel');
+            await loadSettings(page);
             await new Promise((r) => setTimeout(r, 1800));
             const s = await state(page);
             assert.equal(s.tag, 'new', '旧响应不得覆盖新面板');
             await page.close();
         });
 
+        await t.test('专用密码提交失败保留明文，成功仅回填哈希，常规刷新不携带明文', async () => {
+            const page = await setup(browser, origin);
+            const password = '[name=wb-access-password]';
+            await page.evaluate(() => {
+                document.querySelector('#wb-settings-form').action = '/workbench/settings?mode=access';
+                document.querySelector('#wb-settings-password-form').action = '/workbench/settings?mode=fail';
+            });
+            await loadSettings(page);
+            await settle(page, 2);
+            await page.type(password, 'test-secret');
+            await loadSettings(page);
+            await settle(page, 4);
+            const last = path => received.filter(r => r.path === path).at(-1).body;
+            assert.equal(JSON.parse(last('/workbench/settings')).accessPassword, '');
+            assert.ok(!last('/workbench/seo-score-panel').includes('test-secret'));
+            await page.click('[data-wb-access-set]');
+            await page.waitForSelector('#wb-settings-body [data-write-status]:not([hidden])');
+            assert.equal(JSON.parse(last('/workbench/settings')).accessPassword, 'test-secret');
+            assert.equal(await page.$eval(password, input => input.value), 'test-secret');
+            assert.equal(await page.$$eval(password, inputs => inputs.length), 1);
+            await page.$eval('#wb-settings-password-form', form => { form.action = '/workbench/settings?mode=access'; });
+            await page.click('[data-wb-access-set]');
+            await settle(page, 5);
+            assert.equal(await page.$eval(password, input => input.value), '');
+            const doc = await page.evaluate(() => window.__wb.doc);
+            assert.equal(doc.settings.access.passwordHash, 'hash-only');
+            assert.ok(!JSON.stringify(doc).includes('test-secret'));
+            await page.close();
+        });
+
+        await t.test('重新检查提交当前文档，结果能跳到对应节点', async () => {
+            const page = await setup(browser, origin);
+            await page.evaluate(() => window.__wb.renderDiagnosticsPanel());
+            await settle(page);
+            await page.evaluate(() => { window.__wb.doc.settings.seo.title = 'updated'; });
+            await page.click('#wb-diagnostics-run');
+            await settle(page, 2);
+            const sent = received.filter(r => r.path === '/workbench/diagnostics');
+            assert.equal(sent.length, 2);
+            assert.equal(JSON.parse(sent[1].body).document.settings.seo.title, 'updated');
+            await page.click('[data-wb-node]');
+            assert.equal(await page.evaluate(() => window.__wb.selected), 'node-1');
+            await page.close();
+        });
+
         await t.test('全局主题保存：标准表单编码 + 隐藏绑定事实，成功才合回状态', async () => {
             const page = await setup(browser, origin);
-            await page.evaluate(() => document.querySelector('#wb-global-save-btn').click());
-            await new Promise((r) => setTimeout(r, 500));
+            await page.evaluate(() => window.__wb.renderGlobalPanel());
+            await settle(page);
+            assert.equal(await page.evaluate(() => window.__wb.meta.themeSettings.colors.primary), '#111');
+            await page.click('#wb-global-save-btn');
+            await settle(page, 2);
             const sent = received.filter((r) => r.path === '/admin/themes/settings/save').at(-1);
             assert.match(sent.headers['content-type'], /^application\/x-www-form-urlencoded/);
             const values = new URLSearchParams(sent.body);
             assert.equal(values.get('id'), 'theme-1');
             assert.equal(values.get('headerBlockId'), 'blk-h', '面板不渲染的绑定事实必须原样带回');
-            assert.equal(values.get('colors.primary'), '#111');
+            assert.equal(values.get('colors.primary'), '#222');
+            assert.equal(await page.evaluate(() => window.__wb.meta.themeSettings.colors.primary), '#222');
+            assert.equal(await page.evaluate(() => window.__wb.doc.settings.theme.colors.primary), '#222');
             const s = await page.evaluate(() => ({
                 result: document.querySelector('#wb-global-save-result')?.textContent || '',
                 successes: window.successes,
                 btnDisabled: document.querySelector('#wb-global-save-btn')?.disabled,
             }));
             assert.match(s.result, /主题已保存/, '成功回执必须换进结果区');
-            assert.equal(s.successes, 1);
+            assert.equal(s.successes, 2);
             assert.equal(s.btnDisabled, false, '成功收尾必须恢复按钮');
             await page.close();
         });

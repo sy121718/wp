@@ -4,7 +4,7 @@ const path = require('node:path');
 const http = require('node:http');
 const { launch } = require('./puppeteer.cjs');
 
-async function sourceAudit(dir, root) {
+async function sourceAudit(dir) {
     const received = new Map(), waiting = new Map(), held = new Map();
     const server = http.createServer(async (req, res) => {
         const url = new URL(req.url, 'http://localhost');
@@ -12,7 +12,7 @@ async function sourceAudit(dir, root) {
         if (url.pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
         let body = ''; for await (const chunk of req) body += chunk;
         const key = url.searchParams.get('key') || url.pathname;
-        received.set(key, { body }); waiting.get(key)?.();
+        received.set(key, { body, headers:req.headers }); waiting.get(key)?.();
         if (url.searchParams.has('hold')) await new Promise(resolve => held.set(key, resolve));
         if (url.pathname === '/network') { req.socket.destroy(); return; }
         if (url.pathname === '/redirect') { res.writeHead(302, { Location: '/' }); res.end(); return; }
@@ -30,23 +30,31 @@ async function sourceAudit(dir, root) {
     const browser = await launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     const errors = [], completed = [];
     const rule = (id, value = 'success', options = {}) => ({ trigger: { type: 'submit', target: id }, actions: [{ type: 'settext', target: 'output-' + id, value }], ...options });
-    const form = (id, endpoint = '/save', options = {}) => '<form id="' + id + '" data-wb-wf-target="' + id + '" hx-post="' + endpoint + '" hx-target="' + (options.outer ? 'this' : options.target || '#result-' + id) + '" hx-swap="' + (options.outer ? 'outerHTML' : 'innerHTML') + '" hx-sync="this:replace" data-write ' + (options.visitor ? 'data-write-session="visitor"' : '') + '><input name="title" value="keep"><input name="kind" value="vip"><button type="submit">保存 ' + id + '</button><div data-write-status hidden></div></form><div id="result-' + id + '">original</div><p data-wb-wf-target="output-' + id + '">unchanged</p><script type="application/json" data-wb-wf="' + id + '" ' + (options.preview ? 'data-wb-wf-preview' : '') + '>' + JSON.stringify({ rules: options.rules || [rule(id)] }) + '</script>';
+    const form = (id, endpoint = '/save', options = {}) => '<form id="' + id + '" data-wb-wf-target="' + id + '" method="post" action="' + endpoint + '" data-write-target="' + (options.outer ? 'this' : options.target || '#result-' + id) + '" data-write-swap="' + (options.outer ? 'outerHTML' : 'innerHTML') + '" data-write-sync="replace" data-write data-write-session="visitor"><input name="title" value="keep"><input name="kind" value="vip"><button type="submit">保存 ' + id + '</button><div data-write-status hidden></div></form><div id="result-' + id + '">original</div><p data-wb-wf-target="output-' + id + '">unchanged</p><script type="application/json" data-wb-wf="' + id + '" ' + (options.preview ? 'data-wb-wf-preview' : '') + '>' + JSON.stringify({ rules: options.rules || [rule(id)] }) + '</script>';
     async function setup(markup, options = {}) {
         const p = await browser.newPage();
         p.on('pageerror', error => errors.push(error.message));
         await p.goto(base);
         await p.setContent('<meta name="csrf-token" content="test">' + markup);
-        await p.evaluate(options => { window.finals = 0; window.finished = []; window.successes = []; window.contexts = []; window.WBUI = { toast() {} }; window.WPSiteSession = { csrfToken: 'visitor-token' }; window.WPSitePreview = { active: !!options.preview }; document.addEventListener('htmx:before:request', e => window.contexts.push(e.detail.ctx)); document.addEventListener('htmx:finally:request', e => { window.finished.push(e.detail.ctx); window.finals++; }); document.addEventListener('write:success', e => window.successes.push(e.detail)); }, options);
-        await p.addScriptTag({ path: path.join(root, 'pkg/view/ui/assets/js/ui/htmx.min.js') });
-        await p.addScriptTag({ path: path.join(dir, 'wp-htmx.js') });
-        await p.addScriptTag({ path: path.join(dir, 'workflow.js') });
-        await p.evaluate(() => { initWorkflows(); htmx.process(document.body); });
+        await p.evaluate(options => {
+            window.finals = 0; window.successes = []; window.starts = []; window.submits = [];
+            window.WBUI = { toast() {} };
+            window.WPSiteSession = { csrfToken: 'visitor-token' };
+            window.WPSitePreview = { active: !!options.preview };
+            document.addEventListener('submit', e => window.submits.push(e.target));
+            document.addEventListener('write:start', e => window.starts.push(e.detail));
+            document.addEventListener('wb:request-end', () => window.finals++);
+            document.addEventListener('write:success', e => window.successes.push(e.detail));
+        }, options);
+        for (const name of ['request.js', 'native-form.js', 'workflow.js']) await p.addScriptTag({path:path.join(dir, name)});
+        await p.evaluate(() => initWorkflows());
+        assert.equal(await p.evaluate(() => typeof window.htmx), 'undefined');
         return p;
     }
     const output = (p, id) => p.$eval('[data-wb-wf-target="output-' + id + '"]', e => e.textContent);
     async function settle(p, count = 1) {
         await p.waitForFunction(n => window.finals >= n, { timeout: 5000 }, count);
-        assert.equal(await p.evaluate(() => window.finished.some(ctx => wfPendingSubmits.has(ctx))), false, 'finally 释放所有请求规则关联');
+        assert.equal(await p.evaluate(() => window.successes.some(s => wfPendingSubmits.has(s.requestKey))), false, '已兑现的请求不应保留规则');
     }
     async function waitReceived(key) { if (!received.has(key)) await new Promise(resolve => waiting.set(key, resolve)); }
     async function test(name, fn) { await fn(); completed.push(name); console.log('SOURCE-PASS ' + name); }
@@ -74,7 +82,14 @@ async function sourceAudit(dir, root) {
             const p = await setup(form('a')); await p.click('#a button'); await settle(p);
             assert.equal(await p.$eval('#result-a', e => e.textContent), 'saved');
             assert.equal(await output(p, 'a'), 'success');
-            assert.deepEqual(await p.evaluate(() => ({ owner: window.successes[0].owner.id, ctx: window.successes[0].ctx === window.contexts[0], body: window.successes[0].requestBody })), { owner: 'a', ctx: true, body: 'title=keep&kind=vip' });
+            assert.deepEqual(await p.evaluate(() => {
+                const [start] = window.starts, [end] = window.successes;
+                return {owner:end.owner.id, same:start.owner === end.owner && start.requestKey === end.requestKey,
+                    before:Object.keys(start).sort(), after:Object.keys(end).sort(), opaque:Object.isFrozen(end.requestKey) && !Reflect.ownKeys(end.requestKey).length};
+            }), { owner:'a', same:true, before:['owner','requestKey'], after:['owner','requestKey'], opaque:true });
+            assert.equal(received.get('/save').body, 'title=keep&kind=vip');
+            assert.equal(received.get('/save').headers['x-csrf-token'], 'visitor-token');
+            assert.equal(received.get('/save').headers['hx-request'], undefined);
             await p.close();
         });
         for (const mode of ['requestSubmit', 'click', 'Enter']) await test(mode + ' 保留原生 submit 触发', async () => {
@@ -83,16 +98,17 @@ async function sourceAudit(dir, root) {
             else if (mode === 'Enter') { await p.focus('#a input[name=title]'); await p.keyboard.press('Enter'); }
             else await p.click('#a button');
             await settle(p); assert.equal(await output(p, 'a'), 'success');
-            assert.equal(await p.evaluate(() => window.contexts[0].sourceEvent.type), 'submit');
+            assert.equal(await p.evaluate(() => window.submits.length === 1 && window.submits[0] === window.starts[0].owner), true);
             console.log('SUBMIT-CTX ' + mode + ' submit'); await p.close();
         });
         await test('非 submit 请求不兑现表单提交规则', async () => {
-            const p = await setup(form('a').replace('<input name="title"', '<button type="button" id="other" hx-post="/save" hx-target="#result-a" hx-swap="innerHTML">局部操作</button><input name="title"'));
+            const p = await setup(form('a').replace('<input name="title"', '<button type="button" id="other">局部操作</button><input name="title"'));
+            await p.evaluate(() => document.querySelector('#other').addEventListener('click', () => {
+                WBUI.writeBase.request({method:'GET',action:'/save',target:document.querySelector('#result-a'),swap:'innerHTML'});
+            }));
             await p.click('#other'); await settle(p);
-            console.log('NON-SUBMIT-CTX ' + JSON.stringify(await p.evaluate(() => window.contexts.map(ctx => ({ type: ctx.sourceEvent?.type, source: ctx.sourceElement?.tagName, form: ctx.request.form?.id })))));
             assert.equal(await p.$eval('#result-a', e => e.textContent), 'saved');
-            assert.equal(await p.evaluate(() => window.successes.length), 1);
-            assert.equal(await p.evaluate(() => window.contexts[0].sourceEvent.type), 'click');
+            assert.equal(await p.evaluate(() => window.successes.length + window.starts.length + window.submits.length), 0);
             assert.equal(await output(p, 'a'), 'unchanged');
             await p.close();
         });
@@ -113,7 +129,7 @@ async function sourceAudit(dir, root) {
             await p.click('#a button'); await waitReceived('old'); await p.click('#b button'); await waitReceived('new'); held.get('new')(); await settle(p);
             held.get('old')(); await settle(p, 2); assert.equal(await output(p, 'a'), 'unchanged'); assert.equal(await output(p, 'b'), 'success'); assert.equal(await p.evaluate(() => window.successes.length), 1); await p.close();
         });
-        await test('outerHTML 后原 owner 脱离仍按 ctx 兑现', async () => {
+        await test('outerHTML 后原 owner 脱离仍按请求键兑现', async () => {
             const p = await setup(form('a', '/save', { outer: true })); await p.click('#a button'); await settle(p);
             assert.equal(await p.$('#a'), null); assert.equal(await output(p, 'a'), 'success');
             assert.equal(await p.evaluate(() => window.successes[0].owner.isConnected), false); await p.close();
@@ -124,25 +140,33 @@ async function sourceAudit(dir, root) {
         });
         await test('取消请求最终清理且后续成功无陈旧规则', async () => {
             const p = await setup(form('a') + form('b'));
-            await p.evaluate(() => document.addEventListener('htmx:before:request', e => { if (e.detail.ctx.request.form.id === 'a') e.preventDefault(); }));
-            await p.click('#a button'); await settle(p); await p.click('#b button'); await settle(p, 2);
+            await p.$eval('#a', f => f.addEventListener('submit', e => e.preventDefault()));
+            await p.click('#a button'); assert.equal(await p.evaluate(() => window.starts.length), 0); await p.click('#b button'); await settle(p);
             assert.equal(await output(p, 'a'), 'unchanged'); assert.equal(await output(p, 'b'), 'success'); await p.close();
         });
         await test('abort 请求最终清理', async () => {
             const p = await setup(form('a', '/save?key=abort&hold=1'));
             await p.click('#a button'); await waitReceived('abort');
-            await p.$eval('#a', e => htmx.trigger(e, 'htmx:abort')); await settle(p); held.get('abort')();
+            await p.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await settle(p); held.get('abort')();
             assert.equal(await output(p, 'a'), 'unchanged'); assert.equal(await p.evaluate(() => window.successes.length), 0); await p.close();
         });
         await test('预览不发写请求且不运行规则', async () => {
-            const p = await setup(form('a', '/save', { preview: true }), { preview: true }); await p.click('#a button'); await p.waitForFunction(() => window.finals === 1);
+            const p = await setup(form('a', '/save?key=preview', { preview: true }), { preview: true }); await p.click('#a button');
+            assert.equal(await p.evaluate(() => window.starts.length), 0); assert.equal(received.has('preview'), false);
             assert.equal(await output(p, 'a'), 'unchanged'); assert.equal(await p.evaluate(() => window.successes.length), 0); await p.close();
         });
-        await test('条件在请求前与成功后均满足才执行', async () => {
+        await test('只按提交时的条件判断，提交后的编辑不改变本次资格', async () => {
             const condition = { leaves: [{ source: 'field', key: 'kind', op: 'eq', value: 'vip' }] };
             const p = await setup(form('a', '/save?key=condition&hold=1', { rules: [rule('a', 'success', { when: condition, once: true })] }));
-            await p.click('#a button'); await waitReceived('condition'); await p.$eval('[name=kind]', e => { e.value = 'basic'; }); held.get('condition')(); await settle(p); assert.equal(await output(p, 'a'), 'unchanged');
-            await p.$eval('#a', e => { e.setAttribute('hx-post', '/save'); e.querySelector('[name=kind]').value = 'vip'; htmx.process(e); }); await p.click('#a button'); await settle(p, 2); assert.equal(await output(p, 'a'), 'success'); await p.close();
+            await p.click('#a button'); await waitReceived('condition'); await p.$eval('[name=kind]', e => { e.value = 'basic'; }); held.get('condition')(); await settle(p); assert.equal(await output(p, 'a'), 'success');
+            await p.close();
+            const other = await setup(form('a', '/save?key=initially-false&hold=1', { rules: [rule('a', 'success', { when: condition })] }));
+            await other.$eval('[name=kind]', e => { e.value = 'basic'; });
+            await other.click('#a button'); await waitReceived('initially-false');
+            await other.$eval('[name=kind]', e => { e.value = 'vip'; });
+            held.get('initially-false')(); await settle(other);
+            assert.equal(await output(other, 'a'), 'unchanged');
+            await other.close();
         });
         await test('flex 容器使用 hidden 规则后点击 toggle 真正隐藏与恢复', async () => {
             const rules = [{ trigger: { type: 'click', target: 'flexBtn' }, actions: [{ type: 'toggle', target: 'flexBox' }] }];
@@ -167,10 +191,19 @@ async function editorAudit(base) {
     const out = process.env.GOWP_WORKFLOW_SCREENSHOTS || '/tmp/gowp-workflow-polish'; fs.mkdirSync(out, { recursive: true });
     const page = await browser.newPage(), errors = [], responses = [], consoleErrors = [];
     page.on('pageerror', error => errors.push(error.message));
+    let leavingVerifiedEditor = false;
+    page.on('dialog', async dialog => {
+        console.log('EDITOR-DIALOG ' + dialog.type());
+        if (leavingVerifiedEditor && dialog.type() === 'beforeunload') await dialog.accept();
+        else { errors.push('非预期弹窗：' + dialog.message()); await dialog.dismiss(); }
+    });
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('response', response => { if (response.status() >= 400) responses.push({ status: response.status(), url: response.url() }); });
     async function settled() { await page.waitForNetworkIdle({ idleTime: 150 , timeout: 3000}).catch(()=>{}); await page.waitForFunction(() => !document.querySelector('#wb-canvas')?.dataset.geometryValidating && !window.__wb?._geometryPendingPatch); }
     async function panel() {
+        if (await page.evaluate(() => matchMedia('(max-width: 760px)').matches && !document.querySelector('#wb-main.is-panel-open'))) {
+            await page.tap('.wb-mobile-library');
+        }
         await page.evaluate(() => window.__wb.select('formA')); await settled();
         const tab = await page.$('[data-tab="motion"]'); if (tab) { await tab.focus(); await page.keyboard.press('Enter'); await settled(); }
         await page.waitForSelector('.wb-wf', { visible: true });
@@ -188,7 +221,7 @@ async function editorAudit(base) {
         console.log('DOM-STYLE ' + label + ' ' + JSON.stringify(value)); await page.screenshot({ path: out + '/' + label + '.png', fullPage: true }); return value;
     }
     try {
-        await page.setViewport({ width: 1440, height: 1000 }); await page.goto(base + '/editor', { waitUntil: 'networkidle0' });
+        await page.setViewport({ width: 1440, height: 1000, hasTouch: true }); await page.goto(base + '/editor', { waitUntil: 'networkidle0' });
         await page.waitForFunction(() => window.__wb?.doc.root.length === 4); await panel();
         assert.equal((await workflow()).rules[0].trigger.type, 'submit');
         const input = await page.$('.wb-wf-act input[type=text]'); assert.ok(input);
@@ -210,21 +243,27 @@ async function editorAudit(base) {
         await page.reload({ waitUntil: 'networkidle0' }); await page.waitForFunction(() => window.__wb?.doc.root.length === 4);
         assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved); console.log('SAVE-REOPEN-OK');
         for (const width of [1440, 768, 375]) {
-            await page.setViewport({ width, height: 1000, hasTouch: width === 375 }); await panel();
+            await page.setViewport({ width, height: 1000, hasTouch: true }); await panel();
             await audit('editor-' + width, '.wb-wf');
             const once = await page.$('.wb-wf-rule-foot input');
             if (width === 375) { await once.tap(); await settled(); await page.waitForSelector('.wb-wf-rule-foot input'); await (await page.$('.wb-wf-rule-foot input')).tap(); await settled(); }
             else { await once.focus(); await page.keyboard.press('Space'); await settled(); await page.keyboard.press('Space'); await settled(); }
             assert.equal((await workflow()).rules[0].once, true);
+            console.log('EDITOR-TOGGLE-OK ' + width);
         }
+        // 开关往返后编辑器仍可能标为 dirty。核对文档未变，离开时只确认原生离页提示。
+        assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved);
         assert.equal(await page.evaluate(async base => { const response = await fetch(base + '/publish', { method: 'POST' }); await response.text(); return response.status; }, base), 204);
         console.log('STATIC-PUBLICATION-OK');
+        leavingVerifiedEditor = true;
         for (const width of [1440, 768, 375]) {
-            await page.setViewport({ width, height: 1000, hasTouch: width === 375 }); await page.goto(base + '/published', { waitUntil: 'networkidle0' });
+            await page.setViewport({ width, height: 1000, hasTouch: true }); await page.goto(base + '/published', { waitUntil: 'networkidle0' });
+            leavingVerifiedEditor = false;
             await page.waitForFunction(() => window.WPSiteSession?.csrfToken && !document.querySelector('.sky-c-formA button').disabled);
             assert.equal(await page.$$eval('[data-wb-geometry],#wb-inspector,[data-wb-bridge]', els => els.length), 0);
             assert.equal(await page.$eval('.sky-c-outputA', el => el.textContent.trim()), '等待申请 A');
             const geometry = await audit('published-' + width, '.sky-c-formA'); assert.ok(geometry.scrollWidth <= width, '静态发布无横向溢出 ' + width);
+            assert.equal(await page.evaluate(() => typeof window.htmx), 'undefined');
             await page.evaluate(() => { window.successes = []; document.addEventListener('write:success', event => window.successes.push(event.detail)); });
             if (width === 375) await page.tap('.sky-c-formA button');
             else if (width === 768) { await page.focus('.sky-c-formA input[name=name]'); await page.keyboard.press('Enter'); }
@@ -238,11 +277,16 @@ async function editorAudit(base) {
         }
         assert.deepEqual(errors, []); assert.deepEqual(consoleErrors, []); assert.deepEqual(responses, []);
         console.log('NETWORK-CONSOLE-ERRORS []'); console.log('SCREENSHOTS ' + out); console.log('WORKFLOW-POLISH-OK');
-    } catch (error) { await page.screenshot({ path: out + '/failure.png', fullPage: true }); console.log('FAIL-DOM ' + await page.evaluate(() => document.querySelector('#wb-inspector')?.innerHTML || document.body.innerHTML)); throw error; }
+    } catch (error) {
+        console.error('WORKFLOW-ERROR', error, {errors, responses, consoleErrors});
+        await page.screenshot({ path: out + '/failure.png', fullPage: true });
+        console.log('FAIL-DOM ' + await page.evaluate(() => (document.querySelector('.wb-wf')?.outerHTML || document.body.innerText).slice(0, 2400)));
+        throw error;
+    }
     finally { await browser.close(); }
 }
 
 (async () => {
-    if (process.argv[2] === '--source') await sourceAudit(process.argv[3], process.argv[4]);
+    if (process.argv[2] === '--source') await sourceAudit(process.argv[3]);
     else await editorAudit(process.argv[2]);
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -68,15 +68,25 @@ async function scrollBy(page, selector, deltaY) {
     await new Promise((r) => setTimeout(r, 120));
 }
 
+// 触摸滚动结束和菜单展开都可能跨帧，坐标稳定且实际命中后才点击。
+async function hitPoint(page, selector) {
+    return page.$eval(selector, async el => {
+        let last, stable = 0;
+        for (let i = 0; i < 90; i++) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const r = el.getBoundingClientRect();
+            const x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const hit = document.elementFromPoint(x, y);
+            stable = el.contains(hit) && last?.x === x && last?.y === y ? stable + 1 : 0;
+            if (stable >= 3) return { x, y };
+            last = { x, y, hit: hit?.outerHTML.slice(0, 200) };
+        }
+        throw new Error('未能命中 ' + el.outerHTML.slice(0, 100) + ' ' + JSON.stringify(last));
+    });
+}
+
 async function tap(page, selector) {
-    // 触摸设备用 touchscreen.tap；坐标取自元素中心。
-    const box = await page.evaluate((s) => {
-        const el = document.querySelector(s);
-        if (!el) return null;
-        const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }, selector);
-    if (!box) throw new Error('找不到触摸目标：' + selector);
+    const box = await hitPoint(page, selector);
     await page.touchscreen.tap(box.x, box.y);
 }
 
@@ -137,7 +147,7 @@ async function waitSave(page) {
 
 // 驱动一次「打开全局面板并保存」的完整动作，输入方式决定怎么落到按钮上。
 async function drive(page, input) {
-    await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+    await page.evaluate(() => window.__wb.renderGlobalPanel());
     await reveal(page, '#wb-global-save-btn');
 
     // 有滚动容器的视口先滚一段再操作：这正是「滚轮路径」要证明的那一步。
@@ -204,6 +214,8 @@ async function scrollPanel(page, panelSelector, selector, input) {
                     await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x, y: point.y - point.dy * j / 6 }] });
                     await new Promise((r) => setTimeout(r, 25));
                 }
+                // 放开前停住手指，避免惯性滚动消耗下一次按钮点击。
+                await new Promise(r => setTimeout(r, 120));
                 await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
             } else {
                 await page.mouse.move(point.x, point.y);
@@ -248,6 +260,7 @@ test('生产工作台布局：三视口 × 四输入，实际滚动与 Tab 可�
                         await tap(page, opener);
                     } else {
                         await page.click(menu);
+                        await hitPoint(page, opener);
                         await page.click(opener);
                     }
                     await page.waitForSelector('#wb-global-save .wb-color-text');
@@ -319,6 +332,7 @@ test('生产工作台布局：三视口 × 四输入密码业务链', async (t) 
                         await tap(page, opener);
                     } else {
                         await page.click(menu);
+                        await hitPoint(page, opener);
                         await page.click(opener);
                     }
                     const field = '#wb-settings-content [name="wb-access-password"]';
@@ -426,7 +440,7 @@ test('面板输入矩阵：三视口 × 四种输入', async (t) => {
                 await t.test(`${vp.name} · 密码按钮 · ${input}`, async () => {
                     const page = await open(browser, vp);
                     try {
-                        await page.evaluate(() => window.__wb.renderSettingsPanelHtmx());
+                        await page.evaluate(() => window.__wb.renderSettingsPanel());
                         await page.waitForSelector('#wb-settings-content [name="wb-access-password"]', { timeout: 8000 });
                         await reveal(page, '#wb-settings-content [name="wb-access-password"]');
 
@@ -504,7 +518,7 @@ test('面板输入矩阵：三视口 × 四种输入', async (t) => {
             await t.test(`${vp.name} · 设置面板密码按钮可操作`, async () => {
                 const page = await open(browser, vp);
                 try {
-                    await page.evaluate(() => window.__wb.renderSettingsPanelHtmx());
+                    await page.evaluate(() => window.__wb.renderSettingsPanel());
                     await reveal(page, '#wb-settings-content [data-wb-access-set]');
                     const box = await page.evaluate(() => {
                         const el = document.querySelector('#wb-settings-content [data-wb-access-set]');

@@ -6,7 +6,8 @@
 import type { BusinessPreset } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 import type { InspectorContext } from '../../../../../pkg/builder/editor/src/js/editor/actions.ts';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
-import { configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
+import './panel-requests.js';
+import { morphHTML, configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
 import { configureExperience } from '../editor/experience.js';
 import { mount } from '../editor/index.js';
 import { normalizeMediaURL } from '../editor/media-url.js';
@@ -125,6 +126,7 @@ function renderNavExtra(ctx: InspectorContext) {
 }
 
 // 应用扩展方法：媒体库、修订历史、业务面板。
+window.WBUI.morphHTML = morphHTML;
 mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
 initTemplateEntitySwitcher(meta, csrfHeaders);
 initPromoteTemplate(meta, request);
