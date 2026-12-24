@@ -12,6 +12,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from write_actions import CONDITION, expand_bound_actions
+
 if len(sys.argv) < 2:
     sys.exit('字段门禁未检查：缺少写端点契约文件参数（先跑 go run ./cmd/write-contracts）')
 contracts = json.load(open(sys.argv[1], encoding='utf-8'))
@@ -183,50 +185,6 @@ def static_endpoint(expression):
 
 def resolve_static_endpoint_tags(src):
     return JET_TAG.sub(lambda m: static_endpoint(m[1]) or m[0], src)
-
-
-# :action 对应 Jet 表达式。先还原为 action，再与普通表单共用分支展开和字段归属检查。
-BOUND_ACTION = re.compile(r'''\s:action\s*=\s*(['"])(.*?)\1''', re.S)
-LOCAL_PATH = r'/[^\s"<>\\{}?#%]*'
-CONDITION = r'\.?[A-Za-z_]\w*(?:\.\w+)*(?:\s*!=\s*0)?'
-
-
-def bound_action(expr, preceding):
-    if re.fullmatch(r'[A-Za-z_]\w*', expr):
-        assignments = list(re.finditer(r'\{\{\s*' + re.escape(expr) + r'\s*(:?=)(.*?)\}\}', preceding, re.S))
-        if not assignments or assignments[0][1] != ':=':
-            return None
-        if len(assignments) == 2:
-            # 初值 + 紧邻的单次条件改写，其他重赋值不能证明所有可达地址。
-            choice = re.match(r'\s*\{\{\s*if\s+(!?)(' + CONDITION + r')\s*\}\}\s*'
-                              r'\{\{\s*' + re.escape(expr) + r'\s*=\s*"(' + LOCAL_PATH + r')"\s*\}\}\s*'
-                              r'\{\{\s*end\s*\}\}', preceding[assignments[0].end():])
-            initial = re.fullmatch(r'"(' + LOCAL_PATH + r')"', assignments[0][2].strip())
-            if not choice or not initial:
-                return None
-            yes, no = choice[3], initial[1]
-            if choice[1]:
-                yes, no = no, yes
-            return '{{if ' + choice[2] + '}}' + yes + '{{else}}' + no + '{{end}}'
-        if len(assignments) != 1:
-            return None
-        expr = assignments[0][2].strip()
-    literal = re.fullmatch(r'"(' + LOCAL_PATH + r')"', expr)
-    if literal:
-        return literal[1]
-    # 路径段可在两种明确字面量间切换，不能替换为任意变量。
-    choice = re.fullmatch(r'sprintf\(\s*"(' + LOCAL_PATH + r')%s"\s*,\s*(' + CONDITION +
-                          r')\s*\?\s*"([\w-]+)"\s*:\s*"([\w-]+)"\s*\)', expr)
-    if choice:
-        return choice[1] + '{{if ' + choice[2] + '}}' + choice[3] + '{{else}}' + choice[4] + '{{end}}'
-    return static_endpoint(expr)
-
-
-def expand_bound_actions(src):
-    def replace(match):
-        path = bound_action(match[2].strip(), src[:match.start()])
-        return ' action="' + (path or '{{unresolvedAction}}') + '"'
-    return BOUND_ACTION.sub(replace, src)
 
 
 SITE_FORM_TEST = 'TestPublishedFormFieldNames'
@@ -550,7 +508,7 @@ def write_endpoint(attrs):
     for method in WRITE_METHODS:
         if attrs.get('hx-' + method):
             return method.upper(), attrs['hx-' + method]
-    if attrs.get('method', '').lower() in WRITE_METHODS and attrs.get('action'):
+    if (attrs.get('method') or '').lower() in WRITE_METHODS and attrs.get('action'):
         return attrs['method'].upper(), attrs['action']
     return None
 
@@ -621,9 +579,11 @@ class FormParser(HTMLParser):
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
-        # 公共表单由 Jet 将 builder 输出为 data-write-builder，普通 form 无此语义。
-        if tag == 'form' and ('x-drawer' in attrs or 'x-write' in attrs) and 'builder' in attrs:
-            attrs['data-write-builder'] = attrs['builder']
+        # 只有公共写表单由 Jet 固定为 POST；普通表单不能推断方法。
+        if tag == 'form' and ('x-drawer' in attrs or 'x-write' in attrs):
+            attrs.setdefault('method', 'post')
+            if 'builder' in attrs:
+                attrs['data-write-builder'] = attrs['builder']
         element = {'tag': tag, 'attrs': attrs}
         if tag == 'legend' and self.elements and self.elements[-1]['tag'] == 'fieldset':
             fieldset = self.elements[-1]
@@ -1200,7 +1160,7 @@ for scan_root in roots:
                 continue
             checked_templates += 1
             expanded = expand_template(Path(path).resolve())
-            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_bound_actions(expanded)))
+            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_bound_actions(expanded, static_endpoint)))
             parser = FormParser()
             if 'data-write-include' in expanded:
                 # 还原提交字段按原始表单归属。二选一地址展开出的两个分支仍是同一张表单。

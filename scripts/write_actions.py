@@ -1,0 +1,46 @@
+"""字段和路由门禁共用的 Jet 表单静态地址展开，具体路由解析由各门禁提供。"""
+import re
+
+
+# :action 对应 Jet 表达式。先还原为 action，再与普通表单共用分支展开和字段归属检查。
+BOUND_ACTION = re.compile(r'''\s:action\s*=\s*(['"])(.*?)\1''', re.S)
+LOCAL_PATH = r'/[^\s"<>\\{}?#%]*'
+CONDITION = r'\.?[A-Za-z_]\w*(?:\.\w+)*(?:\s*!=\s*0)?'
+
+
+def bound_action(expr, preceding, resolve):
+    if re.fullmatch(r'[A-Za-z_]\w*', expr):
+        assignments = list(re.finditer(r'\{\{\s*' + re.escape(expr) + r'\s*(:?=)(.*?)\}\}', preceding, re.S))
+        if not assignments or assignments[0][1] != ':=':
+            return None
+        if len(assignments) == 2:
+            # 初值 + 紧邻的单次条件改写，其他重赋值不能证明所有可达地址。
+            choice = re.match(r'\s*\{\{\s*if\s+(!?)(' + CONDITION + r')\s*\}\}\s*'
+                              r'\{\{\s*' + re.escape(expr) + r'\s*=\s*"(' + LOCAL_PATH + r')"\s*\}\}\s*'
+                              r'\{\{\s*end\s*\}\}', preceding[assignments[0].end():])
+            initial = re.fullmatch(r'"(' + LOCAL_PATH + r')"', assignments[0][2].strip())
+            if not choice or not initial:
+                return None
+            yes, no = choice[3], initial[1]
+            if choice[1]:
+                yes, no = no, yes
+            return '{{if ' + choice[2] + '}}' + yes + '{{else}}' + no + '{{end}}'
+        if len(assignments) != 1:
+            return None
+        expr = assignments[0][2].strip()
+    literal = re.fullmatch(r'"(' + LOCAL_PATH + r')"', expr)
+    if literal:
+        return literal[1]
+    # 路径段可在两种明确字面量间切换，不能替换为任意变量。
+    choice = re.fullmatch(r'sprintf\(\s*"(' + LOCAL_PATH + r')%s"\s*,\s*(' + CONDITION +
+                          r')\s*\?\s*"([\w-]+)"\s*:\s*"([\w-]+)"\s*\)', expr)
+    if choice:
+        return choice[1] + '{{if ' + choice[2] + '}}' + choice[3] + '{{else}}' + choice[4] + '{{end}}'
+    return resolve(expr)
+
+
+def expand_bound_actions(src, resolve):
+    def replace(match):
+        path = bound_action(match[2].strip(), src[:match.start()], resolve)
+        return ' action="' + (path or '{{unresolvedAction}}') + '"'
+    return BOUND_ACTION.sub(replace, src)

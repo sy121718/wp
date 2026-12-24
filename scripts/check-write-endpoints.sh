@@ -20,6 +20,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from scripts.write_actions import expand_bound_actions
+
 methods = ('POST', 'PUT', 'PATCH', 'DELETE')
 routes = set()
 named = {}
@@ -95,7 +97,9 @@ class EndpointParser(HTMLParser):
                 self.record(method, attrs[key])
         if tag in ('button', 'input') and 'formaction' in attrs:
             self.record((attrs.get('formmethod') or 'post').upper(), attrs['formaction'])
-        if tag == 'form' and 'data-write' in attrs and (attrs.get('method') or '').lower() == 'post':
+        if tag == 'form' and ('x-write' in attrs or 'x-drawer' in attrs):
+            self.record('POST', attrs.get('action'))
+        elif tag == 'form' and 'data-write' in attrs and (attrs.get('method') or '').lower() == 'post':
             if ':action' in attrs:
                 self.record('POST', '{{' + (attrs[':action'] or '') + '}}')
             elif 'action' in attrs or not any('hx-' + m.lower() in attrs for m in methods):
@@ -118,7 +122,8 @@ for path in sorted(path for root in roots for path in root.rglob('*')):
         continue
     source = path.read_text(encoding='utf-8')
     source = re.sub(r'\{\*.*?\*\}', '', source, flags=re.S)
-    EndpointParser().scan(source)
+    # 地址变量和条件分支与字段门禁共用，保留 route()/sprintf() 原式交给本次真实路由表。
+    EndpointParser().scan(expand_bound_actions(source, lambda expr: '{{' + expr + '}}'))
 
 if not found:
     sys.exit('没有写端点，端点存在性未验证；检查模板范围。')

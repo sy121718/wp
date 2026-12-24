@@ -154,6 +154,16 @@ def judge(kind, tag, admin=False):
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
         if name == 'data-json-type' or (name == 'hx-ext' and 'form-json' in re.split(r'[,\s]+', value or '')):
             errors.append(('E7', name, '旧 form-json 字段整形已退役；复杂对象使用明确 JSON 输入'))
+    if kind == 'form' and ('x-write' in own or 'x-drawer' in own):
+        # 与 formOpen / drawerOpen 一致，只有这两个组件固定 POST 并提供默认交换区域。
+        if ':method' in own:
+            errors.append(('E2', 'method', '公共写表单的方法固定为 POST'))
+        own.setdefault('method', 'post')
+        own['data-write'] = None
+        for prop, default in (('action', ''), ('target', 'result'), ('swap', 'innerHTML')):
+            key = prop if prop == 'action' else 'data-write-' + prop
+            value = '{{dynamic}}' if own.get(':' + prop) else own.get(prop, default)
+            own.setdefault(key, value)
     if 'x-csrf' in own and own.get('type') != 'hidden':
         errors.append(('E8', 'x-csrf', 'CSRF 控件必须显式使用 type="hidden"'))
     if 'x-row-check' in own and 'x-row-check-for' in own:

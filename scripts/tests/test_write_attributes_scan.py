@@ -27,6 +27,17 @@ class AttributeTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(code + '\t', result.stdout, result.stdout + result.stderr)
 
+    def test_implicit_post_is_limited_to_write_components(self):
+        for component in ('x-write', 'x-drawer'):
+            tag = f'<form {component} action="/save"'
+            self.assert_ok('form', tag + '>')
+            self.assert_ok('form', f'<form {component} :action="saveURL">')
+            self.assert_bad('form', tag + ' method="get">', 'E2')
+            self.assert_bad('form', tag + ' :method="value">', 'E2')
+            self.assert_bad('form', tag + ' swap="bogus">', 'E2')
+            self.assert_bad('form', tag.replace('/save', '//elsewhere') + '>', 'E3b')
+        self.assert_bad('form', '<form data-write action="/save" data-write-target="result" data-write-swap="innerHTML">', 'E2')
+
     def test_panel_write_attributes(self):
         panel = NATIVE.replace('innerHTML', 'morph') + ' data-write-sync="replace"'
         self.assert_ok('form', panel + '>')

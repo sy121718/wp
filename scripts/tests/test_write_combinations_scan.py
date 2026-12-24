@@ -46,6 +46,14 @@ class CombinationTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('节点选择器', result.stdout)
 
+    def test_implicit_post_checks_component_success_actions(self):
+        for component in ('x-write', 'x-drawer'):
+            source = f'<form {component} action="/save" next="//outside" nav="/wrong"></form>'
+            result = self.scan(source)
+            self.assertIn('data-write-next', result.stdout)
+            self.assertIn('data-write-nav', result.stdout)
+            self.assertEqual(self.scan(source.replace(component, '')).returncode, 0)
+
     def test_form_component_builder_rejects_multipart(self):
         for component in ('x-write', 'x-drawer'):
             body = f'<form {component} method="post" action="/save" builder="items" enctype="multipart/form-data"></form>'

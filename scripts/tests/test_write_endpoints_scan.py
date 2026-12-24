@@ -17,6 +17,7 @@ class EndpointTest(unittest.TestCase):
             root = Path(tmp)
             (root / 'scripts').mkdir()
             shutil.copy2(ROOT / 'scripts/check-write-endpoints.sh', root / 'scripts/check-write-endpoints.sh')
+            shutil.copy2(ROOT / 'scripts/write_actions.py', root / 'scripts/write_actions.py')
             for path in ('internal/templates', 'internal/builder/extensions'):
                 (root / path).mkdir(parents=True)
             templates = root / directory
@@ -36,6 +37,17 @@ class EndpointTest(unittest.TestCase):
         for method, expected in [('POST', 0), ('PUT', 1)]:
             result = self.scan('<form hx-post="/api/site/save">', [method + ' /api/site/save'])
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+    def test_component_post_covers_static_and_bound_branches(self):
+        for component in ('x-write', 'x-drawer'):
+            src = ('{{action := "/add"}}{{if edit}}{{action = "/edit"}}{{end}}'
+                   '<form ' + component + ' :action="action"></form>'
+                   '<form method="post" ' + component + ' action="/save"></form>')
+            routes = ['POST /add', 'POST /save']
+            self.assertIn('POST /edit 没有注册', self.scan(src, routes).stderr)
+            self.assertEqual(self.scan(src, routes + ['POST /edit']).returncode, 0)
+            self.assertIn('未检查动态', self.scan(src.replace('= "/edit"', '= .URL'), routes).stderr)
+            self.assertIn('POST /save 没有注册', self.scan(src, ['POST /add', 'POST /edit']).stderr)
 
     def test_native_drawer_routes_are_checked(self):
         form = """<form data-write data-write-target="result" data-write-swap="innerHTML"

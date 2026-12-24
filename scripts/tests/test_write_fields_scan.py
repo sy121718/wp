@@ -421,6 +421,13 @@ class WriteFieldsScanTest(unittest.TestCase):
                 self.assert_bad(contracts, {path: drift}, 'projectTypo')
                 self.assert_bad(contracts, {path: markup.replace('/reason/' + action, '/reason/missing')}, 'POST /admin/inventory/reason/missing 不在')
 
+    def test_component_post_without_method_still_checks_fields(self):
+        contracts = {'POST /save': contract('id')}
+        for component in ('x-write', 'x-drawer'):
+            markup = f'<form {component} action="/save"><input name="id"></form>'
+            self.assert_ok(contracts, {'form.html': markup})
+            self.assert_bad(contracts, {'form.html': markup.replace('name="id"', 'name="typo"')}, 'typo')
+
     def test_dynamic_action_only_resolves_proven_paths(self):
         contracts = {'POST /save': contract('id')}
         markup = """<form x-drawer method="post" :action='sprintf("/save?q=%s", .Query)'><input name="id"></form>"""
