@@ -55,16 +55,16 @@ func (m *Module) Setup() {
 
 	var api *web.Router
 	if p.API != nil {
-		api = p.API.Group("/translations")
+		api = p.API.Group("/translations").Scene(translationErrScene)
 	} else {
-		api = p.BaseAPI.Group("/translations").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+		api = p.BaseAPI.Group("/translations").Scene(translationErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 		api.Use(
 			mw.SessionAuthMiddleware(),
 			builtin.CSRFMiddleware(),
 			mw.CasbinMiddleware(),
 		)
 	}
-	api.GET("/list", h.TranslationsListJSON)
+	api.JSON().GET("/list", h.TranslationsListJSON)
 	api.GET("/export", h.TranslationsExport)
 	api.Group("").Fragment().POST("/save", h.TranslationsWrite)
 	api.Group("").Fragment().POST("/save-batch", h.TranslationsBatchWrite)
@@ -74,7 +74,7 @@ func (m *Module) Setup() {
 
 	// AI 预译进度：读口径与 translations/list 一致（l10n:view），复用既有鉴权对象，
 	// 不新增权限码；SSE 是长连接，显式免除路由写超时。
-	progress := p.BaseAPI.Group("/translations")
+	progress := p.BaseAPI.Group("/translations").Scene(translationErrScene)
 	progress.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -87,7 +87,8 @@ func (m *Module) Setup() {
 	if p.AdminPages == nil {
 		return
 	}
-	p.AdminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage).Name("admin.l10n.translations")
-	p.AdminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage).Name("admin.l10n.translationsEdit")
-	p.AdminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList).Name("admin.l10n.translationsSlots")
+	adminPages := p.AdminPages.Scene(translationErrScene)
+	adminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage).Name("admin.l10n.translations")
+	adminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage).Name("admin.l10n.translationsEdit")
+	adminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList).Name("admin.l10n.translationsSlots")
 }

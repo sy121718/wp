@@ -7,7 +7,8 @@ import (
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/view"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -18,19 +19,17 @@ const TranslationsAITemplate = "admin/l10n/components/op_result.html"
 const TranslationsSettingsTemplate = "admin/l10n/components/ai_settings.html"
 
 // TranslationsAI 是 AI 预译动作入口：enqueue（单条/批量）、approve、cancel。
-func (h *Handle) TranslationsAI(c *web.Ctx) {
+func (h *Handle) TranslationsAI(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[l10ndto.AIReq](c)
+	req, err := binding.Form[l10ndto.AIReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	res, err := h.runAI(c, *req)
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderFragment(c, TranslationsAITemplate, res)
+	return c.Fragment(TranslationsAITemplate, res), nil
 }
 
 // runAI 把动作分派到同一份 l10n 服务，控制器只做协议适配。
@@ -81,12 +80,11 @@ func (h *Handle) enqueueAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, err
 }
 
 // TranslationsSettings 保存工程级 AI 预译开关与限额，回刷设置片段。
-func (h *Handle) TranslationsSettings(c *web.Ctx) {
+func (h *Handle) TranslationsSettings(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[l10ndto.SettingsReq](c)
+	req, err := binding.Form[l10ndto.SettingsReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	setting, err := h.svc.SaveSettings(c.Request().Context(), l10nservice.SettingsInput{
 		ProjectID: req.ProjectID, AutoTranslate: req.AutoTranslate == 1,
@@ -95,12 +93,11 @@ func (h *Handle) TranslationsSettings(c *web.Ctx) {
 		ExpectedVersion: req.ExpectedVersion,
 	})
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderFragment(c, TranslationsSettingsTemplate, l10ndto.SettingView{
+	return c.Fragment(TranslationsSettingsTemplate, l10ndto.SettingView{
 		ProjectID: setting.ProjectID, AutoTranslate: setting.AutoTranslate,
 		ProviderKey: setting.ProviderKey, Model: setting.Model,
 		MaxConcurrency: setting.MaxConcurrency, BatchLimit: setting.BatchLimit, Version: setting.Version,
-	})
+	}), nil
 }

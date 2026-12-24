@@ -11,10 +11,10 @@ import (
 	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/response"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -40,130 +40,112 @@ type Handle struct {
 }
 
 // TranslationsPage 渲染实体列表与完成度。
-func (h *Handle) TranslationsPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[l10ndto.ListReq](c)
+func (h *Handle) TranslationsPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	data, err := h.listData(c, *req)
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderPage(c, TranslationsListTemplate, data)
+	return c.View(TranslationsListTemplate, data), nil
 }
 
 // TranslationsListJSON 是列表的数据出口（MCP/外部消费者）。
-func (h *Handle) TranslationsListJSON(c *web.Ctx) {
-	req, err := binding.ParseQuery[l10ndto.ListReq](c)
+func (h *Handle) TranslationsListJSON(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	data, err := h.listData(c, *req)
 	if err != nil {
-		h.failJSON(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }
 
 // TranslationsEditorPage 渲染某实体某语种的槽位对照工作台。
-func (h *Handle) TranslationsEditorPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[l10ndto.ListReq](c)
+func (h *Handle) TranslationsEditorPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, l10nenums.Err(l10nenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	data, err := h.editorData(c, *req)
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderPage(c, TranslationsEditorTemplate, data)
+	return c.View(TranslationsEditorTemplate, data), nil
 }
 
 // TranslationsSlotList 是工作台的局部片段出口（保存后原地刷新）。
-func (h *Handle) TranslationsSlotList(c *web.Ctx) {
-	req, err := binding.ParseQuery[l10ndto.ListReq](c)
+func (h *Handle) TranslationsSlotList(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, l10nenums.Err(l10nenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	data, err := h.editorData(c, *req)
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderFragment(c, TranslationsSlotsTemplate, data)
+	return c.Fragment(TranslationsSlotsTemplate, data), nil
 }
 
 // TranslationsWrite 是槽位写入口：mode=draft 存草稿，mode=approve 存并审核生效，
 // action=clear 回退主语言，action=tm 套用翻译记忆。全部走同一份写入服务。
-func (h *Handle) TranslationsWrite(c *web.Ctx) {
+func (h *Handle) TranslationsWrite(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[l10ndto.SlotReq](c)
+	req, err := binding.Form[l10ndto.SlotReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	h.writeSlot(c, *req)
+	return h.writeSlot(c, *req)
 }
 
 // TranslationsBatchWrite 是一整屏槽位的批量落定入口：mode=draft 只存草稿，
 // mode=approve 存草稿并生效；成功后重渲染整块槽位区。
-func (h *Handle) TranslationsBatchWrite(c *web.Ctx) {
+func (h *Handle) TranslationsBatchWrite(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[l10ndto.BatchSaveReq](c)
+	req, err := binding.Form[l10ndto.BatchSaveReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	if err := h.writeBatch(c, *req); err != nil {
-		h.fail(c, err)
-		return
-	}
+	return h.writeBatch(c, *req)
 }
 
 // writeBatch 落整屏槽位并回刷槽位区：业务聚合在 service，控制器只做接线。
-func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) error {
+func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) (web.Result, error) {
 	req.Normalize()
 	ctx := c.Request().Context()
 	if _, err := h.svc.SaveBatch(ctx, &req); err != nil {
-		return err
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
 	data, err := h.editorData(c, l10ndto.ListReq{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
 		Lang: req.Lang, Limit: 200,
 	})
 	if err != nil {
-		return err
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderFragment(c, TranslationsSlotsTemplate, data)
-	return nil
+	return c.Fragment(TranslationsSlotsTemplate, data), nil
 }
 
 // writeSlot 落一次槽位写入并回刷整块槽位区。
-func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) {
+func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) (web.Result, error) {
 	if err := h.applySlot(c, req); err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
 	data, err := h.editorData(c, listReqOf(req))
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderFragment(c, TranslationsSlotsTemplate, data)
+	return c.Fragment(TranslationsSlotsTemplate, data), nil
 }
 
 // applySlot 按 action（或 mode）选择写入语义：清空、套用记忆、保存并审核、存草稿。
@@ -216,33 +198,31 @@ func listReqOf(req l10ndto.SlotReq) l10ndto.ListReq {
 }
 
 // TranslationsExport 以一个实体为范围导出译文：json 保留结构，csv 只给槽位与文本。
-func (h *Handle) TranslationsExport(c *web.Ctx) {
-	req, err := binding.ParseQuery[l10ndto.ListReq](c)
+func (h *Handle) TranslationsExport(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	h.writeExport(c, *req)
+	return nil, h.writeExport(c, *req)
 }
 
-func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) {
+func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) error {
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, l10nenums.Err(l10nenums.ErrInvalidParam))
-		return
+		return facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	data, err := h.editorData(c, req)
 	if err != nil {
-		h.fail(c, err)
-		return
+		return facing.WithStatus(err, response.ErrorStatus(err))
 	}
 	if strings.EqualFold(strings.TrimSpace(req.Format), "csv") {
 		h.attachment(c, "localization-", "csv", exportCSV(data))
-		return
+		return nil
 	}
 	h.attachmentJSON(c, map[string]any{
 		"entityType": data.EntityType, "entityId": data.EntityID, "lang": data.Lang,
 		"slots": exportSlots(data.Rows),
 	})
+	return nil
 }
 
 // exportCSV 把槽位导成两列 CSV：路径与当前生效值（无生效值取草稿）。
@@ -259,28 +239,25 @@ func exportCSV(data l10ndto.EditorPageView) string {
 }
 
 // TranslationsImport 导入 JSON/CSV 槽位译文；每行写草稿，失败立即中止并回滚已写行。
-func (h *Handle) TranslationsImport(c *web.Ctx) {
+func (h *Handle) TranslationsImport(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseForm[l10ndto.ImportReq](c)
+	req, err := binding.Form[l10ndto.ImportReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	h.writeImport(c, *req)
+	return h.writeImport(c, *req)
 }
 
-func (h *Handle) writeImport(c *web.Ctx, req l10ndto.ImportReq) {
+func (h *Handle) writeImport(c *web.Ctx, req l10ndto.ImportReq) (web.Result, error) {
 	pairs, err := parseImport(strings.TrimSpace(req.Format), req.Payload)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	written, err := h.saveImportedSlots(c, req, pairs)
 	if err != nil {
-		h.fail(c, err)
-		return
+		return nil, facing.WithStatus(err, response.ErrorStatus(err))
 	}
-	view.RenderFragment(c, "admin/l10n/components/import_result.html", l10ndto.ImportResult{Count: written})
+	return c.Fragment("admin/l10n/components/import_result.html", l10ndto.ImportResult{Count: written}), nil
 }
 
 // saveImportedSlots 单事务写全部导入槽位：全成或全败，失败时错误里带可定位槽位。
@@ -542,14 +519,6 @@ func (h *Handle) availableTypes() []string {
 		sort.Strings(out)
 	}
 	return out
-}
-
-func (h *Handle) fail(c *web.Ctx, err error) {
-	view.FailStatus(c, response.ErrorStatus(err), translationErrScene, err)
-}
-
-func (h *Handle) failJSON(c *web.Ctx, err error) {
-	h.fail(c, err)
 }
 
 func (h *Handle) attachment(c *web.Ctx, prefix, ext, body string) {

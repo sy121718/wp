@@ -10,8 +10,8 @@ import (
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/realtime"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -50,28 +50,25 @@ type aiProgressView struct {
 }
 
 // AIProgressPanel 返回进度片段；页面首屏加载与轮询降级走同一个出口。
-func (h *progressHandle) AIProgressPanel(c *web.Ctx) {
+func (h *progressHandle) AIProgressPanel(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseQuery[l10ndto.AIProgressReq](c)
+	req, err := binding.Query[l10ndto.AIProgressReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	projectID, err := h.projects(c.Request().Context(), req.ProjectID)
 	if err != nil || projectID == "" {
-		view.FailStatus(c, http.StatusBadRequest, translationErrScene, errNoProgressIdentity)
-		return
+		return nil, facing.WithStatus(errNoProgressIdentity, http.StatusBadRequest)
 	}
 	progress, err := h.svc.Progress(c.Request().Context(), projectID)
 	if err != nil {
-		view.FailStatus(c, http.StatusInternalServerError, translationErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	view.RenderFragment(c, AIProgressTemplate, aiProgressView{
+	return c.Fragment(AIProgressTemplate, aiProgressView{
 		Total: progress.Total, Finished: progress.Finished, Percent: progress.Percent,
 		Rows: progress.Rows, Failed: progress.Failed, Oldest: progress.Oldest,
 		HasOldest: progress.Oldest != nil,
-	})
+	}), nil
 }
 
 // AIProgressStream 是 SSE 端点：帧体是进度快照，前端进度条只读 percent。
