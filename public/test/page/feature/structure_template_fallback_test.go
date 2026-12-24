@@ -75,18 +75,35 @@ func bindThemeStructure(t *testing.T, db *gorm.DB, projectID string, settings ma
 	if err != nil {
 		t.Fatalf("序列化主题设置失败: %v", err)
 	}
-	if _, err := projects.CreateTheme(context.Background(), &projectdto.ThemeCreateReq{
+	theme, err := projects.CreateTheme(context.Background(), &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "默认主题", Settings: raw,
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
+	}
+	applySiteTheme(t, db, projectID, theme.ID)
+}
+
+func applySiteTheme(t *testing.T, db *gorm.DB, projectID, themeID string) {
+	t.Helper()
+	ctx := context.Background()
+	sites := projectservice.NewSiteService(db, nil)
+	site, err := sites.GetDefaultSite(ctx, projectID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sites.ApplyAppearance(ctx, &projectdto.SiteAppearanceApplyReq{
+		ProjectID: projectID, SiteID: site.ID, ExpectedVersion: site.ConfigVersion, ThemeID: themeID,
+	}); err != nil {
+		t.Fatalf("应用站点外观失败: %v", err)
 	}
 }
 
-func createPageAndReadStructure(t *testing.T, svc pagecontract.PageService, projectID, path string) (pageID, headerTemplateID string) {
+func createPageAndReadStructure(t *testing.T, db *gorm.DB, svc pagecontract.PageService, projectID, path string) (pageID, headerTemplateID string) {
 	t.Helper()
 	ctx := context.Background()
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: path, DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
@@ -171,7 +188,7 @@ func TestPageStructureTemplateMissingFailsPublish(t *testing.T) {
 	// 主题绑定了一份不存在的结构模板：页面写入在事务内复核引用，必须直接拒绝
 	// （fail-closed），不能先落库一份悬空引用、等到发布才失败。
 	_, createErr := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/structure-missing", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if createErr == nil {
@@ -196,7 +213,7 @@ func TestPageStructureTemplateMissingPreviewDegradesWithAttribution(t *testing.T
 	bindThemeStructure(t, db, projectID, map[string]any{"headerTemplateId": missing})
 	// 主题绑定了一份不存在的模板：页面写入在事务内复核引用，必须直接拒绝。
 	_, createErr := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/structure-missing-attr", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if createErr == nil {
@@ -219,7 +236,7 @@ func TestPageStructureTemplateInvalidDocumentFailsPublish(t *testing.T) {
 	bindThemeStructure(t, db, projectID, map[string]any{
 		"headerTemplateId": tpl.ID,
 	})
-	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/structure-invalid")
+	pageID, _ := createPageAndReadStructure(t, db, svc, projectID, "/structure-invalid")
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {

@@ -41,16 +41,17 @@ func TestPageAssembleInlinesHeaderTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applySiteTheme(t, db, projectID, theme.ID)
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/assembled", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
 		t.Fatalf("创建页面失败: %v", err)
 	}
-	if page.ThemeID != theme.ID {
-		t.Fatalf("页面应挂激活主题: %+v", page)
+	if page.ThemeID != "" {
+		t.Fatalf("页面不应绑定来源主题: %+v", page)
 	}
 	// 主题结构绑定在编译期合并，不再逐页写回草稿快照；构建产物应直接内联页眉模板。
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})
@@ -71,6 +72,9 @@ func TestPageAssembleInlinesHeaderTemplate(t *testing.T) {
 		}
 	}
 
+	if err := svc.AttachThemeToUnassigned(ctx, projectID, theme.ID); err != nil {
+		t.Fatal(err)
+	}
 	if _, err = svc.MarkStaleForTheme(ctx, theme.ID); err != nil {
 		t.Fatalf("标记 stale 失败: %v", err)
 	}
@@ -122,7 +126,7 @@ func TestGlobalRefNodeInlinesBlockContent(t *testing.T) {
 
 	doc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.globalref","id":"ref1","props":{"blockId":"%s"}}]}`, block.ID)
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/with-ref", DraftDocument: json.RawMessage(doc),
 	})
 	if err != nil {

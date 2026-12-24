@@ -85,7 +85,7 @@ func TestLocalizedSlugSaveDoesNotTouchPublishedRoutes(t *testing.T) {
 	}
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -122,6 +122,7 @@ func TestLocalizedSlugSaveDoesNotTouchPublishedRoutes(t *testing.T) {
 // 旧路径在同批内转为重定向；跨实体占用在构建预检阶段被拦下。
 func TestLocalizedSlugPublishActivatesNewPathAndBlocksConflict(t *testing.T) {
 	db, svc, l10nSvc, projectID := localizedRouteEnv(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
 
@@ -132,7 +133,7 @@ func TestLocalizedSlugPublishActivatesNewPathAndBlocksConflict(t *testing.T) {
 	}
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -176,7 +177,7 @@ func TestLocalizedSlugPublishActivatesNewPathAndBlocksConflict(t *testing.T) {
 
 	// 第二个页面占用同一本地化 slug：构建期预检必须拦下，且不改动既有路由。
 	other, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/contact", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -265,12 +266,13 @@ func publishLang(t *testing.T, svc *pageservice.Service, pageID, lang string) st
 // 回滚恢复同一组路径事实（旧路径重新激活，新路径退出）。
 func TestLocalizedSlugRedirectAndRollback(t *testing.T) {
 	db, svc, l10nSvc, projectID := localizedRouteEnv(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
 	seedLocalizedLocales(t, db, projectID)
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -293,7 +295,7 @@ func TestLocalizedSlugRedirectAndRollback(t *testing.T) {
 	if kind["/en/about-us"] != "redirect" {
 		t.Fatalf("旧路径应转成 redirect：%+v", kind)
 	}
-	if loc, ok := svc.InspectPublicationPath("/en/about-us"); !ok || loc == "" {
+	if loc, ok := svc.InspectPublicationPathForSite(siteID, "/en/about-us"); !ok || loc == "" {
 		t.Fatalf("旧路径应写出重定向产物，实际 loc=%q ok=%v", loc, ok)
 	}
 
@@ -318,7 +320,7 @@ func TestLocalizedSlugPublishFailureKeepsRoutes(t *testing.T) {
 	seedLocalizedLocales(t, db, projectID)
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -361,12 +363,13 @@ const switcherSeoDoc = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"�
 // 全站只引用本批实际激活的路径（不做语言前缀替换）。
 func TestLocalizedSlugDrivesSwitcherAndHreflang(t *testing.T) {
 	db, svc, l10nSvc, projectID := localizedRouteEnv(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
 	seedLocalizedLocales(t, db, projectID)
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(switcherSeoDoc),
 	})
 	if err != nil {
@@ -420,7 +423,7 @@ func TestLocalizedSlugDrivesSwitcherAndHreflang(t *testing.T) {
 	}
 
 	// canonical 必须落在本语种的本地化路径上。
-	if loc, ok := svc.InspectPublicationPath("/en/about-us"); !ok || loc == "" {
+	if loc, ok := svc.InspectPublicationPathForSite(siteID, "/en/about-us"); !ok || loc == "" {
 		t.Fatalf("en 本地化路径未激活: loc=%q ok=%v", loc, ok)
 	}
 
@@ -443,9 +446,10 @@ func TestLocalizedSlugDrivesSwitcherAndHreflang(t *testing.T) {
 // TestPagePublishAllReportsPartialFailure 普通页面按语言结案，失败语言由回执恢复，不能把部分成功报成整批成功。
 func TestPagePublishAllReportsPartialFailure(t *testing.T) {
 	db, svc, _, projectID := localizedRouteEnv(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	seedLocalizedLocales(t, db, projectID)
 	ctx := t.Context()
-	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: json.RawMessage(docV2)})
+	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: json.RawMessage(docV2)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +477,7 @@ func TestPagePublishAllReportsPartialFailure(t *testing.T) {
 	if len(kind) != 2 || kind["/shop"] != "active" || kind["/en/shop"] != "active" {
 		t.Fatalf("恢复后未补齐激活路由：%v", kind)
 	}
-	store := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	store := &publish.LocalPublicationStore{ActiveRoot: activeSpace(t, siteID)}
 	for _, path := range []string{"/shop", "/en/shop"} {
 		st, err := store.Inspect(path)
 		if err != nil || (st.Kind == publish.PublicationPage) != (kind[path] == "active") {

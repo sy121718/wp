@@ -16,11 +16,12 @@ import (
 )
 
 func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	document := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"body","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column"}}},"children":[{"id":"rich","type":"core.text","props":{"mode":"richtext","text":""}},{"id":"sibling","type":"core.heading","props":{"text":"兄弟标题正常预览"}}]}]}`
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/incomplete-preview", DraftDocument: json.RawMessage(document),
 	})
 	if err != nil {
@@ -55,7 +56,7 @@ func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
 	}
 	invalid := strings.Replace(document, `"text":""`, `"text":"","binding":{"field":"post.bad;field"}`, 1)
 	_, err = svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/invalid-preview", DraftDocument: json.RawMessage(invalid),
 	})
 	if err == nil {

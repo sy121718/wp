@@ -31,7 +31,7 @@ func TestPageBuildPublishKeepsFrozenBlockVersionAndDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"left","type":"core.globalref","props":{"blockId":%q}},{"id":"right","type":"core.globalref","props":{"blockId":%q}}]}`, outer.ID, outer.ID)
-	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/frozen-reference", DraftDocument: json.RawMessage(doc)})
+	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/frozen-reference", DraftDocument: json.RawMessage(doc)})
 	if err != nil {
 		t.Fatal(err)
 	}

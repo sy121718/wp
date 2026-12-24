@@ -20,11 +20,12 @@ import (
 //  5. 工程作用域隔离：换一个工程查同一文章 id 查不到副本。
 func TestPageSourceArticleIsReadOnlyAndListed(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 
 	articleID := uuid.NewString()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		SourceArticleID: &articleID,
 		DraftPath:       "/copy-of-article",
 		DraftDocument:   json.RawMessage(pageDocument),
@@ -93,7 +94,7 @@ func TestPageSourceArticleIsReadOnlyAndListed(t *testing.T) {
 
 	// 普通页面（无出处）不会被列出。
 	if _, err = svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/plain-page", DraftDocument: json.RawMessage(pageDocument),
 	}); err != nil {
 		t.Fatalf("创建普通页面失败: %v", err)

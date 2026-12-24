@@ -39,7 +39,7 @@ func TestPageStructureSlotTemplateMissingFailsPublish(t *testing.T) {
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	missing := bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, structureTemplateDocument)
-	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-template-missing")
+	pageID, _ := createPageAndReadStructure(t, db, svc, projectID, "/slot-template-missing")
 	// 页面写入时模板必须有效。删掉版本以模拟写入之后、构建之前引用失效。
 	if err := db.Exec(`DELETE FROM content_template_versions WHERE template_id = ?`, missing).Error; err != nil {
 		t.Fatalf("构造模板版本缺失失败: %v", err)
@@ -91,7 +91,7 @@ func TestPageStructureSlotTemplateCrossProjectFailsPublish(t *testing.T) {
 	// 跨工程模板在写入事务内按工程作用域复核：本工程看不到它，页面创建必须拒绝，
 	// 而不是先落一份跨工程引用、等到发布才失败。
 	_, createErr := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/slot-cross-project", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if createErr == nil {
@@ -105,7 +105,7 @@ func TestPageStructureSlotEmptyTemplatePublishesWithManifestDiagnostic(t *testin
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	emptyID := bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, emptyHeaderTemplateDocument)
-	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-empty-template")
+	pageID, _ := createPageAndReadStructure(t, db, svc, projectID, "/slot-empty-template")
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {
@@ -124,7 +124,7 @@ func TestPageStructureSlotPlainTemplateHasNoDiagnosticsField(t *testing.T) {
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, structureTemplateDocument)
-	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-plain-template")
+	pageID, _ := createPageAndReadStructure(t, db, svc, projectID, "/slot-plain-template")
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {

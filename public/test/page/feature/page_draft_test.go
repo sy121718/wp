@@ -45,7 +45,10 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	// 页面写入在事务内复核结构模板引用（主题合并后文档可能带绑定）：
 	// 与生产装配一致注入端口，否则引用模板的写入会 fail-closed。
 	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
-	svc.Link(pageservice.PageLinkDeps{TemplateExistence: tplSvc})
+	svc.Link(pageservice.PageLinkDeps{
+		TemplateExistence: tplSvc, Sites: projectservice.NewSiteService(db, nil),
+		ArtifactOwners: func(context.Context) ([]string, error) { return nil, nil },
+	})
 	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: tplSvc})
 	return db, svc, project.ID
 }
@@ -55,7 +58,7 @@ func TestPageDraftLifecycle(t *testing.T) {
 	ctx := context.Background()
 
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/about/", DraftDocument: json.RawMessage(pageDocument),
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/about/", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
 		t.Fatalf("创建 Page 失败: %v", err)
@@ -102,10 +105,11 @@ func TestPageDraftLifecycle(t *testing.T) {
 }
 
 func TestPageDraftRejectsInvalidAndOccupiedPath(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	request := &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/about", DraftDocument: json.RawMessage(pageDocument),
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/about", DraftDocument: json.RawMessage(pageDocument),
 	}
 	if _, err := svc.Create(ctx, request); err != nil {
 		t.Fatalf("创建首个 Page 失败: %v", err)
@@ -114,18 +118,18 @@ func TestPageDraftRejectsInvalidAndOccupiedPath(t *testing.T) {
 		t.Fatalf("重复路径应被拒绝: %v", err)
 	}
 	if _, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/%2e%2e/escape", DraftDocument: json.RawMessage(pageDocument),
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/%2e%2e/escape", DraftDocument: json.RawMessage(pageDocument),
 	}); err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidPath) {
 		t.Fatalf("编码路径穿越应被拒绝: %v", err)
 	}
 	if _, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "page", DraftPath: "/invalid-kind", DraftDocument: json.RawMessage(pageDocument),
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "page", DraftPath: "/invalid-kind", DraftDocument: json.RawMessage(pageDocument),
 	}); err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidKind) {
 		t.Fatalf("非法 kind/target 组合应被拒绝: %v", err)
 	}
 	blankTargetID := " "
 	if _, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none", ContentTargetID: &blankTargetID, DraftPath: "/blank-target", DraftDocument: json.RawMessage(pageDocument),
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", ContentTargetID: &blankTargetID, DraftPath: "/blank-target", DraftDocument: json.RawMessage(pageDocument),
 	}); err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidKind) {
 		t.Fatalf("空内容目标 ID 应被拒绝: %v", err)
 	}

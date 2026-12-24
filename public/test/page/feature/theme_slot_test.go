@@ -18,6 +18,7 @@ const announcementBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root"
 
 func TestThemeAnnouncementSlotAppliesToAllPages(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
@@ -42,6 +43,7 @@ func TestThemeAnnouncementSlotAppliesToAllPages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applySiteTheme(t, db, projectID, theme.ID)
 
 	pages := []struct{ path, kind string }{
 		{"/slot-a", "home"},
@@ -50,14 +52,14 @@ func TestThemeAnnouncementSlotAppliesToAllPages(t *testing.T) {
 	for _, pc := range pages {
 		p := pc.path
 		page, cerr := svc.Create(ctx, &pagedto.CreateReq{
-			ProjectID: projectID, Kind: pc.kind, ContentTargetType: "none",
+			ProjectID: projectID, SiteID: siteID, Kind: pc.kind, ContentTargetType: "none",
 			DraftPath: p, DraftDocument: json.RawMessage(pageDocument),
 		})
 		if cerr != nil {
 			t.Fatalf("创建页面 %s 失败: %v", p, cerr)
 		}
-		if page.ThemeID != theme.ID {
-			t.Fatalf("页面 %s 应挂激活主题: %+v", p, page.ThemeID)
+		if page.ThemeID != "" {
+			t.Fatalf("页面 %s 不应绑定来源主题: %+v", p, page.ThemeID)
 		}
 		// 主题槽位绑定在编译期合并；产物中必须出现公告条模板内容。
 		built, berr := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})

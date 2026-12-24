@@ -60,11 +60,11 @@ func TestPageCreateFromBlueprint(t *testing.T) {
 }
 
 func TestPageCreateWithoutBlueprintRejectsEmptyDocument(t *testing.T) {
-	_, pageSvc, projectID := newPageService(t)
+	db, pageSvc, projectID := newPageService(t)
 	ctx := context.Background()
 
 	if _, err := pageSvc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/no-doc",
 	}); err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidParam) {
 		t.Fatalf("既无文档也无蓝图时应返回 %s，实际: %v", pageenums.ErrInvalidParam, err)
@@ -72,11 +72,11 @@ func TestPageCreateWithoutBlueprintRejectsEmptyDocument(t *testing.T) {
 }
 
 func TestPageCreateFromBlueprintWithoutPortFails(t *testing.T) {
-	_, pageSvc, projectID := newPageService(t)
+	db, pageSvc, projectID := newPageService(t)
 	ctx := context.Background()
 
 	if _, err := pageSvc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/bp-missing", BlueprintID: "00000000-0000-0000-0000-000000000001",
 	}); err == nil || !strings.Contains(err.Error(), pageenums.ErrBlueprintUnavailable) {
 		t.Fatalf("未注入蓝图端口时应返回 %s，实际: %v", pageenums.ErrBlueprintUnavailable, err)

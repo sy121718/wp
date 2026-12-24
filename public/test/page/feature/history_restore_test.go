@@ -18,13 +18,13 @@ import (
 )
 
 func TestHistoryRestoreOverwritesDraft(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	firstDoc := `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 	secondDoc := `{"settings":{"layout":{"mode":"full"},"seo":{"title":"第二版"}},"root":[]}`
 
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(firstDoc),
 	})
 	if err != nil {

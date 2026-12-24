@@ -14,13 +14,13 @@ import (
 )
 
 func TestPageHTTPCreateAndSaveDraft(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
 	handle := pagehttp.NewHandle(svc)
 	router := web.New(nil)
 	router.POST("/page/create", handle.Create)
 	router.POST("/page/draft/save", handle.SaveDraft)
 
-	createBody := []byte(`{"projectId":"` + projectID + `","kind":"home","contentTargetType":"none","draftPath":"/http-page","draftDocument":` + pageDocument + `}`)
+	createBody := []byte(`{"projectId":"` + projectID + `","siteId":"` + defaultSiteIDForProject(t, db, projectID) + `","kind":"home","contentTargetType":"none","draftPath":"/http-page","draftDocument":` + pageDocument + `}`)
 	createRecorder := httptest.NewRecorder()
 	router.ServeHTTP(createRecorder, httptest.NewRequest(http.MethodPost, "/page/create", bytes.NewReader(createBody)))
 	if createRecorder.Code != http.StatusOK {

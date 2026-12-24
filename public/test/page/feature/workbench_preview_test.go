@@ -17,11 +17,11 @@ import (
 )
 
 func TestWorkbenchPreviewDraft(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	initialDocument := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading-initial","type":"core.heading","props":{"text":"初始标题"}}]}`
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID:         projectID,
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID),
 		Kind:              "home",
 		ContentTargetType: "none",
 		DraftPath:         "/workbench-preview",
@@ -42,7 +42,7 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 
 	getRecorder := httptest.NewRecorder()
 	router.ServeHTTP(getRecorder, httptest.NewRequest(http.MethodGet, "/workbench/preview?id="+created.ID+"&editor=1", nil))
-	if getRecorder.Code != http.StatusOK || !strings.Contains(getRecorder.Body.String(), "初始标题") || !strings.Contains(getRecorder.Body.String(), "data-sky-id") {
+	if getRecorder.Code != http.StatusOK || !strings.Contains(getRecorder.Body.String(), "初始标题") || !strings.Contains(getRecorder.Body.String(), `class="sky-c-heading-initial"`) || !strings.Contains(getRecorder.Body.String(), `<script src="/static/js/workbench/editor_bridge.js?`) {
 		t.Fatalf("已保存草稿预览失败: status=%d body=%s", getRecorder.Code, getRecorder.Body.String())
 	}
 
@@ -60,7 +60,7 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("临时预览失败: status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
-	if !strings.Contains(recorder.Body.String(), "未保存即时预览") || !strings.Contains(recorder.Body.String(), "data-sky-id") {
+	if !strings.Contains(recorder.Body.String(), "未保存即时预览") || !strings.Contains(recorder.Body.String(), `class="sky-c-heading-1"`) || !strings.Contains(recorder.Body.String(), `<script src="/static/js/workbench/editor_bridge.js?`) {
 		t.Fatalf("临时预览缺少编译内容或编辑器桥接: %s", recorder.Body.String())
 	}
 
@@ -74,10 +74,10 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 }
 
 func TestWorkbenchPreviewDraftRejectsStaleVersion(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID:         projectID,
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID),
 		Kind:              "home",
 		ContentTargetType: "none",
 		DraftPath:         "/workbench-preview-stale",

@@ -15,7 +15,7 @@ func TestContentObjectGCSurvivesRollback(t *testing.T) {
 	ctx := context.Background()
 
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/gc-rollback", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {

@@ -41,6 +41,7 @@ func stubGlobalSiteLangURLMode(t *testing.T, mode i18n.SiteLangURLMode) {
 
 func TestPageBilingualSiteOnline(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
 
@@ -51,7 +52,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	}
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -142,6 +143,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	}
 
 	root := artifactRootOf(t)
+	active := activeSpace(t, siteID)
 
 	activeHash := map[string]string{}
 	for _, a := range arts {
@@ -151,7 +153,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 		{"zh-CN", activeHash["zh-CN"], filepath.Join("about")},
 		{"en-US", activeHash["en-US"], filepath.Join("en", "about")},
 	} {
-		link := filepath.Join(root, "public", "active", c.rel)
+		link := filepath.Join(active, c.rel)
 		target, lerr := os.Readlink(link)
 		if lerr != nil {
 			t.Fatalf("读取激活链接失败 %s: %v", link, lerr)
@@ -163,7 +165,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	}
 
 	router := web.New(nil)
-	router.StaticFS("/site", http.Dir(filepath.Join(root, "public", "active")))
+	router.StaticFS("/site", http.Dir(active))
 	for _, rel := range []string{"about", "en/about"} {
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/site/"+rel+"/", nil))
@@ -221,7 +223,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	var sitemap []byte
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		sitemap, err = os.ReadFile(filepath.Join(root, "public", "active", "sitemap.xml"))
+		sitemap, err = os.ReadFile(filepath.Join(active, "sitemap.xml"))
 		// 站点文件是发布后的异步刷新产物：必须等到本轮发布的双语条目都落盘，
 		// 不能只凭文件已存在（可能还是上一轮单语刷新写的中间态）。
 		if err == nil && strings.Contains(string(sitemap), "<loc>/about</loc>") && strings.Contains(string(sitemap), "<loc>/en/about</loc>") {

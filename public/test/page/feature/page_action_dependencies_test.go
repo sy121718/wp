@@ -18,6 +18,7 @@ import (
 
 func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	db, api, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	svc := api.(*pageservice.Service)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
@@ -26,7 +27,7 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	}
 	create := func(path, doc string) string {
 		t.Helper()
-		row, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: path, DraftDocument: json.RawMessage(doc)})
+		row, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: path, DraftDocument: json.RawMessage(doc)})
 		if err != nil {
 			t.Fatal(err)
 		}

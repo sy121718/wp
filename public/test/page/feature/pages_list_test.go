@@ -8,22 +8,26 @@ import (
 	"time"
 
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
 )
 
 func TestPagesListTemplate(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodPost && (path == "/api/page/create" || path == "/api/page/draft/save" || path == "/api/project/create")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	now := time.Now()
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages", func(c *web.Ctx) {
-		c.HTML(http.StatusOK, "admin/page/pages", map[string]any{
+		pageview.RenderPage(c, "admin/page/pages", map[string]any{
 
 			"title": "页面管理", "menu": "pages", "t": templates.TranslateFunc("en-US"),
 
-			"Buttons":  map[string]any{"project.create": true, "page.create": true},
 			"Projects": []map[string]any{{"ID": "p1", "Name": "站点A"}, {"ID": "p2", "Name": "站点B"}},
 			"Pages": []map[string]any{
 				{"ID": "pg1", "ProjectID": "p1", "Kind": "home", "DraftPath": "/demo", "ActivePath": "/site/demo/", "Publications": []map[string]any{{"Lang": "zh-CN", "ActivePath": "/site/demo/"}}, "Active": true, "Staged": true, "Stale": true, "Version": int64(3), "UpdatedAt": now},

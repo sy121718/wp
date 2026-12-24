@@ -27,9 +27,9 @@ func TestImportedArchiveTargetsExistingPublishedShop(t *testing.T) {
 	if err != nil {
 		t.Skip("未安装一次性导入器依赖Python3")
 	}
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
-	shop, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/import-existing-shop", DraftDocument: json.RawMessage(pageDocument)})
+	shop, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/import-existing-shop", DraftDocument: json.RawMessage(pageDocument)})
 	if err != nil {
 		t.Fatal(err)
 	}

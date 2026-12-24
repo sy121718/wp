@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -25,10 +26,11 @@ func artifactRootOf(t *testing.T) string {
 }
 func TestStaticFaceServesActiveArtifact(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/smoke", DraftDocument: json.RawMessage(docV2),
 	})
 	if err != nil {
@@ -41,8 +43,7 @@ func TestStaticFaceServesActiveArtifact(t *testing.T) {
 		t.Fatalf("发布失败: %v", err)
 	}
 
-	root := artifactRootOf(t)
-	activeDir := filepath.Join(root, "public", "active")
+	activeDir := activeSpace(t, siteID)
 	entry := filepath.Join(activeDir, "smoke", "index.html")
 	data, err := os.ReadFile(entry)
 	if err != nil {
@@ -60,6 +61,13 @@ func TestStaticFaceServesActiveArtifact(t *testing.T) {
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), "你好") {
 		t.Fatalf("静态访问面响应错误: code=%d body=%s", recorder.Code, recorder.Body.String())
 	}
-	_ = db
-	_ = os.Stdout
+}
+
+func activeSpace(t *testing.T, siteID string) string {
+	t.Helper()
+	path, err := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
 }

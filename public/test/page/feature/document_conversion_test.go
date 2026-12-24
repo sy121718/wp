@@ -32,7 +32,7 @@ func TestDocumentConversionAtomicConflictAndReplay(t *testing.T) {
 	svc := api.(*pageservice.Service)
 	templates := injectStructureTemplatePort(t, db, api)
 	ctx := context.Background()
-	page, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/convert", DraftDocument: json.RawMessage(pageDocument)})
+	page, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/convert", DraftDocument: json.RawMessage(pageDocument)})
 	if err != nil {
 		t.Fatal(err)
 	}

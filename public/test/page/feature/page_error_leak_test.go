@@ -106,7 +106,7 @@ func TestPageDeleteHidesInternalError(t *testing.T) {
 }
 
 func TestPageDeleteKeepsBusinessError(t *testing.T) {
-	engine, _, svc, projectID := newPageErrorLeakEnv(t)
+	engine, db, svc, projectID := newPageErrorLeakEnv(t)
 	if engine == nil {
 		return
 	}
@@ -118,7 +118,7 @@ func TestPageDeleteKeepsBusinessError(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath:     "/leak-probe",
 		DraftDocument: json.RawMessage(pageDocument),
 	})

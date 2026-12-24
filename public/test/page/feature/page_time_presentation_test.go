@@ -76,7 +76,7 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 	pageTimePresUseSeparatedTimezones(t)
 	db, svc, projectID := newPageService(t)
 	page, err := svc.Create(t.Context(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/updated-fact", DraftDocument: []byte(pageDocument),
 	})
 	if err != nil {

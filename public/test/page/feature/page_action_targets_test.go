@@ -21,9 +21,10 @@ import (
 const plainActionDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"t1","props":{"text":"PLAIN-PAGE"}}]}`
 
 func TestFirstPublishSelfActionUsesFrozenPathAndOtherDraftFails(t *testing.T) {
-	_, api, projectID := newPageService(t)
+	db, api, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
-	self, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/self-checkout", DraftDocument: json.RawMessage(plainActionDocument)})
+	self, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/self-checkout", DraftDocument: json.RawMessage(plainActionDocument)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,11 +45,11 @@ func TestFirstPublishSelfActionUsesFrozenPathAndOtherDraftFails(t *testing.T) {
 	if err != nil || len(refs) != 1 || refs[0].ID != self.ID {
 		t.Fatalf("自身也须登记真实目标依赖: %+v %v", refs, err)
 	}
-	draft, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "search", ContentTargetType: "none", DraftPath: "/other-draft", DraftDocument: json.RawMessage(plainActionDocument)})
+	draft, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "search", ContentTargetType: "none", DraftPath: "/other-draft", DraftDocument: json.RawMessage(plainActionDocument)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/other-consumer", DraftDocument: doc(draft.ID)})
+	source, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/other-consumer", DraftDocument: doc(draft.ID)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,9 +59,10 @@ func TestFirstPublishSelfActionUsesFrozenPathAndOtherDraftFails(t *testing.T) {
 }
 
 func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
-	_, svc, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
-	target, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/chosen-checkout", DraftDocument: json.RawMessage(plainActionDocument)})
+	target, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/chosen-checkout", DraftDocument: json.RawMessage(plainActionDocument)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +99,7 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 		t.Fatal("跨工程必须拒绝")
 	}
 	sourceDoc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"cart","type":"core.cartIcon","props":{"mode":"inline"},"actions":{"checkout":{"kind":"page","pageId":%q}}}]}`, target.ID)
-	source, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "search", ContentTargetType: "none", DraftPath: "/cart-action-source", DraftDocument: json.RawMessage(sourceDoc)})
+	source, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "search", ContentTargetType: "none", DraftPath: "/cart-action-source", DraftDocument: json.RawMessage(sourceDoc)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +118,7 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if _, err := svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, ActionTargetsOnly: true}); err == nil {
 		t.Fatal("动作候选必须指定精确语言")
 	}
-	active := filepath.Join(publish.ActiveRoot(), strings.TrimPrefix(pub.ActivePath, "/"))
+	active := filepath.Join(activeSpace(t, siteID), strings.TrimPrefix(pub.ActivePath, "/"))
 	link, err := os.Readlink(active)
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +158,7 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if err := os.Symlink(link, active); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(publish.ActiveRoot(), strings.TrimPrefix(pub.ActivePath, "/"), "index.html")); err != nil {
+	if err := os.Remove(filepath.Join(activeSpace(t, siteID), strings.TrimPrefix(pub.ActivePath, "/"), "index.html")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := locator.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err == nil {

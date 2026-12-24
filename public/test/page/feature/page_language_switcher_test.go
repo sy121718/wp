@@ -32,6 +32,7 @@ const switcherDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"lang1
 
 func TestPageArtifactLanguageSwitcher(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
 
@@ -42,7 +43,7 @@ func TestPageArtifactLanguageSwitcher(t *testing.T) {
 	}
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(switcherDoc),
 	})
 	if err != nil {
@@ -125,7 +126,7 @@ func TestPageArtifactLanguageSwitcher(t *testing.T) {
 		t.Fatalf("en 发布失败: %v", err)
 	}
 	router := web.New(nil)
-	router.StaticFS("/site", http.Dir(filepath.Join(root, "public", "active")))
+	router.StaticFS("/site", http.Dir(activeSpace(t, siteID)))
 	for _, c := range []struct{ rel, wantLink string }{
 		{"about", `href="/en/about"`},
 		{"en/about", `href="/about"`},
@@ -179,7 +180,7 @@ func TestPageArtifactLanguageSwitcherHiddenWithoutPrefix(t *testing.T) {
 		t.Fatalf("写入语言清单失败: %v", err)
 	}
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(switcherDoc),
 	})
 	if err != nil {

@@ -6,14 +6,13 @@ import (
 	"strings"
 	"testing"
 
+	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagehttp "go_wp/internal/module/page/inbound/http"
-	pageservice "go_wp/internal/module/page/service"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/public/test/support"
 
 	"github.com/google/uuid"
 	"go_wp/pkg/web"
@@ -22,30 +21,24 @@ import (
 // TestBulkDeleteIsAllOrNothing 锁住批量删除的整批语义：
 // 混入一个不存在的 id 时整批拒绝，已存在的页面一条都不能被删。
 func TestBulkDeleteIsAllOrNothing(t *testing.T) {
-	db := support.NewMigratedPGTestDB(t)
-	if db == nil {
-		t.Skip("本地 PostgreSQL 不可用，跳过")
-	}
-	projectID := uuid.NewString()
-	if err := db.Exec("INSERT INTO projects (id, name, settings, create_time, update_time) VALUES (?, '批量删除用例', '{}'::jsonb, now(), now())", projectID).Error; err != nil {
-		t.Fatalf("准备工程失败：%v", err)
-	}
+	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 
 	ids := make([]string, 0, 3)
-	for i := 0; i < 2; i++ {
-		id := uuid.NewString()
-		ids = append(ids, id)
-		if err := db.Exec(
-			"INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, create_time, update_time) "+
-				"VALUES (?, ?, 'home', 'none', ?, '{}'::jsonb, 1, now(), now())", id, projectID, "/p"+id[:8]).Error; err != nil {
+	for _, path := range []string{"/bulk-a", "/bulk-b"} {
+		page, err := svc.Create(t.Context(), &pagedto.CreateReq{
+			ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
+			DraftPath: path, DraftDocument: []byte(pageDocument),
+		})
+		if err != nil {
 			t.Fatalf("准备页面失败：%v", err)
 		}
+		ids = append(ids, page.ID)
 	}
 	// 第三个目标不存在：整批必须拒绝。
 	ids = append(ids, uuid.NewString())
 
 	proj := projectservice.NewService(db)
-	svc := pageservice.NewService(db, nil, nil, proj, nil, nil, nil, nil)
 	h := pagehttp.NewPagesAdminHandle(svc, proj, nil, nil)
 
 	engine := web.New(nil)
