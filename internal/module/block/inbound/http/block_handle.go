@@ -14,8 +14,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// BlockCreatedTemplate 是新建块成功后的结论片段模板。
-const BlockCreatedTemplate = "admin/block/components/block_created.html"
 
 type Handle struct {
 	svc blockcontract.BlockService
@@ -67,25 +65,29 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 	return res, nil
 }
 
-// Create 接收标准表单：普通字段由页面控件提交，成功后由 Jet 返回包含下一步链接的片段。
-func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+// Create 接收标准表单：普通字段由页面控件提交，成功后由 Jet 模板头声明返回包含下一步链接的片段。
+func (h *Handle) Create(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.CreateForm](c)
 	if err != nil {
 		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
+
 	req, err := form.CreateRequest()
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	res, err := h.svc.Create(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+	res, err := h.svc.Create(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(BlockCreatedTemplate, web.Data{
+
+	return web.Data{
 		"Name": res.Name,
 		"ID":   res.ID,
-	}), nil
+	}, nil
 }
 
 // Update 保留复杂编辑器的明确 JSON 输入，成功后走 Action 协议。

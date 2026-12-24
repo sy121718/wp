@@ -22,20 +22,8 @@ import (
 )
 
 const (
-	// BlocksPageTemplate 是区块管理整页模板。
-	BlocksPageTemplate = "admin/block/blocks.html"
-
-	// BlocksNewPageTemplate 是新建块整页模板。
-	BlocksNewPageTemplate = "admin/block/block_new.html"
-
-	// BlocksEditPageTemplate 是编辑块整页模板。
-	BlocksEditPageTemplate = "admin/block/block_edit.html"
-
 	// StalePagesDrawerTemplate 是待重建页面抽屉片段模板。
 	StalePagesDrawerTemplate = "admin/partials/stale_pages_drawer.html"
-
-	// BlockContentSavedTemplate 是工作台保存块内容后的结论片段模板。
-	BlockContentSavedTemplate = "admin/block/components/block_content_saved.html"
 
 	blockRefTextMaxBytes = 512
 )
@@ -193,33 +181,36 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *Handle) SaveBlockContent(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.SaveContentReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
 	}
 
-	current, err := h.svc.Detail(c.Request().Context(), &blockcontract.DetailReq{ID: req.ID})
+	ctx := c.Request().Context()
+	current, err := h.svc.Detail(ctx, &blockcontract.DetailReq{ID: req.ID})
 	if err != nil {
 		return nil, err
 	}
 	if current == nil {
 		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockNotFound), http.StatusNotFound)
 	}
+
 	name := current.Name
 	if strings.TrimSpace(req.Name) != "" {
 		name = strings.TrimSpace(req.Name)
 	}
-	if _, uerr := h.svc.Update(c.Request().Context(), &blockcontract.UpdateReq{
+	_, err = h.svc.Update(ctx, &blockcontract.UpdateReq{
 		ID: req.ID, Name: name, Document: req.Document, ExpectedVersion: req.ExpectedVersion,
-	}); uerr != nil {
-		return nil, uerr
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	return c.Fragment(BlockContentSavedTemplate, web.Data{
+	return web.Data{
 		"Name": name,
-	}), nil
+	}, nil
 }
 
 const blockErrScene = "block"

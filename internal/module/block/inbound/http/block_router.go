@@ -46,13 +46,13 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 
 	adminPages.GET("/blocks",
 		mw.PageAuthz("/api/block/list"),
-		h.BlocksList).Page(BlocksPageTemplate).Name("admin.block.blocks")
+		h.BlocksList).Name("admin.block.blocks")
 
 	adminPages.GET("/blocks/new",
 		mw.CasbinMiddlewareForPathAs("/api/block/create", http.MethodPost),
-		h.BlocksNewPage).Page(BlocksNewPageTemplate).Name("admin.block.blocksNew")
+		h.BlocksNewPage).Name("admin.block.blocksNew")
 
-	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Page(BlocksEditPageTemplate).Name("admin.block.blocksEdit")
+	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Name("admin.block.blocksEdit")
 
 	adminPages.POST("/blocks/edit", mw.CasbinMiddlewareForPath("/api/block/update"),
 		h.BlockEditSave).Name("admin.block.blocksEditSave")

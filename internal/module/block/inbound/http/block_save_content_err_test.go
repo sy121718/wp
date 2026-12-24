@@ -87,6 +87,9 @@ func saveContentEngine(svc blockcontract.BlockService) *web.Router {
 		c.Next()
 	})
 	r.Group("").Scene(blockErrScene).Fragment().POST("/admin/blocks/save-content", NewHandle(svc, nil).SaveBlockContent)
+	if err := r.Group("/admin/blocks/save-content").BindViews(); err != nil {
+		panic(err)
+	}
 	return r
 }
 

@@ -45,6 +45,9 @@ func createEngine(svc blockcontract.BlockService) *web.Router {
 		c.Next()
 	})
 	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/create", (&Handle{svc: svc}).Create)
+	if err := r.Group("/api/block/create").BindViews(); err != nil {
+		panic(err)
+	}
 	return r
 }
 
