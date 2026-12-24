@@ -81,10 +81,13 @@ func TestEditorTextPolishBrowser(t *testing.T) {
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
-	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	router.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.GET("/fixture/layout", func(c *web.Ctx) {
 		before := compileCount.Load()
 		resolved, _, e := active.ActiveArtifact(store, "/layout/"+c.QueryValue("case"))

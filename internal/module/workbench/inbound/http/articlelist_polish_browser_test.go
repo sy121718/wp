@@ -80,11 +80,14 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": items, "total": len(items)}})
 	})
 	router.POST("/workbench/article-search", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}}) })
-	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	router.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
 	router.POST("/workbench/preview/node", (&Handle{collection: source}).NodePreview).JSON()
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.GET("/editor", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)

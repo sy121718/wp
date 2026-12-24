@@ -16,14 +16,8 @@ import (
 	"go_wp/pkg/web"
 )
 
-// OutlineTreeTemplate 是结构树片段模板。
-const OutlineTreeTemplate = "fragments/outline_tree"
-
-// InspectorPanelTemplate 是检查器面板片段模板。
-const InspectorPanelTemplate = "fragments/inspector_panel"
-
 // InspectorPanel 渲染选中节点的检查器面板片段。
-func (h *Handle) InspectorPanel(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 	req, err := binding.Form[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
@@ -31,10 +25,11 @@ func (h *Handle) InspectorPanel(c *web.Ctx) (web.Result, error) {
 	nodeID := strings.TrimSpace(req.NodeID)
 	node, err := workbenchservice.FindDocNode(json.RawMessage(req.Document), nodeID)
 	if err != nil || node == nil {
-		return c.BareView(InspectorPanelTemplate, &workbenchdto.InspectorPanelResp{NodeID: ""}), nil
+		return &workbenchdto.InspectorPanelResp{NodeID: ""}, nil
 	}
 
-	sections, err := h.svc.InspectorSections(c.Request().Context(), node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), req.Device)
+	ctx := c.Request().Context()
+	sections, err := h.svc.InspectorSections(ctx, node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), req.Device)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 	}
@@ -45,12 +40,12 @@ func (h *Handle) InspectorPanel(c *web.Ctx) (web.Result, error) {
 	}
 	// 非主语言时检查器只解锁可本地化槽位：事实由 l10n 读口给（含归属与白名单校验），
 	// 模板按 FieldKind 渲染控件与保存/清空动作，不再输出整份组件字段。
-	h.fillL10nSlots(c.Request().Context(), resp, strings.TrimSpace(req.ProjectID), *req)
-	return c.BareView(InspectorPanelTemplate, resp), nil
+	h.fillL10nSlots(ctx, resp, strings.TrimSpace(req.ProjectID), *req)
+	return resp, nil
 }
 
 // OutlineTree 渲染草稿文档的结构树片段。
-func (h *Handle) OutlineTree(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OutlineTree(c *web.Ctx) (any, error) {
 	var page struct {
 		Root []workbenchservice.OutlineNode `json:"root"`
 	}
@@ -64,9 +59,9 @@ func (h *Handle) OutlineTree(c *web.Ctx) (web.Result, error) {
 	selectedID := strings.TrimSpace(req.SelectedID)
 	filter := strings.ToLower(strings.TrimSpace(req.Filter))
 
-	return c.BareView(OutlineTreeTemplate, &workbenchdto.OutlineTreeResp{
+	return &workbenchdto.OutlineTreeResp{
 		Nodes: workbenchservice.OutlineView(page.Root, selectedID, filter),
-	}), nil
+	}, nil
 }
 
 // fillL10nSlots 在主语言下保持原面板；非主语言时把槽位事实填进回执。

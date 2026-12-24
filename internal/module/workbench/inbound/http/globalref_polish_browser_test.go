@@ -118,9 +118,12 @@ func TestEditorGlobalrefPolishBrowser(t *testing.T) {
 		}
 		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
 	})
-	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	router.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.GET("/editor", func(c *web.Ctx) {
 		if next := c.QueryValue("scenario"); next != "" {
 			mu.Lock()

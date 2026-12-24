@@ -1,3 +1,4 @@
+{* @route POST /workbench/inspector bare *}
 {* editor/inspector_panel.html — 检查器面板片段（通用控件结构）。
    字段事实由 pkg/builder/editor 的检查器构建；文案写 key 与兜底，由请求作用域 t() 取词。 *}
 {{if !isset(.NodeID) || .NodeID == ""}}

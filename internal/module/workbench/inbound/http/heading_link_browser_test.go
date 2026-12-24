@@ -55,10 +55,13 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 			active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
 			router := newInspectorRouter(t)
 			router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
-			router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+			router.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
 			view.InstallOnRouter(router)
 			router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 			router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 			assets, err := templates.EmbeddedStaticFS()
 			if err != nil {
 				t.Fatal(err)

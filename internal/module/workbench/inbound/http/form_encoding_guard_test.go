@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -13,7 +15,12 @@ import (
 func TestWorkbenchFormEndpointsRejectJSONBody(t *testing.T) {
 	handle := &Handle{}
 	router := web.New(nil)
-	router.POST("/workbench/outline", handle.OutlineTree)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	pageview.InstallOnRouter(router)
+	router.Group("").Fragment().POST("/workbench/outline", handle.OutlineTree)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.POST("/workbench/preview", handle.PreviewDraft)
 	router.POST("/workbench/template/preview", handle.TemplatePreviewDraft)
 

@@ -131,10 +131,13 @@ func TestEditorBreadcrumbPolishBrowser(t *testing.T) {
 	router.GET("/target/:name", func(c *web.Ctx) {
 		c.Bytes(200, "text/html; charset=utf-8", []byte("<!doctype html><title>面包屑导航目标</title><p id=section>目标</p>"))
 	})
-	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	router.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	router.GET("/fixture/state", func(c *web.Ctx) {
 		mu.Lock()
 		defer mu.Unlock()

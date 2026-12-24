@@ -18,8 +18,12 @@ func newInspectorRouter(t *testing.T) *web.Router {
 	handle := &Handle{}
 	router := web.New(nil)
 	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
+	view.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	router.POST("/workbench/inspector", handle.InspectorPanel)
+	router.Group("").Fragment().POST("/workbench/inspector", handle.InspectorPanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 
