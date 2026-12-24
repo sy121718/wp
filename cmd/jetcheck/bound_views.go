@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"go/types"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,20 +43,36 @@ func directHandler(fn *types.Func) (action, data bool) {
 	return n == 1, n == 2 && types.Identical(results.At(0).Type(), types.Universe.Lookup("any").Type())
 }
 
-// boundPageTemplates 把路由末尾的处理器方法对象关联到模板。多模板共用同一个
-// 方法时放弃推断，具名块也不能用整页字段集校验。运行时绑定只由 Router 决定。
-func boundPageTemplates(pkgs []*packages.Package, roots []string) (map[*types.Func]handlerView, error) {
-	out := map[*types.Func]handlerView{}
-	declarations := map[string]web.ViewBinding{}
-	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+// 路由扫描覆盖整个模块。检查组件目录时，应用模板只提供绑定事实，
+// 不参与当前目录的字段映射，即使两边恰好存在同名模板。
+type routeDeclarations struct {
+	selected map[string]web.ViewBinding
+	all      map[string]web.ViewBinding
+}
+
+func readRouteDeclarations(opt pageCheckOptions) (routeDeclarations, error) {
+	decls := routeDeclarations{all: map[string]web.ViewBinding{}}
+	seen := map[string]bool{}
+	scan := func(root string) error {
+		root, err := filepath.Abs(root)
+		if err != nil {
+			return err
+		}
+		return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if path == root && os.IsNotExist(err) {
 				return nil
 			}
 			if err != nil {
 				return err
 			}
-			if d.IsDir() || !strings.HasSuffix(path, ".html") {
+			if d.IsDir() {
+				if seen[path] {
+					return filepath.SkipDir
+				}
+				seen[path] = true
+				return nil
+			}
+			if !strings.HasSuffix(path, ".html") {
 				return nil
 			}
 			rel, err := filepath.Rel(root, path)
@@ -67,11 +84,30 @@ func boundPageTemplates(pkgs []*packages.Package, roots []string) (map[*types.Fu
 				return err
 			}
 			defer f.Close()
-			return viewjet.ReadViewHeader(f, filepath.ToSlash(rel), declarations)
+			return viewjet.ReadViewHeader(f, filepath.ToSlash(rel), decls.all)
 		})
-		if err != nil {
-			return nil, err
+	}
+	for _, root := range opt.Roots {
+		if err := scan(root); err != nil {
+			return decls, err
 		}
+	}
+	decls.selected = maps.Clone(decls.all)
+	if opt.Dir != "" {
+		if err := scan(filepath.Join(opt.Dir, "internal", "templates")); err != nil {
+			return decls, err
+		}
+	}
+	return decls, nil
+}
+
+// boundPageTemplates 把路由末尾的处理器方法对象关联到模板。多模板共用同一个
+// 方法时放弃推断，具名块也不能用整页字段集校验。运行时绑定只由 Router 决定。
+func boundPageTemplates(pkgs []*packages.Package, opt pageCheckOptions) (map[*types.Func]handlerView, error) {
+	out := map[*types.Func]handlerView{}
+	declarations, err := readRouteDeclarations(opt)
+	if err != nil {
+		return nil, err
 	}
 	for _, pkg := range pkgs {
 		info := pkg.TypesInfo
@@ -107,7 +143,7 @@ func routeSelector(info *types.Info, call *ast.CallExpr) *ast.SelectorExpr {
 }
 
 // 只追踪局部单次初始化的组。重赋值（含分支内赋值）使整个变量失去确定性。
-func collectRouteViews(info *types.Info, file *ast.File, declarations map[string]web.ViewBinding, out map[*types.Func]handlerView) error {
+func collectRouteViews(info *types.Info, file *ast.File, declarations routeDeclarations, out map[*types.Func]handlerView) error {
 	locals := map[types.Object]ast.Expr{}
 	next := map[*ast.CallExpr]*ast.CallExpr{}
 	var routes []*ast.CallExpr
@@ -199,7 +235,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 				path = "/"
 			}
 			key = reg.Sel.Name + " " + path
-			view, declared = declarations[key]
+			view, declared = declarations.all[key]
 		}
 		action, data := directHandler(handler)
 		if action {
@@ -240,6 +276,9 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations map[string
 			}
 		case binding != nil && key != "":
 			tpl = strings.TrimPrefix(path, "/") + ".html"
+		}
+		if _, selected := declarations.selected[key]; declared && !selected {
+			continue
 		}
 		if old, seen := out[handler]; seen && !old.nonViewOnly && old.template != tpl {
 			tpl = ""

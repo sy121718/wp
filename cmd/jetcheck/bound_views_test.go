@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func checkGroupedRespond(t *testing.T, mounts string, templates map[string]string) (*pageFieldReport, error) {
+func groupedRespondOptions(t *testing.T, mounts string, templates map[string]string) pageCheckOptions {
 	t.Helper()
 	dir, roots := writeFixtureModule(t, templates)
 	for name, src := range map[string]string{
@@ -66,7 +66,51 @@ func mount(p *plat.Platform, h *Handle, prefix string) {
 	}
 	opt := fixtureOptions(dir, roots)
 	opt.Renders = defaultRenderShapes()
-	return checkPageFields(opt)
+	return opt
+}
+
+func checkGroupedRespond(t *testing.T, mounts string, templates map[string]string) (*pageFieldReport, error) {
+	t.Helper()
+	return checkPageFields(groupedRespondOptions(t, mounts, templates))
+}
+
+func TestRouteDeclarationsOutsideSelectedTemplates(t *testing.T) {
+	opt := groupedRespondOptions(t, `
+ p.AdminPages.GET("/system",h.Data)
+ p.AdminPages.GET("/other",h.Data2)
+`, map[string]string{
+		"system.html": "{{.UnrelatedComponent}}",
+		"other.html":  "{* @route GET /admin/other *}\n{{.MissingOther}}",
+	})
+	app := filepath.Join(opt.Dir, "internal", "templates")
+	if err := os.MkdirAll(app, 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeApp := func(header string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(app, "system.html"), []byte(header+"\n{{.MissingSystem}}"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeApp("{* @route GET /admin/system *}")
+	report, err := checkPageFields(opt)
+	if err != nil || report.MappedTemplates != 1 || len(report.Warnings) != 1 || !strings.Contains(report.Warnings[0], "MissingOther") {
+		t.Fatalf("跨目录声明应只用于校验绑定，不能误查同名组件或漏掉本目录字段：%+v %v", report, err)
+	}
+	appOpt := opt
+	appOpt.Roots = []string{app, opt.Roots[0]}
+	report, err = checkPageFields(appOpt)
+	if err != nil || report.MappedTemplates != 2 || len(report.Warnings) != 2 || !strings.Contains(strings.Join(report.Warnings, "\n"), "MissingSystem") {
+		t.Fatalf("显式包含应用根时应只扫描一次并检查字段：%+v %v", report, err)
+	}
+	writeApp("{* @route GET /admin/other *}")
+	if _, err := checkPageFields(opt); err == nil || !strings.Contains(err.Error(), "重复声明 GET /admin/other") {
+		t.Fatalf("跨目录重复声明未被拒绝：%v", err)
+	}
+	writeApp("")
+	if _, err := checkPageFields(opt); err == nil || !strings.Contains(err.Error(), "GET /admin/system 数据处理器缺少视图声明") {
+		t.Fatalf("缺少真实声明未被拒绝：%v", err)
+	}
 }
 
 func TestRespondPlatformGroupsAndMethods(t *testing.T) {

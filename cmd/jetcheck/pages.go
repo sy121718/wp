@@ -157,7 +157,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	// unreliable 记录「同一模板还有出口传了 map/any」的模板：静态看不到那些键，
 	// 只按结构体判会整页误报，因此这些模板整体跳过。
 	unreliable := map[string]bool{}
-	bound, err := boundPageTemplates(pkgs, opt.Roots)
+	bound, err := boundPageTemplates(pkgs, opt)
 	if err != nil {
 		return nil, err
 	}
