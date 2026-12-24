@@ -139,6 +139,12 @@ type OrderFinancePanelResp struct {
 	Payments        []OrderPaymentView
 }
 
+// OrderReturnsPanelResp 包含采购单退货记录和关联凭证的去重数量。
+type OrderReturnsPanelResp struct {
+	Returns         []OrderReturnView
+	AttachmentCount int
+}
+
 // ApplyCapabilities 按单据状态填充可用动作。
 // 收齐或关单后单据已冻结，只允许走更正，因此除 resume 外的动作一律不可用。
 func (d *PurchaseDetailPageResp) ApplyCapabilities(status string) {

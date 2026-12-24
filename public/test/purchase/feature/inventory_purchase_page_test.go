@@ -60,7 +60,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.GET("/admin/inventory/purchases/new", pageview.Slot(purchasehttp.PurchaseNewPageTemplate, pageview.RenderPage), handle.PurchaseNewPage)
 	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)
 	engine.Group("").Fragment().GET("/admin/inventory/purchases/detail/finance", handle.PurchaseFinanceFragment)
-	engine.Group("").Fragment().GET("/admin/inventory/purchases/detail/returns", handle.PurchaseReturnsFragment)
+	engine.Scene("purchase").Fragment().GET("/admin/inventory/purchases/detail/returns", handle.PurchaseReturnsFragment)
 	engine.GET("/admin/inventory/purchases/receipt", pageview.Slot(purchasehttp.PurchaseReceiptPageTemplate, pageview.RenderPage), handle.PurchaseReceiptPage)
 	engine.GET("/admin/inventory/purchases/production", pageview.Slot(purchasehttp.PurchaseProductionPageTemplate, pageview.RenderPage), handle.PurchaseProductionPage)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/create", handle.PurchaseCreate)
@@ -447,6 +447,9 @@ func TestPurchaseDetailNonDefaultProject(t *testing.T) {
 	f.projectID = other.ID
 	wh, src, _, p, v := seedPurchasePage(t, f)
 	order := mustPurchaseOrder(t, f, "PO-CROSS", src.ID, wh.ID, []purchasedto.PurchaseLineReq{purchaseLine(p, v, 3, 2)})
+	if r := httptestGet(engine, "/admin/inventory/purchases/detail/returns?project="+other.ID); r.Code != 400 || !strings.Contains(r.Body.String(), "data-ui-error") {
+		t.Errorf("缺失采购单 ID 应返回局部参数错误：%d %.280s", r.Code, r.Body.String())
+	}
 	for _, path := range []string{"detail", "detail/finance", "detail/returns", "receipt"} {
 		get := func(pid string) (int, string) {
 			r := httptestGet(engine, "/admin/inventory/purchases/"+path+"?project="+pid+"&id="+order.ID)

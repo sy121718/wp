@@ -3,13 +3,16 @@ package feature
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	purchasedto "go_wp/internal/module/purchase/dto"
+	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
+	"go_wp/pkg/facing"
 )
 
 // TestPurchaseFinanceExactJSONBAndOverCap 验证 Round 5 P0 采购财务查询数据完整性：
@@ -75,31 +78,31 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 		ID: "00000000-0000-4000-8000-000000000001", ProjectID: f.projectID, BillNo: "B-OLD-A", SourceID: srcID,
 		Currency: "CNY", Amount: 400, BaseAmount: 400, BookedAt: oldTime,
 		OrderIDs:      fmt.Sprintf(`["%s","%s"]`, targetOrder.ID, otherOrder.ID),
-		AttachmentIDs: "[]", CreateTime: oldTime,
+		AttachmentIDs: "[101,102]", CreateTime: oldTime,
 	}
 	b2 := &purchasemodel.BillEntity{
 		ID: "00000000-0000-4000-8000-000000000002", ProjectID: f.projectID, BillNo: "B-OLD-Z", SourceID: srcID,
 		Currency: "CNY", Amount: 200, BaseAmount: 200, BookedAt: oldTime,
 		OrderIDs:      fmt.Sprintf(`["%s"]`, targetOrder.ID),
-		AttachmentIDs: "[]", CreateTime: oldTime,
+		AttachmentIDs: "[102]", CreateTime: oldTime,
 	}
 	bRev := &purchasemodel.BillEntity{
 		ID: "00000000-0000-4000-8000-000000000003", ProjectID: f.projectID, BillNo: "B-REV", SourceID: srcID,
 		Currency: "CNY", Amount: 100, BaseAmount: 100, BookedAt: oldTime,
 		OrderIDs: fmt.Sprintf(`["%s"]`, targetOrder.ID), IsReversal: true,
-		AttachmentIDs: "[]", CreateTime: oldTime,
+		AttachmentIDs: "[103]", CreateTime: oldTime,
 	}
 	bCollide := &purchasemodel.BillEntity{
 		ID: "00000000-0000-4000-8000-000000000004", ProjectID: f.projectID, BillNo: "B-COLLIDE", SourceID: srcID,
 		Currency: "CNY", Amount: 9999, BaseAmount: 9999, BookedAt: now,
 		OrderIDs:      fmt.Sprintf(`["%s0"]`, targetOrder.ID),
-		AttachmentIDs: "[]", CreateTime: now,
+		AttachmentIDs: "[104]", CreateTime: now,
 	}
 	bOtherProj := &purchasemodel.BillEntity{
 		ID: "00000000-0000-4000-8000-000000000005", ProjectID: otherProj, BillNo: "B-OTHER-PROJ", SourceID: otherSrc,
 		Currency: "CNY", Amount: 8888, BaseAmount: 8888, BookedAt: now,
 		OrderIDs:      fmt.Sprintf(`["%s"]`, targetOrder.ID),
-		AttachmentIDs: "[]", CreateTime: now,
+		AttachmentIDs: "[105]", CreateTime: now,
 	}
 	// 额外插入 1 张已结清账单（不得出现在付款候选）和 1 张无关联通用账单（所有单付款候选都可见）。
 	bPaid := &purchasemodel.BillEntity{
@@ -303,8 +306,17 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 		t.Fatalf("PurchaseDetailPage 顶部三单匹配不准确: %+v", detail.Match)
 	}
 
-	// 6. 验证跨工程访问目标单被明确拒绝（不能返回空结果冒充无记录）。
-	if _, err := f.purchase.OrderReturnViews(ctx, otherProj, targetOrder.ID); err == nil {
-		t.Fatal("跨工程查询 OrderReturnViews 应返回错误")
+	// 6. 凭证按本单去重，排除冲销、后缀相似单和跨工程数据。
+	returns, err := f.purchase.OrderReturnsPanel(ctx, f.projectID, targetOrder.ID)
+	if err != nil || returns == nil || len(returns.Returns) != 0 || returns.AttachmentCount != 2 {
+		t.Fatalf("退货或凭证统计错误：panel=%+v err=%v", returns, err)
+	}
+	for _, tc := range []struct{ project, order string }{{otherProj, targetOrder.ID}, {f.projectID, uuid.NewString()}} {
+		data, err := f.purchase.OrderReturnsPanel(ctx, tc.project, tc.order)
+		fact, ok := facing.FactOf(err)
+		status, _ := facing.StatusOf(err)
+		if data != nil || !ok || fact.Key != purchaseenums.ErrPurchaseOrderNotFound || status != http.StatusNotFound {
+			t.Fatalf("跨工程和缺失订单均应返回订单未找到：data=%+v err=%v status=%d", data, err, status)
+		}
 	}
 }

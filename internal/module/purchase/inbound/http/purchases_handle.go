@@ -16,6 +16,7 @@ import (
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
@@ -177,31 +178,20 @@ func (h *Handle) PurchaseFinanceFragment(c *web.Ctx) {
 }
 
 // PurchaseReturnsFragment 渲染采购单「退货与附件」按需片段（pd-extra 页签首次激活时请求）。
-func (h *Handle) PurchaseReturnsFragment(c *web.Ctx) {
-	q, err := binding.ParseQuery[purchasedto.PurchaseOrderPageQuery](c)
+func (h *Handle) PurchaseReturnsFragment(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[purchasedto.PurchaseOrderPageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, purchaseErrScene)
-		return
+		return nil, err
 	}
 	_, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
-		return
+		return nil, facing.WithStatus(err, http.StatusInternalServerError)
 	}
-	returns, rerr := h.svc.OrderReturnViews(c.Request().Context(), selected, q.ID)
-	if rerr != nil {
-		purchaseFail(c, rerr)
-		return
+	panel, err := h.svc.OrderReturnsPanel(c.Request().Context(), selected, q.ID)
+	if err != nil {
+		return nil, err
 	}
-	attCount, aerr := h.svc.OrderAttachmentCount(c.Request().Context(), selected, q.ID)
-	if aerr != nil {
-		purchaseFail(c, aerr)
-		return
-	}
-	pageview.RenderFragment(c, PurchaseReturnsFragmentTemplate, map[string]any{
-		"Returns":         returns,
-		"AttachmentCount": attCount,
-	})
+	return c.Fragment(PurchaseReturnsFragmentTemplate, panel), nil
 }
 
 func (h *Handle) PurchaseReceiptPage(c *web.Ctx) {

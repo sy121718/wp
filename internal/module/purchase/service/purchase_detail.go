@@ -131,8 +131,8 @@ func (s *Service) orderFinanceRecordsOf(ctx context.Context, pid, orderID string
 	return billsOut, paysOut, nil
 }
 
-// OrderReturnViews 取本单的退货记录（退货单已冻结，只读展示），区分空结果与查询失败。
-func (s *Service) OrderReturnViews(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderReturnView, error) {
+// OrderReturnsPanel 一次校验采购单归属，取退货明细和关联单据上的去重凭证数。
+func (s *Service) OrderReturnsPanel(ctx context.Context, projectID, orderID string) (*purchasedto.OrderReturnsPanelResp, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -156,19 +156,11 @@ func (s *Service) OrderReturnViews(ctx context.Context, projectID, orderID strin
 			OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
 	}
-	return out, nil
-}
-
-// OrderAttachmentCount 统计某采购单关联的收货、账单、付款与退货单上的去重凭证附件数。
-func (s *Service) OrderAttachmentCount(ctx context.Context, projectID, orderID string) (int, error) {
-	pid, err := s.resolveProjectID(ctx, projectID)
+	count, err := s.m.CountOrderAttachments(ctx, pid, orderID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	if _, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid); oerr != nil {
-		return 0, mapPurchaseOrderNotFound(oerr)
-	}
-	return s.m.CountOrderAttachments(ctx, pid, orderID)
+	return &purchasedto.OrderReturnsPanelResp{Returns: out, AttachmentCount: count}, nil
 }
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。
