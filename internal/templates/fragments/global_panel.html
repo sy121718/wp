@@ -8,6 +8,7 @@
    宿主的 data-write-status 行，不替换正在编辑的字段。
 
    保存回调根据提交时的快照区分请求期间产生的新修改。 *}
+{{import "theme_fields.html"}}
 
 {{if .ThemeID == ""}}
 <p class="wb-empty">{{t("wbSettingsNoThm", "当前页面未挂接主题。")}}<br>{{t("wbCfgNoThmHint", "到后台「主题管理」创建并激活主题后，这里可就地调整。")}}</p>
@@ -51,7 +52,7 @@
       {{end}}
     {{end}}
 {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
-{{ include "theme_fields.html" map("Values", values, "Workbench", true) }}
+{{yield themeFields(values=values, workbench=true)}}
 
     <div class="wb-field" data-wb-fonts>
         <label>{{ t("thmFonts", "自托管字体") }}</label>

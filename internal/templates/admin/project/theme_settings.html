@@ -7,6 +7,7 @@
     + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
+{{import "../../fragments/theme_fields.html"}}
 {{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block body()}}
 
@@ -60,7 +61,7 @@
                取色入口由基座控件补上（js/ui/colorfield.js，data-color-field）：文本框旁一个色块，
                点开系统取色器、结果写回文本框；留空时色块显示「未设置」。 *}
             {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
-            {{ include "../../fragments/theme_fields.html" map("Values", values, "Workbench", false) }}
+            {{yield themeFields(values=values, workbench=false)}}
 
             <details class="section-fold" open>
                 <summary>
