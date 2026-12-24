@@ -101,6 +101,9 @@ func articleTargetsTestEngine(h *Handle) *web.Router {
 	g := e.Group("").Fragment()
 	g.POST("/admin/articles/create", h.ArticleCreate)
 	g.POST("/admin/articles/update", h.ArticleUpdate)
+	if err := e.Group("/admin/articles").BindViews(); err != nil {
+		panic(err)
+	}
 	return e
 }
 

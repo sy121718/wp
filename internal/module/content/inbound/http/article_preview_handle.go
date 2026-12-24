@@ -18,11 +18,7 @@ import (
 )
 
 const (
-	ArticleSeoDrawerTemplate = "admin/content/drawers/article_seo_drawer.html"
-
 	ContentPreviewNoticeTemplate = "admin/preview_notice.html"
-
-	ArticleImportedTemplate = "admin/content/components/article_imported.html"
 )
 
 type scoreView = scoreview.View
@@ -40,7 +36,7 @@ func (h *Handle) ArticleScorePanel(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	q, err := binding.Query[contentdto.ArticleIDQuery](c)
 	if err != nil {
@@ -62,10 +58,10 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	data := item.Data
-	return c.Fragment(ArticleSeoDrawerTemplate, &contentdto.ArticleSeoDrawerResp{
+	return &contentdto.ArticleSeoDrawerResp{
 		Score: contentservice.ArticleScore(data, contentservice.ArticlePreviewURL("", item.Slug), response.RequestLanguage(c)),
 		IsNew: false,
-	}), nil
+	}, nil
 }
 
 func (h *Handle) ArticlePreviewFrame(c *web.Ctx) (web.Result, error) {
@@ -118,7 +114,7 @@ func (h *Handle) ArticleImportPreview(c *web.Ctx) (any, error) {
 	return preview, nil
 }
 
-func (h *Handle) ArticleImportCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleImportCreate(c *web.Ctx) (any, error) {
 	form, err := binding.Form[contentdto.ArticleImportReq](c)
 	if err != nil {
 		return nil, err
@@ -140,5 +136,5 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	c.SetHeader("Cache-Control", "no-store")
-	return c.Fragment(ArticleImportedTemplate, contentdto.ArticleImportedView{PageID: page.ID}), nil
+	return contentdto.ArticleImportedView{PageID: page.ID}, nil
 }

@@ -1,1 +1,2 @@
+{* @route POST /admin/articles/visual-body *}
 {{createdLink(t("artVisualReady", "可视化正文已就绪"), queryURL("/workbench", "block", .BlockID, "entityType", "article", "entityId", .ID, "projectId", .ProjectID, "returnUrl", route("admin.content.edit", "projectId", .ProjectID, "id", .ID)), t("artVisualEdit", "打开可视化编辑器"), "data-article-visual-body-link")}}

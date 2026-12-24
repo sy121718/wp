@@ -69,6 +69,9 @@ func TestArticleCreateRequiresSeparateVisualGrant(t *testing.T) {
 	h := contenthttp.NewHandle(svc, nil, contenthttp.ArticlePagePorts{Blocks: blockservice.NewService(db, projectservice.NewService(db), nil)})
 	pageview.InstallOnRouter(engine)
 	engine.Group("", func(c *web.Ctx) { c.Set("user_id", int64(812)); c.Next() }).Fragment().POST("/admin/articles/create", mw.PageAuthzAs("/api/content/create", http.MethodPost), h.ArticleCreate)
+	if err := engine.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	post := func(visual, slug string, status int) {
 		t.Helper()
 		rec := httptest.NewRecorder()

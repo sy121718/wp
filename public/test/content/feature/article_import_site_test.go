@@ -55,6 +55,9 @@ func TestArticleImportCopiesIntoSelectedSiteOnly(t *testing.T) {
 	router := web.New(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(router)
 	router.Group("/admin/articles").Fragment().POST("/import-page", h.ArticleImportCreate)
+	if err := router.Group("/admin/articles").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	post := func(projectID, siteID string, status int) string {
 		t.Helper()
 		form := url.Values{"id": {article.ID}, "projectId": {projectID}, "siteId": {siteID}, "draftPath": {"/copied"}}

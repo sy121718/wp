@@ -24,13 +24,6 @@ import (
 )
 
 const (
-	ArticleCreatedTemplate = "admin/content/components/article_created.html"
-
-	ArticleVisualBodyTemplate = "admin/content/components/article_visual_body.html"
-
-)
-
-const (
 	articleEntityType = "article"
 )
 
@@ -227,7 +220,7 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *Handle) ArticleCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCreate(c *web.Ctx) (any, error) {
 	form, err := binding.Form[contentdto.ArticleFormReq](c)
 	if err != nil {
 		return nil, err
@@ -238,11 +231,12 @@ func (h *Handle) ArticleCreate(c *web.Ctx) (web.Result, error) {
 			return nil, facing.WithStatus(enums.AuthError(key), status)
 		}
 	}
-	created, err := contentservice.CreateArticle(c.Request().Context(), h.svc, h.projects, h.blocks, form)
+	ctx := c.Request().Context()
+	created, err := contentservice.CreateArticle(ctx, h.svc, h.projects, h.blocks, form)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(ArticleCreatedTemplate, created), nil
+	return created, nil
 }
 
 func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {

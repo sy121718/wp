@@ -78,11 +78,10 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	h := contenthttp.NewHandle(svc, nil)
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
+	e.Group("").Fragment().POST("/admin/articles/create", h.ArticleCreate)
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-
-	e.Group("").Fragment().POST("/admin/articles/create", h.ArticleCreate)
 
 	// 新建：多分类选择器提交 categoryIds，服务端回填标题与 slug。
 	postedNew := url.Values{

@@ -15,8 +15,7 @@ import (
 )
 
 const (
-	ArticleCategoryVisualTemplate   = "admin/content/components/article_category_visual.html"
-	ArticleCategorySelectTemplate   = "admin/content/components/article_category_select.html"
+	ArticleCategorySelectTemplate = "admin/content/components/article_category_select.html"
 )
 
 func (h *Handle) ArticleCategoriesPage(c *web.Ctx) (any, error) {
@@ -228,16 +227,17 @@ func (h *Handle) ArticleCategoryPublish(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(contentenums.PublishOkPublished, "已发布。"), nil
 }
 
-func (h *Handle) ArticleCategoryVisualOpen(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryVisualOpen(c *web.Ctx) (any, error) {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
 		return nil, err
 	}
-	_, id, err := h.ensureArticleCategoryArchive(c.Request().Context(), req)
+	ctx := c.Request().Context()
+	_, id, err := h.ensureArticleCategoryArchive(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(ArticleCategoryVisualTemplate, contentdto.ArticleCategoryVisualView{InstanceID: id, EntityID: req.ID, ProjectID: req.ProjectID}), nil
+	return contentdto.ArticleCategoryVisualView{InstanceID: id, EntityID: req.ID, ProjectID: req.ProjectID}, nil
 }
 
 func (h *Handle) ArticleCategoryResetArchive(c *web.Ctx) (web.Result, error) {
