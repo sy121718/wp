@@ -115,7 +115,7 @@ func (h *Handle) CreateOrder(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return web.OKMsg(response.MsgText(c, facing.Msg{Key: orderenums.MsgCreateSuccess, Fallback: orderenums.MsgCreateSuccess}), res), nil
+	return web.OKMsg(orderenums.MsgCreateSuccess, res), nil
 }
 
 // GetOrder 取一条订单（JSON 数据出口）。
