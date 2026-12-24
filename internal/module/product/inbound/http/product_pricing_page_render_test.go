@@ -66,7 +66,7 @@ func pricingPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").GET("/admin/product-pricing", h.ProductPricingPage).Page(ProductPricingPageTemplate)
+	engine.Group("").GET("/admin/product-pricing", h.ProductPricingPage)
 	if err := engine.Group("/admin/product-pricing").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func pricingHistoryRequest(t *testing.T, h *ProductHandle, target string) *httpt
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(engine)
-	engine.GET("/admin/product-pricing/history", h.ProductPricingHistoryPage).Page(ProductPricingHistoryPageTemplate)
+	engine.GET("/admin/product-pricing/history", h.ProductPricingHistoryPage)
 	if err := engine.Group("/admin/product-pricing/history").BindViews(); err != nil {
 		t.Fatal(err)
 	}

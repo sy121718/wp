@@ -16,9 +16,6 @@ import (
 
 const (
 	ProductDetailTemplatePageTemplate = "admin/product/product_detail_template.html"
-
-	// ProductDetailTemplateNewPageTemplate 是命名模板的独立新建页：商品发布设置页不再内嵌新建抽屉。
-	ProductDetailTemplateNewPageTemplate = "admin/product/product_detail_template_new.html"
 )
 
 var (

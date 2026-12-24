@@ -34,7 +34,7 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Scene("product").GET("/admin/products/publish-records", handle.ProductPublishRecordPage).Page(ProductPublishRecordPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products/publish-records", handle.ProductPublishRecordPage)
 	if err := engine.Group("/admin/products/publish-records").BindViews(); err != nil {
 		t.Fatal(err)
 	}

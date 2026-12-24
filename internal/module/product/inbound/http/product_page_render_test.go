@@ -347,13 +347,13 @@ func productPageRequestFor(t *testing.T, h *ProductHandle, route, target string)
 
 	switch route {
 	case "/admin/product-attributes":
-		engine.GET(route, h.ProductAttributesPage).Page(ProductAttributesPageTemplate)
+		engine.GET(route, h.ProductAttributesPage)
 	case "/admin/product-categories":
-		engine.GET(route, h.ProductCategoriesPage).Page(ProductCategoriesPageTemplate)
+		engine.GET(route, h.ProductCategoriesPage)
 	case "/admin/product-brands":
-		engine.GET(route, h.ProductBrandsPage).Page(ProductBrandsPageTemplate)
+		engine.GET(route, h.ProductBrandsPage)
 	case "/admin/product-tags":
-		engine.GET(route, h.ProductTagsPage).Page(ProductTagsPageTemplate)
+		engine.GET(route, h.ProductTagsPage)
 	default:
 		t.Fatalf("productPageRequestFor 不认识这条路由 %q", route)
 	}

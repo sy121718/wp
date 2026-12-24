@@ -22,10 +22,6 @@ import (
 
 const (
 	productAssignModule = "product"
-	// ProductAssignFormTemplate 是通用分配抽屉的公共模板。
-	ProductAssignFormTemplate = "admin/product/drawers/product_assign_form.html"
-
-	productSEOPanelTemplate = "admin/product/components/product_seo_panel.html"
 )
 
 // myProductIDs 返回分配给我或我的角色的商品 id。

@@ -10,8 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// ProductSettingsPageTemplate 是商品设置页。
-const ProductSettingsPageTemplate = "admin/product/product_settings.html"
 
 // ProductSettingsPage 渲染商品设置页。
 func (h *ProductHandle) ProductSettingsPage(c *web.Ctx) (any, error) {

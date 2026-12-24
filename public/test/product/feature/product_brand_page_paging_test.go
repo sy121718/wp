@@ -43,7 +43,7 @@ func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Ser
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
-	engine.GET("/admin/product-brands", h.ProductBrandsPage).Page(producthttp.ProductBrandsPageTemplate)
+	engine.GET("/admin/product-brands", h.ProductBrandsPage)
 	if err := engine.Group("/admin/product-brands").BindViews(); err != nil {
 		t.Fatal(err)
 	}

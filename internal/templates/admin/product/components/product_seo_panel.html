@@ -1,3 +1,6 @@
+{* @route POST /api/product/seo-score *}
+{* @route POST /api/product/category/seo-score *}
+{* @route POST /api/product/brand/seo-score *}
 {* 评分事实由服务端提供；Jet 负责档位、文案与展示，未知内容保持转义。 *}
 {{color := "red-blocking"}}
 {{if .Total >= 90}}{{color = "green"}}{{else if .Total >= 70}}{{color = "lightgreen"}}{{else if .Total >= 40}}{{color = "yellow"}}{{else if .Total > 0}}{{color = "red"}}{{end}}

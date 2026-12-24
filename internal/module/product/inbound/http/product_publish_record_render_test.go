@@ -34,7 +34,7 @@ func publishRecordRequest(t *testing.T, h *ProductHandle, target string) *httpte
 		text.AttachScope(c)
 		c.Next()
 	})
-	engine.Group("").Scene("product").GET("/admin/products/publish-records", h.ProductPublishRecordPage).Page(ProductPublishRecordPageTemplate)
+	engine.Group("").Scene("product").GET("/admin/products/publish-records", h.ProductPublishRecordPage)
 	if err := engine.Group("/admin/products/publish-records").BindViews(); err != nil {
 		t.Fatal(err)
 	}

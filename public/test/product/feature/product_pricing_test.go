@@ -822,8 +822,8 @@ func newPricingPageEngine(t *testing.T) (*web.Router, *pricingFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/product-pricing", handle.ProductPricingPage).Page(producthttp.ProductPricingPageTemplate)
-	engine.GET("/admin/product-pricing/history", handle.ProductPricingHistoryPage).Page(producthttp.ProductPricingHistoryPageTemplate)
+	engine.GET("/admin/product-pricing", handle.ProductPricingPage)
+	engine.GET("/admin/product-pricing/history", handle.ProductPricingHistoryPage)
 	engine.Group("").Scene("product").POST("/api/product/pricing/preview", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).PreviewPricing).Fragment("admin/product/components/pricing_preview_result.html")
 
 	engine.Group("").Scene("product").POST("/api/product/pricing/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)

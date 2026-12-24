@@ -40,7 +40,7 @@ func newAttrPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/product-attributes", handle.ProductAttributesPage).Page(producthttp.ProductAttributesPageTemplate)
+	engine.GET("/admin/product-attributes", handle.ProductAttributesPage)
 	engine.GET("/admin/product-attributes/edit", handle.ProductAttributeEditPage)
 	engine.Group("").Scene("product").POST("/api/product/attribute/set-values", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).SetAttributeValues)
 	if err := engine.Group("/admin/product-attributes").BindViews(); err != nil {

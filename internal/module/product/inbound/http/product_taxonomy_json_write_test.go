@@ -68,17 +68,17 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	switch route {
 	case "/admin/product-categories":
-		engine.Group("").Scene("product").GET(route, h.ProductCategoriesPage).Page(ProductCategoriesPageTemplate)
+		engine.Group("").Scene("product").GET(route, h.ProductCategoriesPage)
 		if err := engine.Group(route).BindViews(); err != nil {
 			t.Fatal(err)
 		}
 	case "/admin/product-brands":
-		engine.Group("").Scene("product").GET(route, h.ProductBrandsPage).Page(ProductBrandsPageTemplate)
+		engine.Group("").Scene("product").GET(route, h.ProductBrandsPage)
 		if err := engine.Group(route).BindViews(); err != nil {
 			t.Fatal(err)
 		}
 	case "/admin/product-tags":
-		engine.Group("").Scene("product").GET(route, h.ProductTagsPage).Page(ProductTagsPageTemplate)
+		engine.Group("").Scene("product").GET(route, h.ProductTagsPage)
 		if err := engine.Group(route).BindViews(); err != nil {
 			t.Fatal(err)
 		}

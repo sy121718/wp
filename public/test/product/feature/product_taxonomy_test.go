@@ -432,9 +432,9 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 
-	engine.GET("/admin/product-categories", handle.ProductCategoriesPage).Page(producthttp.ProductCategoriesPageTemplate)
+	engine.GET("/admin/product-categories", handle.ProductCategoriesPage)
 
-	engine.GET("/admin/product-brands", handle.ProductBrandsPage).Page(producthttp.ProductBrandsPageTemplate)
+	engine.GET("/admin/product-brands", handle.ProductBrandsPage)
 	engine.GET("/admin/products", handle.ProductsPage)
 
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)

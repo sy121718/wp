@@ -41,7 +41,7 @@ func attributesPageRequest(t *testing.T, h *ProductHandle, target string) *httpt
 		c.Next()
 	})
 	admin := engine.Group("/admin").Scene("product")
-	admin.GET("/product-attributes", h.ProductAttributesPage).Page(ProductAttributesPageTemplate).Name("admin.product.attributes")
+	admin.GET("/product-attributes", h.ProductAttributesPage).Name("admin.product.attributes")
 	if err := engine.Group("/admin/product-attributes").BindViews(); err != nil {
 		t.Fatal(err)
 	}

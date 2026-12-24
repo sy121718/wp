@@ -457,7 +457,7 @@ func newTagPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/product-tags", handle.ProductTagsPage).Page(producthttp.ProductTagsPageTemplate)
+	engine.GET("/admin/product-tags", handle.ProductTagsPage)
 
 	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
 	engine.GET("/admin/products", handle.ProductsPage)

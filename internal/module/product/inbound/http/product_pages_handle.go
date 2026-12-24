@@ -17,10 +17,9 @@ import (
 )
 
 const (
-	ProductPublishRecordPageTemplate = "admin/product/product_publish_records.html"
-	publishAttemptRowsTemplate       = "admin/product/components/publish_attempt_rows.html"
-	publishAttemptDrawerTemplate     = "admin/product/components/publish_attempt_drawer.html"
-	productPriceHistoryLimit         = 20
+	publishAttemptRowsTemplate   = "admin/product/components/publish_attempt_rows.html"
+	publishAttemptDrawerTemplate = "admin/product/components/publish_attempt_drawer.html"
+	productPriceHistoryLimit     = 20
 )
 
 // ProductsPage 渲染商品列表页。

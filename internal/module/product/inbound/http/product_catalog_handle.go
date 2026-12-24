@@ -466,14 +466,11 @@ func (h *ProductHandle) bulkDelete(c *web.Ctx, del func(context.Context, *produc
 }
 
 const (
-	ProductCategoriesPageTemplate   = "admin/product/product_categories.html"
 	ProductCategoryNewPageTemplate  = "admin/product/product_category_new.html"
 	ProductCategoryEditPageTemplate = "admin/product/product_category_edit.html"
-	ProductBrandsPageTemplate       = "admin/product/product_brands.html"
 	ProductBrandNewPageTemplate     = "admin/product/product_brand_new.html"
 	ProductBrandEditPageTemplate    = "admin/product/product_brand_edit.html"
 
-	ProductAttributesPageTemplate   = "admin/product/product_attributes.html"
 	ProductAttributeNewPageTemplate = "admin/product/product_attribute_new.html"
 	ProductCategoryFormDrawer       = "admin/product/drawers/product_category_form.html"
 	ProductBrandFormDrawer          = "admin/product/drawers/product_brand_form.html"
@@ -482,12 +479,8 @@ const (
 	ProductAttributeFormDrawerTemplate = "admin/product/drawers/product_attribute_form.html"
 	ProductAttributeEditPageTemplate   = "admin/product/product_attribute_edit.html"
 
-	ProductTagsPageTemplate    = "admin/product/product_tags.html"
 	ProductTagNewPageTemplate  = "admin/product/product_tag_new.html"
 	ProductTagEditPageTemplate = "admin/product/product_tag_edit.html"
-
-	ProductPricingPageTemplate        = "admin/product/product_pricing.html"
-	ProductPricingHistoryPageTemplate = "admin/product/product_pricing_history.html"
 )
 
 // ---- 分类页面 ----

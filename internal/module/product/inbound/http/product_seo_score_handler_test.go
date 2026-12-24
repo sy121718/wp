@@ -76,11 +76,11 @@ func postScoreHTML(t *testing.T, handler func(c *web.Ctx) (any, error), form url
 	engine.SetErrorHandler(pageview.FailScene)
 	engine.Use(templates.FailedRenderMiddleware(pageview.Fail))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Scene("product").POST("/score", handler).Fragment(productSEOPanelTemplate)
-	if err := engine.Group("/score").BindViews(); err != nil {
+	engine.Group("").Scene("product").POST("/api/product/seo-score", handler).Fragment()
+	if err := engine.Group("/api/product/seo-score").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodPost, "/score", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/product/seo-score", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
