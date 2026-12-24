@@ -35,6 +35,7 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	db := support.NewMigratedPGTestDB(t)
 
 	router := web.New(nil)
+	view.InstallOnRouter(router)
 	// 真实路由标记先于访客守卫生效，两种协议均按生产模板出口响应。
 	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), false))
 	router.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {

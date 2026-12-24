@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/net/html"
 
+	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/i18n"
 )
 
@@ -54,18 +55,27 @@ func assertUserFailure(t *testing.T, rec *httptest.ResponseRecorder, status int,
 	}
 }
 
-func TestSiteUserUIRegistrationReceiptReflectsMailQueueAndLocale(t *testing.T) {
-	env := newUserHTTPEnv(t)
+func loadUserTerms(t *testing.T, env *userHTTPEnv, keys ...string) map[string]map[string]string {
+	t.Helper()
 	var rows []struct{ ItemKey, Lang, ItemValue string }
-	if err := env.db.Table("sys_i18n").Where("item_key IN ? AND status = 1", []string{"regMailQueued", "regMailRetry", "uiOpSuccess"}).Find(&rows).Error; err != nil {
+	if err := env.db.Table("sys_i18n").Where("item_key IN ? AND status = 1", keys).Find(&rows).Error; err != nil {
 		t.Fatal(err)
 	}
-	terms := map[string]map[string]string{"regMailQueued": {}, "regMailRetry": {}, "uiOpSuccess": {}}
+	terms := make(map[string]map[string]string, len(keys))
+	for _, key := range keys {
+		terms[key] = make(map[string]string)
+	}
 	for _, row := range rows {
 		terms[row.ItemKey][row.Lang] = row.ItemValue
 	}
 	i18n.InjectForTest(terms, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+	return terms
+}
+
+func TestSiteUserUIRegistrationReceiptReflectsMailQueueAndLocale(t *testing.T) {
+	env := newUserHTTPEnv(t)
+	terms := loadUserTerms(t, env, "regMailQueued", "regMailRetry", "uiOpSuccess")
 	guest := env.get(t, siteUserBase+"session", nil)
 	cookies, csrf := siteCookies(nil, guest), guest.Header().Get("X-CSRF-Token")
 	for i, tc := range []struct {
@@ -226,6 +236,11 @@ func TestSiteUserUIGuardsUseDeclaredProtocolAndSharedQuota(t *testing.T) {
 	assertUserFailure(t, siteForm(t, env, siteUserBase+"ui/logout", nil, "", cookies), http.StatusForbidden, "没有执行此操作的权限")
 	assertUserFailure(t, siteForm(t, env, siteUserBase+"ui/account/profile", nil, csrf, cookies), http.StatusUnauthorized, "登录状态已失效，请重新登录")
 	assertUserFailure(t, siteForm(t, env, siteUserBase+"ui/login", nil, csrf, cookies), http.StatusBadRequest, "参数有误，请检查后重试")
+
+	loadUserTerms(t, env, userenums.ErrLoginRequired)
+	for lang, want := range map[string]string{"zh-CN": "请输入账号和密码", "en-US": "Please enter your account and password"} {
+		assertUserFailure(t, siteForm(t, env, siteUserBase+"ui/login?lang="+lang, nil, csrf, cookies), http.StatusBadRequest, want)
+	}
 
 	// 只做两次正常找回申请，余量应相邻；两种协议不可各自获得整份配额。
 	values := map[string]string{"email": "quota@example.invalid"}
