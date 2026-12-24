@@ -71,7 +71,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 **按职责语义逐项判层**。业务层负责把请求所需的结果算好再交付。service 统一处理规则、计算与数据派生，model 执行表查询、聚合 SQL 和锁操作。视图基座、Jet 和 JS 不补算业务结果。真实内容及其译文仍是业务数据。
 
-- **控制器只编排，零计算**。通过统一绑定入口触发 DTO 基础校验，转交可信请求上下文，按需调用一个或多个 service，原样传递结果或错误，依路由协议选择模板或响应出口。允许处理绑定失败、服务报错等协议分支。多项独立取数可以直接编排，不为减少调用次数增加纯转发层。
+- **控制器只编排，零计算**。控制器不限制行数和语句数，按实际职责验收。通过统一绑定入口触发 DTO 基础校验，转交可信请求上下文，按需编排一个或多个业务服务，依路由协议选择模板和响应出口。绑定失败、服务报错等协议分支直接转交共享出口。多项独立取数可以直接编排，不为压缩代码或减少调用次数增加纯转发层。
 - **业务判断和一致性归 service**。跨结果匹配、合并计算、筛选排序、分页、状态判断和需一致性保障的事务由业务层统筹。控制器及其私有辅助函数不做上述工作，不循环查数、不加工显示格式。需要关联的数据按契约批量取回，纯显示格式交给视图。
 - **业务结果与显示分开**。金额、合计、比例、独立于界面的业务分级和当前状态允许的动作由 service 按统一口径给出。Jet 负责取词、纯显示格式、样式、界面路由与操作入口，浏览器按声明触发请求。业务动作资格与路由授权分别核验，提交时服务端重新校验，不能信任客户端回传的可用状态。
 - **样式完全由前端决定**。颜色、徽标视觉分档、图标、布局、控件显隐或置灰、动效由 Jet、CSS 与 JS 决定。整个后端包括共享 Go 辅助函数都不得替界面选样式，也不得把视觉选择包装成业务状态或等级。按字段来源和真实用途判断，不按名称判断。用户编辑并保存的主题与设计配置是业务数据，构建器可按这些输入编译产物。
@@ -90,7 +90,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | model | 本模块表的原子读写与 `*Tx` 原语（按语义分开：`CreateTx`/`CreateBatchTx`、`PatchTx`/`ReplaceTx`/`UpdateBatchTx`、`DeleteTx`/`DeleteBatchTx`，只接 `tx` 不自开事务）、**本模块内多表 `JOIN` / 关联**、统一轻量 `Basic` 投影（`GetBasic`/`ByIDs`/`ListAllBasic`）、独立分页筛选与重聚合 SQL | 业务规则、跨聚合事务、跨模块直连或 `JOIN` 别人的表、import service |
 | contract | 接口 + 不可变 DTO（优先用 Go 类型别名 `type Xxx = dto.Xxx` 直透，减少结构体拷贝；跨模块读口优先提供轻量 `Basic` 投影的 `ByIDs`/`BySKUs`/`ListAllBasic` 批量方法） | import 别人的 service/model、反向依赖 builder/core、**在跨模块 contract 接口上引入泛型参数** |
 | enums | 枚举、**业务错误声明**（key + 状态码；文案归词库，声明里不抄中文） | 取词、拼句；**不要求登记按钮/标题等界面 key** |
-| inbound/http | 按「控制器只编排，零计算」绑定并校验 DTO、传递上下文、编排服务和选择出口（同一模块统一主 Handle，不按“页面 vs JSON”拆成 `*Handle` / `*PageHandle`） | 第二段业务逻辑、拼 map/串/前端 URL、取词、编译归一；直接 import `model`/`gorm`/`pkg/casbin`；私造 `run*Write`/`bind*Form`/`toAnySlice` 薄包装 |
+| inbound/http | 按「控制器只编排，零计算」绑定并校验 DTO、传递上下文、编排服务和选择出口（同一模块统一主 Handle，不按“页面 vs JSON”拆成 `*Handle` / `*PageHandle`） | 第二段业务逻辑、拼 map/串/前端 URL、取词、编译归一；直接 import `model`、数据库接口或驱动（含 `database/sql`、`gorm`）、`pkg/database`、`pkg/rls`、`pkg/casbin`；私造 `run*Write`/`bind*Form`/`toAnySlice` 薄包装 |
 | outbound | 外部系统适配与真环断环适配 | 业务规则；非真环/单向依赖时为传字段强造二传手适配包 |
 
 - **按语义复用**。DTO 与 service 使用的数据含义、来源和生命周期一致时直接复用，避免同形结构逐字段搬运。脱敏、外部解码或业务计算产生新语义时再转换。固定列更新由 model 提供语义明确的写原语，service 决定写入时机，不向上暴露任意列更新。
@@ -256,7 +256,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 **判据先于实现**：新边界先落一条判据让现状变红，再逐条修到绿；台账类判据双向登记（新增与清理未同步都判失败）。判据要指向修复方向，不能只报「违规」。门禁绿不等于没问题——启发式与台账式判据结论前要回读语义。
 
-- `public/test/architecture/`：`controller_shape_test.go`、`internal_error_leak_gate_test.go`、`service_db_boundary_gate_test.go`、`contract_deps_gate_test.go`、`controller_i18n_literals_gate_test.go`、`route_registration_placement_gate_test.go`、`media_single_source_gate_test.go`、`page_view_dto_gate_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`、`shell_migration_test.go`、`write_surface_legacy_test.go`（旧写入口防回潮）。
+- `public/test/architecture/`：`controller_shape_test.go`、`internal_error_leak_gate_test.go`、`service_db_boundary_gate_test.go`、`contract_deps_gate_test.go`、`controller_i18n_literals_gate_test.go`、`route_registration_placement_gate_test.go`、`media_single_source_gate_test.go`、`page_view_dto_gate_test.go`、`controller_pagination_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`、`shell_migration_test.go`、`write_surface_legacy_test.go`（旧写入口防回潮）。
 - `scripts/`：`check-all.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-write-attributes.sh`、`check-htmx-api.sh`（纯静态 Go 扫描已统一迁入 `public/test/architecture/`，由 `check-static-scans.sh` 统一执行）。
 
 ## 指针

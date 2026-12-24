@@ -39,7 +39,7 @@ go test ./public/test/<mod>/feature
 | 门禁 | 命令 | 典型失败 → 修法 |
 |---|---|---|
 | DTO 文件命名 | `go test ./public/test/architecture -run TestDTO` | 文件名不是 `<mod>_req.go`/`<mod>_resp.go` → 改名，不拆包 |
-| Controller 形状/语句数 | `-run 'Test(ControllerFileNames\|ControllerMethodSize\|ControllerHandlersStayOrchestrationOnly)'` | handler 超 6 条语句 / 方法超 60 行 → 取数下沉 service，展示归模板；台账类改动需同步登记 |
+| Controller 职责 | `-run 'Test(ControllerFileNames\|ControllerNoInfraImport\|ControllerNoPaginationMath\|ControllerHandlersStayOrchestrationOnly)'` | 按 [分层判据](../../AGENTS.md#分层判据) 检查数据库访问与分页计算的归属 |
 | 写表单属性 | `bash scripts/check-write-attributes.sh` | 旧 `data-write-*` / 多个 hx 方法 / 缺 target+swap → 按 [docs/ui-components.md](../ui-components.md) 标准写 |
 | htmx API | `bash scripts/check-htmx-api.sh` | v2 属性/驼峰事件/未登记 hx-* → 用 vendored 4.0.0 真实属性与冒号事件 |
 | 模板文案 key | `bash scripts/check-i18n-keys-seeded.sh` | key 超 15 字符 / 缺 zh-CN 或 en-US / 动态拼接 → 改短语义 key 并补 seed |
@@ -107,7 +107,7 @@ func TestReasonCreateRejectsBadCode(t *testing.T) {
 
 ## 门禁台账（预算只减不增）
 
-- 模板手写空态 / 徽标、Controller 语句上限等台账类判据：**改好一处就同步下调数字**，理由写进提交信息。
+- 模板手写空态 / 徽标等台账类判据：**改好一处就同步下调数字**，理由写进提交信息。
 - 预算双向核对：新增手写实现会红，清理后不更新预算也红。
 - 豁免清单条目必须写理由，且反向核对「豁免仍能命中文件」；条目不再命中即失败。
 - 门禁绿灯不等于没问题：启发式判据结论前回读语义。

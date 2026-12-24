@@ -19,7 +19,7 @@
 - **已结算与预估绝不相加**：订单概览与经营总览严守「已结算（已完结冻结）」与「预估（未完结）」完全隔离；经营总览 KPI 卡全部采用**已结算口径**，库存预警为唯一实时指标且页面明确标注「实时」。
 - **时间区间与分桶铁律**：全仓五概览统一采用 **UTC 左闭右开 `[fromAt, toAt)`**；SQL 时间分桶一律 `AT TIME ZONE 'UTC'`，不得受会话时区漂移。
 - **后台模板三分层**：`internal/templates/admin/overview/` 顶层只放继承 `../layout.html` 的完整页（`business_overview.html`、`warehouse_overview.html`、`purchase_overview.html`），复用筛选条/KPI/待办/SVG 片段统一归入 `internal/templates/admin/overview/components/`，引用全局部件用 `../../partials/...`。
-- **控制器与词条红线**：新增/修改控制器遵守 `controllerStatementBudget <= 6` 与方法行数上限；所有新增 UI / 错误词条 key 必须为 **1–15 位扁平 ASCII 字母数字（首字符字母，无点号无下划线）**，中英文成对入库。
+- **控制器与词条红线**：新增/修改控制器遵守 [控制器分层判据](../AGENTS.md#分层判据)；所有新增 UI / 错误词条 key 必须为 **1–15 位扁平 ASCII 字母数字（首字符字母，无点号无下划线）**，中英文成对入库。
 
 ---
 
@@ -90,7 +90,7 @@
   - `service/range.go`：统一 UTC 时间窗与上期区间计算、环比 helper。
   - `service/business_overview.go`：只读编排 `ordercontract.OverviewStatsReader`、`productcontract`（未配置 SKU 计数）、`inventorycontract.OverviewStatsReader`、`purchasecontract.OverviewStatsReader`、`fxcontract`（站点主币种只读口）；无工程时返回明确空态 `NoProject: true`。
   - `dto/overview_query_req.go` + `dto/business_overview_resp.go`：请求参数（`Project`, `Preset`, `From`, `To`）与页面响应结构体（禁止 `gin.H`，禁止预翻译文本）。
-  - `inbound/http/overview_router.go`：注册 `GET /admin/overview`（`mw.PageAuthz("/admin/overview")`），保留 `/admin/inventory/overview` 与 `/admin/inventory/purchases/overview`；控制器只做 `ParseQuery` → 调 `service` → `RenderPage`，满足 `<= 6` 语句约束。
+  - `inbound/http/overview_router.go`：注册 `GET /admin/overview`（`mw.PageAuthz("/admin/overview")`），保留 `/admin/inventory/overview` 与 `/admin/inventory/purchases/overview`；控制器遵守 [分层判据](../AGENTS.md#分层判据)。
 - **组合根接线**（[install_commerce.go](../internal/routers/install_commerce.go)）：
   - `OverviewDeps` 注入 `Core`、`Orders`（`w.orders.Service`）、`Products`（`products`）、`Stock`（`inventories`）、`Purchase`（`w.purchases.Service`）、`FX`（`w.fx.Service`）。
 
@@ -170,7 +170,7 @@
 2. `go test -race ./internal/module/overview/... ./internal/module/order/... ./internal/module/inventory/... ./internal/module/purchase/... ./internal/module/correction/... ./internal/module/product/...`
 3. `go test -race ./public/test/overview/feature ./public/test/order/feature ./public/test/inventory/feature ./public/test/purchase/feature ./public/test/product/feature ./public/test/payment/feature`
 4. `go test ./internal/templates/...`（含 `TestAdminModuleTemplateLayout`、`TestAdminTemplateReferencesResolve`、`TestAdminFormControlBaseCoverageAllMigrated`、`TestCSSClassesUsedButUndefined` 等全包通过）
-5. `go test ./public/test/architecture`（全包通过，确认 `overview` 无 model/SQL、控制器语句数与行数达标）
+5. `go test ./public/test/architecture`（全包通过，确认 `overview` 无 model/SQL、控制器符合分层判据）
 6. 关键静态门禁脚本：
    - `bash scripts/check-permission-gaps.sh`
    - `bash scripts/check-i18n-keys-seeded.sh`（确认本阶段新增 key 零报错；若仓库存在既有并行轨道 video/timeline 报错，请在报告中明确区分）
