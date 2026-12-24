@@ -3,7 +3,7 @@ package projectdto
 // SiteSettingsForm 是「站点设置」页主表单的显式字段表。
 //
 // 字段名与模板控件逐字一致；URL 规则是按实体类型动态展开的 urlPattern_<kind>，
-// 因此完整校验（路径规则、GA4、脚本白名单、金额）仍在控制器侧做，
+// 因此路径规则、GA4、金额等校验由业务层执行，
 // 这里只负责把表单绑定成具名结构，让写端点契约有权威的字段来源。
 type SiteSettingsForm struct {
 	ProjectID string `form:"projectId"`

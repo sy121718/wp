@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 )
 
@@ -33,27 +32,6 @@ func TestMarkPagesStaleForSiteSettingsChange(t *testing.T) {
 	t.Log("未变不标、未注入不 panic —— 两条都成立")
 }
 
-func TestMergeSiteSettingsDetectsBuildVisibleChange(t *testing.T) {
-	raw := []byte(`{"headScripts":"<script>a</script>","siteName":"旧名"}`)
-
-	same, err := mergeSiteSettings(raw, projectcontract.SiteSettings{SiteName: "旧名"})
-	if err != nil {
-		t.Fatalf("合并失败: %v", err)
-	}
-	if siteSettingsDiffer(raw, same) {
-		t.Fatalf("同一份输入应判定为未变化：\n前 %s\n后 %s", raw, same)
-	}
-
-	changed, err := mergeSiteSettings(raw, projectcontract.SiteSettings{SiteName: "新名"})
-	if err != nil {
-		t.Fatalf("合并失败: %v", err)
-	}
-	if !siteSettingsDiffer(raw, changed) {
-		t.Fatal("站名改了却没被判定为变化")
-	}
-	t.Logf("未改 → 判定未变化；改站名 → 判定为变化")
-}
-
 type fakeScopedStaleMarker struct {
 	fakeStaleMarker
 	projectCalls []string
@@ -75,32 +53,6 @@ func TestMarkPagesStalePrefersProjectScopedPort(t *testing.T) {
 	if len(marker.projectCalls) != 2 || marker.projectCalls[0] != "proj-a" || marker.projectCalls[1] != "proj-b" {
 		t.Fatalf("期望按工程失效 [proj-a proj-b]，实际 %v", marker.projectCalls)
 	}
-}
-
-func TestStripProjectOwnedSettings(t *testing.T) {
-	raw := []byte(`{"siteName":"S","modules":{"cart":{"a":1}},"headScripts":"<script>1</script>","bodyScripts":"<script>2</script>","langURLMode":"all_prefix","custom":"keep"}`)
-	got, err := stripProjectOwnedSettings(raw)
-	if err != nil {
-		t.Fatalf("stripProjectOwnedSettings 失败: %v", err)
-	}
-	s := string(got)
-	for _, forbidden := range []string{`"modules"`, `"headScripts"`, `"bodyScripts"`, `"langURLMode"`} {
-		if contains := string(got); len(contains) > 0 && indexString(s, forbidden) >= 0 {
-			t.Errorf("结果不应保留 %s: %s", forbidden, s)
-		}
-	}
-	if indexString(s, `"siteName":"S"`) < 0 || indexString(s, `"custom":"keep"`) < 0 {
-		t.Errorf("结果应保留普通键与未知键: %s", s)
-	}
-}
-
-func indexString(s, sub string) int {
-	for i := 0; i+len(sub) <= len(s); i++ {
-		if s[i:i+len(sub)] == sub {
-			return i
-		}
-	}
-	return -1
 }
 
 func TestLocaleImpactIncludesDisabledWithActiveRoutes(t *testing.T) {

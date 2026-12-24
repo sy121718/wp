@@ -1,17 +1,14 @@
 package projecthttp
 
 import (
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-
 	"go_wp/pkg/web"
 )
 
@@ -138,25 +135,6 @@ func TestSiteSettingsTemplateRendersWithoutSiteScriptsKeys(t *testing.T) {
 	}
 	if !strings.Contains(out, `name="headScripts"`) {
 		t.Errorf("缺键时表单应渲染成空输入框，实际整块缺失")
-	}
-}
-
-func TestMergeSiteSettingsLeavesSiteScriptsUntouched(t *testing.T) {
-	raw := json.RawMessage(`{"headScripts":"<script>h</script>","bodyScripts":"<script>b</script>","siteName":"旧站名"}`)
-	got, err := mergeSiteSettings(raw, projectcontract.SiteSettings{SiteName: "新站名"})
-	if err != nil {
-		t.Fatalf("mergeSiteSettings: %v", err)
-	}
-	var obj map[string]json.RawMessage
-	if err := json.Unmarshal(got, &obj); err != nil {
-		t.Fatalf("合并结果不是 JSON 对象: %v", err)
-	}
-	var head, body string
-	if err := json.Unmarshal(obj["headScripts"], &head); err != nil || head != "<script>h</script>" {
-		t.Errorf("主设置保存不应改动 headScripts: %s (%v)", obj["headScripts"], err)
-	}
-	if err := json.Unmarshal(obj["bodyScripts"], &body); err != nil || body != "<script>b</script>" {
-		t.Errorf("主设置保存不应改动 bodyScripts: %s (%v)", obj["bodyScripts"], err)
 	}
 }
 

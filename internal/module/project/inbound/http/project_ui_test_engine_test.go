@@ -13,6 +13,7 @@ import (
 func newProjectUITestEngine(t *testing.T) *web.Router {
 	t.Helper()
 	router := web.New(nil)
+	view.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(view.FailureMiddleware(view.RenderFailure))
 	router.Use(view.UseSuccess(view.NewSuccessWriter()))

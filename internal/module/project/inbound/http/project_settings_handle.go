@@ -3,9 +3,7 @@ package projecthttp
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -15,14 +13,11 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
-	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/pathkit"
 )
 
 const (
@@ -163,173 +158,18 @@ func langURLOffWarning(mode string, rows []projectdto.LocaleRowResp) bool {
 	return enabled > 1
 }
 
-var errURLPatternConflict = errors.New("url pattern conflict")
-
-// siteURLPatterns 校验并归一站点设置表单里的 URL 规则（urlPattern_<kind>），并检测跨种类冲突。
-func siteURLPatterns(values map[string]string) (map[string]string, error) {
-	out := make(map[string]string, len(values))
-	for _, kind := range projectcontract.KnownURLKinds {
-		raw := strings.TrimSpace(values[kind])
-		if raw == "" {
-			continue
-		}
-		if perr := pathkit.ValidatePattern(raw); perr != nil {
-			return nil, perr
-		}
-		out[kind] = pathkit.NormalizeSitePath(raw)
-	}
-	seen := make(map[string]string, len(projectcontract.KnownURLKinds))
-	for _, kind := range projectcontract.KnownURLKinds {
-		eff := pathkit.NormalizeSitePath(projectcontract.URLPatternOf(kind, out))
-		if prev, ok := seen[eff]; ok {
-			return nil, fmt.Errorf("%w: %s vs %s (%s)", errURLPatternConflict, prev, kind, eff)
-		}
-		seen[eff] = kind
-	}
-	return out, nil
-}
-
-// siteSettingsPatternMsg 把路径模式校验失败转成页面消息，并留一条带真因的日志。
-func siteSettingsPatternMsg(projectID string, err error) facing.Msg {
-	logger.Scene("site_settings").With("project", projectID).Error(err, "URL 路径模式校验失败")
-	return projectMsgOf(urlPatternErrKey(err), "路径模式不合法，请按提示修正后重试")
-}
-
-// urlPatternErrKey 把路径模式的哨兵错误映射成业务错误键（界面文案归词条）。
-func urlPatternErrKey(err error) string {
-	switch {
-	case errors.Is(err, errURLPatternConflict):
-		return projectenums.ErrURLPatDup
-	case errors.Is(err, pathkit.ErrPatternEmpty):
-		return projectenums.ErrURLPatEmpty
-	case errors.Is(err, pathkit.ErrPatternTooLong):
-		return projectenums.ErrURLPatLong
-	case errors.Is(err, pathkit.ErrPatternNotAbsolute):
-		return projectenums.ErrURLPatAbs
-	case errors.Is(err, pathkit.ErrPatternHasQuery):
-		return projectenums.ErrURLPatQuery
-	case errors.Is(err, pathkit.ErrPatternBadChar):
-		return projectenums.ErrURLPatChar
-	case errors.Is(err, pathkit.ErrPatternNoPlaceholder):
-		return projectenums.ErrURLPatPlace
-	default:
-		return projectenums.ErrBadURLPattern
-	}
-}
-
-func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteSettingsForm](c)
+func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteSettingsForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
+		return nil, err
 	}
-	projectID := strings.TrimSpace(form.ProjectID)
-	name := strings.TrimSpace(form.Name)
-
-	if projectID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"))
-		return
-	}
-	if name == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrSiteSettingsNameRequired, "工程与站点名称不能为空"))
-		return
-	}
-
-	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: projectID})
-	if err != nil || project == nil {
-
-		if err != nil {
-			logger.Scene("settings").With("project", projectID).Error(err, "读取站点工程失败")
-		}
-
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"))
-		return
-	}
-
-	patterns, patErr := siteURLPatterns(form.URLPatterns())
-	if patErr != nil {
-		projectJump(c, false, siteSettingsPatternMsg(projectID, patErr))
-		return
-	}
-	ga4ID := ""
-	if raw := strings.TrimSpace(form.GA4MeasurementID); raw != "" {
-		id, ok := builder.NormalizeGA4MeasurementID(raw)
-		if !ok {
-			projectJump(c, false, projectMsgOf(projectenums.ErrGA4IDInvalid, "GA4 测量 ID 格式不合法（形如 G-XXXXXXXXXX，只允许字母与数字）"))
-			return
-		}
-		ga4ID = id
-	}
-
-	searchConsoleToken := ""
-	if raw := strings.TrimSpace(form.SearchConsoleVerification); raw != "" {
-		token, ok := builder.NormalizeSearchConsoleVerification(raw)
-		if !ok {
-			projectJump(c, false, projectMsgOf(projectenums.ErrGSCVerificationInvalid, "Search Console 验证 token 格式不合法（base64url：字母、数字、- 与 _，8~128 位）"))
-			return
-		}
-		searchConsoleToken = token
-	}
-
-	baseCents, baseErr := projectdto.ParseYuanToCents(form.ShippingBaseFee)
-	if baseErr != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrShippingBaseFeeInvalid, "基础运费金额不合法（负数 / 非数字 / 超上限）"))
-		return
-	}
-	thresholdCents, thresholdErr := projectdto.ParseYuanToCents(form.ShippingFreeThreshold)
-	if thresholdErr != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrShippingFreeThresholdInvalid, "满额免运费门槛金额不合法（同上）"))
-		return
-	}
-
-	if _, nerr := projectdto.NormalizeShippingPolicy(baseCents, thresholdCents); nerr != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrShippingFreeThresholdInvalid, "满额免运费门槛金额不合法（同上）"))
-		return
-	}
-
-	notFoundHTML := strings.TrimSpace(form.NotFoundHTML)
-	if len(notFoundHTML) > maxNotFoundHTMLLen {
-		projectJump(c, false, projectMsgOf(projectenums.ErrNotFoundHTMLTooLong, "自定义 404 页内容过长（上限 32 KiB）"))
-		return
-	}
-	settingsJSON, err := mergeSiteSettings(project.Settings, projectcontract.SiteSettings{
-		SiteName:         strings.TrimSpace(form.SiteName),
-		SiteDesc:         strings.TrimSpace(form.SiteDesc),
-		Domain:           strings.TrimSpace(form.Domain),
-		ContactEmail:     strings.TrimSpace(form.ContactEmail),
-		GA4MeasurementID: ga4ID,
-
-		SearchConsoleVerification: searchConsoleToken,
-		IndexNowKey:               strings.TrimSpace(form.IndexNowKey),
-
-		NotFoundHTML: notFoundHTML,
-		SitemapMode:  sitemapModeOfForm(form.SitemapMode),
-		URLPatterns:  patterns,
-
-		ShippingBaseFee:       baseCents,
-		ShippingFreeThreshold: thresholdCents,
-	})
+	form.ProjectID = strings.TrimSpace(form.ProjectID)
+	changed, err := projectservice.SaveSiteSettings(c.Request().Context(), h.projects, form)
 	if err != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
-		return
+		return nil, err
 	}
-
-	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
-	// 不把受独立入口/行锁保护的键从旧快照回写给 Update，由 Update 在行锁内保留最新值。
-	updateSettings, err := stripProjectOwnedSettings(settingsJSON)
-	if err != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
-		return
-	}
-	if _, err := h.projects.Update(c.Request().Context(), &projectcontract.UpdateReq{
-		ID: projectID, Name: name, Settings: updateSettings,
-	}); err != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
-		return
-	}
-
-	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), projectID, settingsChanged)
-	projectJump(c, true, siteSettingsSavedMsg)
+	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), form.ProjectID, changed)
+	return web.SuccessMessage(siteSettingsSavedMsg.Key, siteSettingsSavedMsg.Fallback), nil
 }
 
 // SaveSiteScripts 保存站点自定义 Head / Body 脚本（独立高权限写端点）。
@@ -347,17 +187,6 @@ func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) (web.Result, error
 	return web.SuccessMessage(siteSettingsSavedMsg.Key, siteSettingsSavedMsg.Fallback), nil
 }
 
-func siteSettingsDiffer(before, after json.RawMessage) bool {
-	var b, a map[string]any
-	if err := json.Unmarshal(before, &b); err != nil {
-		return true
-	}
-	if err := json.Unmarshal(after, &a); err != nil {
-		return true
-	}
-	return !reflect.DeepEqual(b, a)
-}
-
 func (h *siteSettingsAdminHandle) markPagesStaleForSiteSettingsChange(ctx context.Context, projectID string, changed bool) {
 	if !changed || h.pages == nil {
 		return
@@ -372,111 +201,6 @@ func (h *siteSettingsAdminHandle) markI18nStaleForProject(ctx context.Context, p
 		return scoped.MarkStaleForI18nProject(ctx, projectID)
 	}
 	return h.pages.MarkStaleForI18n(ctx)
-}
-
-// stripProjectOwnedSettings 剔除由独立入口维护的键（modules / 脚本 / langURLMode），
-// 防止 SaveSiteSettings 携带旧快照覆盖并发修改，由 Service.Update 在行锁内保留最新值。
-func stripProjectOwnedSettings(raw json.RawMessage) (json.RawMessage, error) {
-	obj := map[string]json.RawMessage{}
-	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &obj); err != nil {
-			return nil, err
-		}
-	}
-	for _, key := range []string{"modules", "headScripts", "bodyScripts", "langURLMode"} {
-		delete(obj, key)
-	}
-	return json.Marshal(obj)
-}
-
-const maxNotFoundHTMLLen = 32 * 1024
-
-func sitemapModeOfForm(raw string) string {
-	if strings.TrimSpace(raw) == "split" {
-		return "split"
-	}
-	return ""
-}
-
-func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings) (json.RawMessage, error) {
-	obj := map[string]json.RawMessage{}
-	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &obj); err != nil {
-			return nil, err
-		}
-	}
-	setMap := func(key string, value map[string]string) error {
-		if len(value) == 0 {
-			delete(obj, key)
-			return nil
-		}
-		encoded, err := json.Marshal(value)
-		if err != nil {
-			return err
-		}
-		obj[key] = encoded
-		return nil
-	}
-	setString := func(key, value string) error {
-		if value == "" {
-			delete(obj, key)
-			return nil
-		}
-		encoded, err := json.Marshal(value)
-		if err != nil {
-			return err
-		}
-		obj[key] = encoded
-		return nil
-	}
-
-	setInt64 := func(key string, value int64) error {
-		if value == 0 {
-			delete(obj, key)
-			return nil
-		}
-		obj[key] = json.RawMessage(strconv.FormatInt(value, 10))
-		return nil
-	}
-
-	if err := setInt64("shippingBaseFee", fields.ShippingBaseFee); err != nil {
-		return nil, err
-	}
-	if err := setInt64("shippingFreeThreshold", fields.ShippingFreeThreshold); err != nil {
-		return nil, err
-	}
-	if err := setString("siteName", fields.SiteName); err != nil {
-		return nil, err
-	}
-	if err := setString("siteDesc", fields.SiteDesc); err != nil {
-		return nil, err
-	}
-	if err := setString("domain", fields.Domain); err != nil {
-		return nil, err
-	}
-	if err := setMap("urlPatterns", fields.URLPatterns); err != nil {
-		return nil, err
-	}
-	if err := setString("contactEmail", fields.ContactEmail); err != nil {
-		return nil, err
-	}
-	if err := setString("ga4MeasurementId", fields.GA4MeasurementID); err != nil {
-		return nil, err
-	}
-	if err := setString("searchConsoleVerification", fields.SearchConsoleVerification); err != nil {
-		return nil, err
-	}
-	if err := setString("indexNowKey", fields.IndexNowKey); err != nil {
-		return nil, err
-	}
-
-	if err := setString("notFoundHtml", fields.NotFoundHTML); err != nil {
-		return nil, err
-	}
-	if err := setString("sitemapMode", fields.SitemapMode); err != nil {
-		return nil, err
-	}
-	return json.Marshal(obj)
 }
 
 func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []projectdto.LocaleRowResp {

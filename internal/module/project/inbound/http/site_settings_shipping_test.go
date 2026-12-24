@@ -2,7 +2,7 @@ package projecthttp
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,16 +14,25 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
+	"go_wp/public/lang"
 )
 
 type fakeShippingProjects struct {
 	projectcontract.ProjectService
-	settings json.RawMessage
-	updated  json.RawMessage
-	updates  int
+	settings  json.RawMessage
+	updated   json.RawMessage
+	updates   int
+	detailErr error
+	missing   bool
 }
 
 func (f *fakeShippingProjects) Detail(_ context.Context, req *projectcontract.DetailReq) (*projectcontract.ProjectResp, error) {
+	if f.detailErr != nil || f.missing {
+		return nil, f.detailErr
+	}
 	return &projectcontract.ProjectResp{ID: req.ID, Name: "站点", Settings: f.settings}, nil
 }
 
@@ -119,7 +128,50 @@ func assertJumpErr(t *testing.T, rec *httptest.ResponseRecorder, wantSub string)
 	}
 }
 
+func TestSaveSiteSettingsReadFailure(t *testing.T) {
+	useSiteSettingsVocabulary(t)
+	for _, tc := range []struct {
+		name   string
+		err    error
+		status int
+	}{
+		{"空结果", nil, http.StatusNotFound},
+		{"不存在", projectenums.Err(projectenums.ErrProjectNotFound), http.StatusNotFound},
+		{"读取失败", errors.New("private detail failure"), http.StatusInternalServerError},
+		{"带状态的错误", facing.WithStatus(projectenums.Err(projectenums.ErrProjectNotFound), http.StatusForbidden), http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			projects := &fakeShippingProjects{missing: true, detailErr: tc.err}
+			rec := postSiteSettingsSave(t, projects, shippingSaveForm(nil))
+			if (tc.status == http.StatusNotFound && !strings.Contains(rec.Body.String(), "工程不存在")) || rec.Code != tc.status || projects.updates != 0 || strings.Contains(rec.Body.String(), "private detail failure") || !strings.Contains(rec.Body.String(), "data-ui-error") {
+				t.Fatalf("读取失败后响应不正确：%d %s，写入 %d 次", rec.Code, rec.Body, projects.updates)
+			}
+		})
+	}
+}
+
+func useSiteSettingsVocabulary(t *testing.T) {
+	t.Helper()
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := map[string]map[string]string{}
+	codes := map[string]int{}
+	for _, key := range []string{projectenums.ErrProjectNotFound, projectenums.ErrShippingBaseFeeInvalid, projectenums.ErrShippingFreeThresholdInvalid} {
+		entry, ok := seed.Lookup(lang.LangZhCN, key)
+		if !ok {
+			t.Fatalf("缺少站点设置词条 %q", key)
+		}
+		data[key] = map[string]string{lang.LangZhCN: entry.Value}
+		codes[key] = entry.HTTPCode
+	}
+	i18n.InjectForTest(data, codes)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+}
 func TestSaveSiteSettingsShippingFeeRejectsInvalid(t *testing.T) {
+	useSiteSettingsVocabulary(t)
+
 	cases := []struct {
 		name    string
 		field   string
