@@ -518,20 +518,7 @@ func InstallOnRouter(r *web.Router) {
 	r.SetErrorHandler(FailScene)
 	successWriter := NewSuccessWriter()
 	r.SetSuccessHandler(func(c *web.Ctx, key, fallback string, args ...string) {
-		fact := SuccessFact{Key: key, Fallback: fallback, Args: args}
-		if writeActionSuccess(c, fact) {
-			return
-		}
-		if c == nil || c.Written() || c.GetBool(ctxSuccessWritten) {
-			return
-		}
-		c.Set(ctxSuccessWritten, true)
-		c.SetHeader("Cache-Control", "no-store")
-		successWriter(c, fact)
-		if !c.Written() && len(c.Errors()) > 0 {
-			errs := c.Errors()
-			FailScene(c, "template", errs[len(errs)-1])
-		}
+		writeSuccess(c, SuccessFact{Key: key, Fallback: fallback, Args: args}, successWriter)
 	})
 	r.SetViewPreparer(PrepareResult)
 	r.SetJSONResponder(func(c *web.Ctx, status int, message string, data any) error {

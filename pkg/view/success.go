@@ -49,38 +49,36 @@ func SuccessMessage(c *web.Ctx, key, fallback string, args ...string) {
 	SuccessWith(c, SuccessFact{Key: key, Fallback: fallback, Args: args})
 }
 
-func writeActionSuccess(c *web.Ctx, fact SuccessFact) bool {
-	if c == nil || c.Protocol != web.ProtocolAction {
-		return false
-	}
-	if !c.Written() && !c.GetBool(ctxSuccessWritten) {
-		c.Set(ctxSuccessWritten, true)
-		response.Action(c, http.StatusOK, response.UIMessage{Message: response.ResolveSuccess(c, fact.Key, fact.Fallback, fact.Args...)})
-	}
-	return true
+// SuccessWith 直接交付消息事实，HTML 使用当前请求装配的成功组件。
+func SuccessWith(c *web.Ctx, fact SuccessFact) {
+	writeSuccess(c, fact, nil)
 }
 
-// SuccessWith 把成功事实交给统一出口；未装配时按失败处理，不静默成功。
-func SuccessWith(c *web.Ctx, fact SuccessFact) {
-	if c == nil {
+func writeSuccess(c *web.Ctx, fact SuccessFact, writer SuccessWriter) {
+	if c == nil || c.Written() || c.GetBool(ctxSuccessWritten) {
 		return
 	}
-	if c.Written() || c.GetBool(ctxSuccessWritten) {
-		return
-	}
-	if writeActionSuccess(c, fact) {
-		return
-	}
-	raw, ok := c.Get(ctxSuccessWriter)
-	if ok {
-		if write, ok := raw.(SuccessWriter); ok && write != nil {
-			c.Set(ctxSuccessWritten, true)
-			c.SetHeader("Cache-Control", "no-store")
-			write(c, fact)
+	c.Set(ctxSuccessWritten, true)
+	c.SetHeader("Cache-Control", "no-store")
+	switch c.Protocol {
+	case web.ProtocolAction:
+		response.Action(c, http.StatusOK, response.UIMessage{Message: response.ResolveSuccess(c, fact.Key, fact.Fallback, fact.Args...)})
+	case web.ProtocolJSON:
+		response.SuccessMsg(c, fact.Key, fact.Fallback, fact.Args...)
+	default:
+		if writer == nil {
+			raw, _ := c.Get(ctxSuccessWriter)
+			writer, _ = raw.(SuccessWriter)
+		}
+		if writer == nil {
+			FailScene(c, "view", errors.New("成功出口未装配：路由缺 SuccessWriter"))
 			return
 		}
+		writer(c, fact)
+		if errs := c.Errors(); !c.Written() && len(errs) > 0 {
+			FailScene(c, "template", errs[len(errs)-1])
+		}
 	}
-	FailScene(c, "view", errors.New("成功出口未装配：路由缺 SuccessWriter"))
 }
 
 // FailParam 输出参数错误（400），沿用共享的参数错误 key。

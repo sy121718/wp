@@ -91,8 +91,12 @@ func InternalMsg() facing.Msg {
 	return facing.Msg{Key: InternalKey, Fallback: InternalFallback}
 }
 
-func SuccessMsg(c *web.Ctx, m facing.Msg, data ...interface{}) {
-	SuccessWithMessage(c, MsgText(c, m), data...)
+// SuccessMsg 把成功事实按普通 JSON 协议写出，已取词的消息不再作为 key 解析。
+func SuccessMsg(c *web.Ctx, key, fallback string, args ...string) {
+	writeResponse(c, http.StatusOK, Response{
+		Code:    http.StatusOK,
+		Message: ResolveSuccess(c, key, fallback, args...),
+	})
 }
 
 func ErrorMsg(c *web.Ctx, code int, m facing.Msg) {

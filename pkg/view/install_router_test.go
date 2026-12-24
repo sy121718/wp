@@ -4,10 +4,13 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"go_wp/pkg/facing"
+	"go_wp/pkg/jsonx"
+	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
@@ -116,5 +119,47 @@ func TestInstallOnRouterEndToEnd(t *testing.T) {
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/fail", nil))
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"code":400`) {
 		t.Fatalf("JSON 失败出口异常：code=%d body=%q", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSuccessUsesDeclaredProtocol(t *testing.T) {
+	mem := jet.NewInMemLoader()
+	mem.Set(view.SuccessTemplate, `<p role="status">操作成功</p>`)
+	r := web.New(viewjet.NewJetHTMLRenderWithSet(jet.NewSet(mem)))
+	view.InstallOnRouter(r)
+	api := r.Group("/api").JSON()
+	api.POST("/default", func(*web.Ctx) (web.Result, error) {
+		return web.Success(), nil
+	})
+	custom := func(*web.Ctx) (web.Result, error) {
+		return web.SuccessMessage("demoSaved", "已保存%s条", "3"), nil
+	}
+	api.POST("/message", custom)
+	api.POST("/direct", func(c *web.Ctx) {
+		view.SuccessMessage(c, "demoSaved", "已保存%s条", "3")
+		view.Success(c)
+	})
+	r.POST("/action", custom).Action()
+	for _, tc := range []struct{ path, message, action string }{
+		{"/api/default", "操作成功", ""},
+		{"/api/message", "已保存3条", ""},
+		{"/api/direct", "已保存3条", ""},
+		{"/action", "已保存3条", "1"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, tc.path, nil)
+			req.Header.Set("Accept", "text/html")
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if tc.action == "" && rec.Header().Get(response.HeaderMessage) != url.PathEscape(tc.message) {
+				t.Fatalf("JSON 成功响应缺少取词后的消息头：%v %s", rec.Header(), rec.Body.String())
+			}
+			var got response.Response
+			if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") ||
+				rec.Header().Get("X-UI-Action") != tc.action || rec.Header().Get("Cache-Control") != "no-store" ||
+				jsonx.Unmarshal(rec.Body.Bytes(), &got) != nil || got.Code != rec.Code || got.Message != tc.message || got.Data != nil {
+				t.Fatalf("成功协议错误：%d %v %s", rec.Code, rec.Header(), rec.Body.String())
+			}
+		})
 	}
 }
