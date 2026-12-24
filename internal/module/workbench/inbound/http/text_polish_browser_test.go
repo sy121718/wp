@@ -80,6 +80,7 @@ func TestEditorTextPolishBrowser(t *testing.T) {
 	router.GET("/api/media/list", func(c *web.Ctx) {
 		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
 	})
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)

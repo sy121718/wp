@@ -55,8 +55,8 @@ function syncRichValue(ctx: ControlContext, path: string, input: HTMLInputElemen
     ctx.self.snapshot();
     set(ctx, path, html);
     ctx.self.renderTree(); ctx.self.renderUI();
-    var nid = ctx.node && ctx.node.id ? ctx.node.id : '';
-    if (nid) { ctx.self.patchCanvas(nid); } else { ctx.self.refreshCanvas(); }
+    // Trix 已防抖，立即落定这笔历史，沿统一画布路径回写脏节点。
+    ctx.self.flushCanvas();
     if (unbound && ctx.self.syncInspector) { ctx.self.syncInspector(); }
 }
 

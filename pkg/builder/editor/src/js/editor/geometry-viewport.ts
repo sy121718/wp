@@ -261,13 +261,8 @@ export function installGeometryRuler(): void {
 export function installStageViewport(self: EditorInstance): void {
   const wrap = document.querySelector<HTMLElement>(".wb-canvas-wrap");
   const frame = document.getElementById("wb-canvas-frame") as HTMLElement | null;
-  if (!wrap || !frame || wrap.querySelector("[data-wb-viewport-shell]")) return;
-
-  const shell = document.createElement("div");
-  shell.dataset.wbViewportShell = "";
-  shell.style.cssText =
-    "position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;height:100%;min-width:0;min-height:0;padding:0 12px;box-sizing:border-box;";
-  frame.parentNode!.insertBefore(shell, frame);
+  const shell = frame?.closest<HTMLElement>("[data-wb-viewport-shell]");
+  if (!wrap || !frame || !shell || shell.querySelector("[data-wb-width-handle]")) return;
 
   const makeHandle = (side: "left" | "right"): HTMLButtonElement => {
     const handle = document.createElement("button");
@@ -283,7 +278,9 @@ export function installStageViewport(self: EditorInstance): void {
   };
   const leftHandle = makeHandle("left");
   const rightHandle = makeHandle("right");
-  shell.append(leftHandle, frame, rightHandle);
+  // 移动已加载的 iframe 会重新请求预览并丢失桥接状态。
+  shell.prepend(leftHandle);
+  shell.append(rightHandle);
 
   const tools = document.querySelector<HTMLElement>(".wb-canvas-tools");
   const info = document.createElement("span");
