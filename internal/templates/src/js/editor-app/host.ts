@@ -207,8 +207,10 @@ function showConflictDialog(
   if (typeof dlg.showModal === "function") dlg.showModal(); else cancel();
 }
 
-function isConflictError(error: { status?: number; message?: string } | null | undefined): boolean {
-  return !!error && error.status === 409;
+function instanceConflictKey(data: unknown): unknown {
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      !Object.prototype.hasOwnProperty.call(data, "errorKey")) return;
+  return (data as Record<string, unknown>)["errorKey"];
 }
 
 /** 宿主依赖：应用在启动时显式传入，工具不猜。 */
@@ -787,26 +789,25 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         message?: string;
         data?: unknown;
       }): Promise<Record<string, unknown>> {
-        if (
-          isConflictError(error) &&
-          target &&
-          target.type === "instance" &&
-          !String(error.message || "").includes("版本") &&
-          !String(JSON.stringify(error.data || "")).includes("ErrDraftClash")
-        ) {
-          return new Promise<Record<string, unknown>>(function (resolve, reject) {
-            var message = error.message || "这次改动会让本商品转为独立文档，继续？";
-            var accept = function () {
-              body["confirmDetach"] = true;
-              request(url, body).then(function (data) { clearBackup(); resolve(data); }, reject);
-            };
-            window.WBUI.confirm(message, accept, {
-              title: "转为独立文档", ok: "继续保存", cancel: "取消",
-              onCancel: function () { reject(error); },
+        if (!error || error.status !== 409) throw error;
+        if (target && target.type === "instance") {
+          var key = instanceConflictKey(error.data);
+          if (key === "ErrWbDetachOK") {
+            return new Promise<void>(function (resolve, reject) {
+              var message = error.message || "这次改动会让本商品转为独立文档，继续？";
+              window.WBUI.confirm(message, resolve, {
+                title: "转为独立文档", ok: "继续保存", cancel: "取消",
+                onCancel: function () { reject(error); },
+              });
+            }).then(function () {
+              return request(url, { ...body, confirmDetach: true });
+            }).then(function (data) {
+              clearBackup();
+              return data;
             });
-          });
+          }
+          if (key !== "ErrDraftClash") throw error;
         }
-        if (!isConflictError(error)) throw error;
         return new Promise<Record<string, unknown>>(function (resolve, reject) {
           var finishConflict = function (peer: ConflictPeer): void {
             showConflictDialog(

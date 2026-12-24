@@ -27,6 +27,7 @@ const assert = require("node:assert/strict");
 
 // 应用宿主适配器：保存/发布/预览/冲突确认的实际载荷与拒绝语义。
 function loadHost(meta, options = {}) {
+  const backups = new Map();
   const requests = [];
   const confirmAnswer = options.confirm !== false;
   const navigations = [];
@@ -65,11 +66,10 @@ function loadHost(meta, options = {}) {
       (sourceMode ? "/../../../src/js/editor-app/host.ts" : "/host.js"),
     "utf8",
   );
-  const mod = stripModuleSyntax(
-    sourceMode
-      ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
-      : raw
-  );
+  const mod = sourceMode
+    ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
+        .replace(/export\s+function createEditorHost/, "function createEditorHost")
+    : stripModuleSyntax(raw);
   const sandbox = {
     module: { exports: {} },
     exports: {},
@@ -88,6 +88,7 @@ function loadHost(meta, options = {}) {
     "document",
     "fetch",
     "location",
+    "localStorage",
     mod +
       "\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;",
   );
@@ -105,6 +106,7 @@ function loadHost(meta, options = {}) {
         throw new Error("unexpected fetch");
       }),
     window.location,
+    { setItem: (k, v) => backups.set(k, v), removeItem: k => backups.delete(k) },
   );
   return {
     host: context.createEditorHost({
@@ -116,6 +118,7 @@ function loadHost(meta, options = {}) {
       openBusinessPreset() {},
     }),
     context,
+    backups,
     requests,
     navigations,
     window,
@@ -184,30 +187,99 @@ test("保存载荷只来自 meta 目标描述与当前版本，不猜路径", as
   assert.deepEqual(data, { version: 2 });
 });
 
-test("实例 409 需确认才带 confirmDetach 重试，取消则原样抛错", async () => {
-  const meta = {
-    pageId: "i1",
-    target: { type: "instance", save: { path: "/api/instance/save" } },
-  };
-  const conflict = () => {
-    const e = new Error("会转为独立文档");
-    e.status = 409;
-    return e;
-  };
-  const { host, requests } = loadHost(meta, {
-    respond: (url, body, n) => (n === 1 ? conflict() : { version: 3 }),
+const instanceMeta = {
+  pageId: "i1",
+  projectId: "proj",
+  target: { type: "instance", save: { path: "/api/instance/save" } },
+};
+const conflict = (message, data, status = 409) =>
+  Object.assign(new Error(message), { status, data });
+
+test("实例只按确认键提示，重复确认也仅携带 confirmDetach 重试一次", async () => {
+  const error = conflict("此版本将转为独立文档", { errorKey: "ErrWbDetachOK" });
+  const { host, requests, window, backups } = loadHost(instanceMeta, {
+    respond: (url, body, n) => n === 1 ? error : { version: 3 },
   });
+  window.WBUI.confirm = (message, accept) => {
+    assert.equal(message, error.message);
+    accept();
+    accept();
+  };
   const wb = { draftVersion: 1, doc: { root: [] } };
   const ok = await host.save(wb, JSON.stringify(wb.doc));
   assert.equal(requests.length, 2);
-  assert.equal(requests[1].body.confirmDetach, true);
+  assert.equal(requests[0].body.confirmDetach, undefined);
+  assert.deepEqual(requests[1].body, { ...requests[0].body, confirmDetach: true });
   assert.equal(requests[1].body.freezeBindings, undefined);
   assert.equal(ok.version, 3);
-  const rejected = conflict();
-  const cancelled = loadHost(meta, { confirm: false, respond: () => rejected });
-  await assert.rejects(() => cancelled.host.save(wb, JSON.stringify(wb.doc)), err => err === rejected);
-  assert.equal(cancelled.requests.length, 1);
-  assert.equal(cancelled.requests[0].body.confirmDetach, undefined);
+  assert.equal(backups.size, 0);
+});
+
+test("实例取消确认或确认后再次冲突，原样返回错误并保留草稿", async () => {
+  const first = conflict("Detach this entry?", { errorKey: "ErrWbDetachOK" });
+  const second = conflict("Still needs confirmation", { errorKey: "ErrWbDetachOK" });
+  for (const confirm of [false, true]) {
+    const env = loadHost(instanceMeta, {
+      confirm, respond: (url, body, n) => n === 1 ? first : second,
+    });
+    const wb = { draftVersion: 1, doc: { root: [] } };
+    const raw = JSON.stringify(wb.doc);
+    await assert.rejects(env.host.save(wb, raw), err => err === (confirm ? second : first));
+    assert.equal(env.requests.length, confirm ? 2 : 1);
+    assert.equal(env.requests[0].body.confirmDetach, undefined);
+    assert.equal(env.backups.get("wb:draft:instance:i1:default"), raw);
+  }
+});
+
+test("实例未知冲突、伪键与非 409 不弹窗、不读取对方版本、不重试且保留本地编辑", async () => {
+  const errors = [
+    undefined, null, "ErrWbDetachOK", { message: "ErrWbDetachOK" },
+    { nested: { errorKey: "ErrDraftClash" } }, { errorKey: "ErrWbDetachOK-extra" },
+    { errorKey: ["ErrWbDetachOK"] }, Object.create({ errorKey: "ErrWbDetachOK" }),
+  ].map(data => conflict("转为独立文档", data));
+  errors.push(conflict("版本冲突", { errorKey: "Unknown" }),
+    conflict("Detach?", { errorKey: "ErrWbDetachOK" }, 403));
+  for (const error of errors) {
+    const env = loadHost(instanceMeta, { respond: () => error });
+    env.window.WBUI.confirm = () => assert.fail("不应请求脱离确认");
+    const wb = { draftVersion: 1, doc: { root: ["local"] } };
+    const raw = JSON.stringify(wb.doc);
+    await assert.rejects(env.host.save(wb, raw), err => err === error);
+    assert.equal(env.requests.length, 1);
+    assert.equal(env.backups.get("wb:draft:instance:i1:default"), raw);
+    assert.deepEqual(wb, { draftVersion: 1, doc: { root: ["local"] } });
+  }
+});
+
+test("实例按版本键、页面按原有 409 协议读取最新草稿并展示冲突对话框", async () => {
+  for (const type of ["instance", "page"]) {
+    const instance = type === "instance";
+    const error = conflict("Edit conflict", instance ? { errorKey: "ErrDraftClash" } : undefined);
+    const reads = [];
+    const env = loadHost(instance ? instanceMeta : {
+      pageId: "i1", projectId: "proj", target: { type, save: { path: "/api/page/save" } },
+    }, {
+      respond: () => error,
+      fetch: async url => {
+        reads.push(url);
+        return { json: async () => ({ data: { draftVersion: 4 } }) };
+      },
+    });
+    let dialogs = 0;
+    env.document.createElement = tag => Object.assign(new EventTarget(), {
+      style: {}, appendChild() {}, setAttribute() {},
+      showModal() {
+        assert.equal(tag, "dialog");
+        dialogs++;
+        this.dispatchEvent(new Event("cancel", { cancelable: true }));
+      },
+    });
+    const wb = { draftVersion: 1, doc: { root: [] } };
+    await assert.rejects(env.host.save(wb, JSON.stringify(wb.doc)), err => err === error);
+    assert.equal(dialogs, 1);
+    assert.equal(env.requests.length, 1);
+    assert.deepEqual(reads, [instance ? "/api/presentation/get?id=i1&projectId=proj" : "/api/page/detail?id=i1&projectId=proj"]);
+  }
 });
 
 test("区块保存后仅在文档未变且回跳安全时导航，请求期间输入不回跳", async () => {

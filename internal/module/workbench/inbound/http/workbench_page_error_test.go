@@ -284,8 +284,9 @@ func (workbenchTemplatePreviewStub) PreviewInstance(context.Context, *presentati
 
 type workbenchInstanceStub struct {
 	presentationcontract.PresentationService
-	inst *presentationdto.InstanceResp
-	err  error
+	inst  *presentationdto.InstanceResp
+	saved *presentationdto.SaveOverrideReq
+	err   error
 }
 
 func (s *workbenchInstanceStub) Get(_ context.Context, _ *presentationdto.GetReq) (*presentationdto.InstanceResp, error) {

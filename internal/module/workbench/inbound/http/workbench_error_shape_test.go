@@ -3,6 +3,7 @@ package workbenchhttp
 import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web/webtest"
 	"go_wp/public/lang"
 	"net/http"
@@ -89,7 +90,8 @@ func TestInspectorHandleInternalErrorExitsAreControlled(t *testing.T) {
 func TestInstanceSaveNotAssembledReturnsJSON(t *testing.T) {
 	handle := &Handle{}
 	router := web.New(nil)
-	router.POST("/workbench/instance/save", handle.InstanceSave)
+	pageview.InstallOnRouter(router)
+	router.Scene(workbenchErrScene).JSON().POST("/workbench/instance/save", handle.InstanceSave)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/instance/save?lang=zh-CN",

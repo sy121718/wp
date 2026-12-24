@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	workbenchenums "go_wp/internal/module/workbench/enums"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
@@ -50,7 +51,10 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 		// 实例跟随模板时，只有明确确认分离才能保存。这不是版本冲突。
 		if c.Request().URL.Path == "/workbench/instance/save" {
 			if body["confirmDetach"] != true {
-				c.JSON(http.StatusConflict, map[string]any{"code": 409, "message": "这次改动会让本商品转为独立文档，继续？"})
+				c.JSON(http.StatusConflict, map[string]any{
+					"code": 409, "message": "这次改动会让本商品转为独立文档，继续？",
+					"data": map[string]any{"errorKey": workbenchenums.ErrDetachConfirmRequired},
+				})
 				return
 			}
 			c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2, "renderMode": "document"}})

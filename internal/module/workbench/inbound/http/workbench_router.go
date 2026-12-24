@@ -85,8 +85,9 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 
 	g.Group("").Page().POST("/workbench/template/preview", mw.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
 
-	g.POST("/workbench/instance/save", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
-	g.Group("").Scene(workbenchErrScene).JSON().POST("/workbench/instance/reapply", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceReapply)
+	instances := g.Scene(workbenchErrScene).JSON()
+	instances.POST("/workbench/instance/save", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
+	instances.POST("/workbench/instance/reapply", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceReapply)
 
 	g.POST("/workbench/navigation/create", mw.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
 

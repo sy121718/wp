@@ -1,8 +1,6 @@
 package workbenchhttp
 
 import (
-	"errors"
-	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/url"
 	"strings"
@@ -20,6 +18,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -280,29 +279,47 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 }
 
 // InstanceSave 保存实例的独立文档。
-func (h *Handle) InstanceSave(c *web.Ctx) {
+func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
 	if h.instances == nil {
-
-		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(response.InternalKey))
-		return
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
-	body, err := binding.ParseJSON[presentationdto.WorkbenchSaveReq](c)
-	if err != nil || body.Override().InstanceID == "" || len(body.DraftDocument) == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, "workbench", workbenchShortError(workbenchenums.ErrSaveParamsIncomplete))
-		return
-	}
-	req := body.Override()
-	res, err := h.instances.SaveOverrideDocument(c.Request().Context(), req)
+	body, err := binding.JSON[presentationdto.WorkbenchSaveReq](c)
 	if err != nil {
-		h.failInstanceSave(c, err)
-		return
+		return nil, err
 	}
-	mode := presentationdto.RenderModeTemplate
-	if res != nil && res.RenderMode != "" {
-		mode = res.RenderMode
+	if strings.TrimSpace(body.ID) == "" || len(body.DraftDocument) == 0 {
+		return nil, workbenchShortError(workbenchenums.ErrSaveParamsIncomplete)
 	}
+	res, err := h.instances.SaveOverrideDocument(c.Request().Context(), body.Override())
+	if err != nil {
+		return nil, instanceSaveError(c, err)
+	}
+	data := map[string]any{"renderMode": presentationdto.RenderModeTemplate}
+	if res != nil {
+		data["draftVersion"] = res.DraftVersion
+		if res.RenderMode != "" {
+			data["renderMode"] = res.RenderMode
+		}
+	}
+	return web.OK(data), nil
+}
 
-	response.SuccessWithMessage(c, "", map[string]any{"renderMode": mode})
+// 冲突只交付编辑器可处理的公开键，编译诊断仅记入日志。
+func instanceSaveError(c *web.Ctx, err error) error {
+	fact, _ := facing.FactOf(err)
+	switch fact.Key {
+	case presentationenums.ErrDraftClash:
+		return response.WithErrorKey(presentationenums.DraftVersionConflict())
+	case presentationenums.ErrDetachConfirmRequired:
+		conflict := facing.WithStatus(workbenchShortError(workbenchenums.ErrDetachConfirmRequired), http.StatusConflict)
+		return response.WithErrorKey(conflict)
+	}
+	logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")
+	public := facing.NewMessage(workbenchenums.MsgCompileFailed, workbenchCompileFallback)
+	if key, ok := workbenchservice.InstanceSaveFacingKey(err.Error()); ok {
+		public = facing.New(key)
+	}
+	return facing.WithStatus(public, http.StatusUnprocessableEntity)
 }
 
 // InstanceReapply 在编辑器内把独立文档实例切回「跟随云模板」模式。
@@ -319,24 +336,4 @@ func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return web.OK(map[string]any{"renderMode": res.RenderMode}), nil
-}
-
-func (h *Handle) failInstanceSave(c *web.Ctx, err error) {
-	if strings.TrimSpace(err.Error()) == presentationenums.ErrDetachConfirmRequired {
-		pageview.FailStatus(c, http.StatusConflict, "workbench", workbenchShortError(workbenchenums.ErrDetachConfirmRequired))
-		return
-	}
-	if errors.Is(err, presentationenums.DraftVersionConflict()) || strings.TrimSpace(err.Error()) == presentationenums.ErrDraftClash {
-		msg := response.MessageOf(c, workbenchErrScene, facing.New(presentationenums.ErrDraftClash))
-		response.ErrorWithData(c, http.StatusConflict, msg, map[string]string{"errorKey": presentationenums.ErrDraftClash})
-		return
-	}
-	logger.Scene("workbench").With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")
-	message := workbenchCompileFallbackText(c)
-	if key, ok := workbenchservice.InstanceSaveFacingKey(err.Error()); ok {
-		if text := workbenchFacingText(c, key); text != "" {
-			message = text
-		}
-	}
-	pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(message))
 }

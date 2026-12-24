@@ -2,19 +2,25 @@ package workbenchhttp
 
 import (
 	"context"
-	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 
 	contentcontract "go_wp/internal/module/content/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	productcontract "go_wp/internal/module/product/contract"
+	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -110,28 +116,85 @@ func TestWave4BL10nSlotViewsCopiesApprovedSourceAndSuggestions(t *testing.T) {
 	}
 }
 
+func (s *workbenchInstanceStub) SaveOverrideDocument(_ context.Context, req *presentationdto.SaveOverrideReq) (*presentationdto.InstanceResp, error) {
+	s.saved = req
+	return s.inst, s.err
+}
+
 func TestWave4BFailInstanceSaveDraftClashReturnsErrorKey(t *testing.T) {
-	h := New(workbenchservice.New(nil, nil, nil, nil, nil), nil, nil, nil, nil, nil)
-	router := web.New(nil)
-	router.POST("/workbench/instance/save", func(c *web.Ctx) {
-		h.failInstanceSave(c, presentationenums.DraftVersionConflict())
-	})
-	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/workbench/instance/save?lang=en-US", nil)
-	router.ServeHTTP(w, req)
-	if w.Code != http.StatusConflict {
-		t.Fatalf("期望 409，实际 %d: %s", w.Code, w.Body.String())
-	}
-	var payload struct {
-		Data struct {
-			ErrorKey string `json:"errorKey"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
-		t.Fatalf("响应非 JSON: %v body=%s", err, w.Body.String())
-	}
-	if payload.Data.ErrorKey != presentationenums.ErrDraftClash {
-		t.Fatalf("期望 errorKey=%q，实际 %q body=%s", presentationenums.ErrDraftClash, payload.Data.ErrorKey, w.Body.String())
+	const valid = `{"id":" i1 ","projectId":"p1","draftDocument":{"root":[]},"expectedVersion":7,"confirmDetach":true,"freezeBindings":true}`
+	initial := strings.Replace(valid, `"expectedVersion":7`, `"expectedVersion":0`, 1)
+	for _, tc := range []struct {
+		name, body string
+		err        error
+		status     int
+		key, mode  string
+	}{
+		{"初始零版本冲突", initial, presentationenums.DraftVersionConflict(), 409, presentationenums.ErrDraftClash, ""},
+		{"草稿冲突", valid, presentationenums.DraftVersionConflict(), 409, presentationenums.ErrDraftClash, ""},
+		{"包装冲突", valid, fmt.Errorf("private: %w", presentationenums.DraftVersionConflict()), 409, presentationenums.ErrDraftClash, ""},
+		{"脱离确认", valid, presentationenums.Err(presentationenums.ErrDetachConfirmRequired), 409, workbenchenums.ErrDetachConfirmRequired, ""},
+		{"包装脱离确认", valid, fmt.Errorf("private: %w", presentationenums.Err(presentationenums.ErrDetachConfirmRequired)), 409, workbenchenums.ErrDetachConfirmRequired, ""},
+		{"保存拒绝", valid, fmt.Errorf("%s: private", presentationenums.ErrBuildFailed), 422, "", ""},
+		{"未知内部错误", valid, fmt.Errorf("private"), 422, "", ""},
+		{"文档缺失", `{"id":"i1"}`, nil, 400, "", ""},
+		{"实例缺失", `{"id":" ","draftDocument":{}}`, nil, 400, "", ""},
+		{"非法正文", "{", nil, 400, "", ""},
+		{"分块请求超限", valid + strings.Repeat(" ", 256), nil, 413, "", ""},
+		{"独立文档", valid, nil, 200, "", presentationdto.RenderModeDocument},
+		{"默认模式", valid, nil, 200, "", presentationdto.RenderModeTemplate},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &workbenchInstanceStub{err: tc.err}
+			if tc.mode == presentationdto.RenderModeDocument {
+				s.inst = &presentationdto.InstanceResp{RenderMode: tc.mode, DraftVersion: 31}
+			}
+			h := &Handle{instances: s}
+			router := web.New(nil)
+			pageview.InstallOnRouter(router)
+			router.Use(mw.RequestBodyLimitMiddleware(256, 256))
+			router.Scene(workbenchErrScene).JSON().POST("/workbench/instance/save", h.InstanceSave)
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, "/workbench/instance/save?lang=en-US", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.ContentLength = -1
+			router.ServeHTTP(w, req)
+			var payload struct {
+				Code    int
+				Message string
+				Data    map[string]any
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil || !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
+				t.Fatalf("响应非 JSON: %v body=%s", err, w.Body.String())
+			}
+			if w.Code != tc.status || payload.Code != tc.status || strings.Contains(w.Body.String(), "private") || tc.status != 200 && (payload.Message == "" || payload.Message == tc.key) {
+				t.Fatalf("期望 %d 和公开消息，实际 %d: %s", tc.status, w.Code, w.Body.String())
+			}
+			var want map[string]any
+			if tc.key != "" {
+				want = map[string]any{"errorKey": tc.key}
+			}
+			if tc.mode != "" {
+				want = map[string]any{"renderMode": tc.mode}
+				if s.inst != nil {
+					want["draftVersion"] = float64(s.inst.DraftVersion)
+				}
+			}
+			if !reflect.DeepEqual(payload.Data, want) {
+				t.Fatalf("期望 data=%v，实际 %s", want, w.Body.String())
+			}
+			version := int64(7)
+			if tc.body == initial {
+				version = 0
+			}
+			if tc.body != valid && tc.body != initial {
+				if s.saved != nil {
+					t.Fatal("无效请求到达服务")
+				}
+			} else if s.saved == nil || s.saved.InstanceID != "i1" || s.saved.ProjectID != "p1" || s.saved.ExpectedVersion == nil || *s.saved.ExpectedVersion != version || !s.saved.ConfirmDetach || !s.saved.FreezeBindings || string(s.saved.Document) != `{"root":[]}` {
+				t.Fatalf("实例写入参数不符 %+v", s.saved)
+			}
+		})
 	}
 }
 
