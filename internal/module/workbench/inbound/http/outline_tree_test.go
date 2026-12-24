@@ -44,6 +44,9 @@ func fetchOutline(t *testing.T, router *web.Router, selectedID, filter string) s
 
 func TestOutlineTreeRendersNestedNodes(t *testing.T) {
 	body := fetchOutline(t, newOutlineRouter(t), "h1", "")
+	if cnt := strings.Count(body, `data-id="h1"`); cnt != 1 {
+		t.Fatalf("大纲节点 h1 应只渲染一次，实际 %d 次\n%s", cnt, body)
+	}
 	for _, want := range []string{
 
 		`<div class="wb-node is-selected" role="treeitem" tabindex="0" data-id="h1" data-type="core.heading" draggable="true">`,
