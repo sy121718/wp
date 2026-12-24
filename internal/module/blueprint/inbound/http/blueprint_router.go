@@ -28,7 +28,7 @@ func (m *BlueprintModule) Setup() {
 		return
 	}
 	handle := NewHandle(m.Service)
-	group := m.platform.API.Group("/blueprint")
+	group := m.platform.API.Group("/blueprint").Scene("blueprint").JSON()
 	group.POST("/create", handle.Create)
 	group.POST("/update", handle.Update)
 	group.POST("/publish", handle.Publish)
