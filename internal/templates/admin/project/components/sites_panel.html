@@ -34,19 +34,15 @@
                 {{end}}
             </template>
 
-            <div class="table-wrap table-scroll" tabindex="0" role="region">
-                <table class="data-table sites-table">
-                    <thead>
-                        <tr>
-                            <th>{{t("sitesColSite", "站点")}}</th>
-                            <th>{{t("sitesColStat", "状态")}}</th>
-                            <th>{{t("sitesColDom", "域名与证书")}}</th>
-                            <th>{{t("sitesColLang", "语言")}}</th>
-                            <th>{{t("sitesColVer", "版本")}}</th>
-                            {{if hasActions}}<th class="col-actions">{{t("sitesColAct", "操作")}}</th>{{end}}
-                        </tr>
-                    </thead>
-                    <tbody>
+            <table x-table class="data-table sites-table" :actions="hasActions" :actionsLabel='t("sitesColAct", "操作")'>
+<template x-slot="head">
+    <th t="sitesColSite">站点</th>
+    <th t="sitesColStat">状态</th>
+    <th t="sitesColDom">域名与证书</th>
+    <th t="sitesColLang">语言</th>
+    <th t="sitesColVer">版本</th>
+</template>
+
                         {{if len(.Sites) == 0}}
                             <tr><td colspan="{{if hasActions}}6{{else}}5{{end}}" class="cell-wrap">
                                 <div x-empty><p class="empty-title" t="sitesEmpty">还没有站点</p></div>
@@ -96,8 +92,7 @@
                                         {{if len(s.EnabledLangs) > 0}}<span class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>{{end}}
                                     </td>
                                     <td data-label="{{t("sitesColVer", "版本")}}" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
-                                    {{if hasActions}}
-                                        <td class="col-actions" data-label="{{t("sitesColAct", "操作")}}">
+                                    <td x-row-actions>
                                             <div class="sites-row-actions">
                                                 {{if canGetSite}}
                                                 <button type="button" class="btn btn-sm btn-ghost"
@@ -140,13 +135,10 @@
                                                 {{end}}
                                             </div>
                                         </td>
-                                    {{end}}
                                 </tr>
                             {{end}}
                         {{end}}
-                    </tbody>
-                </table>
-            </div>
+                    </table>
         </section>
     {{end}}
 </div>
