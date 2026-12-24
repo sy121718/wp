@@ -265,3 +265,28 @@ func TestFallbackActionEnvelope(t *testing.T) {
 		}
 	}
 }
+
+func TestBindViewsIsolatedGroupAndStrictRoot(t *testing.T) {
+	r := New(&directCatalog{declarations: map[string]ViewBinding{
+		"GET /shop":       {"shop.html", ""},
+		"GET /shop/panel": {"shop.html", "panel"},
+		"GET /shopping":   {"other.html", ""},
+	}})
+	h := &directController{}
+	shop := r.GET("/shop", h.List)
+	other := r.GET("/shopping", h.List)
+	// 独立测试只挂载了一个入口，渲染器仍持有完整模板目录。
+	if err := r.Group("/shop").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	if shop.route.view.Template != "shop.html" || other.route.view.Template != "" {
+		t.Fatal("应仅绑定当前组已挂载的路由")
+	}
+	if err := r.BindViews(); err == nil || !strings.Contains(err.Error(), "GET /shop/panel") {
+		t.Fatalf("根装配应拒绝未注册声明，实际 %v", err)
+	}
+	missing := r.GET("/shop/unknown", h.List)
+	if err := r.Group("/shop").BindViews(); err == nil || !strings.Contains(err.Error(), missing.route.pattern) {
+		t.Fatalf("分组装配仍应拒绝已注册但缺少绑定的数据路由，实际 %v", err)
+	}
+}

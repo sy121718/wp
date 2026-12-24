@@ -29,7 +29,8 @@ func (h *RouteHandle) bindView(p Protocol, names []string) *RouteHandle {
 	return h.withProtocol(p)
 }
 
-// BindViews 在所有模块挂载后、开始接收请求前调用。先验证所有目标，再一次性安装。
+// BindViews 先验证所有目标，再一次性安装。根路由在所有模块挂载后核对完整模板目录，
+// 非空前缀的分组只绑定该范围实际挂载的路由，不要求独立夹具装配兄弟入口。
 func (r *Router) BindViews() error {
 	catalog, ok := r.currentRenderer().(ViewCatalog)
 	if !ok {
@@ -43,7 +44,10 @@ func (r *Router) BindViews() error {
 		return r.prefix == "" || path == r.prefix || strings.HasPrefix(path, r.prefix+"/")
 	}
 	pending := make(map[*route]ViewBinding)
-	matched := make(map[string]bool)
+	var matched map[string]bool
+	if r.prefix == "" {
+		matched = make(map[string]bool, len(declarations))
+	}
 	for _, rt := range *r.routes {
 		if !inGroup(rt.pattern) {
 			continue
@@ -60,7 +64,9 @@ func (r *Router) BindViews() error {
 			return fmt.Errorf("%s 不是 HTML 路由", key)
 		}
 		if declared {
-			matched[key] = true
+			if matched != nil {
+				matched[key] = true
+			}
 			if rt.explicitView != "" && (v.Template != rt.explicitView || v.Block != "") {
 				return fmt.Errorf("%s 视图冲突 %s 与 %s", key, v.Template, rt.explicitView)
 			}
@@ -81,10 +87,11 @@ func (r *Router) BindViews() error {
 		}
 		pending[rt] = v
 	}
-	for key, v := range declarations {
-		_, path, _ := strings.Cut(key, " ")
-		if inGroup(path) && !matched[key] {
-			return fmt.Errorf("%s 声明了未注册路由 %s", v.Template, key)
+	if matched != nil {
+		for key, v := range declarations {
+			if !matched[key] {
+				return fmt.Errorf("%s 声明了未注册路由 %s", v.Template, key)
+			}
 		}
 	}
 	for rt, v := range pending {
