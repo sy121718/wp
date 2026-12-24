@@ -52,15 +52,15 @@
     {{end}}
 
     {{if sel}}
-    <div x-tabs id="index-tabs">
+    <div x-tabs id="index-tabs" active="ix-overview">
     <div x-tab-list>
-    <button x-tab type="button" panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active></button>
+    <button x-tab type="button" panel="ix-overview" t="trfIdxTabOv">收录概览</button>
     {{if canCrawlRead}}
-    <button x-tab type="button" panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")'></button>
+    <button x-tab type="button" panel="ix-crawl" t="trfIdxTabCrawl">抓取记录</button>
     {{end}}
     </div>
 
-    <div x-tab-panel panel="ix-overview" active>
+    <div x-tab-panel panel="ix-overview">
     <div class="stack">
       {* 摘要与原因分布随页面一次渲染；sitemap 是栈内最后一块，懒加载不推动其它元素。 *}
       {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}

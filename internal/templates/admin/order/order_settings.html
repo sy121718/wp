@@ -30,12 +30,12 @@
     </form>
     {{end}}
 
-    <div x-tabs id="order-settings-tabs">
+    <div x-tabs id="order-settings-tabs" active="os-trade">
         <div x-tab-list>
-        <button x-tab type="button" panel="os-trade" :label='t("oeSetTabTrade", "交易与超时")' active></button>
-        <button x-tab type="button" panel="os-after" :label='t("oeSetTabAfter", "售后与完结")'></button>
-        <button x-tab type="button" panel="os-number" :label='t("oeSetTabNo", "订单编号")'></button>
-        <button x-tab type="button" panel="os-notify" :label='t("oeNotifyTitle", "订单通知模板")'></button>
+        <button x-tab type="button" panel="os-trade" t="oeSetTabTrade">交易与超时</button>
+        <button x-tab type="button" panel="os-after" t="oeSetTabAfter">售后与完结</button>
+        <button x-tab type="button" panel="os-number" t="oeSetTabNo">订单编号</button>
+        <button x-tab type="button" panel="os-notify" t="oeNotifyTitle">订单通知模板</button>
         </div>
 
         <form data-dirty-guard id="order-settings-form" data-write method="post" action="/admin/orders/settings/save"
@@ -47,7 +47,7 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
 
-            <div x-tab-panel panel="os-trade" active>
+            <div x-tab-panel panel="os-trade">
             <section class="card card-body">
                 <h2 class="card-title">{{ t("oeSetTiming", "支付与售后") }}</h2>
                 <p class="page-sub">{{ t("oeSetTradeDesc", "未支付订单的自动取消，以及待完结订单的提醒节奏。") }}</p>

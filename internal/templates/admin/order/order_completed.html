@@ -11,14 +11,14 @@
     </section>
 
     {* 三块按用途切 Tab：周期趋势 / 商品销量 / 订单明细 —— 原来纵向平铺读到最后要翻三次屏。 *}
-    <div x-tabs>
+    <div x-tabs active="ow-period">
     <div x-tab-list>
-        <button x-tab type="button" panel="ow-period" :label='t("owTabPeriod", "周期汇总")' active></button>
-        <button x-tab type="button" panel="ow-products" :label='t("owTabProducts", "商品销量")'></button>
-        <button x-tab type="button" panel="ow-orders" :label='t("owTabOrders", "订单明细")'></button>
+        <button x-tab type="button" panel="ow-period" t="owTabPeriod">周期汇总</button>
+        <button x-tab type="button" panel="ow-products" t="owTabProducts">商品销量</button>
+        <button x-tab type="button" panel="ow-orders" t="owTabOrders">订单明细</button>
     </div>
 
-    <div x-tab-panel panel="ow-period" active>
+    <div x-tab-panel panel="ow-period">
     <div class="stack">
         {{include "components/order_settlement_metrics.html" .Settlement}}
         {{include "components/order_settlement_periods.html" .Settlement}}

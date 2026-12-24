@@ -50,14 +50,14 @@
         </dl>
     </section>
 
-    <div x-tabs>
+    <div x-tabs active="pd-lines">
     <div x-tab-list>
-    <button x-tab type="button" panel="pd-lines" :label='t("pdTabLines", "采购明细与收货")' active></button>
-    <button x-tab type="button" panel="pd-finance" :label='t("pdTabFinance", "账单与付款")' :active='false'></button>
-    <button x-tab type="button" panel="pd-extra" :label='t("pdTabExtra", "附件与退货")' :active='false'></button>
+    <button x-tab type="button" panel="pd-lines" t="pdTabLines">采购明细与收货</button>
+    <button x-tab type="button" panel="pd-finance" t="pdTabFinance">账单与付款</button>
+    <button x-tab type="button" panel="pd-extra" t="pdTabExtra">附件与退货</button>
     </div>
 
-    <div x-tab-panel panel="pd-lines" active>
+    <div x-tab-panel panel="pd-lines">
 
     <section class="card list-card">
         <div class="card-header">
@@ -128,11 +128,11 @@
 
     </div>
 
-    <div x-tab-panel panel="pd-finance" :active='false'>
+    <div x-tab-panel panel="pd-finance">
     <div x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
     </div>
 
-    <div x-tab-panel panel="pd-extra" :active='false'>
+    <div x-tab-panel panel="pd-extra">
     <div x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
     </div>
     </div>

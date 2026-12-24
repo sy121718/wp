@@ -115,16 +115,16 @@
     {{end}}
 
     {* 四块分析面按用途切 Tab：读者一次只看一类，避免 7 块纵向平铺。 *}
-    <div x-tabs>
+    <div x-tabs active="oe-period">
     <div x-tab-list>
-        <button x-tab type="button" panel="oe-period" :label='t("oeTabPeriod", "周期结算")' active></button>
-        <button x-tab type="button" panel="oe-wf" :label='t("oeTabWf", "瀑布与来源")'></button>
-        <button x-tab type="button" panel="oe-risk" :label='t("oeTabRisk", "预估与异常")'></button>
-        <button x-tab type="button" panel="oe-slow" :label='t("oeTabSlow", "滞销商品")'></button>
+        <button x-tab type="button" panel="oe-period" t="oeTabPeriod">周期结算</button>
+        <button x-tab type="button" panel="oe-wf" t="oeTabWf">瀑布与来源</button>
+        <button x-tab type="button" panel="oe-risk" t="oeTabRisk">预估与异常</button>
+        <button x-tab type="button" panel="oe-slow" t="oeTabSlow">滞销商品</button>
     </div>
 
     {* ===== 周期结算：共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
-    <div x-tab-panel panel="oe-period" active>
+    <div x-tab-panel panel="oe-period">
     <div class="stack">
     {{include "components/order_settlement_metrics.html" .Settlement}}
     {{include "components/order_settlement_periods.html" .Settlement}}

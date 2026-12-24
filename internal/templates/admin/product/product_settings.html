@@ -41,13 +41,13 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        <div x-tabs id="product-settings-tabs">
+        <div x-tabs id="product-settings-tabs" active="p-set-beh">
         <div x-tab-list>
-        <button x-tab type="button" panel="p-set-beh" :label='t("pSetTabBeh", "商品行为")' active></button>
-        <button x-tab type="button" panel="p-set-cat" :label='t("pSetTabCat", "前台目录")'></button>
+        <button x-tab type="button" panel="p-set-beh" t="pSetTabBeh">商品行为</button>
+        <button x-tab type="button" panel="p-set-cat" t="pSetTabCat">前台目录</button>
         </div>
 
-        <div x-tab-panel panel="p-set-beh" active>
+        <div x-tab-panel panel="p-set-beh">
         <section class="card card-body">
             <h2 class="card-title">{{ t("pSetBehavior", "商品行为") }}</h2>
             <p class="page-sub">{{ t("setBehHint", "商品行为开关；保存即生效并写设置审计。") }}</p>

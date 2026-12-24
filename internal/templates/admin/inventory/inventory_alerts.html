@@ -35,13 +35,13 @@
     </section>
     {{end}}
     <section class="card card-body">
-        <div x-tabs>
+        <div x-tabs active="alerts-out">
             <div x-tab-list>
-                <button x-tab type="button" panel="alerts-out" :label='sprintf("%s（%s）", t("alertsOut", "缺货"), len(.OutOfStock))' active></button>
+                <button x-tab type="button" panel="alerts-out" :label='sprintf("%s（%s）", t("alertsOut", "缺货"), len(.OutOfStock))'></button>
                 <button x-tab type="button" panel="alerts-low" :label='sprintf("%s（%s）", t("alertsLow", "低库存"), len(.Low))'></button>
                 <button x-tab type="button" panel="alerts-over" :label='sprintf("%s（%s）", t("alertsOver", "积压"), len(.Over))'></button>
             </div>
-            <div x-tab-panel panel="alerts-out" active>
+            <div x-tab-panel panel="alerts-out">
                 {{yield alertTable(rows=.OutOfStock, selectedProject=selectedProject, emptyText=t("alertsOutEmpty", "没有缺货 SKU"))}}
             </div>
             <div x-tab-panel panel="alerts-low">

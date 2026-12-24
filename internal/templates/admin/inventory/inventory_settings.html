@@ -18,15 +18,15 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        <div x-tabs id="inventory-settings-tabs">
+        <div x-tabs id="inventory-settings-tabs" active="inv-s-alert">
         <div x-tab-list>
-        <button x-tab type="button" panel="inv-s-alert" :label='t("invSetTabAlarm", "预警参数")' active></button>
-        <button x-tab type="button" panel="inv-s-stat" :label='t("invSetTabStat", "统计口径")'></button>
-        <button x-tab type="button" panel="inv-s-vouch" :label='t("invSetTabVouch", "凭证要求")'></button>
-        <button x-tab type="button" panel="inv-s-prev" :label='t("invSetTabPrev", "试算预览")'></button>
+        <button x-tab type="button" panel="inv-s-alert" t="invSetTabAlarm">预警参数</button>
+        <button x-tab type="button" panel="inv-s-stat" t="invSetTabStat">统计口径</button>
+        <button x-tab type="button" panel="inv-s-vouch" t="invSetTabVouch">凭证要求</button>
+        <button x-tab type="button" panel="inv-s-prev" t="invSetTabPrev">试算预览</button>
         </div>
 
-        <div x-tab-panel panel="inv-s-alert" active>
+        <div x-tab-panel panel="inv-s-alert">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetAlert", "动态预警") }}</h2>
             <p class="page-sub">{{ t("invSetAlertDesc", "补货点与建议补货量的基础参数；保存即生效并写设置审计。") }}</p>

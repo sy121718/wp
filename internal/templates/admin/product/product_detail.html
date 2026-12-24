@@ -111,13 +111,13 @@
     </section>
 
     {* 明细区用同一套 tabs_shell：变体 / 评分 / 调价历史三块记录型内容，零脚本切换。 *}
-    <div x-tabs>
+    <div x-tabs active="pd-vars">
         <div x-tab-list>
-            <button x-tab type="button" panel="pd-vars" :label='t("pVarsTitle", "变体")' active></button>
-            <button x-tab type="button" panel="pd-rating" :label='t("pRating", "评分")'></button>
-            <button x-tab type="button" panel="pd-pricehist" :label='t("pdPriceHistTab", "调价历史")'></button>
+            <button x-tab type="button" panel="pd-vars" t="pVarsTitle">变体</button>
+            <button x-tab type="button" panel="pd-rating" t="pRating">评分</button>
+            <button x-tab type="button" panel="pd-pricehist" t="pdPriceHistTab">调价历史</button>
         </div>
-        <div x-tab-panel panel="pd-vars" active>
+        <div x-tab-panel panel="pd-vars">
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pVarsTitle", "变体") }}</span>

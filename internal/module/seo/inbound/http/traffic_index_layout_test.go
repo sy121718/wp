@@ -20,11 +20,11 @@ func readSeoTrafficTemplate(t *testing.T, name string) string {
 func TestTrafficIndexingUsesTabsAndDrawers(t *testing.T) {
 	src := readSeoTrafficTemplate(t, "indexing.html")
 	for _, want := range []string{
-		`<div x-tabs id="index-tabs">`,
+		`<div x-tabs id="index-tabs" active="ix-overview">`,
 		`<div x-tab-list>`,
 		`<button x-tab type="button" panel="ix-overview"`,
 		`<button x-tab type="button" panel="ix-crawl"`,
-		`<div x-tab-panel panel="ix-overview" active>`,
+		`<div x-tab-panel panel="ix-overview">`,
 		`<div x-tab-panel panel="ix-crawl">`,
 		"data-drawer-open",
 		`data-drawer-src="`,

@@ -14,12 +14,12 @@
     <section x-card t:title="uiKitParts|插槽部件" t:hint="uiKitPartsHint|cardShell / tabsShell / modalShell">
     <template x-slot="header">{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</template>
     <template x-slot="actions"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">{{t("uiKitParts", "插槽部件")}}</a></template>
-    <div x-tabs id="uikit-tabs">
+    <div x-tabs id="uikit-tabs" active="uikit-panel-a">
     <div x-tab-list>
-    <button x-tab type="button" panel="uikit-panel-a" :label='t("uiKitTabA", "面板 A")' active></button>
-    <button x-tab type="button" panel="uikit-panel-b" :label='t("uiKitTabB", "面板 B")'></button>
+    <button x-tab type="button" panel="uikit-panel-a" t="uiKitTabA">面板 A</button>
+    <button x-tab type="button" panel="uikit-panel-b" t="uiKitTabB">面板 B</button>
     </div>
-    <div x-tab-panel panel="uikit-panel-a" active>
+    <div x-tab-panel panel="uikit-panel-a">
     <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
     </div>
     <div x-tab-panel panel="uikit-panel-b">

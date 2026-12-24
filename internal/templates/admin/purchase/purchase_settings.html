@@ -16,13 +16,13 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        <div x-tabs id="purchase-settings-tabs">
+        <div x-tabs id="purchase-settings-tabs" active="ps-general">
         <div x-tab-list>
-        <button x-tab type="button" panel="ps-general" :label='t("poSetGeneral", "采购默认值")' active></button>
-        <button x-tab type="button" panel="ps-match" :label='t("poSetMatch", "三单对照与提醒")'></button>
+        <button x-tab type="button" panel="ps-general" t="poSetGeneral">采购默认值</button>
+        <button x-tab type="button" panel="ps-match" t="poSetMatch">三单对照与提醒</button>
         </div>
 
-        <div x-tab-panel panel="ps-general" active>
+        <div x-tab-panel panel="ps-general">
         <section class="card card-body">
             <h2 class="card-title">{{ t("poSetGeneral", "采购默认值") }}</h2>
             <p class="page-sub">{{ t("poSetGenDesc", "新建采购单时的默认币种、账期、单号与凭证要求。") }}</p>

@@ -29,16 +29,19 @@ func (orderEmptyProjects) List(context.Context) ([]projectcontract.ProjectResp, 
 func TestOrderReportPagesUseTabsShell(t *testing.T) {
 	cases := []struct {
 		file   string
+		active string
 		panels []string
 		keys   []string
 	}{
 		{
 			file:   "../../../../templates/admin/order/order_overview.html",
+			active: "oe-period",
 			panels: []string{"oe-wf", "oe-period", "oe-risk", "oe-slow"},
 			keys:   []string{"oeTabWf", "oeTabPeriod", "oeTabRisk", "oeTabSlow"},
 		},
 		{
 			file:   "../../../../templates/admin/order/order_completed.html",
+			active: "ow-period",
 			panels: []string{"ow-period", "ow-products", "ow-orders"},
 			keys:   []string{"owTabPeriod", "owTabProducts", "owTabOrders"},
 		},
@@ -49,7 +52,7 @@ func TestOrderReportPagesUseTabsShell(t *testing.T) {
 			t.Fatalf("read %s: %v", tc.file, err)
 		}
 		body := string(raw)
-		if !strings.Contains(body, `<div x-tabs>`) || !strings.Contains(body, `<div x-tab-list>`) {
+		if !strings.Contains(body, `<div x-tabs active="`+tc.active+`"`) || !strings.Contains(body, `<div x-tab-list>`) {
 			t.Fatalf("%s 未接入 tabs_shell", tc.file)
 		}
 		for _, panel := range tc.panels {
@@ -58,7 +61,7 @@ func TestOrderReportPagesUseTabsShell(t *testing.T) {
 			}
 		}
 		for _, key := range tc.keys {
-			if !strings.Contains(body, `"`+key+`"`) {
+			if !strings.Contains(body, `t="`+key+`"`) {
 				t.Fatalf("%s 缺词条 %q", tc.file, key)
 			}
 		}

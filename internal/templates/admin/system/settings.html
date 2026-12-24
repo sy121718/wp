@@ -76,15 +76,15 @@
         <input type="hidden" name="cdnVersion" value="{{.CDN.Version}}">
         {{end}}
 
-        <div x-tabs id="system-settings-tabs" persist>
+        <div x-tabs id="system-settings-tabs" persist active="sys-locale">
         <div x-tab-list>
-        <button x-tab type="button" panel="sys-locale" :label='t("sysTabLocale", "语言")' active></button>
-        <button x-tab type="button" panel="sys-trade" :label='t("sysTabTrade", "交易默认值")'></button>
-        <button x-tab type="button" panel="sys-appearance" :label='t("sysTabAppear", "外观与登录页")'></button>
-        <button x-tab type="button" panel="sys-cdn" :label='t("sysTabCDN", "边缘缓存与 CDN")'></button>
+        <button x-tab type="button" panel="sys-locale" t="sysTabLocale">语言</button>
+        <button x-tab type="button" panel="sys-trade" t="sysTabTrade">交易默认值</button>
+        <button x-tab type="button" panel="sys-appearance" t="sysTabAppear">外观与登录页</button>
+        <button x-tab type="button" panel="sys-cdn" t="sysTabCDN">边缘缓存与 CDN</button>
         </div>
 
-        <div x-tab-panel panel="sys-locale" active>
+        <div x-tab-panel panel="sys-locale">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysLocaleSec", "语言") }}</h2>

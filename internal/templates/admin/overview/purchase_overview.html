@@ -36,13 +36,13 @@
         </form>
     </section>
     {{if st}}
-    <div x-tabs>
+    <div x-tabs active="po-ov-stats">
     <div x-tab-list>
-    <button x-tab type="button" panel="po-ov-stats" :label='t("poOvTabStats", "概览统计")' active></button>
-    <button x-tab type="button" panel="po-ov-bills" :label='t("poOvTabBills", "未结与逾期账单")' :active='false'></button>
+    <button x-tab type="button" panel="po-ov-stats" t="poOvTabStats">概览统计</button>
+    <button x-tab type="button" panel="po-ov-bills" t="poOvTabBills">未结与逾期账单</button>
     </div>
 
-    <div x-tab-panel panel="po-ov-stats" active>
+    <div x-tab-panel panel="po-ov-stats">
     <section class="stat-grid">
         <div class="card card-body">
             <p class="page-sub">{{ t("poOvSpend", "本期采购额（主币种）") }}</p>
@@ -122,7 +122,7 @@
     </section>
     </div>
 
-    <div x-tab-panel panel="po-ov-bills" :active='false'>
+    <div x-tab-panel panel="po-ov-bills">
     <div x-widget id="po-ov-bills-widget"
               :src='queryURL("/admin/inventory/purchases/overview/bills", "project", selectedProject)'
               trigger="tab" swap="innerHTML" authz="/api/inventory/purchase/list" :lines="4"></div>

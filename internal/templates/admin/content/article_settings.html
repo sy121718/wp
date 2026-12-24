@@ -9,13 +9,13 @@
 {{b := .Binding}}
 {{selectedProject := .SelectedProject}}
 <div class="stack settings-page">
-    <div x-tabs id="article-settings-tabs">
+    <div x-tabs id="article-settings-tabs" active="art-s-tpl">
     <div x-tab-list>
-    <button x-tab type="button" panel="art-s-tpl" :label='t("aSetTabTpl", "模板绑定")' active></button>
-    <button x-tab type="button" panel="art-s-list" :label='t("aSetTabList", "文章列表")'></button>
+    <button x-tab type="button" panel="art-s-tpl" t="aSetTabTpl">模板绑定</button>
+    <button x-tab type="button" panel="art-s-list" t="aSetTabList">文章列表</button>
     </div>
 
-    <div x-tab-panel panel="art-s-tpl" active>
+    <div x-tab-panel panel="art-s-tpl">
     {{detailLabel := t("aSetTplDetail", "默认文章详情模板")}}
     {{archiveLabel := t("aSetTplArchive", "默认文章列表模板")}}
     {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
