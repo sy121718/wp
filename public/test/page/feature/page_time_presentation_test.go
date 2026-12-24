@@ -89,7 +89,7 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	projects := projectservice.NewService(db)
 	handle := pagehttp.NewPagesAdminHandle(svc, projects, nil, nil)
-	router.GET("/test/pages", handle.PagesList).Page(pagehttp.PagesListPageTemplate)
+	router.GET("/test/pages", handle.PagesList).Page("admin/page/pages.html")
 	if err := router.Group("/test/pages").BindViews(); err != nil {
 		t.Fatal(err)
 	}

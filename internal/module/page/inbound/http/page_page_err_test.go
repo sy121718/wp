@@ -170,7 +170,7 @@ func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: filterProjectList{list: twoProjects()}, pages: &filterPageList{}}
-	router.GET("/test/pages", h.PagesList).Page(PagesListPageTemplate)
+	router.GET("/test/pages", h.PagesList).Page("admin/page/pages.html")
 	if err := router.Group("/test/pages").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: failingProjectList{err: errors.New(`pq: relation "projects" does not exist (SQLSTATE 42P01)`)}}
-	router.GET("/test/pages", h.PagesList).Page(PagesListPageTemplate)
+	router.GET("/test/pages", h.PagesList).Page("admin/page/pages.html")
 	if err := router.Group("/test/pages").BindViews(); err != nil {
 		t.Fatal(err)
 	}

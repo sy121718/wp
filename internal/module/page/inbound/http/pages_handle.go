@@ -31,17 +31,6 @@ import (
 )
 
 const (
-	// PagesListPageTemplate 是页面管理列表整页模板。
-	PagesListPageTemplate = "admin/page/pages.html"
-
-	// PageDetailPageTemplate 是页面详情（只读）整页模板。
-	PageDetailPageTemplate = "admin/page/page_detail.html"
-
-	// ProjectsNewPageTemplate 是新建站点工程整页模板。
-	ProjectsNewPageTemplate = "admin/page/project_new.html"
-
-	// PagesStalePageTemplate 是全站待重建清单整页模板。
-	PagesStalePageTemplate = "admin/page/pages_stale.html"
 
 	// PageHistoryListTemplate 是工作台修订历史片段模板。
 	PageHistoryListTemplate = "fragments/history_list"

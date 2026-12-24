@@ -19,7 +19,6 @@ import (
 // errPagesServiceMissing 表示页面服务未装配（装配缺陷，不是用户输入问题）。
 var errPagesServiceMissing = errors.New("pages service 未装配")
 
-const PageTranslationMissesTemplate = "admin/page/page_translation_misses.html"
 
 // pageOf 读页面明细（含所属工程）。
 func (h *pagesAdminHandle) pageOf(c *web.Ctx, pageID string) (*pagecontract.PageResp, error) {

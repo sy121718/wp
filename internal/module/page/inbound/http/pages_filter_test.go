@@ -81,7 +81,7 @@ func renderPagesList(t *testing.T, h *pagesAdminHandle, query string) *httptest.
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/test/pages", h.PagesList).Page(PagesListPageTemplate)
+	router.GET("/test/pages", h.PagesList).Page("admin/page/pages.html")
 	if err := router.Group("/test/pages").BindViews(); err != nil {
 		t.Fatal(err)
 	}

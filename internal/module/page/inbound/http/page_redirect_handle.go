@@ -15,14 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	// RedirectPageTemplate 是重定向管理整页模板。
-	RedirectPageTemplate = "admin/page/page_redirects.html"
-	// RedirectFormPageTemplate 是重定向新建页模板。
-	RedirectFormPageTemplate = "admin/page/page_redirect_form.html"
-	// RedirectFormDrawerTemplate 是重定向新建/编辑抽屉片段模板。
-	RedirectFormDrawerTemplate = "admin/page/drawers/page_redirect_form.html"
-)
 
 func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 	filter, err := binding.Query[pagedto.RedirectListReq](c)

@@ -66,7 +66,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 		adminPages = adminPages.Scene(pageErrScene)
 		adminHandle.sites = sites
 		handle.sites = sites
-		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Page(PagesListPageTemplate).Name("admin.page.index")
+		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
 		adminPages.GET("/pages/new",
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
@@ -76,13 +76,13 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 			mw.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
 			adminHandle.PageNew).Fragment().Name("admin.page.newDrawer")
 
-		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Page(PageDetailPageTemplate).Name("admin.page.detail")
+		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
 
-		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Page(PagesStalePageTemplate).Name("admin.page.stale")
+		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
 
 		adminPages.GET("/projects/new",
 			mw.CasbinMiddlewareForPathAs("/api/project/create", http.MethodPost),
-			adminHandle.ProjectNewPage).Page(ProjectsNewPageTemplate).Name("admin.page.projectNew")
+			adminHandle.ProjectNewPage).Name("admin.page.projectNew")
 
 		adminPages.Fragment().POST("/pages/create", mw.CasbinMiddlewareForPath("/api/page/create"), adminHandle.CreatePage).Name("admin.page.create")
 
@@ -111,19 +111,19 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 		adminPages.Fragment().POST("/page-langs/republish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
 
 		adminPages.GET("/page-translation-misses", mw.CasbinMiddlewareForPath("/api/page/list"),
-			adminHandle.TranslationMissesPage).Page(PageTranslationMissesTemplate).Name("admin.page.translationMisses")
+			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
 
 		adminPages.Fragment().POST("/page-translation-misses/cancel", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
 
-		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Page(RedirectPageTemplate).Name("admin.page.redirects")
+		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
 
 		adminPages.GET("/page-redirects/new",
 			mw.PageAuthzAs("/api/page/redirect/create", "POST"),
-			handle.RedirectNewPage).Page(RedirectFormPageTemplate).Name("admin.page.redirectsNew")
+			handle.RedirectNewPage).Name("admin.page.redirectsNew")
 
 		adminPages.GET("/page-redirects/form",
 			mw.CasbinMiddlewareForPathAs("/api/page/redirect/create", "POST"),
-			handle.RedirectFormDrawer).Fragment(RedirectFormDrawerTemplate).Name("admin.page.redirectsForm")
+			handle.RedirectFormDrawer).Fragment().Name("admin.page.redirectsForm")
 
 		adminPages.POST("/page-redirects/create",
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),

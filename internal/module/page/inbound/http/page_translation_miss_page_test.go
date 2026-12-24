@@ -126,7 +126,7 @@ func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httpt
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
-	router.GET("/admin/page-translation-misses", h.TranslationMissesPage).Page(pagehttp.PageTranslationMissesTemplate)
+	router.GET("/admin/page-translation-misses", h.TranslationMissesPage)
 	if err := router.Group("/admin/page-translation-misses").BindViews(); err != nil {
 		t.Fatal(err)
 	}
