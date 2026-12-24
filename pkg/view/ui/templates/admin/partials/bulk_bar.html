@@ -9,11 +9,10 @@
 {* bulkBarClose：外壳闭标签。 *}
 {{block bulkBarClose()}}</div>{{end}}
 
-{* bulkBtn：标准批量按钮，除 label 外全部可省。
-   cls        按钮类（默认危险删除按钮）；cls="btn btn-sm" 用于「批量启用 / 改状态」这类非删除动作
-   confirm    data-confirm 文案（省略即不渲染该属性）
-   danger     是否加 data-confirm-danger（确认弹窗按危险样式呈现）
-   formaction 改投端点（同一表单里的第二个动作：优惠券 / 订单 / 退货 / 客户解锁）
-   name/value 靠提交按钮带参数（客户页的 toStatus） *}
-{{block bulkBtn(label, cls="btn btn-sm btn-danger", confirm="", danger=false)}}<button type="submit" class="{{cls}}"{{if confirm != ""}}
-        data-confirm="{{confirm}}"{{end}}{{if danger}} data-confirm-danger{{end}}>{{label}}</button>{{end}}
+{* 原生提交按钮的表单归属、动作、字段和值由调用处声明。正文或 label 二选一。 *}
+{{block bulkBtnAttrs(cls, confirm, danger)}}class="{{cls}}"{{if confirm != ""}} data-confirm="{{confirm}}"{{end}}{{if danger}} data-confirm-danger{{end}}{{end}}
+
+{{block bulkBtn(label, cls="btn btn-sm btn-danger", confirm="", danger=false)}}<button type="submit" {{yield bulkBtnAttrs(cls=cls, confirm=confirm, danger=danger)}}{{yield content}}>{{label}}</button>{{end}}
+
+{{block bulkBtnOpen(cls="btn btn-sm btn-danger", confirm="", danger=false)}}<button type="submit" {{yield bulkBtnAttrs(cls=cls, confirm=confirm, danger=danger)}}{{yield content}}>{{end}}
+{{block bulkBtnClose()}}</button>{{end}}

@@ -801,8 +801,8 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	if ferr != nil {
 		return "", 0, ferr
 	}
-	callOpen := func(props map[string]string, names []string) string {
-		call := buildYieldCall(spec.Block, props, names)
+	callOpen := func(block string, props map[string]string, names []string) string {
+		call := buildYieldCall(block, props, names)
 		if spec.ForwardAttrs {
 			call = strings.TrimSuffix(call, "}}") + " content}}" + forwarded + "{{end}}"
 			for i := len(attrBindings) - 1; i >= 0; i-- {
@@ -968,15 +968,18 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 			} else if _, ok := props["label"]; !ok {
 				props["label"] = `""`
 			}
-			call := callOpen(props, spec.Props)
+			call := callOpen(spec.Block, props, spec.Props)
 			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+		}
+		if _, hasLabel := props["label"]; hasLabel && spec.RequireLabelIfLeaf {
+			return "", 0, p.syntaxErr(tagStart, "%s 不能同时声明 label 与正文", tagLabel)
 		}
 		inner, terr := p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
 		if terr != nil {
 			return "", 0, terr
 		}
-		openCall := alignJetActionNewlines(buildYieldCall(spec.OpenBlock, props, spec.Props), openNL)
+		openCall := alignJetActionNewlines(callOpen(spec.OpenBlock, props, spec.Props), openNL)
 		closeCall := alignJetActionNewlines(fmt.Sprintf("{{yield %s()}}", spec.CloseBlock), closeNL)
 		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
 	}
@@ -1000,7 +1003,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 			}
 			return "", 0, p.syntaxErr(tagStart, "%s 是叶子组件，不支持内部子内容", tagLabel)
 		}
-		call := callOpen(props, spec.Props)
+		call := callOpen(spec.Block, props, spec.Props)
 		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
 	}
@@ -1101,7 +1104,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	}
 
 	openProps, closeProps, bindings, ends := cc.bindPairProps(props)
-	openSeq := bindings + beforeOpen.String() + scopeStart + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
+	openSeq := bindings + beforeOpen.String() + scopeStart + callOpen(spec.Block, props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
 	if spec.CloseDefaults != nil {
 		spec.CloseDefaults(props, sc.guard.GuardedAttr)

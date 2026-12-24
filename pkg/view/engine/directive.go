@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"html"
 	"regexp"
 	"strings"
 )
@@ -129,6 +130,12 @@ func compileDirectives(ds []ElementDirective) (map[string]ElementDirective, erro
 var forwardedName = regexp.MustCompile(`^(?:(?:aria|data)-[a-z0-9][a-z0-9_.-]*|role|tabindex|title|autocomplete|autofocus|inputmode|pattern|readonly|min|max|step|minlength|maxlength|accept|multiple|rows|cols|form|for)$`)
 
 func canForwardAttribute(tag, name string) bool {
+	if tag == "button" {
+		switch name {
+		case "id", "name", "value", "disabled", "formaction", "formenctype", "formmethod", "formnovalidate", "formtarget", "hidden":
+			return true
+		}
+	}
 	if tag == "form" {
 		switch name {
 		case "inert", "novalidate", "name", "enctype", "accept-charset":
@@ -147,7 +154,7 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 	var out strings.Builder
 	for _, a := range attrs {
 		name := strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:")
-		if _, declared := cc.allowed[kebabToCamel(name)]; declared || !canForwardAttribute(cc.spec.Element, name) {
+		if _, declared := cc.allowed[kebabToCamel(name)]; declared || cc.aliasMap[kebabToCamel(name)] != "" || !canForwardAttribute(cc.spec.Element, name) {
 			keep = append(keep, a)
 			continue
 		}
@@ -173,7 +180,7 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 			*bindings = append(*bindings, "{{if "+local+" := ("+a.rawValue+"); true}}")
 			a.rawValue = local
 		}
-		if name == "inert" || name == "novalidate" || name == "autofocus" || name == "multiple" || name == "readonly" {
+		if name == "inert" || name == "novalidate" || name == "formnovalidate" || htmlBoolAttrs[name] {
 			if strings.HasPrefix(a.rawName, ":") && strings.TrimSpace(a.rawValue) != "" {
 				fmt.Fprintf(&out, "{{if (%s)}} %s{{end}}", a.rawValue, name)
 			} else if name == a.rawName && (!a.hasValue || a.rawValue == "true" || a.rawValue == name || a.rawValue == "") {
@@ -188,6 +195,15 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 			continue
 		}
 		switch {
+		case htmlSafeURLAttrs[name]:
+			if strings.HasPrefix(a.rawName, "t:") {
+				return nil, "", p.lineErr(a.line, "URL 属性 %s 不支持取词", name)
+			}
+			expr := a.rawValue
+			if name == a.rawName {
+				expr = fmt.Sprintf("%q", html.UnescapeString(expr))
+			}
+			fmt.Fprintf(&out, `="{{ safeURL((%s)) }}"`, expr)
 		case strings.HasPrefix(a.rawName, ":"):
 			fmt.Fprintf(&out, `="{{ (%s) }}"`, a.rawValue)
 		case strings.HasPrefix(a.rawName, "t:"):
@@ -197,7 +213,7 @@ func (p *sugarParser) forwardAttrs(attrs []parsedAttr, cc *compiledSugarComponen
 			}
 			fmt.Fprintf(&out, `="{{ t(%q,%q) }}"`, k, f)
 		default:
-			fmt.Fprintf(&out, `="{{ %q }}"`, a.rawValue)
+			fmt.Fprintf(&out, `="{{ %q }}"`, html.UnescapeString(a.rawValue))
 		}
 	}
 	return keep, out.String(), nil
