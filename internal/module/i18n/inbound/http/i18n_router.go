@@ -35,9 +35,9 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	}
 	var api *web.Router
 	if p.API != nil {
-		api = p.API.Group("/i18n")
+		api = p.API.Group("/i18n").Scene(i18nErrScene)
 	} else {
-		api = p.BaseAPI.Group("/i18n").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+		api = p.BaseAPI.Group("/i18n").Scene(i18nErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 		api.Use(
 			mw.SessionAuthMiddleware(),
 			builtin.CSRFMiddleware(),
@@ -49,11 +49,12 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	if p.AdminPages == nil {
 		return
 	}
-	p.AdminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage).Name("admin.i18n.index")
-	p.AdminPages.GET("/i18n/new",
+	adminPages := p.AdminPages.Scene(i18nErrScene)
+	adminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage).Name("admin.i18n.index")
+	adminPages.GET("/i18n/new",
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
 		h.I18nEntryNewPage)
-	p.AdminPages.GET("/i18n/edit",
+	adminPages.GET("/i18n/edit",
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
 		h.I18nEntryEditPage)
 }

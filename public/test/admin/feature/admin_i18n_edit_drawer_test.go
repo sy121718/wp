@@ -9,6 +9,7 @@ import (
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/database"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
@@ -22,6 +23,7 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 		ConfigPath: support.NewComponentTestConfig(t), InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			view.InstallOnRouter(e)
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			pages := e.Group("/admin")
 			pages.Use(func(c *web.Ctx) {

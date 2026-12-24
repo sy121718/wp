@@ -19,6 +19,7 @@ func setupI18nTestRoutes(pages *web.Router, dict sysconfigcontract.DictReader, m
 		return
 	}
 	h := i18nhttp.NewHandleWithDeps(marker, dict)
+	pages = pages.Scene("i18n")
 	pages.Group("").Page().GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
 	pages.Group("").Page().GET("/i18n/new", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)
 	pages.Group("").Page().GET("/i18n/edit", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)

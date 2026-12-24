@@ -117,10 +117,11 @@ func TestAdminPageHandlersDoNotInlineErrorText(t *testing.T) {
 func newAdminI18nWriteEngine() *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	view.InstallOnRouter(engine)
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().POST("/api/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
+	engine.Group("").Scene("i18n").Fragment().POST("/api/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
 	return engine
 }
 

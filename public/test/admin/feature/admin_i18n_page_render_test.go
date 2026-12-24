@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/response"
 
 	"go_wp/internal/templates"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 )
@@ -37,6 +38,7 @@ func i18nPageRenderEnv(t *testing.T) (*web.Router, *gorm.DB, string) {
 		ConfigPath: support.NewComponentTestConfig(t), InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			view.InstallOnRouter(e)
 			// 页面标题在模板里本地取词，取词函数由请求级作用域注入 —— 与生产
 			// assembly 的接线一致；缺这一步模板执行期拿不到 t，页面空 body。
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

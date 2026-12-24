@@ -14,8 +14,9 @@ import (
 func TestI18nEntryWriteRejectsMissingActionAsHTMLFailure(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Group("").Fragment().POST("/i18n/save", NewHandle().I18nEntryWrite)
+	engine.Group("").Scene(i18nErrScene).Fragment().POST("/i18n/save", NewHandle().I18nEntryWrite)
 
 	req := httptest.NewRequest(http.MethodPost, "/i18n/save", strings.NewReader("key=x&lang=zh-CN&value=y"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

@@ -46,6 +46,7 @@ func newI18nWriteFixture(t *testing.T, marker i18nTestPageMarker) *i18nWriteFixt
 		ConfigPath: support.NewComponentTestConfig(t), InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			view.InstallOnRouter(e)
 			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			// 生产装配在 routers 层注册统一成功出口；测试补同一条接线，验证纯成功 HTML 片段。
@@ -58,7 +59,7 @@ func newI18nWriteFixture(t *testing.T, marker i18nTestPageMarker) *i18nWriteFixt
 			api := e.Group("/api")
 			e.GET("/captcha", captcha.HTTPServe)
 
-			i18nAPI := api.Group("/i18n")
+			i18nAPI := api.Group("/i18n").Scene("i18n")
 			i18nAPI.Use(
 				mw.SessionAuthMiddleware(),
 				builtin.CSRFMiddleware(),
@@ -431,8 +432,9 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	// 不声明 .Fragment()、也不装 FailureMiddleware：失败走共享 JSON 出口。
-	engine.POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
+	view.InstallOnRouter(engine)
+	// 显式声明 JSON 协议：失败走共享 JSON 出口。
+	engine.Scene("i18n").JSON().POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
 
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,
