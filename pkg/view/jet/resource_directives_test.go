@@ -146,7 +146,7 @@ func TestControlAttributeContracts(t *testing.T) {
 }
 
 func TestSharedActionAndCallerScope(t *testing.T) {
-	l := NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/form_actions.html", "admin/partials/csrf_field.html"})
+	l := NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/csrf_field.html"})
 	set := NewJetSetFromLoader(l, false, []string{"", ".html", ".jet"})
 	tpl, err := set.Parse("form.html", `{{id := "outer"}}<form x-write method="post" id="form" :action="endpoint()" save-label="提交" cancel-label="返回"><input type="text" class="form-input" id="inner" :value="id" :data-id="id"></form>`)
 	if err != nil {
@@ -192,7 +192,7 @@ func TestSubmitAccessChecksSameBoundActionOnce(t *testing.T) {
 }
 
 func TestWriteGuardUsesActualFormMethod(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/form_actions.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
 	tpl, err := set.Parse("guard.html", `<form x-write x-can id="create" action="/admin/create?a=1&amp;b=2" save-label="提交">创建</form><form x-can x-write id="update" :action="endpoint()" save-label="保存">编辑</form><form x-write x-can id="deny" action="/admin/deny">{{secret()}}</form><form x-can action="/search">查询</form>
  <form x-drawer x-can id="drawer" :action="endpoint()" :allowed="false" save-label="不可提交">抽屉内容</form>
  <form x-drawer method="post" x-can id="deny2" action="/admin/deny">{{secret()}}</form>`)
@@ -245,7 +245,7 @@ func TestGuardRejectsConflictingRequestAttributes(t *testing.T) {
 }
 
 func TestWriteFeedbackUsesNativeFormTargets(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/form_actions.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
 	vars := engine.VarMap{}
 	vars.Set("t", func(_, fallback string) string { return fallback })
 	vars.Set("canAccess", func(path, method string) bool { return path == "/save" && method == "POST" })

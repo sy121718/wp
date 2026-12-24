@@ -29,7 +29,9 @@
 
 {* tableEmptyRow：单行标准空态快捷块。 *}
 {* @component x-empty-row tableEmptyRow +on:tr *}
-{{block tableEmptyRow(cols, title, selectable=false)}}<tr><td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">{{include "empty_state.html" map("title", title)}}</td></tr>{{end}}
+{{block tableEmptyRow(cols, title, selectable=false)}}<tr><td colspan="{{if selectable}}{{cols + 1}}{{else}}{{cols}}{{end}}" class="cell-wrap">
+    <div x-empty><p class="empty-title">{{title}}</p></div>
+</td></tr>{{end}}
 
 {* tableClose：闭合 tbody、table 与外层滚动容器。 *}
 {{block tableClose()}}</tbody>

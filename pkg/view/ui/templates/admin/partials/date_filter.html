@@ -1,82 +1,24 @@
-{* admin/partials/date_filter.html — 时间筛选条（一个区间触发器 + 双月日历弹层 + 快捷区间列）。
-
-   后台所有「按时间筛」的页面共用这一处。为什么要统一：改这条筛选条之前，仓里有四种形态
-   （仪表盘的胶囊 + 两个裸 date / 销售概览的裸 date / analytics、客户、会话的自绘日历 /
-   库存的两个裸 date 分散在各自的 filter-field），而「今日 / 本周」这类常见区间只在仪表盘有，
-   其它页面得手点两次日历。形态多了以后改一处样式要改四处，每多一处就多一次漏改的机会。
-
-   形态由 ui/daterange.js 接管：容器 data-wb-daterange，其中前两个 input[type="date"]
-   原样保留参与提交（视觉隐藏），触发器显示「起 至 止」，点了展开双月日历 + 左侧快捷列。
-   无 JS 时退回两个原生 date —— 控件不接管就什么都不改，所以这条筛选条始终可用。
-
-   **字段名一律由调用方传入，组件里不统一**：from/to、since/until、timeFrom/timeTo、
-   segmentFrom/segmentTo 都是各页已发布 URL 的一部分，改名会静默废掉别人的书签与外部链接。
-
-   **档位字段恒为 custom**：所有页面都支持「显式区间优先」（from/to 是唯一真源），而档位名
-   在服务端按各自的时区口径重算 —— 用户在日历上眼看的是本地那两天，两者可能差一天。
-   presetName 仍然保留：它是已发布 URL 的一部分，删掉会让老链接里的值失去落点。
-
-   **文案在组件内部取**（不用调用方传）：调用方传进来的 data 是 map(...) 造的字面量，
-   而 Jet 不允许在 map 的参数位置写 t（实测报 "unexpected node type .[\"t\"] in
-   unary expression evaluating"）。所以「开始日期 / 结束日期 / 查询 / 重置 / 清除」这几处
-   由组件自己取词，顺带把各页原本不一致的叫法（起始日 / 起始日期 / 筛选 / 应用）统一掉。
-
-   参数（Jet 的 map(...) 传；除 resetHref / hint 外全部必传，组件不做隐式默认 ——
-   隐式默认会让漏传参数时渲染出一个「看起来正常但没有名字」的控件，那种缺陷只有提交后才发现）：
-
-     t           调用方的取词函数（传 t），组件内所有文案都经它
-     idPrefix    同页多组区间时区分 id 的前缀（如 "dash"、"an"）；决定 label[for] 与两个 date 的 id
-     formAction  表单 action；空串则组件不渲染 <form>（调用方已有外层表单时用）
-     fromName    起始 date 的表单字段名
-     toName      结束 date 的表单字段名
-     from        起始值（ISO 日期，可空）
-     to          结束值（ISO 日期，可空）
-     presetName  区间档位字段名（值恒为 custom，见上）
-     resetHref   重置链接（可传空串，此时不渲染重置键）
-     hint        区间回显文案（可传空串，此时不渲染回显行）
-     showActions 传 "0" 时不渲染提交键与重置键（默认渲染）。同页有两组区间时（客户列表的
-                 「下单时间」+「注册时间」）只需要一个提交键 —— 两个都能提交同一个表单，
-                 用户看不出该点哪个。
-
-     判据写成 != "0" 而不是取布尔：调用方传的是 map 字面量，Jet 里没有真正的布尔字面量，
-      传 false 会得到非空字符串从而判真；而未传 showActions 时它是 nil，nil != "0" 成立 ——
-      这正是「默认渲染」想要的语义。
-
-   快捷列由本文件的 button[data-preset] 声明（控件只算区间，文案留在模板层）。
-   档位名与 ui/daterange.js 的 rangeOf 一一对应，改一边必须改另一边。 *}
-{{if .["fromName"]}}
-{{if .["formAction"]}}
-<form method="get" action="{{ safeURL((.["formAction"])) }}" data-auto-filter>
-    {{end}}
-<div class="date-filter" data-wb-daterange
-     data-wb-placeholder="{{ t("uiFilterHint", "选择日期区间") }}"
-     data-wb-sep="{{ t("uiFilterSep", "至") }}"
-     data-wb-clear="{{ t("uiFilterClear", "清除") }}">
-    <label class="sr-only" for="{{ .["idPrefix"] + "-from" }}">{{ t("uiFilterFrom", "开始日期") }}</label>
-    <input type="date" class="form-input date-filter-date" id="{{ .["idPrefix"] + "-from" }}"
-           name="{{ .["fromName"] }}" value="{{ .["from"] }}">
+{* 原生日期字段保留调用表单的名称、区间与预设值。同一表单的多组区间共用一套提交与重置操作。 *}
+{{if isset(.fromName) && .fromName}}
+{{if .formAction}}
+<form method="get" action="{{ safeURL((.formAction)) }}" data-auto-filter>
+{{end}}
+<div x-date-range>
+    <label class="sr-only" for="{{ .idPrefix + "-from" }}">{{ t("uiFilterFrom", "开始日期") }}</label>
+    <input type="date" class="form-input date-filter-date" id="{{ .idPrefix + "-from" }}"
+           name="{{ .fromName }}" value="{{ .from }}">
     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-    <input type="date" class="form-input date-filter-date" id="{{ .["idPrefix"] + "-to" }}"
-           name="{{ .["toName"] }}" value="{{ .["to"] }}">
-    <label class="sr-only" for="{{ .["idPrefix"] + "-to" }}">{{ t("uiFilterTo", "结束日期") }}</label>
-    {* 快捷区间：文案在这里，区间计算在 ui/daterange.js。取值恒为 custom —— from/to 才是真源。 *}
-    <input type="hidden" name="{{ .["presetName"] }}" value="custom" data-wb-preset-value>
-    <div class="wbd-presets" data-wb-presets hidden>
-        <button type="button" class="wbd-preset" data-preset="today">{{ t("uiRangeToday", "今天") }}</button>
-        <button type="button" class="wbd-preset" data-preset="yesterday">{{ t("uiRangePrevDay", "昨天") }}</button>
-        <button type="button" class="wbd-preset" data-preset="week">{{ t("uiRangeWeek", "本周") }}</button>
-        <button type="button" class="wbd-preset" data-preset="month">{{ t("uiRangeMonth", "本月") }}</button>
-        <button type="button" class="wbd-preset" data-preset="lastMonth">{{ t("uiRangePrevMon", "上个月") }}</button>
-        <button type="button" class="wbd-preset" data-preset="halfYear">{{ t("uiRangeHalfYear", "近半年") }}</button>
-        <button type="button" class="wbd-preset" data-preset="year">{{ t("uiRangeYear", "本年") }}</button>
-    </div>
-    {{if .["showActions"] != "0"}}
+    <input type="date" class="form-input date-filter-date" id="{{ .idPrefix + "-to" }}"
+           name="{{ .toName }}" value="{{ .to }}">
+    <label class="sr-only" for="{{ .idPrefix + "-to" }}">{{ t("uiFilterTo", "结束日期") }}</label>
+    <input type="hidden" name="{{ .presetName }}" value="custom" data-wb-preset-value>
+    {{if !isset(.showActions) || .showActions != "0"}}
     <noscript><button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "查询") }}</button></noscript>
-    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ safeURL((.["resetHref"])) }}">{{ t("uiFilterReset", "重置") }}</a>{{end}}
+    {{if isset(.resetHref) && .resetHref}}<a class="btn btn-sm btn-ghost" href="{{ safeURL((.resetHref)) }}">{{ t("uiFilterReset", "重置") }}</a>{{end}}
     {{end}}
 </div>
-{{if .["formAction"]}}
+{{if .formAction}}
 </form>
 {{end}}
-{{if .["hint"]}}<p class="filter-hint">{{ .["hint"] }}</p>{{end}}
+{{if isset(.hint) && .hint}}<p class="filter-hint">{{ .hint }}</p>{{end}}
 {{end}}

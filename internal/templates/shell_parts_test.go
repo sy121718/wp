@@ -18,6 +18,8 @@ func renderShell(t *testing.T, partialPath, caller string) string {
 	loader := jet.NewInMemLoader()
 	loader.Set("shell.html", layeredTemplateSource(t, partialPath))
 	loader.Set("caller.html", caller)
+	const emptyShell = "admin/partials/empty_state_shell.html"
+	loader.Set(emptyShell, layeredTemplateSource(t, emptyShell))
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	InjectGlobalsForTest(set)

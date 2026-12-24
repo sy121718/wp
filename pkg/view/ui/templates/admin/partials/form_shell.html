@@ -1,49 +1,27 @@
-{* admin/partials/form_shell.html — 后台编辑页的标准表单骨架。
-
-   一个编辑页只由三块组成：页面头（pageTitle/topbarTitle，归页面自己）、
-   卡片里的写表单（本片段）、底栏动作（form_actions，也在本片段里）。
-
-   为什么是 import + yield 成对块：表单中间要放页面自己的字段，
-   include 只能传 context、传不了「一段模板内容」。开/闭成对块沿用
-   list_shell.html / bulk_bar.html 的同一手法，避免 Jet 的 yield content
-   内容槽给控制块配平测试多出 end。
-
-   用法（页面模板）：
-     {{import "../partials/form_shell.html"}}
-     ...
-     {{yield formOpen(id="brand-form", action="/api/product/brand/create", next=.CancelHref)}}
-         <input type="hidden" name="projectId" value="{{selectedProject}}">
-         <div class="form-grid">
-             {{yield fieldOpen(id="brand-name", label=t("brandName", "名称"), required=true)}}
-             <input class="form-input" id="brand-name" type="text" name="name" required>
-             {{yield fieldClose()}}
-         </div>
-     {{yield formClose(cancelHref=.CancelHref, cancelLabel=t("uiActCancel", "取消"),
-         saveLabel=t("brandNewSubmit", "新建品牌"), allowed=canAccess("/api/product/brand/create", "POST"))}}
-
-   标准声明（check-write-attributes.sh 的判据就按这一份）：
-     · 原生 method 与 action 只声明一次，提交期间自动避免重复写入；
-     · data-write-target 指向成功区域，data-write-swap 声明替换方式；
-     · 顶部固定结果区 data-write-result 和错误区 data-write-status
-       （write-base 定位的失败区，失败片段只进这里，保留输入与焦点）；
-     · 底部 form_actions（取消链接 / 保存按钮），保存按钮 data-requires-js hidden，
-       无 JS 时不渲染成死按钮。
-
-   成功后去哪由调用点声明：next= 给站点内路径（data-write-next），
-   reload=true 走整页刷新（data-write-reload），close= 给抽屉选择器（data-write-close）。
-   CSRF 隐藏域由 form_shell 统一渲染（include csrf_field.html），页面不再手写、也不重复 import。
-
-   不做的事：不生成页面标题与返回链接（页面头归页面），不做字段级布局。 *}
 {{import "csrf_field.html"}}
 
-{* formOpen：卡片 + 标准 HTMX 写表单头 + 顶部错误回显槽。 *}
+{* formOpen：卡片 + 原生写表单头 + 顶部错误回显槽。 *}
 {{block formOpen(id, action, next="", reload=false, close="", target="result", swap="innerHTML", nav="", builder="", className="", bare=false)}}{{if !bare}}<section class="card card-body">{{end}}
     <form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" data-write-target="{{target}}" data-write-swap="{{swap}}" data-dirty-guard{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}} class="form-stack{{if className}} {{className}}{{end}}"{{yield content}}>
         {{yield csrfField()}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>{{end}}
 
-{* formClose：底部 form_actions + 关闭表单与卡片。标签由调用点取好词再传入。 *}
-{{block formClose(cancelHref="", cancelLabel="", saveLabel="", allowed=false, bare=false)}}        {{include "form_actions.html" map("cancelHref", cancelHref, "cancelLabel", cancelLabel, "saveLabel", saveLabel, "allowed", allowed)}}
+{* 独立操作条默认不显示保存按钮。表单外的提交按钮用 form 指向原表单。 *}
+{* @component x-form-actions formActions +on:div *}
+{{block formActions(form="", cancelHref="", cancelLabel="", saveLabel="", allowed=false)}}
+<div class="form-actions">
+    {{if cancelHref}}
+    <a class="btn btn-ghost" href="{{safeURL((cancelHref))}}">{{if cancelLabel}}{{cancelLabel}}{{else}}{{t("uiActionCancel", "取消")}}{{end}}</a>
+    {{end}}
+    {{if allowed}}
+    <button type="submit"{{if form}} form="{{form}}"{{end}} class="btn btn-primary"
+            data-requires-js hidden disabled data-shortcut="ctrl+s">{{if saveLabel}}{{saveLabel}}{{else}}{{t("uiActionSave", "保存")}}{{end}}</button>
+    {{end}}
+</div>
+{{end}}
+
+{{block formClose(cancelHref="", cancelLabel="", saveLabel="", allowed=false, bare=false)}}
+        {{yield formActions(cancelHref=cancelHref, cancelLabel=cancelLabel, saveLabel=saveLabel, allowed=allowed)}}
     </form>{{if !bare}}
 </section>{{end}}{{end}}

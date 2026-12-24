@@ -14,7 +14,7 @@ import (
 // 公共表单骨架（form_shell / form_field / drawer_shell）的渲染契约。
 //
 // 这里走真实片段源 + 真实的 import/include 解析路径：页面 import 片段、
-// 片段自己 import csrf_field 并 include form_actions —— 与生产同一条链。
+// 表单骨架导入 csrf_field，结束块复用 formActions。
 // 以渲染结果核对控件、提交目标和错误区，覆盖静态扫描无法识别的动态属性。
 
 func shellProbeSet(t *testing.T, page string) *jetSetForShell {
@@ -24,7 +24,6 @@ func shellProbeSet(t *testing.T, page string) *jetSetForShell {
 		"admin/partials/form_field.html":   layeredTemplateSource(t, "admin/partials/form_field.html"),
 		"admin/partials/drawer_shell.html": layeredTemplateSource(t, "admin/partials/drawer_shell.html"),
 		"admin/partials/csrf_field.html":   layeredTemplateSource(t, "admin/partials/csrf_field.html"),
-		"admin/partials/form_actions.html": layeredTemplateSource(t, "admin/partials/form_actions.html"),
 		"admin/probe_page.html":            page,
 	}
 	return &jetSetForShell{set: memSet(t, files), page: "admin/probe_page.html"}
