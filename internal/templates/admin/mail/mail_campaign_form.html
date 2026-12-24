@@ -11,9 +11,8 @@
     </header>
 
     <section class="card card-body">
-        <form data-write data-dirty-guard id="mail-campaign-form" hx-post="/admin/mail/campaign/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
+        <form data-write data-dirty-guard id="mail-campaign-form" method="post" action="/admin/mail/campaign/save"
+              data-write-target="result" data-write-swap="innerHTML" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
@@ -27,7 +26,7 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="cp-name">{{t("mlCampFormName", "名称") }}</label>
-                    <x-input id="cp-name" type="text" name="name" required autocomplete="off" />
+                    <input class="form-input" id="cp-name" type="text" name="name" required autocomplete="off">
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="cp-account">{{t("mlCampFormAcc", "发信账号") }}</label>
@@ -50,7 +49,7 @@
                 </div>
                 <div class="form-field form-field--wide">
                     <label class="form-label" for="cp-subject">{{t("mlCampFormSubj", "邮件主题") }}</label>
-                    <x-input id="cp-subject" type="text" name="subject" required autocomplete="off" />
+                    <input class="form-input" id="cp-subject" type="text" name="subject" required autocomplete="off">
                 </div>
             </div>
             {{include "../partials/form_actions.html" map(

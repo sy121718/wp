@@ -22,14 +22,14 @@
     {{include "components/nav.html" map("active", "retrieval", "project", sel)}}
     <section class="card card-body">
         <h2>{{t("kbSearch", "检索测试")}}</h2>
-        <form hx-get="/admin/knowledge/search" hx-target="#knowledge-search" hx-swap="innerHTML" class="form-inline">
+        <form method="get" action="/admin/knowledge/search" data-read-target="#knowledge-search" data-read-swap="innerHTML" class="form-inline">
             <input type="hidden" name="project" value="{{sel}}">
             <input class="form-input" name="q" maxlength="500" placeholder="{{t("kbSearchPh", "输入关键词或短语")}}" required>
             <select class="form-select" name="mode">
                 <option value="keyword">{{t("kbModeKeyword", "关键词")}}</option>
                 <option value="hybrid"{{if .VectorAvailable}} selected{{end}}>{{t("kbModeHybrid", "混合检索")}}</option>
             </select>
-            <button type="submit" class="btn">{{t("kbSearchAction", "检索")}}</button>
+            <button class="btn" type="submit">{{t("kbSearchAction", "检索")}}</button>
         </form>
         <div id="knowledge-search" class="stack" aria-live="polite">
             {{include "../partials/empty_state.html" map("title", t("kbNoSearch", "还没有检索结果"))}}

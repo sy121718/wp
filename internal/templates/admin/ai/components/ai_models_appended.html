@@ -7,10 +7,10 @@
 {{if isset(.Provider)}}
 {{p := .Provider}}
 {{if canAccess("/api/ai/provider/save", "POST")}}
-<input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}" hx-swap-oob="outerHTML">
+<input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}" data-write-oob="outerHTML">
 {{end}}
 {{if canAccess("/api/ai/provider/status", "POST")}}
-<input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" value="{{p.Version}}" hx-swap-oob="outerHTML">
+<input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" value="{{p.Version}}" data-write-oob="outerHTML">
 {{end}}
 {{end}}
-<div id="ai-picker-host" hx-swap-oob="innerHTML"></div>
+<div id="ai-picker-host" data-write-oob="innerHTML"></div>

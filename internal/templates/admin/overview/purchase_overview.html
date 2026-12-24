@@ -35,8 +35,8 @@
     {{if st}}
     <x-tabs>
     <x-tab-list>
-    <x-tab panel="po-ov-stats" :label='t("poOvTabStats", "概览统计")' active />
-    <x-tab panel="po-ov-bills" :label='t("poOvTabBills", "未结与逾期账单")' :active='false' />
+    <button x-tab type="button" panel="po-ov-stats" :label='t("poOvTabStats", "概览统计")' active></button>
+    <button x-tab type="button" panel="po-ov-bills" :label='t("poOvTabBills", "未结与逾期账单")' :active='false'></button>
     </x-tab-list>
 
     <x-tab-panel panel="po-ov-stats" active>

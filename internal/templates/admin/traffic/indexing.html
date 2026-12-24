@@ -33,20 +33,18 @@
                     {{end}}
                 </select>
                 {{end}}
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+                <button class="btn" type="submit">{{t("trfApply", "查看")}}</button>
             </form>
             {{end}}
             {{if canSnapshotWrite}}
             <button type="button" class="btn btn-sm" data-drawer-open
                     data-drawer-title="{{t("trfIdxImport", "导入收录快照")}}"
-                    hx-get="{{ route("admin.seo.trafficIndexSnapshotForm", "project", sel) }}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("trfIdxImport", "导入收录快照")}}</button>
+                    data-drawer-src="{{ route("admin.seo.trafficIndexSnapshotForm", "project", sel) }}">{{t("trfIdxImport", "导入收录快照")}}</button>
             {{end}}
             {{if canCrawlWrite}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                     data-drawer-title="{{t("trfCrawl", "抓取体检")}}"
-                    hx-get="{{ route("admin.seo.trafficIndexCrawlForm", "project", sel) }}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("trfCrawl", "抓取体检")}}</button>
+                    data-drawer-src="{{ route("admin.seo.trafficIndexCrawlForm", "project", sel) }}">{{t("trfCrawl", "抓取体检")}}</button>
             {{end}}
         </div>
     </header>
@@ -55,9 +53,9 @@
     {{if sel}}
     <x-tabs id="index-tabs">
     <x-tab-list>
-    <x-tab panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active />
+    <button x-tab type="button" panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active></button>
     {{if canCrawlRead}}
-    <x-tab panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")' />
+    <button x-tab type="button" panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")'></button>
     {{end}}
     </x-tab-list>
 
@@ -75,10 +73,10 @@
     {{if canCrawlRead}}
     <x-tab-panel panel="ix-crawl">
     <div class="stack">
-    {* 非默认页签初始 hidden（display:none），intersect once 仅在首次激活页签可见时拉取一次，默认页签下零请求/零查询/零轮询。 *}
+    {* 非默认页签初始 hidden（display:none），intersect 仅在首次激活页签可见时拉取一次，默认页签下零请求/零查询/零轮询。 *}
     <x-widget id="crawl-panel"
               :src='(.Run != 0 ? queryURL("/admin/traffic/index/crawl", "project", sel, "run", .Run) : queryURL("/admin/traffic/index/crawl", "project", sel))'
-              trigger="intersect once"
+              trigger="intersect"
               class="card card-body" />
     </div>
     </x-tab-panel>

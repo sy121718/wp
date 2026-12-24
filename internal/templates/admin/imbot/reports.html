@@ -12,8 +12,7 @@
             {{if canSave && selectedProject != ""}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                     data-drawer-title="{{ t("imRptNew", "新建汇报任务") }}"
-                    hx-get="{{ route("admin.imbot.reportNew", "project", selectedProject) }}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("imRptNew", "新建汇报任务") }}</button>
+                    data-drawer-src="{{ route("admin.imbot.reportNew", "project", selectedProject) }}">＋ {{ t("imRptNew", "新建汇报任务") }}</button>
             {{end}}
             {{if len(.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/imbot/reports">
@@ -27,7 +26,7 @@
             {{end}}
         </x-slot:actions>
 
-        <x-table cls="data-table data-table-wide" :selectable='false'>
+        <table x-table class="data-table data-table-wide" :selectable='false'>
 <x-slot:head><th>{{ t("imRptName", "任务名称") }}</th>
             <th>{{ t("imRptBot", "发送机器人") }}</th>
             <th>{{ t("imRptTarget", "接收目标") }}</th>
@@ -67,8 +66,7 @@
                     {{if canSave}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             data-drawer-title="{{ t("imRptEdit", "编辑汇报任务") }}"
-                            hx-get="{{ route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActEdit", "编辑") }}</button>
+                            data-drawer-src="{{ route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID) }}">{{ t("imActEdit", "编辑") }}</button>
                     {{end}}
                     {{if canDel}}
                     <button data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger">{{ t("imActDel", "删除") }}</button>
@@ -77,13 +75,12 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
 
         {{if canRun}}
         {{range _, j := .Jobs}}
         <form data-write id="report-run-{{j.ID}}" method="post" action="/api/imbot/report/run" class="hidden-form"
-              hx-post="/api/imbot/report/run" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
@@ -96,8 +93,7 @@
         {{if canDel}}
         {{range _, j := .Jobs}}
         <form data-write id="report-del-{{j.ID}}" method="post" action="/api/imbot/report/delete" class="hidden-form"
-              hx-post="/api/imbot/report/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
@@ -109,7 +105,7 @@
     </x-list-card>
 
     <x-list-card :title='t("imLogListTit", "最近投递日志")'>
-        <x-table cls="data-table data-table-wide" :selectable='false'>
+        <table x-table class="data-table data-table-wide" :selectable='false'>
 <x-slot:head><th>{{ t("imLogColTime", "发送时间") }}</th>
             <th>{{ t("imLogColType", "业务类型") }}</th>
             <th>{{ t("imLogColBot", "机器人") }}</th>
@@ -138,7 +134,7 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
         {{if .Total > 0}}
         <x-slot:footer>
             {{pagerBar(.Pagination, queryURL("/admin/imbot/reports", "project", selectedProject))}}

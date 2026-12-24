@@ -8,8 +8,8 @@
     <label class="form-label">{{.PickerLabel}}</label>
     <div class="perm-picker" data-perm-picker>
         <div class="perm-picker-tools">
-            <x-input type="search" data-perm-picker-search autocomplete="off" :placeholder='.SearchPh' :aria-label='.SearchPh' />
-            <x-button class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</x-button>
+            <input class="form-input" type="search" data-perm-picker-search autocomplete="off" :placeholder='.SearchPh' :aria-label='.SearchPh'>
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
             <x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")' />
         </div>
@@ -18,12 +18,12 @@
             {{range _, g := .Groups}}
             <div class="perm-picker-group" data-perm-picker-group>
                 <div class="perm-picker-group-head">
-                    <x-button class="perm-picker-group-title" data-perm-picker-toggle aria-expanded="true">
+                    <button type="button" class="perm-picker-group-title" data-perm-picker-toggle aria-expanded="true">
                         <span class="perm-picker-caret" aria-hidden="true">▾</span>{{g.Module}}
-                    </x-button>
+                    </button>
                     <span class="perm-picker-group-acts">
-                        <x-button class="btn btn-sm btn-ghost" data-perm-picker-group-all>{{t("permGroupAll", "本组全选")}}</x-button>
-                        <x-button class="btn btn-sm btn-ghost" data-perm-picker-group-none>{{t("permGroupNone", "本组清空")}}</x-button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-group-all>{{t("permGroupAll", "本组全选")}}</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-group-none>{{t("permGroupNone", "本组清空")}}</button>
                     </span>
                 </div>
                 <div class="perm-picker-group-body" data-perm-picker-group-body>

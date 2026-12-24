@@ -30,9 +30,8 @@
 
         {* ===== tab1：内置预设提供商（provider_key / 协议 / 默认地址都由预设兜底） ===== *}
         <div class="tab-panel" role="tabpanel" id="ai-panel-preset" aria-labelledby="ai-tab-preset">
-            <form data-write hx-post="/api/ai/provider/save" data-create-form
-                  hx-target="#ai-create-result" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <form data-write method="post" action="/api/ai/provider/save" data-create-form
+                  data-write-target="#ai-create-result" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
@@ -46,17 +45,17 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldApiKey", "API 密钥")}}</label>
-                    <x-input type="password" name="apiKey" autocomplete="new-password" :placeholder='t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")' />
+                    <input class="form-input" type="password" name="apiKey" autocomplete="new-password" :placeholder='t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")'>
                 </div>
                 <details class="section-fold">
                     <summary>{{t("aiSectionCustom", "自定义设置")}}</summary>
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldDispName", "显示名称")}}</label>
-                        <x-input type="text" name="displayName" :placeholder='t("aiPresetNamePh", "留空使用提供商默认名称")' autocomplete="off" />
+                        <input class="form-input" type="text" name="displayName" :placeholder='t("aiPresetNamePh", "留空使用提供商默认名称")' autocomplete="off">
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldBaseUrl", "API 地址")}}</label>
-                        <x-input type="text" name="baseUrl" :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off" />
+                        <input class="form-input" type="text" name="baseUrl" :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off">
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldProtocol", "API 协议")}}</label>
@@ -67,7 +66,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldSort", "排序")}}</label>
-                        <x-input type="number" name="sort" value="0" inputmode="numeric" step="1" />
+                        <input class="form-input" type="number" name="sort" value="0" inputmode="numeric" step="1">
                     </div>
                 </details>
                 <div class="action-row">
@@ -78,22 +77,21 @@
 
         {* ===== tab2：自定义端点（没有任何预设可依据，字段全手填） ===== *}
         <div class="tab-panel" role="tabpanel" id="ai-panel-custom" aria-labelledby="ai-tab-custom" hidden>
-            <form data-write hx-post="/api/ai/provider/save" data-create-form
-                  hx-target="#ai-create-result" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <form data-write method="post" action="/api/ai/provider/save" data-create-form
+                  data-write-target="#ai-create-result" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldProvKey", "供应商标识")}}</label>
-                    <x-input type="text" name="providerKey" :placeholder='t("aiPhProvKeyCus", "如 acme-gateway")' required autocomplete="off" />
+                    <input class="form-input" type="text" name="providerKey" :placeholder='t("aiPhProvKeyCus", "如 acme-gateway")' required autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldDispName", "显示名称")}}</label>
-                    <x-input type="text" name="displayName" :placeholder='t("aiPhDisplayName", "如 DeepSeek")' required autocomplete="off" />
+                    <input class="form-input" type="text" name="displayName" :placeholder='t("aiPhDisplayName", "如 DeepSeek")' required autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldBaseUrl", "API 地址")}}</label>
-                    <x-input type="text" name="baseUrl" :placeholder='t("aiPhBaseUrlCus", "如 https://gateway.example.com/v1")' autocomplete="off" />
+                    <input class="form-input" type="text" name="baseUrl" :placeholder='t("aiPhBaseUrlCus", "如 https://gateway.example.com/v1")' autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldProtocol", "API 协议")}}</label>
@@ -103,11 +101,11 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldApiKey", "API 密钥")}}</label>
-                    <x-input type="password" name="apiKey" autocomplete="new-password" :placeholder='t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")' />
+                    <input class="form-input" type="password" name="apiKey" autocomplete="new-password" :placeholder='t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")'>
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldSort", "排序")}}</label>
-                    <x-input type="number" name="sort" value="0" inputmode="numeric" step="1" />
+                    <input class="form-input" type="number" name="sort" value="0" inputmode="numeric" step="1">
                 </div>
                 <div class="action-row">
                     <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("aiCreateSendCus", "添加模型 API")}}</button>

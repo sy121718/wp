@@ -159,19 +159,6 @@ func pageBaseData(title string) map[string]any {
 		"csrf_token": "test-token",
 		"t":          func(key, fallback string) string { return fallback },
 
-		"Buttons": map[string]bool{
-			"ai.provider_list": true, "ai.provider_get": true, "ai.provider_models_list": true,
-			"ai.provider_save": true, "ai.provider_delete": true, "ai.provider_status": true,
-			"ai.provider_models_save": true, "ai.provider_models_restore": true,
-			// 候选与追加是独立权限点：候选按钮打 candidates（会解密密钥打远端 /models），
-			// 追加表单打 append（会改写目录）。夹具要按真实权限码给，否则弹窗整块不渲染。
-			"ai.provider_models_candidates": true, "ai.provider_models_append": true,
-			"ai.session_list": true, "ai.session_get": true, "ai.session_events": true,
-			"ai.session_fold_plan": true, "ai.session_append": true, "ai.session_rename": true,
-			"ai.session_archive": true, "ai.session_fold": true,
-
-			"ai.chat": true,
-		},
 		"Err":  "",
 		"Done": "",
 	}
@@ -274,13 +261,16 @@ func TestAISessionsPageRendersUsageHovercard(t *testing.T) {
 
 func TestAIModelsTabRenders(t *testing.T) {
 	data := sessionPageData()
+	data["canAccess"] = func(path string, method ...string) bool {
+		return path == "/api/ai/provider/save" && len(method) == 1 && method[0] == http.MethodPost
+	}
 	body := renderAITemplate(t, "admin/ai/providers", data)
 
 	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 		t.Fatalf("整页没有渲染完（缺 </html>）：模板在某一行中断了")
 	}
 	for _, want := range []string{
-		`hx-post="/api/ai/provider/save"`,
+		`method="post" action="/api/ai/provider/save"`,
 		`name="providerKey"`,
 		`name="csrf_token"`,
 		`value="test-token"`,
@@ -307,6 +297,16 @@ func TestAIModelPickerFragmentRenders(t *testing.T) {
 	data["Provider"] = aidto.Provider{ID: 7, ProviderKey: "acme-gateway", DisplayName: "Acme Gateway", Version: 2}
 	data["Candidates"] = []string{"gpt-4o", "already-there"}
 	data["Existing"] = map[string]bool{"already-there": true}
+	// 能获取候选模型，不代表能追加到目录。
+	granted := "/api/ai/provider/models/candidates"
+	data["canAccess"] = func(path string, method ...string) bool {
+		return path == granted && len(method) == 1 && method[0] == http.MethodPost
+	}
+	denied := renderAITemplate(t, "admin/ai/components/provider_picker", data)
+	if strings.Contains(denied, "/api/ai/provider/models/append") || strings.Contains(denied, `name="modelIds"`) || !strings.Contains(denied, "没有追加模型的权限") {
+		t.Fatal("仅有候选权限时应显示无权提示，不能出现追加表单")
+	}
+	granted = "/api/ai/provider/models/append"
 	body := renderAITemplate(t, "admin/ai/components/provider_picker", data)
 	if strings.Contains(body, "<html") || strings.Contains(body, "<!doctype") {
 		t.Fatal("候选弹窗应是片段，不该带整页壳")
@@ -320,7 +320,8 @@ func TestAIModelPickerFragmentRenders(t *testing.T) {
 		`name="modelIds" value="already-there"`,
 		`data-check-item disabled`,
 		"已在目录",
-		`hx-post="/api/ai/provider/models/append"`,
+		`method="post" action="/api/ai/provider/models/append"`,
+		`data-write-regions="ai-picker-host"`,
 		`data-modal-auto-open`,
 	} {
 		if !strings.Contains(body, want) {

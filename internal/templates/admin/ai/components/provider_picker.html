@@ -1,10 +1,10 @@
 {* admin/ai/components/provider_picker.html — 「选择要添加的模型」弹窗。
 
-   渲染时机：点「获取可用模型」由 HTMX 提交 POST /api/ai/provider/models/candidates，
+   渲染时机：点「获取可用模型」由原生表单提交 POST /api/ai/provider/models/candidates，
    服务端回本模板渲染好的弹窗片段，换进 #ai-picker-host；弹窗带 data-modal-auto-open，
    扫到就打开。
 
-   勾选提交仍走 HTMX：POST /api/ai/provider/models/append，成功回整张模型目录片段（OOB 换回）。
+   勾选后提交到 POST /api/ai/provider/models/append，成功回整张模型目录片段（OOB 换回）。
    勾选本身是纯客户端行为（列表筛选走 admin.js 的 data-filter-* 基座）。
 
    上下文：Provider / Candidates / Existing（键存在即表示「已在目录」）/ t。 *}
@@ -14,13 +14,13 @@
         <div class="wb-modal-inner">
             <header class="wb-modal-head">
                 <strong id="ai-picker-title">{{t("aiPickTitle", "选择要添加的模型")}}</strong>
-                <x-button class="wb-modal-x" data-modal-close :aria-label='t("aiPickClose", "关闭")'>×</x-button>
+                <button type="button" class="wb-modal-x" data-modal-close :aria-label='t("aiPickClose", "关闭")'>×</button>
             </header>
             {{canAppend := canAccess("/api/ai/provider/models/append", "POST")}}
             {{if canAppend}}
-            <form data-write hx-post="/api/ai/provider/models/append"
-                  hx-target="#ai-models-{{.Provider.ID}}" hx-swap="outerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <form data-write method="post" action="/api/ai/provider/models/append"
+                  data-write-target="#ai-models-{{.Provider.ID}}" data-write-swap="outerHTML"
+                  data-write-regions="{{if canAccess("/api/ai/provider/save", "POST")}}ai-provider-version-{{.Provider.ID}} {{end}}{{if canAccess("/api/ai/provider/status", "POST")}}ai-toggle-version-{{.Provider.ID}} {{end}}ai-picker-host">
                 <input type="hidden" name="csrf_token" value="{{.csrf_token}}">
                 <input type="hidden" name="providerId" value="{{.Provider.ID}}">
                 <input type="hidden" name="version" value="{{.Provider.Version}}">
@@ -31,7 +31,7 @@
                        加载时只 querySelectorAll 一次、逐个 addEventListener，克隆出来的弹窗绑不上 ——
                        摆一个按不动的全选框比不摆更糟。真需要时再按委托重写那套。 *}
                     <div class="ai-picker-bar">
-                        <x-input type="search" id="ai-picker-search" data-filter-input :placeholder='t("aiPickSearch", "搜索模型")' autocomplete="off" />
+                        <input class="form-input" type="search" id="ai-picker-search" data-filter-input :placeholder='t("aiPickSearch", "搜索模型")' autocomplete="off">
                     </div>
 
                     <p class="form-hint" data-picker-empty hidden>{{t("aiPickEmpty", "该提供商没有返回可添加的模型。")}}</p>
@@ -51,7 +51,7 @@
                     <p class="form-hint" data-filter-empty hidden>{{t("aiPickNoMatch", "没有匹配的模型。")}}</p>
                 </div>
                 <footer class="wb-modal-foot">
-                    <x-button class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "取消")}}</x-button>
+                    <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "取消")}}</button>
                     <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("aiPickSubmit", "添加所选")}}</button>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </footer>
@@ -60,7 +60,7 @@
             {* 没有追加权限就把提交入口整个收掉：留着按不动的按钮比不摆更糟，
                而且服务器端才是真正的鉴权点（/api/ai/provider/models/append 路由）。 *}
             <footer class="wb-modal-foot">
-                <x-button class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "关闭")}}</x-button>
+                <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "关闭")}}</button>
                 <p class="form-hint">{{t("aiPickNoPerm", "没有追加模型的权限。")}}</p>
             </footer>
             {{end}}

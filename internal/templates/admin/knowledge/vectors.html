@@ -28,7 +28,7 @@
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">＋ {{t("kbSave", "保存")}} · {{t("kbVector", "向量空间")}}</span></summary>
         <div class="card-body">
-            <x-form id="kb-space-form" action="/admin/knowledge/spaces/save" reload bare :saveLabel='t("kbSave", "保存")' :allowed='canSaveSpace'>
+            <form x-write method="post" id="kb-space-form" action="/admin/knowledge/spaces/save" reload bare :saveLabel='t("kbSave", "保存")' :allowed='canSaveSpace'>
                 <input type="hidden" name="project" value="{{sel}}">
                 <div class="form-grid">
                     <div class="form-field">
@@ -52,7 +52,7 @@
                         <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
                     </div>
                 </div>
-                </x-form>
+                </form>
         </div>
     </details>
     {{end}}
@@ -77,9 +77,8 @@
                         {{if hasActions}}
                         <td class="col-actions">
                             {{if sp.CanBuild}}
-                            <form data-write hx-post="/admin/knowledge/spaces/build"
-                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" data-write-reload>
+                            <form data-write method="post" action="/admin/knowledge/spaces/build"
+                                  data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="space_id" value="{{sp.ID}}">

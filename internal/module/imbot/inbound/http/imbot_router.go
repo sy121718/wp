@@ -107,7 +107,7 @@ func setupImbotAPI(api *web.Router, h *Handle) {
 	g.JSON().GET("/delivery/list", h.ListDeliveries)
 
 	g.JSON().GET("/binding/list", h.ListBindings)
-	g.Fragment().POST("/binding/code", h.IssueBindCode)
+	g.POST("/binding/code", h.IssueBindCode).Fragment("admin/imbot/components/bind_code_result.html")
 	g.Fragment().POST("/binding/direct", h.DirectBind)
 	g.Fragment().POST("/binding/delete", h.DeleteBinding)
 }
@@ -118,14 +118,14 @@ func setupImbotPages(pages *web.Router, h *Handle) {
 	}
 	p := pages.Group("").Scene("imbot")
 
-	p.Page().GET("/imbot/bots", mw.PageAuthz("/api/imbot/bot/list"), h.BotsPage).Name("admin.imbot.bots")
-	p.Fragment().GET("/imbot/bots/new", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotNewDrawer).Name("admin.imbot.botNew")
-	p.Fragment().GET("/imbot/bots/edit", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotEditDrawer).Name("admin.imbot.botEdit")
-	p.Fragment().GET("/imbot/bots/test", mw.PageAuthzAs("/api/imbot/bot/test", http.MethodPost), h.BotTestDrawer).Name("admin.imbot.botTest")
-	p.Fragment().GET("/imbot/bots/capabilities", mw.PageAuthz("/api/imbot/bot/list"), h.BotCapabilitiesDrawer).Name("admin.imbot.botCaps")
-	p.Fragment().GET("/imbot/bindings/picker", mw.PageAuthzAs("/api/imbot/binding/direct", http.MethodPost), h.DirectBindDrawer).Name("admin.imbot.bindPicker")
+	p.GET("/imbot/bots", mw.PageAuthz("/api/imbot/bot/list"), h.BotsPage).Page().Name("admin.imbot.bots")
+	p.GET("/imbot/bots/new", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotNewDrawer).Fragment().Name("admin.imbot.botNew")
+	p.GET("/imbot/bots/edit", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotEditDrawer).Fragment().Name("admin.imbot.botEdit")
+	p.GET("/imbot/bots/test", mw.PageAuthzAs("/api/imbot/bot/test", http.MethodPost), h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_test.html").Name("admin.imbot.botTest")
+	p.GET("/imbot/bots/capabilities", mw.PageAuthz("/api/imbot/bot/list"), h.BotCapabilitiesDrawer).Fragment("admin/imbot/drawers/bot_capabilities.html").Name("admin.imbot.botCaps")
+	p.GET("/imbot/bindings/picker", mw.PageAuthzAs("/api/imbot/binding/direct", http.MethodPost), h.DirectBindDrawer).Fragment("admin/imbot/drawers/binding_picker.html").Name("admin.imbot.bindPicker")
 
-	p.Page().GET("/imbot/reports", mw.PageAuthz("/api/imbot/report/list"), h.ReportsPage).Name("admin.imbot.reports")
-	p.Fragment().GET("/imbot/reports/new", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportNewDrawer).Name("admin.imbot.reportNew")
-	p.Fragment().GET("/imbot/reports/edit", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportEditDrawer).Name("admin.imbot.reportEdit")
+	p.GET("/imbot/reports", mw.PageAuthz("/api/imbot/report/list"), h.ReportsPage).Page().Name("admin.imbot.reports")
+	p.GET("/imbot/reports/new", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportNewDrawer).Fragment().Name("admin.imbot.reportNew")
+	p.GET("/imbot/reports/edit", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportEditDrawer).Fragment().Name("admin.imbot.reportEdit")
 }

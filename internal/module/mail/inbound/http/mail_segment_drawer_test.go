@@ -20,8 +20,8 @@ func readMailTemplate(t *testing.T, name string) string {
 func TestSegmentDrawerHasConditionBuilder(t *testing.T) {
 	src := readMailTemplate(t, "drawers/mail_segment_form.html")
 	for _, want := range []string{
-		// data-drawer-fragment 由 <x-drawer>（展开自 drawer_shell）产出，抽屉文件本身不重复写。
-		`<x-drawer`,
+		// data-drawer-fragment 由 <form x-drawer>（展开自 drawer_shell）产出，抽屉文件本身不重复写。
+		`<form x-drawer`,
 		"data-seg-builder",
 		"data-seg-tree",
 		"data-seg-json",
@@ -44,7 +44,7 @@ func TestSegmentDrawerHasConditionBuilder(t *testing.T) {
 // 列表页：新建/编辑都走抽屉，行内表单移出表格（HTML 不允许 form 嵌在 td 里）。
 func TestSegmentListUsesDrawersAndTableOutsideForms(t *testing.T) {
 	src := readMailTemplate(t, "mail_segments.html")
-	if !strings.Contains(src, "data-drawer-open") || !strings.Contains(src, `hx-target="#admin-drawer-body"`) {
+	if !strings.Contains(src, "data-drawer-open") || !strings.Contains(src, `data-drawer-src="`) {
 		t.Error("分群新建/编辑入口应为抽屉按钮")
 	}
 	if !strings.Contains(src, `route("admin.mail.segmentsNew")`) ||
@@ -55,9 +55,9 @@ func TestSegmentListUsesDrawersAndTableOutsideForms(t *testing.T) {
 		t.Error("页面内不该再有常驻新建表单")
 	}
 	start := strings.Index(src, "</x-slot:head>")
-	end := strings.Index(src, "</x-table>")
+	end := strings.Index(src, "</table>")
 	if start < 0 || end < 0 || end <= start {
-		t.Fatal("分群列表应使用 <x-table> / <x-slot:head> 声明表格区")
+		t.Fatal("分群列表应使用 <table x-table> / <x-slot:head> 声明表格区")
 	}
 	tbody := src[start:end]
 	if strings.Contains(tbody, "<form") {

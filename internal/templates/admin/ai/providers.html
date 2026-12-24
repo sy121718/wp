@@ -15,7 +15,7 @@
             {{end}}
         </div>
 
-        {* 每张卡都是标准 HTMX 写表单：保存/启停换回整卡，删除由 hx-swap="delete"
+        {* 保存与启停通过原生表单换回整卡，删除由 data-write-swap="delete"
            就地摘掉 —— 不整页刷新，同页其它卡片里刚填的密钥与未保存的模型草稿不会被吃掉。 *}
         <div class="stack" data-ai-provider-cards>
             {{range _, card := .ProviderCards}}
@@ -32,6 +32,6 @@
 {{include "components/provider_create.html" .}}
 {{end}}
 
-{* 候选弹窗由写回的 Jet 片段换进这个宿主（HTMX 提交「获取可用模型」）。 *}
+{* 候选弹窗由写回的 Jet 片段换进这个宿主（原生表单提交「获取可用模型」）。 *}
 <div id="ai-picker-host"></div>
 {{end}}

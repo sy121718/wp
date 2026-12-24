@@ -2,9 +2,8 @@
 {{hasSite := isset(.SiteID) && .SiteID != ""}}
 <h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>
 {{if canSync}}
-<form id="sitemap-sync-form" data-write hx-post="/admin/traffic/index/sitemap/sync"
-      hx-target="find [data-write-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+<form id="sitemap-sync-form" data-write method="post" action="/admin/traffic/index/sitemap/sync"
+      data-write-target="result" data-write-swap="innerHTML"
       data-write-reload class="form-stack">
     {{csrfField()}}
     <input type="hidden" name="project" value="{{.ProjectID}}">

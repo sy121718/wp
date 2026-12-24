@@ -42,8 +42,7 @@
                 <td class="col-actions">
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open
-                            hx-get="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{b.SourceID}}&amp;billId={{b.ID}}&amp;orderId={{b.OrderID}}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-src="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{b.SourceID}}&amp;billId={{b.ID}}&amp;orderId={{b.OrderID}}"
                             data-drawer-title="{{ t("poPayDrawer", "登记付款") }}">{{ t("poPayDrawer", "登记付款") }}</button>
                 </td>
                 {{end}}

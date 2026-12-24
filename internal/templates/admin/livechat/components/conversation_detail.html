@@ -1,7 +1,14 @@
+{* @route GET /api/livechat/conversations/detail *}
+{* @route POST /api/livechat/reply *}
+{* @route POST /api/livechat/takeover *}
+{* @route POST /api/livechat/release *}
+{* @route POST /api/livechat/close *}
+{* @route POST /api/livechat/dissolve-room *}
 {* admin/livechat/components/conversation_detail.html — 在线客服会话详情与回复面板片段。 *}
 {{if .Conversation}}
 {{conv := .Conversation}}
-<section class="card card-body stack" data-livechat-conv-id="{{conv.ID}}">
+<section class="card card-body stack" data-livechat-conv-id="{{conv.ID}}"
+         :data-livechat-src='queryURL("/api/livechat/conversations/detail", "projectId", .ProjectID, "id", conv.ID)'>
     <header class="card-header">
         <div>
             <h3 class="card-title">#{{conv.ShortCode}} · {{conv.VisitorName}}</h3>
@@ -19,8 +26,7 @@
 
             {{if .CanTakeover}}
             <form data-write method="post" action="/api/livechat/takeover" class="form-inline"
-                  hx-post="/api/livechat/takeover" hx-target="#livechat-detail" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
@@ -31,8 +37,7 @@
 
             {{if .CanRelease}}
             <form data-write method="post" action="/api/livechat/release" class="form-inline"
-                  hx-post="/api/livechat/release" hx-target="#livechat-detail" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
@@ -43,8 +48,7 @@
 
             {{if .CanClose}}
             <form data-write method="post" action="/api/livechat/close" class="form-inline"
-                  hx-post="/api/livechat/close" hx-target="#livechat-detail" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
@@ -55,8 +59,7 @@
 
             {{if .CanDissolveRoom}}
             <form data-write method="post" action="/api/livechat/dissolve-room" class="form-inline"
-                  hx-post="/api/livechat/dissolve-room" hx-target="#livechat-detail" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
@@ -90,8 +93,7 @@
 
     {{if .CanReply}}
     <form data-write method="post" action="/api/livechat/reply" class="form-stack"
-          hx-post="/api/livechat/reply" hx-target="#livechat-detail" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+          data-write-target="#livechat-detail" data-write-swap="innerHTML">
         <x-csrf />
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <input type="hidden" name="conversationId" value="{{conv.ID}}">

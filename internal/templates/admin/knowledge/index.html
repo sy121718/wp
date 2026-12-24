@@ -52,9 +52,8 @@
                         <td data-label="{{t("kbUpdated", "更新")}}">{{d.UpdatedAt}}</td>
                         {{if hasActions}}
                         <td class="col-actions">
-                            <form data-write hx-post="/admin/knowledge/documents/delete"
-                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" data-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
+                            <form data-write method="post" action="/admin/knowledge/documents/delete"
+                                  data-write-target="result" data-write-swap="innerHTML" data-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
                                   data-write-reload>
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
@@ -76,9 +75,8 @@
 
     {{if canSaveDoc}}
     <template id="tpl-kb-import">
-        <form data-write hx-post="/admin/knowledge/documents/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+        <form data-write method="post" action="/admin/knowledge/documents/save"
+              data-write-target="result" data-write-swap="innerHTML"
               data-write-close="[data-drawer]" data-write-reload class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="project" value="{{sel}}">
@@ -103,7 +101,7 @@
                 <textarea class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
             </div>
             <div class="action-row">
-                <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</x-button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
                 <button type="submit" class="btn btn-primary">{{t("kbImport", "导入文档")}}</button>
             </div>
         </form>

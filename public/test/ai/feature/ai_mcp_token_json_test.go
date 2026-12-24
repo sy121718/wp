@@ -79,7 +79,7 @@ func TestMcpTokenCreateReturnsHTMLFragment(t *testing.T) {
 	if !strings.Contains(body, "外部集成") {
 		t.Fatalf("生成响应缺少新令牌行：%s", body)
 	}
-	if !strings.Contains(body, `hx-swap-oob`) {
+	if !strings.Contains(body, `id="mcp-token-panel" data-write-oob="outerHTML"`) {
 		t.Errorf("新行应以 OOB 方式插回列表：%s", body)
 	}
 
@@ -127,7 +127,7 @@ func TestMcpTokenRevokeReturnsPostRevokeFacts(t *testing.T) {
 	if !strings.Contains(body, "已撤销") {
 		t.Errorf("撤销后的行应显示已撤销状态：%s", body)
 	}
-	if strings.Contains(body, `hx-post="/api/ai/token/revoke"`) {
+	if strings.Contains(body, `method="post" action="/api/ai/token/revoke"`) {
 		t.Errorf("已撤销的行不该再有撤销表单：%s", body)
 	}
 }

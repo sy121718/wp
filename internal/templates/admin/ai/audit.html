@@ -25,7 +25,7 @@
                         "hint", "",
                         "showActions", "0")}}
                 </div>
-                <x-search id="ai-audit-tool" name="tool" :value="f.Tool" :placeholder='t("auditFilterPh", "工具名")' :ariaLabel='t("auditFilterTool", "工具")' />
+                <input x-search type="search" class="form-input" id="ai-audit-tool" name="tool" :value="f.Tool" :placeholder='t("auditFilterPh", "工具名")' :aria-label='t("auditFilterTool", "工具")'>
                 <x-multiselect name="status" id="ai-audit-status" :label='t("auditStatus", "状态")' :placeholder='t("auditAllStatus", "全部状态")'>
                     <option value="ok" t="statusOk" :checked='(isset(f.Statuses) && has(f.Statuses, "ok"))'>成功</option>
                     <option value="args_error" t="statusArgsErr" :checked='(isset(f.Statuses) && has(f.Statuses, "args_error"))'>参数错误</option>
@@ -37,7 +37,7 @@
                            value="{{if f.Session > 0}}{{f.Session}}{{end}}"
                            placeholder="{{t("auditSession", "会话 ID")}}" aria-label="{{t("auditSession", "会话 ID")}}">
                 </div>
-                <x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)" />
+                <a x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)"></a>
             </form>
     </x-list-filter>
 

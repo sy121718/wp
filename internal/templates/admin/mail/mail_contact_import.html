@@ -12,20 +12,19 @@
   </header>
 
   <section class="card card-body">
-    <form data-write data-dirty-guard id="contact-import-form" hx-post="/admin/mail/contact/import"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-          hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
+    <form data-write data-dirty-guard id="contact-import-form" method="post" action="/admin/mail/contact/import"
+          data-write-target="result" data-write-swap="innerHTML" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       <div class="form-grid">
         <div class="form-field">
           <label class="form-label" for="mk-import-tags">{{ t("mlImportTags", "批量标签（逗号分隔）") }}</label>
-          <x-input id="mk-import-tags" type="text" name="tags" :placeholder='t("mlImportTagsPh", "vip,华南")' />
+          <input class="form-input" id="mk-import-tags" type="text" name="tags" :placeholder='t("mlImportTagsPh", "vip,华南")'>
         </div>
         <div class="form-field">
           <label class="form-label" for="mk-import-consent-source">{{ t("mlImportConsSrc", "同意来源") }}</label>
-          <x-input id="mk-import-consent-source" type="text" name="consent_source" :placeholder='t("mlImpConsSrcPh", "例如：2026-09 线下展会收集，已获口头同意")' />
+          <input class="form-input" id="mk-import-consent-source" type="text" name="consent_source" :placeholder='t("mlImpConsSrcPh", "例如：2026-09 线下展会收集，已获口头同意")'>
         </div>
       </div>
       <div class="form-field">

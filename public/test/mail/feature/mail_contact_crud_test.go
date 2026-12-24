@@ -716,10 +716,11 @@ func TestMailContactCrudPageRendersEntryPoints(t *testing.T) {
 	for _, want := range []string{
 		`href="/admin/mail/contacts/new"`,
 		`href="/admin/mail/contacts/import"`,
-		`hx-post="/api/mail/contact/delete"`,
-		`hx-post="/api/mail/contact/tag"`,
+		`method="post" action="/api/mail/contact/delete"`,
+		`formaction="/api/mail/contact/tag"`,
 		`data-write-status`,
-		`/admin/mail/contacts/bulk-status`,
+		`method="post" action="/admin/mail/contacts/bulk-status"`,
+		`formaction="/api/mail/contact/delete"`,
 		`id="mk-tag-options"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -732,7 +733,7 @@ func TestMailContactCrudPageRendersEntryPoints(t *testing.T) {
 		"formaction=\"/admin/mail/contacts/bulk-tag\"",
 		"formaction=\"/admin/mail/contacts/bulk-delete\"",
 		"data-write-url",
-		`action="/admin/mail/contacts/bulk-status"`,
+		`hx-post="/admin/mail/contacts/bulk-status"`,
 	} {
 		if strings.Contains(body, gone) {
 			t.Fatalf("页面仍有旧写通道 %q（本批的交付物就是把它删掉）", gone)

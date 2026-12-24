@@ -4,8 +4,8 @@
 
    写操作分两类：
 
-   ① 要落库的（恢复默认 / 保存目录）：标准 HTMX 表单，保存目录的明细行是明确的 JSON 对象，
-      由 ai-models.js 的 payload builder 组装成 models[]，仍由 HTMX 发送。
+   ① 要落库的（恢复默认 / 保存目录）：原生写表单，保存目录的明细行是明确的 JSON 对象，
+      由 ai-models.js 的 payload builder 组装成 models[]，由写入脚本发送。
 
    ② 改草稿的（添加一行 / 移除一行）：**纯前端本地**，不发请求、也没有后端落点。
       草稿就是用户还没保存的表单状态，为它开一个接口既多一次往返，又会把「还没保存」
@@ -25,8 +25,7 @@
             {* 恢复默认只改已落库的目录：它需要一个**自己的**表单，只带 providerId/version。
                若借用上面的保存表单，草稿行会跟着一起提交，恢复就成了「用草稿覆盖默认清单」。 *}
             <form id="ai-models-restore-{{p.ID}}" class="inline-form" data-write
-                  hx-post="/api/ai/provider/models/restore" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
-                  hx-sync="this:drop">
+                  method="post" action="/api/ai/provider/models/restore" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML">
                 {{csrfField()}}
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
@@ -37,8 +36,8 @@
             {{if canCandidates}}
             {* 「获取可用模型」：标准表单提交候选事实，服务端回 Jet 弹窗片段，
                弹窗自己打开（data-modal-auto-open），不整页刷新。 *}
-            <form class="inline-form" data-write hx-post="/api/ai/provider/models/candidates"
-                  hx-target="#ai-picker-host" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <form class="inline-form" data-write method="post" action="/api/ai/provider/models/candidates"
+                  data-write-target="#ai-picker-host" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
@@ -57,16 +56,16 @@
         <div class="form-grid">
             <div class="form-group">
                 <label class="form-label req">{{t("aiModelsModelId", "模型 ID")}}</label>
-                <x-input type="text" name="modelId" data-field="id" :placeholder='t("aiPhModelId", "如 deepseek-chat")' autocomplete="off" />
+                <input class="form-input" type="text" name="modelId" data-field="id" :placeholder='t("aiPhModelId", "如 deepseek-chat")' autocomplete="off">
             </div>
             <div class="form-group">
                 <label class="form-label">{{t("aiModelsDispNm", "显示名称")}}</label>
-                <x-input type="text" name="modelDisplayName" data-field="displayName" :placeholder='t("aiPhModelDispNm", "列表里显示的名字")' autocomplete="off" />
+                <input class="form-input" type="text" name="modelDisplayName" data-field="displayName" :placeholder='t("aiPhModelDispNm", "列表里显示的名字")' autocomplete="off">
             </div>
             {{if canManage}}
             <div class="form-group">
                 <span class="form-label">&nbsp;</span>
-                <x-button data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</x-button>
+                <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</button>
             </div>
             {{end}}
         </div>
@@ -75,11 +74,11 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label">{{t("aiContextWindow", "上下文窗口")}}</label>
-                    <x-input type="number" name="modelContextWindow" data-field="contextWindow" inputmode="numeric" step="1" min="0" />
+                    <input class="form-input" type="number" name="modelContextWindow" data-field="contextWindow" inputmode="numeric" step="1" min="0">
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiMaxOutTokens", "最大输出 token 数")}}</label>
-                    <x-input type="number" name="modelMaxOutputTokens" data-field="maxOutputTokens" inputmode="numeric" step="1" min="0" />
+                    <input class="form-input" type="number" name="modelMaxOutputTokens" data-field="maxOutputTokens" inputmode="numeric" step="1" min="0">
                 </div>
                 <div class="form-group">
                     <span class="form-label">{{t("aiFieldTypes", "输入类型")}}</span>
@@ -96,8 +95,7 @@
        组装器，在提交前把当前 DOM 转成 SaveModelsReq.models。没有这一句，服务端拿到
        的是平铺字段、models 为空，目录会被清空。 *}
     <form id="ai-models-form-{{p.ID}}" data-write
-          hx-post="/api/ai/provider/models/save" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+          method="post" action="/api/ai/provider/models/save" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML"
           data-write-builder="ai-provider-models">
         {{csrfField()}}
         <input type="hidden" name="providerId" value="{{p.ID}}">
@@ -111,16 +109,16 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label req">{{t("aiModelsModelId", "模型 ID")}}</label>
-                    <x-input type="text" name="modelId" :value='row.ID' :placeholder='t("aiPhModelId", "如 deepseek-chat")' autocomplete="off" />
+                    <input class="form-input" type="text" name="modelId" :value='row.ID' :placeholder='t("aiPhModelId", "如 deepseek-chat")' autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiModelsDispNm", "显示名称")}}</label>
-                    <x-input type="text" name="modelDisplayName" :value='row.DisplayName' :placeholder='t("aiPhModelDispNm", "列表里显示的名字")' autocomplete="off" />
+                    <input class="form-input" type="text" name="modelDisplayName" :value='row.DisplayName' :placeholder='t("aiPhModelDispNm", "列表里显示的名字")' autocomplete="off">
                 </div>
                 {{if canManage}}
                 <div class="form-group">
                     <span class="form-label">&nbsp;</span>
-                    <x-button data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</x-button>
+                    <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</button>
                 </div>
                 {{end}}
             </div>
@@ -129,11 +127,11 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label">{{t("aiContextWindow", "上下文窗口")}}</label>
-                        <x-input type="number" name="modelContextWindow" :value='row.ContextWindow' inputmode="numeric" step="1" min="0" />
+                        <input class="form-input" type="number" name="modelContextWindow" :value='row.ContextWindow' inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiMaxOutTokens", "最大输出 token 数")}}</label>
-                        <x-input type="number" name="modelMaxOutputTokens" :value='row.MaxOutputTokens' inputmode="numeric" step="1" min="0" />
+                        <input class="form-input" type="number" name="modelMaxOutputTokens" :value='row.MaxOutputTokens' inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-group">
                         <span class="form-label">{{t("aiFieldTypes", "输入类型")}}</span>
@@ -155,7 +153,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{if canManage}}
         <div class="action-row">
-            <x-button data-row-add class="btn btn-sm">＋ {{t("aiModelsAddRow", "添加模型")}}</x-button>
+            <button type="button" data-row-add class="btn btn-sm">＋ {{t("aiModelsAddRow", "添加模型")}}</button>
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("aiModelsSave", "保存模型目录")}}</button>
         </div>
         {{end}}

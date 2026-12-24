@@ -61,7 +61,7 @@ func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) {
 	pageview.RenderFragment(c, SegmentFormDrawerTemplate, view)
 }
 
-// segmentDrawerView 取编辑抽屉的数据：抽屉由 hx-get 打开，id 在查询串里
+// segmentDrawerView 取编辑抽屉的数据：抽屉由 data-drawer-src 打开，id 在查询串里
 // （MailIDForm 只有 form tag，这里直接读查询参数）。
 func (h *Handle) segmentDrawerView(c *web.Ctx) (*maildto.SegmentFormDrawerResp, error) {
 	id := mailIDOfText(c.QueryValue("id"))

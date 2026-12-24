@@ -17,7 +17,7 @@
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+                <button class="btn" type="submit">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
     </header>
@@ -42,8 +42,8 @@
                         {{if canDecideApproval}}
                         <td class="col-actions">
                             {{if approval.CanDecide}}
-                            <form data-write hx-post="/admin/ai/review/approval" hx-target="find [data-write-result]"
-                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
+                            <form data-write method="post" action="/admin/ai/review/approval" data-write-target="result"
+                                  data-write-swap="innerHTML" data-write-reload class="form-stack">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="approval_id" value="{{approval.ID}}">
@@ -115,8 +115,8 @@
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{task.CreatedAt}}</td>
                         {{if canVerdict}}
                         <td class="col-actions">
-                            <form data-write hx-post="/admin/ai/review/verdict" hx-target="find [data-write-result]"
-                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
+                            <form data-write method="post" action="/admin/ai/review/verdict" data-write-target="result"
+                                  data-write-swap="innerHTML" data-write-reload class="form-stack">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="task_id" value="{{task.ID}}">

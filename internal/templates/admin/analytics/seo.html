@@ -33,9 +33,8 @@
             <h2 class="card-title">{{ t("seoAuditTitle", "产物 SEO 体检") }}</h2>
         </header>
         {{if canAccess("/api/seo/audit", "POST") && canAccess("/api/publication/seo-audit", "POST")}}
-        {* 只读检查：HTMX 提交，结论区由 Jet 片段整块换掉。 *}
-        <form data-write hx-post="/api/publication/seo-audit" hx-target="find [data-seo-audit-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-seo-audit-action>
+        {* 只读检查：原生表单提交，结论区由 Jet 片段整块换掉。 *}
+        <form data-write method="post" action="/api/publication/seo-audit" data-write-target="result" data-write-swap="innerHTML" data-seo-audit-action>
             {{csrfField()}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="action-row">
@@ -48,9 +47,8 @@
                 <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == "" || len(.Sites) == 0}} disabled{{end}}>{{ t("seoAuditRun", "运行当前站点体检") }}</button>
             </div>
             <p data-write-status role="status" hidden></p>
-            {* 结果区必须在 form 内部：HTMX 的 hx-target="find …" 只在**提交者**的
-               子树里找，兄弟节点永远命中不了 —— 那会让体检结果退回整块空态占位。 *}
-            <div class="stack" data-seo-audit-result role="region" aria-live="polite">
+            {* data-write-target="result" 查找本表单内的 data-write-result。 *}
+            <div class="stack" data-seo-audit-result data-write-result role="region" aria-live="polite">
                 {{placeholderTitle := t("seoAuditPh", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
                 {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
                 <div class="action-row"><x-scan-ring progress="0" state="scanning" :label='t("seoAuditTitle", "产物 SEO 体检")' /></div>

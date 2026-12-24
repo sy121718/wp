@@ -32,7 +32,7 @@
   <x-list-filter>
     <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
-      <x-search id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :ariaLabel='t("mlCampsKw", "关键词")' />
+      <input x-search type="search" class="form-input" id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :aria-label='t("mlCampsKw", "关键词")'>
       <x-multiselect name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
         <option value="draft" t="mlCampStDraft" :checked='(isset(.Statuses) && has(.Statuses, "draft"))'>草稿</option>
         <option value="scheduled" t="mailCampSch" :checked='(isset(.Statuses) && has(.Statuses, "scheduled"))'>已定时</option>
@@ -40,7 +40,7 @@
         <option value="sent" t="mlCampStSent" :checked='(isset(.Statuses) && has(.Statuses, "sent"))'>已完成</option>
         <option value="failed" t="mlCampStFailed" :checked='(isset(.Statuses) && has(.Statuses, "failed"))'>失败</option>
       </x-multiselect>
-      <x-filter-reset :href=".BasePath" :active="(.HasFilter ?? false)" />
+      <a x-filter-reset :href=".BasePath" :active="(.HasFilter ?? false)"></a>
     </form>
   </x-list-filter>
 
@@ -53,16 +53,15 @@
   </x-slot:actions>
     {* 活动表自己的批量 form：发送中的活动由服务端拒绝、只计入跳过
         （删掉发送中的活动，后台分批展开的收件人任务会在中途找不到活动，留下一批半截记录）。 *}
-    <form data-write data-dirty-guard hx-post="/admin/mail/campaigns/bulk-delete" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/admin/mail/campaigns/bulk-delete" data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload>
       <div data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Campaigns) > 0}}
       <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                data-confirm="{{t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")'>{{t("uiBulkDelete", "批量删除")}}</button>
       </x-bulk-bar>
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampsHeading", "群发活动") }}">
@@ -100,8 +99,7 @@
         <td class="text-sm" data-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft" && canStartCampaign}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                   data-drawer-title="{{ t("mlCampPlanTtl", "启动活动：") }}{{cp.Name}}"
-                  hx-get="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}" hx-target="#admin-drawer-body"
-                  hx-swap="innerHTML" hx-sync="this:drop">{{ t("mailCampPlanSet", "设定时间 / 立即发送") }}</button>
+                  data-drawer-src="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}">{{ t("mailCampPlanSet", "设定时间 / 立即发送") }}</button>
           {{else}}<span class="text-mute">—</span>{{end}}</td>
         {{if hasActions}}
         <td class="col-actions">
@@ -129,8 +127,8 @@
   {{if hasActions}}
   {{range _, cp := .Campaigns}}
   {{if canStartCampaign && cp.Status == "scheduled"}}
-  <form data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/cancel-schedule"
-        hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+  <form data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/campaign/cancel-schedule"
+        data-write-target="result" data-write-swap="innerHTML" data-write-reload
         data-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
     <div data-write-result></div>
     {{csrfField()}}
@@ -138,8 +136,8 @@
   </form>
   {{end}}
   {{if canDeleteCampaign}}
-  <form data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/delete"
-        hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+  <form data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/campaign/delete"
+        data-write-target="result" data-write-swap="innerHTML" data-write-reload
         data-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
     <div data-write-result></div>
     {{csrfField()}}

@@ -11,12 +11,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	ConversationsPageTemplate  = "admin/livechat/conversations.html"
-	SettingsPageTemplate       = "admin/livechat/settings.html"
-	ConvDetailFragmentTemplate = "admin/livechat/components/conversation_detail.html"
-)
-
 // Handle 是 livechat 模块控制器，负责营销客服工作台、设置页与访客悬浮球 API。
 type Handle struct {
 	svc     *livechatservice.Service
@@ -45,11 +39,7 @@ func (h *Handle) ConversationsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.ConversationsPageData(c.Request().Context(), builtin.CurrentUserID(c), q, h.perms(c))
-	if err != nil {
-		return nil, err
-	}
-	return c.View(ConversationsPageTemplate, data), nil
+	return c.Respond(h.svc.ConversationsPageData(c.Request().Context(), builtin.CurrentUserID(c), q, h.perms(c)))
 }
 
 func (h *Handle) SettingsPage(c *web.Ctx) (web.Result, error) {
@@ -57,11 +47,7 @@ func (h *Handle) SettingsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.SettingsPageData(c.Request().Context(), q.ProjectID, h.perms(c))
-	if err != nil {
-		return nil, err
-	}
-	return c.View(SettingsPageTemplate, data), nil
+	return c.Respond(h.svc.SettingsPageData(c.Request().Context(), q.ProjectID, h.perms(c)))
 }
 
 func (h *Handle) ListConversations(c *web.Ctx) (web.Result, error) {
@@ -89,7 +75,7 @@ func (h *Handle) ConversationDetailFragment(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	applyDetailPerms(detail, h.perms(c))
-	return c.Fragment(ConvDetailFragmentTemplate, detail), nil
+	return c.Respond(detail, nil)
 }
 
 func (h *Handle) AdminReply(c *web.Ctx) (web.Result, error) {
@@ -102,7 +88,7 @@ func (h *Handle) AdminReply(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	applyDetailPerms(detail, h.perms(c))
-	return c.Fragment(ConvDetailFragmentTemplate, detail), nil
+	return c.Respond(detail, nil)
 }
 
 func (h *Handle) AdminTakeover(c *web.Ctx) (web.Result, error) {
@@ -115,7 +101,7 @@ func (h *Handle) AdminTakeover(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	applyDetailPerms(detail, h.perms(c))
-	return c.Fragment(ConvDetailFragmentTemplate, detail), nil
+	return c.Respond(detail, nil)
 }
 
 func (h *Handle) AdminReleaseToAI(c *web.Ctx) (web.Result, error) {
@@ -128,7 +114,7 @@ func (h *Handle) AdminReleaseToAI(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	applyDetailPerms(detail, h.perms(c))
-	return c.Fragment(ConvDetailFragmentTemplate, detail), nil
+	return c.Respond(detail, nil)
 }
 
 func (h *Handle) AdminClose(c *web.Ctx) (web.Result, error) {
@@ -141,7 +127,7 @@ func (h *Handle) AdminClose(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	applyDetailPerms(detail, h.perms(c))
-	return c.Fragment(ConvDetailFragmentTemplate, detail), nil
+	return c.Respond(detail, nil)
 }
 
 func (h *Handle) AdminDissolveRoom(c *web.Ctx) (web.Result, error) {
@@ -154,7 +140,7 @@ func (h *Handle) AdminDissolveRoom(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	applyDetailPerms(detail, h.perms(c))
-	return c.Fragment(ConvDetailFragmentTemplate, detail), nil
+	return c.Respond(detail, nil)
 }
 
 func (h *Handle) SetPresence(c *web.Ctx) (web.Result, error) {

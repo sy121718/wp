@@ -22,7 +22,7 @@
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+                <button class="btn" type="submit">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
     </header>
@@ -38,9 +38,8 @@
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">＋ {{t("aiJobCreate", "新建任务")}}</span></summary>
         <div class="card-body">
-            <form id="ai-job-create" data-write hx-post="/admin/ai/tasks/create"
-                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+            <form id="ai-job-create" data-write method="post" action="/admin/ai/tasks/create"
+                  data-write-target="result" data-write-swap="innerHTML"
                   data-write-reload class="form-stack">
                 {{csrfField()}}
                 <input type="hidden" name="project" value="{{sel}}">
@@ -89,8 +88,8 @@
                         {{if hasJobActions}}
                         <td class="col-actions">
                             {{if job.CanStart || job.CanPause || job.CanResume}}
-                            <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
-                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="action-row">
+                            <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+                                  data-write-swap="innerHTML" data-write-reload class="action-row">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="job_id" value="{{job.ID}}">
@@ -102,8 +101,8 @@
                             </form>
                             {{end}}
                             {{if job.CanCancel}}
-                            <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
-                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
+                            <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+                                  data-write-swap="innerHTML" data-write-reload class="form-inline"
                                   data-confirm="{{t("aiJobCancelAsk", "取消该 AI 任务？尚未执行的步骤将被中止。")}}">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
@@ -130,9 +129,8 @@
     <section class="card card-body">
         <h2>{{t("aiBudgetTitle", "预算")}}</h2>
         {{if canSaveBudget}}
-        <form id="ai-job-budget" data-write hx-post="/admin/ai/tasks/budget"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+        <form id="ai-job-budget" data-write method="post" action="/admin/ai/tasks/budget"
+              data-write-target="result" data-write-swap="innerHTML"
               data-write-reload class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="project" value="{{sel}}">
@@ -204,8 +202,8 @@
                         {{if hasTaskActions}}
                         <td class="col-actions">
                             {{if task.CanComplete}}
-                            <form data-write hx-post="/admin/ai/tasks/done" hx-target="find [data-write-result]"
-                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                            <form data-write method="post" action="/admin/ai/tasks/done" data-write-target="result"
+                                  data-write-swap="innerHTML" data-write-reload>
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="task_id" value="{{task.ID}}">

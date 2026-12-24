@@ -54,14 +54,13 @@
    列表由 OOB 换回页面。 *}
 <template id="tpl-mcp-token-create">
     {* 视图口径走隐藏域而不是查询串：写端点契约按 METHOD+PATH 对账，带条件查询串会让它对不上。 *}
-    <form data-write hx-post="/api/ai/token/create"
-          hx-target="#mcp-token-create-result" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+    <form data-write method="post" action="/api/ai/token/create"
+          data-write-target="#mcp-token-create-result" data-write-swap="innerHTML" data-write-regions="mcp-token-panel">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="mine" value="{{if .MineOnly}}1{{else}}0{{end}}">
         <div class="form-group">
             <label class="form-label req" for="mcp-token-name">{{t("aiTokNewName", "用途备注")}}</label>
-            <x-input id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" :placeholder='t("aiTokNewNamePh", "例如：dsh 本地客户端")' />
+            <input class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" :placeholder='t("aiTokNewNamePh", "例如：dsh 本地客户端")'>
         </div>
         <div class="form-group">
             {{if .ScopeOptions}}
@@ -80,7 +79,7 @@
         </div>
         <div class="form-group">
             <label class="form-label" for="mcp-token-expires">{{t("aiTokNewExpires", "过期日（可空，当天有效）")}}</label>
-            <input id="mcp-token-expires" type="date" class="form-input" name="expiresAt">
+            <input class="form-input" id="mcp-token-expires" type="date" name="expiresAt">
         </div>
         <div class="action-row">
             <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("aiTokNewSubmit", "生成令牌")}}</button>

@@ -1,6 +1,6 @@
 <div id="report-run-panel" class="stack"{{if .Running}}
-     hx-get="/admin/traffic/report-runs?project={{.ProjectID}}&run={{.ID}}"
-     hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
+     :data-read-src='queryURL("/admin/traffic/report-runs", "project", .ProjectID, "run", .ID)'
+     data-read-trigger="poll" data-read-interval="2000" data-read-target="this" data-read-swap="outerHTML"{{end}}>
     <h2>{{t(.TitleKey, .TitleFallback)}}</h2>
     <p class="form-hint">
         {{taskBadge(.Status)}}
@@ -11,14 +11,14 @@
     {{if .FindingCount > 0}}
     <div class="action-row">
         {{if canAccess("/admin/ai/tasks/from-report", "POST")}}
-        <form data-write hx-post="/admin/ai/tasks/from-report"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
+        <form data-write method="post" action="/admin/ai/tasks/from-report"
+              data-write-target="result" data-write-swap="innerHTML">
             {{csrfField()}}
             <input type="hidden" name="project" value="{{.ProjectID}}">
             <input type="hidden" name="run_id" value="{{.ID}}">
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
+            <button class="btn" type="submit">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
         </form>
         {{end}}
         {{if .TaskCount}}<span class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>{{end}}

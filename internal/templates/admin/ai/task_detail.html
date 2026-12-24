@@ -18,8 +18,8 @@
             {{if job.WaitingReason}} · {{t("aiJobWaiting", "等待原因")}} {{job.WaitingReason}}{{end}}
         </p>
         {{if canAccess("/admin/ai/tasks/control", "POST")}}
-        <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="action-row">
+        <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+              data-write-swap="innerHTML" data-write-reload class="action-row">
             {{csrfField()}}
             <input type="hidden" name="project" value="{{job.ProjectID}}">
             <input type="hidden" name="job_id" value="{{job.ID}}">

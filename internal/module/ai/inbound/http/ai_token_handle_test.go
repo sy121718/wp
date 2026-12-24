@@ -71,10 +71,10 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 
 	// BUG-471: 新建供应商抽屉必须使用 innerHTML，避免连续创建丢失 #ai-create-result。
 	create := read("../../../../templates/admin/ai/components/provider_create.html")
-	if strings.Contains(create, `hx-target="#ai-create-result" hx-swap="outerHTML"`) {
+	if strings.Contains(create, `data-write-target="#ai-create-result" data-write-swap="outerHTML"`) {
 		t.Fatal("provider_create.html 不得使用 outerHTML 替换 #ai-create-result")
 	}
-	if strings.Count(create, `hx-target="#ai-create-result" hx-swap="innerHTML"`) != 2 {
+	if strings.Count(create, `data-write-target="#ai-create-result" data-write-swap="innerHTML"`) != 2 {
 		t.Fatal("provider_create.html 两张新建表单均须使用 innerHTML")
 	}
 
@@ -131,7 +131,7 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 		!strings.Contains(b2, `id="ai-provider-version-7"`) ||
 		!strings.Contains(b2, `id="ai-toggle-version-7"`) ||
 		!strings.Contains(b2, `value="3"`) ||
-		!strings.Contains(b2, `hx-swap-oob="outerHTML"`) {
+		strings.Count(b2, `data-write-oob="outerHTML"`) != 2 || !strings.Contains(b2, `id="ai-picker-host" data-write-oob="innerHTML"`) {
 		t.Fatalf("ai_models_appended.html 渲染异常：code=%d body=%s", rec2.Code, b2)
 	}
 }

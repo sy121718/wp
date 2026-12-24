@@ -74,7 +74,7 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 	for _, want := range []string{
 		`data-check-all`,
 		`data-bulk-bar`,
-		`hx-post="/admin/mail/segments/bulk-delete"`,
+		`method="post" action="/admin/mail/segments/bulk-delete"`,
 		`name="ids" value="101"`,
 	} {
 		if !strings.Contains(body, want) {

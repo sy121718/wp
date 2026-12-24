@@ -16,7 +16,7 @@
                 <td data-label="{{t("trfIdxCount", "数量")}}">{{r.Count}}</td>
                 <td data-label="{{t("trfIdxShare", "占比")}}">{{percent(r.Share, 1)}}</td>
                 <td>
-                    <form hx-get="/admin/traffic/index/urls" hx-target="#index-urls" hx-swap="innerHTML">
+                    <form method="get" action="/admin/traffic/index/urls" data-read-target="#index-urls" data-read-swap="innerHTML">
                         <input type="hidden" name="project" value="{{pid}}">
                         <input type="hidden" name="reason" value="{{r.Reason}}">
                         <button type="submit" class="btn btn-ghost">{{t("trfIdxView", "查看 URL")}}</button>

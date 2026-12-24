@@ -31,7 +31,7 @@
                             "hint", "",
                             "showActions", "0")}}
                     </div>
-                    <x-search name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题或会话标识" />
+                    <input x-search type="search" class="form-input" name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题或会话标识">
                     <x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
                         <option value="-1" t="aiSessStatusAll">全部状态</option>
                         <option value="1"  t="aiSessStActive">进行中</option>
@@ -43,7 +43,7 @@
                                    t:label="aiSessColModel|模型" t:placeholder="aiSessAllModel|全部模型" />
                     <x-multiselect x-if="!mineOnly" name="user" :options=".FilterOptions.Creators" :value="f.CreateBys"
                                    t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人" />
-                    <x-filter-reset :href='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' :active="f.IsFiltered(mineOnly)" />
+                    <a x-filter-reset :href='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' :active="f.IsFiltered(mineOnly)"></a>
             </form>
             </x-list-filter>
 
@@ -95,7 +95,7 @@
                                 <span>{{r.ContextTokens}}</span>
                                 {{else}}
                                 <span data-wb-hover>
-                                    <x-button class="wb-hover-trigger">{{r.ContextTokens}}</x-button>
+                                    <button type="button" class="wb-hover-trigger">{{r.ContextTokens}}</button>
                                     <template class="wb-hover-panel">
                                         <div class="card-title">{{t("aiUsageParts", "Token 消耗（按供应商 / 模型）")}}</div>
                                         <table class="data-table">

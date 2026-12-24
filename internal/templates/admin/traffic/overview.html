@@ -53,13 +53,12 @@
                     <option value="28" t="trfDays28" :checked="days == 28">近 28 天</option>
                     <option value="90" t="trfDays90" :checked="days == 90">近 90 天</option>
                 </x-segmented>
-                <noscript><button type="submit" class="btn">{{t("trfApply", "查看")}}</button></noscript>
+                <noscript><button class="btn" type="submit">{{t("trfApply", "查看")}}</button></noscript>
             </form>
             {{if googleBound}}
             {{if canAccess("/admin/traffic/sync", "POST")}}
-            <form data-write hx-post="/admin/traffic/sync"
-                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" data-write-reload>
+            <form data-write method="post" action="/admin/traffic/sync"
+                  data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                 {{csrfField()}}
                 <input type="hidden" name="project" value="{{sel}}">
                 <input type="hidden" name="days" value="{{days}}">
@@ -85,7 +84,7 @@
     {{end}}
 
     {{if sel != ""}}
-    {* 首屏区块随页面一起渲染（此前 hx-trigger=load + 「…」占位，内容到达后
+    {* 首屏区块随页面一起渲染（此前使用异步加载和 「…」占位，内容到达后
        把下方列表整体推下 ~300px，实测 CLS 0.1134）。片段接口保留供独立刷新。 *}
     {* 数据根既可能是 struct（真实响应）也可能是 map（测试/片段拼装）：先 isset 判键，
        再判值非空，两种根都不会在缺键时报 Jet 求值错误。 *}

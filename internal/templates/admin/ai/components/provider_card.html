@@ -3,7 +3,7 @@
    卡片体内两个并列 form：供应商（密钥 / 自定义设置）与模型目录（provider_models.html 片段）。
    启停 / 删除是表格外的 .hidden-form，用 form="<id>" 从卡片头关联 —— form 不能嵌套。
 
-   写回全部是标准表单 + HTMX：保存与启停把整张卡换回服务端渲染的结果，
+   保存与启停通过原生表单把整张卡换回服务端渲染的结果，
    删除直接把这张卡从页面删掉；失败由写基座放进卡片里的 data-write-status 区。 *}
 
 {{p := .Provider}}
@@ -30,8 +30,7 @@
     <div class="stack ai-provider-body">
 
         {{if canSave}}
-        <form hx-post="/api/ai/provider/save" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write>
+        <form method="post" action="/api/ai/provider/save" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML" data-write>
             {{csrfField()}}
             {* 字段名必须与 SaveProviderReq.ID 的 form tag（id）一致：服务端靠 req.ID == 0
                区分新建与更新，名字对不上会把一次编辑当成新建。 *}
@@ -40,7 +39,7 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldDispName", "显示名称")}}</label>
-                    <x-input type="text" name="displayName" :value='p.DisplayName' required autocomplete="off" />
+                    <input class="form-input" type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldStatus", "状态")}}</label>
@@ -51,7 +50,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldSort", "排序")}}</label>
-                    <x-input type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1" />
+                    <input class="form-input" type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1">
                 </div>
             </div>
             <div class="form-group">
@@ -64,7 +63,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldBaseUrl", "API 地址")}}</label>
-                        <x-input type="text" name="baseUrl" :value='p.BaseURL' :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off" />
+                        <input class="form-input" type="text" name="baseUrl" :value='p.BaseURL' :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off">
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldProtocol", "API 协议")}}</label>
@@ -88,8 +87,7 @@
 {{if canToggle}}
 {* 卡片头按钮的落点表单：启停按当前状态取反（服务端对「已是目标状态」幂等返回）。 *}
 <form id="ai-toggle-{{p.ID}}" class="hidden-form" data-write
-      hx-post="/api/ai/provider/status" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
-      hx-sync="this:drop">
+      method="post" action="/api/ai/provider/status" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML">
     {{csrfField()}}
     {* SetStatusReq.ID 的 form tag 是 id *}
     <input type="hidden" name="id" value="{{p.ID}}">
@@ -98,10 +96,9 @@
 </form>
 {{end}}
 {{if canDelete}}
-{* 删除成功后这张卡从页面消失：HTMX 的 delete 交换直接摘掉目标节点。 *}
+{* 删除成功后这张卡从页面消失：delete 交换直接摘掉目标节点。 *}
 <form id="ai-del-{{p.ID}}" class="hidden-form" data-write
-      hx-post="/api/ai/provider/delete" hx-target="#ai-provider-{{p.ID}}" hx-swap="delete"
-      hx-sync="this:drop">
+      method="post" action="/api/ai/provider/delete" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="delete">
     {{csrfField()}}
     <input type="hidden" name="id" value="{{p.ID}}">
 </form>

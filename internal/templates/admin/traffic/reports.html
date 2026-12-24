@@ -33,7 +33,7 @@
                     {{end}}
                 </select>
                 {{end}}
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+                <button class="btn" type="submit">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
     </header>
@@ -57,7 +57,7 @@
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">{{t("rptRun", "运行报告")}}</span></summary>
         <div class="card-body">
-        <x-form id="report-run-form" action="/admin/traffic/reports/run" reload bare :saveLabel='t("rptRunAction", "运行")' :allowed='canRun'>
+        <form x-write method="post" id="report-run-form" action="/admin/traffic/reports/run" reload bare :saveLabel='t("rptRunAction", "运行")' :allowed='canRun'>
             <input type="hidden" name="project" value="{{sel}}">
             <div class="form-grid">
                 <div class="form-field">
@@ -70,18 +70,18 @@
                 </div>
                 <div class="form-field" data-show-if-field="report" data-show-if-value="{{limitIDs}}">
                     <label class="form-label" for="report-limit">{{t("rptLimit", "返回条数")}}</label>
-                    <x-input type="number" id="report-limit" name="limit" min="1" max="100" step="1" :value='.Limit' />
+                    <input class="form-input" type="number" id="report-limit" name="limit" min="1" max="100" step="1" :value='.Limit'>
                 </div>
                 <div class="form-field" data-show-if-field="report" data-show-if-value="{{imprIDs}}">
                     <label class="form-label" for="report-min-impr">{{t("rptMinImpr", "最小曝光")}}</label>
-                    <x-input type="number" id="report-min-impr" name="min_impressions" min="0" step="1" :value='.MinImpr' />
+                    <input class="form-input" type="number" id="report-min-impr" name="min_impressions" min="0" step="1" :value='.MinImpr'>
                 </div>
                 <div class="form-field" data-show-if-field="report" data-show-if-value="{{urlIDs}}">
                     <label class="form-label" for="report-url">{{t("rptURL", "URL（单页体检）")}}</label>
-                    <x-input type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/" />
+                    <input class="form-input" type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/">
                 </div>
             </div>
-            </x-form>
+            </form>
         </div>
     </details>
     {{end}}
@@ -102,20 +102,19 @@
                     <tr>
                         <td data-label="#">{{r.ID}}</td>
                         <td data-label="{{t("rptReport", "报告")}}"><a class="row-title-link" href="{{ route("admin.seo.trafficReports", "project", sel) }}"
-                               hx-get="/admin/traffic/report-runs?project={{sel}}&run={{r.ID}}"
-                               hx-target="#report-run" hx-swap="innerHTML">{{t(r.TitleKey, r.TitleFallback)}}</a></td>
+                               :data-read-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
+                               data-read-target="#report-run" data-read-swap="innerHTML">{{t(r.TitleKey, r.TitleFallback)}}</a></td>
                         <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
                         <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
                         <td data-label="{{t("rptColFinished", "完成")}}">{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
                         {{if hasActions}}
                         <td class="col-actions">
                             <a class="btn btn-ghost" href="{{ route("admin.seo.trafficReports", "project", sel) }}"
-                               hx-get="/admin/traffic/report-runs?project={{sel}}&run={{r.ID}}"
-                               hx-target="#report-run" hx-swap="innerHTML">{{t("trfCrawlView", "查看")}}</a>
+                               :data-read-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
+                               data-read-target="#report-run" data-read-swap="innerHTML">{{t("trfCrawlView", "查看")}}</a>
                             {{if r.Running}}
-                            <form data-write hx-post="/admin/traffic/report-runs/cancel"
-                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" data-write-reload
+                            <form data-write method="post" action="/admin/traffic/report-runs/cancel"
+                                  data-write-target="result" data-write-swap="innerHTML" data-write-reload
                                   data-confirm="{{t("trfRptCancelAsk", "中止正在运行的流量报告生成任务？")}}">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">

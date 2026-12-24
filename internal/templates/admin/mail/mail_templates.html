@@ -28,7 +28,7 @@
 
   <x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
-      <x-search id="tpl-kw" name="keyword" :value=".Keyword" :label='t("mlTplFilterKw", "关键词")' :placeholder='t("mlTplKwPh", "标识 / 名称 / 主题")' :ariaLabel='t("mlTplFilterKw", "关键词")' />
+      <input x-search type="search" class="form-input" id="tpl-kw" name="keyword" :value=".Keyword" :label='t("mlTplFilterKw", "关键词")' :placeholder='t("mlTplKwPh", "标识 / 名称 / 主题")' :aria-label='t("mlTplFilterKw", "关键词")'>
       <div class="filter-field">
         <label class="form-label" for="tpl-locale">{{ t("mlTplColLocale", "语言") }}</label>
         <select class="form-select" id="tpl-locale" name="locale">
@@ -42,7 +42,7 @@
           {{end}}
         </select>
       </div>
-      <x-filter-reset :href='route("admin.mail.templates")' :active="(.HasFilter ?? false)" />
+      <a x-filter-reset :href='route("admin.mail.templates")' :active="(.HasFilter ?? false)"></a>
     </form>
   </x-list-filter>
 
@@ -56,16 +56,15 @@
   </x-slot:actions>
     {* 批量删除 form：勾选框提交模板行的主键 id，handler 再映射回 key + locale
        走同一条单条删除路径（模板的唯一键是 key+locale，不是主键）。 *}
-    <form data-write data-dirty-guard hx-post="/admin/mail/templates/bulk-delete" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
+          data-write-swap="innerHTML" data-write-reload>
       <div data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Templates) > 0}}
       <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                data-confirm="{{t("mlTplBulkDelAsk", "删除选中的邮件模板？用到它们的邮件会发不出去。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("mlTplBulkDelAsk", "删除选中的邮件模板？用到它们的邮件会发不出去。")'>{{t("uiBulkDelete", "批量删除")}}</button>
       </x-bulk-bar>
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlTplHeading", "邮件模板") }}">
@@ -118,8 +117,8 @@
   {{if canDeleteTemplate}}
   {{range _, tp := .Templates}}
   {{if !tp.IsSystem}}
-  <form data-dirty-guard id="template-del-{{tp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/template/delete"
-        hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+  <form data-dirty-guard id="template-del-{{tp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/template/delete"
+        data-write-target="result" data-write-swap="innerHTML" data-write-reload
         data-confirm="{{t("mlTplAskDelete", "删除该模板？用到它的邮件会发不出去。")}}">
     <div data-write-result></div>
     {{csrfField()}}

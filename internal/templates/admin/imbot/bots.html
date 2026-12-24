@@ -15,12 +15,11 @@
             {{if canSave}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                     data-drawer-title="{{ t("imBotNew", "新建机器人") }}"
-                    hx-get="{{ route("admin.imbot.botNew") }}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("imBotNew", "新建机器人") }}</button>
+                    data-drawer-src="{{ route("admin.imbot.botNew") }}">＋ {{ t("imBotNew", "新建机器人") }}</button>
             {{end}}
         </x-slot:actions>
 
-        <x-table cls="data-table data-table-wide" :selectable='false'>
+        <table x-table class="data-table data-table-wide" :selectable='false'>
 <x-slot:head><th>{{ t("imBotColName", "机器人名称") }}</th>
             <th>{{ t("imBotColPlat", "平台") }}</th>
             <th>{{ t("imBotAppId", "App ID / Client ID / Bot ID") }}</th>
@@ -60,26 +59,22 @@
                     {{if canSave}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             data-drawer-title="{{ t("imBotEdit", "编辑机器人") }}"
-                            hx-get="{{ route("admin.imbot.botEdit", "id", b.ID) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActEdit", "编辑") }}</button>
+                            data-drawer-src="{{ route("admin.imbot.botEdit", "id", b.ID) }}">{{ t("imActEdit", "编辑") }}</button>
                     {{end}}
                     {{if canTest && b.Status == 1}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             data-drawer-title="{{ t("imBotTestTit", "测试发送消息") }}"
-                            hx-get="{{ route("admin.imbot.botTest", "id", b.ID) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActTest", "测试发送") }}</button>
+                            data-drawer-src="{{ route("admin.imbot.botTest", "id", b.ID) }}">{{ t("imActTest", "测试发送") }}</button>
                     {{end}}
                     {{if b.Status == 1 && (b.Platform == "feishu" || b.Platform == "lark")}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             data-drawer-title="{{ t("imCapsTit", "机器人能力体检") }}"
-                            hx-get="{{ route("admin.imbot.botCaps", "id", b.ID) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActCaps", "能力体检") }}</button>
+                            data-drawer-src="{{ route("admin.imbot.botCaps", "id", b.ID) }}">{{ t("imActCaps", "能力体检") }}</button>
                     {{end}}
                     {{if canBindDirect && b.Status == 1 && (b.Platform == "feishu" || b.Platform == "lark")}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                             data-drawer-title="{{ t("imBindPickTit", "从通讯录直接绑定") }}"
-                            hx-get="{{ route("admin.imbot.bindPicker", "id", b.ID) }}"
-                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActSyncBind", "通讯录绑定") }}</button>
+                            data-drawer-src="{{ route("admin.imbot.bindPicker", "id", b.ID) }}">{{ t("imActSyncBind", "通讯录绑定") }}</button>
                     {{end}}
                     {{if canStatus}}
                     <button data-requires-js hidden type="submit" form="bot-status-{{b.ID}}" class="btn btn-sm">
@@ -93,13 +88,12 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
 
         {{if canStatus}}
         {{range _, b := .Bots}}
         <form data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
-              hx-post="/api/imbot/bot/status" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="id" value="{{b.ID}}">
             <input type="hidden" name="status" value="{{if b.Status == 1}}0{{else}}1{{end}}">
@@ -112,8 +106,7 @@
         {{if canDel}}
         {{range _, b := .Bots}}
         <form data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
-              hx-post="/api/imbot/bot/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="id" value="{{b.ID}}">
             <div data-write-result hidden></div>
@@ -127,8 +120,7 @@
         <x-slot:actions>
             {{if canBindCode}}
             <form data-write method="post" action="/api/imbot/binding/code"
-                  hx-post="/api/imbot/binding/code" hx-target="#imbot-bind-code-box" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                  data-write-target="#imbot-bind-code-box" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">＋ {{ t("imBindAdd", "绑定我的 IM") }}</button>
                 <div data-write-result hidden></div>
@@ -139,7 +131,7 @@
 
         <div id="imbot-bind-code-box"></div>
 
-        <x-table cls="data-table data-table-wide" :selectable='false'>
+        <table x-table class="data-table data-table-wide" :selectable='false'>
 <x-slot:head><th>{{ t("imBindColAdm", "后台管理员") }}</th>
             <th>{{ t("imBindColBot", "绑定机器人") }}</th>
             <th>{{ t("imBotColPlat", "平台") }}</th>
@@ -173,13 +165,12 @@
             </tr>
             {{end}}
             {{end}}
-        </x-table>
+        </table>
 
         {{if canBindDel}}
         {{range _, bd := .Bindings}}
         <form data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
-              hx-post="/api/imbot/binding/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="id" value="{{bd.ID}}">
             <div data-write-result hidden></div>

@@ -23,7 +23,7 @@
         <p class="form-hint">{{ t("lcPublishTip", "首次开启或关闭悬浮球后，请重新发布站点页面使静态页面生效") }}</p>
     </section>
 
-    <x-form id="livechat-settings-form" action="/api/livechat/settings" cancelHref="/admin/livechat/conversations" :cancelLabel='t("lcConvList", "客户咨询列表")' :saveLabel='t("lcSaveSet", "保存客服设置")' :allowed='.CanSave'>
+    <form x-write method="post" id="livechat-settings-form" action="/api/livechat/settings" cancelHref="/admin/livechat/conversations" :cancelLabel='t("lcConvList", "客户咨询列表")' :saveLabel='t("lcSaveSet", "保存客服设置")' :allowed='.CanSave'>
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <div class="form-grid">
             <x-field id="lc-enabled" :label='t("lcEnabled", "启用站点悬浮球客服")'>
@@ -41,11 +41,11 @@
             </x-field>
 
             <x-field id="lc-widget-title" :label='t("lcWidTitle", "悬浮球标题")'>
-            <x-input id="lc-widget-title" type="text" name="widgetTitle" :value='st.WidgetTitle' maxlength="80" />
+            <input class="form-input" id="lc-widget-title" type="text" name="widgetTitle" :value='st.WidgetTitle' maxlength="80">
             </x-field>
 
             <x-field id="lc-theme-color" :label='t("lcColor", "主题颜色")'>
-            <x-input id="lc-theme-color" type="text" name="themeColor" :value='st.ThemeColor' maxlength="24" />
+            <input class="form-input" id="lc-theme-color" type="text" name="themeColor" :value='st.ThemeColor' maxlength="24">
             </x-field>
 
             <x-field id="lc-position" :label='t("lcPosition", "悬浮球位置")'>
@@ -56,37 +56,37 @@
             </x-field>
 
             <x-field id="lc-role-code" :label='t("lcRoleCode", "接收咨询的角色码")'>
-            <x-input id="lc-role-code" type="text" name="roleCode" :value='st.RoleCode' maxlength="64" />
+            <input class="form-input" id="lc-role-code" type="text" name="roleCode" :value='st.RoleCode' maxlength="64">
             </x-field>
 
             <x-field id="lc-timeout" :label='t("lcTimeout", "首次响应超时（秒）")'>
-            <x-input id="lc-timeout" type="number" name="firstReplyTimeoutSec" :value='st.FirstReplyTimeoutSec' min="0" max="86400" />
+            <input class="form-input" id="lc-timeout" type="number" name="firstReplyTimeoutSec" :value='st.FirstReplyTimeoutSec' min="0" max="86400">
             </x-field>
 
             <x-field id="lc-max-conc" :label='t("lcMaxConc", "单客服最大并发会话数")'>
-            <x-input id="lc-max-conc" type="number" name="maxConcurrent" :value='st.MaxConcurrent' min="1" max="100" />
+            <input class="form-input" id="lc-max-conc" type="number" name="maxConcurrent" :value='st.MaxConcurrent' min="1" max="100">
             </x-field>
 
             <x-field id="lc-consec-max" :label='t("lcConsecMax", "连续超时自动下线次数")'>
-            <x-input id="lc-consec-max" type="number" name="maxConsecutiveTimeouts" :value='st.MaxConsecutiveTimeouts' min="1" max="20" />
+            <input class="form-input" id="lc-consec-max" type="number" name="maxConsecutiveTimeouts" :value='st.MaxConsecutiveTimeouts' min="1" max="20">
             </x-field>
 
             <x-field id="lc-budget" :label='t("lcBudget", "每日 AI Token 预算")'>
-            <x-input id="lc-budget" type="number" name="dailyAiBudget" :value='st.DailyAIBudget' min="0" max="50000000" />
+            <input class="form-input" id="lc-budget" type="number" name="dailyAiBudget" :value='st.DailyAIBudget' min="0" max="50000000">
             </x-field>
 
             <x-field id="lc-welcome" :label='t("lcWelcome", "首条欢迎语")' wide>
-            <x-input id="lc-welcome" type="text" name="welcomeText" :value='st.WelcomeText' maxlength="400" />
+            <input class="form-input" id="lc-welcome" type="text" name="welcomeText" :value='st.WelcomeText' maxlength="400">
             </x-field>
 
             <x-field id="lc-keywords" :label='t("lcKeywords", "触发转人工关键词（逗号分隔）")' wide>
-            <x-input id="lc-keywords" type="text" name="handoffKeywords" :value='st.HandoffKeywordsRaw' maxlength="400" />
+            <input class="form-input" id="lc-keywords" type="text" name="handoffKeywords" :value='st.HandoffKeywordsRaw' maxlength="400">
             </x-field>
 
             <x-field id="lc-prompt" :label='t("lcPrompt", "访客 AI 系统提示词")' wide>
             <textarea class="form-textarea" id="lc-prompt" name="systemPrompt" rows="4" maxlength="4000">{{st.SystemPrompt}}</textarea>
             </x-field>
         </div>
-    </x-form>
+    </form>
 </div>
 {{end}}

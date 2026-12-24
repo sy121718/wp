@@ -14,9 +14,8 @@
   </header>
 
   <section class="card card-body">
-    <form data-write data-dirty-guard id="contact-edit-form" hx-post="/api/mail/contact/save"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-          hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
+    <form data-write data-dirty-guard id="contact-edit-form" method="post" action="/api/mail/contact/save"
+          data-write-target="result" data-write-swap="innerHTML" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
@@ -24,11 +23,11 @@
       <div class="form-grid">
         <div class="form-field">
           <label class="form-label req" for="ce-email">{{t("mlCtFormEmail", "邮箱") }}</label>
-          <x-input id="ce-email" type="email" name="email" :value='c.Email' required />
+          <input class="form-input" id="ce-email" type="email" name="email" :value='c.Email' required>
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-name">{{t("mlCtFormName", "姓名") }}</label>
-          <x-input id="ce-name" type="text" name="name" :value='c.Name' />
+          <input class="form-input" id="ce-name" type="text" name="name" :value='c.Name'>
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-tags">{{t("mlCtFormTags", "标签（逗号分隔）") }}</label>
@@ -48,7 +47,7 @@
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-consent">{{t("mlCtFormConsSrc", "同意来源") }}</label>
-          <x-input id="ce-consent" type="text" name="consent_source" :value='c.ConsentSource' :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")' />
+          <input class="form-input" id="ce-consent" type="text" name="consent_source" :value='c.ConsentSource' :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
         </div>
       </div>
       {{include "../partials/form_actions.html" map(

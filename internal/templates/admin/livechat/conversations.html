@@ -14,8 +14,7 @@
                 {{if .CanPresence}}
                 <span class="form-hint">{{ t("lcMyStatus", "我的客服状态") }}：</span>
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-                      hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <x-csrf />
                     <input type="hidden" name="presence" value="online">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "online"}}btn-primary{{end}}">{{ t("lcAgentOn", "在线") }}</button>
@@ -23,8 +22,7 @@
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-                      hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <x-csrf />
                     <input type="hidden" name="presence" value="busy">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "busy"}}btn-primary{{end}}">{{ t("lcAgentBusy", "忙碌") }}</button>
@@ -32,8 +30,7 @@
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-                      hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <x-csrf />
                     <input type="hidden" name="presence" value="offline">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "offline"}}btn-danger{{end}}">{{ t("lcAgentOff", "下线") }}</button>
@@ -63,7 +60,7 @@
 
     <div class="livechat-grid">
         <x-list-card :title='t("lcConvList", "客户咨询列表")'>
-            <x-table cls="data-table" :selectable='false'>
+            <table x-table class="data-table" :selectable='false'>
 <x-slot:head><th>{{ t("lcVisitor", "访客") }}</th>
                 <th>{{ t("lcAssignTo", "负责客服") }}</th></x-slot:head>
                 {{if len(.Conversations.Items) == 0}}
@@ -73,8 +70,8 @@
                 <tr>
                     <td data-label="{{ t("lcVisitor", "访客") }}">
                         <a href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=%s&id=%s", pid, .StatusFilter, c.ID)) }}"
-                           hx-get="/api/livechat/conversations/detail?projectId={{pid}}&id={{c.ID}}"
-                           hx-target="#livechat-detail" hx-swap="innerHTML">
+                           :data-read-src='queryURL("/api/livechat/conversations/detail", "projectId", pid, "id", c.ID)'
+                           data-read-target="#livechat-detail" data-read-swap="innerHTML">
                             <strong>#{{c.ShortCode}} {{c.VisitorName}}</strong>
                         </a>
                         <div class="form-hint">{{c.LastMessagePreview}}</div>
@@ -89,7 +86,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-            </x-table>
+            </table>
         </x-list-card>
 
         <div id="livechat-detail">

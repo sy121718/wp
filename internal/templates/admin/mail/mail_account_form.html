@@ -21,9 +21,8 @@
     </header>
 
     <section class="card card-body">
-        <form data-write data-dirty-guard id="mail-account-form" hx-post="/admin/mail/account/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
+        <form data-write data-dirty-guard id="mail-account-form" method="post" action="/admin/mail/account/save"
+              data-write-target="result" data-write-swap="innerHTML" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
@@ -107,11 +106,11 @@
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
                     <label class="form-label" for="acc-ses-ak">{{t("mailSesAk", "SES Access Key") }}</label>
-                    <x-input id="acc-ses-ak" type="text" name="ses_access_key" autocomplete="off" :placeholder='t("mlSesAkPh", "AKIA…")' />
+                    <input class="form-input" id="acc-ses-ak" type="text" name="ses_access_key" autocomplete="off" :placeholder='t("mlSesAkPh", "AKIA…")'>
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
                     <label class="form-label" for="acc-ses-sk">{{if .Account}}{{t("mailSesSk", "SES Secret Key（留空不改）") }}{{else}}{{t("mlSesSkNew", "SES Secret Key") }}{{end}}</label>
-                    <x-input id="acc-ses-sk" type="password" name="ses_secret_key" autocomplete="new-password" />
+                    <input class="form-input" id="acc-ses-sk" type="password" name="ses_secret_key" autocomplete="new-password">
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="ses">
                     <label class="form-label" for="acc-sns-topic">{{t("mailSnsTopic", "SNS 主题 ARN（留空禁用 SNS 回调）")}}</label>

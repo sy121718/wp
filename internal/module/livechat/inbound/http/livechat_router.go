@@ -112,12 +112,12 @@ func setupLivechatAdminAPI(p *platform.Platform, h *Handle) {
 	}
 	g := p.API.Group("/livechat").Scene("livechat")
 	g.JSON().GET("/conversations", h.ListConversations)
-	g.Fragment().GET("/conversations/detail", h.ConversationDetailFragment)
-	g.Fragment().POST("/reply", h.AdminReply)
-	g.Fragment().POST("/takeover", h.AdminTakeover)
-	g.Fragment().POST("/release", h.AdminReleaseToAI)
-	g.Fragment().POST("/close", h.AdminClose)
-	g.Fragment().POST("/dissolve-room", h.AdminDissolveRoom)
+	g.GET("/conversations/detail", h.ConversationDetailFragment).Fragment()
+	g.POST("/reply", h.AdminReply).Fragment()
+	g.POST("/takeover", h.AdminTakeover).Fragment()
+	g.POST("/release", h.AdminReleaseToAI).Fragment()
+	g.POST("/close", h.AdminClose).Fragment()
+	g.POST("/dissolve-room", h.AdminDissolveRoom).Fragment()
 	g.Fragment().POST("/presence", h.SetPresence)
 	g.JSON().GET("/settings", h.GetSettings)
 	g.Fragment().POST("/settings", h.SaveSettings)
@@ -129,8 +129,8 @@ func setupLivechatPages(pages *web.Router, h *Handle) {
 		return
 	}
 	g := pages.Group("").Scene("livechat")
-	g.Page().GET("/livechat/conversations", mw.PageAuthz("/api/livechat/conversations"), h.ConversationsPage).Name("admin.livechat.conversations")
-	g.Page().GET("/livechat/settings", mw.PageAuthz("/api/livechat/settings"), h.SettingsPage).Name("admin.livechat.settings")
+	g.GET("/livechat/conversations", mw.PageAuthz("/api/livechat/conversations"), h.ConversationsPage).Page().Name("admin.livechat.conversations")
+	g.GET("/livechat/settings", mw.PageAuthz("/api/livechat/settings"), h.SettingsPage).Page().Name("admin.livechat.settings")
 }
 
 func setupLivechatVisitorAPI(router *web.Router, h *Handle, publicMW []web.Middleware) {

@@ -1,10 +1,12 @@
+{* @route GET /admin/imbot/bots/new *}
+{* @route GET /admin/imbot/bots/edit *}
 {* admin/imbot/drawers/bot_form.html — 新建/编辑 IM 机器人抽屉。 *}
 {{b := .Bot}}
-<x-drawer id="imbot-form" action="/api/imbot/bot/save" reload :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/imbot/bot/save", "POST")'>
+<form x-drawer method="post" id="imbot-form" action="/api/imbot/bot/save" reload :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="id" value="{{b.ID}}">
     <div class="form-grid">
         <x-field id="imbot-name" :label='t("imBotColName", "机器人名称")' required>
-        <x-input id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off" />
+        <input class="form-input" id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off">
         </x-field>
 
         <x-field id="imbot-platform" :label='t("imBotColPlat", "平台")' required>
@@ -17,7 +19,7 @@
         </x-field>
 
         <x-field id="imbot-appid" :label='t("imBotAppId", "App ID / Client ID / Bot ID")' required>
-        <x-input id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off" />
+        <input class="form-input" id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off">
         </x-field>
 
         <x-field id="imbot-secret" :label='t("imBotSecret", "密钥 / Secret")' :required='!(.IsEdit)' :help='t("imBotSecHint", "编辑时留空表示保留原密钥")'>
@@ -25,7 +27,7 @@
         </x-field>
 
         <x-field id="imbot-baseurl" :label='t("imBotBaseUrl", "接口域名（可选）")'>
-        <x-input id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off" />
+        <input class="form-input" id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off">
         </x-field>
 
         <x-field id="imbot-status" :label='t("imBotColStat", "状态")'>
@@ -36,7 +38,7 @@
         </x-field>
 
         <x-field id="imbot-remark" :label='t("imBotRemark", "备注")' wide>
-        <x-input id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500" />
+        <input class="form-input" id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500">
         </x-field>
     </div>
-</x-drawer>
+</form>

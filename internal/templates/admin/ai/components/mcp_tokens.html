@@ -14,21 +14,21 @@
 {{if isset(.HideRevoked)}}{{if .HideRevoked}}{{hideRevoked = true}}{{end}}{{end}}
 {{panelURL := "/admin/ai/tokens"}}
 {{if isset(.PanelURL)}}{{if .PanelURL != ""}}{{panelURL = .PanelURL}}{{end}}{{end}}
-<div id="mcp-token-panel"{{if isset(.oob)}}{{if .oob}} hx-swap-oob="outerHTML"{{end}}{{end}}>
+<div id="mcp-token-panel"{{if isset(.oob)}}{{if .oob}} data-write-oob="outerHTML"{{end}}{{end}}>
     <div class="card-body">
         {{if hasRevoked || hideRevoked}}
         <div class="card-actions">
             {* 隐藏只影响当前视图（必须带 panel=1 避免返回整页造成嵌套），清理是真的删行 ——
                两件事分开放，免得「我不想看见」变成「我删了」。 *}
             <button type="button" class="btn btn-sm btn-ghost"
-                    hx-get="{{safeURL(panelURL)}}?panel=1&hideRevoked={{if hideRevoked}}0{{else}}1{{end}}"
-                    hx-target="#mcp-token-panel" hx-swap="outerHTML" hx-sync="this:drop">
+                    :data-read-src='sprintf("%s?panel=1&hideRevoked=%s", panelURL, (hideRevoked ? 0 : 1))'
+                    data-read-target="#mcp-token-panel" data-read-swap="outerHTML">
                 {{if hideRevoked}}{{t("aiTokShowRev", "显示已撤销")}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}
             </button>
             {{if hasRevoked && canAccess("/api/ai/token/purge-revoked", "POST")}}
-            {* 参数走隐藏域而不是 hx-vals：hx-vals 要写 JSON 花括号，Jet 会把 {{ 当表达式起点。 *}
-            <form data-write hx-post="/api/ai/token/purge-revoked" hx-target="#mcp-token-panel"
-                  hx-swap="outerHTML" hx-sync="this:drop"
+            {* 视图参数通过隐藏域提交。 *}
+            <form data-write method="post" action="/api/ai/token/purge-revoked" data-write-target="#mcp-token-panel"
+                  data-write-swap="outerHTML"
                   data-confirm="{{t("aiTokPurgeAsk", "确认删除所有已撤销令牌？此操作不可恢复。")}}">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="all" value="{{if isset(.MineOnly)}}{{if .MineOnly}}0{{else}}1{{end}}{{else}}1{{end}}">

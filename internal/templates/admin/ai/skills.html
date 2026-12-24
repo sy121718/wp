@@ -16,7 +16,7 @@
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+                <button class="btn" type="submit">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
     </header>
@@ -42,8 +42,8 @@
                         <td data-label="{{t("skColStatus", "启用")}}">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
                         {{if canToggle}}
                         <td class="col-actions">
-                            <form data-write hx-post="/admin/ai/skills/toggle" hx-target="find [data-write-result]"
-                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                            <form data-write method="post" action="/admin/ai/skills/toggle" data-write-target="result"
+                                  data-write-swap="innerHTML" data-write-reload>
                                 {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="skill" value="{{s.Key}}">
@@ -67,8 +67,8 @@
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">{{t("skRun", "运行技能")}}</span></summary>
         <div class="card-body">
-            <form data-write hx-post="/admin/ai/skills/run" hx-target="find [data-skill-result]"
-                  hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+            <form data-write method="post" action="/admin/ai/skills/run" data-write-target="result"
+                  data-write-swap="innerHTML" class="form-stack">
                 {{csrfField()}}
                 <input type="hidden" name="project" value="{{sel}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -89,7 +89,7 @@
                 <div class="action-row">
                     <button type="submit" class="btn btn-primary">{{t("skRunAction", "运行")}}</button>
                 </div>
-                <div class="stack" data-skill-result aria-live="polite">
+                <div class="stack" data-skill-result data-write-result aria-live="polite">
                     {{include "../partials/empty_state.html" map("title", t("skNoResult", "还没有运行结果"))}}
                 </div>
             </form>

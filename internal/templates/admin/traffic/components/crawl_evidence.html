@@ -1,6 +1,6 @@
 <div id="crawl-evidence" class="stack"{{if .Running}}
-     hx-get="/admin/traffic/index/crawl/evidence?project={{.ProjectID}}"
-     hx-trigger="every 3s" hx-target="this" hx-swap="outerHTML"{{end}}>
+     :data-read-src='queryURL("/admin/traffic/index/crawl/evidence", "project", .ProjectID)'
+     data-read-trigger="poll" data-read-interval="3000" data-read-target="this" data-read-swap="outerHTML"{{end}}>
     <h2 class="card-title">{{t("trfEvidence", "抓取证据")}}</h2>
     {{if .HasRun}}
     <p class="form-hint">

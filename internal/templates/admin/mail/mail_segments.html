@@ -16,15 +16,12 @@
     {{if canSegSave}}
     <button type="button" class="btn btn-sm btn-primary" data-drawer-open
             data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
-            hx-get="{{ route("admin.mail.segmentsNew") }}" hx-target="#admin-drawer-body"
-            hx-swap="innerHTML" hx-sync="this:drop">＋ {{ t("mailSegNew", "新建分群") }}</button>
+            data-drawer-src="{{ route("admin.mail.segmentsNew") }}">＋ {{ t("mailSegNew", "新建分群") }}</button>
     {{end}}
 </x-slot:actions>
     {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
-          hx-post="/admin/mail/segments/bulk-delete"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-          hx-disable="findAll button:not(:disabled)"
+          data-write-target="result" data-write-swap="innerHTML"
           data-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
           data-write-reload>
       {{csrfField()}}
@@ -34,7 +31,7 @@
       </x-bulk-bar>
       {{end}}
     {{end}}
-    <x-table cls="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>
+    <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>
 <x-slot:head><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</x-slot:head>
       {{if len(.Segments) == 0}}
       <x-empty-row :cols='dataCols' :title='t("mailSegEmpty", "还没有分群")' :selectable='canBulk' />
@@ -49,8 +46,7 @@
           {{if canSegSave}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                   data-drawer-title="{{ t("mailSegEdit", "编辑分群：") }}{{sg.Name}}"
-                  hx-get="{{ route("admin.mail.segmentsForm", "id", sg.ID) }}" hx-target="#admin-drawer-body"
-                  hx-swap="innerHTML" hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
+                  data-drawer-src="{{ route("admin.mail.segmentsForm", "id", sg.ID) }}">{{ t("uiActEdit", "编辑") }}</button>
           {{end}}
           {{if canSegDelete}}
           <button type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("mlActionDelete", "删除") }}</button>
@@ -60,7 +56,7 @@
       </tr>
       {{end}}
       {{end}}
-    </x-table>
+    </table>
     {{if canBulk}}
       <div data-write-result hidden></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
@@ -71,8 +67,8 @@
     {{if canSegDelete}}
     <div data-write-host>
     {{range _, sg := .Segments}}
-    <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write hx-post="/admin/mail/segment/delete"
-          hx-target="#seg-write-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write method="post" action="/admin/mail/segment/delete"
+          data-write-target="#seg-write-result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
       {{csrfField()}}
       <input type="hidden" name="id" value="{{sg.ID}}">

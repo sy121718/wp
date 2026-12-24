@@ -30,11 +30,7 @@ func (h *Handle) isSuper(c *web.Ctx) bool {
 }
 
 func (h *Handle) ListBots(c *web.Ctx) (web.Result, error) {
-	rows, err := h.svc.ListBots(c.Request().Context())
-	if err != nil {
-		return nil, err
-	}
-	return web.OK(rows), nil
+	return c.Respond(h.svc.ListBots(c.Request().Context()))
 }
 
 func (h *Handle) SaveBot(c *web.Ctx) (web.Result, error) {
@@ -82,22 +78,14 @@ func (h *Handle) TestBotSend(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *Handle) ListBindings(c *web.Ctx) (web.Result, error) {
-	rows, err := h.svc.ListBindings(c.Request().Context(), builtin.CurrentUserID(c), h.isSuper(c))
-	if err != nil {
-		return nil, err
-	}
-	return web.OK(rows), nil
+	return c.Respond(h.svc.ListBindings(c.Request().Context(), builtin.CurrentUserID(c), h.isSuper(c)))
 }
 
 func (h *Handle) IssueBindCode(c *web.Ctx) (web.Result, error) {
 	if _, err := binding.Form[imbotdto.BindCodeReq](c); err != nil {
 		return nil, err
 	}
-	res, err := h.svc.IssueBindCode(c.Request().Context(), builtin.CurrentUserID(c))
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(BindCodeResultTemplate, res), nil
+	return c.Respond(h.svc.IssueBindCode(c.Request().Context(), builtin.CurrentUserID(c)))
 }
 
 func (h *Handle) DeleteBinding(c *web.Ctx) (web.Result, error) {

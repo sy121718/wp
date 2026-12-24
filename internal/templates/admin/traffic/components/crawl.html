@@ -2,8 +2,8 @@
 {{canCancel := canAccess("/admin/traffic/index/crawl/cancel", "POST")}}
 {{hasActions := canCancel}}
 <section class="card card-body" id="crawl-panel"{{if .Running}}
-         hx-get="/admin/traffic/index/crawl?project={{.ProjectID}}{{if .HasRun}}&run={{.SelectedRun.ID}}{{end}}"
-         hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
+         :data-read-src='(.HasRun ? queryURL("/admin/traffic/index/crawl", "project", .ProjectID, "run", .SelectedRun.ID) : queryURL("/admin/traffic/index/crawl", "project", .ProjectID))'
+         data-read-trigger="poll" data-read-interval="2000" data-read-target="this" data-read-swap="outerHTML"{{end}}>
     <h2>{{t("trfCrawlRuns", "抓取批次")}}</h2>
     {{if .Runs}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfCrawlRuns", "抓取批次")}}">
@@ -22,16 +22,15 @@
                     <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
                     <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
                     <td data-label="URL"><a class="row-title-link" href="{{ route("admin.seo.trafficIndexing", "project", pid, "run", r.ID) }}"
-                           hx-get="/admin/traffic/index/crawl?project={{pid}}&run={{r.ID}}"
-                           hx-target="#crawl-panel" hx-swap="outerHTML"><code>{{r.StartURL}}</code></a></td>
+                           :data-read-src='queryURL("/admin/traffic/index/crawl", "project", pid, "run", r.ID)'
+                           data-read-target="#crawl-panel" data-read-swap="outerHTML"><code>{{r.StartURL}}</code></a></td>
                     <td data-label="{{t("trfCrawlPages", "页面")}}">{{r.PagesFetched}}</td>
                     <td data-label="{{t("trfCrawlFind", "规则命中")}}">{{r.FindingsCount}}</td>
                     {{if hasActions}}
                     <td class="col-actions">
                         {{if r.Status == "queued" || r.Status == "running"}}
-                        <form data-write hx-post="/admin/traffic/index/crawl/cancel"
-                              hx-target="find [data-write-result]" hx-swap="innerHTML"
-                              hx-sync="this:drop" data-write-reload
+                        <form data-write method="post" action="/admin/traffic/index/crawl/cancel"
+                              data-write-target="result" data-write-swap="innerHTML" data-write-reload
                               data-confirm="{{t("trfCrawlCnlAsk", "中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。")}}">
                             {{csrfField()}}
                             <input type="hidden" name="project" value="{{pid}}">

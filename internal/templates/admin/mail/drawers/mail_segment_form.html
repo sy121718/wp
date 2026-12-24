@@ -8,7 +8,7 @@
 {{isEdit := isset(.Segment) && .Segment != nil}}
 {{conditionText := ""}}
 {{if isset(.ConditionText)}}{{conditionText = .ConditionText}}{{end}}
-<x-drawer id="mail-seg-form" action="/admin/mail/segment/save" reload close="[data-drawer]" :saveLabel='t("mailSegSave", "保存分群")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/mail/segment/save", "POST")'>
+<form x-drawer method="post" id="mail-seg-form" action="/admin/mail/segment/save" reload close="[data-drawer]" :saveLabel='t("mailSegSave", "保存分群")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="id" value="{{if isEdit}}{{seg.ID}}{{else}}0{{end}}">
     <x-field id="seg-name" :label='t("mailSegName", "名称")' required :help='t("mailSegNameHint", "分群名只用于本页与群发活动里挑选，不发给收件人。")'>
     <input class="form-input" id="seg-name" type="text" name="name" required autocomplete="off"
@@ -57,8 +57,8 @@
              data-label-addgroup="{{t("segAddGroup", "＋ 加一组（且/或/非）") }}"></div>
 
             <div class="action-row">
-                <x-button class="btn btn-sm" data-seg-add-leaf>{{ t("segAddCond", "＋ 加一个条件") }}</x-button>
-                <x-button class="btn btn-sm" data-seg-add-group>{{ t("segAddGroup", "＋ 加一组（且/或/非）") }}</x-button>
+                <button type="button" class="btn btn-sm" data-seg-add-leaf>{{ t("segAddCond", "＋ 加一个条件") }}</button>
+                <button type="button" class="btn btn-sm" data-seg-add-group>{{ t("segAddGroup", "＋ 加一组（且/或/非）") }}</button>
             </div>
             <details class="disclosure">
                 <summary>{{ t("segRawJson", "原始 JSON（高阶用法）") }}</summary>
@@ -75,4 +75,4 @@
             <input type="hidden" name="condition_json" data-seg-submit value="{{conditionText}}">
         </div>
     </div>
-</x-drawer>
+</form>
