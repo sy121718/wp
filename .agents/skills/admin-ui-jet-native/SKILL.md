@@ -15,6 +15,8 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 4. 对照[公共表格示例](../../../docs/ui-components.md#131-公共表格)，先列出批量操作和行内操作各自的可用条件。用只读、只能编辑、可批量操作的账号核对表头、勾选格、操作格和空态。确认不能勾选的行仍对齐，外部表单提交只包含实际选中的 ID。
 5. 对照[标签页](../../../pkg/view/ui/templates/admin/partials/tabs_shell.html)核对容器初始面板，在禁用脚本时检查选中、焦点顺序与面板可见性。启用脚本后再测嵌套组、键盘切换与权限隐藏。
 6. 在[批量栏](../../../pkg/view/ui/templates/admin/partials/bulk_bar.html)核对默认计数与自定义占位符。检查实际提交按钮的表单归属、目标和字段值。字段含已有说明时，核对帮助、初始错误、操作回执与清除后的 `aria-describedby` 和 `aria-invalid`。
+7. 检查[资源控件](../../../pkg/view/ui/templates/admin/partials/resource.html)的两种写法。空正文核对默认资源名称和图标，自定义正文核对按钮标题、字段、提交目标和权限拒绝。若抽屉可读而保存另有权限，再用只读账号验证编辑入口。确认页面无嵌套表单，失败时不刷新。
+8. 对照[只读时间区间](../../../pkg/view/ui/templates/admin/partials/time_range.html)复核起止端点、显示精度和空值。观察窄屏下独立表、同页多表、嵌套表及局部换行后各自的列名，禁用脚本再核对需要保留的显式标签。
 
 按 [前端层与入口](../../../AGENTS.md#前端层与入口) 核对模板可读性。遇到长参数表，先追踪调用点是否已有原生表单和实际数据。对照 [日期区间](../../../pkg/view/ui/templates/admin/partials/date_range.html)、[空态](../../../pkg/view/ui/templates/admin/partials/empty_state_shell.html) 与[操作条](../../../pkg/view/ui/templates/admin/partials/form_shell.html)，用同页双区间、禁用脚本、无保存权限和外部表单提交验证结果。销毁并重挂同一个日期容器，再点快捷日期并重置表单，确认按钮、日期值和事件次数。
 

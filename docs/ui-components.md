@@ -44,6 +44,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<section x-list-filter>` / `<section x-list-card>` | 筛选卡和列表卡复用 `list_shell.html`，列表卡自带视图切换、列设置和刷新 |
 | `<template x-slot="actions">…</template>` | 将内容放进宿主的具名位置，见 [插槽](#71-具名插槽) |
 | `<div x-date-range>` | 增强两个原生日期输入，保留各自的字段名、值和标签 |
+| `<span x-time-range>` | 只读起止时间，接受 `from` 和 `to` 字符串 |
 | `<div x-form-actions>` | 在独立操作条中渲染取消链接和获准的提交按钮 |
 | `<template x-switch>` | 同一字符串表达式按 `x-case` 选取分支，可在末尾提供 `x-default` |
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
@@ -119,6 +120,38 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 - 有独立生命周期的复杂交互可以用 TypeScript 定义自定义元素。需要复用全局主题、表单和事件委托时优先使用普通 DOM。组件移除时释放监听、定时器和观察器，重复插入不能重复绑定。
 - 需要样式隔离时才创建 Shadow DOM，并在根内完成初始化和目标定位。画布预览保留 iframe。参见 [自定义元素生命周期](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements)。
 
+### 在一行内读懂状态和操作
+
+以下示例放在折扣规则的行循环中，`r` 是当前规则。列表没有包住整张表的批量表单。先看时间和状态，再看两个独立的动作。
+
+```html
+<td>
+    <span x-time-range :from="r.StartsAt" :to="r.EndsAt"></span>
+</td>
+<td>
+    <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
+    <span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
+</td>
+<td x-row-actions>
+    <button x-drawer-trigger type="button" size="wide"
+            x-if='canAccess("/admin/discounts/save", "POST")'
+            :src='queryURL("/admin/discounts/drawer", "project", .SelectedProject, "id", r.ID)'
+            t:title="discEditTitle|编辑规则" t="discEdit">编辑</button>
+
+    <form x-action method="post" action="/admin/discounts/delete"
+          t:confirm="discDelAsk|确定删除这条折扣规则？删除后立即失效，不影响历史订单。" reload>
+        <input type="hidden" name="projectId" :value=".SelectedProject">
+        <input type="hidden" name="id" :value="r.ID">
+        <button type="submit" class="btn btn-sm btn-danger" t="discDel">删除</button>
+    </form>
+</td>
+```
+
+- `x-time-range` 接受 `datetime-local` 字符串，只把首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
+- `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
+- 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
+- 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
+
 ### 资源、控件与局部更新
 
 ```jet
@@ -133,7 +166,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 - 使用资源配置的名称、译名和图标时，写空的 `<a x-resource href="…"></a>`。Jet 按 GET 地址读取授权资源，无权或找不到可用资源时不输出链接。已有 `x-resource` 的标签无需再写 `x-can`，重复声明会导致编译失败。
 - 自定义链接正文时写 `<a x-can href="…">…</a>`。独立区块可写 `<section x-can="POST /api/inventory/warehouse/create">…</section>`。元素已有请求地址时用无值的 `x-can`，动态地址用 `:href`、`:action`、`:data-read-src` 或 `:data-drawer-src` 绑定。Jet 依次执行 `x-for`、`x-if`、授权和正文，地址只求值一次。
-- `x-drawer-trigger` 打开后台抽屉。`x-action` 自带独立 POST 表单、CSRF、确认和结果区，放在其他表单外。两者都可通过 `t:label` 和 `icon-name` 自定义文案和图标。
+- `x-drawer-trigger` 打开后台抽屉。`x-action` 自带独立 POST 表单、CSRF、确认和结果区，放在其他表单外。空正文时可通过 `t:label` 和 `icon-name` 自定义文案和图标。
 - `x-write` 和 `x-drawer` 默认按提交地址判断是否显示保存按钮。要让整个表单在无权时不渲染，加上 `x-can`。此时 `:allowed=".CanSave"` 可进一步控制保存按钮。单独使用 `:allowed` 会替换按钮的默认权限判断。
 - 编辑器工具栏、结构树和属性面板使用普通 `input`、`button` 和 `select`。样式由 CSS 决定，交互继续使用已有的 TypeScript 和 `data-*`、`aria-*`。图标用 `{{icon("warehouse")}}`。
 
@@ -240,6 +273,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 ```
 
 此例的两列业务数据始终显示。两端都开启时空态跨四列，仅开启一端时跨三列。业务列有条件时，表头和数据格使用相同条件。一个表头跨多列时，空态按渲染后的 `colspan` 计数。标题默认取 `uiColActions`（操作），在表格上加 `t:actions-label="mlCampsColActs|操作"` 可改用其他词条。
+
+窄屏需要的列名可从当前表格的单行表头取得。脚本在独立表格、同页多表和局部更新时各自匹配，保留显式的 `data-label`，包括空串。勾选格、空态跨列行及无法单独对应表头的合并单元格不自动取名。复杂表头、定制短标题以及无脚本也需列名时，在单元格上写 `t:data-label="discName|名称"`。
 
 - 行内有多个操作时，表级 `:actions` 传入可用入口的并集，包括只读详情。每个入口再分别检查授权和该行的业务资格。把条件写在单元格里面，避免某一行缺列。
 - 若只有部分行可选，在勾选格上写 `<td x-row-check :value="row.ID" :selectable="row.CanSelect"></td>`。表格启用多选时，不能勾选的行保留空格。表单在外部时改用 `<td x-row-check-for :value="row.ID" form="bulk-form"></td>`，由对应表单提交 `ids`。
