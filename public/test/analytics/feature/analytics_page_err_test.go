@@ -37,7 +37,7 @@ func serveAnalyticsPageOnce(t *testing.T, handler any, path string) *httptest.Re
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene("analytics").JSON().GET("/admin/seo", pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage), handler)
+	engine.Scene("analytics").Page().GET("/admin/seo", handler)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
@@ -48,15 +48,15 @@ func assertAnalyticsErrorResponse(t *testing.T, rec *httptest.ResponseRecorder, 
 	if rec.Code != want {
 		t.Fatalf("状态码应 %d，实际 %d：%s", want, rec.Code, rec.Body.String())
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Fatalf("失败必须是 JSON，实际 Content-Type=%q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("页面失败必须是 HTML，实际 Content-Type=%q", ct)
 	}
 	body := rec.Body.String()
-	if strings.Contains(body, "<html") || strings.Contains(body, "</html>") {
-		t.Errorf("失败时不该渲染任何页面：%s", body)
+	if strings.Contains(body, `"code"`) && strings.Contains(body, `"message"`) {
+		t.Errorf("页面失败不应退回 JSON 信封：%s", body)
 	}
-	if !strings.Contains(body, `"code"`) || !strings.Contains(body, `"message"`) {
-		t.Errorf("JSON 出口应含 code 与 message：%s", body)
+	if strings.TrimSpace(body) == "" {
+		t.Errorf("页面失败应渲染安全错误内容")
 	}
 	for _, bad := range forbid {
 		if strings.Contains(body, bad) {
@@ -75,8 +75,8 @@ func (f analyticsSummaryErrStub) Summary(context.Context, *analyticsdto.SummaryR
 	return nil, f.err
 }
 
-// SEO 页两处取数失败走尽早退出的 JSON：站点列表失败 / 热门路径失败。
-func TestSEOPageFailuresReturnJSON(t *testing.T) {
+// SEO 页两处取数失败按生产 HTML 页面协议返回 500 且不泄漏内部错误。
+func TestSEOPageFailuresReturnHTML(t *testing.T) {
 	t.Run("站点列表失败", func(t *testing.T) {
 		p := analyticshttp.NewHandle(nil, analyticsFailingProjects{})
 		rec := serveAnalyticsPageOnce(t, p.SEOPage, "/admin/seo")

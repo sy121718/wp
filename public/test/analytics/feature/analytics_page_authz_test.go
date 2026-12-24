@@ -28,8 +28,8 @@ import (
 	"go_wp/public/test/support"
 )
 
-// 页面 GET 的「无权」不是页面内提示，而是统一出口给的 403 JSON：
-// 中间件 mw.PageAuthz → PageCasbinMiddlewareAs → 共享失败出口 → ErrorStatusAuto。
+// 页面 GET 的「无权」走生产 HTML 页面协议统一出口给 403：
+// 中间件 mw.PageAuthz → PageCasbinMiddlewareAs → 共享失败出口 → HTML 错误响应。
 // 这里用真实生产迁移 + 真实 seed 库 + 真实 casbin 策略跑完整链路。
 const analyticsAuthzTestUserID int64 = 4242
 
@@ -126,14 +126,13 @@ func newAnalyticsAuthzEngine(t *testing.T) *web.Router {
 		c.Next()
 	})
 	pageview.InstallOnRouter(engine)
-	engine.Scene("analytics").JSON().GET("/admin/seo",
+	engine.Scene("analytics").Page().GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
-		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
 		analyticshttp.NewHandle(nil, authzProjects{}).SEOPage)
 	return engine
 }
 
-func TestAnalyticsPagesReturnJSON403WithoutPolicy(t *testing.T) {
+func TestAnalyticsPagesReturnHTML403WithoutPolicy(t *testing.T) {
 	newAnalyticsAuthzEnv(t)
 	engine := newAnalyticsAuthzEngine(t)
 
@@ -146,12 +145,15 @@ func TestAnalyticsPagesReturnJSON403WithoutPolicy(t *testing.T) {
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("%s：无策略时应给 403，实际 %d：%s", target, rec.Code, rec.Body.String())
 		}
-		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-			t.Errorf("%s：403 必须是 JSON，实际 Content-Type=%q", target, ct)
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+			t.Errorf("%s：403 必须是 HTML，实际 Content-Type=%q", target, ct)
 		}
 		body := rec.Body.String()
-		if strings.Contains(body, "<html") {
-			t.Errorf("%s：无权时不该渲染页面：%s", target, body)
+		if strings.TrimSpace(body) == "" {
+			t.Errorf("%s：403 应输出安全错误页面内容", target)
+		}
+		if strings.Contains(body, "演示站") {
+			t.Errorf("%s：无权时不该渲染业务页面内容：%s", target, body)
 		}
 		for _, bad := range []string{"sysErrNoPerm", "ErrUserInfoMiss", "admin.err."} {
 			if strings.Contains(body, bad) {
@@ -186,16 +188,15 @@ func TestSEOPageRendersAfterPolicyGranted(t *testing.T) {
 }
 
 // 未登录（没有 user_id）是 401，不是 403：身份缺失与权限不足是两件事。
-func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
+func TestSEOPageWithoutIdentityReturnsHTML401(t *testing.T) {
 	newAnalyticsAuthzEnv(t)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene("analytics").JSON().GET("/admin/seo",
+	engine.Scene("analytics").Page().GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
-		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
 		analyticshttp.NewHandle(authzAnalytics{}, authzProjects{}).SEOPage)
 
 	rec := httptest.NewRecorder()
@@ -203,8 +204,11 @@ func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("没有身份时应给 401，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), `"message"`) {
-		t.Errorf("401 也要给 message：%s", rec.Body.String())
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Errorf("401 必须是 HTML，实际 Content-Type=%q", ct)
+	}
+	if strings.TrimSpace(rec.Body.String()) == "" {
+		t.Errorf("401 应输出安全错误内容")
 	}
 }
 
