@@ -68,7 +68,7 @@ const (
 )
 
 // MembershipPage 渲染会员等级与权益页。
-func (h *Handle) MembershipPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -104,7 +104,7 @@ func (h *Handle) MembershipPage(c *web.Ctx) (web.Result, error) {
 		}
 	}
 
-	return c.View(MembershipTiersPageTemplate, &membershipdto.MembershipTiersPageResp{
+	return &membershipdto.MembershipTiersPageResp{
 		Title:                 membershipenums.PageTiersTitle,
 		Projects:              projects,
 		SelectedProject:       selected,
@@ -114,28 +114,39 @@ func (h *Handle) MembershipPage(c *web.Ctx) (web.Result, error) {
 		KindDiscountValue:     membershipenums.KindDiscount,
 		LoadErr:               loadErrFact,
 		LoadFailed:            loadFailed,
-	}), nil
+	}, nil
 }
 
 // MembershipTierFormDrawerTemplate 是会员等级新建/编辑右抽屉模板（无整页壳）。
 const MembershipTierFormDrawerTemplate = "admin/membership/drawers/membership_tier_form.html"
 
 // MembershipTierNewDrawer 渲染新建等级抽屉。
-func (h *Handle) MembershipTierNewDrawer(c *web.Ctx) (web.Result, error) {
-	return h.renderTierDrawer(c, 0)
+func (h *Handle) MembershipTierNewDrawer(c *web.Ctx) (any, error) {
+	data, err := h.tierDrawerData(c, 0)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
 // MembershipTierEditDrawer 渲染编辑等级抽屉；tierId 来自列表行的编辑按钮。
-func (h *Handle) MembershipTierEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MembershipTierEditDrawer(c *web.Ctx) (any, error) {
 	query, err := binding.Query[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return h.renderTierDrawer(c, formInt64(query.Edit, 0))
+
+	data, err := h.tierDrawerData(c, formInt64(query.Edit, 0))
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }
 
-// renderTierDrawer 是新建与编辑抽屉的共同渲染：tierID 为 0 时是新建。
-func (h *Handle) renderTierDrawer(c *web.Ctx, tierID int64) (web.Result, error) {
+// tierDrawerData 是新建与编辑抽屉的共同数据准备：tierID 为 0 时是新建。
+func (h *Handle) tierDrawerData(c *web.Ctx, tierID int64) (*membershipdto.MembershipTierFormDrawerResp, error) {
 	query, err := binding.Query[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -161,11 +172,11 @@ func (h *Handle) renderTierDrawer(c *web.Ctx, tierID int64) (web.Result, error) 
 		}
 		data.Tier, data.IsEdit = tier, true
 	}
-	return c.Fragment(MembershipTierFormDrawerTemplate, data), nil
+	return data, nil
 }
 
 // MembershipAssignmentsPage 渲染会员归属页。
-func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[membershipdto.AssignmentsPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -204,7 +215,7 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (web.Result, error) {
 		Pagination:      pg,
 	}
 	resp.HasFilter = resp.ComputeHasFilter()
-	return c.View(MembershipAssignmentsPageTemplate, resp), nil
+	return resp, nil
 }
 
 func parseAssignmentPageQuery(query *membershipdto.AssignmentsPageQuery) ([]int64, int64, string, uint64, int, int) {
@@ -476,28 +487,36 @@ func (h *Handle) customerNames(ctx context.Context, rows []membershipdto.Members
 	return got
 }
 
-func (h *Handle) ListTiers(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListTiers(c *web.Ctx) (any, error) {
 	req, err := binding.Query[membershipdto.ListTiersReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListTiers(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	list, err := h.svc.ListTiers(ctx, req)
 	if err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.OK(list), nil
+
+	return list, nil
 }
 
-func (h *Handle) GetTier(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetTier(c *web.Ctx) (any, error) {
 	req, err := binding.Query[membershipdto.GetTierReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.GetTier(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.GetTier(ctx, req)
 	if err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) CreateTier(c *web.Ctx) (web.Result, error) {
@@ -560,22 +579,27 @@ func (h *Handle) SaveEntitlements(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(membershipenums.MsgEntitlementSaved, "权益已保存"), nil
 }
 
-func (h *Handle) ListAssignments(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListAssignments(c *web.Ctx) (any, error) {
 	req, err := binding.Query[membershipdto.ListAssignmentsReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListAssignments(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	list, err := h.svc.ListAssignments(ctx, req)
 	if err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	total, cerr := h.svc.CountAssignments(c.Request().Context(), &membershipdto.CountAssignmentsReq{
+
+	total, cerr := h.svc.CountAssignments(ctx, &membershipdto.CountAssignmentsReq{
 		ProjectID: req.ProjectID, TierID: req.TierID, TierIDs: req.TierIDs, Source: req.Source, UserID: req.UserID,
 	})
 	if cerr != nil {
 		return nil, membershipStatusErr(cerr)
 	}
-	return web.OK(map[string]any{"list": list, "total": total}), nil
+
+	return map[string]any{"list": list, "total": total}, nil
 }
 
 func (h *Handle) AssignSet(c *web.Ctx) (web.Result, error) {
@@ -608,16 +632,20 @@ func (h *Handle) AssignUnlock(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属"), nil
 }
 
-func (h *Handle) Resolve(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Resolve(c *web.Ctx) (any, error) {
 	req, err := binding.Query[membershipdto.ResolveReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Resolve(c.Request().Context(), req.ProjectID, req.UserID)
+
+	ctx := c.Request().Context()
+
+	res, err := h.svc.Resolve(ctx, req.ProjectID, req.UserID)
 	if err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
 func (h *Handle) Recalc(c *web.Ctx) (web.Result, error) {

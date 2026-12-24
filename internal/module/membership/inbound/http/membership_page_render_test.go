@@ -381,7 +381,10 @@ func TestMembershipPageIgnoresForgedErrQuery(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(membershipErrScene).Page().GET("/admin/membership", NewHandle(&stubMembershipService{}, nil).MembershipPage)
+	engine.Scene(membershipErrScene).GET("/admin/membership", NewHandle(&stubMembershipService{}, nil).MembershipPage).Page(MembershipTiersPageTemplate)
+	if err := engine.Group("/admin/membership").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/membership?err=%E4%BC%AA%E9%80%A0%E6%96%87%E6%A1%88", nil)

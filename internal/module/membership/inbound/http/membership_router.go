@@ -51,22 +51,22 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 	}
 	pages = pages.Scene(membershipErrScene)
 	handle := NewHandle(svc, projects).WithCustomers(customers)
-	pages.Page().GET("/membership",
+	pages.GET("/membership",
 		mw.PageAuthz("/api/membership/tier/list"),
-		handle.MembershipPage).Name("admin.membership.index")
+		handle.MembershipPage).Page(MembershipTiersPageTemplate).Name("admin.membership.index")
 
 	// 新建/编辑都是右抽屉：渲染片段，写入走 /api/membership/tier/{create,update}。
-	pages.Fragment().GET("/membership/tiers/new",
+	pages.GET("/membership/tiers/new",
 		mw.PageAuthzAs("/api/membership/tier/create", "POST"),
-		handle.MembershipTierNewDrawer).Name("admin.membership.tiersNew")
+		handle.MembershipTierNewDrawer).Fragment(MembershipTierFormDrawerTemplate).Name("admin.membership.tiersNew")
 
-	pages.Fragment().GET("/membership/tiers/edit",
+	pages.GET("/membership/tiers/edit",
 		mw.PageAuthzAs("/api/membership/tier/update", "POST"),
-		handle.MembershipTierEditDrawer).Name("admin.membership.tiersEdit")
+		handle.MembershipTierEditDrawer).Fragment(MembershipTierFormDrawerTemplate).Name("admin.membership.tiersEdit")
 
-	pages.Page().GET("/membership/assignments",
+	pages.GET("/membership/assignments",
 		mw.PageAuthz("/api/membership/assign/list"),
-		handle.MembershipAssignmentsPage).Name("admin.membership.assignments")
+		handle.MembershipAssignmentsPage).Page(MembershipAssignmentsPageTemplate).Name("admin.membership.assignments")
 
 }
 
