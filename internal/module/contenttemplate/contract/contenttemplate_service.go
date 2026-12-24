@@ -60,6 +60,13 @@ func IsEntitylessTemplate(entityType, role string) bool {
 	return et == EntityTypeCommerce || et == EntityTypeSystem || r == TemplateRoleArchive
 }
 
+// DetailVersion 仅描述最新有效版本，不携带草稿或文档。
+type DetailVersion struct {
+	ID      string
+	Name    string
+	Version int64
+}
+
 type ContentTemplateService interface {
 	Create(ctx context.Context, req *contenttemplatedto.CreateReq) (res *contenttemplatedto.TemplateResp, err error)
 
@@ -73,6 +80,8 @@ type ContentTemplateService interface {
 	Get(ctx context.Context, req *contenttemplatedto.GetReq) (res *contenttemplatedto.TemplateResp, err error)
 
 	GetScoped(ctx context.Context, projectID, id string) (res *contenttemplatedto.TemplateResp, err error)
+
+	ListDetailVersions(ctx context.Context, projectID, entityType string) ([]DetailVersion, error)
 
 	List(ctx context.Context, req *contenttemplatedto.ListReq) (list []*contenttemplatedto.TemplateResp, err error)
 

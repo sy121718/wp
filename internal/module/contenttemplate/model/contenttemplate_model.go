@@ -267,6 +267,26 @@ func (m *Model) SaveWithVersion(ctx context.Context, projectID string, expectedV
 	})
 }
 
+type DetailVersion struct {
+	ID       string
+	Name     string
+	Version  int64
+	Document json.RawMessage
+}
+
+// ListDetailVersions 按模板列表顺序，每个详情模板只读取一个最新版本，无版本的模板不参与选择。
+func (m *Model) ListDetailVersions(ctx context.Context, projectID, entityType string) (rows []DetailVersion, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		latest := tx.Model(&VersionEntity{}).Select("version, document").Where("template_id = t.id").Order("version DESC").Limit(1)
+		return tx.Table(tableNameContentTemplates+" AS t").
+			Select("t.id, t.name, latest.version, latest.document").
+			Joins("JOIN LATERAL (?) AS latest ON TRUE", latest).
+			Where("t.project_id = ? AND t.entity_type = ? AND t.template_role = ?", projectID, entityType, TemplateRoleDetail).
+			Order("t.is_default DESC, t.update_time DESC, t.id DESC").Scan(&rows).Error
+	})
+	return rows, err
+}
+
 func (m *Model) LatestVersion(ctx context.Context, templateID string) (v *VersionEntity, err error) {
 	var row VersionEntity
 	if err = m.db.WithContext(ctx).

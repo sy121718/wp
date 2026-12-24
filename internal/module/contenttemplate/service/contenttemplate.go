@@ -400,6 +400,29 @@ func (s *Service) List(ctx context.Context, req *contenttemplatedto.ListReq) (li
 	return out, nil
 }
 
+// ListDetailVersions 与按 ID 解析模板使用相同的文档校验。最新版本无效时不回退到旧版本。
+func (s *Service) ListDetailVersions(ctx context.Context, projectID, entityType string) ([]contenttemplatecontract.DetailVersion, error) {
+	if entityType == "" || !s.validEntityType(entityType) {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidType)
+	}
+	projectID, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.m.ListDetailVersions(ctx, projectID, entityType)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]contenttemplatecontract.DetailVersion, 0, len(rows))
+	for _, row := range rows {
+		if _, err := s.validateDocumentStrict(entityType, row.Document); err != nil {
+			continue
+		}
+		out = append(out, contenttemplatecontract.DetailVersion{ID: row.ID, Name: row.Name, Version: row.Version})
+	}
+	return out, nil
+}
+
 func (s *Service) ResolveTemplateScoped(ctx context.Context, projectID, entityType string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
 	if entityType == "" || !s.validEntityType(entityType) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidType)

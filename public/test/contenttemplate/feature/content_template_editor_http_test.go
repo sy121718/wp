@@ -67,6 +67,10 @@ func TestContentTemplateEditorJSONPersistsDocument(t *testing.T) {
 	if updated.Code != http.StatusOK {
 		t.Fatalf("JSON 更新必须成功：status=%d body=%s", updated.Code, updated.Body.String())
 	}
+	versions, err := env.templates.ListDetailVersions(t.Context(), env.projectID, "header")
+	if err != nil || len(versions) != 1 || versions[0].ID != id || versions[0].Name != "编辑器模板" || versions[0].Version != 2 {
+		t.Fatalf("详情模板列表应只返回最新版本：%+v err=%v", versions, err)
+	}
 	stored, err := env.templates.GetScoped(t.Context(), env.projectID, id)
 	if err != nil {
 		t.Fatal(err)
