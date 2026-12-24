@@ -26,7 +26,10 @@ func newAdminShellEngine(t *testing.T) *web.Router {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			pageview.InstallOnRouter(e)
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			e.Scene("workbench").Page().GET("/admin", pageview.Slot(workbenchhttp.DashboardPageTemplate, pageview.RenderPage), home.Dashboard)
+			e.Scene("workbench").Page().GET("/admin", home.Dashboard)
+			if err := e.Group("/admin").BindViews(); err != nil {
+				t.Fatalf("BindViews 失败: %v", err)
+			}
 		},
 	})
 	if err != nil {

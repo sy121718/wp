@@ -67,6 +67,9 @@ func TestDashboardScopeAndFailure(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	pageview.InstallOnRouter(e)
 	e.Scene(workbenchErrScene).Page().GET("/admin", h.Dashboard)
+	if err := e.Group("/admin").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	get := func(project string, status int) string {
 		v.requests = nil
 		r := httptest.NewRecorder()
