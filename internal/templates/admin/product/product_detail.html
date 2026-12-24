@@ -166,12 +166,15 @@
             <span class="toolbar-spacer"></span>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.rating", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageRating", "维护评分") }}</a>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pRatingsAria", "商品评分") }}">
-            <table class="data-table">
-                <thead><tr><th>{{ t("pRating", "评分") }}</th><th>{{ t("pRatingsSrc", "来源") }}</th><th>{{ t("pRatingsTime", "时间") }}</th></tr></thead>
-                <tbody>
+        <table x-table class="data-table" :ariaLabel='t("pRatingsAria", "商品评分")'>
+<template x-slot="head">
+    <th t="pRating">评分</th>
+    <th t="pRatingsSrc">来源</th>
+    <th t="pRatingsTime">时间</th>
+</template>
+
                 {{if len(p.Rating.Items) == 0}}
-                <tr><td colspan="3" class="text-mute text-sm">{{ t("pRatingsEmpty", "这个商品还没有评分。") }}</td></tr>
+                <tr><td x-empty-cell>{{ t("pRatingsEmpty", "这个商品还没有评分。") }}</td></tr>
                 {{end}}
                 {{range _, r := p.Rating.Items}}
                 <tr>
@@ -180,9 +183,7 @@
                     <td data-label="{{ t("pRatingsTime", "时间") }}">{{if isset(r.CreatedAt)}}{{formatTime(r.CreatedAt)}}{{end}}</td>
                 </tr>
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
         </div>
