@@ -167,7 +167,7 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	})
 	contents := &articleSearchContentStub{total: 2}
 	h := &Handle{svc: contents}
-	engine.GET("/admin/articles", h.ArticlesPage).Page(ArticlesPageTemplate)
+	engine.GET("/admin/articles", h.ArticlesPage)
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 		c.Next()
 	})
 	contents := &articleSearchContentStub{total: 0}
-	engine.GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage).Page(ArticlesPageTemplate)
+	engine.GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage).Page("admin/content/articles.html")
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -448,7 +448,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	})
 
 	h := &Handle{}
-	engine.POST("/admin/articles/score", h.ArticleScorePanel).Fragment(SeoScoreFragmentTemplate)
+	engine.POST("/admin/articles/score", h.ArticleScorePanel).Fragment()
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -589,7 +589,7 @@ func TestArticlesPageStatusFilterInForm(t *testing.T) {
 			{ID: "cat-2", Data: map[string]any{"title": "故障排查"}},
 		},
 	}
-	engine.GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage).Page(ArticlesPageTemplate)
+	engine.GET("/admin/articles", (&Handle{svc: contents}).ArticlesPage).Page("admin/content/articles.html")
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}

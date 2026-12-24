@@ -24,14 +24,6 @@ import (
 )
 
 const (
-	ArticlesPageTemplate   = "admin/content/articles.html"
-	ArticleNewPageTemplate = "admin/content/article_new.html"
-
-	ArticleEditPageTemplate = "admin/content/article_edit.html"
-
-	// ArticleDetailPageTemplate 是文章详情（只读 + 发布 / 预览 / 复制）整页模板。
-	ArticleDetailPageTemplate = "admin/content/article_detail.html"
-
 	ArticleCreatedTemplate = "admin/content/components/article_created.html"
 
 	ArticleVisualBodyTemplate = "admin/content/components/article_visual_body.html"

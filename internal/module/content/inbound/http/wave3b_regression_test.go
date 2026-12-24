@@ -101,7 +101,7 @@ func TestWave3BArticleListLinksIncludeProjectID(t *testing.T) {
 		},
 		Total: 1,
 	}}
-	body := renderAdminTemplate(t, ArticlesPageTemplate, articleLayoutData(data))
+	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 	if !strings.Contains(body, "/admin/articles/detail?id=art-9&amp;projectId=proj-2") {
 		t.Errorf("文章列表跳转详情页应携带 projectId：\n%s", body)
 	}
@@ -118,7 +118,7 @@ func TestWave3BArticleEditImportFormsProjectID(t *testing.T) {
 	base := articleLayoutData(data)
 	base["jsVer"] = "1"
 	base["canAccess"] = func(string, ...string) bool { return true }
-	body := renderAdminTemplate(t, ArticleEditPageTemplate, base)
+	body := renderAdminTemplate(t, "admin/content/article_edit.html", base)
 	previewIdx := strings.Index(body, `action="/admin/articles/import-preview"`)
 	importIdx := strings.Index(body, `id="article-import-form"`)
 	if previewIdx < 0 || importIdx < 0 {
@@ -166,7 +166,7 @@ func TestArticleDetailReadsOnlySelectedSite(t *testing.T) {
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
-			r.GET("/admin/articles/detail", h.ArticleDetailPage).Page(ArticleDetailPageTemplate)
+			r.GET("/admin/articles/detail", h.ArticleDetailPage)
 			if err := r.Group("/admin/articles").BindViews(); err != nil {
 				t.Fatal(err)
 			}

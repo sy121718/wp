@@ -19,7 +19,7 @@ func TestArticleVisualBodyOpenUsesExistingBlock(t *testing.T) {
 	e := articleTargetsTestEngine(h)
 	const path = "/admin/articles/visual-body"
 	e.Group("").Scene(articleErrScene).Fragment().POST(path, h.ArticleVisualBodyOpen)
-	e.GET("/admin/articles/edit", h.ArticleEditPage).Page(ArticleEditPageTemplate).Name("admin.content.edit")
+	e.GET("/admin/articles/edit", h.ArticleEditPage).Name("admin.content.edit")
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}

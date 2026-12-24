@@ -22,7 +22,7 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 			},
 		},
 	}
-	body := renderAdminTemplate(t, ArticleCategoriesPageTemplate, articleLayoutData(listData))
+	body := renderAdminTemplate(t, "admin/content/article_categories.html", articleLayoutData(listData))
 	if strings.Contains(body, "%!") {
 		t.Errorf("文章分类列表页存在格式化占位符乱码: %s", body)
 	}
@@ -44,7 +44,7 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 		}
 	}
 
-	drawer := renderAdminTemplate(t, ArticleCategoryDrawerTemplate, map[string]any{
+	drawer := renderAdminTemplate(t, "admin/content/drawers/article_category_form.html", map[string]any{
 		"IsNew": true,
 		"Form":  contentdto.ArticleCategoryDrawerForm{ProjectID: "proj-1"},
 	})
@@ -57,7 +57,7 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 		}
 	}
 
-	inlineDrawer := renderAdminTemplate(t, ArticleCategoryDrawerTemplate, map[string]any{
+	inlineDrawer := renderAdminTemplate(t, "admin/content/drawers/article_category_form.html", map[string]any{
 		"IsNew":        true,
 		"InlineSelect": true,
 		"Form":         contentdto.ArticleCategoryDrawerForm{ProjectID: "proj-1"},
@@ -121,7 +121,7 @@ func TestArticlePreviewURLByCategorySlug(t *testing.T) {
 }
 
 func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
-	listPage := renderAdminTemplate(t, ArticleCategoriesPageTemplate, articleLayoutData(&contentdto.ArticleCategoryListPageResp{
+	listPage := renderAdminTemplate(t, "admin/content/article_categories.html", articleLayoutData(&contentdto.ArticleCategoryListPageResp{
 		ProjectID: "proj-1",
 		Rows: []contentdto.ArticleCategoryRowResp{
 			{
@@ -157,7 +157,7 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 		}
 	}
 
-	fullEdit := renderAdminTemplate(t, ArticleCategoryEditPageTemplate, articleLayoutData(&contentdto.ArticleCategoryEditPageResp{
+	fullEdit := renderAdminTemplate(t, "admin/content/article_category_edit.html", articleLayoutData(&contentdto.ArticleCategoryEditPageResp{
 		ProjectID: "proj-1",
 		Form: contentdto.ArticleCategoryDrawerForm{
 			ProjectID: "proj-1",

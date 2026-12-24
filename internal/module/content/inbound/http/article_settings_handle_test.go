@@ -41,7 +41,7 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 		return path == "/api/content/update" && method == http.MethodPost
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", h.ArticleSettingsPage).Page(ArticleSettingsPageTemplate)
+	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", h.ArticleSettingsPage)
 	if err := e.Group("/admin/articles/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 func TestArticleSettingsPageRejectsReadFailure(t *testing.T) {
 	svc := &settingsReader{err: errors.New("settings-internal-detail")}
 	e := articleSettingsBindEngine()
-	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", (&Handle{svc: svc}).ArticleSettingsPage).Page(ArticleSettingsPageTemplate)
+	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", (&Handle{svc: svc}).ArticleSettingsPage).Page("admin/content/article_settings.html")
 	if err := e.Group("/admin/articles/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

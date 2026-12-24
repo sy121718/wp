@@ -195,7 +195,7 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(e)
-	e.GET("/admin/articles", (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage).Page(ArticlesPageTemplate)
+	e.GET("/admin/articles", (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage).Page("admin/content/articles.html")
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}

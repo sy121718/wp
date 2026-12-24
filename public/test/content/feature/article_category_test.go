@@ -77,7 +77,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewHandle(svc, nil)
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
-	e.GET("/admin/articles/edit", h.ArticleEditPage).Page(contenthttp.ArticleEditPageTemplate)
+	e.GET("/admin/articles/edit", h.ArticleEditPage)
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}

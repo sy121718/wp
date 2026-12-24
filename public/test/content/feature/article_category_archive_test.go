@@ -62,8 +62,8 @@ func TestArticleCategoryArchiveReadAndWrite(t *testing.T) {
 	e.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	routes := e.Group("/admin/article-categories").Scene("content")
 	routes.Stream().GET("/preview", h.ArticleCategoryPreview)
-	routes.GET("/list", h.ArticleCategoriesPage).Page(contenthttp.ArticleCategoriesPageTemplate)
-	routes.GET("/detail", h.ArticleCategoryEditPage).Page(contenthttp.ArticleCategoryEditPageTemplate)
+	routes.GET("/list", h.ArticleCategoriesPage).Page("admin/content/article_categories.html")
+	routes.GET("/detail", h.ArticleCategoryEditPage).Page("admin/content/article_category_edit.html")
 	routes.Fragment().POST("/visual", h.ArticleCategoryVisualOpen)
 	routes.Fragment().POST("/create", h.ArticleCategoryCreate)
 	if err := routes.BindViews(); err != nil {

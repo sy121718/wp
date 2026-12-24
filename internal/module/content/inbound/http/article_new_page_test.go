@@ -93,7 +93,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	engine := newEngine()
-	engine.GET("/admin/articles/new", h.ArticleNewPage).Page(ArticleNewPageTemplate)
+	engine.GET("/admin/articles/new", h.ArticleNewPage)
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	guarded := newEngine()
-	guarded.GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage).Page(ArticleNewPageTemplate)
+	guarded.GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage).Page("admin/content/article_new.html")
 	if err := guarded.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}

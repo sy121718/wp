@@ -18,9 +18,6 @@ import (
 )
 
 const (
-	SeoScoreFragmentTemplate      = "fragments/seo_score.html"
-	ArticleImportFragmentTemplate = "fragments/article_import.html"
-
 	ArticleSeoDrawerTemplate = "admin/content/drawers/article_seo_drawer.html"
 
 	ContentPreviewNoticeTemplate = "admin/preview_notice.html"

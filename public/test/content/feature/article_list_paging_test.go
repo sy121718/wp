@@ -40,7 +40,7 @@ func newArticlePagingEnv(t *testing.T) (*web.Router, *gorm.DB, contentcontract.C
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := contenthttp.NewHandle(svc, nil)
-	engine.GET("/admin/articles", page.ArticlesPage).Page(contenthttp.ArticlesPageTemplate)
+	engine.GET("/admin/articles", page.ArticlesPage)
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}

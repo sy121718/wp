@@ -15,8 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// ArticleSettingsPageTemplate 是文章设置页：文章类云模板的前端绑定入口。
-const ArticleSettingsPageTemplate = "admin/content/article_settings.html"
 
 // articleSettingsErrScene 是文章设置页写操作的失败区标识。
 const articleSettingsErrScene = "article-settings"

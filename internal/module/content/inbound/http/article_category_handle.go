@@ -15,9 +15,6 @@ import (
 )
 
 const (
-	ArticleCategoriesPageTemplate   = "admin/content/article_categories.html"
-	ArticleCategoryEditPageTemplate = "admin/content/article_category_edit.html"
-	ArticleCategoryDrawerTemplate   = "admin/content/drawers/article_category_form.html"
 	ArticleCategoryVisualTemplate   = "admin/content/components/article_category_visual.html"
 	ArticleCategorySelectTemplate   = "admin/content/components/article_category_select.html"
 )

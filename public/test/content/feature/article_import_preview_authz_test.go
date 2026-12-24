@@ -69,6 +69,9 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 		t.Fatalf("构造内容模块失败：%v", err)
 	}
 	mod.Setup()
+	if err := engine.Group("/admin/articles/import-preview").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	post := func() *httptest.ResponseRecorder {
 		t.Helper()
