@@ -141,6 +141,9 @@ func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Scene(analyticsErrScene).Page().GET("/admin/seo", h.SEOPage)
+	if err := engine.Group("/admin/seo").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo", nil))
