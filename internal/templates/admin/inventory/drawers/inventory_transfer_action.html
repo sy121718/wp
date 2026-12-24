@@ -9,19 +9,13 @@
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="id" value="{{tr.ID}}">
     <p class="hint">{{t("invTrApprHint", "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。")}}</p>
-    <div class="form-group">
-        <label class="form-label" for="tr-approve-to">{{t("invTrApprToWh", "目标仓（可改）")}}</label>
-        <select class="form-select" id="tr-approve-to" name="toWarehouseId">
+    <select x-field :label='t("invTrApprToWh", "目标仓（可改）")' class="form-select" id="tr-approve-to" name="toWarehouseId">
             <option value="">{{t("invTrApprKeepTo", "沿用申请时的目标仓")}}</option>
             {{range _, w := .Warehouses}}
             <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
             {{end}}
         </select>
-    </div>
-    <div class="form-group">
-        <label class="form-label" for="tr-approve-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-    </div>
+    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/approve", "POST")}}
@@ -36,10 +30,7 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="id" value="{{tr.ID}}">
-    <div class="form-group">
-        <label class="form-label req" for="tr-reject-reason">{{t("invTrRejectWhy", "驳回理由")}}</label>
-        <textarea class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("trRejectWhyHint", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
-    </div>
+    <textarea x-field :label='t("invTrRejectWhy", "驳回理由")' class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("trRejectWhyHint", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/reject", "POST")}}
@@ -64,10 +55,7 @@
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
-    <div class="form-group">
-        <label class="form-label" for="tr-ship-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-    </div>
+    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/ship", "POST")}}
@@ -82,9 +70,7 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="id" value="{{tr.ID}}">
-    <div class="form-group">
-        <label class="form-label req" for="tr-receive-to">{{t("invTrToWh", "目标仓")}}</label>
-        <select class="form-select" id="tr-receive-to" name="toWarehouseId" required>
+    <select x-field :label='t("invTrToWh", "目标仓")' :help='t("trRecvToHint", "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。")' class="form-select" id="tr-receive-to" name="toWarehouseId" required>
             {{if tr.ToCode}}
             <option value="{{tr.ToWarehouseID}}" selected>{{tr.ToName}} ({{tr.ToCode}})</option>
             {{else}}
@@ -96,8 +82,6 @@
             {{end}}
             {{end}}
         </select>
-        <p class="hint">{{t("trRecvToHint", "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。")}}</p>
-    </div>
     <div class="form-group">
         <label class="form-label req">{{t("invTrAttach", "签收凭证")}}</label>
         <p class="hint">{{t("trRecvFileHint", "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。")}}</p>
@@ -108,10 +92,7 @@
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
-    <div class="form-group">
-        <label class="form-label" for="tr-receive-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-    </div>
+    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if canAccess("/api/inventory/transfer/receive", "POST")}}

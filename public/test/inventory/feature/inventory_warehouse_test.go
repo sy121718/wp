@@ -512,16 +512,25 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			switch method + " " + path {
-			case "GET /admin/inventory/warehouses/new", "GET /admin/inventory/adjust", "POST /admin/inventory/stock/change", "POST /api/inventory/stock/change", "POST /api/inventory/reason/create":
+			case "GET /admin/inventory/warehouses/new", "GET /admin/inventory/warehouses/edit",
+				"GET /admin/inventory/adjust",
+				"GET /admin/inventory/reasons/new", "GET /admin/inventory/reasons/edit",
+				"GET /admin/inventory/skus/new", "GET /admin/inventory/skus/edit",
+				"GET /admin/inventory/skus/batch-import/new", "GET /admin/inventory/cost-reval/new",
+				"GET /admin/inventory/transfers/new",
+				"POST /admin/inventory/stock/change", "POST /api/inventory/stock/change", "POST /api/inventory/reason/create":
 				return true
 			}
 			return false
 		},
 		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
-			if path == "/admin/inventory/warehouses/new" && method == "GET" {
+			if method != "GET" {
+				return nil
+			}
+			if path == "/admin/inventory/warehouses/new" {
 				return &pageview.Resource{URL: path, Title: "新建仓库"}
 			}
-			return nil
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -726,9 +735,20 @@ func TestInventoryWarehouseNonDefaultProject(t *testing.T) {
 	f.projectID = other.ID
 	f.createWarehouse(t, "A", "原默认仓", true)
 	wh := f.createWarehouse(t, "B", "备用仓", false)
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
-		return method == "POST" && path == "/api/inventory/warehouse/update"
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == "POST" && path == "/api/inventory/warehouse/update"
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method != "GET" {
+				return nil
+			}
+			if path == "/admin/inventory/warehouses/new" {
+				return &pageview.Resource{URL: path, Title: "新建仓库"}
+			}
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
+	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	rec := httptestGet(engine, "/admin/inventory/warehouses?project="+other.ID)
 	_, part, ok := strings.Cut(rec.Body.String(), `id="wh-default-`+wh.ID+`"`)

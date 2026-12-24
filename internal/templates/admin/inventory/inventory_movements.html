@@ -103,23 +103,19 @@
 
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明，空数据不该连它一起藏掉
            （check-empty-state-table-head.sh 守）。空态落在 tbody 的整行里，colspan = 8 个实际列。 *}
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr>
-                <th>{{t("invMoveColTime", "时间")}}</th>
-                <th>{{t("moveColItem", "货品")}}</th>
-                <th>{{t("invMoveColWh", "仓库")}}</th>
-                <th>{{t("invMoveColDir", "方向")}}</th>
-                <th>{{t("invMoveColDelta", "变动")}}</th>
-                <th>{{t("invMoveQtyDiff", "数量变化")}}</th>
-                <th>{{t("invMoveColWhy", "原因")}}</th>
-                <th>{{t("moveColSource", "来源 / 操作人")}}</th>
-            </tr>
-            </thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide">
+            <template x-slot="head">
+                <th t="invMoveColTime">时间</th>
+                <th t="moveColItem">货品</th>
+                <th t="invMoveColWh">仓库</th>
+                <th t="invMoveColDir">方向</th>
+                <th t="invMoveColDelta">变动</th>
+                <th t="invMoveQtyDiff">数量变化</th>
+                <th t="invMoveColWhy">原因</th>
+                <th t="moveColSource">来源 / 操作人</th>
+            </template>
             {{if len(rows) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
+            <tr><td x-empty-cell>
                 <div x-empty><p class="empty-title" t="invMoveNilHead">没有符合条件的库存流水</p></div>
             </td></tr>
             {{else}}
@@ -156,9 +152,7 @@
             </tr>
             {{end}}
             {{end}}
-            </tbody>
         </table>
-        </div>
         {* 分页条：基址带当前全部筛选维度（工程 / SKU / 仓 / 方向 / 原因 / 时间区间），
            翻页不丢条件 —— 丢了条件会让人以为「记录变多了」，实际是筛选被清掉。 *}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>

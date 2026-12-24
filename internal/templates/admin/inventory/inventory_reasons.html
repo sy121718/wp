@@ -13,7 +13,6 @@
 {{canDelete := canAccess("/api/inventory/reason/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canBulk}}
-{{dataCols := 6 + (hasActions ? 1 : 0)}}
 {{emptyLabel := ""}}
 {{if canCreate}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
 <div class="stack">
@@ -28,9 +27,9 @@
     <section x-list-card>
             <template x-slot="actions">
                 {{if canCreate}}
-                <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                        data-drawer-title="{{ t("invWhyCreate", "新建自定义原因") }}"
-                        data-drawer-src="{{ route("admin.inventory.reasonsNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("invWhyCreate", "新建自定义原因") }}</button>
+                <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                        t:title="invWhyCreate|新建自定义原因"
+                        :src='route("admin.inventory.reasonsNew", "project", selectedProject, "drawer", "1")'>＋ <span t="invWhyCreate">新建自定义原因</span></button>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/reasons">
@@ -58,26 +57,33 @@
         </div>
         {{end}}
         {{end}}
-        <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<template x-slot="head"><th>{{ t("invWhyColDir", "方向") }}</th><th>{{ t("invWhyColName", "名称") }}</th><th>code</th><th>{{ t("invWhyColOrigin", "来源") }}</th><th>{{ t("invWhyColState", "状态") }}</th><th>{{ t("invPhSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</template>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+            <template x-slot="head">
+                <th t="invWhyColDir">方向</th>
+                <th t="invWhyColName">名称</th>
+                <th>code</th>
+                <th t="invWhyColOrigin">来源</th>
+                <th t="invWhyColState">状态</th>
+                <th t="invPhSort">排序</th>
+            </template>
             {{if len(.Reasons) == 0}}
-            <tr x-empty-row :cols='dataCols' :title='t("invWhyEmptyHead", "还没有变动原因")' :selectable='canBulk'></tr>
+            <tr x-empty-row :title='t("invWhyEmptyHead", "还没有变动原因")'></tr>
             {{else}}
             {{range _, r := .Reasons}}
             <tr>
-                <td x-row-check :value='r.ID' :selectable='canBulk && !r.IsBuiltin'></td>
+                <td x-row-check :value="r.ID" :selectable="!r.IsBuiltin"></td>
                 <td>{{if r.Direction == "in"}}{{ t("invDirectionIn", "入库") }}{{else if r.Direction == "out"}}{{ t("invDirectionOut", "出库") }}{{else if r.Direction == "adjust"}}{{ t("invDirectionAdj", "调整") }}{{else}}{{r.Direction}}{{end}}</td>
                 <td>{{ t(r.Name, r.Code) }}</td>
                 <td><code>{{r.Code}}</code></td>
                 <td>{{if r.IsBuiltin}}{{ t("invWhyBuiltin", "内置") }}{{else}}{{ t("invWhyCustom", "自定义") }}{{end}}</td>
                 <td>{{if r.Status == "active"}}{{ t("invStatusActive", "启用中") }}{{else if r.Status == "disabled"}}{{ t("invStatusOff", "已停用") }}{{else}}{{r.Status}}{{end}}</td>
                 <td>{{r.Sort}}</td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                <td x-row-actions>
                     {{if canUpdate && !r.IsBuiltin}}
-                    <button type="button" class="btn btn-sm" data-drawer-open
-                            data-drawer-title="{{ t(r.Name, r.Code) }}"
-                            data-drawer-src="{{ route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID, "drawer", "1") }}">{{ t("uiActionEdit", "编辑") }}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm"
+                            :title='t(r.Name, r.Code)'
+                            :src='route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID, "drawer", "1")'
+                            t="uiActionEdit">编辑</button>
                     {{if r.Status == "active"}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("invWhyDisable", "停用") }}</button>
                     {{else}}
@@ -87,8 +93,7 @@
                     {{if canDelete}}{{if !r.IsBuiltin}}
                     <button data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("invActionDelete", "删除") }}</button>
                     {{end}}{{end}}
-                </td>
-                {{end}}
+                                </td>
             </tr>
             {{end}}
             {{end}}

@@ -47,40 +47,33 @@
     {{canTransferCreate := canAccess("/api/inventory/transfer/create", "POST")}}
     {{canBulk := canStockChange}}
     {{hasActions := canStockChange}}
-    {{dataCols := 7 + (hasActions ? 1 : 0)}}
     <section x-list-card>
             <template x-slot="actions">
                 {{if canStockCreate}}
-                <button type="button" class="btn btn-sm btn-primary"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/inventory/skus/new?project={{selectedProject}}"
-                        data-drawer-title="{{ t("skuCreate", "新建仓库 SKU") }}">＋ {{ t("skuCreate", "新建仓库 SKU") }}</button>
+                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
+                        :src='queryURL("/admin/inventory/skus/new", "project", selectedProject)'
+                        t:title="skuCreate|新建仓库 SKU">＋ <span t="skuCreate">新建仓库 SKU</span></button>
                 {{end}}
                 {{if canStockChange}}
-                <button type="button" class="btn btn-sm btn-ghost"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=in{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
-                        data-drawer-title="{{ t("invActIn", "入库") }}">{{ t("invActIn", "入库") }}</button>
-                <button type="button" class="btn btn-sm btn-ghost"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=out{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
-                        data-drawer-title="{{ t("invActOut", "出库") }}">{{ t("invActOut", "出库") }}</button>
-                <button type="button" class="btn btn-sm btn-ghost"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=adjust{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
-                        data-drawer-title="{{ t("invActAdjust", "盘点调整") }}">{{ t("invActAdjust", "盘点调整") }}</button>
+                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in")'
+                        t:title="invActIn|入库" t="invActIn">入库</button>
+                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "out", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "out")'
+                        t:title="invActOut|出库" t="invActOut">出库</button>
+                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust")'
+                        t:title="invActAdjust|盘点调整" t="invActAdjust">盘点调整</button>
                 {{end}}
                 {{if canTransferCreate}}
-                <button type="button" class="btn btn-sm btn-ghost"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/inventory/transfers/new?projectId={{selectedProject}}"
-                        data-drawer-title="{{ t("invTrCreate", "发起调拨单") }}">{{ t("invTrCreate", "发起调拨单") }}</button>
+                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
+                        t:title="invTrCreate|发起调拨单" t="invTrCreate">发起调拨单</button>
                 {{end}}
                 {{if canStockChange}}
-                <button type="button" class="btn btn-sm btn-ghost"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/inventory/skus/batch-import/new?project={{selectedProject}}"
-                        data-drawer-title="{{ t("impTitle", "Excel 批量更新库存") }}">{{ t("impTitle", "Excel 批量更新库存") }}</button>
+                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)'
+                        t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/skus">
@@ -107,21 +100,22 @@
         {{end}}
         {{end}}
 
-        <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<template x-slot="head"><th>{{ t("skuColItem", "货品") }}</th>
-                <th>{{ t("skuColWarehouse", "仓库") }}</th>
-                <th>{{ t("skuColQty", "在库·可售·预占") }}</th>
-                <th>{{ t("invColAlert", "预警阈值") }}</th>
-                <th>{{ t("skuColCost", "成本 / 运费") }}</th>
-                <th>{{ t("skuColVariants", "被商品引用") }}</th>
-                <th>{{ t("invColStatus", "状态") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</template>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+            <template x-slot="head">
+                <th t="skuColItem">货品</th>
+                <th t="skuColWarehouse">仓库</th>
+                <th t="skuColQty">在库·可售·预占</th>
+                <th t="invColAlert">预警阈值</th>
+                <th t="skuColCost">成本 / 运费</th>
+                <th t="skuColVariants">被商品引用</th>
+                <th t="invColStatus">状态</th>
+            </template>
             {{if len(rows) == 0}}
-            <tr x-empty-row :cols='dataCols' :title='t("skuEmptyHeading", "这个仓里还没有货")' :selectable='canBulk'></tr>
+            <tr x-empty-row :title='t("skuEmptyHeading", "这个仓里还没有货")'></tr>
             {{else}}
             {{range _, r := rows}}
             <tr>
-                <td x-row-check :value='r.ID' :selectable='canBulk'></td>
+                <td x-row-check :value="r.ID"></td>
                 <td data-label="{{ t("skuColItem", "货品") }}">
                     <div class="cell-stack">
                         {{if r.ImageURL}}<img class="cell-thumb" src="{{ safeURL((r.ImageURL)) }}" alt="" loading="lazy">{{end}}
@@ -158,23 +152,19 @@
                     {{if r.Status == "disabled"}}{{badge("mute", t("invStatusOff", "已停用"))}}
                     {{else}}{{badge("success", t("invStatusActive", "启用中"))}}{{end}}
                 </td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                <td x-row-actions>
                     {{if canStockChange}}
-                    <button type="button" class="btn btn-sm btn-ghost"
-                            data-drawer-open data-drawer-size="wide"
-                            data-drawer-src="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}"
-                            data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
-                    <button type="button" class="btn btn-sm btn-ghost"
-                            data-drawer-open data-drawer-size="wide"
-                            data-drawer-src="/admin/inventory/cost-reval/new?projectId={{selectedProject}}&amp;warehouseId={{r.WarehouseID}}&amp;skuCode={{r.SKUCode}}"
-                            data-drawer-title="{{ t("revalTitle", "成本重估") }}">{{ t("revalTitle", "成本重估") }}</button>
+                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/inventory/skus/edit", "project", selectedProject, "id", r.ID, "warehouseId", r.WarehouseID, "sku", r.SKUCode)'
+                            t:title="uiActionEdit|编辑" t="uiActionEdit">编辑</button>
+                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/inventory/cost-reval/new", "projectId", selectedProject, "warehouseId", r.WarehouseID, "skuCode", r.SKUCode)'
+                            t:title="revalTitle|成本重估" t="revalTitle">成本重估</button>
                     <button type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">
                         {{if r.Status == "disabled"}}{{t("skuEnable", "启用")}}{{else}}{{t("skuDisable", "停用")}}{{end}}
                     </button>
                     {{end}}
-                </td>
-                {{end}}
+                                </td>
             </tr>
             {{end}}
             {{end}}

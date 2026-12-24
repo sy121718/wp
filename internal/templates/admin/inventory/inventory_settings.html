@@ -35,26 +35,10 @@
                     <label class="checkbox"><input type="checkbox" name="alertEnabled" value="1" {{if st.AlertEnabled}}checked{{end}}> {{ t("invSetAlertOn", "启用库存预警") }}</label>
                     <p class="hint">{{ t("invSetAlertHint", "关闭后不再生成新的库存预警与建议补货。") }}</p>
                 </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-lead">{{ t("invSetLead", "默认提前期（天）") }}</label>
-                    <input class="form-input" id="set-lead" type="number" name="defaultLeadDays" :value='st.DefaultLeadDays' min="0">
-                    <p class="hint">{{ t("invSetLeadHint", "采购从下单到入库的平均天数，参与补货点计算。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-safety">{{ t("invSetSafety", "默认安全天数") }}</label>
-                    <input class="form-input" id="set-safety" type="number" name="defaultSafetyDays" :value='st.DefaultSafetyDays' min="0">
-                    <p class="hint">{{ t("invSetSafeHint", "在提前期之外额外保留的缓冲天数，防止需求波动。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-cycle">{{ t("invSetCycle", "补货周期（天）") }}</label>
-                    <input class="form-input" id="set-cycle" type="number" name="replenishCycleDays" :value='st.ReplenishCycleDays' min="1">
-                    <p class="hint">{{ t("invSetCycleHint", "两次补货之间的间隔天数，用于换算建议补货量。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-over">{{ t("invSetOver", "积压判定天数") }}</label>
-                    <input class="form-input" id="set-over" type="number" name="overstockDays" :value='st.OverstockDays' min="1">
-                    <p class="hint">{{ t("invSetOverHint", "近该天数内零出库且有待售库存即判定为积压。") }}</p>
-                </div>
+                <input x-field :label='t("invSetLead", "默认提前期（天）")' :help='t("invSetLeadHint", "采购从下单到入库的平均天数，参与补货点计算。")' class="form-input" id="set-lead" type="number" name="defaultLeadDays" :value='st.DefaultLeadDays' min="0">
+                <input x-field :label='t("invSetSafety", "默认安全天数")' :help='t("invSetSafeHint", "在提前期之外额外保留的缓冲天数，防止需求波动。")' class="form-input" id="set-safety" type="number" name="defaultSafetyDays" :value='st.DefaultSafetyDays' min="0">
+                <input x-field :label='t("invSetCycle", "补货周期（天）")' :help='t("invSetCycleHint", "两次补货之间的间隔天数，用于换算建议补货量。")' class="form-input" id="set-cycle" type="number" name="replenishCycleDays" :value='st.ReplenishCycleDays' min="1">
+                <input x-field :label='t("invSetOver", "积压判定天数")' :help='t("invSetOverHint", "近该天数内零出库且有待售库存即判定为积压。")' class="form-input" id="set-over" type="number" name="overstockDays" :value='st.OverstockDays' min="1">
             </div>
             {{if canSave}}
             <div class="form-actions">
@@ -69,21 +53,9 @@
             <h2 class="card-title">{{ t("invSetTabStat", "统计口径") }}</h2>
             <p class="page-sub">{{ t("invSetStatDesc", "日均出库量与可用量的算法口径；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="set-window">{{ t("invSetWindow", "日均统计窗口（天）") }}</label>
-                    <input class="form-input" id="set-window" type="number" name="statWindowDays" :value='st.StatWindowDays' min="1">
-                    <p class="hint">{{ t("invSetWinHint", "用过去多少天的出库量计算日均出库速度。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-mindays">{{ t("invSetMinDays", "最少历史天数") }}</label>
-                    <input class="form-input" id="set-mindays" type="number" name="minHistoryDays" :value='st.MinHistoryDays' min="0">
-                    <p class="hint">{{ t("invSetMinHint", "出库历史不足该天数时改用无历史兜底阈值。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="set-fallback">{{ t("invSetFallback", "无历史兜底阈值") }}</label>
-                    <input class="form-input" id="set-fallback" type="number" name="fallbackThreshold" :value='st.FallbackThreshold' min="0">
-                    <p class="hint">{{ t("invSetFbHint", "没有出库历史时使用的补货阈值；0 表示不兜底。") }}</p>
-                </div>
+                <input x-field :label='t("invSetWindow", "日均统计窗口（天）")' :help='t("invSetWinHint", "用过去多少天的出库量计算日均出库速度。")' class="form-input" id="set-window" type="number" name="statWindowDays" :value='st.StatWindowDays' min="1">
+                <input x-field :label='t("invSetMinDays", "最少历史天数")' :help='t("invSetMinHint", "出库历史不足该天数时改用无历史兜底阈值。")' class="form-input" id="set-mindays" type="number" name="minHistoryDays" :value='st.MinHistoryDays' min="0">
+                <input x-field :label='t("invSetFallback", "无历史兜底阈值")' :help='t("invSetFbHint", "没有出库历史时使用的补货阈值；0 表示不兜底。")' class="form-input" id="set-fallback" type="number" name="fallbackThreshold" :value='st.FallbackThreshold' min="0">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="inTransitIncluded" value="1" {{if st.InTransitIncluded}}checked{{end}}> {{ t("invSetInTransit", "在途量计入可用量") }}</label>
                     <p class="hint">{{ t("invSetTrHint", "开启后，已下采购单但未入库的在途量计入可用量。") }}</p>

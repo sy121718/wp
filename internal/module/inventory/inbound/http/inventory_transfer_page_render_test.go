@@ -78,6 +78,9 @@ func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *we
 	router := newInventoryPageTestRouter(t, stub, transferProjects{})
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
+		Resource: func(_ *web.Ctx, path, _ string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})

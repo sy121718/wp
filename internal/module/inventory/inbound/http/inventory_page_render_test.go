@@ -150,8 +150,15 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 				"POST /api/inventory/warehouse/delete", "GET /api/inventory/stock/list",
 				"POST /api/inventory/reason/create", "POST /api/inventory/reason/update":
 				return true
+			// 抽屉页 GET 路由的授权目标就是对应的保存 POST（与生产路由元数据一致）。
+			case "GET /admin/inventory/warehouses/new", "GET /admin/inventory/warehouses/edit",
+				"GET /admin/inventory/reasons/new", "GET /admin/inventory/reasons/edit":
+				return true
 			}
 			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

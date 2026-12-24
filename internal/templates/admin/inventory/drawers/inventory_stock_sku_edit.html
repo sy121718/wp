@@ -11,43 +11,18 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
     <p class="hint">{{ t("skuIdentityHint", "仓与编码不可改（它们是这条货的身份）") }}</p>
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-name">{{ t("skuName", "商品名称") }}</label>
-            <input class="form-input" id="sku-edit-name" type="text" name="name" :value='r.Name' autocomplete="off" maxlength="200">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-external">{{ t("skuColExtSku", "外部编码") }}</label>
-            <input class="form-input" id="sku-edit-external" type="text" name="externalSku" :value='r.ExternalSKU' autocomplete="off" maxlength="128">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-barcode">{{ t("skuBarcode", "条码") }}</label>
-            <input class="form-input" id="sku-edit-barcode" type="text" name="barcode" :value='r.Barcode' autocomplete="off" maxlength="64">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-image">{{ t("skuImageUrl", "图片地址") }}</label>
-            <input class="form-input" id="sku-edit-image" type="text" name="imageUrl" :value='r.ImageURL' autocomplete="off" maxlength="512">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-alert">{{ t("invAlert", "预警阈值") }}</label>
-            <input class="form-input" id="sku-edit-alert" type="number" name="alertThreshold" inputmode="numeric" step="1" min="0" value="{{if r.AlertThreshold}}{{r.AlertThreshold}}{{end}}" placeholder="{{ t("invAlertPh", "留空 = 不改；填 0 = 关闭阈值预警") }}">
-            <p class="hint">{{ t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。") }}</p>
-        </div>
-<div class="form-field">
-            <label class="form-label" for="sku-edit-freight">{{ t("skuColFreight", "运费") }}</label>
-            <input class="form-input" id="sku-edit-freight" type="text" name="freightPrice" :value='r.FreightText' inputmode="decimal" autocomplete="off">
-        </div>
-<div class="form-field">
-            <label class="form-label" for="sku-edit-status">{{ t("invColStatus", "状态") }}</label>
-            <select class="form-select" id="sku-edit-status" name="status">
+        <input x-field :label='t("skuName", "商品名称")' class="form-input" id="sku-edit-name" type="text" name="name" :value='r.Name' autocomplete="off" maxlength="200">
+        <input x-field :label='t("skuColExtSku", "外部编码")' class="form-input" id="sku-edit-external" type="text" name="externalSku" :value='r.ExternalSKU' autocomplete="off" maxlength="128">
+        <input x-field :label='t("skuBarcode", "条码")' class="form-input" id="sku-edit-barcode" type="text" name="barcode" :value='r.Barcode' autocomplete="off" maxlength="64">
+        <input x-field :label='t("skuImageUrl", "图片地址")' class="form-input" id="sku-edit-image" type="text" name="imageUrl" :value='r.ImageURL' autocomplete="off" maxlength="512">
+        <input x-field :label='t("invAlert", "预警阈值")' :help='t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。")' class="form-input" id="sku-edit-alert" type="number" name="alertThreshold" inputmode="numeric" step="1" min="0" value="{{if r.AlertThreshold}}{{r.AlertThreshold}}{{end}}" placeholder="{{ t("invAlertPh", "留空 = 不改；填 0 = 关闭阈值预警") }}">
+<input x-field :label='t("skuColFreight", "运费")' class="form-input" id="sku-edit-freight" type="text" name="freightPrice" :value='r.FreightText' inputmode="decimal" autocomplete="off">
+<select x-field :label='t("invColStatus", "状态")' class="form-select" id="sku-edit-status" name="status">
                 {{range _, o := .StatusOptions}}
                 <option value="{{o.Value}}" {{if o.Value == r.Status}}selected{{end}}>{{if o.Value == "active"}}{{t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{t("invStatusOff", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
                 {{end}}
             </select>
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="sku-edit-remark">{{ t("skuRemark", "备注") }}</label>
-            <textarea class="form-textarea" id="sku-edit-remark" name="remark" rows="2" maxlength="500">{{r.Remark}}</textarea>
-        </div>
+        <textarea x-field :label='t("skuRemark", "备注")' wide class="form-textarea" id="sku-edit-remark" name="remark" rows="2" maxlength="500">{{r.Remark}}</textarea>
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>

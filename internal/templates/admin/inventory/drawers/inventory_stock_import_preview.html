@@ -68,8 +68,5 @@
         </table>
     </div>
 
-    <div class="form-group">
-        <label class="form-label" for="imp-remark">{{ t("impRemark", "盘点备注") }}</label>
-        <input class="form-input" id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-    </div>
+    <input x-field :label='t("impRemark", "盘点备注")' class="form-input" id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>

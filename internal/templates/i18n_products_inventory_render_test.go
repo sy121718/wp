@@ -345,6 +345,12 @@ func TestGroupDReasonsPageRenders(t *testing.T) {
 			"IsBuiltin": true, "StatusLabel": "启用",
 		}},
 	})
+	data["resource"] = func(u, m string) *view.Resource {
+		if m != "GET" {
+			return nil
+		}
+		return &view.Resource{URL: u, Title: "资源"}
+	}
 	assertGroupDPage(t, "inventory_reasons", data,
 		"变动原因字典", "内置", "新建自定义原因")
 }

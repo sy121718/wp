@@ -8,25 +8,18 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="tr-from">{{t("invTrFromWh", "源仓")}}</label>
-            <select class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
+        <select x-field :label='t("invTrFromWh", "源仓")' class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
                 <option value="">{{t("invCreateWhPh", "选择仓库")}}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                 {{end}}
             </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="tr-to">{{t("invTrToWh", "目标仓")}}</label>
-            <select class="form-select" id="tr-to" name="toWarehouseId">
+        <select x-field :label='t("invTrToWh", "目标仓")' :help='t("invTrSameWhHint", "可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。")' class="form-select" id="tr-to" name="toWarehouseId">
                 <option value="">{{t("trToWhLater", "签收时再定")}}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                 {{end}}
             </select>
-            <p class="hint">{{t("invTrSameWhHint", "可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。")}}</p>
-        </div>
     </div>
     <div class="form-group">
         <label class="form-label req">{{t("invTrLines", "调拨明细")}}</label>
@@ -36,10 +29,7 @@
             <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</button>
         </div>
     </div>
-    <div class="form-group">
-        <label class="form-label" for="tr-create-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-    </div>
+    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrCreateSend", "提交申请")}}</button>
