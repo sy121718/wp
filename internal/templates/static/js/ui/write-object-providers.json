@@ -787,7 +787,7 @@
     "dto": "go_wp/internal/module/product/dto.SaveVariantListReq",
     "provider": "product-variant-rows",
     "source": "internal/templates/static/js/ui/product_variant_write.js",
-    "sourceHash": "ba23a2e892736803",
+    "sourceHash": "2bf66845da34d19f",
     "fields": [
       "productId",
       "projectId",
