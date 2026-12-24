@@ -36,19 +36,18 @@
 
     <section class="card list-card">
         <div class="card-header"><span class="card-title">{{t("aiJobNodes", "角色节点")}}</span></div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobNodes", "角色节点")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiJobNodeKey", "节点")}}</th>
-                    <th>{{t("aiJobNodeRole", "角色")}}</th>
-                    <th>{{t("aiTaskStatus", "状态")}}</th>
-                    <th>{{t("aiNodeTries", "尝试")}}</th>
-                    <th>{{t("aiJobNodeResult", "结果")}}</th>
-                    <th>{{t("aiNodeProof", "证据")}}</th>
-                    <th>{{t("aiJobNodeError", "失败原因")}}</th>
-                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :ariaLabel='t("aiJobNodes", "角色节点")'>
+<template x-slot="head">
+    <th t="aiJobNodeKey">节点</th>
+    <th t="aiJobNodeRole">角色</th>
+    <th t="aiTaskStatus">状态</th>
+    <th t="aiNodeTries">尝试</th>
+    <th t="aiJobNodeResult">结果</th>
+    <th t="aiNodeProof">证据</th>
+    <th t="aiJobNodeError">失败原因</th>
+    <th t="aiTaskCreatedAt">创建</th>
+</template>
+
                     {{range _, node := .Nodes}}
                     <tr>
                         <td data-label="{{t("aiJobNodeKey", "节点")}}"><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
@@ -65,11 +64,9 @@
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{node.StartedAt}}{{if node.FinishedAt}}<div class="form-hint">{{node.FinishedAt}}</div>{{end}}</td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="8"><div x-empty><p class="empty-title" t="aiJobNoNodes">没有节点</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobNoNodes">没有节点</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section class="card list-card">

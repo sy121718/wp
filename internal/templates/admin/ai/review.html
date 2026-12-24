@@ -26,22 +26,19 @@
 
     {{if sel}}
     <section x-list-card :title='t("aiApprovals", "写动作审批")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiApprovals", "写动作审批")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiOperation", "操作")}}</th>
-                    <th>{{t("aiReviewTarget", "对象")}}</th>
-                    <th>{{t("aiReviewExpires", "有效期")}}</th>
-                    {{if canDecideApproval}}<th class="col-actions">{{t("aiTaskAction", "处理")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :actions="canDecideApproval" :actionsLabel='t("aiTaskAction", "处理")' :ariaLabel='t("aiApprovals", "写动作审批")'>
+<template x-slot="head">
+    <th t="aiOperation">操作</th>
+    <th t="aiReviewTarget">对象</th>
+    <th t="aiReviewExpires">有效期</th>
+</template>
+
                     {{range _, approval := .Approvals}}
                     <tr>
                         <td data-label="{{t("aiOperation", "操作")}}"><code>{{approval.Operation}}</code></td>
                         <td data-label="{{t("aiReviewTarget", "对象")}}">{{approval.Target}}</td>
                         <td data-label="{{t("aiReviewExpires", "有效期")}}">{{approval.ExpiresAt}}</td>
-                        {{if canDecideApproval}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             {{if approval.CanDecide}}
                             <form data-write method="post" action="/admin/ai/review/approval" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload class="form-stack">
@@ -58,14 +55,11 @@
                             </form>
                             {{else}}—{{end}}
                         </td>
-                        {{end}}
                     </tr>
                     {{else}}
                     <tr><td colspan="{{approvalCols}}"><div x-empty><p class="empty-title" t="aiApprovalsNone">没有待审批写动作</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     <section x-list-card :title='t("aiVerdicts", "复核结论")'>

@@ -25,24 +25,21 @@
 
     {{if sel}}
     <section x-list-card :title='t("skCatalog", "技能目录")'>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skCatalog", "技能目录")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("skColName", "技能")}}</th>
-                    <th>{{t("skColDesc", "说明")}}</th>
-                    <th>{{t("skColVersion", "版本")}}</th>
-                    <th>{{t("skColStatus", "启用")}}</th>
-                    {{if canToggle}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :actions="canToggle" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("skCatalog", "技能目录")'>
+<template x-slot="head">
+    <th t="skColName">技能</th>
+    <th t="skColDesc">说明</th>
+    <th t="skColVersion">版本</th>
+    <th t="skColStatus">启用</th>
+</template>
+
                     {{range _, s := .Skills}}
                     <tr>
                         <td data-label="{{t("skColName", "技能")}}">{{s.Name}}</td>
                         <td data-label="{{t("skColDesc", "说明")}}">{{s.Description}}</td>
                         <td data-label="{{t("skColVersion", "版本")}}">{{s.Version}}</td>
                         <td data-label="{{t("skColStatus", "启用")}}">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
-                        {{if canToggle}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             <form data-write method="post" action="/admin/ai/skills/toggle" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload>
                                 {{csrfField()}}
@@ -54,14 +51,11 @@
                                 <button type="submit" class="btn btn-ghost">{{if s.Enabled}}{{t("skDisable", "停用")}}{{else}}{{t("skEnable", "启用")}}{{end}}</button>
                             </form>
                         </td>
-                        {{end}}
                     </tr>
                     {{else}}
                     <tr><td colspan="{{skillCols}}"><div x-empty><p class="empty-title" t="skNoSkills">还没有技能</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
     </section>
 
     {{if canRun}}

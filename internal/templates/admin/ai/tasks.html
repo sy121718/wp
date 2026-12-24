@@ -63,18 +63,16 @@
             <span x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong></span>
             <span x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong></span>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobsTitle", "任务工作流")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("aiJobGoal", "任务目标")}}</th>
-                    <th>{{t("aiTaskStatus", "状态")}}</th>
-                    <th>{{t("aiJobProgress", "进度")}}</th>
-                    <th>{{t("aiJobCost", "费用")}}</th>
-                    <th>{{t("aiJobWaiting", "等待原因")}}</th>
-                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    {{if hasJobActions}}<th class="col-actions">{{t("aiJobActions", "操作")}}</th>{{end}}
-                </tr></thead>
-                <tbody>
+        <table x-table class="data-table" :actions="hasJobActions" :actionsLabel='t("aiJobActions", "操作")' :ariaLabel='t("aiJobsTitle", "任务工作流")'>
+<template x-slot="head">
+    <th t="aiJobGoal">任务目标</th>
+    <th t="aiTaskStatus">状态</th>
+    <th t="aiJobProgress">进度</th>
+    <th t="aiJobCost">费用</th>
+    <th t="aiJobWaiting">等待原因</th>
+    <th t="aiTaskCreatedAt">创建</th>
+</template>
+
                     {{range _, job := .Jobs}}
                     <tr data-task-state='{{if job.Running > 0}}running{{else if job.Failed > 0}}failed{{else if job.State == "succeeded" || job.State == "done"}}done{{else}}queued{{end}}'>
                         <td data-label="{{t("aiJobGoal", "任务目标")}}"><a class="row-title-link" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
@@ -83,8 +81,7 @@
                         <td data-label="{{t("aiJobCost", "费用")}}">{{job.CostAmount}} {{job.Currency}}</td>
                         <td data-label="{{t("aiJobWaiting", "等待原因")}}">{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{job.CreatedAt}}</td>
-                        {{if hasJobActions}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             {{if job.CanStart || job.CanPause || job.CanResume}}
                             <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload class="action-row">
@@ -113,14 +110,11 @@
                             {{end}}
                             <a class="btn btn-ghost btn-sm" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{t("aiJobDetail", "详情")}}</a>
                         </td>
-                        {{end}}
                     </tr>
                     {{else}}
                     <tr><td colspan="{{jobCols}}"><div x-empty><p class="empty-title" t="aiJobsEmpty">还没有 AI 任务</p></div></td></tr>
                     {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </div>
     </section>
 

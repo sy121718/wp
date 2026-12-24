@@ -45,25 +45,22 @@
         {{badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
     </template>
 
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{listTitle}}">
-            <table class="data-table">
-                <thead>
-                <tr>
-                    <th>{{t("auditColTime", "时间")}}</th>
-                    <th>{{t("auditColTool", "工具")}}</th>
-                    <th>{{t("auditColSession", "会话")}}</th>
-                    <th>{{t("auditColStatus", "状态")}}</th>
-                    <th>{{t("auditColLatency", "耗时")}}</th>
-                    <th>{{t("auditColLen", "结果字符数")}}</th>
-                    <th>{{t("auditColPruned", "模型结果已剪枝")}}</th>
-                    <th>{{t("auditColArgs", "参数摘要")}}</th>
-                    <th>{{t("auditColResult", "结果摘要")}}</th>
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :ariaLabel='listTitle'>
+<template x-slot="head">
+    <th t="auditColTime">时间</th>
+    <th t="auditColTool">工具</th>
+    <th t="auditColSession">会话</th>
+    <th t="auditColStatus">状态</th>
+    <th t="auditColLatency">耗时</th>
+    <th t="auditColLen">结果字符数</th>
+    <th t="auditColPruned">模型结果已剪枝</th>
+    <th t="auditColArgs">参数摘要</th>
+    <th t="auditColResult">结果摘要</th>
+</template>
+
                 {{if len(.Rows) == 0}}
                 <tr>
-                    <td colspan="9" class="cell-wrap">
+                    <td x-empty-cell>
                         <div x-empty><p class="empty-title" t="auditEmptyTitle">还没有工具调用记录</p></div>
                     </td>
                 </tr>
@@ -87,9 +84,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
     </section>
 </div>
