@@ -67,6 +67,9 @@ func TestWorkbenchPanelFlowInRealBrowser(t *testing.T) {
 	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
 	pageview.InstallOnRouter(engine)
 	engine.Group("").Scene("workbench").Fragment().POST("/workbench/diagnostics", (&workbenchhttp.Handle{}).Diagnostics)
+	if err := engine.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	engine.Group("").Fragment().POST("/admin/themes/settings/save", func(c *web.Ctx) {
 		// 保存端点在这里只作为「成功回执」：主题落库由后台页面用例覆盖。
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))

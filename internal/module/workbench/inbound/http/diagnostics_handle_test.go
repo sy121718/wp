@@ -19,6 +19,9 @@ func newDiagnosticsRouter(t *testing.T) *web.Router {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.POST("/workbench/diagnostics", handle.Diagnostics)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return router
 }
 

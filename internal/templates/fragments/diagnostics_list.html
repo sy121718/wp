@@ -1,9 +1,10 @@
+{* @route POST /workbench/diagnostics bare *}
 {* fragments/diagnostics_list.html — 可视化编辑器的只读诊断清单（检查面板）。
    数据：Issues（NodeID / NodeType / Path / Severity / Message）—— 由 builder.DiagnosePage
    产出，handler 只做事实投影，不在模板里判断业务规则。
    问题带节点时 data-wb-node 交给应用宿主复用既有 wb.select(nodeId)；页面级问题
    （settings / 节点为空等）没有可选中节点，只列事实。
-   取词：本片段经 pageview.RenderBare（PrepareBare 注入 t），词条在 sys_i18n 中英成对。 *}
+   取词：本片段使用请求作用域的 t，词条在 sys_i18n 中英成对。 *}
 
 {{if len(.Issues) == 0}}
 <p class="wb-empty" data-wb-diag-empty>{{t("wbDiagEmpty", "未发现问题。")}}</p>

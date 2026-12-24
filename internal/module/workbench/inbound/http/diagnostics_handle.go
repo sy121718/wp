@@ -12,14 +12,11 @@ import (
 	"go_wp/pkg/web"
 )
 
-// DiagnosticsTemplate 是检查面板片段模板。
-const DiagnosticsTemplate = "fragments/diagnostics_list"
-
 // Diagnostics 渲染当前编辑器文档的只读诊断清单。
 //
 // 输入是与保存 / 预览同一形状的编辑器文档；诊断在 builder 的工作副本上进行，
 // 不写库、不改页面版本，也不改变编译与发布的校验出口 —— 它只是成功响应的一部分。
-func (h *Handle) Diagnostics(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Diagnostics(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[workbenchdto.DiagnosticsReq](c)
 	if err != nil {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
@@ -28,7 +25,7 @@ func (h *Handle) Diagnostics(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return c.BareView(DiagnosticsTemplate, diagnosticsViewOf(builder.DiagnosePage(page))), nil
+	return diagnosticsViewOf(builder.DiagnosePage(page)), nil
 }
 
 // diagnosticsPageOf 解析编辑器文档：缺文档与坏 JSON 都是可对外说明的参数错误。
