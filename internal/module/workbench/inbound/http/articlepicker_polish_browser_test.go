@@ -93,7 +93,10 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
-	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
+	router.GET("/api/content/collections", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"collections": []any{}}})
+	})
+	router.POST("/workbench/preview/node", (&Handle{collection: articlePickerPolishSource{}}).NodePreview).JSON()
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 	router.POST("/workbench/article-search", func(c *web.Ctx) {

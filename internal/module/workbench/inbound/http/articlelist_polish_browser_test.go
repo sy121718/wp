@@ -52,12 +52,13 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 	version := 1
 	saved := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"articles","type":"core.articleList","props":{"collectionSource":"content:article","collectionLimit":5,"display":"grid","columns":"3","pageSize":2,"showExcerpt":"on","showArrows":true,"showDots":true,"perViewDesktop":3,"perViewTablet":2,"perViewMobile":1,"slidesToScroll":2,"showImage":"on"}}]}`)
 	base := ""
+	source := &articleListPolishSource{Base: &base}
 	compile := func(raw []byte, mode builder.CompileMode) (string, error) {
 		p, e := builder.ParsePage(raw)
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithCollectionResolver(articleListPolishSource{Base: base}))
+		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithCollectionResolver(source))
 		if e != nil {
 			return "", e
 		}
@@ -81,7 +82,7 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 	router.POST("/workbench/article-search", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "message": "", "data": []any{}}) })
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	view.InstallOnRouter(router)
-	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
+	router.POST("/workbench/preview/node", (&Handle{collection: source}).NodePreview).JSON()
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 	router.GET("/editor", func(c *web.Ctx) {
@@ -191,17 +192,21 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 	}
 }
 
-type articleListPolishSource struct{ Base string }
+type articleListPolishSource struct{ Base *string }
 
-func (s articleListPolishSource) ResolveCollection(_ context.Context, _ string, filter map[string]string) ([]map[string]any, error) {
+func (s *articleListPolishSource) ResolveCollection(_ context.Context, _ string, filter map[string]string) ([]map[string]any, error) {
 	if filter["category"] == "empty" {
 		return nil, nil
 	}
+	base := ""
+	if s != nil && s.Base != nil {
+		base = *s.Base
+	}
 	items := []map[string]any{}
 	for i := 1; i <= 5; i++ {
-		items = append(items, map[string]any{"id": fmt.Sprintf("article-%d", i), "slug": fmt.Sprintf("post-%d", i), "title": fmt.Sprintf("第%d篇 文章列表长标题响应式与真实阅读路径", i), "excerpt": "文章摘要用于验证显示开关、长内容排版和三端一致性。", "category": "产品观察", "featuredImage": s.Base + "/media/one.svg"})
+		items = append(items, map[string]any{"id": fmt.Sprintf("article-%d", i), "slug": fmt.Sprintf("post-%d", i), "title": fmt.Sprintf("第%d篇 文章列表长标题响应式与真实阅读路径", i), "excerpt": "文章摘要用于验证显示开关、长内容排版和三端一致性。", "category": "产品观察", "featuredImage": base + "/media/one.svg"})
 	}
 	return items, nil
 }
 
-var _ core.CollectionResolver = articleListPolishSource{}
+var _ core.CollectionResolver = (*articleListPolishSource)(nil)

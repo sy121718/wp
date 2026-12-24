@@ -8,6 +8,7 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchrender "go_wp/internal/module/workbench/render"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
@@ -21,8 +22,13 @@ func (h *Handle) NodePreview(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
+	var resolver core.CollectionResolver
+	if h != nil {
+		resolver = h.collection
+	}
+
 	html, css, cerr := workbenchrender.CompileNodePreview(ctx, req.Node,
-		strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.CurrentPath), strings.TrimSpace(req.Lang))
+		strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.CurrentPath), strings.TrimSpace(req.Lang), resolver)
 	if cerr != nil {
 		return nil, facing.WithStatus(workbenchShortError(workbenchenums.ErrPreviewDocumentInvalid), http.StatusUnprocessableEntity)
 	}
