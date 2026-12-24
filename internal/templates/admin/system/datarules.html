@@ -16,7 +16,6 @@
 {{canDelete := canAccess("/api/datarule/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{fd := .["FilterDomain"] ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
@@ -46,16 +45,20 @@
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("ruleConfirmDel", "确认删除？")' danger></button>
         </div>
         {{end}}{{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region">
-            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("ruleColName", "规则名称") }}</th><th>{{ t("ruleColDomain", "数据域") }}</th><th>{{ t("ruleColStatus", "状态") }}</th><th>{{ t("ruleColAssigned", "已分配") }}</th><th>{{ t("ruleColRemark", "备注") }}</th><th>{{ t("ruleUpdatedAt", "更新时间") }}</th>{{if hasActions}}<th class="col-actions">{{ t("ruleColActions", "操作") }}</th>{{end}}</tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("ruleColActions", "操作")'>
+<template x-slot="head">
+    <th t="ruleColName">规则名称</th>
+    <th t="ruleColDomain">数据域</th>
+    <th t="ruleColStatus">状态</th>
+    <th t="ruleColAssigned">已分配</th>
+    <th t="ruleColRemark">备注</th>
+    <th t="ruleUpdatedAt">更新时间</th>
+</template>
+
                 {{if len(.Rows) == 0}}
                 {* 空态整行：colspan = 6 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间）
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。 *}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if canCreate}}
@@ -69,7 +72,7 @@
                 {{else}}
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
-                {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+                <td x-row-check :value='r.ID'></td>
                 <td data-label="{{ t("ruleColName", "规则名称") }}">{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
                         data-drawer-src="{{ route("admin.system.datarulesEdit", "id", r.ID) }}">{{r.RuleName}}</button>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute" data-label="{{ t("ruleColDomain", "数据域") }}">{{r.Domain}}</td>
@@ -77,19 +80,15 @@
                 <td data-label="{{ t("ruleColAssigned", "已分配") }}">{{r.Assigned}}</td>
                 <td data-label="{{ t("ruleColRemark", "备注") }}">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" data-label="{{ t("ruleUpdatedAt", "更新时间") }}">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
-                {{if hasActions}}
-                <td class="col-actions">
+                <td x-row-actions>
                     {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
                             data-drawer-src="{{ route("admin.system.datarulesEdit", "id", r.ID) }}">{{t("ruleActionEdit", "编辑")}}</button>{{end}}
                     {{if canDelete}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>{{end}}
                 </td>
-                {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </form>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>

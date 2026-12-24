@@ -16,7 +16,6 @@
 {{canDelete := canAccess("/api/menu/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{emptyCols := 7 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{fKeyword := .FilterKeyword ?? ""}}
 <div class="stack">
     <section x-list-filter>
@@ -60,19 +59,22 @@
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("menuConfirmDel", "确认删除？")' danger></button>
         </div>
         {{end}}{{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region">
-            {* data-tree-table 是控件（static/js/ui/tree-table.js）的锚点：行折叠用 tr.hidden 表达，
-               与批量选择模块（admin.js）认的「隐藏行不参与全选」是同一个约定。 *}
-            <table class="data-table" data-tree-table{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th class="col-icon">{{ t("menuColIcon", "图标") }}</th><th>{{ t("menuColTitle", "标题") }}</th><th>{{ t("menuColType", "类型") }}</th><th>{{ t("resNav", "导航") }}</th><th>{{ t("menuColPath", "路径") }}</th><th>{{ t("menuColStatus", "状态") }}</th><th>{{ t("menuColSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("menuColActions", "操作") }}</th>{{end}}</tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("menuColActions", "操作")'>
+<template x-slot="head">
+    <th class="col-icon" t="menuColIcon">图标</th>
+    <th t="menuColTitle">标题</th>
+    <th t="menuColType">类型</th>
+    <th t="resNav">导航</th>
+    <th t="menuColPath">路径</th>
+    <th t="menuColStatus">状态</th>
+    <th t="menuColSort">排序</th>
+</template>
+
                 {{if len(.Rows) == 0}}
                 {* 空态整行：colspan = 7 个业务列（图标 / 标题 / 类型 / 导航 / 路径 / 状态 / 排序）
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。备注只在编辑页展示。
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         {{keyword := .FilterKeyword ?? ""}}
                         {{if keyword}}<p class="empty-title">{{t("menuFilterEmpty", "没有匹配的资源。")}}</p>{{else}}<p class="empty-title">{{ t("menuEmpty", "还没有资源。") }}</p>{{end}}
@@ -95,7 +97,7 @@
                 {{rowHasKids := m.HasChildren ?? false}}
                 {{rowExpanded := m.Expanded ?? false}}
                 <tr data-filter-text="{{m.Title}} {{m.Path}} {{m.Remark}}" data-tree-id="{{m.ID}}" data-tree-parent="{{m.ParentID}}" data-tree-depth="{{rowDepth}}" aria-level="{{rowDepth + 1}}"{{if rowHidden}} hidden{{end}}>
-                {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{m.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+                <td x-row-check :value='m.ID'></td>
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}
                 <td class="col-icon" data-label="{{ t("menuColIcon", "图标") }}"><span class="menu-icon{{if !m.Icon}} is-empty{{end}}"{{if m.Icon}} data-icon-name="{{m.Icon}}" data-icon-static="1"{{end}}>{{if m.Icon}}{{ icon(m.Icon) }}{{end}}</span></td>
                 <td data-label="{{ t("menuColTitle", "标题") }}"><div class="tree-cell" data-tree-depth="{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
@@ -105,19 +107,15 @@
                 <td class="text-mute" data-label="{{t("menuColPath", "路径")}}">{{if m.Type == 5 && m.ExternalURL}}{{m.ExternalURL}}{{else if m.Type == 2 && m.Path}}<code>{{m.Method ?? ""}} {{m.Path}}</code>{{else if m.Type == 1}}—{{else}}{{t("resNoJump", "不跳转")}}{{end}}</td>
                 <td data-label="{{ t("menuColStatus", "状态") }}">{{if m.Status == 1}}{{badge("success", t("menuStatusOn", "启用"))}}{{else}}{{badge("mute", t("menuStatusOff", "禁用"))}}{{end}}</td>
                 <td data-label="{{ t("menuColSort", "排序") }}">{{m.SortOrder}}</td>
-                {{if hasActions}}
-                <td class="col-actions">
+                <td x-row-actions>
                     {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
                             data-drawer-src="{{ route("admin.system.menusEdit", "id", m.ID) }}">{{t("menuActionEdit", "编辑")}}</button>{{end}}
                     {{if canDelete}}<button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("menuActDelete", "删除")}}</button>{{end}}
                 </td>
-                {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         {{if canBulk}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>

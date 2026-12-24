@@ -11,7 +11,6 @@
 {{canMenuList := canAccess("/api/admin/menu/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canRoleList || canMenuList || canEdit || canDelete}}
-{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{fn := .["FilterName"] ?? ""}}
 {{fe := .["FilterEmail"] ?? ""}}
 <div class="stack" data-write-host>
@@ -40,14 +39,18 @@
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("admConfirmDel", "确认删除？")' danger></button>
         </div>
         {{end}}{{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region">
-            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>ID</th><th>{{ t("admColUsername", "用户名") }}</th><th>{{ t("admColName", "姓名") }}</th><th>{{ t("admColEmail", "邮箱") }}</th><th>{{ t("admColPhone", "手机号") }}</th><th>{{ t("admColStatus", "状态") }}</th>{{if hasActions}}<th class="col-actions">{{ t("admColActions", "操作") }}</th>{{end}}</tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("admColActions", "操作")'>
+<template x-slot="head">
+    <th>ID</th>
+    <th t="admColUsername">用户名</th>
+    <th t="admColName">姓名</th>
+    <th t="admColEmail">邮箱</th>
+    <th t="admColPhone">手机号</th>
+    <th t="admColStatus">状态</th>
+</template>
+
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
                         {{if canCreate}}
@@ -61,7 +64,7 @@
                 {{else}}
                 {{range _, a := .Rows}}
                 <tr data-filter-text="{{a.ID}} {{a.Username}} {{if a.Name}}{{a.Name}}{{end}} {{if a.Email}}{{a.Email}}{{end}} {{if a.Phone}}{{a.Phone}}{{end}}">
-                {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+                <td x-row-check :value='a.ID'></td>
                 <td class="text-mute" data-label="ID">{{a.ID}}</td>
                 <td data-label="{{ t("admColUsername", "用户名") }}">{{if canEdit}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
                         data-drawer-src="{{ route("admin.system.administratorsEdit", "id", a.ID) }}">{{a.Username}}</button>{{else}}{{a.Username}}{{end}}</td>
@@ -74,21 +77,17 @@
                     {{else if a.Status == 3}}{{badge("danger", t("admStatusBanned", "封禁"))}}
                     {{else}}{{badge("mute", t("admStatusUnk", "未知"))}}{{end}}
                 </td>
-                {{if hasActions}}
-                <td class="col-actions">
+                <td x-row-actions>
                     {{if canRoleList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-src="/admin/administrators/roles/drawer?user_id={{a.ID}}" data-drawer-title="{{t("admRoleTitle", "分配角色：")}}{{a.Username}}">{{t("admRoleAction", "分配角色")}}</button>{{end}}
                     {{if canMenuList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-src="/admin/administrators/menus/drawer?user_id={{a.ID}}" data-drawer-title="{{t("admMenuTitle", "资源授权：")}}{{a.Username}}">{{t("admMenuAction", "资源授权")}}</button>{{end}}
                     {{if canEdit}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
                             data-drawer-src="{{ route("admin.system.administratorsEdit", "id", a.ID) }}">{{t("admActionEdit", "编辑")}}</button>{{end}}
                     {{if canDelete}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admActionDelete", "删除")}}</button>{{end}}
                 </td>
-                {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+                </table>
         </form>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
