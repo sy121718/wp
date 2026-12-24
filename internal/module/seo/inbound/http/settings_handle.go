@@ -34,31 +34,41 @@ func NewSettingsHandle(svc *seoservice.Service) *SettingsHandle {
 }
 
 // GooglePage 渲染 Google OAuth 客户端配置与本站 GSC/GA4 属性绑定。
-func (h *SettingsHandle) GooglePage(c *web.Ctx) (web.Result, error) {
+func (h *SettingsHandle) GooglePage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[seodto.GoogleSettingsQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	canEdit := view.CanAccess(c, "/admin/system/traffic-bindings/save", http.MethodPost)
-	data, err := h.svc.GoogleSettings(c.Request().Context(), query.Project, canEdit)
+	ctx := c.Request().Context()
+
+	data, err := h.svc.GoogleSettings(ctx, query.Project, canEdit)
 	if err != nil {
 		return nil, err
 	}
+
 	// 回调地址依赖请求 Host（scheme + host 只有这里知道），拼好后交给模板显示与复制。
 	data.CallbackURI = h.googleCallbackURI(c)
-	return c.View(googleSettingsTemplate, data), nil
+
+	return data, nil
 }
 
-// GoogleSave 保存 Google 客户端凭据；成功交 HTML 成功片段。
-func (h *SettingsHandle) GoogleSave(c *web.Ctx) (web.Result, error) {
+// GoogleSave 保存 Google 客户端凭据；成功交统一 Action 出口。
+func (h *SettingsHandle) GoogleSave(c *web.Ctx) error {
 	req, err := binding.Form[seodto.GoogleClientReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.SaveGoogleClient(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.svc.SaveGoogleClient(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // connTestData 把自检结果与失败事实交给片段：页面只拿「成没成 + 错误 key」，
@@ -90,33 +100,44 @@ func (h *SettingsHandle) GoogleTest(c *web.Ctx) (web.Result, error) {
 }
 
 // DataForSEOPage 渲染 DataForSEO 凭据配置。
-func (h *SettingsHandle) DataForSEOPage(c *web.Ctx) (web.Result, error) {
-	data, err := h.svc.DataForSEOSettings(c.Request().Context())
+func (h *SettingsHandle) DataForSEOPage(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	data, err := h.svc.DataForSEOSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(dataForSEOSettingsTemplate, data), nil
+
+	return data, nil
 }
 
-// DataForSEOSave 保存 DataForSEO 凭据；成功交 HTML 成功片段。
-func (h *SettingsHandle) DataForSEOSave(c *web.Ctx) (web.Result, error) {
+// DataForSEOSave 保存 DataForSEO 凭据；成功交统一 Action 出口。
+func (h *SettingsHandle) DataForSEOSave(c *web.Ctx) error {
 	req, err := binding.Form[seodto.DataForSEOReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.SaveDataForSEO(c.Request().Context(), req); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.svc.SaveDataForSEO(ctx, req)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // ExtensionsPage 渲染数据库扩展能力与初始化命令。
-func (h *SettingsHandle) ExtensionsPage(c *web.Ctx) (web.Result, error) {
-	data, err := h.svc.Extensions(c.Request().Context())
+func (h *SettingsHandle) ExtensionsPage(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+
+	data, err := h.svc.Extensions(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(extensionsTemplate, data), nil
+
+	return data, nil
 }
 
 // GoogleConnect 发起 Google OAuth：state/PKCE 放短期 Cookie，浏览器跳转授权页。
@@ -166,37 +187,50 @@ func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq)
 }
 
 // GoogleDisconnect 清掉授权令牌；客户端配置保留。
-func (h *SettingsHandle) GoogleDisconnect(c *web.Ctx) (web.Result, error) {
-	if err := h.svc.DisconnectGoogle(c.Request().Context()); err != nil {
-		return nil, err
+func (h *SettingsHandle) GoogleDisconnect(c *web.Ctx) error {
+	ctx := c.Request().Context()
+
+	err := h.svc.DisconnectGoogle(ctx)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 // TrafficBindings 渲染站点设置里的「流量绑定」片段。
-func (h *SettingsHandle) TrafficBindings(c *web.Ctx) (web.Result, error) {
+func (h *SettingsHandle) TrafficBindings(c *web.Ctx) (any, error) {
 	query, err := binding.Query[seodto.TrafficBindingsQuery](c)
 	if err != nil {
 		return nil, err
 	}
+
 	canEdit := view.CanAccess(c, "/admin/system/traffic-bindings/save", http.MethodPost)
-	data, err := h.svc.TrafficBindings(c.Request().Context(), query.Project, canEdit)
+	ctx := c.Request().Context()
+
+	data, err := h.svc.TrafficBindings(ctx, query.Project, canEdit)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/system/components/traffic_bindings.html", data), nil
+
+	return data, nil
 }
 
 // TrafficBindingsSave 保存工程 GSC/GA4 属性。
-func (h *SettingsHandle) TrafficBindingsSave(c *web.Ctx) (web.Result, error) {
+func (h *SettingsHandle) TrafficBindingsSave(c *web.Ctx) error {
 	req, err := binding.Form[seodto.TrafficBindingsReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.SaveBindings(c.Request().Context(), req.Project, req.GSCProperty, req.GA4Property); err != nil {
-		return nil, err
+
+	ctx := c.Request().Context()
+
+	err = h.svc.SaveBindings(ctx, req.Project, req.GSCProperty, req.GA4Property)
+	if err != nil {
+		return err
 	}
-	return web.Success(), nil
+
+	return nil
 }
 
 func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {

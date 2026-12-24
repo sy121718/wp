@@ -18,27 +18,35 @@ func NewResearchHandle(svc *seoservice.Service) *ResearchHandle {
 }
 
 // Page 渲染关键词与机会页。
-func (h *ResearchHandle) Page(c *web.Ctx) (web.Result, error) {
+func (h *ResearchHandle) Page(c *web.Ctx) (any, error) {
 	query, err := binding.Query[seodto.ResearchPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.KeywordsPage(c.Request().Context(), query.Project)
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.KeywordsPage(ctx, query.Project)
 	if err != nil {
 		return nil, err
 	}
-	return c.View("admin/traffic/keywords.html", data), nil
+
+	return data, nil
 }
 
 // Run 直接拉取一次 DataForSEO 结果。
-func (h *ResearchHandle) Run(c *web.Ctx) (web.Result, error) {
+func (h *ResearchHandle) Run(c *web.Ctx) (any, error) {
 	req, err := binding.Form[seodto.ResearchRunReq](c)
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.RunResearch(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	data, err := h.svc.RunResearch(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment("admin/traffic/components/research_result.html", data), nil
+
+	return data, nil
 }
