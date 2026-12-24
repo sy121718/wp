@@ -274,6 +274,15 @@ func TestUnsubscribeOneClick(t *testing.T) {
 	if ok.Code != http.StatusOK {
 		t.Fatalf("合法 One-Click 退订应 200，实际 %d：%s", ok.Code, ok.Body.String())
 	}
+	if ct := ok.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+		t.Fatalf("One-Click 成功 Content-Type 应为 text/plain; charset=utf-8，实际 %q", ct)
+	}
+	if cl := ok.Header().Get("Content-Length"); cl == "" || cl == "0" {
+		t.Fatalf("One-Click 成功应带非空 Content-Length，实际 %q", cl)
+	}
+	if strings.TrimSpace(ok.Body.String()) != "oneclick@example.com" {
+		t.Fatalf("One-Click 成功正文不符：%q", ok.Body.String())
+	}
 	row, err := f.m.GetContact(ctx, contact.ID)
 	if err != nil {
 		t.Fatal(err)

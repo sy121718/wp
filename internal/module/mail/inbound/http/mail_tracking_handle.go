@@ -98,8 +98,7 @@ func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) (web.Result, error) {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
 		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
 	}
-	c.String(http.StatusOK, email)
-	return nil, nil
+	return web.Bytes("text/plain; charset=utf-8", []byte(email)), nil
 }
 
 // hasOneClickBody 校验请求体是否含 RFC 8058 规定的 List-Unsubscribe=One-Click。
