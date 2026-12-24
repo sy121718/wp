@@ -13,6 +13,8 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 2. 侧栏核对授权后的资源树。正文资源链接试用 `<a x-resource href="/admin/inventory/warehouses"></a>`，单个动作查 `x-can`，成组内容查 `canAccess`。用受限账号确认无权内容未输出，再直接请求验证服务端拒绝。
 3. 在 [公共模板](../../../pkg/view/ui/templates/admin/partials/) 找可复用骨架。字段从原生 input、select、textarea 上的 `x-field` 开始，命名插槽用 `<template x-slot="actions">`。检查标签关联、必填、空值、取词和特殊字符转义。
 
+按 [前端层与入口](../../../AGENTS.md#前端层与入口) 核对模板可读性。遇到长参数表，先追踪调用点是否已有原生表单和实际数据。对照 [日期区间](../../../pkg/view/ui/templates/admin/partials/date_range.html)、[空态](../../../pkg/view/ui/templates/admin/partials/empty_state_shell.html) 与[操作条](../../../pkg/view/ui/templates/admin/partials/form_shell.html)，用同页双区间、禁用脚本、无保存权限和外部表单提交验证结果。
+
 ## 沿实际事件排查
 
 提交后只需提示时，沿返回 `error` 的控制器核对 [操作回执](../../../docs/guide/http-and-writes.md) 和表单的 `data-write-feedback`。用成功、字段错误、批量拒绝分别验证 toast、inline 和 silent。需要替换界面时检查真实片段和成功动作，错误页查[公共模板](../../../pkg/view/ui/templates/admin/errors/)。

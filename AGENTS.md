@@ -144,6 +144,9 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - **Go 与 TS 契约**。按真实序列化与请求编码，从 Go 类型生成浏览器使用的声明，随源同步生成物和消费处。已生成的字段不在 TS 另抄一份。网络输入先按未知值核验结构和实际消费字段，类型声明不代替运行时校验。DOM 句柄、焦点、未完成输入等浏览器状态由 TS 管理。普通 Jet 表单不生成客户端 SDK。
 - **构建与分发**。类型检查覆盖声明自身，构建和检查使用 Go 模块锁定的工具。候选版本只在隔离快照中试验。声明不产生浏览器请求，按实际组件依赖加载增强脚本，普通后台页面不加载画布整包。操作见 [前端契约与验收](docs/frontend-typescript.md)。
 - **后台 UI 部件**。优先在原生 HTML 元素上使用 Jet 指令，复杂布局可直接 `yield` 公共块。新页面复用 [公共骨架](pkg/view/ui/templates/admin/partials/) 和全局短标签，禁止重复手写表单壳与裸成功 HTML。字段用原生 `input`、`select`、`textarea` 上的 `x-field`，具名插槽用 `<template x-slot="…">`。分页直接消费服务交付的结果。示例见 [部件手册](docs/ui-components.md)。
+- **模板可读性**。优先保留原生标签、表单归属、字段名和可访问标签。日期区间在 `<div x-date-range>` 内按起止顺序放两个原生日期输入。空态用 `<div x-empty>` 包含实际正文，独立操作条用 `<div x-form-actions>` 显式绑定保存权限。新代码禁止用 `include + map(...)` 传组件参数，复杂复用可用具名参数与默认值。保留传递已有数据的必要 `include`、公共块与 `t` 的具名插值。只有一个调用点且仅转发的空壳可合并，保留独立路由、递归与作用域语义。
+- **元素与分支**。循环与条件优先用 `x-for`、`x-if`，动态属性用 `:attr`，正文与属性取词用 `t`、`t:attr`。同一字段的多项字符串比较可在 `<template x-switch="表达式">` 里分行写直接子级 `<template x-case="静态值">`，最后可加一个无值 `<template x-default>`。同一目标属性只声明一次。未知指令、用错宿主或分支、重复绑定等按 Jet 编译诊断定位原文件与行号。
+- **编辑器提示**。VS Code 打开仓库根目录后通过 HTML 自定义数据为 `.html`、`.jet` 提供指令补全、参数说明和插槽名候选。实际参数、插槽归属与表达式以 Jet 编译及真实渲染为准。修改 [注册表](pkg/view/jet/sugar_components.go) 或模板组件声明后运行 `go run ./cmd/jet-html-data` 并同步生成物。`go run ./cmd/jet-html-data -check` 已纳入 `bash scripts/check-jetcheck.sh`。
 - **按需加载与权限**。主内容随页输出，独立权限或重查询区域按需加载。链接和表单可用 `x-can`，指定资源链接用 `<a x-resource href="/…"></a>`，条件区块用 `canAccess(path, method)`。Jet 在服务端决定是否渲染。共用数据的页面和片段复用模板，页面可读不代表有权写入，服务端独立检查每次请求。
 - **局部读取与生命周期**。局部 GET 用 `data-read-*`，按需区域可用 `<div x-widget>`。抽屉入口用 `data-drawer-open`，远程入口加 `data-drawer-src`，本地模板用 `data-drawer-open="#id"`。控件在动态插入后按作用域初始化，重复扫描不重复注册，移除或切换后不允许旧请求覆盖当前内容。
 - **后台模块模板目录**。`internal/templates/admin/<mod>/` 顶层放继承 `../layout.html` 的完整页面。抽屉片段不带布局，放入 `drawers/`，由共享抽屉加载到 `[data-drawer-body]`。本模块专用部件与其他局部片段放入 `components/`。子目录引用全局部件用 `../../partials/…`。
