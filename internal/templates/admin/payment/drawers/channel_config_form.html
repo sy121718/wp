@@ -12,23 +12,10 @@
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input type="hidden" name="driver" value="{{ch.Driver}}">
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="pay-ch-code">{{t("payChannel", "通道代号")}}</label>
-            <input class="form-input" id="pay-ch-code" name="code" value="{{ch.Code}}" required maxlength="40" {{if .Query.Code}}readonly{{end}}>
-            <p class="hint">{{t("payCodeHint", "通道代号在工程内唯一；回调地址里也会用到它。")}}</p>
-        </div>
-        <div class="form-field">
-            <label class="form-label req" for="pay-ch-title">{{t("payName", "名称")}}</label>
-            <input class="form-input" id="pay-ch-title" name="title" value="{{ch.Title}}" required maxlength="80">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="pay-ch-desc">{{t("payDesc", "描述")}}</label>
-            <input class="form-input" id="pay-ch-desc" name="description" value="{{ch.Description}}" maxlength="300">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-icon">{{t("payIcon", "图标地址")}}</label>
-            <input class="form-input" id="pay-ch-icon" name="iconUrl" value="{{ch.IconURL}}" maxlength="255">
-        </div>
+        <input x-field :label='t("payChannel", "通道代号")' :help='t("payCodeHint", "通道代号在工程内唯一；回调地址里也会用到它。")' class="form-input" id="pay-ch-code" name="code" value="{{ch.Code}}" required maxlength="40" {{if .Query.Code}}readonly{{end}}>
+        <input x-field :label='t("payName", "名称")' class="form-input" id="pay-ch-title" name="title" value="{{ch.Title}}" required maxlength="80">
+        <input x-field :label='t("payDesc", "描述")' wide class="form-input" id="pay-ch-desc" name="description" value="{{ch.Description}}" maxlength="300">
+        <input x-field :label='t("payIcon", "图标地址")' class="form-input" id="pay-ch-icon" name="iconUrl" value="{{ch.IconURL}}" maxlength="255">
         <div class="form-field">
             <label class="form-label" for="pay-ch-mode">{{t("payMode", "模式")}}</label>
             <select class="form-select" id="pay-ch-mode" name="mode">
@@ -44,31 +31,12 @@
                 <span>{{t("payEnabledHint", "启用后结账页才会出现这个渠道")}}</span>
             </label>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-sort">{{t("paySort", "排序")}}</label>
-            <input class="form-input" id="pay-ch-sort" type="number" name="sort" :value='ch.Sort' inputmode="numeric" step="1">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-min">{{t("payMin", "最低金额（分）")}}</label>
-            <input class="form-input" id="pay-ch-min" type="number" name="minAmount" min="0" :value='ch.MinAmount' inputmode="numeric" step="1">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-max">{{t("payMax", "最高金额（分，0 = 不限）")}}</label>
-            <input class="form-input" id="pay-ch-max" type="number" name="maxAmount" min="0" :value='ch.MaxAmount' inputmode="numeric" step="1">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-bps">{{t("payBps", "费率（万分比）")}}</label>
-            <input class="form-input" id="pay-ch-bps" type="number" name="feeRateBps" min="0" max="10000" :value='ch.FeeRateBPS' inputmode="numeric" step="1">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-fixed">{{t("payFixed", "固定手续费（分）")}}</label>
-            <input class="form-input" id="pay-ch-fixed" type="number" name="feeFixedCents" min="0" :value='ch.FeeFixedCents' inputmode="numeric" step="1">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="pay-ch-currencies">{{t("payCurrencies", "支持币种")}}</label>
-            <input class="form-input" id="pay-ch-currencies" name="currencyList" value="{{range _, currency := ch.Currencies}}{{currency}} {{end}}" maxlength="400">
-            <p class="hint">{{t("payCurrHint", "留空 = 不限币种；多个币种用空格或逗号分隔。")}}</p>
-        </div>
+        <input x-field :label='t("paySort", "排序")' class="form-input" id="pay-ch-sort" type="number" name="sort" :value='ch.Sort' inputmode="numeric" step="1">
+        <input x-field :label='t("payMin", "最低金额（分）")' class="form-input" id="pay-ch-min" type="number" name="minAmount" min="0" :value='ch.MinAmount' inputmode="numeric" step="1">
+        <input x-field :label='t("payMax", "最高金额（分，0 = 不限）")' class="form-input" id="pay-ch-max" type="number" name="maxAmount" min="0" :value='ch.MaxAmount' inputmode="numeric" step="1">
+        <input x-field :label='t("payBps", "费率（万分比）")' class="form-input" id="pay-ch-bps" type="number" name="feeRateBps" min="0" max="10000" :value='ch.FeeRateBPS' inputmode="numeric" step="1">
+        <input x-field :label='t("payFixed", "固定手续费（分）")' class="form-input" id="pay-ch-fixed" type="number" name="feeFixedCents" min="0" :value='ch.FeeFixedCents' inputmode="numeric" step="1">
+        <input x-field :label='t("payCurrencies", "支持币种")' wide :help='t("payCurrHint", "留空 = 不限币种；多个币种用空格或逗号分隔。")' class="form-input" id="pay-ch-currencies" name="currencyList" value="{{range _, currency := ch.Currencies}}{{currency}} {{end}}" maxlength="400">
 
         {{range _, field := ch.Fields}}
         <div class="form-field{{if field.Secret || field.Kind == "textarea"}} form-field--wide{{end}}">
@@ -91,11 +59,7 @@
         {{end}}
 
         {{if ch.Code}}
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="pay-ch-webhook">{{t("payWebhook", "回调地址")}}</label>
-            <input class="form-input" id="pay-ch-webhook" readonly value="/api/site/payments/webhook/{{selectedProject}}/{{ch.Code}}">
-            <p class="hint">{{t("payWebhookHint", "把这一地址填到网关后台；工程与通道代号都在路径里。")}}</p>
-        </div>
+        <input x-field :label='t("payWebhook", "回调地址")' wide :help='t("payWebhookHint", "把这一地址填到网关后台；工程与通道代号都在路径里。")' class="form-input" id="pay-ch-webhook" readonly value="/api/site/payments/webhook/{{selectedProject}}/{{ch.Code}}">
         {{end}}
     </div>
 </form>
