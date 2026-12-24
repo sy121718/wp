@@ -52,6 +52,7 @@ func TestThemeSettingsSaveFailureIsFragment(t *testing.T) {
 				store := &themeSaveFailureStore{err: tc.err}
 				h := &themeAdminHandle{projects: store}
 				engine := web.New(nil)
+				pageview.InstallOnRouter(engine)
 				engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 				engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 				engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

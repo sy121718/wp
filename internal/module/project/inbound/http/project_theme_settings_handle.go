@@ -257,40 +257,32 @@ func buildMobileToolbarIconOptions() []projectdto.MobileToolbarIconOptionResp {
 	return out
 }
 
-func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.ThemeSettingsFormReq](c)
+func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.ThemeSettingsFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
+		return nil, err
 	}
 	id := strings.TrimSpace(form.ID)
 	if id == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.ErrThemeIDRequired))
-		return
+		return nil, facing.WithStatus(facing.New(projectenums.ErrThemeIDRequired), http.StatusBadRequest)
 	}
 	settings, err := projectservice.SaveThemeForm(c.Request().Context(), h.projects, id, form)
 	if err != nil {
 		var invalid *projectservice.InvalidThemeForm
 		switch {
 		case errors.Is(err, projectservice.ErrThemeSlotMismatch), errors.As(err, &invalid):
-			pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
+			return nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
 		case errors.Is(err, projectservice.ErrThemeNotFound):
-			pageview.FailStatus(c, http.StatusNotFound, projectErrScene, err)
+			return nil, facing.WithStatus(err, http.StatusNotFound)
 		default:
-			pageview.FailScene(c, projectErrScene, err)
+			return nil, err
 		}
-		return
 	}
-	h.renderThemeSaveResult(c, h.refreshThemePages(c, id, settings))
-}
-
-func (h *themeAdminHandle) renderThemeSaveResult(c *web.Ctx, refreshStatus int) {
-	if refreshStatus != 0 {
-		projectJump(c, false, projectMsgOf(projectenums.MsgThemeSettingsRefreshFailed,
-			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。"))
-		return
+	if h.refreshThemePages(c, id, settings) != 0 {
+		return nil, facing.NewMessage(projectenums.MsgThemeSettingsRefreshFailed,
+			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。")
 	}
-	projectJump(c, true, themeSettingsSavedMsg)
+	return web.SuccessMessage(themeSettingsSavedMsg.Key, themeSettingsSavedMsg.Fallback), nil
 }
 
 func buildThemeCustomFonts(fonts []builder.ThemeCustomFont) []projectdto.ThemeCustomFontResp {

@@ -64,7 +64,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	engine.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })

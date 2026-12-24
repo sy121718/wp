@@ -2,6 +2,7 @@ package projecthttp
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,16 +11,22 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	projectenums "go_wp/internal/module/project/enums"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 )
 
 type stubImportProjectService struct {
 	projectcontract.ProjectService
+	failure     error
 	gotID       string
 	gotSettings json.RawMessage
 }
 
 func (s *stubImportProjectService) ImportTheme(_ context.Context, id string, settings json.RawMessage) (*projectdto.ThemeResp, error) {
+	if s.failure != nil {
+		return nil, s.failure
+	}
 	s.gotID = id
 	s.gotSettings = append(json.RawMessage(nil), settings...)
 	return &projectdto.ThemeResp{ID: id, Settings: settings}, nil
@@ -65,4 +72,31 @@ func TestImportThemeAcceptsFormJSON(t *testing.T) {
 	if badW.Code != http.StatusBadRequest {
 		t.Fatalf("非法 JSON 应返回 400，实际 %d", badW.Code)
 	}
+}
+
+func TestThemeWriteErrorsKeepStatus(t *testing.T) {
+	svc := &stubImportProjectService{}
+	h := NewThemeAdminHandle(svc, noopThemePages{}, nil)
+	router := newProjectUITestEngine(t)
+	router.Fragment().POST("/admin/themes/import", h.ImportTheme)
+	router.Fragment().POST("/admin/themes/create", h.CreateTheme)
+	for path, form := range map[string]string{"/admin/themes/create": "projectId=project-1&name=test", "/admin/themes/import": "id=theme-1&settings=%7B%7D"} {
+		for _, status := range []int{http.StatusConflict, http.StatusInternalServerError} {
+			svc.failure = errors.New("private theme failure")
+			if status == http.StatusConflict {
+				svc.failure = facing.WithStatus(projectenums.Err(projectenums.ErrThemeDuplicateName), status)
+			}
+			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			if w.Code != status || !strings.Contains(w.Body.String(), "data-ui-error") || strings.Contains(w.Body.String(), "private theme failure") {
+				t.Fatalf("%s 期望 %d，实际 %d %s", path, status, w.Code, w.Body)
+			}
+		}
+	}
+}
+
+func (s *stubImportProjectService) CreateTheme(_ context.Context, _ *projectdto.ThemeCreateReq) (*projectdto.ThemeResp, error) {
+	return nil, s.failure
 }

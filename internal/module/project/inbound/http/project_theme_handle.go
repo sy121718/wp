@@ -88,34 +88,22 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) {
 	h.renderThemeManage(c, data)
 }
 
-func (h *themeAdminHandle) CreateTheme(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.ThemeCreateReq](c)
+func (h *themeAdminHandle) CreateTheme(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.ThemeCreateReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
-	}
-	projectID, name := form.ProjectID, form.Name
-
-	if projectID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeProjectIDEmpty, "工程 ID 不能为空"))
-		return
-	}
-	if name == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNameRequired, "主题名称不能为空"))
-		return
+		return nil, err
 	}
 	theme, err := h.projects.CreateTheme(c.Request().Context(), &projectcontract.ThemeCreateReq{
-		ProjectID: projectID, Name: name,
+		ProjectID: form.ProjectID, Name: form.Name,
 	})
 	if err != nil {
-		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
-		return
+		return nil, err
 	}
 
-	if err := h.pages.AttachThemeToUnassigned(c.Request().Context(), projectID, theme.ID); err != nil {
-		logger.Scene("page").With("project", projectID).With("theme", theme.ID).Warn("回填未挂主题页面失败")
+	if err := h.pages.AttachThemeToUnassigned(c.Request().Context(), form.ProjectID, theme.ID); err != nil {
+		logger.Scene("page").With("project", form.ProjectID).With("theme", theme.ID).Warn("回填未挂主题页面失败")
 	}
-	projectJump(c, true, themeCreatedMsg)
+	return web.SuccessMessage(themeCreatedMsg.Key, themeCreatedMsg.Fallback), nil
 }
 
 func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
@@ -255,23 +243,20 @@ func writeThemeExportFile(c *web.Ctx, name string, settings json.RawMessage) {
 	c.Bytes(http.StatusOK, "application/json; charset=utf-8", settings)
 }
 
-func (h *themeAdminHandle) ImportTheme(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.ThemeImportFormReq](c)
-	if err != nil || strings.TrimSpace(form.ID) == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
-		return
+func (h *themeAdminHandle) ImportTheme(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.ThemeImportFormReq](c)
+	if err != nil {
+		return nil, err
 	}
-	raw := strings.TrimSpace(form.Settings)
-	if raw == "" || !json.Valid([]byte(raw)) {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
-		return
+	raw := json.RawMessage(strings.TrimSpace(form.Settings))
+	if strings.TrimSpace(form.ID) == "" || !json.Valid(raw) {
+		return nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
 	}
-	if _, err := h.projects.ImportTheme(c.Request().Context(), form.ID, json.RawMessage(raw)); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
-		return
+	if _, err := h.projects.ImportTheme(c.Request().Context(), form.ID, raw); err != nil {
+		return nil, err
 	}
 	h.refreshThemePages(c, form.ID, nil)
-	projectJump(c, true, themeSettingsSavedMsg)
+	return web.SuccessMessage(themeSettingsSavedMsg.Key, themeSettingsSavedMsg.Fallback), nil
 }
 
 func (h *themeAdminHandle) CopyTheme(c *web.Ctx) {
