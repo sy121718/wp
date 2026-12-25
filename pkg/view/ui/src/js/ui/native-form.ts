@@ -5,10 +5,22 @@
     const started = new WeakSet<HTMLFormElement>();
     const replacing = new WeakMap<Element, AbortController>();
 
+    function insideOwnerScope(el: Element, owner: Element): boolean {
+        for (let cur = el.parentElement; cur && cur !== owner; cur = cur.parentElement) {
+            if (cur.tagName === 'FORM' ||
+                (typeof cur.hasAttribute === 'function' && (cur.hasAttribute('data-write-host') || cur.hasAttribute('data-widget')))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     function targetOf(form: HTMLFormElement, source: HTMLElement): Element | null {
         const key = source.getAttribute('data-write-target') || '';
         if (key === 'this') return form;
-        if (key === 'result') return form.querySelector('[data-write-result]');
+        if (key === 'result') {
+            return Array.from(form.querySelectorAll('[data-write-result]')).find(el => insideOwnerScope(el, form)) || null;
+        }
         return key.startsWith('#') ? document.getElementById(key.slice(1)) : null;
     }
 
@@ -49,7 +61,8 @@
     function statusBoxOf(form: HTMLFormElement): HTMLElement | null {
         const hidden = form.classList.contains('hidden-form') || form.hasAttribute('hidden') || isHiddenAncestor(form.parentElement);
         if (!hidden) {
-            const own = Array.from(form.querySelectorAll<HTMLElement>('[data-write-status]')).find(b => !isHiddenAncestor(b.parentElement));
+            const own = Array.from(form.querySelectorAll<HTMLElement>('[data-write-status]')).find(b =>
+                insideOwnerScope(b, form) && !isHiddenAncestor(b.parentElement));
             if (own) return own;
         }
         const host = form.closest('[data-write-host]');

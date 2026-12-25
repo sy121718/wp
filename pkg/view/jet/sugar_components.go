@@ -47,7 +47,7 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 					"data-write-result": "结果区由 x-action 自动生成，外部目标请用 target=\"#id\"",
 					"data-write-status": "状态区由 x-action 或独立宿主 [data-write-host] 统一管理",
 				}
-				defs[i].BodyBoundaryAttr = "data-write-host"
+				defs[i].BodyBoundaryAttrs = []string{"data-write-host", "data-widget"}
 			case "x-drawer-trigger":
 				bindResourceControl(&defs[i], "src", "GET", "label", "iconName")
 				for _, name := range []string{"data-drawer-open", "data-drawer-title", "data-drawer-size", "data-drawer-src"} {

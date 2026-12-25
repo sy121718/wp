@@ -1866,12 +1866,9 @@ func isHTMLSpace(b byte) bool {
 }
 
 // validateBodyForbiddenAttrs 检查配对组件正文直属作用范围内的禁止属性（含动态 Jet 分支），
-// 遇到同名宿主元素或 BodyBoundaryAttr 独立容器时暂停其内部子树检查，保留合法嵌套宿主。
+// 遇到原始文本元素、同名宿主元素或 BodyBoundaryAttr 独立容器时按真实匹配层级跳过整棵子树，
+// 确保每轮扫描严格前进并保留合法嵌套宿主与边界之后的冲突诊断。
 func (p *sugarParser) validateBodyForbiddenAttrs(start, end int, tagLabel string, spec SugarComponent) error {
-	type boundary struct {
-		tag string
-	}
-	var stack []boundary
 	i := start
 	for i < end {
 		if strings.HasPrefix(p.src[i:], "{*") {
@@ -1882,7 +1879,11 @@ func (p *sugarParser) validateBodyForbiddenAttrs(start, end int, tagLabel string
 			return nil
 		}
 		if strings.HasPrefix(p.src[i:], "{{") {
-			i = skipJetAction(p.src, i)
+			next := skipJetAction(p.src, i)
+			if next <= i {
+				return nil
+			}
+			i = next
 			continue
 		}
 		if strings.HasPrefix(p.src[i:], "<!--") {
@@ -1893,23 +1894,19 @@ func (p *sugarParser) validateBodyForbiddenAttrs(start, end int, tagLabel string
 			return nil
 		}
 		if p.src[i] != '<' {
-			next := strings.IndexAny(p.src[i:end], "<{")
-			if next < 0 {
-				break
+			// 已排除 {* 与 {{，普通字符（含裸左花括号）必须前进，避免 IndexAny 返回 0 死循环。
+			i++
+			if i < end {
+				if next := strings.IndexAny(p.src[i:end], "<{"); next >= 0 {
+					i += next
+				} else {
+					break
+				}
 			}
-			i += next
 			continue
 		}
 		if i+2 < end && p.src[i+1] == '/' {
-			closeName, closeEnd, ok := scanCloseTag(p.src, i, end)
-			if ok {
-				lower := strings.ToLower(closeName)
-				for k := len(stack) - 1; k >= 0; k-- {
-					if stack[k].tag == lower {
-						stack = stack[:k]
-						break
-					}
-				}
+			if _, closeEnd, ok := scanCloseTag(p.src, i, end); ok && closeEnd > i {
 				i = closeEnd
 				continue
 			}
@@ -1918,32 +1915,30 @@ func (p *sugarParser) validateBodyForbiddenAttrs(start, end int, tagLabel string
 		if err != nil {
 			return err
 		}
-		if !ok {
+		if !ok || openEnd <= i {
 			i++
 			continue
 		}
 		lowerTag := strings.ToLower(tagName)
-		if lowerTag == "script" || lowerTag == "style" {
-			if selfClosing {
-				i = openEnd
-				continue
-			}
-			if _, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag); found {
-				i = closeEnd
-				continue
-			}
-			return nil
-		}
+		isRawText := lowerTag == "script" || lowerTag == "style" || lowerTag == "textarea" ||
+			lowerTag == "title" || lowerTag == "xmp" || lowerTag == "iframe" ||
+			lowerTag == "noembed" || lowerTag == "noframes"
 		isBoundary := spec.Element != "" && lowerTag == strings.ToLower(spec.Element)
-		if !isBoundary && spec.BodyBoundaryAttr != "" {
+		if !isBoundary && len(spec.BodyBoundaryAttrs) > 0 {
 			for _, a := range attrs {
-				if strings.EqualFold(strings.TrimPrefix(a.rawName, ":"), spec.BodyBoundaryAttr) {
-					isBoundary = true
+				canon := strings.TrimPrefix(a.rawName, ":")
+				for _, b := range spec.BodyBoundaryAttrs {
+					if strings.EqualFold(canon, b) {
+						isBoundary = true
+						break
+					}
+				}
+				if isBoundary {
 					break
 				}
 			}
 		}
-		if len(stack) == 0 && !isBoundary {
+		if !isBoundary {
 			for _, a := range attrs {
 				canon := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:"))
 				if reason, bad := spec.ForbiddenBodyAttrs[canon]; bad {
@@ -1951,8 +1946,12 @@ func (p *sugarParser) validateBodyForbiddenAttrs(start, end int, tagLabel string
 				}
 			}
 		}
-		if isBoundary && !selfClosing && !htmlVoidElements[lowerTag] {
-			stack = append(stack, boundary{tag: lowerTag})
+		if (isRawText || isBoundary) && !selfClosing && !htmlVoidElements[lowerTag] {
+			if _, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag); found && closeEnd > i {
+				i = closeEnd
+				continue
+			}
+			return nil
 		}
 		i = openEnd
 	}

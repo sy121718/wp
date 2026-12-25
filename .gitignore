@@ -406,6 +406,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/micro_charts.js.gz
 /pkg/view/ui/assets/js/ui/modal.js
 /pkg/view/ui/assets/js/ui/native-form.js
+/pkg/view/ui/assets/js/ui/native-form.js.gz
 /pkg/view/ui/assets/js/ui/order_lines.js
 /pkg/view/ui/assets/js/ui/password-toggle.js
 /pkg/view/ui/assets/js/ui/perm-picker.js

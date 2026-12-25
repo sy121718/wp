@@ -66,6 +66,17 @@
         return false;
     }
 
+    function insideOwnerScope(el: Element, owner: Element): boolean {
+        // 沿 parentElement 检查至 owner，排除独立子宿主、子组件与子表单，同时兼容最小测试 mock。
+        for (var cur = el.parentElement; cur && cur !== owner; cur = cur.parentElement) {
+            if (cur.tagName === 'FORM' ||
+                (typeof cur.hasAttribute === 'function' && (cur.hasAttribute('data-write-host') || cur.hasAttribute('data-widget')))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     function statusOf(owner: Element): Element | null {
         // 隐藏表单或位于隐藏容器内的提示不可见，优先使用所属宿主的外置可见错误区。
         var hostForm = owner.closest?.('form');
@@ -76,10 +87,12 @@
         if (!hidden) {
             var allOwn = typeof owner.querySelectorAll === 'function' ? owner.querySelectorAll('[data-write-status]') : null;
             if (allOwn && allOwn.length) {
-                own = Array.from(allOwn).find(function (box) { return !isHiddenAncestor(box.parentElement); }) || null;
+                own = Array.from(allOwn).find(function (box) {
+                    return insideOwnerScope(box, owner) && !isHiddenAncestor(box.parentElement);
+                }) || null;
             } else if (typeof owner.querySelector === 'function') {
                 var singleOwn = owner.querySelector('[data-write-status]');
-                own = singleOwn && !isHiddenAncestor(singleOwn.parentElement) ? singleOwn : null;
+                own = singleOwn && insideOwnerScope(singleOwn, owner) && !isHiddenAncestor(singleOwn.parentElement) ? singleOwn : null;
             }
         }
         if (own) return own;
