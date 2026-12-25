@@ -465,6 +465,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/token_search.js
 /pkg/view/ui/assets/js/ui/transfer_lines.js
 /pkg/view/ui/assets/js/ui/tree-table.js
+/pkg/view/ui/assets/js/ui/upload_queue.js
+/pkg/view/ui/assets/js/ui/upload_queue.js.gz
 /pkg/view/ui/assets/js/ui/vernier.js
 /pkg/view/ui/assets/js/ui/vernier.js.gz
 # END assetbuild

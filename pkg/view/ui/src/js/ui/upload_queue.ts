@@ -5,6 +5,13 @@
  *   - 每个队列条目使用单调自增 uid 标识，绝不用 file.name 作键：
  *     同一文件重复选择、同名不同文件均独立保留顺序与状态；
  *   - 文件名一律经 textContent 输出，避免 XSS；
+ *   - 每次被接受的上传尝试在发起时刻读取当前 data-uq-action 与字段名，
+ *     后续 DOM 切换不会篡改在途请求；
+ *   - 严格响应校验：复用 WBUI.writeBase.readJSON（同源、redirect:'error'、
+ *     拒绝 X-UI-Action、要求 application/json、要求 body.code === HTTP 状态、
+ *     要求字符串 message、要求对象 data；带 data-uq-require-id 时要求有效 data.id）；
+ *   - 所有入口统一执行客户端提示上限校验（超限 1 字节零请求、不可重试，仅可移除）；
+ *     服务端规则保持权威；
  *   - 无真实字节进度时渲染不定进度（<progress> 不设 value），不伪造百分比；
  *   - 取消仅中止浏览器请求（AbortController）并丢弃迟到响应，不承诺回滚服务端；
  *   - 移除/销毁时中止在途请求并回收所有 object URL 与监听。
@@ -25,6 +32,7 @@
     interface UploadTransportResult {
         ok: boolean;
         message?: string;
+        retryable?: boolean;
     }
 
     type UploadTransport = (
@@ -34,6 +42,7 @@
             action: string;
             field: string;
             signal: AbortSignal;
+            requireId: boolean;
             onProgress?: (loaded: number, total: number) => void;
         }
     ) => Promise<UploadTransportResult>;
@@ -42,6 +51,7 @@
         uid: string;
         file: File;
         status: ItemStatus;
+        retryable: boolean;
         attempt: number;
         error: string;
         controller: AbortController | null;
@@ -55,6 +65,10 @@
     var uidSeq = 0;
     var customTransport: UploadTransport | null = null;
 
+    function isRecord(v: unknown): v is Record<string, unknown> {
+        return !!v && typeof v === 'object' && !Array.isArray(v);
+    }
+
     function formatSize(bytes: number): string {
         if (!Number.isFinite(bytes) || bytes < 0) { return ''; }
         if (bytes < 1024) { return bytes + ' B'; }
@@ -62,9 +76,41 @@
         return (bytes / 1024 / 1024).toFixed(1) + ' MB';
     }
 
-    function csrfToken(): string {
+    function readCSRFToken(): string {
         var meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
-        return meta ? (meta.content || '') : '';
+        if (meta && meta.content) { return meta.content; }
+        var hidden = document.querySelector<HTMLInputElement>('input[name="csrf_token"]');
+        return hidden && hidden.value ? hidden.value : '';
+    }
+
+    function isSameOriginAction(action: string): boolean {
+        if (!action) { return false; }
+        if (typeof URL !== 'function' || !global.location || !global.location.href) {
+            return action.charAt(0) === '/';
+        }
+        try {
+            var resolved = new URL(action, global.location.href);
+            return resolved.origin === global.location.origin;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function readStrictJSON(resp: Response): Promise<{ code: number; message: string; data: unknown }> {
+        if (WBUI && WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function') {
+            return WBUI.writeBase.readJSON(resp);
+        }
+        // 与 request.ts readJSON 严格同口径：拒绝重定向、X-UI-Action、非 JSON 与缺字段。
+        if (resp.redirected || resp.headers.get('X-UI-Action') !== null ||
+            !/^application\/json(?:;|$)/i.test(resp.headers.get('Content-Type') || '')) {
+            return Promise.reject(new Error('Invalid response protocol'));
+        }
+        return resp.json().then(function (body: unknown) {
+            if (!isRecord(body) || typeof body.code !== 'number' || body.code !== resp.status || typeof body.message !== 'string') {
+                throw new Error('Invalid response body');
+            }
+            return { code: body.code, message: body.message, data: body.data };
+        });
     }
 
     function defaultTransport(
@@ -72,32 +118,46 @@
         ctx: Parameters<UploadTransport>[1]
     ): Promise<UploadTransportResult> {
         if (!ctx.action) {
-            return Promise.resolve({ ok: false, message: 'No upload endpoint configured' });
+            return Promise.resolve({ ok: false, message: 'No upload endpoint configured', retryable: false });
+        }
+        if (!isSameOriginAction(ctx.action)) {
+            return Promise.resolve({ ok: false, message: 'Cross-origin upload rejected', retryable: false });
         }
         var fd = new FormData();
         fd.append(ctx.field || 'file', file);
         var headers: Record<string, string> = {};
-        var token = csrfToken();
+        var token = readCSRFToken();
         if (token) { headers['X-CSRF-Token'] = token; }
         return fetch(ctx.action, {
             method: 'POST',
+            redirect: 'error',
+            credentials: 'same-origin',
             headers: headers,
             body: fd,
             signal: ctx.signal
         }).then(function (resp) {
-            return resp.json().catch(function () { return null; }).then(function (body) {
-                var code = body && typeof body.code === 'number' ? body.code : resp.status;
-                var msg = body && typeof body.message === 'string' ? body.message : '';
-                if (!resp.ok || (code !== 200 && code !== 201)) {
-                    return { ok: false, message: msg || ('HTTP ' + resp.status) };
+            return readStrictJSON(resp).then(function (body) {
+                if (!resp.ok || (body.code !== 200 && body.code !== 201)) {
+                    return { ok: false, message: body.message || ('HTTP ' + resp.status), retryable: true };
                 }
-                return { ok: true, message: msg };
+                if (!isRecord(body.data)) {
+                    return { ok: false, message: 'Missing upload record data', retryable: true };
+                }
+                if (ctx.requireId) {
+                    var id = body.data.id;
+                    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+                        return { ok: false, message: 'Missing valid attachment id', retryable: true };
+                    }
+                }
+                return { ok: true, message: body.message };
+            }, function () {
+                return { ok: false, message: resp.ok ? 'Invalid JSON receipt' : ('HTTP ' + resp.status), retryable: true };
             });
         }).catch(function (err: unknown) {
             if (err && (err as { name?: string }).name === 'AbortError') {
                 throw err;
             }
-            return { ok: false, message: err instanceof Error ? err.message : 'Network error' };
+            return { ok: false, message: err instanceof Error ? err.message : 'Network error', retryable: true };
         });
     }
 
@@ -113,11 +173,35 @@
         if (!input || !list) { return; }
 
         root.setAttribute('data-uq-enhanced', '1');
-        var action = root.getAttribute('data-uq-action') || '';
-        var field = root.getAttribute('data-uq-field') || 'file';
-        var maxBytes = Number(root.getAttribute('data-uq-max-bytes') || '0');
         var items: QueueItem[] = [];
         var lifecycle = new AbortController();
+
+        function currentMaxBytes(): number {
+            var n = Number(root.getAttribute('data-uq-max-bytes') || '0');
+            return Number.isFinite(n) && n > 0 ? n : 0;
+        }
+
+        function currentAction(): string {
+            return (root.getAttribute('data-uq-action') || '').trim();
+        }
+
+        function currentField(): string {
+            var explicit = (root.getAttribute('data-uq-field') || '').trim();
+            if (explicit) { return explicit; }
+            return (input!.getAttribute('name') || '').trim() || 'file';
+        }
+
+        function currentRequireId(): boolean {
+            return root.getAttribute('data-uq-require-id') === '1';
+        }
+
+        function validateFile(file: File): string | null {
+            var maxBytes = currentMaxBytes();
+            if (maxBytes > 0 && file.size > maxBytes) {
+                return msg(root, 'size-limit', '超出服务端提示的上限') + ' (' + formatSize(maxBytes) + ')';
+            }
+            return null;
+        }
 
         function syncListVisibility(): void {
             list!.hidden = items.length === 0;
@@ -149,7 +233,7 @@
                 cancelBtn.textContent = msg(root, 'cancel', '取消');
                 cancelBtn.addEventListener('click', function () { cancelItem(item); });
                 item.actionsEl.appendChild(cancelBtn);
-            } else if (item.status === 'error' || item.status === 'cancelled') {
+            } else if ((item.status === 'error' && item.retryable) || item.status === 'cancelled') {
                 var retryBtn = document.createElement('button');
                 retryBtn.type = 'button';
                 retryBtn.className = 'btn btn-sm';
@@ -197,11 +281,24 @@
 
         function startItem(item: QueueItem): void {
             if (lifecycle.signal.aborted) { return; }
+            // 所有入口（含程序化重试）统一校验；不可重试错误禁止发出任何请求。
+            var limitErr = validateFile(item.file);
+            if (limitErr) {
+                item.status = 'error';
+                item.retryable = false;
+                item.error = limitErr;
+                renderItem(item);
+                return;
+            }
+            var reqAction = currentAction();
+            var reqField = currentField();
+            var reqRequireId = currentRequireId();
             var myAttempt = ++item.attempt;
             if (item.controller) { item.controller.abort(); }
             var ctrl = new AbortController();
             item.controller = ctrl;
             item.status = 'uploading';
+            item.retryable = true;
             item.error = '';
             // 默认不定进度（不设 value，避免伪造百分比）。
             item.progressEl.removeAttribute('value');
@@ -211,9 +308,10 @@
             Promise.resolve().then(function () {
                 return transport(item.file, {
                     root: root,
-                    action: action,
-                    field: field,
+                    action: reqAction,
+                    field: reqField,
                     signal: ctrl.signal,
+                    requireId: reqRequireId,
                     onProgress: function (loaded: number, total: number) {
                         if (item.attempt !== myAttempt || item.status !== 'uploading') { return; }
                         if (Number.isFinite(total) && total > 0 && Number.isFinite(loaded) && loaded >= 0) {
@@ -228,9 +326,11 @@
                 item.controller = null;
                 if (result && result.ok) {
                     item.status = 'success';
+                    item.retryable = false;
                     item.error = '';
                 } else {
                     item.status = 'error';
+                    item.retryable = result && result.retryable === false ? false : true;
                     item.error = (result && result.message) || '';
                 }
                 renderItem(item);
@@ -243,6 +343,7 @@
                 item.controller = null;
                 if (err && (err as { name?: string }).name === 'AbortError') { return; }
                 item.status = 'error';
+                item.retryable = true;
                 item.error = err instanceof Error ? err.message : '';
                 renderItem(item);
             });
@@ -306,6 +407,7 @@
                     uid: uid,
                     file: file,
                     status: 'pending',
+                    retryable: true,
                     attempt: 0,
                     error: '',
                     controller: null,
@@ -318,15 +420,16 @@
                 items.push(item);
                 syncListVisibility();
 
-                // 前端体积提示仍尊重服务端权威：超过提示上限时给出可重试错误而不静默吞掉。
-                if (maxBytes > 0 && file.size > maxBytes) {
+                var limitErr = validateFile(file);
+                if (limitErr) {
                     item.status = 'error';
-                    item.error = msg(root, 'size-limit', '超出服务端提示的上限') + ' (' + formatSize(maxBytes) + ')';
+                    item.retryable = false;
+                    item.error = limitErr;
                     renderItem(item);
                     return;
                 }
                 renderItem(item);
-                if (action || customTransport) {
+                if (currentAction() || customTransport) {
                     startItem(item);
                 }
             });

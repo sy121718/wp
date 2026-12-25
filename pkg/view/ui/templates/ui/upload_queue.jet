@@ -1,10 +1,12 @@
 {* upload_queue.jet — 公共多文件选择与上传队列骨架（渐进增强：禁用脚本仍可使用原生 file input）。
-   说明：仅负责选择入口、队列状态、取消、手动重试与安全文本展示；multipart、CSRF、权限与校验均以服务端为准。 *}
-{{block uploadQueue(id, name="file", action="", accept="", maxSizeLabel="", maxBytes=0, multiple=true, fieldName="file", hint="", dropLabel="", pickLabel="", className="")}}<div class="uq{{if className != ""}} {{className}}{{end}}"
+   说明：仅负责选择入口、队列状态、取消、手动重试与安全文本展示；multipart、CSRF、权限与校验均以服务端为准。
+   fieldName 留空时默认与原生 input 的 name 保持一致。 *}
+{{block uploadQueue(id, name="file", action="", accept="", maxSizeLabel="", maxBytes=0, multiple=true, fieldName="", hint="", dropLabel="", pickLabel="", requireId=false, className="")}}<div class="uq{{if className != ""}} {{className}}{{end}}"
      data-upload-queue
      {{if action != ""}}data-uq-action="{{action}}"{{end}}
-     data-uq-field="{{fieldName}}"
+     data-uq-field="{{if fieldName != ""}}{{fieldName}}{{else}}{{name}}{{end}}"
      {{if maxBytes > 0}}data-uq-max-bytes="{{maxBytes}}"{{end}}
+     {{if requireId}}data-uq-require-id="1"{{end}}
      data-uq-msg-pending="{{t("uqStatusPending", "等待中")}}"
      data-uq-msg-uploading="{{t("uqUploading", "上传中…")}}"
      data-uq-msg-success="{{t("uqStatusSuccess", "已完成")}}"

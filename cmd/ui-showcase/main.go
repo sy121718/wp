@@ -352,7 +352,18 @@ func newShowcaseHandler() (http.Handler, error) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": msg})
 	})
 
-	// 模拟上传端点（供第四期 B 组上传队列演示，仅内存响应，零落盘、零数据库）。
+	// 模拟上传端点（供第四期 B 组上传队列演示，严格流式 MultipartReader 读取、零落盘、零数据库、5 MiB 上限）。
+	const showcaseUploadMaxBytes int64 = 5 << 20
+	const showcaseUploadMaxBody int64 = showcaseUploadMaxBytes + (64 << 10)
+	writeUploadJSON := func(w http.ResponseWriter, status int, msg string, data any) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(status)
+		payload := map[string]any{"code": status, "message": msg}
+		if data != nil {
+			payload["data"] = data
+		}
+		_ = json.NewEncoder(w).Encode(payload)
+	}
 	mux.HandleFunc("POST /showcase/mock-upload", func(w http.ResponseWriter, r *http.Request) {
 		mode := r.URL.Query().Get("mode")
 		if mode == "" {
@@ -365,18 +376,73 @@ func newShowcaseHandler() (http.Handler, error) {
 				return
 			}
 		}
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		if mode == "fail" {
-			w.WriteHeader(http.StatusUnprocessableEntity)
-			_ = json.NewEncoder(w).Encode(map[string]any{"code": 422, "message": "Simulated upload rejected (mock)"})
+		if r.Body == nil {
+			writeUploadJSON(w, http.StatusBadRequest, "Empty upload body", nil)
 			return
 		}
-		_ = r.ParseMultipartForm(4 << 20)
-		name := "mock-file"
-		if r.MultipartForm != nil && len(r.MultipartForm.File["file"]) > 0 {
-			name = r.MultipartForm.File["file"][0].Filename
+		r.Body = http.MaxBytesReader(w, r.Body, showcaseUploadMaxBody)
+		mr, err := r.MultipartReader()
+		if err != nil {
+			writeUploadJSON(w, http.StatusUnsupportedMediaType, "Expected multipart/form-data", nil)
+			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": "Simulated upload succeeded", "data": map[string]any{"name": name}})
+		var fileName string
+		var fileSize int64
+		var gotFile bool
+		for {
+			part, perr := mr.NextPart()
+			if perr == io.EOF {
+				break
+			}
+			if perr != nil {
+				var maxErr *http.MaxBytesError
+				if strings.Contains(perr.Error(), "request body too large") || maxErr != nil {
+					writeUploadJSON(w, http.StatusRequestEntityTooLarge, "File exceeds 5 MiB limit", nil)
+					return
+				}
+				writeUploadJSON(w, http.StatusBadRequest, "Invalid multipart stream", nil)
+				return
+			}
+			field := part.FormName()
+			if field != "file" {
+				_ = part.Close()
+				writeUploadJSON(w, http.StatusBadRequest, "Unexpected field: "+field, nil)
+				return
+			}
+			if part.FileName() == "" {
+				_ = part.Close()
+				writeUploadJSON(w, http.StatusBadRequest, "Missing file part", nil)
+				return
+			}
+			if gotFile {
+				_ = part.Close()
+				writeUploadJSON(w, http.StatusBadRequest, "Only one file per request is supported", nil)
+				return
+			}
+			// 流式计数并丢弃内容，绝不落临时文件；超过 5 MiB 立即拒绝。
+			n, cerr := io.Copy(io.Discard, io.LimitReader(part, showcaseUploadMaxBytes+1))
+			_ = part.Close()
+			if cerr != nil {
+				writeUploadJSON(w, http.StatusBadRequest, "Failed reading file stream", nil)
+				return
+			}
+			if n > showcaseUploadMaxBytes {
+				writeUploadJSON(w, http.StatusRequestEntityTooLarge, "File exceeds 5 MiB limit", nil)
+				return
+			}
+			fileName = part.FileName()
+			fileSize = n
+			gotFile = true
+		}
+		if !gotFile {
+			writeUploadJSON(w, http.StatusBadRequest, "Missing file field", nil)
+			return
+		}
+		if mode == "fail" {
+			writeUploadJSON(w, http.StatusUnprocessableEntity, "Simulated upload rejected (mock)", nil)
+			return
+		}
+		writeUploadJSON(w, http.StatusOK, "Simulated upload succeeded", map[string]any{"name": fileName, "size": fileSize})
 	})
 
 	mux.HandleFunc("GET /showcase/hits", func(w http.ResponseWriter, _ *http.Request) {
