@@ -10,9 +10,9 @@
     <section x-list-card :title='t("imRptListTit", "定时汇报任务")'>
         <template x-slot="actions">
             {{if canSave && selectedProject != ""}}
-            <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                    data-drawer-title="{{ t("imRptNew", "新建汇报任务") }}"
-                    data-drawer-src="{{ route("admin.imbot.reportNew", "project", selectedProject) }}">＋ {{ t("imRptNew", "新建汇报任务") }}</button>
+            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    :src='route("admin.imbot.reportNew", "project", selectedProject)'
+                    t:title="imRptNew|新建汇报任务">＋ <span t="imRptNew">新建汇报任务</span></button>
             {{end}}
             {{if len(.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/imbot/reports">
@@ -25,16 +25,17 @@
             {{end}}
         </template>
 
-        <table x-table class="data-table data-table-wide" :selectable='false'>
-<template x-slot="head"><th>{{ t("imRptName", "任务名称") }}</th>
-            <th>{{ t("imRptBot", "发送机器人") }}</th>
-            <th>{{ t("imRptTarget", "接收目标") }}</th>
-            <th>{{ t("imRptCron", "Cron 表达式") }}</th>
-            <th>{{ t("imAiSummary", "AI 经营简评") }}</th>
-            <th>{{ t("imRptLastRun", "最近执行") }}</th>
-            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></template>
+        <table x-table class="data-table data-table-wide" :actions="true" :actionsLabel='t("uiColActions", "操作")'>
+<template x-slot="head">
+    <th t="imRptName">任务名称</th>
+    <th t="imRptBot">发送机器人</th>
+    <th t="imRptTarget">接收目标</th>
+    <th t="imRptCron">Cron 表达式</th>
+    <th t="imAiSummary">AI 经营简评</th>
+    <th t="imRptLastRun">最近执行</th>
+</template>
             {{if len(.Jobs) == 0}}
-            <tr x-empty-row :cols='7' :title='t("imRptEmpty", "还没有配置任何数据汇报任务。")' :selectable='false'></tr>
+            <tr x-empty-row :title='t("imRptEmpty", "还没有配置任何数据汇报任务。")'></tr>
             {{else}}
             {{range _, j := .Jobs}}
             <tr>
@@ -58,14 +59,14 @@
                     {{if !j.LastRunTime.IsZero()}}<div class="form-hint">{{dateTime(j.LastRunTime)}}</div>{{end}}
                     {{if j.LastError != ""}}<div class="form-hint">{{j.LastError}}</div>{{end}}
                 </td>
-                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                <td x-row-actions>
                     {{if canRun}}
                     <button data-requires-js hidden type="submit" form="report-run-{{j.ID}}" class="btn btn-sm">{{ t("imActRunNow", "立即发送") }}</button>
                     {{end}}
                     {{if canSave}}
-                    <button type="button" class="btn btn-sm" data-drawer-open
-                            data-drawer-title="{{ t("imRptEdit", "编辑汇报任务") }}"
-                            data-drawer-src="{{ route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID) }}">{{ t("imActEdit", "编辑") }}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm"
+                            :src='route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID)'
+                            t:title="imRptEdit|编辑汇报任务" t="imActEdit">编辑</button>
                     {{end}}
                     {{if canDel}}
                     <button data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger">{{ t("imActDel", "删除") }}</button>
@@ -78,9 +79,7 @@
 
         {{if canRun}}
         {{range _, j := .Jobs}}
-        <form data-write id="report-run-{{j.ID}}" method="post" action="/api/imbot/report/run" class="hidden-form"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("report-run-%s", j.ID)' action="/api/imbot/report/run" reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
             <div data-write-result hidden></div>
@@ -91,9 +90,7 @@
 
         {{if canDel}}
         {{range _, j := .Jobs}}
-        <form data-write id="report-del-{{j.ID}}" method="post" action="/api/imbot/report/delete" class="hidden-form"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("report-del-%s", j.ID)' action="/api/imbot/report/delete" reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
             <div data-write-result hidden></div>
