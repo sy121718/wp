@@ -60,6 +60,9 @@ function initBottomSheets() {
             try { handleEl.setPointerCapture(pointerId); } catch {}
         });
 
+        var mq = skyReducedMotion();
+        var reducedMotion = !!(mq && mq.matches);
+
         handleEl.addEventListener('pointermove', function (e: PointerEvent) {
             if (!dragging || e.pointerId !== pointerId) return;
             var now = e.timeStamp || Date.now();
@@ -74,7 +77,9 @@ function initBottomSheets() {
             } else {
                 dy = raw;
             }
-            sheetEl.style.transform = 'translateY(' + dy.toFixed(1) + 'px)';
+            if (!reducedMotion) {
+                sheetEl.style.transform = 'translateY(' + dy.toFixed(1) + 'px)';
+            }
         });
 
         function finishDrag(e: PointerEvent): void {

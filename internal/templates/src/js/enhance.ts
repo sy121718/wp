@@ -322,6 +322,76 @@ function skyReducedMotion(): MediaQueryList | null {
         : null;
 }
 
+/** 是否支持精细指针且允许悬停动效（未开启减少动效）。 */
+function skyCanHoverFine(): boolean {
+    try {
+        return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+            && !(skyReducedMotion()?.matches);
+    } catch {
+        return false;
+    }
+}
+
+type SkyPointerTrackHandlers = {
+    onEnter?(): void;
+    onMove(nx: number, ny: number, clientX: number, clientY: number): void;
+    onLeave?(): void;
+};
+
+/** 归一化指针追踪（精细指针 + 减动效守卫 + rAF 合帧 + 离场清理）。 */
+function skyBindPointerTrack(el: HTMLElement, handlers: SkyPointerTrackHandlers): void {
+    if (!skyCanHoverFine()) return;
+    var raf = 0;
+    var nx = 0.5, ny = 0.5, cx = 0, cy = 0;
+    function flush(): void {
+        raf = 0;
+        handlers.onMove(nx, ny, cx, cy);
+    }
+    el.addEventListener('pointerenter', function () {
+        if (handlers.onEnter) handlers.onEnter();
+    });
+    el.addEventListener('pointermove', function (ev: PointerEvent) {
+        var rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        cx = ev.clientX;
+        cy = ev.clientY;
+        nx = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+        ny = Math.max(0, Math.min(1, (cy - rect.top) / rect.height));
+        if (!raf) raf = window.requestAnimationFrame(flush);
+    }, { passive: true });
+    el.addEventListener('pointerleave', function () {
+        if (raf) {
+            window.cancelAnimationFrame(raf);
+            raf = 0;
+        }
+        if (handlers.onLeave) handlers.onLeave();
+    });
+}
+
+/** 一次性入视口触发：减动效或不支持 IntersectionObserver 时立即执行终态回调。返回取消监听函数。 */
+function skyOnEnterViewport(el: HTMLElement, onEnter: () => void, threshold?: number): () => void {
+    var mq = skyReducedMotion();
+    if ((mq && mq.matches) || typeof IntersectionObserver === 'undefined') {
+        onEnter();
+        return function () {};
+    }
+    var done = false;
+    var io = new IntersectionObserver(function (entries) {
+        if (done) return;
+        if (entries.some(function (entry) { return entry.isIntersecting; })) {
+            done = true;
+            io.disconnect();
+            onEnter();
+        }
+    }, { threshold: threshold === undefined ? 0.22 : threshold });
+    io.observe(el);
+    return function () {
+        done = true;
+        io.disconnect();
+    };
+}
+
 function skyScrollBehavior(smooth: boolean, mq: MediaQueryList | null): ScrollBehavior {
     return smooth && !(mq && mq.matches) ? 'smooth' : 'instant';
 }

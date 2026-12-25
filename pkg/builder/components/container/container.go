@@ -395,6 +395,10 @@ type StyleExProps struct {
 
 	ContentVisibility bool `json:"contentVisibility,omitempty" ct:"bool,sec=background,label=视口外跳过渲染"`
 
+	Spotlight bool `json:"spotlight,omitempty" ct:"bool,sec=motion,label=聚光灯网格"`
+
+	ScrollDepth bool `json:"scrollDepth,omitempty" ct:"bool,sec=motion,label=滚动景深视差"`
+
 	Order int `json:"order,omitempty" ct:"int,min=-1,max=99,sec=layout,label=排序值"`
 
 	GroupParent bool `json:"groupParent,omitempty"`
@@ -924,6 +928,8 @@ func cssVarsTail(p *Props) map[string]string {
 		"containerQuery":       core.BoolVar(p.StyleEx.ContainerQuery),
 		"cardLayoutHorizontal": core.BoolVar(p.StyleEx.CardLayout == "horizontal"),
 		"contentVisibility":    core.BoolVar(p.StyleEx.ContentVisibility),
+		"spotlight":            core.BoolVar(p.StyleEx.Spotlight),
+		"scrollDepth":          core.BoolVar(p.StyleEx.ScrollDepth),
 		"safeAreaDecls":        safeArea,
 		"hasOverlay":           core.BoolVar(p.StyleEx.Overlay != ""),
 		"overlay":              p.StyleEx.Overlay,
@@ -1295,6 +1301,12 @@ func init() {
 		Feats:  []string{"data-cursor-text"},
 		Source: enhanceCursorJS,
 	})
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:           []string{"initSpotlightGrids"},
+		Feats:         []string{"data-spotlight"},
+		Source:        enhanceSpotlightJS,
+		DeferViewport: true,
+	})
 }
 
 //go:embed container.jet
@@ -1305,3 +1317,6 @@ var enhanceBgJS string
 
 //go:embed assets/enhance-cursor.js
 var enhanceCursorJS string
+
+//go:embed assets/enhance-spotlight.js
+var enhanceSpotlightJS string

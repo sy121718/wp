@@ -4,7 +4,8 @@
     function initCardStacks() {
         var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-drag]');
         if (!roots.length) return;
-        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var mq = skyReducedMotion();
+        var reduce = !!(mq && mq.matches);
         var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
             if (root.dataset.dragBound === '1') return;
@@ -18,15 +19,15 @@
             var KEY_STEP = 15;   // 方向键每步 15°
             var PER_PX = 0.5;    // 指针每像素 0.5°：转满一圈约 720px 行程
             var stacked = !reduce && ioSupported;
-            var io: IntersectionObserver | null = null;
+            var cancelObserve: (() => void) | null = null;
             if (stacked) root.dataset.dragStacked = '1';
             function unfold() {
                 if (!stacked) return;
                 stacked = false;
                 delete root.dataset.dragStacked;
-                if (io) {
-                    io.disconnect();
-                    io = null;
+                if (cancelObserve) {
+                    cancelObserve();
+                    cancelObserve = null;
                 }
             }
             // 用箭头函数：函数声明会丢失外层对 track 的判空窄化。
@@ -67,12 +68,7 @@
             });
             if (stacked) {
                 requestAnimationFrame(function () {
-                    io = new IntersectionObserver(function (entries) {
-                        if (entries.some(function (entry) { return entry.isIntersecting; })) {
-                            requestAnimationFrame(unfold);
-                        }
-                    }, { threshold: 0.22 });
-                    io.observe(root);
+                    cancelObserve = skyOnEnterViewport(root, function () { requestAnimationFrame(unfold); }, 0.22);
                 });
             }
         });

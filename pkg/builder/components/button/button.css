@@ -117,9 +117,23 @@
 @endif
 
 /* 块级铺满（三端各自独立，互不干扰）。 */
+@if magnetic
+& {
+  --sky-mag-x: 0px;
+  --sky-mag-y: 0px;
+  translate: var(--sky-mag-x) var(--sky-mag-y);
+  transition: translate 380ms {{springBouncy}}, background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  will-change: translate;
+}
+&.is-magnetized {
+  transition-duration: 90ms;
+  transition-timing-function: ease-out;
+}
+@endif
+
 @if pressJelly
 & {
-  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition: transform 280ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @hover &:hover {
   transform: translateY(-1px) scale(1.025, 0.985);

@@ -499,7 +499,7 @@ function initDitherbg(): void {
         var speedName = root.dataset.speed || 'calm';
 
         var speedScale = speedName === 'still' ? 0 : speedName === 'normal' ? 1.0 : 0.55;
-        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var prefersReduced = !!(skyReducedMotion()?.matches);
         var canAnimate = speedScale > 0 && !prefersReduced;
 
         var width = 0, height = 0, rafId = 0, inView = true, time = 0.4, lastTs = 0;

@@ -14,8 +14,7 @@
             var showDaysAttr = el.getAttribute('data-show-days');
             var showDays = showDaysAttr === '1' || showDaysAttr === 'true';
             var flipMode = el.getAttribute('data-flip') === '1';
-            var reduced = typeof window.matchMedia === 'function' &&
-                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var reduced = !!(skyReducedMotion()?.matches);
             var nums = el.querySelectorAll<HTMLElement>('.cd-num');
             if (!nums.length) return;
             var hasExpiredEl = !!el.querySelector('.cd-expired');

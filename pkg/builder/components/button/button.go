@@ -147,6 +147,7 @@ type Props struct {
 	Block      Block  `json:"block,omitempty" ct:"group"`
 	Variant     string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
 	PressEffect string `json:"pressEffect,omitempty" ct:"select,=标准按压,jelly=果冻弹跳,sec=style,label=按压手感" l10n:"-"`
+	Magnetic    bool   `json:"magnetic,omitempty" ct:"bool,sec=motion,label=磁吸指针跟随"`
 	HoldMs      int    `json:"holdMs,omitempty" ct:"int,min=0,max=5000,sec=content,label=按住确认时长(ms)" l10n:"-"`
 	Palette     string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
 
@@ -492,6 +493,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"iconShiftOn":      core.BoolVar(iconShiftOn),
 		"iconShift":        iconShift,
 		"pressJelly":       core.BoolVar(p.PressEffect == "jelly"),
+		"magnetic":         core.BoolVar(p.Magnetic),
+		"springBouncy":     core.SpringBouncyCurve,
 		"blockDesktop":     core.BoolVar(p.Block.Desktop),
 		"blockTablet":      core.BoolVar(p.Block.Tablet),
 		"blockMobile":      core.BoolVar(p.Block.Mobile),
@@ -601,7 +604,16 @@ func isSafeURL(s string) bool {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("button", buttonTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:           []string{"initMagneticButtons"},
+		Feats:         []string{"data-magnetic"},
+		Source:        enhanceJS,
+		DeferViewport: true,
+	})
 }
 
 //go:embed button.jet
 var buttonTemplate string
+
+//go:embed assets/enhance.js
+var enhanceJS string

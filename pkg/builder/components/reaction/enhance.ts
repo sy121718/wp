@@ -3,8 +3,7 @@ function initReaction(): void {
     var roots = document.querySelectorAll<HTMLElement>('[data-reaction]');
     if (!roots.length) return;
 
-    var reduced = typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduced = !!(skyReducedMotion()?.matches);
 
     // 预置 6 组散射轨道（dx, dy, rotate），避免无谓波动。
     var orbits: Array<[number, number, number]> = [

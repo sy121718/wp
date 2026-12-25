@@ -71,7 +71,8 @@ function initMatrixDigits(): void {
         el.dataset.matrixBound = '1';
 
         const rawScreen = el.querySelector<HTMLElement>('.sky-md-screen');
-        const rawGrid = el.querySelector<HTMLElement>('.sky-md-grid');
+        const mode = el.dataset.mdMode === 'splitflap' ? 'splitflap' : 'led';
+        const rawGrid = el.querySelector<HTMLElement>(mode === 'splitflap' ? '.sky-md-flaps' : '.sky-md-grid');
         if (!rawScreen || !rawGrid) return;
         const screenEl: HTMLElement = rawScreen;
         const gridEl: HTMLElement = rawGrid;
@@ -85,8 +86,69 @@ function initMatrixDigits(): void {
         var cur = 0;
         var timerId = 0;
         var visible = false;
+        var mq = skyReducedMotion();
+        var reducedMotion = !!(mq && mq.matches);
+
+        function makeFlap(ch: string, idx: number): HTMLElement {
+            var span = document.createElement('span');
+            span.className = 'sky-md-flap';
+            span.style.setProperty('--flap-i', String(idx));
+            var top = document.createElement('span');
+            top.className = 'sky-md-flap-half sky-md-flap-top';
+            var topB = document.createElement('b');
+            topB.textContent = ch;
+            top.appendChild(topB);
+            var bot = document.createElement('span');
+            bot.className = 'sky-md-flap-half sky-md-flap-bot';
+            var botB = document.createElement('b');
+            botB.textContent = ch;
+            bot.appendChild(botB);
+            span.appendChild(top);
+            span.appendChild(bot);
+            return span;
+        }
+
+        function renderFlaps(text: string): void {
+            screenEl.setAttribute('aria-label', text);
+            var chars = Array.from(text);
+            var existing = gridEl.querySelectorAll<HTMLElement>('.sky-md-flap');
+            if (existing.length !== chars.length) {
+                var frag = document.createDocumentFragment();
+                for (var i = 0; i < chars.length; i++) {
+                    frag.appendChild(makeFlap(chars[i], i));
+                }
+                gridEl.textContent = '';
+                gridEl.appendChild(frag);
+                existing = gridEl.querySelectorAll<HTMLElement>('.sky-md-flap');
+            }
+            for (var c = 0; c < chars.length; c++) {
+                (function (flap, nextCh, idx) {
+                    var topB = flap.querySelector('.sky-md-flap-top b');
+                    var botB = flap.querySelector('.sky-md-flap-bot b');
+                    if (!topB || !botB || topB.textContent === nextCh) return;
+                    if (reducedMotion) {
+                        topB.textContent = nextCh;
+                        botB.textContent = nextCh;
+                        return;
+                    }
+                    window.setTimeout(function () {
+                        flap.classList.remove('is-flipping');
+                        void flap.offsetWidth;
+                        flap.classList.add('is-flipping');
+                        window.setTimeout(function () {
+                            topB.textContent = nextCh;
+                            botB.textContent = nextCh;
+                        }, 180);
+                    }, idx * 35);
+                })(existing[c], chars[c], c);
+            }
+        }
 
         function renderText(text: string): void {
+            if (mode === 'splitflap') {
+                renderFlaps(text);
+                return;
+            }
             screenEl.setAttribute('aria-label', text);
             var chars = Array.from(text);
             var existing = gridEl.querySelectorAll<HTMLElement>('.sky-md-char');

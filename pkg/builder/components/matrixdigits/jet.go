@@ -67,6 +67,8 @@ type View struct {
 	IntervalMs   int
 	AutoPlay     bool
 	HasMulti     bool
+	SplitFlap    bool
+	FlapChars    []string
 }
 
 func BuildView(p *Props) View {
@@ -100,6 +102,13 @@ func BuildView(p *Props) View {
 		interval = 2800
 	}
 
+	splitFlap := strings.TrimSpace(p.DisplayMode) == "splitflap"
+	var flapChars []string
+	if splitFlap {
+		for _, r := range initial {
+			flapChars = append(flapChars, string(r))
+		}
+	}
 	return View{
 		Initial:      initial,
 		Readings:     readings,
@@ -109,6 +118,8 @@ func BuildView(p *Props) View {
 		IntervalMs:   interval,
 		AutoPlay:     p.AutoPlay && len(readings) > 1,
 		HasMulti:     len(readings) > 1,
+		SplitFlap:    splitFlap,
+		FlapChars:    flapChars,
 	}
 }
 

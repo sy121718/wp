@@ -497,6 +497,9 @@ func (p *cssSourceParser) parseDecls(body string) ([]string, error) {
 			case "@focus-transition":
 				decls = append(decls, FocusTransitionDecl())
 				continue
+			case "@sr-only":
+				decls = append(decls, SROnlyDecls()...)
+				continue
 			}
 			expanded, empty, err := p.expandVars(d)
 			if err != nil {

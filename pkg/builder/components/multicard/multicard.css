@@ -37,7 +37,7 @@
   cursor: pointer;
   transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
-& .sky-mc-check { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+& .sky-mc-check { @sr-only }
 & .sky-mc-tick {
   position: absolute;
   top: 10px;

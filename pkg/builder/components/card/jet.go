@@ -44,6 +44,15 @@ type View struct {
 
 	FetchHigh bool
 	FetchLow  bool
+
+	TiltGlare bool
+}
+
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.TiltGlare {
+		return []string{"data-card-tilt"}, nil
+	}
+	return nil, nil
 }
 
 func BuildView(p *Props, siteLink func(string) string) View {
@@ -67,6 +76,7 @@ func BuildView(p *Props, siteLink func(string) string) View {
 		ButtonLink:    core.SiteLinkOrSame(siteLink, p.ButtonLink),
 		Loading:       p.Loading,
 		FetchPriority: p.FetchPriority,
+		TiltGlare:     p.TiltGlare,
 	}
 }
 

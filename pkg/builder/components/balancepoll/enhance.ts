@@ -3,8 +3,7 @@ function initBalancePoll(): void {
     var roots = document.querySelectorAll<HTMLElement>('[data-balancepoll]');
     if (!roots.length) return;
 
-    var reduced = typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduced = !!(skyReducedMotion()?.matches);
 
     roots.forEach(function (el) {
         if (el.dataset.balancepollBound === '1') return;

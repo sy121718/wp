@@ -94,7 +94,7 @@
 @endif
 @if dismissible
 & { position: relative; padding-right: 36px; }
-& .sky-ab-close-toggle { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+& .sky-ab-close-toggle { @sr-only }
 & .sky-ab-close { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; opacity: .8; }
 @hover & .sky-ab-close:hover { opacity: 1; background: rgba(255,255,255,.15); }
 @active & .sky-ab-close:active { opacity: 1; background: rgba(255,255,255,.22); }

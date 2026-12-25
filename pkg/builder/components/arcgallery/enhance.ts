@@ -175,7 +175,7 @@
 
         // 自动播放（悬停、聚焦、切后台标签页或减少动效时暂停；堆叠未展开前不跑）。
         var autoplay = parseFloat(root.dataset.agAutoplay || '0');
-        var io: IntersectionObserver | null = null;
+        var cancelObserve: (() => void) | null = null;
         var autoplayCtl = skyCarouselAutoplay({
             delayMs: autoplay * 1000,
             root: root,
@@ -186,9 +186,9 @@
             if (!stacked) return;
             stacked = false;
             delete root.dataset.agStacked;
-            if (io) {
-                io.disconnect();
-                io = null;
+            if (cancelObserve) {
+                cancelObserve();
+                cancelObserve = null;
             }
             render();
             autoplayCtl.play();
@@ -201,12 +201,7 @@
             root.dataset.agReady = '1';
             render();
             if (stacked) {
-                io = new IntersectionObserver(function (entries) {
-                    if (entries.some(function (entry) { return entry.isIntersecting; })) {
-                        requestAnimationFrame(unfold);
-                    }
-                }, { threshold: 0.22 });
-                io.observe(root);
+                cancelObserve = skyOnEnterViewport(root, function () { requestAnimationFrame(unfold); }, 0.22);
             }
         });
     }

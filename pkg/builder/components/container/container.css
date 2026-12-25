@@ -465,3 +465,70 @@
   z-index: 4;
 }
 @endif
+
+@if spotlight
+/* 聚光灯 Bento 网格：指针在容器内移动时，用径向光源照亮子卡片底面与边缘。 */
+& > :not(.sky-bg-layer):not(.sky-shape):not(.sky-container-link) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+& > :not(.sky-bg-layer):not(.sky-shape):not(.sky-container-link)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(360px circle at var(--sky-spot-x, -999px) var(--sky-spot-y, -999px), color-mix(in srgb, var(--sky-c-primary, #2563eb) 14%, transparent), transparent 60%);
+  opacity: var(--sky-spot-on, 0);
+  transition: opacity 220ms ease-out;
+}
+& > :not(.sky-bg-layer):not(.sky-shape):not(.sky-container-link)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(280px circle at var(--sky-spot-x, -999px) var(--sky-spot-y, -999px), color-mix(in srgb, var(--sky-c-primary, #2563eb) 55%, transparent), transparent 55%);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  opacity: var(--sky-spot-on, 0);
+  transition: opacity 220ms ease-out;
+}
+@endif
+
+@if scrollDepth
+/* 滚动景深切片：零 JS，原生 view() 时间线驱动子层以不同速率错位移动。 */
+& > :not(.sky-bg-layer):not(.sky-shape):not(.sky-container-link):nth-child(3n+1) {
+  animation: sky-depth-slow linear both;
+  animation-timeline: view();
+  animation-range: entry 0% exit 100%;
+}
+& > :not(.sky-bg-layer):not(.sky-shape):not(.sky-container-link):nth-child(3n+2) {
+  animation: sky-depth-mid linear both;
+  animation-timeline: view();
+  animation-range: entry 0% exit 100%;
+}
+& > :not(.sky-bg-layer):not(.sky-shape):not(.sky-container-link):nth-child(3n) {
+  animation: sky-depth-fast linear both;
+  animation-timeline: view();
+  animation-range: entry 0% exit 100%;
+}
+@keyframes sky-depth-slow {
+  from { transform: translateY(18px) }
+  to { transform: translateY(-18px) }
+}
+@keyframes sky-depth-mid {
+  from { transform: translateY(34px) }
+  to { transform: translateY(-34px) }
+}
+@keyframes sky-depth-fast {
+  from { transform: translateY(52px) }
+  to { transform: translateY(-52px) }
+}
+@endif

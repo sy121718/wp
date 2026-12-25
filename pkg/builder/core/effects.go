@@ -77,6 +77,20 @@ func FocusTransitionDecl() string {
 	return "transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"
 }
 
+// SROnlyDecls 返回保持键盘可聚焦但视觉不可见的通用无障碍隐藏声明。
+func SROnlyDecls() []string {
+	return []string{
+		"position: absolute",
+		"width: 1px",
+		"height: 1px",
+		"margin: 0",
+		"padding: 0",
+		"border: 0",
+		"opacity: 0",
+		"pointer-events: none",
+	}
+}
+
 func BackgroundFlowDecls() []string {
 	return []string{
 		"background-size: 200% 200%",
@@ -320,6 +334,10 @@ const (
 )
 
 const (
+	EaseExpoOut = "cubic-bezier(0.22, 1, 0.36, 1)"
+
+	EaseSpringOut = "cubic-bezier(0.34, 1.56, 0.64, 1)"
+
 	EaseOutCirc = "cubic-bezier(0.08, 0.82, 0.17, 1)"
 
 	EaseInOutCirc = "cubic-bezier(0.78, 0.14, 0.15, 0.86)"

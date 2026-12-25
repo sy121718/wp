@@ -50,7 +50,7 @@ func init() {
 		"color", "background", "background-color", "background-image",
 		"background-position", "background-repeat", "background-size", "background-attachment", "background-clip",
 		"fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset",
-		"opacity", "clip", "clip-path", "filter", "backdrop-filter",
+		"opacity", "clip", "clip-path", "mask", "mask-composite", "filter", "backdrop-filter",
 		"accent-color", "appearance", "backface-visibility", "perspective", "perspective-origin", "transform-style",
 
 		// 文字

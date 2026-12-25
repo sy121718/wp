@@ -84,9 +84,11 @@ type Props struct {
 	// TextAnimEffect 选分段入场的关键帧；TextAnim 决定怎么拆、本项决定怎么动。
 	// 取值来自 Motion Prompt 的 #2-120（模糊显字）、#2-026（字距展开）、
 	// #2-019（打字机）的运动规格，按本组件的分段 DOM 自行重写。
-	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,sec=style,label=文字动效" l10n:"-"`
+	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,clip=遮罩揭开,sec=style,label=文字动效" l10n:"-"`
 
 	TextAnimDelay int `json:"textAnimDelay,omitempty" ct:"int,min=10,max=200,sec=style,label=字间延迟(ms)"`
+
+	ClipReveal bool `json:"clipReveal,omitempty" ct:"bool,sec=style,label=整段遮罩揭开"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -207,6 +209,7 @@ var textAnimEffects = map[string]string{
 	"type":   "sky-h-type-in",
 	"wave":   "sky-h-wave-in",
 	"glitch": "sky-h-glitch-in",
+	"clip":   "sky-h-clip-in",
 }
 
 func textAnimOn(p *Props) bool {
@@ -341,6 +344,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"text_anim_type":   core.BoolVar(anim && p.TextAnimEffect == "type"),
 		"text_anim_wave":   core.BoolVar(anim && p.TextAnimEffect == "wave"),
 		"text_anim_glitch": core.BoolVar(anim && p.TextAnimEffect == "glitch"),
+		"text_anim_clip":   core.BoolVar(p.ClipReveal || (anim && p.TextAnimEffect == "clip")),
+		"clip_reveal":      core.BoolVar(p.ClipReveal),
 		"clamp":            clamp,
 	}
 

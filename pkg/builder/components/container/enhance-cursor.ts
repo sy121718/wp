@@ -2,12 +2,7 @@
 // 触屏设备（pointer: coarse）直接跳过，零开销、不挡点击（pointer-events: none）。
 function initCursorHints() {
     var targets = document.querySelectorAll<HTMLElement>('[data-cursor-text]');
-    if (!targets.length) return;
-    try {
-        if (!window.matchMedia('(pointer: fine)').matches) return;
-    } catch (e) {
-        return;
-    }
+    if (!targets.length || !skyCanHoverFine()) return;
     if (document.body.dataset.skyCursorBound === '1') return;
     document.body.dataset.skyCursorBound = '1';
 

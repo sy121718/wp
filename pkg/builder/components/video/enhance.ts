@@ -118,12 +118,7 @@
     function initVideoAmbientToggles() {
         var btns = document.querySelectorAll<HTMLButtonElement>('[data-video-ambient-toggle]');
         if (!btns.length) return;
-        var reduced = false;
-        try {
-            reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        } catch (_) {
-            reduced = false;
-        }
+        var reduced = !!(skyReducedMotion()?.matches);
         btns.forEach(function (btn) {
             if (btn.dataset.videoAmbientBound === '1') return;
             btn.dataset.videoAmbientBound = '1';

@@ -38,10 +38,27 @@ const (
 )
 
 const (
-	ShapeFan  = "fan"
-	ShapeLine = "line"
+	ShapeFan       = "fan"
+	ShapeLine      = "line"
+	ShapeBook      = "book"
+	ShapeFlipbook  = "flipbook"
+	ShapeFolder    = "folder"
+	ShapeSleeve    = "sleeve"
+	ShapeAccordion = "accordion"
+	ShapeExpand    = "expand"
+)
 
-	ShapeBook = "book"
+const (
+	FlipStyleDefault      = "default"
+	FlipStyleSkeuomorphic = "skeuomorphic"
+	FlipStyleMinimal      = "minimal"
+)
+
+const (
+	defaultFlipAngle    = 42
+	defaultFlipDecay    = 70
+	defaultFlipDelay    = 28
+	defaultFlipDuration = 520
 )
 
 const (
@@ -109,7 +126,15 @@ const (
 type Props struct {
 	Trigger string `json:"trigger,omitempty" ct:"select,hover=悬停展开,scroll=滚动堆叠,drag=拖拽旋转,deck=堆叠轮播,slide=全屏分页,default=hover,sec=content,label=触发方式" l10n:"-"`
 
-	Shape string `json:"shape,omitempty" ct:"select,fan=扇形展开,line=直线排开,book=翻开的书,default=fan,sec=content,label=展开形态,showif=trigger:hover" l10n:"-"`
+	Shape string `json:"shape,omitempty" ct:"select,fan=扇形展开,line=直线排开,book=翻开的书,flipbook=叠页翻书,folder=档案袋抽拉,sleeve=卡套滑出,accordion=风琴折页,expand=弹性手风琴,default=fan,sec=content,label=展开形态,showif=trigger:hover" l10n:"-"`
+
+	FlipStyle string `json:"flipStyle,omitempty" ct:"select,default=普通,skeuomorphic=拟物,minimal=极简,default=default,sec=style,label=叠页风格,showif=trigger:hover,showif=shape:flipbook" l10n:"-"`
+
+	FlipAngle int `json:"flipAngle,omitempty" ct:"slider,min=10,max=75,step=1,sec=motion,label=首层翻角(deg),showif=trigger:hover,showif=shape:flipbook" l10n:"-"`
+
+	FlipDecay int `json:"flipDecay,omitempty" ct:"slider,min=40,max=95,step=1,sec=motion,label=逐层衰减(%),showif=trigger:hover,showif=shape:flipbook" l10n:"-"`
+
+	FlipDelay int `json:"flipDelay,omitempty" ct:"slider,min=0,max=80,step=2,sec=motion,label=逐层延迟(ms),showif=trigger:hover,showif=shape:flipbook|folder|sleeve|accordion" l10n:"-"`
 
 	Direction string `json:"direction,omitempty" ct:"select,horizontal=横排一行,vertical=竖排一列,default=horizontal,sec=content,label=排开方向,showif=trigger:hover" l10n:"-"`
 
@@ -333,13 +358,65 @@ func effectiveTrigger(p *Props) string {
 }
 
 func effectiveShape(p *Props) string {
-	if p.Shape == ShapeLine {
-		return ShapeLine
-	}
-	if p.Shape == ShapeBook {
-		return ShapeBook
+	switch p.Shape {
+	case ShapeLine, ShapeBook, ShapeFlipbook, ShapeFolder, ShapeSleeve, ShapeAccordion, ShapeExpand:
+		return p.Shape
 	}
 	return ShapeFan
+}
+
+func isTactileShape(shape string) bool {
+	switch shape {
+	case ShapeFlipbook, ShapeFolder, ShapeSleeve, ShapeAccordion, ShapeExpand:
+		return true
+	}
+	return false
+}
+
+func effectiveFlipStyle(p *Props) string {
+	switch p.FlipStyle {
+	case FlipStyleSkeuomorphic:
+		return FlipStyleSkeuomorphic
+	case FlipStyleMinimal:
+		return FlipStyleMinimal
+	}
+	return FlipStyleDefault
+}
+
+func effectiveFlipAngle(p *Props) float64 {
+	if p.FlipAngle <= 0 {
+		return defaultFlipAngle
+	}
+	if p.FlipAngle > 75 {
+		return 75
+	}
+	return float64(p.FlipAngle)
+}
+
+func effectiveFlipDecay(p *Props) float64 {
+	if p.FlipDecay <= 0 {
+		return float64(defaultFlipDecay) / 100
+	}
+	if p.FlipDecay < 40 {
+		return 0.40
+	}
+	if p.FlipDecay > 95 {
+		return 0.95
+	}
+	return float64(p.FlipDecay) / 100
+}
+
+func effectiveFlipDelay(p *Props) int {
+	if p.FlipDelay < 0 {
+		return 0
+	}
+	if p.FlipDelay == 0 {
+		return defaultFlipDelay
+	}
+	if p.FlipDelay > 80 {
+		return 80
+	}
+	return p.FlipDelay
 }
 
 func collectionSource(p *Props) string { return strings.TrimSpace(p.CollectionSource) }
@@ -550,11 +627,16 @@ func CompileCSS(node *core.Node, p *Props, cardN int, b *core.CSSBuckets) {
 	slideCSSVars(p, vars)
 
 	lists := map[string][]map[string]string{
-		"hoverCards":  hoverCards(p, n, width),
-		"scrollCards": scrollCards(node.ID, p, n),
-		"dragCards":   dragCards(p, n, width, height),
-		"deckCards":   deckCards(p, n, width, height),
-		"slideCards":  slideCards(n),
+		"hoverCards":     hoverCards(p, n, width),
+		"flipCards":      flipCards(p, n),
+		"folderCards":    folderCards(p, n),
+		"sleeveCards":    sleeveCards(p, n),
+		"accordionCards": accordionCards(p, n),
+		"expandCards":    expandCards(p, n),
+		"scrollCards":    scrollCards(node.ID, p, n),
+		"dragCards":      dragCards(p, n, width, height),
+		"deckCards":      deckCards(p, n, width, height),
+		"slideCards":     slideCards(n),
 	}
 
 	switch trigger {
@@ -582,6 +664,7 @@ func cardstackVars(p *Props, trigger string, content bool, width, height string)
 	return map[string]string{
 		"triggerHover":  core.BoolVar(trigger == TriggerHover),
 		"triggerScroll": core.BoolVar(trigger == TriggerScroll),
+		"notScroll":     core.BoolVar(trigger != TriggerScroll),
 		"triggerDrag":   core.BoolVar(trigger == TriggerDrag),
 		"triggerDeck":   core.BoolVar(trigger == TriggerDeck),
 		"triggerSlide":  core.BoolVar(trigger == TriggerSlide),
@@ -648,11 +731,33 @@ func cardStyleVars(p *Props, vars map[string]string) {
 func hoverCSSVars(p *Props, n int, width, height string, vars map[string]string) {
 	dist := float64(effectiveSpreadDistance(p))
 	mid := float64(n-1) / 2.0
-	fan := effectiveShape(p) == ShapeFan
-	vertical := !fan && effectiveDirection(p) == directionVertical
+	shape := effectiveShape(p)
+	fan := shape == ShapeFan
+	isFlip := shape == ShapeFlipbook
+	isFolder := shape == ShapeFolder
+	isSleeve := shape == ShapeSleeve
+	isAccordion := shape == ShapeAccordion
+	isExpand := shape == ShapeExpand
+	isTactile := isTactileShape(shape)
+	vertical := !fan && !isTactile && effectiveDirection(p) == directionVertical
 	trackHeight := fmt.Sprintf("min-height: calc(%s + %dpx)", height, 2*cardLiftY)
 	wrapPadding := "padding: 40px 0"
 	switch {
+	case isFlip:
+		trackHeight = fmt.Sprintf("min-height: calc(%s + 24px)", height)
+		wrapPadding = "padding: 40px 24px"
+	case isFolder:
+		trackHeight = fmt.Sprintf("min-height: calc(%s + 24px)", height)
+		wrapPadding = fmt.Sprintf("padding: %dpx 24px 32px", 48+n*16)
+	case isSleeve:
+		trackHeight = fmt.Sprintf("min-height: calc(%s + 24px)", height)
+		wrapPadding = "padding: 40px 24px"
+	case isAccordion:
+		trackHeight = fmt.Sprintf("min-height: %s", height)
+		wrapPadding = "padding: 36px 16px"
+	case isExpand:
+		trackHeight = fmt.Sprintf("min-height: %s", height)
+		wrapPadding = "padding: 20px 0"
 	case vertical:
 		trackHeight = fmt.Sprintf("min-height: calc(%s + %dpx)", height, int(2*mid*dist))
 	case fan:
@@ -670,15 +775,237 @@ func hoverCSSVars(p *Props, n int, width, height string, vars map[string]string)
 	default:
 		trackHeight = "min-height: " + height
 	}
+	style := effectiveFlipStyle(p)
 	vars["hoverTrackHeight"] = trackHeight
 	vars["hoverWrapPadding"] = wrapPadding
-	vars["book"] = core.BoolVar(effectiveShape(p) == ShapeBook)
+	vars["book"] = core.BoolVar(shape == ShapeBook)
+	vars["flipbook"] = core.BoolVar(isFlip)
+	vars["folder"] = core.BoolVar(isFolder)
+	vars["sleeve"] = core.BoolVar(isSleeve)
+	vars["accordion"] = core.BoolVar(isAccordion)
+	vars["expand"] = core.BoolVar(isExpand)
+	vars["standardHover"] = core.BoolVar(!isTactile)
+	vars["tactileStack"] = core.BoolVar(isFlip || isFolder || isSleeve)
+	vars["flipStyleDefault"] = core.BoolVar(style == FlipStyleDefault)
+	vars["flipStyleSkeu"] = core.BoolVar(style == FlipStyleSkeuomorphic)
+	vars["flipStyleMinimal"] = core.BoolVar(style == FlipStyleMinimal)
+	vars["flipDuration"] = strconv.Itoa(defaultFlipDuration) + "ms"
+	vars["springSoft"] = core.SpringSoftCurve
 	kf := loopEffectKey(p.HoverEffect)
 	vars["hoverEffect"] = core.BoolVar(kf != "")
 	vars["hoverEffectKey"] = kf
 }
 
+func folderCards(p *Props, n int) []map[string]string {
+	if effectiveTrigger(p) != TriggerHover || effectiveShape(p) != ShapeFolder || n <= 0 {
+		return nil
+	}
+	delay := effectiveFlipDelay(p)
+	cards := make([]map[string]string, 0, n)
+	for i := 0; i < n; i++ {
+		restTransform := "rotateX(0deg)"
+		openTransform := "rotateX(-22deg)"
+		if i > 0 {
+			restY := -4 * i
+			restScale := math.Max(0.84, 1-0.03*float64(i))
+			restTransform = fmt.Sprintf("translateY(%dpx) scale(%.2f)", restY, restScale)
+			sign := 1.0
+			if i%2 == 0 {
+				sign = -1.0
+			}
+			openY := -(18 + 26*i)
+			openX := sign * float64(12+6*(i-1))
+			openRot := sign * float64(2+i)
+			openScale := math.Max(0.88, 1-0.015*float64(i))
+			openTransform = fmt.Sprintf("translate3d(%.0fpx, %dpx, %dpx) rotate(%.1fdeg) scale(%.2f)", openX, openY, -i*4, openRot, openScale)
+		}
+		lum := 100 - i*3
+		if lum < 86 {
+			lum = 86
+		}
+		cards = append(cards, map[string]string{
+			"nth":           strconv.Itoa(i + 1),
+			"z":             strconv.Itoa(n - i),
+			"restTransform": restTransform,
+			"openTransform": openTransform,
+			"openDelay":     strconv.Itoa(delay*i) + "ms",
+			"closeDelay":    strconv.Itoa(delay*(n-1-i)) + "ms",
+			"cardBg":        fmt.Sprintf("hsl(36, 20%%, %d%%)", lum),
+		})
+	}
+	return cards
+}
+
+func sleeveCards(p *Props, n int) []map[string]string {
+	if effectiveTrigger(p) != TriggerHover || effectiveShape(p) != ShapeSleeve || n <= 0 {
+		return nil
+	}
+	delay := effectiveFlipDelay(p)
+	cards := make([]map[string]string, 0, n)
+	for i := 0; i < n; i++ {
+		restX := 6 * i
+		openX := -12
+		openY := 0
+		openRot := 0.0
+		if i > 0 {
+			openX = 32 + 46*i
+			openY = -8 * i
+			openRot = 1.6 * float64(i)
+		}
+		lum := 98 - i*3
+		if lum < 84 {
+			lum = 84
+		}
+		cards = append(cards, map[string]string{
+			"nth":        strconv.Itoa(i + 1),
+			"z":          strconv.Itoa(n - i),
+			"restX":      strconv.Itoa(restX) + "px",
+			"openX":      strconv.Itoa(openX) + "px",
+			"openY":      strconv.Itoa(openY) + "px",
+			"openRot":    strconv.FormatFloat(openRot, 'f', 1, 64) + "deg",
+			"openDelay":  strconv.Itoa(delay*i) + "ms",
+			"closeDelay": strconv.Itoa(delay*(n-1-i)) + "ms",
+			"cardBg":     fmt.Sprintf("hsl(220, 14%%, %d%%)", lum),
+		})
+	}
+	return cards
+}
+
+func accordionCards(p *Props, n int) []map[string]string {
+	if effectiveTrigger(p) != TriggerHover || effectiveShape(p) != ShapeAccordion || n <= 0 {
+		return nil
+	}
+	delay := effectiveFlipDelay(p)
+	cards := make([]map[string]string, 0, n)
+	for i := 0; i < n; i++ {
+		origin := "left center"
+		foldDeg := 26
+		shade := "rgba(255,255,255,.16)"
+		if i%2 == 1 {
+			origin = "right center"
+			foldDeg = -26
+			shade = "rgba(15,23,42,.10)"
+		}
+		lum := 98 - (i%2)*4
+		cards = append(cards, map[string]string{
+			"nth":        strconv.Itoa(i + 1),
+			"origin":     origin,
+			"foldDeg":    strconv.Itoa(foldDeg) + "deg",
+			"shade":      shade,
+			"openDelay":  strconv.Itoa(delay*i) + "ms",
+			"closeDelay": strconv.Itoa(delay*(n-1-i)) + "ms",
+			"cardBg":     fmt.Sprintf("hsl(40, 14%%, %d%%)", lum),
+		})
+	}
+	return cards
+}
+
+func expandCards(p *Props, n int) []map[string]string {
+	if effectiveTrigger(p) != TriggerHover || effectiveShape(p) != ShapeExpand || n <= 0 {
+		return nil
+	}
+	cards := make([]map[string]string, 0, n)
+	for i := 0; i < n; i++ {
+		lum := 94 - (i%4)*5
+		cards = append(cards, map[string]string{
+			"nth":    strconv.Itoa(i + 1),
+			"cardBg": fmt.Sprintf("hsl(%d, 22%%, %d%%)", 210+(i*32)%120, lum),
+		})
+	}
+	return cards
+}
+
+func flipCards(p *Props, n int) []map[string]string {
+	if effectiveTrigger(p) != TriggerHover || effectiveShape(p) != ShapeFlipbook || n <= 0 {
+		return nil
+	}
+	baseAngle := effectiveFlipAngle(p)
+	decay := effectiveFlipDecay(p)
+	delay := effectiveFlipDelay(p)
+	style := effectiveFlipStyle(p)
+
+	cards := make([]map[string]string, 0, n)
+	for i := 0; i < n; i++ {
+		ratio := math.Pow(decay, float64(i))
+		deg := baseAngle * ratio
+		openDelay := delay * i
+		closeDelay := delay * (n - 1 - i)
+		restZ := -i * 2
+		touchDeg := deg * 0.65
+
+		restShadow, openShadow, sheenOpen, cardBg, cardBorder := flipLayerStyle(style, i, n, ratio)
+
+		cards = append(cards, map[string]string{
+			"nth":        strconv.Itoa(i + 1),
+			"z":          strconv.Itoa(n - i),
+			"deg":        strconv.FormatFloat(deg, 'f', 2, 64),
+			"touchDeg":   strconv.FormatFloat(touchDeg, 'f', 2, 64),
+			"restZ":      strconv.Itoa(restZ),
+			"openDelay":  strconv.Itoa(openDelay) + "ms",
+			"closeDelay": strconv.Itoa(closeDelay) + "ms",
+			"restShadow": restShadow,
+			"openShadow": openShadow,
+			"sheenOpen":  sheenOpen,
+			"cardBg":     cardBg,
+			"cardBorder": cardBorder,
+		})
+	}
+	return cards
+}
+
+func flipLayerStyle(style string, i, n int, ratio float64) (restShadow, openShadow, sheenOpen, cardBg, cardBorder string) {
+	castX := int(math.Round(10 + 18*ratio))
+	castY := int(math.Round(12 + 16*ratio))
+	castBlur := int(math.Round(20 + 26*ratio))
+	castSpread := int(math.Round(-8 - 4*ratio))
+
+	switch style {
+	case FlipStyleSkeuomorphic:
+		restAlpha := 0.14 + 0.04*float64(i)/math.Max(1, float64(n-1))
+		openAlpha := 0.14 + 0.16*ratio
+		restShadow = fmt.Sprintf("inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(15,23,42,.08), 0 %dpx %dpx -10px rgba(15,23,42,%.2f), 0 2px 6px rgba(15,23,42,.08)",
+			8+i*2, 18+i*3, restAlpha)
+		openShadow = fmt.Sprintf("inset 0 1px 0 rgba(255,255,255,.92), inset -1px 0 0 rgba(15,23,42,.06), %dpx %dpx %dpx %dpx rgba(15,23,42,%.2f), 4px 6px 14px rgba(15,23,42,.10)",
+			castX+2, castY+2, castBlur+6, castSpread, openAlpha)
+		sheenOpen = fmt.Sprintf("%.2f", 0.55+0.35*ratio)
+		lum := 98 - i*3
+		if lum < 84 {
+			lum = 84
+		}
+		cardBg = fmt.Sprintf("hsl(38, 22%%, %d%%)", lum)
+		cardBorder = "1px solid rgba(15,23,42,.12)"
+	case FlipStyleMinimal:
+		openAlpha := 0.06 + 0.10*ratio
+		restShadow = fmt.Sprintf("0 %dpx %dpx -8px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04)", 4+i, 12+i*2)
+		openShadow = fmt.Sprintf("%dpx %dpx %dpx %dpx rgba(15,23,42,%.2f), 2px 3px 8px rgba(15,23,42,.05)",
+			castX-2, castY-2, castBlur-2, castSpread, openAlpha)
+		sheenOpen = fmt.Sprintf("%.2f", 0.25+0.35*ratio)
+		lum := 99 - i*2
+		if lum < 90 {
+			lum = 90
+		}
+		cardBg = fmt.Sprintf("hsl(40, 12%%, %d%%)", lum)
+		cardBorder = "1px solid rgba(15,23,42,.08)"
+	default:
+		openAlpha := 0.10 + 0.13*ratio
+		restShadow = fmt.Sprintf("0 %dpx %dpx -10px rgba(15,23,42,.12), 0 2px 5px rgba(15,23,42,.05)", 8+i, 20+i*2)
+		openShadow = fmt.Sprintf("%dpx %dpx %dpx %dpx rgba(15,23,42,%.2f), 3px 5px 12px rgba(15,23,42,.07)",
+			castX, castY, castBlur, castSpread, openAlpha)
+		sheenOpen = fmt.Sprintf("%.2f", 0.35+0.40*ratio)
+		lum := 100 - i*2
+		if lum < 88 {
+			lum = 88
+		}
+		cardBg = fmt.Sprintf("hsl(220, 14%%, %d%%)", lum)
+		cardBorder = "1px solid rgba(15,23,42,.10)"
+	}
+	return restShadow, openShadow, sheenOpen, cardBg, cardBorder
+}
+
 func hoverCards(p *Props, n int, width string) []map[string]string {
+	if isTactileShape(effectiveShape(p)) {
+		return nil
+	}
 	mid := float64(n-1) / 2.0
 	hueStep := float64(effectiveHueStep(p))
 	angle := float64(effectiveSpreadAngle(p))

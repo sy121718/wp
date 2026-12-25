@@ -54,6 +54,9 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 	if p.HoldMs > 0 {
 		attrs += fmt.Sprintf(` data-hold-confirm="%d"`, p.HoldMs)
 	}
+	if p.Magnetic {
+		attrs += ` data-magnetic`
+	}
 	v := View{Tag: tag, Attrs: attrs, Text: p.Text, Loading: p.Loading, FetchPriority: p.FetchPriority}
 
 	if p.Action == ActionModal {
@@ -61,6 +64,9 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 	}
 	if p.HoldMs > 0 {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-hold-confirm")
+	}
+	if p.Magnetic {
+		v.FeatureAttrs = append(v.FeatureAttrs, "data-magnetic")
 	}
 	if p.Icon != nil {
 		v.IconMedia = p.Icon.iconSource() == "media"

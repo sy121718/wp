@@ -45,6 +45,9 @@ func BuildView(p *Props) View {
 	if p.HideOnScroll {
 		attrs.WriteString(` data-header-hide-scroll="1"`)
 	}
+	if p.StyleEx.Spotlight {
+		attrs.WriteString(` data-spotlight`)
+	}
 	if ct := strings.TrimSpace(p.Advanced.Interaction.CursorText); ct != "" {
 		attrs.WriteString(` data-cursor-text="`)
 		attrs.WriteString(html.EscapeString(ct))
@@ -113,6 +116,9 @@ func BuildView(p *Props) View {
 	}
 	if v.NeedsBgInit {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-bg-layers")
+	}
+	if p.StyleEx.Spotlight {
+		v.FeatureAttrs = append(v.FeatureAttrs, "data-spotlight")
 	}
 	v.FeatureAttrs = append(v.FeatureAttrs, featureAttrKeys(p.StyleEx.Attributes)...)
 	if p.Drawer.Enabled {

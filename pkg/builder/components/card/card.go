@@ -61,6 +61,10 @@ type Props struct {
 
 	HoverLift bool `json:"hoverLift,omitempty" ct:"bool,sec=style,label=悬停上浮"`
 
+	TiltGlare bool `json:"tiltGlare,omitempty" ct:"bool,sec=style,label=3D 倾角光斑"`
+
+	CornerPeel bool `json:"cornerPeel,omitempty" ct:"bool,sec=style,label=悬停折角卷边"`
+
 	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
 
 	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标颜色" l10n:"-"`
@@ -182,6 +186,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"has_badge":    core.BoolVar(strings.TrimSpace(p.BadgeText) != ""),
 		"badge_color":  orDefault(p.BadgeColor, accentDefault),
 		"hover_lift":   core.BoolVar(p.HoverLift),
+		"tilt_glare":   core.BoolVar(p.TiltGlare),
+		"corner_peel":  core.BoolVar(p.CornerPeel),
 		"layout_auto":  core.BoolVar(p.Layout == ""),
 		"layout_horiz": core.BoolVar(isHoriz),
 		"horiz_dir":    horizDir,
@@ -199,7 +205,16 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("card", cardTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:           []string{"initCardTilt"},
+		Feats:         []string{"data-card-tilt"},
+		Source:        enhanceJS,
+		DeferViewport: true,
+	})
 }
 
 //go:embed card.jet
 var cardTemplate string
+
+//go:embed assets/enhance.js
+var enhanceJS string

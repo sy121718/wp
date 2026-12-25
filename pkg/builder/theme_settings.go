@@ -447,6 +447,8 @@ func themeVars(t *ThemeSettings) []string {
 	m := t.Motion
 	add("tr-duration", transitionDurationValue(m.TransitionDuration))
 	add("easing", m.Easing)
+	add("ease-out", core.EaseExpoOut)
+	add("ease-spring", core.EaseSpringOut)
 	return out
 }
 

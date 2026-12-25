@@ -4,8 +4,7 @@ function initBgLayers() {
     var roots = document.querySelectorAll<HTMLElement>('[data-bg-layers]');
     if (!roots.length) return;
 
-    var reduced = false;
-    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { reduced = false; }
+    var reduced = !!(skyReducedMotion()?.matches);
 
     function isVisible(el: HTMLElement): boolean {
         return getComputedStyle(el).display !== 'none' && el.offsetParent !== null;

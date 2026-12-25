@@ -68,7 +68,9 @@ type Props struct {
 
 	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色" l10n:"-"`
 
-	DotSize string `json:"dotSize,omitempty" ct:"select,sm=紧凑(5px),md=标准(7px),lg=醒目(9px),default=md,sec=style,label=点阵颗粒" l10n:"-"`
+	DotSize string `json:"dotSize,omitempty" ct:"select,sm=紧凑(5px),md=标准(7px),lg=醒目(9px),default=md,sec=style,label=点阵颗粒,showif=displayMode:led" l10n:"-"`
+
+	DisplayMode string `json:"displayMode,omitempty" ct:"select,led=LED 点阵屏,splitflap=机械翻牌板,default=led,sec=style,label=显示风格" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -103,6 +105,11 @@ func validateExtra(p *Props, nodeID string) error {
 	default:
 		return fmt.Errorf("无效的点阵颗粒规格: %q", p.DotSize)
 	}
+	switch strings.TrimSpace(p.DisplayMode) {
+	case "", "led", "splitflap":
+	default:
+		return fmt.Errorf("无效的显示风格: %q", p.DisplayMode)
+	}
 	return nil
 }
 
@@ -131,11 +138,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		panelBg = "var(--sky-c-heading, #0f172a)"
 	}
 
+	isSplitFlap := strings.TrimSpace(p.DisplayMode) == "splitflap"
 	vars := map[string]string{
-		"dotPx":    dotPx,
-		"gapPx":    gapPx,
-		"dotColor": dotColor,
-		"panelBg":  panelBg,
+		"dotPx":       dotPx,
+		"gapPx":       gapPx,
+		"dotColor":    dotColor,
+		"panelBg":     panelBg,
+		"isLED":       core.BoolVar(!isSplitFlap),
+		"isSplitFlap": core.BoolVar(isSplitFlap),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, componentCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("matrixdigits", err)

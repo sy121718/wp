@@ -38,6 +38,10 @@ type View struct {
 
 	Hover bool
 
+	Flipbook bool
+
+	HoverManual bool
+
 	DeckIndex int
 
 	DeckLoop bool
@@ -92,6 +96,9 @@ func CollectionItems(node *core.Node, p *Props, ctx *core.RenderContext) ([]map[
 func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
 	trigger := effectiveTrigger(p)
 	hover := trigger == TriggerHover
+	shape := effectiveShape(p)
+	flipbook := hover && shape == ShapeFlipbook
+	hoverManual := hover && !flipbook && isTactileShape(shape)
 	drag := trigger == TriggerDrag
 	deck := trigger == TriggerDeck
 	slide := trigger == TriggerSlide
@@ -107,7 +114,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		}
 		return View{
 			Cards: cards, Collection: true,
-			Drag: drag, Deck: deck, Hover: hover, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
+			Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
 			Empty: len(cards) == 0, EmptyText: emptyText(p), HideEmpty: p.CollectionEmpty == "hide",
 			LinkText: linkText(p), Slide: slide, PageTotal: len(cards),
 			DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
@@ -123,7 +130,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	return View{
 		Cards: cards, HasContent: hasContent(node),
-		Drag: drag, Deck: deck, Hover: hover, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
+		Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
 		Slide: slide, PageTotal: len(cards),
 		DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
 		ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), ListSemantics: !deck,
@@ -341,6 +348,12 @@ func fieldText(item map[string]any, field string) string {
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Hover {
 		attrs = append(attrs, "data-cardstack-hover")
+	}
+	if v.Flipbook {
+		attrs = append(attrs, "data-cardstack-flipbook")
+	}
+	if v.HoverManual {
+		attrs = append(attrs, "data-cardstack-hover-manual")
 	}
 	if v.Slide {
 		attrs = append(attrs, "data-cardstack-slide", "data-total")

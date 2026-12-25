@@ -1,5 +1,10 @@
-<div class="{{ .Classes }} sky-matrixdigits" data-matrixdigits data-readings="{{ .V.ReadingsJSON }}" data-interval="{{ .V.IntervalMs }}" data-autoplay="{{ if .V.AutoPlay }}1{{ else }}0{{ end }}">
+<div class="{{ .Classes }} sky-matrixdigits{{ if .V.SplitFlap }} sky-matrixdigits--flap{{ end }}" data-matrixdigits data-md-mode="{{ if .V.SplitFlap }}splitflap{{ else }}led{{ end }}" data-readings="{{ .V.ReadingsJSON }}" data-interval="{{ .V.IntervalMs }}" data-autoplay="{{ if .V.AutoPlay }}1{{ else }}0{{ end }}">
   <div class="sky-md-screen" role="img" aria-label="{{ .V.Initial }}">
+    {{ if .V.SplitFlap }}
+    <div class="sky-md-flaps">
+      {{ range i, ch := .V.FlapChars }}<span class="sky-md-flap" style="--flap-i:{{ i }}"><span class="sky-md-flap-half sky-md-flap-top"><b>{{ ch }}</b></span><span class="sky-md-flap-half sky-md-flap-bot"><b>{{ ch }}</b></span></span>{{ end }}
+    </div>
+    {{ else }}
     <div class="sky-md-grid">
       {{ range .V.Glyphs }}
       <span class="sky-md-char">
@@ -7,6 +12,7 @@
       </span>
       {{ end }}
     </div>
+    {{ end }}
   </div>
   {{ if .V.Caption || .V.HasMulti }}
   <div class="sky-md-footer">

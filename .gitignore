@@ -214,6 +214,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/articletoc/assets/enhance.js
 /pkg/builder/components/balancepoll/assets/enhance.js
 /pkg/builder/components/bottomsheet/assets/enhance.js
+/pkg/builder/components/button/assets/enhance.js
+/pkg/builder/components/card/assets/enhance.js
 /pkg/builder/components/cardstack/assets/enhance-deck.js
 /pkg/builder/components/cardstack/assets/enhance-drag.js
 /pkg/builder/components/cardstack/assets/enhance-hover.js
@@ -222,6 +224,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/compareimage/assets/enhance.js
 /pkg/builder/components/container/assets/enhance-bg.js
 /pkg/builder/components/container/assets/enhance-cursor.js
+/pkg/builder/components/container/assets/enhance-spotlight.js
 /pkg/builder/components/cookiebanner/assets/enhance.js
 /pkg/builder/components/countdown/assets/enhance.js
 /pkg/builder/components/counter/assets/enhance.js

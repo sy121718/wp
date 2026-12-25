@@ -3,9 +3,7 @@ function initInteractivePad(): void {
     var roots = document.querySelectorAll<HTMLElement>('[data-interactivepad]');
     if (!roots.length) return;
 
-    var reducedMotion = typeof window !== 'undefined'
-        && typeof window.matchMedia === 'function'
-        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reducedMotion = !!(skyReducedMotion()?.matches);
 
     roots.forEach(function (root) {
         if (root.dataset.ipBound === '1') return;

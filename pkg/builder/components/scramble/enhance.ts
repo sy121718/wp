@@ -5,8 +5,8 @@ function initScramble(): void {
 
     var asciiPool = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+';
     var widePool = '◇◆◈◎△▽□■※✦✧';
-    var reduced = typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var mq = skyReducedMotion();
+    var reduced = !!(mq && mq.matches);
 
     function parsePhrases(raw: string | undefined): string[] {
         if (!raw) return [];

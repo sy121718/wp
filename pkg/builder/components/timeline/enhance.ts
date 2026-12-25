@@ -3,12 +3,7 @@ function initTimelines() {
     var nodes = document.querySelectorAll<HTMLElement>('[data-timeline]');
     if (!nodes.length) return;
 
-    var reduced = false;
-    try {
-        reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (_) {
-        reduced = false;
-    }
+    var reduced = !!(skyReducedMotion()?.matches);
 
     nodes.forEach(function (root) {
         if (root.dataset.tlBound === '1') return;

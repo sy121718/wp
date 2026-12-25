@@ -4,7 +4,8 @@
     function initCardDecks() {
         var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-deck]');
         if (!roots.length) return;
-        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var mq = skyReducedMotion();
+        var reduce = !!(mq && mq.matches);
         var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
             if (root.dataset.deckBound === '1') return;
@@ -21,15 +22,15 @@
             var moved = false;
             var SWIPE_PX = 70;   // 拖动超过这个距离才算一次切换
             var stacked = !reduce && ioSupported;
-            var io: IntersectionObserver | null = null;
+            var cancelObserve: (() => void) | null = null;
             if (stacked) root.dataset.deckStacked = '1';
             function unfold() {
                 if (!stacked) return;
                 stacked = false;
                 delete root.dataset.deckStacked;
-                if (io) {
-                    io.disconnect();
-                    io = null;
+                if (cancelObserve) {
+                    cancelObserve();
+                    cancelObserve = null;
                 }
             }
             function axisOf(e: PointerEvent) { return axisY ? e.clientY : e.clientX; }
@@ -169,12 +170,7 @@
             apply();
             if (stacked) {
                 requestAnimationFrame(function () {
-                    io = new IntersectionObserver(function (entries) {
-                        if (entries.some(function (entry) { return entry.isIntersecting; })) {
-                            requestAnimationFrame(unfold);
-                        }
-                    }, { threshold: 0.22 });
-                    io.observe(root);
+                    cancelObserve = skyOnEnterViewport(root, function () { requestAnimationFrame(unfold); }, 0.22);
                 });
             }
         });

@@ -9,8 +9,8 @@
             parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
             return parts.join('.');
         }
-        var reduced = typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var mq = skyReducedMotion();
+        var reduced = !!(mq && mq.matches);
 
         els.forEach(function (el) {
             if (el.dataset.counterBound === '1') return;
@@ -91,15 +91,8 @@
                 };
                 requestAnimationFrame(step);
             };
-            if ('IntersectionObserver' in window) {
-                var io = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (e) {
-                        if (e.isIntersecting && !done) { done = true; animate(); io.disconnect(); }
-                    });
-                }, { threshold: 0.3 });
-                io.observe(el);
-            } else {
-                animate();
-            }
+            skyOnEnterViewport(el, function () {
+                if (!done) { done = true; animate(); }
+            }, 0.3);
         });
     }

@@ -205,6 +205,19 @@
   100% { transform: none }
 }
 @endif
+@if text_anim_clip
+@keyframes sky-h-clip-in {
+  from { clip-path: inset(100% 0 0 0); transform: translateY(38%); opacity: 0 }
+  to { clip-path: inset(0 0 0 0); transform: translateY(0); opacity: 1 }
+}
+@endif
+@if clip_reveal
+& {
+  animation: sky-h-clip-in 760ms var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 45%;
+}
+@endif
 
 & .sky-h-seg:nth-child(1) { animation-delay: {{seg_d1}}; }
 & .sky-h-seg:nth-child(2) { animation-delay: {{seg_d2}}; }
