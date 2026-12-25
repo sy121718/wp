@@ -321,6 +321,17 @@
         if (!immediate) {
             var dirtyForm = dirtyFormInsideDrawer();
             if (dirtyForm && WBUI.confirm) {
+                // WBUI.layer 在回调 onDismiss 前已弹出 wb-drawer；此处先重新压栈，确保确认框取消后抽屉仍可被 Esc 关闭。
+                if (WBUI.layer) {
+                    WBUI.layer.push('wb-drawer', {
+                        element: drawer,
+                        trigger: returnFocus,
+                        closeOnOutside: false,
+                        closeOnEscape: true,
+                        restoreFocus: false,
+                        onDismiss: function () { closeDrawer(); }
+                    });
+                }
                 var message = dirtyForm.getAttribute('data-dirty-guard-message') || '有未保存的改动，确定关闭？';
                 WBUI.confirm(message, function () {
                     if (WBUI.dirty) WBUI.dirty.clear(dirtyForm);

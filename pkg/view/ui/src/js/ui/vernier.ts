@@ -101,6 +101,7 @@
 
             var lastX = ev.clientX;
             var lastTime = Date.now();
+            var startRaw = slider.value;
             var virtualVal = numOr(slider.value, min);
             var precisionActive = false;
             var lastSent = slider.value;
@@ -212,15 +213,33 @@
             var onEnd = function () {
                 var wasFine = precisionActive;
                 cleanup();
-                if (wasFine && lastSent !== '') {
+                if (wasFine && lastSent !== '' && slider.value !== startRaw) {
                     slider.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            };
+
+            var onCancel = function () {
+                var changed = slider.value !== startRaw;
+                cleanup();
+                if (changed) {
+                    slider.value = startRaw;
+                    slider.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            };
+
+            var onKeyCancel = function (kev: KeyboardEvent) {
+                if (kev.key === 'Escape') {
+                    kev.preventDefault();
+                    kev.stopPropagation();
+                    onCancel();
                 }
             };
 
             global.addEventListener('pointermove', onMove as EventListener, { signal: dragCtrl.signal });
             global.addEventListener('pointerup', onEnd, { signal: dragCtrl.signal });
-            global.addEventListener('pointercancel', onEnd, { signal: dragCtrl.signal });
-            slider.addEventListener('lostpointercapture', onEnd, { signal: dragCtrl.signal });
+            global.addEventListener('pointercancel', onCancel, { signal: dragCtrl.signal });
+            slider.addEventListener('lostpointercapture', onCancel, { signal: dragCtrl.signal });
+            global.addEventListener('keydown', onKeyCancel as EventListener, { capture: true, signal: dragCtrl.signal });
         }, { signal });
     }
 

@@ -28,7 +28,17 @@
         return null;
     }
 
+    function pruneDisconnected(): void {
+        for (var i = stack.length - 1; i >= 0; i--) {
+            var el = stack[i].element;
+            if (el && el.isConnected === false) {
+                stack.splice(i, 1);
+            }
+        }
+    }
+
     function topItem(): StackItem | null {
+        pruneDisconnected();
         return stack.length > 0 ? stack[stack.length - 1] : null;
     }
 
@@ -61,6 +71,7 @@
             return !!(cur && cur.id === id);
         },
         size: function () {
+            pruneDisconnected();
             return stack.length;
         }
     };
@@ -239,10 +250,16 @@
     };
     WBUI.motion = motionApi;
 
+    var popoverCtrls = new WeakMap<HTMLElement, AbortController>();
+
     WBUI.popover = {
         open: function (trigger, panel, opts) {
             if (!panel) return;
             motionApi.cancel(panel);
+            var prevCtrl = popoverCtrls.get(panel);
+            if (prevCtrl) { prevCtrl.abort(); }
+            var ctrl = new AbortController();
+            popoverCtrls.set(panel, ctrl);
             panel.hidden = false;
             panel.setAttribute('data-state', 'open');
             if (supportsPopover(panel)) {
@@ -256,9 +273,22 @@
                 } catch (_) {}
             }
             reposition(trigger, panel, opts);
+            if (typeof global.addEventListener === 'function') {
+                var onResize = function () {
+                    if (!panel.isConnected || panel.hidden) { ctrl.abort(); return; }
+                    reposition(trigger, panel, opts);
+                };
+                global.addEventListener('resize', onResize, { signal: ctrl.signal });
+                global.addEventListener('scroll', onResize, { capture: true, passive: true, signal: ctrl.signal });
+            }
         },
         close: function (panel) {
             if (!panel) return;
+            var prevCtrl = popoverCtrls.get(panel);
+            if (prevCtrl) {
+                prevCtrl.abort();
+                popoverCtrls.delete(panel);
+            }
             panel.setAttribute('data-state', 'closed');
             var topLayer = supportsPopover(panel);
             motionApi.close(panel, function () {

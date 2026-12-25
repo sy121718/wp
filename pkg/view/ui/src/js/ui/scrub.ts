@@ -239,19 +239,41 @@
                 var wasDragging = dragging;
                 cleanup();
                 if (wasDragging) {
-                    // 拦截接下来原生 click，防止拖拽结束后聚焦输入框。
+                    // 仅抑制本轮松手紧随的原生 click，宏任务后自动解除，防止吞掉下一次正常点击。
+                    var clickCtrl = new AbortController();
                     target.addEventListener('click', function (clickEv: Event) {
                         clickEv.preventDefault();
                         clickEv.stopImmediatePropagation();
-                    }, { capture: true, once: true, signal });
+                        clickCtrl.abort();
+                    }, { capture: true, once: true, signal: clickCtrl.signal });
+                    signal.addEventListener('abort', function () { clickCtrl.abort(); }, { once: true, signal: clickCtrl.signal });
+                    global.setTimeout(function () { clickCtrl.abort(); }, 0);
                     emit(input, 'change');
+                }
+            };
+
+            var onCancel = function () {
+                var wasDragging = dragging;
+                cleanup();
+                if (wasDragging && input.value !== String(startVal)) {
+                    input.value = String(startVal);
+                    emit(input, 'input');
+                }
+            };
+
+            var onKeyCancel = function (kev: KeyboardEvent) {
+                if (kev.key === 'Escape' && dragging) {
+                    kev.preventDefault();
+                    kev.stopPropagation();
+                    onCancel();
                 }
             };
 
             global.addEventListener('pointermove', onMove as EventListener, { signal: dragCtrl.signal });
             global.addEventListener('pointerup', onEnd, { signal: dragCtrl.signal });
-            global.addEventListener('pointercancel', onEnd, { signal: dragCtrl.signal });
-            target.addEventListener('lostpointercapture', onEnd, { signal: dragCtrl.signal });
+            global.addEventListener('pointercancel', onCancel, { signal: dragCtrl.signal });
+            target.addEventListener('lostpointercapture', onCancel, { signal: dragCtrl.signal });
+            global.addEventListener('keydown', onKeyCancel as EventListener, { capture: true, signal: dragCtrl.signal });
         }, { signal });
     }
 
@@ -351,8 +373,9 @@
                     cur = b.min !== undefined ? b.min : 0;
                 }
                 var delta = b.step * mult * dir;
+                var base = b.min !== undefined && Number.isFinite(b.min) ? b.min : 0;
                 var next = mult > 1
-                    ? Math.round((cur + delta) / (b.step * mult)) * (b.step * mult)
+                    ? base + Math.round((cur + delta - base) / (b.step * mult)) * (b.step * mult)
                     : cur + delta;
                 next = roundToStep(next, b.step, b.min, b.max);
                 if (next === cur) {

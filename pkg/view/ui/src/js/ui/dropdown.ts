@@ -72,6 +72,7 @@
 
             var onTriggerClick = function (e: Event) {
                 e.preventDefault();
+                if ((trigger as HTMLButtonElement).disabled || trigger.getAttribute('aria-disabled') === 'true') { return; }
                 if (isOpen()) {
                     closePanel(host, trigger, panel, layerId);
                 } else {
@@ -83,8 +84,12 @@
                 var target = e.target instanceof Element ? e.target : null;
                 if (!target) { return; }
                 if (isMenu) {
-                    var item = target.closest('[role="menuitem"]');
+                    var item = target.closest<HTMLElement>('[role="menuitem"]');
                     if (item && panel.contains(item)) {
+                        if ((item as HTMLButtonElement).disabled || item.getAttribute('aria-disabled') === 'true') {
+                            e.preventDefault();
+                            return;
+                        }
                         closePanel(host, trigger, panel, layerId);
                     }
                     return;
@@ -99,6 +104,10 @@
             var onPanelKeydown = function (e: KeyboardEvent) {
                 if (!isMenu) { return; }
                 var key = e.key;
+                if (key === 'Tab') {
+                    closePanel(host, trigger, panel, layerId);
+                    return;
+                }
                 if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') { return; }
                 e.preventDefault();
                 var items = WBUI.$$<HTMLElement>('[role="menuitem"]', panel);
@@ -111,6 +120,7 @@
 
             var onTriggerKeydown = function (e: KeyboardEvent) {
                 if (!isMenu) { return; }
+                if ((trigger as HTMLButtonElement).disabled || trigger.getAttribute('aria-disabled') === 'true') { return; }
                 if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
                     if (!isOpen()) {
                         e.preventDefault();

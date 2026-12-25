@@ -13,12 +13,31 @@
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
+    function isHiddenRow(el: Element): boolean {
+        if (el.closest('[hidden]')) { return true; }
+        var tr = el.closest('tr');
+        return !!(tr && tr.hidden);
+    }
+
     function itemBoxes(container: Element): HTMLInputElement[] {
         var out: HTMLInputElement[] = [];
         WBUI.each(WBUI.$$<HTMLInputElement>('input[type="checkbox"][data-check-item]', container), function (cb) {
-            if (!cb.disabled) { out.push(cb); }
+            if (!cb.disabled && !isHiddenRow(cb)) { out.push(cb); }
         });
         return out;
+    }
+
+    function findCheckAll(container: Element): HTMLInputElement | null {
+        var local = container.querySelector<HTMLInputElement>('[data-check-all]');
+        if (local) { return local; }
+        var first = container.querySelector<HTMLInputElement>('input[type="checkbox"][data-check-item][form]');
+        var formId = first ? first.getAttribute('form') : null;
+        if (!formId) { return null; }
+        var ext = document.querySelectorAll<HTMLInputElement>('[data-check-all][form]');
+        for (var i = 0; i < ext.length; i++) {
+            if (ext[i].getAttribute('form') === formId) { return ext[i]; }
+        }
+        return null;
     }
 
     function syncRatio(container: Element, checkAll: HTMLInputElement | null): void {
@@ -57,7 +76,7 @@
     }
 
     function setupContainer(container: HTMLElement, signal?: AbortSignal): void {
-        const checkAll = container.querySelector<HTMLInputElement>('[data-check-all]');
+        const checkAll = findCheckAll(container);
         var ratioTimer: ReturnType<typeof setTimeout> | undefined;
 
         if (signal) {
@@ -96,11 +115,11 @@
             }
         }, signal ? { signal: signal } : undefined);
 
-        // 划选勾选：按住指针穿过多个勾选行时批量涂选。
+        // 划选勾选：仅鼠标/笔按住拖动时批量涂选，触屏留给页面纵向滚动防止误选。
         container.addEventListener('pointerdown', function (ev: PointerEvent) {
-            if (ev.button !== 0) { return; }
+            if (ev.button !== 0 || ev.pointerType === 'touch') { return; }
             const startBox = boxFromTarget(container, ev.target);
-            if (!startBox || startBox.disabled) { return; }
+            if (!startBox || startBox.disabled || isHiddenRow(startBox)) { return; }
 
             var boxes = itemBoxes(container);
             var startIdx = boxes.indexOf(startBox);
@@ -112,25 +131,52 @@
             var lastIdx = startIdx;
             var dragCtrl = new AbortController();
 
+            var restoreSnapshot = function () {
+                for (var i = 0; i < boxes.length; i++) {
+                    boxes[i].checked = initialSnapshot[i];
+                }
+                syncRatio(container, checkAll);
+            };
+
             var stopSwipe = function () {
+                var wasSwiping = swiping;
                 dragCtrl.abort();
                 container.removeAttribute('data-swipe-checking');
-                if (swiping) {
-                    // 吞掉起点/终点残留 click，保持划选终态稳定。
+                if (wasSwiping) {
+                    // 仅吞掉本轮松手残留的 click，宏任务后自动解除。
+                    var clickCtrl = new AbortController();
                     container.addEventListener('click', function (clickEv: Event) {
                         var hit = boxFromTarget(container, clickEv.target);
                         if (hit) {
                             clickEv.preventDefault();
                             clickEv.stopImmediatePropagation();
+                            clickCtrl.abort();
                         }
-                    }, { capture: true, once: true });
+                    }, { capture: true, once: true, signal: clickCtrl.signal });
+                    global.setTimeout(function () { clickCtrl.abort(); }, 0);
                     syncRatio(container, checkAll);
-                    startBox.dispatchEvent(new Event('change', { bubbles: true }));
+                    var anyChanged = false;
+                    for (var i = 0; i < boxes.length; i++) {
+                        if (boxes[i].checked !== initialSnapshot[i]) { anyChanged = true; break; }
+                    }
+                    if (anyChanged) {
+                        startBox.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+            };
+
+            var cancelSwipe = function () {
+                var wasSwiping = swiping;
+                swiping = false;
+                dragCtrl.abort();
+                container.removeAttribute('data-swipe-checking');
+                if (wasSwiping) {
+                    restoreSnapshot();
                 }
             };
 
             if (signal) {
-                signal.addEventListener('abort', stopSwipe, { once: true });
+                signal.addEventListener('abort', cancelSwipe, { once: true, signal: dragCtrl.signal });
             }
 
             var applyRange = function (toIdx: number) {
@@ -143,6 +189,7 @@
             };
 
             var onMove = function (moveEv: PointerEvent) {
+                if (moveEv.pointerType === 'touch') { return; }
                 var elem = document.elementFromPoint(moveEv.clientX, moveEv.clientY);
                 var overBox = boxFromTarget(container, elem);
                 if (!overBox) { return; }
@@ -158,9 +205,18 @@
                 }
             };
 
+            var onKeyCancel = function (kev: KeyboardEvent) {
+                if (kev.key === 'Escape' && swiping) {
+                    kev.preventDefault();
+                    kev.stopPropagation();
+                    cancelSwipe();
+                }
+            };
+
             global.addEventListener('pointermove', onMove as EventListener, { signal: dragCtrl.signal });
             global.addEventListener('pointerup', stopSwipe, { signal: dragCtrl.signal });
-            global.addEventListener('pointercancel', stopSwipe, { signal: dragCtrl.signal });
+            global.addEventListener('pointercancel', cancelSwipe, { signal: dragCtrl.signal });
+            global.addEventListener('keydown', onKeyCancel as EventListener, { capture: true, signal: dragCtrl.signal });
         }, signal ? { signal: signal } : undefined);
     }
 

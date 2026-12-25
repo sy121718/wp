@@ -40,6 +40,8 @@
     var okBtn: HTMLButtonElement | null = null;
     var cancelBtn: HTMLButtonElement | null = null;
     var pending: ConfirmRequest | null = null;   // 等待确认的动作
+    var openerEl: HTMLElement | null = null;
+    var CONFIRM_LAYER_ID = 'wb-confirm';
 
     // elementOf 事件目标收窄：只有 Element 才有 closest / getAttribute。
     function elementOf(target: EventTarget | null): Element | null {
@@ -87,9 +89,14 @@
         });
         dialog.addEventListener('close', function () {
             if (dialog.open) { return; } // 前一次关闭事件迟到时，不能结算新对话框。
+            if (WBUI.layer) { WBUI.layer.pop(CONFIRM_LAYER_ID); }
             if (WBUI.motion) { WBUI.motion.cancel(dialog); }
+            var restore = openerEl;
+            openerEl = null;
+            var confirmed = dialog.returnValue === 'ok';
             // Esc 关闭时 returnValue 为空串，等同于取消。
-            resolvePending(dialog.returnValue === 'ok');
+            resolvePending(confirmed);
+            if (!confirmed && restore && restore.isConnected && restore.focus) { restore.focus(); }
         });
     }
 
@@ -114,8 +121,20 @@
         okBtn.textContent = o.ok || '确定';
         cancelBtn.textContent = o.cancel || '取消';
         okBtn.classList.toggle('btn-danger', !!o.danger);
+        var active = document.activeElement as HTMLElement | null;
+        openerEl = active && active !== document.body && typeof active.focus === 'function' ? active : null;
         dlg.returnValue = '';
         dlg.showModal();
+        if (WBUI.layer) {
+            WBUI.layer.push(CONFIRM_LAYER_ID, {
+                element: dlg,
+                trigger: openerEl,
+                closeOnOutside: false,
+                closeOnEscape: true,
+                restoreFocus: false,
+                onDismiss: function () { cancel(); }
+            });
+        }
         okBtn.focus();
     }
 
@@ -134,12 +153,16 @@
     function cancel() {
         if (!dlg || !pending) { return; }
         var target = dlg;
+        if (WBUI.layer) { WBUI.layer.pop(CONFIRM_LAYER_ID); }
         target.returnValue = 'cancel';
         var doClose = function () { target.close(); };
         if (WBUI.motion) {
             WBUI.motion.close(target, doClose, { topLayer: true });
         } else { doClose(); }
+        var restore = openerEl;
+        openerEl = null;
         resolvePending(false);
+        if (restore && restore.isConnected && restore.focus) { restore.focus(); }
     }
 
     // 原生 submit 同时覆盖键盘、外部按钮和 requestSubmit。按钮文案优先，一次提交只确认一次。

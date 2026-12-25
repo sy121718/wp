@@ -41,6 +41,17 @@
     interface ModalDialog extends HTMLDialogElement {
         /** 关闭后要把焦点还回去的元素。 */
         __wbuiOpener?: HTMLElement | null;
+        /** 无 id 弹窗的唯一叠层标识，防止多个匿名弹窗互相覆盖。 */
+        __wbuiLayerId?: string;
+    }
+
+    var nextModalLayer = 0;
+
+    function layerIdOf(dlg: ModalDialog): string {
+        if (!dlg.__wbuiLayerId) {
+            dlg.__wbuiLayerId = 'wb-modal:' + (dlg.id || ('anon-' + (++nextModalLayer)));
+        }
+        return dlg.__wbuiLayerId;
     }
 
     // elementOf 事件目标收窄：只有 Element 才有 closest。
@@ -146,7 +157,7 @@
         dlg.addEventListener('close', function () {
             setBackgroundInert(dlg, false);
             if (WBUI.motion) { WBUI.motion.cancel(dlg); }
-            if (WBUI.layer) { WBUI.layer.pop('wb-modal:' + (dlg.id || 'dlg')); }
+            if (WBUI.layer) { WBUI.layer.pop(layerIdOf(dlg)); }
             dlg.classList.remove('is-open');
             dlg.setAttribute('data-state', 'closed');
             var opener = dlg.__wbuiOpener;
@@ -173,7 +184,7 @@
         dlg.setAttribute('data-state', 'open');
         setBackgroundInert(dlg, true);
         if (WBUI.layer) {
-            WBUI.layer.push('wb-modal:' + (dlg.id || 'dlg'), {
+            WBUI.layer.push(layerIdOf(dlg), {
                 element: dlg,
                 trigger: dlg.__wbuiOpener,
                 closeOnOutside: false,
@@ -190,7 +201,7 @@
     function close(ref: string | Element | null) {
         var dlg = get(ref);
         if (!dlg || !dlg.hasAttribute('open')) { return; }
-        if (WBUI.layer) { WBUI.layer.pop('wb-modal:' + (dlg.id || 'dlg')); }
+        if (WBUI.layer) { WBUI.layer.pop(layerIdOf(dlg)); }
         var doClose = function () {
             if (!dlg || !dlg.hasAttribute('open')) { return; }
             if (typeof dlg.close === 'function') {

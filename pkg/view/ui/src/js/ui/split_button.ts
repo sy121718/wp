@@ -18,9 +18,23 @@
         const primary = host.querySelector<HTMLButtonElement>('[data-split-primary]');
         const toggle = host.querySelector<HTMLButtonElement>('[data-split-toggle]');
         const menu = host.querySelector<HTMLElement>('[data-split-menu]');
-        if (!primary || !toggle || !menu) { return; }
+        if (!toggle || !menu) { return; }
+
+        var allItems = WBUI.$$<HTMLElement>('[role="menuitem"]', menu);
+        if (allItems.length === 0) {
+            toggle.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            host.setAttribute('data-state', 'closed');
+            host.setAttribute('data-split-single', '1');
+            return;
+        }
+        host.removeAttribute('data-split-single');
 
         var layerId = 'wb-split-' + (++nextSplitId);
+
+        var isItemDisabled = function (el: HTMLElement): boolean {
+            return (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true';
+        };
 
         var isOpen = function (): boolean {
             return host.getAttribute('data-state') === 'open' && !menu.hasAttribute('data-closing');
@@ -39,6 +53,7 @@
         };
 
         var open = function () {
+            if (toggle.disabled || toggle.hidden) { return; }
             if (WBUI.popover) {
                 WBUI.popover.open(host, menu, { align: 'end', gap: 6 });
             } else {
@@ -67,11 +82,12 @@
 
         toggle.addEventListener('click', function (ev: Event) {
             ev.preventDefault();
-            if (toggle.disabled) { return; }
+            if (toggle.disabled || toggle.hidden) { return; }
             if (isOpen()) { close(); } else { open(); }
         }, signal ? { signal: signal } : undefined);
 
         toggle.addEventListener('keydown', function (ev: KeyboardEvent) {
+            if (toggle.disabled || toggle.hidden) { return; }
             if ((ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ') && !isOpen()) {
                 ev.preventDefault();
                 open();
@@ -80,6 +96,10 @@
 
         menu.addEventListener('keydown', function (ev: KeyboardEvent) {
             var key = ev.key;
+            if (key === 'Tab') {
+                close();
+                return;
+            }
             if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') { return; }
             ev.preventDefault();
             var items = WBUI.$$<HTMLElement>('[role="menuitem"]', menu);
@@ -94,8 +114,13 @@
             var target = ev.target instanceof Element ? ev.target : null;
             var item = target ? target.closest<HTMLElement>('[role="menuitem"]') : null;
             if (!item || !menu.contains(item)) { return; }
+            if (isItemDisabled(item)) {
+                ev.preventDefault();
+                return;
+            }
+            var isLink = item.tagName === 'A';
             var val = item.getAttribute('data-split-value') || '';
-            if (item.hasAttribute('data-split-promote')) {
+            if (primary && item.hasAttribute('data-split-promote')) {
                 var label = (item.getAttribute('data-split-label') || item.textContent || '').trim();
                 if (label) { primary.textContent = label; }
                 if (val !== '') { primary.value = val; }
@@ -105,7 +130,9 @@
                 }));
             }
             close();
-            if (primary.isConnected) { primary.focus(); }
+            if (!isLink && toggle.isConnected && !toggle.hidden) {
+                toggle.focus();
+            }
         }, signal ? { signal: signal } : undefined);
     }
 

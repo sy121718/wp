@@ -75,6 +75,15 @@
             }
         }, signal ? { signal: signal } : undefined);
 
+        host.addEventListener('keydown', function (ev: KeyboardEvent) {
+            if (ev.key === 'Escape' && host.getAttribute('data-lid') === 'open') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeLid();
+                if (lid.isConnected) { lid.focus(); }
+            }
+        }, signal ? { signal: signal } : undefined);
+
         host.setAttribute('data-checked', input.checked ? '1' : '0');
     }
 
@@ -84,7 +93,10 @@
         if (!input) { return; }
 
         var committed = input.checked;
+        var reqSeq = 0;
+        var activeSeq = 0;
         var pendingTimer = 0;
+        var okTimer = 0;
         var resetErrTimer = 0;
 
         var clearPending = function () {
@@ -93,47 +105,79 @@
                 pendingTimer = 0;
             }
             host.removeAttribute('data-switch-pending');
+            host.removeAttribute('aria-busy');
+        };
+
+        var clearStateTimers = function () {
+            if (okTimer) { global.clearTimeout(okTimer); okTimer = 0; }
+            if (resetErrTimer) { global.clearTimeout(resetErrTimer); resetErrTimer = 0; }
+        };
+
+        var isStale = function (ev: Event): boolean {
+            var detail = (ev as CustomEvent<{ seq?: number }>).detail;
+            return detail !== null && typeof detail === 'object' && typeof detail.seq === 'number' && detail.seq !== activeSeq;
         };
 
         if (signal) {
             signal.addEventListener('abort', function () {
                 clearPending();
-                if (resetErrTimer) { global.clearTimeout(resetErrTimer); resetErrTimer = 0; }
+                clearStateTimers();
             }, { once: true });
         }
 
-        host.addEventListener('wbui:switch-pending', function () {
+        host.addEventListener('wbui:switch-pending', function (ev: Event) {
+            var detail = (ev as CustomEvent<{ seq?: number }>).detail;
+            reqSeq = (detail && typeof detail.seq === 'number') ? detail.seq : (reqSeq + 1);
+            activeSeq = reqSeq;
             clearPending();
+            clearStateTimers();
+            host.setAttribute('aria-busy', 'true');
+            host.setAttribute('data-switch-seq', String(activeSeq));
             host.removeAttribute('data-switch-state');
             // 超过 220ms 未完成才显示加载微转圈，防止快接口闪一下。
             pendingTimer = global.setTimeout(function () {
                 pendingTimer = 0;
+                if (signal && signal.aborted) { return; }
                 host.setAttribute('data-switch-pending', '1');
             }, 220);
         }, signal ? { signal: signal } : undefined);
 
-        host.addEventListener('wbui:switch-ok', function () {
+        host.addEventListener('wbui:switch-ok', function (ev: Event) {
+            if (isStale(ev)) { return; }
+            var detail = (ev as CustomEvent<{ checked?: boolean }>).detail;
             clearPending();
-            committed = input.checked;
+            clearStateTimers();
+            committed = (detail && typeof detail.checked === 'boolean') ? detail.checked : input.checked;
+            input.checked = committed;
             host.setAttribute('data-switch-state', 'ok');
-            global.setTimeout(function () {
+            okTimer = global.setTimeout(function () {
+                okTimer = 0;
                 if (host.getAttribute('data-switch-state') === 'ok') {
                     host.removeAttribute('data-switch-state');
                 }
             }, 600);
         }, signal ? { signal: signal } : undefined);
 
-        host.addEventListener('wbui:switch-fail', function () {
+        host.addEventListener('wbui:switch-fail', function (ev: Event) {
+            if (isStale(ev)) { return; }
             clearPending();
+            clearStateTimers();
             input.checked = committed;
             host.setAttribute('data-switch-state', 'error');
-            if (resetErrTimer) { global.clearTimeout(resetErrTimer); }
             resetErrTimer = global.setTimeout(function () {
                 resetErrTimer = 0;
                 if (host.getAttribute('data-switch-state') === 'error') {
                     host.removeAttribute('data-switch-state');
                 }
             }, 650);
+        }, signal ? { signal: signal } : undefined);
+
+        host.addEventListener('wbui:switch-cancel', function (ev: Event) {
+            if (isStale(ev)) { return; }
+            clearPending();
+            clearStateTimers();
+            input.checked = committed;
+            host.removeAttribute('data-switch-state');
         }, signal ? { signal: signal } : undefined);
     }
 

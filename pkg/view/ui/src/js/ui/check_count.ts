@@ -31,8 +31,36 @@
         return el.closest('form') || document;
     }
 
+    function isHidden(cb: HTMLInputElement): boolean {
+        if (typeof cb.closest !== 'function') { return false; }
+        if (cb.closest('[hidden]')) { return true; }
+        var tr = cb.closest('tr');
+        return !!(tr && tr.hidden);
+    }
+
+    function isFormEl(node: ParentNode): node is HTMLFormElement {
+        return typeof HTMLFormElement !== 'undefined' && node instanceof HTMLFormElement;
+    }
+
+    function countChecked(scope: ParentNode): number {
+        var seen = new Set<HTMLInputElement>();
+        var checked = 0;
+        var add = function (cb: HTMLInputElement) {
+            if (seen.has(cb) || cb.disabled || (typeof cb.hasAttribute === 'function' && cb.hasAttribute('data-check-all')) || isHidden(cb)) { return; }
+            seen.add(cb);
+            if (cb.checked !== false) { checked++; }
+        };
+        WBUI.each(scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked'), add);
+        if (isFormEl(scope) && scope.id) {
+            WBUI.each(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"][form]:checked'), function (cb) {
+                if (cb.form === scope) { add(cb); }
+            });
+        }
+        return checked;
+    }
+
     function refresh(el: HTMLElement, scope: ParentNode): void {
-        var checked = scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').length;
+        var checked = countChecked(scope);
         var label = el.getAttribute('data-check-count-label') || '';
         el.textContent = label ? label.replace('{n}', String(checked)) : String(checked);
         if (el.hasAttribute('data-check-count-hide-zero')) {
@@ -47,11 +75,25 @@
 
     function init(root: ParentNode): void {
         WBUI.each(WBUI.$$<HTMLElement>('[data-check-count]', root), function (el) {
-            if (!WBUI.markOnce(el, 'CheckCount')) { return; }
-            var scope = scopeOf(el);
-            // change 冒泡：勾选发生在任何后代上都能收到，不必逐个 checkbox 挂监听。
-            scope.addEventListener('change', function () { refresh(el, scope); });
-            refresh(el, scope);
+            var setup = function (signal?: AbortSignal) {
+                var scope = scopeOf(el);
+                var listenTarget: EventTarget = isFormEl(scope) && scope.id ? document : scope;
+                var onChange = function (ev: Event) {
+                    var target = ev.target;
+                    if (isFormEl(scope) && scope.id && typeof HTMLInputElement !== 'undefined' && target instanceof HTMLInputElement) {
+                        if (!scope.contains(target) && target.form !== scope) { return; }
+                    }
+                    refresh(el, scope);
+                };
+                // change 冒泡：勾选发生在任何后代或外部关联 form 的 checkbox 上都能收到。
+                listenTarget.addEventListener('change', onChange, signal ? { signal: signal } : undefined);
+                refresh(el, scope);
+            };
+            if (typeof WBUI.mount === 'function') {
+                WBUI.mount(el, 'CheckCount', setup);
+            } else if (WBUI.markOnce(el, 'CheckCount')) {
+                setup();
+            }
         });
     }
 
