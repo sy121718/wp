@@ -172,3 +172,30 @@
 - `bash scripts/check-write-combinations.sh`：**EXIT=0**
 - `bash scripts/check-js-controls.sh`：**EXIT=0**（19 + 56 = 75 个控件测试文件，已纳入 `migration-review-browser.test.cjs`）
 - `git diff --check`：**EXIT=0**
+
+## 十一、第二次复验补证与集成受阻说明（基准 `cf79c7e20`）
+
+依据 `UI-business-review-cf79c7e20` 复验反馈逐项补证（保留邮件修复 `9cd73b3a3` 与 127 份业务模板迁移，零修改业务模板、零夹带并行修改、零放宽徽标预算与媒体白名单）：
+
+1. **提交可复现性（`public/test/viewtest/templates/migration_review_f01_test.go`）**：
+   - `git ls-tree -r HEAD public/test/viewtest/templates` 仅含 `migration_review_f01_test.go`；其引用的 `siteStructureData`、`testTemplateLoader`、`LanguageOptions`、`TranslateFunc` 等同包辅助位于未提交的并行目录迁移中（与邮件修复无关）。
+   - 不夹带并行改动、不复制辅助函数，故**独立提交快照编译明确列为「集成受阻（依赖并行测试目录迁移提交）」**，当前工作区 `go test -count=1 ./public/test/viewtest/templates` 通过；待并行测试目录迁移合入后以纯已提交快照复测。
+2. **D01 真实刷新导航与 Go 路由协议**：
+   - 浏览器测试（`migration-review-browser.test.cjs`）**完整保留原始 `data-write-reload`**，以本地服务器主文档 GET 计数验证：`discounts.html` 初始 `GET=1` → 取消 `POST=0, GET=1` → 双击在途 `POST=1, HTTP 200, X-UI-Action: 1` + 真实主文档导航 `GET=2`；`abandoned_carts.html` 初始 `GET=1` → 弃购券成功 `GET=2` → 挽回邮件成功 `GET=3` → 422 失败 `GET=3`（零刷新）→ 无权 DOM 裁剪。
+   - 新增独立可编译 Go 路由协议测试（零 DB 依赖）：
+     - `internal/module/order/inbound/http/discount_delete_protocol_test.go`（`TestDiscountRuleDeleteActionProtocol`，2/2 PASS，0.028s）：真实 `Handle.DiscountRuleDelete` 返回 `200`/`422` + `X-UI-Action: 1` + JSON `{code, message}`。
+     - `internal/module/cart/inbound/http/cart_recovery_protocol_test.go`（`TestCartRecoveryFragmentProtocol`，2/2 PASS，0.025s）：真实 `Fragment().POST` 路由缺参返回 `400` + `text/html` 且不含 `X-UI-Action`。
+   - 注：真实数据库落库与 Casbin 鉴权仍归 `D06` 未验（无隔离库）。
+3. **F04 真实主题开关、紧凑密度、减少动画与对照截图（`evidence/review2-screenshots/`）**：
+   - 在 `menus.html` 同视口（`1440×900`）仅加载真实生产 `theme-boot.js`（移除重复的访客 `themetoggle.js`）+ `admin-ui.bundle.min.js`：
+     - 浅色基线 `menus-1440x900-light.png`（SHA256 `510942e0145c10171a08fc6331bf7b89a98d251b4fc96996ad3d3e71c3d7d6fb`）
+     - 点击 `[data-theme-toggle]` 切暗色（`data-theme=dark`、`aria-pressed=true`、`body` 背景/文字色严格变化）`menus-1440x900-dark.png`（SHA256 `0f37bdd5ac821a1be8214c4a861a21c5224a8ae5734a6edca95c45b444ef55df`）
+     - 切回浅色并点击 `[data-list-columns-toggle]` → `[data-table-density-opt="compact"]`（`data-table-density=compact`、垂直 padding 严格小于舒适态）`menus-1440x900-compact.png`（SHA256 `1e09d93299f0434aecea37cd5bdea9f58a6102262584f206993ff7dabcaeb2e5`）
+     - 启用 `prefers-reduced-motion: reduce`：`.list-card > .list-card-head` 的 `transitionDuration` 从基线 `0.15s` 实际降至 `1e-05s`（≤ `0.001s`）。
+   - **F03 口径更正**：`720×450@2x`（`menus/discounts/aiOverview-equiv-720x450-2x.png`）仅标注为**等效视口模拟**，不作为浏览器原生 200% 缩放证据；`F03` 保持 `部分通过`。
+4. **F02 焦点顺序与合成 IME 口径**：
+   - 方向键切换至 `#ai-tab-custom` 后连续 3 次 `Tab`，逐一断言非 `BODY/HTML`、无 `[hidden]` 祖先、留在打开的抽屉内且可见尺寸 `> 0`，精确顺序为 `['ai-custom-key', 'ai-custom-name', 'ai-custom-url']`。
+   - 保留本地与远程 `sku_new_drawer.html` 抽屉 `Esc` 关闭回焦至原触发器。
+   - 合成 `CompositionEvent`/`KeyboardEvent` 仅作事件级测试，**真机输入法默认提交行为未测**，`F02` 保持 `部分通过`。
+5. **独立未结项保持不变**：`D06`（未验，无隔离库）、`E01`（受阻，保留 `media_upload.html` 专用上传）、`TestBadgeMarkupStaysInPartial`（`article_import.html:7` 并行整理方负责）、`TestMediaSingleSourceGate`（门禁文件并行修改中，未扩白名单）。
+6. **最终验收记录分布（38 行）**：`通过 7` / `部分通过 29` / `未验（无隔离库） 1` / `受阻 1`。
