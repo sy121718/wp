@@ -132,14 +132,9 @@
             };
             form.addEventListener('input', mark);
             form.addEventListener('change', mark);
-            // 局部写表单仅在 write:success 确认成功后才推进基线到已提交快照（失败/断网绝不误标已保存）；
-            // 整页提交的表单仍在 submit 时放行离开。
+            // 局部写表单仅由 request.ts 实际接受的请求调用 beginSubmit/commitSubmit/endSubmit；
+            // 前端 cancel/preventDefault 的 submit 不得污染待确认基线。整页提交的表单仍在 submit 时放行离开。
             if (form.hasAttribute('data-write')) {
-                form.addEventListener('submit', function () {
-                    if (!pendingBaselines.has(form) && !form.hasAttribute('aria-busy')) {
-                        pendingBaselines.set(form, snapshot(form));
-                    }
-                });
                 form.addEventListener('write:success', function (e) {
                     if (e.target !== form) { return; }
                     if (settledByRequest.delete(form)) { return; }

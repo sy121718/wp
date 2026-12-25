@@ -286,3 +286,177 @@ ${scripts}
         }
     }
 });
+
+test('Group F (前端取消提交): 首次 submit 被 preventDefault 拦截后，再保存须使用真正提交的基线', async () => {
+    const bundleJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/admin-ui.bundle.min.js'), 'utf8');
+    let posted = [];
+    let finish;
+    const server = http.createServer((req, res) => {
+        if (req.method === 'POST') {
+            let data = '';
+            req.on('data', c => data += c);
+            req.on('end', () => {
+                posted.push(data);
+                finish = () => {
+                    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+                    res.end('<div>保存成功</div>');
+                };
+            });
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><style>${themeCss}</style></head>
+<body>
+<button type="button" data-theme-discard disabled>放弃未保存变更</button>
+<script type="application/json" id="theme-settings-json">{"colors":{"primary":"#114488"},"button":{"radius":"8px"}}</script>
+<button form="theme-settings-form" id="save" type="submit">保存</button>
+<form data-write data-dirty-guard method="post" action="/save" data-write-target="result" data-write-swap="innerHTML" id="theme-settings-form" data-project-id="proj-a">
+  <input type="hidden" name="csrf_token" value="tok">
+  <div class="form-field"><label class="form-label" for="p">主色</label><input id="p" name="colors.primary" type="text"></div>
+  <div class="form-field"><label class="form-label" for="b">背景</label><input id="b" name="colors.background" type="text"></div>
+  <div class="form-field"><label class="form-label" for="r">按钮圆角</label><select id="r" name="button.radius"><option value="">默认</option><option value="4px">4px</option><option value="8px">8px</option><option value="999px">胶囊</option></select></div>
+  <select name="headerTemplateId" id="header"><option value="">默认</option><option value="h1">页头</option></select>
+  <div data-write-status hidden></div><div data-write-result hidden></div>
+</form>
+<script>${bundleJs}</script><script>${themeSettingsJs}</script>
+</body></html>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url, { waitUntil: 'networkidle0' });
+        await page.evaluate(() => {
+            window.done = false;
+            document.addEventListener('write:success', () => { window.done = true; });
+        });
+        const edit = (val) => page.$eval('#p', (p, v) => {
+            p.value = v;
+            p.dispatchEvent(new Event('input', { bubbles: true }));
+        }, val);
+        await page.$eval('form', f => f.addEventListener('submit', e => e.preventDefault(), { once: true }));
+        await edit('#112233');
+        await page.click('#save');
+        await edit('#123456');
+        await page.click('#save');
+        for (let n = 0; n < 50 && !finish; n++) await new Promise(r => setTimeout(r, 20));
+        assert.ok(finish, '第二次提交应真实发出请求');
+        finish();
+        await page.waitForFunction(() => window.done, { timeout: 2500 });
+        const flags = await page.$eval('form', f => ({
+            guard: f.dataset.dirty || null,
+            dirty: !document.querySelector('[data-theme-discard]').disabled,
+        }));
+        await edit('#000000');
+        await page.click('[data-theme-discard]');
+        const primary = await page.$eval('#p', p => p.value);
+        assert.deepEqual({ ...flags, primary, count: posted.length }, { guard: null, dirty: false, primary: '#123456', count: 1 });
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});
+
+test('Group F (动态菜单行): 删行保护、增删回原状、四行上限撤销与保存后再修改', async () => {
+    const bundleJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/admin-ui.bundle.min.js'), 'utf8');
+    const server = http.createServer((req, res) => {
+        if (req.method === 'POST') {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end('<div>保存成功</div>');
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><style>${themeCss}</style></head>
+<body>
+<button type="button" data-theme-discard disabled>放弃未保存变更</button>
+<script type="application/json" id="theme-settings-json">{"colors":{"primary":"#114488"},"button":{"radius":"8px"}}</script>
+<button form="theme-settings-form" id="save" type="submit">保存</button>
+<form data-write data-dirty-guard method="post" action="/save" data-write-target="result" data-write-swap="innerHTML" id="theme-settings-form" data-project-id="proj-a">
+  <input type="hidden" name="csrf_token" value="tok">
+  <div class="form-field"><label class="form-label" for="p">主色</label><input id="p" name="colors.primary" type="text"></div>
+  <div data-write-status hidden></div><div data-write-result hidden></div>
+  <button type="button" data-mb-custom-add>添加</button>
+  <div data-mb-custom-list>
+    <div data-mb-custom-row>
+      <input name="mobileToolbarCustomLabel" value="客服">
+      <input name="mobileToolbarCustomURL" value="/help">
+      <select name="mobileToolbarCustomIcon"><option value="chat">消息</option></select>
+      <button type="button" data-mb-custom-del>移除</button>
+    </div>
+  </div>
+  <template data-mb-custom-tpl>
+    <div data-mb-custom-row>
+      <input name="mobileToolbarCustomLabel" value="客服">
+      <input name="mobileToolbarCustomURL" value="/help">
+      <select name="mobileToolbarCustomIcon"><option value="chat">消息</option></select>
+      <button type="button" data-mb-custom-del>移除</button>
+    </div>
+  </template>
+</form>
+<script>${bundleJs}</script><script>${themeSettingsJs}</script>
+</body></html>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url, { waitUntil: 'networkidle0' });
+        await page.evaluate(() => {
+            window.savedCount = 0;
+            document.addEventListener('write:success', () => { window.savedCount++; });
+        });
+        const state = () => page.evaluate(() => ({
+            count: document.querySelectorAll('[data-mb-custom-row]').length,
+            canDiscard: !document.querySelector('[data-theme-discard]').disabled,
+            guarded: window.WBUI.dirty.any(),
+            addDisabled: document.querySelector('[data-mb-custom-add]').disabled,
+        }));
+
+        // 1) 删除已保存菜单行 -> 触发未保存保护；放弃 -> 完整恢复
+        await page.click('[data-mb-custom-del]');
+        const removed = await state();
+        await page.click('[data-theme-discard]');
+        const restored = await state();
+        assert.deepEqual(removed, { count: 0, canDiscard: true, guarded: true, addDisabled: false });
+        assert.deepEqual(restored, { count: 1, canDiscard: false, guarded: false, addDisabled: false });
+
+        // 2) 新增一行后再移除新增行 -> 回到原状（无脏、禁用放弃）
+        await page.click('[data-mb-custom-add]');
+        assert.equal((await state()).guarded, true);
+        await page.$$eval('[data-mb-custom-del]', btns => btns[btns.length - 1].click());
+        assert.deepEqual(await state(), { count: 1, canDiscard: false, guarded: false, addDisabled: false });
+
+        // 3) 触达 4 行上限 -> 添加按钮禁用；放弃 -> 恢复 1 行并重新启用添加按钮
+        await page.click('[data-mb-custom-add]');
+        await page.click('[data-mb-custom-add]');
+        await page.click('[data-mb-custom-add]');
+        assert.deepEqual(await state(), { count: 4, canDiscard: true, guarded: true, addDisabled: true });
+        await page.click('[data-theme-discard]');
+        assert.deepEqual(await state(), { count: 1, canDiscard: false, guarded: false, addDisabled: false });
+
+        // 4) 新增并改文案 -> 保存成功 -> 再删除 -> 放弃应恢复为已保存的 2 行及新文案
+        await page.click('[data-mb-custom-add]');
+        await page.$$eval('input[name="mobileToolbarCustomLabel"]', inputs => {
+            inputs[1].value = '工单';
+            inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await page.click('#save');
+        await page.waitForFunction(() => window.savedCount === 1, { timeout: 2500 });
+        assert.deepEqual(await state(), { count: 2, canDiscard: false, guarded: false, addDisabled: false });
+        await page.$$eval('[data-mb-custom-del]', btns => btns[1].click());
+        assert.deepEqual(await state(), { count: 1, canDiscard: true, guarded: true, addDisabled: false });
+        await page.click('[data-theme-discard]');
+        const afterDiscardSaved = await page.evaluate(() => ({
+            count: document.querySelectorAll('[data-mb-custom-row]').length,
+            labels: Array.from(document.querySelectorAll('input[name="mobileToolbarCustomLabel"]')).map(i => i.value),
+            canDiscard: !document.querySelector('[data-theme-discard]').disabled,
+            guarded: window.WBUI.dirty.any(),
+        }));
+        assert.deepEqual(afterDiscardSaved, { count: 2, labels: ['客服', '工单'], canDiscard: false, guarded: false });
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});

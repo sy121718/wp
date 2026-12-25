@@ -174,6 +174,10 @@
         var inflightMbHTML: string | null = null;
         var inflightFontHTML: string | null = null;
         var inflightStarted = false;
+        var candidateSnap: string | null = null;
+        var candidateStates: Array<{ name: string; value: string; checked: boolean; kind: string }> | null = null;
+        var candidateMbHTML: string | null = null;
+        var candidateFontHTML: string | null = null;
 
         function safePreviewVal(v: string): string {
             var s = v.trim();
@@ -262,31 +266,82 @@
         form.addEventListener('input', syncPreviewAndDirty);
         form.addEventListener('change', syncPreviewAndDirty);
 
+        var mbList = form.querySelector<HTMLElement>('[data-mb-custom-list]');
+        var mbTpl = form.querySelector<HTMLTemplateElement>('[data-mb-custom-tpl]');
+        var mbAddBtn = form.querySelector<HTMLButtonElement>('[data-mb-custom-add]');
+        function syncMbAddBtn(): void {
+            if (!mbList || !mbAddBtn) return;
+            var count = mbList.querySelectorAll('[data-mb-custom-row]').length;
+            mbAddBtn.disabled = count >= 4;
+        }
+        function notifyStructureChanged(): void {
+            syncMbAddBtn();
+            syncPreviewAndDirty();
+            if (typeof form.dispatchEvent === 'function' && typeof Event === 'function') {
+                form.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+
+        function clearCandidate(): void {
+            candidateSnap = null;
+            candidateStates = null;
+            candidateMbHTML = null;
+            candidateFontHTML = null;
+        }
+
+        function promoteCandidate(): void {
+            if (candidateSnap === null) return;
+            inflightSnap = candidateSnap;
+            inflightStates = candidateStates;
+            inflightMbHTML = candidateMbHTML;
+            inflightFontHTML = candidateFontHTML;
+            inflightStarted = true;
+            clearCandidate();
+        }
+
         function clearInflight(): void {
             inflightSnap = null;
             inflightStates = null;
             inflightMbHTML = null;
             inflightFontHTML = null;
             inflightStarted = false;
+            clearCandidate();
         }
 
-        // 保存期间锁定待确认快照：重复提交/回车不覆盖在途快照，成功仅推进到已确认提交快照，失败不推进。
+        // 保存期间锁定待确认快照：前端 cancel/preventDefault 的提交绝不污染基线；
+        // 有写基座时仅在 request.ts 实际接受请求（同步置 aria-busy="true"）后才提升为在途快照。
+        // 注意：DOM 事件监听器之间浏览器会清空微任务队列，不能用 queueMicrotask 探测后续 document 监听器设置的 aria-busy。
+        if (typeof MutationObserver === 'function') {
+            new MutationObserver(function () {
+                if (form.hasAttribute('aria-busy')) {
+                    if (inflightSnap === null && candidateSnap !== null) promoteCandidate();
+                } else if (inflightSnap !== null) {
+                    clearInflight();
+                    syncPreviewAndDirty();
+                }
+            }).observe(form, { attributes: true, attributeFilter: ['aria-busy'] });
+        }
         form.addEventListener('submit', function () {
             if (inflightSnap !== null || form.hasAttribute('aria-busy')) return;
-            inflightSnap = snapshotForm();
-            inflightStates = captureControlStates();
             var m = form.querySelector<HTMLElement>('[data-mb-custom-list]');
             var f = form.querySelector<HTMLElement>('[data-font-list]');
-            inflightMbHTML = m ? m.innerHTML : null;
-            inflightFontHTML = f ? f.innerHTML : null;
-            inflightStarted = true;
+            candidateSnap = snapshotForm();
+            candidateStates = captureControlStates();
+            candidateMbHTML = m ? m.innerHTML : null;
+            candidateFontHTML = f ? f.innerHTML : null;
+            var hasWriteBase = !!(window.WBUI && window.WBUI.writeBase);
+            if (!hasWriteBase || typeof MutationObserver !== 'function') {
+                promoteCandidate();
+            }
         });
         form.addEventListener('write:start', function (ev) {
             if (ev.target !== form) return;
+            if (inflightSnap === null && candidateSnap !== null) promoteCandidate();
             inflightStarted = true;
         });
         form.addEventListener('write:success', function (ev) {
             if (ev.target !== form) return;
+            if (inflightSnap === null && candidateSnap !== null) promoteCandidate();
             if (inflightSnap !== null) {
                 baselineSnap = inflightSnap;
                 baselineStates = inflightStates || captureControlStates();
@@ -322,6 +377,10 @@
             discardBtn.addEventListener('click', function () {
                 var m = form.querySelector<HTMLElement>('[data-mb-custom-list]');
                 var f = form.querySelector<HTMLElement>('[data-font-list]');
+                if (window.WBUI && typeof window.WBUI.dispose === 'function') {
+                    if (m) window.WBUI.dispose(m);
+                    if (f) window.WBUI.dispose(f);
+                }
                 if (m) { m.innerHTML = baselineMbHTML; }
                 if (f) { f.innerHTML = baselineFontHTML; }
                 var controls = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(trackedSelector)).filter(isTrackedControl);
@@ -344,23 +403,12 @@
                     if (m) window.WBUI.scan(m);
                     if (f) window.WBUI.scan(f);
                 }
-                syncPreviewAndDirty();
-                if (typeof form.dispatchEvent === 'function' && typeof Event === 'function') {
-                    form.dispatchEvent(new Event('change', { bubbles: true }));
-                }
+                notifyStructureChanged();
             });
         }
 
         syncPreviewAndDirty();
 
-        var mbList = form.querySelector<HTMLElement>('[data-mb-custom-list]');
-        var mbTpl = form.querySelector<HTMLTemplateElement>('[data-mb-custom-tpl]');
-        var mbAddBtn = form.querySelector<HTMLButtonElement>('[data-mb-custom-add]');
-        function syncMbAddBtn() {
-            if (!mbList || !mbAddBtn) return;
-            var count = mbList.querySelectorAll('[data-mb-custom-row]').length;
-            mbAddBtn.disabled = count >= 4;
-        }
         if (mbList && mbTpl && mbAddBtn) {
             var listEl: HTMLElement = mbList;
             var tplEl: HTMLTemplateElement = mbTpl;
@@ -373,14 +421,19 @@
                 if (row && window.WBUI && typeof window.WBUI.scan === 'function') {
                     window.WBUI.scan(row);
                 }
-                syncMbAddBtn();
+                notifyStructureChanged();
             });
             listEl.addEventListener('click', function (e: Event) {
                 var btn = e.target instanceof Element ? e.target.closest('[data-mb-custom-del]') : null;
                 if (!btn) return;
                 var row = btn.closest('[data-mb-custom-row]');
-                if (row) row.remove();
-                syncMbAddBtn();
+                if (row) {
+                    if (window.WBUI && typeof window.WBUI.dispose === 'function') {
+                        window.WBUI.dispose(row);
+                    }
+                    row.remove();
+                }
+                notifyStructureChanged();
             });
         }
     })();
