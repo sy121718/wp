@@ -103,10 +103,10 @@ func (t *ThemeSettings) ViewTransitionsCSS() string {
 	case "wipe-left":
 		return viewTransitionsCSS + `
 ::view-transition-old(root) {
-  animation: sky-vt-wipe-old 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sky-vt-wipe-old 0.52s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 ::view-transition-new(root) {
-  animation: sky-vt-wipe-new 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sky-vt-wipe-new 0.52s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 @keyframes sky-vt-wipe-old {
   from { opacity: 1; transform: translateX(0); }
@@ -119,10 +119,10 @@ func (t *ThemeSettings) ViewTransitionsCSS() string {
 	case "clip-reveal":
 		return viewTransitionsCSS + `
 ::view-transition-old(root) {
-  animation: sky-vt-clip-old 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sky-vt-clip-old 0.48s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 ::view-transition-new(root) {
-  animation: sky-vt-clip-new 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sky-vt-clip-new 0.56s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 @keyframes sky-vt-clip-old {
   from { opacity: 1; }

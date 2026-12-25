@@ -28,7 +28,7 @@
 }
 & .sky-gp-card.is-active {
   display: flex;
-  animation: sky-gp-enter .34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sky-gp-enter .34s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 @keyframes sky-gp-enter {
   from { opacity: 0; transform: translateX(calc(var(--gp-dir, 1) * 18px)); }
@@ -110,7 +110,7 @@
   border-radius: 999px;
   background: var(--sky-c-border-strong, #d1d5db);
   cursor: pointer;
-  transition: width .28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color .18s ease;
+  transition: width .28s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color .18s ease;
 }
 & .sky-gp-dot.is-active {
   width: 20px;
@@ -135,7 +135,7 @@
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  transition: border-color .18s ease, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: border-color .18s ease, transform .18s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 @hover & .sky-gp-btn:hover { border-color: var(--gp-accent); color: var(--gp-accent); }
 @active & .sky-gp-btn:active { transform: scale(0.9); }

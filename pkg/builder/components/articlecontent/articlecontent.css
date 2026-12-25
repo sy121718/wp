@@ -89,11 +89,7 @@
 }
 @if collapsible
 & .sky-ac-toggle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+  @sr-only
 }
 & .sky-ac-clip {
   position: relative;
@@ -130,7 +126,7 @@
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
-  transition: border-color 180ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: border-color 180ms ease, transform 180ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 @hover & .sky-ac-more:hover {
   border-color: {{accentColor}};
@@ -148,7 +144,7 @@
 & .sky-ac-more-arrow {
   width: 15px;
   height: 15px;
-  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 280ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 & .sky-ac-toggle:checked ~ .sky-ac-more .sky-ac-more-arrow {
   transform: rotate(180deg);

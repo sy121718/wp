@@ -1192,7 +1192,7 @@ func loopEffectKey(v string) string {
 func deckEasing(p *Props) string {
 	switch p.DeckTransition {
 	case "spring":
-		return "cubic-bezier(.34,1.56,.64,1)"
+		return core.EaseSpringOut
 	case "ease-out":
 		return "ease-out"
 	case "linear":

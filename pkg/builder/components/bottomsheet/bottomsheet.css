@@ -56,7 +56,7 @@
 & .sky-bs[open]:where(:not([data-closing])) {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity var(--sky-tr-duration, 220ms) ease-out, transform 340ms cubic-bezier(0.22, 1, 0.36, 1), display var(--sky-tr-duration, 220ms) ease-out, overlay var(--sky-tr-duration, 220ms) ease-out;
+  transition: opacity var(--sky-tr-duration, 220ms) ease-out, transform 340ms var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), display var(--sky-tr-duration, 220ms) ease-out, overlay var(--sky-tr-duration, 220ms) ease-out;
   transition-behavior: allow-discrete;
 }
 @starting-style & .sky-bs[open]:where(:not([data-closing])) {
@@ -73,7 +73,7 @@
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
   background: {{sheet}};
   box-shadow: 0 -8px 32px rgba(0,0,0,.18);
-  transition: transform 280ms cubic-bezier(0.34, 1.36, 0.64, 1), min-height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 280ms cubic-bezier(0.34, 1.36, 0.64, 1), min-height 260ms var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 & .sky-bs-sheet.is-dragging {
   transition: none;

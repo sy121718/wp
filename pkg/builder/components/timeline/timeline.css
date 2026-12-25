@@ -368,7 +368,7 @@
 
 & .sky-tl-stage-card.is-active {
   display: block;
-  animation: sky-tl-stage-in .35s cubic-bezier(.22, 1, .36, 1);
+  animation: sky-tl-stage-in .35s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 & .sky-tl-controls {
@@ -811,7 +811,7 @@
 
 & .sky-tl-stage-card.is-active {
   display: block;
-  animation: sky-tl-stage-in .35s cubic-bezier(.22, 1, .36, 1);
+  animation: sky-tl-stage-in .35s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @container (width < 600px) & .sky-tl-layout {

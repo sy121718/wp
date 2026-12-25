@@ -63,7 +63,7 @@
 }
 & .sky-pt-amount.is-bump {
   display: inline-block;
-  animation: sky-pt-bump .28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: sky-pt-bump .28s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
 }
 @keyframes sky-pt-bump {
   0% { opacity: 0.45; transform: translateY(6px) scale(0.95); }

@@ -88,7 +88,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  animation: sky-fab-pop 240ms cubic-bezier(.34,1.56,.64,1) both;
+  animation: sky-fab-pop 240ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 & .sky-fab-icon { flex: none; display: inline-flex; width: 16px; height: 16px; }
@@ -117,7 +117,7 @@
   position: absolute;
   top: 6px;
   left: 6px;
-  animation: sky-fab-radial-in 300ms cubic-bezier(.34,1.56,.64,1) both;
+  animation: sky-fab-radial-in 300ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
   animation-delay: calc(var(--i, 0) * 45ms);
   transform: translate(var(--fab-x, 0px), var(--fab-y, 0px));
 }

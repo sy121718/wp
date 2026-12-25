@@ -95,7 +95,7 @@
   pointer-events: none;
 }
 & > .sky-tabs-nav[data-seg-animated="1"]::before {
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 260ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), width 260ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 & > .sky-tabs-nav > label {
   padding: 10px 4px;
@@ -156,7 +156,7 @@
   z-index: 0;
 }
 & > .sky-tabs-nav[data-seg-animated="1"]::before {
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 260ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), width 260ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 & > .sky-tabs-nav > label {
   position: relative;
@@ -225,7 +225,7 @@
   padding: {{panelPadding}};
   background: {{panelBg}};
   border-radius: {{panelRadius}};
-  animation: sky-tabs-fade .2s cubic-bezier(.22, 1, .36, 1);
+  animation: sky-tabs-fade .2s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 /* 渐显动画。 */
@@ -325,7 +325,7 @@
 & > .sky-tab-panel {
   min-width: 0;
   padding: 0;
-  animation: sky-tabs-stage .35s cubic-bezier(.22, 1, .36, 1);
+  animation: sky-tabs-stage .35s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 @keyframes sky-tabs-stage {
   from { opacity: 0; transform: translateY(8px) scale(.99) }

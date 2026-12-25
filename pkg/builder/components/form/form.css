@@ -166,11 +166,7 @@
 
 /* 拨动开关（吸收 toggleswitch，纯 CSS 原生 checkbox role=switch 驱动）。 */
 & .sky-form-switch-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+  @sr-only
 }
 & .sky-form-switch-track {
   position: relative;
@@ -237,11 +233,7 @@
   transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-pill-opt input[type=radio] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+  @sr-only
 }
 & .sky-form-pill-opt:has(input:checked) {
   background: {{active_color}};

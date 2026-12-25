@@ -55,7 +55,7 @@
   margin: auto;
   border-radius: 50%;
   background: color-mix(in srgb, var(--ip-accent) 72%, var(--sky-c-muted, #6b7280));
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  transition: transform 0.2s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background-color 0.2s ease;
   will-change: transform;
 }
 & .sky-ip-dot.is-near {
@@ -100,7 +100,7 @@
   border: 2px solid var(--ip-accent);
   background: color-mix(in srgb, var(--ip-accent) 18%, transparent);
   pointer-events: none;
-  animation: sky-ip-wave-grow 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: sky-ip-wave-grow 0.72s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 @keyframes sky-ip-wave-grow {
   0% { transform: scale(0.4); opacity: 0.9; }
@@ -155,7 +155,7 @@
   border: 2px solid var(--ip-accent);
   box-shadow: 0 6px 14px color-mix(in srgb, var(--ip-accent) 24%, transparent);
   transform: translate(51px, 51px);
-  transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.36s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
   pointer-events: none;
   z-index: 1;
 }
@@ -300,7 +300,7 @@
   background: var(--sky-c-muted, #6b7280);
   transform-origin: top center;
   transform: rotate(22deg);
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.35s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
   pointer-events: none;
 }
 & [data-playing="0"] .sky-ip-arm, &[data-playing="0"] .sky-ip-arm {

@@ -97,7 +97,7 @@
   pointer-events: none;
 }
 & .cd-num.is-flipping {
-  animation: sky-cd-flip .36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sky-cd-flip .36s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 @keyframes sky-cd-flip {
   0% { transform: rotateX(-68deg); }

@@ -29,7 +29,7 @@
   color: var(--sky-c-text, #111827);
   white-space: nowrap;
   transform-origin: right center;
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), color 180ms ease;
+  transition: transform 220ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), color 180ms ease;
 }
 
 & .sky-barlist-pct {
@@ -52,7 +52,7 @@
   align-items: center;
   gap: var(--sky-space-5, 10px);
   min-width: 0;
-  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms ease, transform 220ms var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 @hover & .sky-barlist-list:hover .sky-barlist-row:not(:hover) {
   opacity: 0.48;

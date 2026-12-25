@@ -26,7 +26,7 @@
   flex-shrink: 0;
   outline: none;
   cursor: pointer;
-  transition: margin-inline-start .38s cubic-bezier(0.34, 1.56, 0.64, 1), transform .32s cubic-bezier(0.34, 1.56, 0.64, 1), z-index .01s linear;
+  transition: margin-inline-start .38s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), transform .32s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), z-index .01s linear;
 }
 & .sky-av-item + .sky-av-item {
   margin-inline-start: var(--av-overlap);
@@ -51,7 +51,7 @@
   font-weight: 700;
   color: var(--sky-c-on-primary, #fff);
   background: var(--sky-c-primary, #2563eb);
-  transition: box-shadow .24s ease, transform .3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: box-shadow .24s ease, transform .3s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 & .sky-av-tone-0 .sky-av-circle { background: var(--sky-c-primary, #2563eb); }
 & .sky-av-tone-1 .sky-av-circle { background: var(--sky-c-accent, #38bdf8); }
@@ -92,7 +92,7 @@
   color: var(--sky-c-on-primary, #fff);
   background: var(--sky-c-text, #111827);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
-  transition: opacity .2s ease, transform .24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity .2s ease, transform .24s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
   z-index: 20;
 }
 & .sky-av-tip-role {
