@@ -7,8 +7,7 @@
 
     <form method="get" action="/admin/customers/activity" data-auto-filter>
         <div x-date-range>
-            <label class="sr-only" for="ca-from" t="uiFilterFrom">开始日期</label>
-            <input type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
+            <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
             <input type="date" class="form-input date-filter-date" id="ca-to" name="to" :value=".Range.To">
             <label class="sr-only" for="ca-to" t="uiFilterTo">结束日期</label>

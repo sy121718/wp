@@ -94,16 +94,13 @@
                 <details class="disclosure filter-disclosure"{{if advanced}} open{{end}}>
                     <summary class="card-header">{{ t("custFilterMore", "高级筛选") }}</summary>
                     <div class="filter-fields">
-                        <div class="filter-field">
-                            <label for="customers-filter-minOrders">{{ t("custMinOrders", "复购次数") }}</label>
-                            <select class="form-select" id="customers-filter-minOrders" name="minOrders">
+                        <select x-filter-field t:label="custMinOrders|复购次数" class="form-select" id="customers-filter-minOrders" name="minOrders">
                                 <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("custMinOrdAny", "不限次数") }}</option>
                                 <option value="2"{{if fMinOrders == "2"}} selected{{end}}>{{ t("custMinOrders2", "下过 ≥2 单") }}</option>
                                 <option value="3"{{if fMinOrders == "3"}} selected{{end}}>{{ t("custMinOrders3", "下过 ≥3 单") }}</option>
                                 <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("custMinOrders5", "下过 ≥5 单") }}</option>
                                 <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
                             </select>
-                        </div>
                         <select x-segmented name="rfm" :label='t("custFieldRfm", "RFM 分段")'>
                             <option value="" t="custRfmAll" :selected='(fRfm == "")'>不限分段</option>
                             <option value="vip" t="custRfmVip" :selected='(fRfm == "vip")'>高价值</option>
@@ -126,8 +123,7 @@
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
                             <div x-date-range>
-                                <label class="sr-only" for="seg-from" t="uiFilterFrom">开始日期</label>
-                                <input type="date" class="form-input date-filter-date" id="seg-from" name="segmentFrom" :value="fSegmentFrom">
+                                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="seg-from" name="segmentFrom" :value="fSegmentFrom">
                                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                                 <input type="date" class="form-input date-filter-date" id="seg-to" name="segmentTo" :value="fSegmentTo">
                                 <label class="sr-only" for="seg-to" t="uiFilterTo">结束日期</label>
@@ -137,8 +133,7 @@
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
                             <div x-date-range>
-                                <label class="sr-only" for="reg-from" t="uiFilterFrom">开始日期</label>
-                                <input type="date" class="form-input date-filter-date" id="reg-from" name="registeredFrom" :value="fFrom">
+                                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="reg-from" name="registeredFrom" :value="fFrom">
                                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                                 <input type="date" class="form-input date-filter-date" id="reg-to" name="registeredTo" :value="fTo">
                                 <label class="sr-only" for="reg-to" t="uiFilterTo">结束日期</label>
