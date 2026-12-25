@@ -196,6 +196,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/system-appearance.js
 /internal/templates/static/js/ui/theme-boot.js
 /internal/templates/static/js/ui/theme-settings.js
+/internal/templates/static/js/ui/theme-settings.js.gz
 /internal/templates/static/js/ui/workbench_lang.js
 /internal/templates/static/js/ui/write-contracts.json.gz
 /internal/templates/static/js/ui/write-object-providers.json.gz
@@ -416,6 +417,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/primitives.js
 /pkg/view/ui/assets/js/ui/primitives.js.gz
 /pkg/view/ui/assets/js/ui/priority_toolbar.js
+/pkg/view/ui/assets/js/ui/priority_toolbar.js.gz
 /pkg/view/ui/assets/js/ui/privacy_mask.js
 /pkg/view/ui/assets/js/ui/product-attribute-values.js
 /pkg/view/ui/assets/js/ui/product-category-tree.js
