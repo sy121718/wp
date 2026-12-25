@@ -528,8 +528,13 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		t.Fatalf("遍历 JS 资产失败: %v", jsErr)
 	}
 
+	// x-badge 的 tone 在 badge_shell.html 中展开成 badge-<tone>。
+	badgeTone := regexp.MustCompile(`<span\s+[^>]*?\bx-badge\b[^>]*?\stone=["']([a-z-]+)["']`)
 	for _, tpl := range tplFiles {
 		src := readFile(t, tpl)
+		for _, m := range badgeTone.FindAllStringSubmatch(src, -1) {
+			f.looseTokens["badge-"+m[1]] = true
+		}
 		for _, tok := range reAuditLooseToken.FindAllString(src, -1) {
 			f.looseTokens[tok] = true
 		}

@@ -1,7 +1,8 @@
 {* @route GET /admin/media/upload *}
 {* admin/media/media_upload.html — 媒体上传：上传是独立动作，不与浏览列表混在同一屏。
-   上传由媒体脚本处理 multipart，完成后回到列表。 *}
+   公共队列逐个上传，分类按选择文件时的值提交。 *}
 {{extends "../layout.html"}}
+{{import "/ui/upload_queue.jet"}}
 {{block pageTitle()}}{{t("medActionUpload", "上传文件")}}{{end}}
 {{block body()}}
 <div class="stack">
@@ -12,15 +13,16 @@
     </header>
 
     <section class="card card-body">
-        <div class="wb-media-drop" id="ml-drop" data-wb-dropzone role="button" tabindex="0">{{t("medUplDropHint", "拖拽文件到此处，或点击选择")}}</div>
-        <input type="file" id="ml-file-input" multiple hidden accept="{{ .acceptAttr }}">
-        <div class="media-upload-list" id="ml-upload-list"></div>
-        <div class="media-upload-actions">
-            <label for="ml-upload-category">{{t("medUploadCatLbl", "归类到分类：")}}</label>
-            <select id="ml-upload-category" class="form-select media-select"></select>
-        </div>
+        {{yield uploadQueue(id="ml-file-input", accept=.acceptAttr, action="/api/media/upload", maxBytes=.maxBytes, requireId=true, serial=true, retry=false) content}}
+            <div class="media-upload-actions">
+                <label for="ml-upload-category" t="medUploadCatLbl">归类到分类：</label>
+                <select id="ml-upload-category" class="form-select media-select" name="category_id" data-uq-field-value data-wb-native>
+                    <option value="" t="medUncat">未分类</option>
+                </select>
+            </div>
+        {{end}}
         {* 限制用一行紧凑事实表达：允许格式 + 单文件上限，不写说明段落。 *}
-        <p class="text-mute text-sm">
+        <p class="text-mute text-sm uq-hint">
             {{t("medUplAllow", "允许格式：")}}{{if .allowedExts != ""}}{{ .allowedExts }}{{else}}{{t("medUplAllowAny", "不限")}}{{end}}
             {{if .maxSize != ""}} · {{t("medUplMaxSize", "单文件上限：")}}{{ .maxSize }}{{end}}
         </p>
@@ -28,5 +30,4 @@
 </div>
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/media-lib.css?v=%s", (.["jsVer"]))) }}">
 <script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>
-<script src="{{ safeURL(sprintf("/static/js/ui/media_upload.js?v=%s", (.jsVer))) }}"></script>
 {{end}}

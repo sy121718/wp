@@ -45,11 +45,13 @@ func MediaPage(c *web.Ctx) (any, error) {
 // MediaUploadPage 渲染上传页：上传是独立动作，不与浏览列表混在同一屏。
 func MediaUploadPage(c *web.Ctx) (any, error) {
 	exts := upload.DefaultAllowedExtensions()
+	maxBytes := upload.DefaultMaxSize()
 
 	return &mediadto.MediaPageResp{
 		Title:       mediaenums.Heading,
 		JSVer:       mediaLibJsVer(),
-		MaxSize:     humanSize(upload.DefaultMaxSize()),
+		MaxBytes:    maxBytes,
+		MaxSize:     humanSize(maxBytes),
 		AllowedExts: strings.Join(exts, "、"),
 		AcceptAttr:  strings.Join(exts, ","),
 	}, nil

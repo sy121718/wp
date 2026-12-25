@@ -1,10 +1,8 @@
-{* upload_queue.jet — 公共多文件选择与上传队列骨架（渐进增强：禁用脚本仍可使用原生 file input）。
-   说明：仅负责选择入口、队列状态、取消、手动重试与安全文本展示；multipart、CSRF、权限与校验均以服务端为准。
-   fieldName 留空时默认与原生 input 的 name 保持一致。 *}
-{{block uploadQueue(id, name="file", action="", accept="", maxSizeLabel="", maxBytes=0, multiple=true, fieldName="", hint="", dropLabel="", pickLabel="", requireId=false, className="")}}<div class="uq{{if className != ""}} {{className}}{{end}}"
-     data-upload-queue
-     {{if action != ""}}data-uq-action="{{action}}"{{end}}
-     data-uq-field="{{if fieldName != ""}}{{fieldName}}{{else}}{{name}}{{end}}"
+{* 宿主提供附加字段，文件选择只在此处声明，公共队列只负责逐项状态、取消和回执。 *}
+{{block uploadQueue(id, action, accept="", pickLabel="", maxBytes=0, requireId=false, serial=false, retry=true)}}<div class="uq" data-upload-queue
+     data-uq-action="{{safeURL(action)}}"
+     {{if serial}}data-uq-serial{{end}}
+     {{if !retry}}data-uq-no-retry{{end}}
      {{if maxBytes > 0}}data-uq-max-bytes="{{maxBytes}}"{{end}}
      {{if requireId}}data-uq-require-id="1"{{end}}
      data-uq-msg-pending="{{t("uqStatusPending", "等待中")}}"
@@ -17,19 +15,11 @@
      data-uq-msg-remove="{{t("uqActionRemove", "移除")}}"
      data-uq-msg-size-limit="{{t("uqErrTooLarge", "超出服务端提示的上限")}}"
      data-uq-msg-empty="{{t("uqEmptyQueue", "尚未选择文件")}}">
+    {{yield content}}
     <div class="uq-drop" data-uq-drop>
-        <label class="btn btn-sm uq-pick-label" for="{{id}}">{{if pickLabel != ""}}{{pickLabel}}{{else}}{{t("uqPickFiles", "选择文件")}}{{end}}</label>
-        <input type="file"
-               id="{{id}}"
-               name="{{name}}"
-               class="uq-input"
-               data-uq-input
-               {{if multiple}}multiple{{end}}
-               {{if accept != ""}}accept="{{accept}}"{{end}}>
-        <span class="uq-drop-hint">{{if dropLabel != ""}}{{dropLabel}}{{else}}{{t("uqDropHint", "或将文件拖拽至此处")}}{{end}}</span>
+        <label class="btn btn-sm uq-pick-label" for="{{id}}">{{if pickLabel}}{{pickLabel}}{{else}}{{t("uqPickFiles", "选择文件")}}{{end}}</label>
+        <input type="file" id="{{id}}" class="uq-input" name="file" data-uq-input multiple accept="{{accept}}">
+        <span class="uq-drop-hint">{{t("uqDropHint", "或将文件拖拽至此处")}}</span>
     </div>
-    {{if accept != "" || maxSizeLabel != "" || hint != ""}}
-    <p class="hint uq-hint">{{if accept != ""}}{{t("uqAllowExt", "允许格式：")}}{{accept}}{{end}}{{if accept != "" && maxSizeLabel != ""}} · {{end}}{{if maxSizeLabel != ""}}{{t("uqMaxSize", "单文件上限：")}}{{maxSizeLabel}}{{end}}{{if (accept != "" || maxSizeLabel != "") && hint != ""}} · {{end}}{{if hint != ""}}{{hint}}{{end}}</p>
-    {{end}}
     <ul class="uq-list" data-uq-list role="list" aria-live="polite" hidden></ul>
 </div>{{end}}

@@ -222,4 +222,22 @@
     }
 
     window.MediaLib = MediaLib;
+
+    // 上传页默认选项由模板提供。分类加载失败时仍允许不指定分类上传。
+    const category = document.getElementById('ml-upload-category');
+    if (category instanceof HTMLSelectElement && category.hasAttribute('data-uq-field-value')) {
+        const loadCategories = () => api<unknown>('category/tree').then(function fill(nodes: unknown, depth = 0): void {
+            if (!Array.isArray(nodes)) return;
+            for (const n of nodes) {
+                if (!n || !Number.isSafeInteger(n.id) || n.id <= 0) continue;
+                const name = textField(n.category_name) || textField(n.name);
+                if (!name) continue;
+                category.add(new Option('　'.repeat(depth) + name, String(n.id)));
+                fill(n.children, depth + 1);
+            }
+        }).catch(function () { /* 保留未分类 */ });
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadCategories, { once: true });
+        } else { loadCategories(); }
+    }
 })();

@@ -41,7 +41,7 @@ test('B 组：上传队列重复/同名不同文件独立身份、XSS 文件名�
             URL.revokeObjectURL = (u) => { revoked.push(u); };
 
             const gates = [];
-            WBUI.uploadQueue.setTransport((file, ctx) => {
+            WBUI.uploadQueue.setTransport(document.getElementById('uq-host'), (file, ctx) => {
                 return new Promise((resolve) => {
                     gates.push({ name: file.name, size: file.size, signal: ctx.signal, action: ctx.action, onProgress: ctx.onProgress, resolve });
                 });
@@ -293,7 +293,7 @@ test('B 组：同一上传宿主初始加十轮重挂双 scan 单次 POST，在�
             URL.revokeObjectURL = (u) => revoked.push(u);
 
             const calls = [];
-            WBUI.uploadQueue.setTransport((file, ctx) => {
+            WBUI.uploadQueue.setTransport(document.getElementById('uq-host'), (file, ctx) => {
                 return new Promise((resolve) => {
                     calls.push({ name: file.name, signal: ctx.signal, resolve });
                 });

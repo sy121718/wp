@@ -119,22 +119,9 @@
 
 /* --- 弹窗 ---
    开合/焦点/Esc/遮罩归基座（ui.css 的 .wb-modal*，行为在 js/ui/modal.js）；
-   这里只留媒体库特有的部分：分类弹窗窄一档、表单标签、拖拽区。 */
+   这里只留媒体库特有的部分：分类弹窗窄一档、表单标签、上传分类。 */
 .wb-modal.media-cat-modal { width: min(360px, 92vw); }
 .media-cat-modal label { display: block; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); margin: 8px 0 4px; }
-.wb-media-drop {
-    border: 2px dashed var(--sky-c-border, #d1d5db);
-    border-radius: 10px;
-    padding: 30px;
-    text-align: center;
-    color: var(--sky-c-text-mute, #6b7280);
-    cursor: pointer;
-    margin-bottom: 10px;
-}
-@media (hover: hover) {
-.wb-media-drop:hover { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
-}
-.media-upload-list { font-size: 13px; color: var(--sky-c-text-mute, #6b7280); }
 .media-upload-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .media-upload-actions label { white-space: nowrap; flex-shrink: 0; }
 .media-upload-actions .media-select { width: auto; flex: 1; }

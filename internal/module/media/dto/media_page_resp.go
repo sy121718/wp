@@ -48,7 +48,8 @@ type MediaPageResp struct {
 
 	JSVer string `view:"jsVer"`
 
-	// 上传页展示的三条限制事实：大小上限、允许扩展名、input accept 属性。
+	// 上传限制包含原始字节数、显示大小、扩展名与原生 accept 属性。
+	MaxBytes    int64  `view:"maxBytes"`
 	MaxSize     string `view:"maxSize"`
 	AllowedExts string `view:"allowedExts"`
 	AcceptAttr  string `view:"acceptAttr"`

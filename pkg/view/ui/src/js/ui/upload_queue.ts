@@ -21,7 +21,7 @@
 
     var WBUI = global.WBUI as (WBUIRuntime & {
         uploadQueue?: {
-            setTransport?: (fn: UploadTransport | null) => void;
+            setTransport?: (root: HTMLElement, fn: UploadTransport | null) => void;
             create?: (root: HTMLElement) => void;
         };
     }) | undefined;
@@ -31,6 +31,7 @@
 
     interface UploadTransportResult {
         ok: boolean;
+        data?: Record<string, unknown>;
         message?: string;
         retryable?: boolean;
     }
@@ -43,12 +44,14 @@
             field: string;
             signal: AbortSignal;
             requireId: boolean;
+            fields: ReadonlyArray<readonly [string, string]>;
             onProgress?: (loaded: number, total: number) => void;
         }
     ) => Promise<UploadTransportResult>;
 
     interface QueueItem {
         uid: string;
+        fields: Parameters<UploadTransport>[1]['fields'];
         file: File;
         status: ItemStatus;
         retryable: boolean;
@@ -63,7 +66,7 @@
     }
 
     var uidSeq = 0;
-    var customTransport: UploadTransport | null = null;
+    const transports = new WeakMap<HTMLElement, UploadTransport>();
 
     function isRecord(v: unknown): v is Record<string, unknown> {
         return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -125,6 +128,9 @@
         }
         var fd = new FormData();
         fd.append(ctx.field || 'file', file);
+        for (const [name, value] of ctx.fields) {
+            if (name !== ctx.field) { fd.append(name, value); }
+        }
         var headers: Record<string, string> = {};
         var token = readCSRFToken();
         if (token) { headers['X-CSRF-Token'] = token; }
@@ -149,7 +155,7 @@
                         return { ok: false, message: 'Missing valid attachment id', retryable: true };
                     }
                 }
-                return { ok: true, message: body.message };
+                return { ok: true, message: body.message, data: body.data };
             }, function () {
                 return { ok: false, message: resp.ok ? 'Invalid JSON receipt' : ('HTTP ' + resp.status), retryable: true };
             });
@@ -176,6 +182,25 @@
         WBUI.mount(root, 'UploadQueue', function (signal) {
             root.setAttribute('data-uq-enhanced', '1');
             var items: QueueItem[] = [];
+            const serial = root.hasAttribute('data-uq-serial');
+            const allowRetry = !root.hasAttribute('data-uq-no-retry');
+
+            // 批量选择后切换分类，不改变等待发送的文件或手动重试的归属。
+            function snapshotFields(): [string, string][] {
+                const fields: [string, string][] = [];
+                root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-uq-field-value][name]').forEach(function (el) {
+                    if (!el.name || !el.value || el.matches(':disabled')) { return; }
+                    if (el instanceof HTMLInputElement && !['hidden', 'text'].includes(el.type)) { return; }
+                    fields.push([el.name, el.value]);
+                });
+                return fields;
+            }
+
+            function pump(): void {
+                if (!serial || signal.aborted || items.some(it => it.status === 'uploading')) { return; }
+                const next = items.find(it => it.status === 'pending');
+                if (next) { startItem(next); }
+            }
 
             function currentMaxBytes(): number {
                 var n = Number(root.getAttribute('data-uq-max-bytes') || '0');
@@ -235,14 +260,19 @@
                     cancelBtn.textContent = msg(root, 'cancel', '取消');
                     cancelBtn.addEventListener('click', function () { cancelItem(item); }, { signal: signal });
                     item.actionsEl.appendChild(cancelBtn);
-                } else if ((item.status === 'error' && item.retryable) || item.status === 'cancelled') {
+                } else if (allowRetry && ((item.status === 'error' && item.retryable) || item.status === 'cancelled')) {
                     var retryBtn = document.createElement('button');
                     retryBtn.type = 'button';
                     retryBtn.className = 'btn btn-sm';
                     retryBtn.setAttribute('data-uq-retry', item.uid);
                     retryBtn.setAttribute('aria-label', msg(root, 'retry', '重试') + ' ' + item.file.name);
                     retryBtn.textContent = msg(root, 'retry', '重试');
-                    retryBtn.addEventListener('click', function () { startItem(item); }, { signal: signal });
+                    retryBtn.addEventListener('click', function () {
+                        if (!items.includes(item) || item.status === 'uploading') { return; }
+                        item.status = 'pending';
+                        renderItem(item);
+                        if (serial) { pump(); } else { startItem(item); }
+                    }, { signal: signal });
                     item.actionsEl.appendChild(retryBtn);
                 }
                 var rmBtn = document.createElement('button');
@@ -263,6 +293,7 @@
                     item.controller = null;
                 }
                 item.status = 'cancelled';
+                pump();
                 item.error = '';
                 item.progressEl.removeAttribute('value');
                 renderItem(item);
@@ -279,6 +310,7 @@
                 item.row.remove();
                 var idx = items.indexOf(item);
                 if (idx >= 0) { items.splice(idx, 1); }
+                pump();
                 syncListVisibility();
                 root.dispatchEvent(new CustomEvent('wb:upload:change', { bubbles: true, detail: { count: items.length } }));
             }
@@ -292,6 +324,7 @@
                     item.retryable = false;
                     item.error = limitErr;
                     renderItem(item);
+                    queueMicrotask(pump);
                     return;
                 }
                 var reqAction = currentAction();
@@ -308,7 +341,7 @@
                 item.progressEl.removeAttribute('value');
                 renderItem(item);
 
-                var transport = customTransport || defaultTransport;
+                var transport = transports.get(root) || defaultTransport;
                 Promise.resolve().then(function () {
                     if (signal.aborted || item.attempt !== myAttempt) {
                         throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
@@ -319,6 +352,7 @@
                         field: reqField,
                         signal: ctrl.signal,
                         requireId: reqRequireId,
+                        fields: item.fields,
                         onProgress: function (loaded: number, total: number) {
                             if (signal.aborted || item.attempt !== myAttempt || item.status !== 'uploading') { return; }
                             if (Number.isFinite(total) && total > 0 && Number.isFinite(loaded) && loaded >= 0) {
@@ -343,7 +377,7 @@
                     renderItem(item);
                     root.dispatchEvent(new CustomEvent('wb:upload:settled', {
                         bubbles: true,
-                        detail: { uid: item.uid, name: item.file.name, status: item.status }
+                        detail: { uid: item.uid, name: item.file.name, status: item.status, data: result?.ok ? result.data : undefined }
                     }));
                 }).catch(function (err: unknown) {
                     if (signal.aborted || item.attempt !== myAttempt) { return; }
@@ -353,11 +387,12 @@
                     item.retryable = true;
                     item.error = err instanceof Error ? err.message : '';
                     renderItem(item);
-                });
+                }).finally(pump);
             }
 
             function enqueue(files: FileList | File[] | null): void {
                 if (signal.aborted || !files) { return; }
+                const fields = snapshotFields();
                 Array.prototype.slice.call(files).forEach(function (file: File) {
                     var uid = 'uq-' + (++uidSeq);
                     var row = document.createElement('li');
@@ -412,6 +447,7 @@
 
                     var item: QueueItem = {
                         uid: uid,
+                        fields: fields,
                         file: file,
                         status: 'pending',
                         retryable: true,
@@ -436,8 +472,8 @@
                         return;
                     }
                     renderItem(item);
-                    if (currentAction() || customTransport) {
-                        startItem(item);
+                    if (currentAction() || transports.has(root)) {
+                        if (serial) { pump(); } else { startItem(item); }
                     }
                 });
                 root.dispatchEvent(new CustomEvent('wb:upload:change', { bubbles: true, detail: { count: items.length } }));
@@ -483,7 +519,10 @@
     }
 
     WBUI.uploadQueue = {
-        setTransport: function (fn) { customTransport = fn; },
+        setTransport: function (root, fn) {
+            if (fn) { transports.set(root, fn); }
+            else { transports.delete(root); }
+        },
         create: initQueue
     };
 

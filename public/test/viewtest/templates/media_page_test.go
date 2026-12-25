@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -164,5 +165,27 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestMediaUploadQueuePage 供浏览器加载完整的 Jet 页面，保留原始资产加载顺序。
+func TestMediaUploadQueuePage(t *testing.T) {
+	data := reviewBaseData("zh-CN")
+	data["jsVer"] = "test"
+	data["maxBytes"], data["maxSize"] = int64(8), "8 B"
+	data["acceptAttr"], data["allowedExts"] = ".png", ".png"
+	out, err := render(t, reviewSet(t), "admin/media/media_upload.html", data, groupDRenderScope())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-uq-action="/api/media/upload"`, `data-uq-max-bytes="8"`, `data-uq-serial`, `data-uq-no-retry`, `data-uq-require-id="1"`, `name="category_id"`, `accept=".png"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("缺少 %s", want)
+		}
+	}
+	if file := os.Getenv("GOWP_MEDIA_UPLOAD_FIXTURE"); file != "" {
+		if err := os.WriteFile(file, []byte(out), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

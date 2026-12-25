@@ -63,8 +63,7 @@ func mediaAllow(pattern, reason string) mediaWhitelistEntry {
 var mediaWhitelist = []mediaWhitelistEntry{
 	mediaAllow(`^internal/module/media/`, "媒体模块本身：唯一的上传/替换/删除端点实现"),
 	mediaAllow(`^internal/templates/admin/media/media\.html$`, "媒体库页：仅用于 canAccess 权限可见性判断，非上传实现"),
-	mediaAllow(`^internal/templates/admin/media/media_upload\.html$`, "媒体库页：文件选择入口"),
-	mediaAllow(`^internal/templates/static/js/ui/media_upload\.js$`, "媒体库页脚本：调上传端点"),
+	mediaAllow(`^internal/templates/admin/media/media_upload\.html$`, "媒体库页：上传队列唯一业务宿主"),
 	mediaAllow(`^internal/templates/src/js/editor-app/methods/media\.ts$`, "编辑器内嵌媒体库：唯一的选图/上传实现"),
 	mediaAllow(`^pkg/view/ui/src/js/ui/mediafield\.ts$`, "后台通用媒体选择弹窗：唯一选图控件内嵌就地上传，调用 /api/media/upload 统一入口"),
 	mediaAllow(`^internal/templates/src/js/editor-app/host\.ts$`, "宿主装配：声明 uploadURL 常量，由 methods/media.ts 使用"),
@@ -80,6 +79,9 @@ var mediaWhitelist = []mediaWhitelistEntry{
 }
 
 var (
+	mediaQueueCallRe  = regexp.MustCompile(`\{\{\s*(?:yield\s+)?uploadQueue\s*\([^}]*\)`)
+	mediaQueueInputRe = regexp.MustCompile(`<input\s+[^>]*?\btype="file"[^>]*?\bdata-uq-input\b[^>]*>`)
+	mediaDemoCallRe   = regexp.MustCompile(`\baction\s*=\s*"/showcase/mock-upload"`)
 	mediaFileInputRe  = regexp.MustCompile(`type\s*=\s*['"]file['"]`)
 	mediaUploadLitRe  = regexp.MustCompile(`/api/media/upload`)
 	mediaGoFormFileRe = regexp.MustCompile(`\.FormFile\(`)
@@ -156,6 +158,18 @@ func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEnt
 	}
 
 	var violations []mediaViolation
+	// 公共队列拥有原生选择器。使用者仍按入口检查，防止间接绕过文件输入限制。
+	if (ext == ".html" || ext == ".jet") && strings.Contains(src, "uploadQueue") {
+		for _, hit := range mediaRegexHits(src, mediaQueueCallRe) {
+			if relPath == "internal/templates/admin/media/media_upload.html" ||
+				(relPath == "cmd/ui-showcase/templates/demos/scenario_iv_upload_queue.jet" && mediaDemoCallRe.MatchString(hit.Text)) {
+				continue
+			}
+			hit.Path = relPath
+			hit.Reason = "上传队列只允许媒体上传页与离线模拟示例调用"
+			violations = append(violations, hit)
+		}
+	}
 	if whitelistHit < 0 {
 		type check struct {
 			rx     *regexp.Regexp
@@ -164,6 +178,12 @@ func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEnt
 		var checks []check
 		switch ext {
 		case ".html", ".jet", ".js", ".ts", ".cjs", ".mjs":
+			if relPath == "pkg/view/ui/templates/ui/upload_queue.jet" {
+				// 只认队列绑定的单个原生输入，额外输入和真实上传地址仍报错。
+				if len(mediaQueueInputRe.FindAllStringIndex(src, 2)) == 1 && len(mediaFileInputRe.FindAllStringIndex(src, 2)) == 1 {
+					break
+				}
+			}
 			checks = append(checks, check{
 				rx:     mediaFileInputRe,
 				reason: `存在 type="file" 文件输入 —— 选文件必须走媒体库（openMediaPicker / 媒体库页）`,
@@ -291,7 +311,7 @@ func TestMediaSingleSourceGate(t *testing.T) {
 	}
 	if len(report.Violations) > 0 {
 		t.Fatalf("媒体单一入口门禁失败（扫描 %d 个文件，白名单 %d 条）：\n%s\n"+
-			"媒体的唯一入口见 internal/templates/CLAUDE.md「媒体单一入口」一节。",
+			"媒体上传入口见 internal/templates/admin/media/media_upload.html。",
 			report.Scanned, len(mediaWhitelist), formatMediaViolations(report.Violations))
 	}
 	t.Logf("✓ 媒体单一入口（扫描 %d 个文件，白名单 %d 条）", report.Scanned, len(mediaWhitelist))
@@ -535,6 +555,28 @@ func TestMediaSingleSourceScanSkipsGeneratedDirsAndTestFiles(t *testing.T) {
 	for _, v := range report.Violations {
 		if v.Path != "src/page.ts" {
 			t.Errorf("被跳过的路径不应出现在违规中：%s", v.Path)
+		}
+	}
+}
+
+func TestMediaUploadQueueOwnership(t *testing.T) {
+	const demo = "cmd/ui-showcase/templates/demos/scenario_iv_upload_queue.jet"
+	const queue = "pkg/view/ui/templates/ui/upload_queue.jet"
+	for _, tc := range []struct {
+		file, src string
+		deny      bool
+	}{
+		{queue, `<input type="file" data-uq-input>`, false},
+		{queue, `<input type="file" data-uq-input><input type="file">`, true},
+		{queue, `<input type="file">`, true},
+		{queue, `/api/media/upload`, true},
+		{demo, `{{yield uploadQueue(id="demo", action="/showcase/mock-upload")}}`, false},
+		{demo, `{{yield uploadQueue(id="demo", action="/other")}}`, true},
+		{"internal/templates/admin/other/index.html", `{{yield uploadQueue(id="x", action=path)}}`, true},
+	} {
+		got, _ := evaluateMediaSource(tc.file, filepath.Ext(tc.file), tc.src, mediaWhitelist, mediaBands)
+		if (len(got) > 0) != tc.deny {
+			t.Errorf("%s %s: %v", tc.file, tc.src, got)
 		}
 	}
 }

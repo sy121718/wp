@@ -17,6 +17,9 @@ import (
 	"go_wp/pkg/web"
 )
 
+// UploadPath 是媒体上传的授权路径，供页面守卫与浏览器契约共用。
+const UploadPath = "/api/media/upload"
+
 // MediaDeps 是 media 模块构造自身所需的依赖。
 type MediaDeps struct {
 	Platform *platform.Platform
@@ -106,7 +109,7 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 		MediaPage).Name("admin.media.media")
 
 	adminPages.GET("/media/upload",
-		mw.CasbinMiddlewareForPathAs("/api/media/upload", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs(UploadPath, http.MethodPost),
 		MediaUploadPage).Name("admin.media.mediaUpload")
 
 	handle := NewHandle(svc)

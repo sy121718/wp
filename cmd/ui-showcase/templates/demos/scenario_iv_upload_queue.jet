@@ -8,6 +8,8 @@
             <option value="slow">{{t("scIvUqModeSlow", "慢速（便于测试取消）")}}</option>
         </select>
     </div>
-    {{yield uploadQueue(id="sc-iv-uq-input", action="/showcase/mock-upload", accept=".png,.jpg,.pdf,.txt", maxSizeLabel="5 MB", maxBytes=5242880, hint=t("scIvUqHint", "仅内存模拟，不写入磁盘或业务库"))}}
+    {{yield uploadQueue(id="sc-iv-uq-input", accept=".png,.jpg,.pdf,.txt", action="/showcase/mock-upload", maxBytes=5242880) content}}
+        <p class="hint uq-hint">{{t("uqAllowExt", "允许格式：")}}.png,.jpg,.pdf,.txt · {{t("uqMaxSize", "单文件上限：")}}5 MB · {{t("scIvUqHint", "仅内存模拟，不写入磁盘或业务库")}}</p>
+    {{end}}
     <p class="sc-status-log" id="sc-iv-uq-log" role="status">{{t("scIvUqReady", "无文件控件的页面不会加载 upload_queue.js；禁用脚本仍可使用原生选择器。")}}</p>
 </div>

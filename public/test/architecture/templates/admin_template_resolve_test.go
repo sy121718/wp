@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -30,6 +31,9 @@ func adminTemplateRefProblems(path string, src string) []string {
 			rel += ".html"
 		}
 		target := filepath.ToSlash(filepath.Join(dir, filepath.FromSlash(rel)))
+		if strings.HasPrefix(rel, "/") {
+			target = strings.TrimPrefix(rel, "/")
+		}
 		if !layeredTemplateExists(target) {
 			problems = append(problems,
 				"引用 "+m[1]+" 的落点不存在："+target)
@@ -69,7 +73,7 @@ func TestAdminTemplateReferenceCheckIsNotVacuous(t *testing.T) {
 
 	good := `{{extends "../layout.html"}}` + "\n" +
 		`{{include "../partials/seo_score.html"}}` + "\n" +
-		`{{import "../partials/rich_editor.html"}}`
+		`{{import "../partials/rich_editor.html"}}` + "\n" + `{{import "/ui/upload_queue.jet"}}`
 	if got := adminTemplateRefProblems("admin/content/article_edit.html", good); len(got) != 0 {
 		t.Fatalf("正确样本不该报问题：%v", got)
 	}
