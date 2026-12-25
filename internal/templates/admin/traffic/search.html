@@ -9,8 +9,7 @@
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/search" data-auto-filter>
                 {{if len(.Projects) > 1}}
-                <label class="sr-only" for="search-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="search-project" name="project">
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="search-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}

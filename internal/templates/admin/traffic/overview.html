@@ -31,8 +31,7 @@
             <form class="page-context" method="get" action="/admin/traffic" data-auto-filter>
                 <input type="hidden" name="view" value="{{viewMode}}" data-view-input>
                 {{if len(.Projects) > 1}}
-                <label class="sr-only" for="traffic-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="traffic-project" name="project">
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="traffic-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
@@ -41,8 +40,7 @@
                 <input type="hidden" name="project" value="{{sel}}">
                 {{end}}
                 {{if isset(.Sites) && len(.Sites) > 0}}
-                <label class="sr-only" for="traffic-site">{{t("siteFilterLabel", "站点")}}</label>
-                <select class="form-select" id="traffic-site" name="siteId">
+                <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId">
                     <option value="">{{t("siteFilterAll", "全部站点")}}</option>
                     {{range _, s := .Sites}}
                     <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>

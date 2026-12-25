@@ -10,8 +10,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/keywords">
-                <label class="sr-only" for="kw-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="kw-project" name="project">
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="kw-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
