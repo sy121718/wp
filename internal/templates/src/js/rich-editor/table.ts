@@ -66,7 +66,7 @@
         caption.className = 'sre-dialog-field';
         var label = document.createElement('span'); label.textContent = '表格标题';
         // 表格标题输入属 .sre-dialog-field 族，外观真源是 rich-editor.css（同 dialog.ts）
-        var title = document.createElement('input'); // js-base-skip: .sre-dialog-field 族，不吃后台基座类
+        var title = document.createElement('input');
         title.className = 'sre-dialog-input';
         title.value = table.caption?.textContent || ''; title.setAttribute('aria-label', '表格标题');
         caption.append(label, title); body.appendChild(caption);

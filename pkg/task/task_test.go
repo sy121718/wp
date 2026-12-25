@@ -466,7 +466,6 @@ func TestNilInputsAreSafe(t *testing.T) {
 	if err := Run(nil); err != nil {
 		t.Fatalf("nil ctx 应等价 Background，实际 %v", err)
 	}
-	//nolint:staticcheck // 显式验证 nil ctx 的兜底行为
 	if err := Run(nil, func(context.Context) error { return nil }); err != nil {
 		t.Fatalf("nil ctx 单路应正常执行，实际 %v", err)
 	}

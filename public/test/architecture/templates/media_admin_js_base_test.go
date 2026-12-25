@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"go_wp/public/test/architecture/internal/source"
 )
 
 var jsControlCreateRe = regexp.MustCompile(`createElement\(\s*['"](input|select|textarea)['"]\s*\)`)
@@ -16,7 +18,8 @@ var jsTagBaseClasses = map[string][]string{
 	"textarea": {"form-textarea", "wbs-native"},
 }
 
-var jsSkipMarkerRe = regexp.MustCompile(`js-base-skip:\s*(\S[^\n]*)`)
+var jsControlOwnerRe = regexp.MustCompile(`([a-zA-Z_$][\w$]*)\s*=\s*[\w$.]+\.createElement\(`)
+var jsRichClassRe = regexp.MustCompile(`(?m)^\s*([\w$]+)\.className\s*=\s*(?:[^;\n]*\?\s*['"]sre-dialog-input(?: [^'"]*)?['"]\s*:\s*)?['"]sre-dialog-input['"]\s*;?\s*$`)
 
 var jsTypeAssignRe = regexp.MustCompile(`type\s*=\s*['"]([a-zA-Z]+)['"]`)
 
@@ -34,22 +37,26 @@ var jsFileExemptions = map[string]string{
 	"editor-app/index.js":                    "编辑器宿主装配：导航新建等编辑器内联控件的外观真源是 editor.css，不吃后台基座类",
 	"editor-app/methods/controls/product.js": "商品选品面板属编辑器检查器控件族，外观真源是 editor.css，不吃后台基座类",
 	"icons.js":                               "公开站点图标选择器（.sky-ip-* 族）：外观真源是前台主题 CSS，不属于后台基座作用域",
-	"rich-editor/dialog.js": "Trix 富文本对话框字段（.sre-dialog-field 族）：外观真源见 rich-editor.css，" +
-		"基座的 form-input 尺寸会与对话框的紧凑排版打架",
 	"ui/select.js": "WBUI.select 的自定义下拉：原生 select 在 enhance() 里被加上 wbs-native（ui/select.js:73），" +
 		"实际外观走 .wbs 族（ui.css），不重复挂 form-select",
 }
 
 type jsControlHit struct {
-	file   string
-	line   int
-	tag    string
-	window string
+	file      string
+	line      int
+	tag       string
+	window    string
+	richInput bool
 }
 
 const jsWindowLines = 12
 
-func scanJSControlCreations(relPath, src string) []jsControlHit {
+func scanJSControlCreations(t *testing.T, relPath, src string) []jsControlHit {
+	t.Helper()
+	src, err := source.TSCode(src, nil)
+	if err != nil {
+		t.Fatalf("%s 解析失败: %v", relPath, err)
+	}
 	lines := strings.Split(src, "\n")
 	var hitLines []int
 	for i, ln := range lines {
@@ -67,11 +74,23 @@ func scanJSControlCreations(relPath, src string) []jsControlHit {
 			end = len(lines)
 		}
 		m := jsControlCreateRe.FindStringSubmatch(lines[i])
+		// 富文本对话框的 input 与 textarea 分支共用同一次 className 赋值。
+		richInput := false
+		if strings.HasPrefix(relPath, "rich-editor/") && m[1] != "select" {
+			owner := jsControlOwnerRe.FindStringSubmatch(lines[i])
+			for _, assignment := range jsRichClassRe.FindAllStringSubmatch(strings.Join(lines[i:min(i+20, len(lines))], "\n"), -1) {
+				if owner != nil && assignment[1] == owner[1] {
+					richInput = true
+					break
+				}
+			}
+		}
 		out = append(out, jsControlHit{
-			file:   relPath,
-			line:   i + 1,
-			tag:    m[1],
-			window: strings.Join(lines[i:end], "\n"),
+			richInput: richInput,
+			file:      relPath,
+			line:      i + 1,
+			tag:       m[1],
+			window:    strings.Join(lines[i:end], "\n"),
 		})
 	}
 	return out
@@ -88,8 +107,8 @@ func jsControlVerdict(h jsControlHit) (bool, string) {
 			return true, "非录入控件 type=" + strings.ToLower(m[1])
 		}
 	}
-	if m := jsSkipMarkerRe.FindStringSubmatch(h.window); m != nil {
-		return true, "文件内联豁免（" + strings.TrimSpace(m[1]) + "）"
+	if h.richInput {
+		return true, "富文本控件 sre-dialog-input"
 	}
 	return false, ""
 }
@@ -108,14 +127,13 @@ func jsScanExcludedTree(rel string) bool {
 func TestJSGeneratedControlsCarryBaseClass(t *testing.T) {
 	var hits []jsControlHit
 	hitFiles := map[string]int{}
-	// 检查作者代码：动态控件的基座类写在 createElement 同一行的注释/赋值里，
-	// 产物会丢注释、改写引号与换行 —— 按产物扫描会漏掉证据，必须读 TS 源。
+	// 从去掉注释的 TS 真源识别控件，并保留原始行号。
 	for _, src := range walkTSSources(t) {
 		rel := strings.TrimPrefix(src.logical, "js/")
 		if jsScanExcludedTree(rel) {
 			continue
 		}
-		hs := scanJSControlCreations(rel, src.text)
+		hs := scanJSControlCreations(t, rel, src.text)
 		if len(hs) > 0 {
 			hitFiles[rel] = len(hs)
 			hits = append(hits, hs...)
@@ -139,10 +157,8 @@ func TestJSGeneratedControlsCarryBaseClass(t *testing.T) {
 	}
 	if len(bad) > 0 {
 		sort.Strings(bad)
-		t.Fatalf("动态生成的控件必须自带基座类（外观真源只有一个）：\n%s\n"+
-			"参照 media-admin.js 的 mkBaseControl：新增字段一律经它创建；\n"+
-			"确属别的控件族（外观真源在别处）时，在 JS 里写 `// js-base-skip: <理由>`，\n"+
-			"或在本文件的 jsFileExemptions 里登记并写明归属。", strings.Join(bad, "\n"))
+		t.Fatalf("动态生成的控件缺少对应的基座类：\n%s", strings.Join(bad, "\n"))
+
 	}
 
 	for f, reason := range jsFileExemptions {
@@ -176,10 +192,12 @@ func TestJSControlScannerBadSamples(t *testing.T) {
 		{"radio 不吃基座", "var a = document.createElement('input'); a.type = 'radio';", true},
 		{"hidden 不吃基座", "var a = document.createElement('input'); a.type = 'hidden';", true},
 		{"内联豁免缺理由 = 失败", "var a = document.createElement('input'); // js-base-skip:", false},
-		{"内联豁免带理由 = 通过", "var a = document.createElement('input'); // js-base-skip: 前台控件族，外观在主题 CSS", true},
+		{"注释附理由仍失败", "var a = document.createElement('input'); // js-base-skip: 前台控件族，外观在主题 CSS", false},
+		{"注释里的基座类无效", "var a = document.createElement('input'); /* a.className = 'form-input'; */", false},
+		{"其他目录不能套用富文本类", "var a = document.createElement('input');\na.className = 'sre-dialog-input';", false},
 	}
 	for _, c := range cases {
-		hits := scanJSControlCreations("probe.js", c.src)
+		hits := scanJSControlCreations(t, "probe.js", c.src)
 		if len(hits) != 1 {
 			t.Errorf("%s: 期望扫到 1 个命中，实际 %d", c.name, len(hits))
 			continue
@@ -187,6 +205,26 @@ func TestJSControlScannerBadSamples(t *testing.T) {
 		got, why := jsControlVerdict(hits[0])
 		if got != c.want {
 			t.Errorf("%s: 判定 = %v（依据 %q），期望 %v", c.name, got, why, c.want)
+		}
+	}
+}
+
+func TestRichEditorInputClassOwnership(t *testing.T) {
+	for _, tc := range []struct {
+		assignment string
+		want       bool
+	}{
+		{"title.className = 'sre-dialog-input';", true},
+		{"other.className = 'sre-dialog-input';", false},
+		{"// title.className = 'sre-dialog-input';", false},
+		{"/* title.className = 'sre-dialog-input'; */", false},
+	} {
+		hits := scanJSControlCreations(t, "rich-editor/probe.js", "var title = document.createElement('input');\n"+tc.assignment)
+		if len(hits) != 1 {
+			t.Fatal("输入框扫描失效")
+		}
+		if ok, _ := jsControlVerdict(hits[0]); ok != tc.want {
+			t.Errorf("错误判定 %s", tc.assignment)
 		}
 	}
 }
