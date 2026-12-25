@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go_wp/pkg/utils"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 
 	jet "go_wp/pkg/view/engine"
@@ -122,7 +123,10 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			data: map[string]any{
 				"SelectedProject": "p1",
 				"Projects":        []map[string]any{{"ID": "p1", "Name": "官网"}},
-				"canAccess":       func(string, ...string) bool { return true },
+				"canAccess": func(string, ...string) bool { return true },
+				"resource": func(path, method string) *pageview.Resource {
+					return &pageview.Resource{URL: path, Title: "区块"}
+				},
 
 				"Headers": []map[string]any{{
 					"ID": "b1", "Name": "站点页眉", "Kind": "header", "ReuseMode": "global",

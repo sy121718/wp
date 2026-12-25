@@ -61,13 +61,6 @@
                         <th t="aiSessColTokens">上下文 token</th>
                         <th t="aiSessUpdated">最后更新</th>
                     </template>
-                        {{if len(.Rows) == 0}}
-                        <tr>
-                            <td x-empty-cell>
-                                {{emptyState(t("aiSessEmpty", "还没有任何会话。"))}}
-                            </td>
-                        </tr>
-                        {{else}}
                         {{range _, row := .Rows}}
                         {{r := row.Session}}
                         {{detailHref := queryURL(detailPath, "id", r.ID, "status", f.Status, "from", f.From, "to", f.To, "keyword", f.Keyword)}}
@@ -153,7 +146,12 @@
                             </td>
                             <td data-label="{{t("aiSessUpdated", "最后更新")}}">{{r.UpdateTime}}</td>
                         </tr>
-                        {{end}}
+                        {{else}}
+                        <tr>
+                            <td x-empty-cell>
+                                {{emptyState(t("aiSessEmpty", "还没有任何会话。"))}}
+                            </td>
+                        </tr>
                         {{end}}
                 </table>
             </section>
