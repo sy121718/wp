@@ -257,6 +257,13 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				toolEvents, think)
 		}
 
+		// 同轮并行工具调用合并为一条 assistant 消息，并回传 reasoning_content 以满足 DeepSeek 等思考模型校验。
+		rounds = append(rounds, aidto.ChatMessage{
+			Role:             roleAssistant,
+			Content:          strings.TrimSpace(chatRes.Output),
+			ReasoningContent: strings.TrimSpace(chatRes.Reasoning),
+			ToolCalls:        chatRes.ToolCalls,
+		})
 		for _, call := range chatRes.ToolCalls {
 
 			emitToolEvent(emit, call)
@@ -278,10 +285,12 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				return nil, err
 			}
 
-			rounds = append(rounds,
-				aidto.ChatMessage{Role: roleAssistant, ToolCalls: []aidto.ToolCall{call}},
-				aidto.ChatMessage{Role: roleTool, ToolCallID: call.ID, Name: call.Name, Content: runRes.Text},
-			)
+			rounds = append(rounds, aidto.ChatMessage{
+				Role:       roleTool,
+				ToolCallID: call.ID,
+				Name:       call.Name,
+				Content:    runRes.Text,
+			})
 			toolEvents = append(toolEvents,
 				sentEventItem(callRes, string(aienums.EventKindTool), toolCallText(call)),
 				sentEventItem(resultRes, string(aienums.EventKindTool), runRes.Text),

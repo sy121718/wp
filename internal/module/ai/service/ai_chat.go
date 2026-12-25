@@ -185,14 +185,14 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 				if isContextLengthError(resp.StatusCode, retryErrBody) {
 					return nil, ErrContextLengthExceeded
 				}
-				log.With("status", resp.StatusCode).Error(ErrInternal, "对话失败：上游非 2xx")
+				log.With("status", resp.StatusCode).With("errHead", headSample(retryErrBody)).Error(ErrInternal, "对话失败：上游非 2xx")
 				return nil, ErrInternal
 			}
 		} else {
 			if isContextLengthError(resp.StatusCode, errBody) {
 				return nil, ErrContextLengthExceeded
 			}
-			log.With("status", resp.StatusCode).Error(ErrInternal, "对话失败：上游非 2xx")
+			log.With("status", resp.StatusCode).With("errHead", headSample(errBody)).Error(ErrInternal, "对话失败：上游非 2xx")
 			return nil, ErrInternal
 		}
 	}
@@ -401,14 +401,14 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 				if isContextLengthError(resp.StatusCode, retryErrBody) {
 					return fail(ErrContextLengthExceeded)
 				}
-				log.With("status", resp.StatusCode).Error(ErrInternal, "流式对话失败：上游非 2xx")
+				log.With("status", resp.StatusCode).With("errHead", headSample(retryErrBody)).Error(ErrInternal, "流式对话失败：上游非 2xx")
 				return fail(ErrInternal)
 			}
 		} else {
 			if isContextLengthError(resp.StatusCode, errBody) {
 				return fail(ErrContextLengthExceeded)
 			}
-			log.With("status", resp.StatusCode).Error(ErrInternal, "流式对话失败：上游非 2xx")
+			log.With("status", resp.StatusCode).With("errHead", headSample(errBody)).Error(ErrInternal, "流式对话失败：上游非 2xx")
 			return fail(ErrInternal)
 		}
 	}
@@ -616,6 +616,9 @@ func buildChatCompletionsBodyWithEffort(model string, msgs []aidto.ChatMessage, 
 	out := make([]map[string]any, 0, len(msgs))
 	for _, m := range msgs {
 		item := map[string]any{"role": m.Role, "content": chatMessageContent(m)}
+		if m.Role == roleAssistant && strings.TrimSpace(m.ReasoningContent) != "" {
+			item["reasoning_content"] = m.ReasoningContent
+		}
 		if len(m.ToolCalls) > 0 {
 			item["tool_calls"] = chatToolCalls(m.ToolCalls)
 		}

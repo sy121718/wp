@@ -51,6 +51,8 @@ type ChatMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
 
+	ReasoningContent string `json:"reasoningContent,omitempty"`
+
 	Images []string `json:"images,omitempty"`
 
 	ToolCalls []ToolCall `json:"toolCalls,omitempty"`

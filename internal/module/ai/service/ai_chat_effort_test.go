@@ -77,3 +77,41 @@ func TestExecutionModeGuardsWriteRoutes(t *testing.T) {
 		t.Fatalf("expected DRAFT_ONLY_MODE block on DELETE, got status=%s text=%s", res.Status, res.Text)
 	}
 }
+
+func TestBuildChatCompletionsEchoesReasoningContent(t *testing.T) {
+	msgs := []aidto.ChatMessage{
+		{Role: "user", Content: "创建商品"},
+		{
+			Role:             "assistant",
+			Content:          "",
+			ReasoningContent: "先查询品牌列表",
+			ToolCalls: []aidto.ToolCall{
+				{ID: "call_1", Name: "call_api", Arguments: `{"method":"GET","path":"/api/v1/product-brands"}`},
+				{ID: "call_2", Name: "call_api", Arguments: `{"method":"GET","path":"/api/v1/product-categories"}`},
+			},
+		},
+		{Role: "tool", ToolCallID: "call_1", Name: "call_api", Content: "ok1"},
+		{Role: "tool", ToolCallID: "call_2", Name: "call_api", Content: "ok2"},
+		{Role: "assistant", Content: "已查到", ReasoningContent: "   "},
+	}
+
+	raw, err := buildChatCompletionsBodyWithEffort("deepseek-flash", msgs, nil, 0, true, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		Messages []map[string]any `json:"messages"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if len(payload.Messages) != 5 {
+		t.Fatalf("expected 5 messages, got %d", len(payload.Messages))
+	}
+	if got := payload.Messages[1]["reasoning_content"]; got != "先查询品牌列表" {
+		t.Fatalf("expected reasoning_content on assistant tool_calls msg, got %#v", got)
+	}
+	if _, exists := payload.Messages[4]["reasoning_content"]; exists {
+		t.Fatalf("expected blank reasoning_content to be omitted, got %#v", payload.Messages[4]["reasoning_content"])
+	}
+}
