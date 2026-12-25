@@ -2,9 +2,11 @@ package database
 
 import (
 	"context"
+	"errors"
 	"go_wp/pkg/logger"
 	"time"
 
+	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 )
 
@@ -53,8 +55,14 @@ func (l *sceneGormLogger) Error(ctx context.Context, msg string, data ...interfa
 func (l *sceneGormLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
 	l.inner.Trace(ctx, begin, fc, err)
 
-	sql, rows := fc()
 	elapsed := time.Since(begin)
+	hasErr := err != nil && !errors.Is(err, gorm.ErrRecordNotFound)
+	isSlow := elapsed >= l.slowThreshold
+	if !hasErr && !isSlow && !logger.DebugEnabled(l.scene) {
+		return
+	}
+
+	sql, rows := fc()
 	fields := map[string]interface{}{
 		"sql":        sql,
 		"rows":       rows,
@@ -64,15 +72,15 @@ func (l *sceneGormLogger) Trace(ctx context.Context, begin time.Time, fc func() 
 	// 用请求作用域构造条目：ctx 里带 request_id 时日志会带上它（异步任务与
 	// httpclient 出站走同一条链路），慢查询因此能和一次请求对上。
 	entry := logger.SceneCtx(l.scene, ctx).WithFields(fields)
-	if err != nil {
+	if hasErr {
 		entry.Error(err, "sql execution error")
 		return
 	}
 
-	if elapsed >= l.slowThreshold {
+	if isSlow {
 		entry.Warn("slow sql")
 		return
 	}
 
-	entry.Info("sql query")
+	entry.Debug("sql query")
 }

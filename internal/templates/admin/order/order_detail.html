@@ -453,7 +453,7 @@
                         <template x-default>{{ t("oeFeeOther", "其他费用") }}</template>
                     </template>
                 </td>
-                <td t:data-label="oeOvValue|金额">{{ money(f.Amount, cur) }}</td>
+                <td t:data-label="oeOvValue|金额">{{if f.Currency != ""}}{{ money(f.Amount, f.Currency) }}{{else}}{{ money(f.Amount, cur) }}{{end}}</td>
                 <td t:data-label="odRemark|备注">{{f.Reason}}</td>
                 <td t:data-label="ordLogsColOper|操作人">{{f.OperatorName}}</td>
                 <td t:data-label="ordColTime|时间">{{f.CreateTime}}</td>
@@ -503,10 +503,11 @@
                         <template x-case="fee">{{ t("oeFeePay", "支付手续费") }}</template>
                         <template x-case="return_shipping">{{ t("oeFeeReturnShip", "退货运费") }}</template>
                         <template x-case="refund">{{ t("oeFeeRefund", "退款") }}</template>
+                        <template x-case="after_sale_cost">{{ t("oeFeeAfterSale", "售后成本") }}</template>
                         <template x-default>{{ t("oeFeeOther", "其他费用") }}</template>
                     </template>
                 </td>
-                <td t:data-label="oeOvValue|金额">{{ money(a.Amount, cur) }}</td>
+                <td t:data-label="oeOvValue|金额">{{if a.Currency != ""}}{{ money(a.Amount, a.Currency) }}{{else}}{{ money(a.Amount, cur) }}{{end}}</td>
                 <td t:data-label="oeAdjDay|记账日">{{a.AdjustDay}}</td>
                 <td t:data-label="oeFeeReason|原因">{{a.Reason}}</td>
                 <td t:data-label="ordLogsColOper|操作人">{{a.OperatorName}}</td>

@@ -28,12 +28,21 @@ func PostgresDSN(cfg Config) string {
 	}
 
 	q := url.Values{}
-	q.Set("sslmode", "disable")
+	q.Set("sslmode", normalizeSSLMode(cfg.SSLMode))
 	if cfg.StatementTimeout > 0 {
 		q.Set("options", "-c statement_timeout="+strconv.FormatInt(cfg.StatementTimeout.Milliseconds(), 10))
 	}
 	u.RawQuery = encodePostgresQuery(q) + "&TimeZone=" + postgresTimeZone
 	return u.String()
+}
+
+func normalizeSSLMode(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "allow", "prefer", "require", "verify-ca", "verify-full":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return "disable"
+	}
 }
 
 const postgresTimeZone = "Asia/Shanghai"

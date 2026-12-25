@@ -3621,6 +3621,7 @@ details[open] > summary::after { transform: rotate(0deg); }
     color: var(--sky-c-text-secondary, #4b5563);
     background: var(--sky-c-bg-soft, #f7f7f8);
     white-space: nowrap;
+    -webkit-user-select: none;
     user-select: none;
 }
 .input-group-addon:first-child { border-inline-end: 1px solid var(--sky-c-border, #e5e7eb); }
@@ -3848,6 +3849,7 @@ details[open] > summary::after { transform: rotate(0deg); }
 }
 .ui-entity-fallback {
     line-height: 1;
+    -webkit-user-select: none;
     user-select: none;
 }
 .ui-entity-body {
@@ -3883,6 +3885,7 @@ details[open] > summary::after { transform: rotate(0deg); }
     border-radius: 999px;
     background: var(--sky-c-bg-soft, #e5e7eb);
     overflow: hidden;
+    -webkit-appearance: none;
     appearance: none;
 }
 .ui-progress::-webkit-progress-bar {

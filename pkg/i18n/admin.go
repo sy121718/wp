@@ -103,7 +103,7 @@ func i18nAdminDB() (*gorm.DB, error) {
 func entriesQuery(db *gorm.DB, ctx context.Context, keyword, lang, category, scope string) *gorm.DB {
 	q := db.WithContext(ctx).Table("sys_i18n")
 	if kw := strings.TrimSpace(keyword); kw != "" {
-		like := "%" + escapeLike(kw) + "%"
+		like := "%" + database.EscapeLikePattern(kw) + "%"
 		q = q.Where("item_key LIKE ? OR item_value LIKE ?", like, like)
 	}
 	if lang := strings.TrimSpace(lang); lang != "" {
@@ -304,13 +304,20 @@ func UpdateEntry(ctx context.Context, e Entry) (err error) {
 		return err
 	}
 	// 运营只改译文：分类、备注、scope、http_code 都由内嵌种子同步，改动会在下次同步时被覆盖。
-	result := db.WithContext(ctx).Table("sys_i18n").Where("item_key = ? AND lang = ?", key, lang).
-		Updates(map[string]any{"item_value": e.Value, "customized": true, "update_time": time.Now()})
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
-		return ErrEntryNotFound
+	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Table("sys_i18n").Where("item_key = ? AND lang = ?", key, lang).
+			Updates(map[string]any{"item_value": e.Value, "customized": true, "update_time": time.Now()})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return ErrEntryNotFound
+		}
+		_, berr := bumpRevision(tx)
+		return berr
+	})
+	if err != nil {
+		return err
 	}
 	reloadCacheAfterWrite()
 	return nil
@@ -405,10 +412,17 @@ func SaveEntry(ctx context.Context, e Entry) (err error) {
 		"update_time": time.Now(),
 	}
 
-	if err = db.WithContext(ctx).Table("sys_i18n").Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "item_key"}, {Name: "lang"}},
-		DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "customized", "update_time"}),
-	}).Create(row).Error; err != nil {
+	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if cerr := tx.Table("sys_i18n").Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "item_key"}, {Name: "lang"}},
+			DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "customized", "update_time"}),
+		}).Create(row).Error; cerr != nil {
+			return cerr
+		}
+		_, berr := bumpRevision(tx)
+		return berr
+	})
+	if err != nil {
 		return err
 	}
 	reloadCacheAfterWrite()
@@ -436,13 +450,20 @@ func RestoreDefault(ctx context.Context, key, langCode string) (value string, er
 	if err != nil {
 		return "", err
 	}
-	result := db.WithContext(ctx).Table("sys_i18n").Where("item_key = ? AND lang = ?", key, langCode).
-		Updates(map[string]any{"item_value": want.Value, "customized": false, "seeded": true, "update_time": time.Now()})
-	if result.Error != nil {
-		return "", result.Error
-	}
-	if result.RowsAffected == 0 {
-		return "", ErrEntryNotFound
+	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Table("sys_i18n").Where("item_key = ? AND lang = ?", key, langCode).
+			Updates(map[string]any{"item_value": want.Value, "customized": false, "seeded": true, "update_time": time.Now()})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return ErrEntryNotFound
+		}
+		_, berr := bumpRevision(tx)
+		return berr
+	})
+	if err != nil {
+		return "", err
 	}
 	reloadCacheAfterWrite()
 	return want.Value, nil
@@ -465,9 +486,21 @@ func DeleteEntry(ctx context.Context, key, lang string) (err error) {
 	if strings.TrimSpace(key) == "" || strings.TrimSpace(lang) == "" {
 		return ErrI18nKeyEmpty
 	}
-	if err = db.WithContext(ctx).Table("sys_i18n").
-		Where("item_key = ? AND lang = ?", strings.TrimSpace(key), strings.TrimSpace(lang)).
-		Delete(nil).Error; err != nil {
+	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Table("sys_i18n").
+			Where("item_key = ? AND lang = ?", strings.TrimSpace(key), strings.TrimSpace(lang)).
+			Delete(nil)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected > 0 {
+			if _, berr := bumpRevision(tx); berr != nil {
+				return berr
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		return err
 	}
 	reloadCacheAfterWrite()
@@ -595,6 +628,9 @@ func DeleteEntries(ctx context.Context, refs []EntryRef) (deleted int, err error
 		if res.RowsAffected != int64(len(lockedIDs)) {
 			return ErrI18nUnavailable
 		}
+		if _, berr := bumpRevision(tx); berr != nil {
+			return berr
+		}
 		deleted = int(res.RowsAffected)
 		return nil
 	})
@@ -617,9 +653,4 @@ func reloadCacheAfterWrite() {
 	if err := LoadCache(); err != nil {
 		logger.Error(err, "词条已写入，但缓存重载失败；将在下次自动刷新时生效")
 	}
-}
-
-func escapeLike(s string) string {
-	r := strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_")
-	return r.Replace(s)
 }

@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -132,8 +133,12 @@ func (s *SESSender) Send(ctx context.Context, msg *Message) (res *Result, err er
 	return nil, classifySESError(resp.StatusCode, raw)
 }
 
+const sesWebhookTimestampWindow = 5 * time.Minute
+
 // VerifyHMAC 校验 SES 回调（以 SNS 转发）的 HMAC 签名：
-// secret 是后台配置的 webhook 密钥，签名头 X-Wp-Mail-Signature = hex(HMAC-SHA256(secret, body))。
+// secret 是后台配置的 webhook 密钥，签名头 X-Wp-Mail-Signature。
+// 可选带 X-Wp-Mail-Timestamp（Unix 秒）：若携带则强制校验 ±5 分钟窗口，并将 ts+"."+body 纳入 HMAC；
+// 未携带时保留原 body 签名口径，避免破坏既有外部回调方。
 func VerifyHMAC(r *http.Request, body []byte, secret string) error {
 	if strings.TrimSpace(secret) == "" {
 		return errors.New("webhook 密钥未配置")
@@ -142,7 +147,20 @@ func VerifyHMAC(r *http.Request, body []byte, secret string) error {
 	if got == "" {
 		return errors.New("缺少签名头")
 	}
+	ts := strings.TrimSpace(r.Header.Get("X-Wp-Mail-Timestamp"))
 	mac := hmac.New(sha256.New, []byte(secret))
+	if ts != "" {
+		sec, err := strconv.ParseInt(ts, 10, 64)
+		if err != nil {
+			return errors.New("时间戳格式非法")
+		}
+		skew := time.Since(time.Unix(sec, 0))
+		if skew > sesWebhookTimestampWindow || skew < -sesWebhookTimestampWindow {
+			return errors.New("时间戳超出允许窗口")
+		}
+		mac.Write([]byte(ts))
+		mac.Write([]byte("."))
+	}
 	mac.Write(body)
 	want := hex.EncodeToString(mac.Sum(nil))
 	if !hmac.Equal([]byte(strings.ToLower(got)), []byte(want)) {

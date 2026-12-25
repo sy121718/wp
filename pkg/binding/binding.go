@@ -165,7 +165,7 @@ func ParseQuery[T any](c *web.Ctx) (*T, error) {
 }
 
 func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
-	if c == nil {
+	if c == nil || c.Request() == nil || c.Request().URL == nil {
 		var req T
 		return &req, errors.New("binding: 缺少请求")
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 func With(key string, value any) *Entry {
@@ -76,6 +77,21 @@ func Ctx(ctx context.Context) *Entry {
 
 func SceneCtx(scene string, ctx context.Context) *Entry {
 	return Scene(scene).withCtx(ctx)
+}
+
+// DebugEnabled 报告指定场景当前是否启用了 debug 日志级别。
+func DebugEnabled(scene string) bool {
+	if err := ensureInited(); err != nil {
+		return false
+	}
+	sc := normalizeScene(scene)
+	mu.RLock()
+	level := cfg.level
+	if sl, ok := cfg.sceneLevels[sc]; ok {
+		level = sl
+	}
+	mu.RUnlock()
+	return level <= zapcore.DebugLevel
 }
 
 func (e *Entry) withCtx(ctx context.Context) *Entry {

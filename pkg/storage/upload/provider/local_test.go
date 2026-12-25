@@ -111,12 +111,37 @@ func TestLocalProviderUpload_RejectsTraversalAndSymlinkEscape(t *testing.T) {
 	}
 }
 
-func TestEnsureParentSymlinkInsideRoot_FailClosed(t *testing.T) {
+func TestLocalProviderUpload_BrokenRootSymlinkFailClosed(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "broken-root")
 	if err := os.Symlink(filepath.Join(t.TempDir(), "missing-target"), root); err != nil {
 		t.Skipf("当前环境不支持创建符号链接: %v", err)
 	}
-	if err := ensureParentSymlinkInsideRoot(root, filepath.Join(root, "sub")); err == nil {
-		t.Fatal("根目录 EvalSymlinks 失败时必须 fail-closed 报错")
+	p := NewLocalProvider()
+	if err := p.Init(Config{DefaultProvider: "local", LocalDir: root, BaseURL: "https://media.example.test"}); err != nil {
+		t.Fatalf("Init 失败: %v", err)
+	}
+	t.Cleanup(func() { _ = p.Close() })
+	if _, err := p.Upload(context.Background(), RuntimeConfig{}, File{
+		Filename: "a.png",
+		Reader:   strings.NewReader("png"),
+	}, Request{ObjectKey: "sub/a.png"}); err == nil {
+		t.Fatal("根目录损坏符号链接时必须 fail-closed 报错")
+	}
+}
+
+func TestLocalProviderInit_InvalidMaxSize(t *testing.T) {
+	p := NewLocalProvider()
+	if err := p.Init(Config{DefaultProvider: "local", LocalDir: t.TempDir(), BaseURL: "https://media.example.test", MaxSize: "not-a-size"}); err == nil {
+		t.Fatal("非法 MaxSize 配置应显式返回错误")
+	}
+}
+
+func TestToRootRelPathAllowsDotDotPrefixFilename(t *testing.T) {
+	rel, err := toRootRelPath("..foo.png")
+	if err != nil || rel != "..foo.png" {
+		t.Fatalf("..foo.png 不应被误判越界: rel=%q err=%v", rel, err)
+	}
+	if _, err := toRootRelPath("../escape.png"); err == nil {
+		t.Fatal("../escape.png 应被拒绝")
 	}
 }

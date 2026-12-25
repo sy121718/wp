@@ -113,3 +113,21 @@ func (t *JSONTime) Scan(v any) error {
 }
 
 func (t JSONTime) Second() JSONTime { return JSONTime(time.Time(t).Truncate(time.Second)) }
+
+// ParseDateOnlyUTC 按 YYYY-MM-DD 解析日期并返回 UTC 零点。
+func ParseDateOnlyUTC(raw string) (time.Time, error) {
+	return time.ParseInLocation(LayoutDay, strings.TrimSpace(raw), time.UTC)
+}
+
+// ParseDateRangeUTC 按 YYYY-MM-DD 解析起止日期（UTC 零点），任一端非法均返回错误。
+func ParseDateRangeUTC(from, to string) (time.Time, time.Time, error) {
+	start, err := ParseDateOnlyUTC(from)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	end, err := ParseDateOnlyUTC(to)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	return start, end, nil
+}

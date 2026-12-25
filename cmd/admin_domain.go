@@ -29,7 +29,9 @@ func registerAdminDomain(rawDomain string) error {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	var tokenBytes [16]byte
-	_, _ = rand.Read(tokenBytes[:])
+	if _, err := rand.Read(tokenBytes[:]); err != nil {
+		return fmt.Errorf("生成管理域名验证令牌失败: %w", err)
+	}
 	token := "gowp-admin-verify=" + hex.EncodeToString(tokenBytes[:])
 
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {

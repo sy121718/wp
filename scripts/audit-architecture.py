@@ -22,7 +22,7 @@ MP = MOD + "/internal/module/"
 
 
 def run(*cmd):
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True).stdout
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
 
 def go_list():

@@ -49,11 +49,6 @@ func EnsureCSRFTokenWith(c *web.Ctx, store CSRFTokenStore) (string, error) {
 	return middleware.EnsureCSRFToken(c, store)
 }
 
-// GetCSRFToken 是 EnsureCSRFToken 的历史名称。
-func GetCSRFToken(c *web.Ctx) (string, error) {
-	return EnsureCSRFToken(c)
-}
-
 // RotateCSRFToken 丢弃旧 token 并签发新值。
 func RotateCSRFToken(c *web.Ctx) (string, error) {
 	return middleware.RotateCSRFToken(c, adminCSRFStore{})

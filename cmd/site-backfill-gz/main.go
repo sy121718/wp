@@ -28,34 +28,10 @@ func main() {
 	flag.Parse()
 
 	root := publish.ActiveRoot()
-
-	// active 下的条目是软链，且存在多级路径（/en/about 等）：必须递归遍历，
-	// 只看顶层会漏掉语言前缀下的全部产物。
-	// 同一产物可能被多条 URL 指向，按真实目录去重。
-	dirs := map[string]bool{}
-	walkErr := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.Type()&os.ModeSymlink == 0 {
-			return nil
-		}
-		target, rerr := os.Readlink(path)
-		if rerr != nil {
-			return nil
-		}
-		dirs[filepath.Clean(filepath.Join(filepath.Dir(path), target))] = true
-		return nil
-	})
+	sorted, walkErr := collectActiveArtifactDirs(root)
 	if walkErr != nil {
 		fail(fmt.Errorf("遍历站点根 %s: %w", root, walkErr))
 	}
-
-	sorted := make([]string, 0, len(dirs))
-	for d := range dirs {
-		sorted = append(sorted, d)
-	}
-	sort.Strings(sorted)
 
 	missing, written, skipped, bytes := 0, 0, 0, 0
 	for _, dir := range sorted {
@@ -72,7 +48,7 @@ func main() {
 		missing++
 		bytes += len(data)
 		if !*apply {
-			fmt.Printf("缺 .gz  %s（%d B）\n", filepath.Base(dir)[:12], len(data))
+			fmt.Printf("缺 .gz  %s（%d B）\n", shortDirName(dir), len(data))
 			continue
 		}
 		if !publish.IsPrecompressible("index.html", len(data)) {
@@ -83,7 +59,7 @@ func main() {
 		if gerr != nil {
 			fail(fmt.Errorf("压缩 %s: %w", html, gerr))
 		}
-		if werr := os.WriteFile(gzPath, gz, 0o644); werr != nil {
+		if werr := writeFileAtomic(gzPath, gz, 0o644); werr != nil {
 			fail(fmt.Errorf("写入 %s: %w", gzPath, werr))
 		}
 		written++
@@ -105,6 +81,76 @@ func main() {
 	if !*apply && missing > 0 {
 		fmt.Println("加 -apply 实际写入")
 	}
+}
+
+// collectActiveArtifactDirs 递归收集 active 软链指向的真实产物目录并去重排序。
+// 兼容绝对软链与相对软链（/en/about 等多级路径同样纳入）。
+func collectActiveArtifactDirs(root string) ([]string, error) {
+	dirs := map[string]bool{}
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.Type()&os.ModeSymlink == 0 {
+			return nil
+		}
+		target, rerr := os.Readlink(path)
+		if rerr != nil {
+			return nil
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		dirs[filepath.Clean(target)] = true
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sorted := make([]string, 0, len(dirs))
+	for d := range dirs {
+		sorted = append(sorted, d)
+	}
+	sort.Strings(sorted)
+	return sorted, nil
+}
+
+func shortDirName(dir string) string {
+	base := filepath.Base(dir)
+	if len(base) > 12 {
+		return base[:12]
+	}
+	return base
+}
+
+func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".gz-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(perm); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
 
 func fail(err error) {

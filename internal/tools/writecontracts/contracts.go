@@ -585,6 +585,7 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 		return index, err
 	}
 
+	var aliases = map[string]string{}
 	for _, parsed := range files {
 		pkg, imports, file := parsed.pkg, parsed.imports, parsed.file
 		for _, decl := range file.Decls {
@@ -594,6 +595,10 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 					if typ, ok := spec.(*ast.TypeSpec); ok {
 						if st, ok := typ.Type.(*ast.StructType); ok {
 							index.Types[pkg+"."+typ.Name.Name] = sourceStruct{Node: st, Package: pkg, Imports: imports}
+						} else if typ.Assign.IsValid() {
+							if target := typeName(typ.Type, pkg, imports); target != "" {
+								aliases[pkg+"."+typ.Name.Name] = target
+							}
 						}
 					}
 				}
@@ -643,6 +648,25 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 					}
 					index.Bindings[name] = binding
 				}
+			}
+		}
+	}
+	for name := range aliases {
+		if _, exists := index.Types[name]; exists {
+			continue
+		}
+		target := name
+		seen := map[string]bool{target: true}
+		for {
+			next, ok := aliases[target]
+			if !ok || seen[next] {
+				break
+			}
+			seen[next] = true
+			target = next
+			if st, found := index.Types[target]; found {
+				index.Types[name] = st
+				break
 			}
 		}
 	}

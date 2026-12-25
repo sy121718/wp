@@ -336,7 +336,7 @@ func buildAll(root string) ([]generated, error) {
 const staticEmbedManifestRel = "internal/templates/static_embed_manifest.go"
 
 // renderStaticEmbedManifest 生成 internal/templates 静态资产的显式嵌入清单：
-// 排除 *.test.cjs 与 *.map，避免测试文件与 sourcemap 进入生产二进制。
+// 排除 *.test.cjs、*-test-env.cjs 与 *.map，避免测试辅助文件与 sourcemap 进入生产二进制。
 func renderStaticEmbedManifest(root string, fresh map[string][]byte) ([]byte, error) {
 	files, err := staticFiles(root, fresh)
 	if err != nil {
@@ -347,9 +347,9 @@ func renderStaticEmbedManifest(root string, fresh map[string][]byte) ([]byte, er
 		if !strings.HasPrefix(f.repoRel, "internal/templates/static/") {
 			continue
 		}
-		if strings.HasSuffix(f.repoRel, ".test.cjs") || strings.HasSuffix(f.repoRel, ".map") ||
-			strings.HasSuffix(f.repoRel, ".gz") || strings.HasSuffix(f.repoRel, ".br") ||
-			strings.HasSuffix(f.repoRel, "_test.go") {
+		if strings.HasSuffix(f.repoRel, ".test.cjs") || strings.HasSuffix(f.repoRel, "-test-env.cjs") ||
+			strings.HasSuffix(f.repoRel, ".map") || strings.HasSuffix(f.repoRel, ".gz") ||
+			strings.HasSuffix(f.repoRel, ".br") || strings.HasSuffix(f.repoRel, "_test.go") {
 			continue
 		}
 		paths = append(paths, strings.TrimPrefix(f.repoRel, "internal/templates/"))
@@ -357,7 +357,7 @@ func renderStaticEmbedManifest(root string, fresh map[string][]byte) ([]byte, er
 	sort.Strings(paths)
 	var b strings.Builder
 	b.WriteString("// 由 go run ./cmd/assetbuild 生成；请勿手改。\n")
-	b.WriteString("// 显式清单排除 *.test.cjs 与 *.map 进入生产二进制。\n")
+	b.WriteString("// 显式清单排除 *.test.cjs、*-test-env.cjs 与 *.map 进入生产二进制。\n")
 	b.WriteString("package templates\n\nimport \"embed\"\n\n")
 	for i := 0; i < len(paths); i += 8 {
 		end := i + 8

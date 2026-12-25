@@ -176,7 +176,7 @@ for path in pathlib.Path("internal").rglob("*.go"):
 for item in sorted(results):
     print(item)
 PY
-} | sort -u > "$tmp_forpath" || true
+} | sort -u > "$tmp_forpath"
 
 cat "$tmp_policy" "$tmp_forpath" | sort -u > "$tmp_covered"
 

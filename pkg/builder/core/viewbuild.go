@@ -40,12 +40,6 @@ func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext, compileCSS fun
 	return classes
 }
 
-func ApplyI18n(view any, ctx *RenderContext) {
-	if aware, ok := view.(I18nAware); ok {
-		aware.ApplyI18n(ctx.Text)
-	}
-}
-
 func ContentAtomViewOf[P any, V any](
 	node *Node,
 	topLevel bool,
@@ -63,7 +57,6 @@ func ContentAtomViewOf[P any, V any](
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-	ApplyI18n(&view, ctx)
 	DeclareViewFeatures(&view, ctx)
 	return &NodeView{
 		Type:     typeName,
@@ -95,7 +88,6 @@ func AtomViewOf[P any, V any](
 		AddImageSkeletonCSS(ctx.CSS)
 	}
 
-	ApplyI18n(&view, ctx)
 	DeclareViewFeatures(&view, ctx)
 	return &NodeView{
 		Type:     typeName,

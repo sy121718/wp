@@ -12,8 +12,8 @@ CASES = [
     ('internal/module/inventory/service/inventory_stock_reserve.go',
      'remaining := row.ReservedQuantity + delta', 'remaining := row.ReservedQuantity',
      './public/test/inventory/feature', 'TestReservationSequence', '返回行与独立账本不符'),
-    ('internal/module/purchase/service/purchase_receipt.go', 'Idempotent: idempotent, CostUpdated: true',
-     'Idempotent: false, CostUpdated: true', './public/test/purchase/feature',
+    ('internal/module/purchase/service/purchase_receipt.go', 'Idempotent: idempotent,',
+     'Idempotent: false,', './public/test/purchase/feature',
      'TestReceiptReplaySequence', '幂等回执不符'),
 ]
 

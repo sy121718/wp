@@ -26,17 +26,29 @@ func SiteFaceRel(prefix, fullPath string) (rel string, ok bool) {
 }
 
 func SiteRedirectMiddleware(prefix string) web.Middleware {
+	guards := newGuardMetaCache(guardMetaCacheCapacity, publish.ReadGuardMeta)
 	return func(c *web.Ctx) {
+		markNoStoreIfGuarded := func(dir string) {
+			if dir == "" || c.Writer().Header().Get("Cache-Control") != "" {
+				return
+			}
+			if g, gerr := guards.read(dir); gerr != nil || g != nil {
+				c.SetHeader("Cache-Control", "private, no-store")
+			}
+		}
 		if target, ok := indexAliasRedirectOf(prefix, c.Request().URL.Path); ok {
+			markNoStoreIfGuarded(requestTarget(c, prefix).dir)
 			c.Redirect(http.StatusMovedPermanently, target)
 			c.Abort()
 			return
 		}
-		target, code, ok := redirectTargetOf(requestTarget(c, prefix))
+		rt := requestTarget(c, prefix)
+		target, code, ok := redirectTargetOf(rt)
 		if !ok {
 			c.Next()
 			return
 		}
+		markNoStoreIfGuarded(rt.dir)
 		c.Redirect(code, target)
 		c.Abort()
 	}

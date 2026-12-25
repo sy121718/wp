@@ -505,6 +505,59 @@ func (s *Store) TranslationMemoryTx(ctx context.Context, tx *gorm.DB, projectID,
 	return out, nil
 }
 
+// TranslationMemoryBatchTx 批量按已审源哈希取同语言历史译文，每个哈希按最近审核时间优先返回至多 limit 条。
+func (s *Store) TranslationMemoryBatchTx(ctx context.Context, tx *gorm.DB, projectID string, hashes []string, lang string, limit int) (map[string][]TMHit, error) {
+	out := make(map[string][]TMHit)
+	if strings.TrimSpace(lang) == "" {
+		return out, fmt.Errorf("%w: translation memory requires lang", ErrInvalidKey)
+	}
+	seen := make(map[string]struct{}, len(hashes))
+	uniq := make([]string, 0, len(hashes))
+	for _, h := range hashes {
+		v := strings.TrimSpace(h)
+		if v == "" {
+			continue
+		}
+		if _, dup := seen[v]; dup {
+			continue
+		}
+		seen[v] = struct{}{}
+		uniq = append(uniq, v)
+	}
+	if len(uniq) == 0 {
+		return out, nil
+	}
+	if limit <= 0 || limit > 20 {
+		limit = 5
+	}
+	ranked := tx.WithContext(ctx).Model(&Row{}).
+		Select("project_id, entity_type, entity_id, slot_path, lang, approved_text, approved_source_hash, approved_source_text, approved_at, ROW_NUMBER() OVER (PARTITION BY approved_source_hash ORDER BY approved_at DESC) AS _rn").
+		Where("project_id = ? AND approved_source_hash IN ? AND lang = ? AND approved_text IS NOT NULL", projectID, uniq, lang)
+	var rows []Row
+	err := tx.WithContext(ctx).Table("(?) AS ranked", ranked).
+		Where("_rn <= ?", limit).
+		Order("approved_at DESC").
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r.ApprovedText == nil || r.ApprovedSourceHash == nil {
+			continue
+		}
+		h := *r.ApprovedSourceHash
+		hit := TMHit{Text: *r.ApprovedText, EntityType: r.EntityType, EntityID: r.EntityID, SlotPath: r.SlotPath}
+		if r.ApprovedSourceText != nil {
+			hit.SourceText = *r.ApprovedSourceText
+		}
+		if r.ApprovedAt != nil {
+			hit.ApprovedAt = *r.ApprovedAt
+		}
+		out[h] = append(out[h], hit)
+	}
+	return out, nil
+}
+
 func (s *Store) conditional(db *gorm.DB, projectID string, slot Slot, seq Seq) *gorm.DB {
 	qs := slot.where()
 	db = db.Model(&Row{}).Where(qs[0], qs[1:]...).Where("project_id = ?", projectID)

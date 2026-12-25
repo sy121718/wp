@@ -1,6 +1,13 @@
 package i18n
 
-import "testing"
+import (
+	json "go_wp/pkg/jsonx"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"testing"
+)
 
 func TestCountPlaceholders(t *testing.T) {
 	cases := []struct {
@@ -109,5 +116,74 @@ func TestFillTranslateKeepsCallerFreeOfEntryWordOrder(t *testing.T) {
 	params := map[string]string{"a": "1", "b": "9"}
 	if got := FillTranslate(reordered, "k", "1 到 9", params); got != "9 到 1" {
 		t.Errorf("FillTranslate = %q，want %q —— 具名参数按词条语序填，与调用方给的顺序无关", got, "9 到 1")
+	}
+}
+
+func TestLangPacksPlaceholderParity(t *testing.T) {
+	namedRe := regexp.MustCompile(`\{([a-zA-Z0-9_]+)\}`)
+	percentRe := regexp.MustCompile(`%(?:[-+#0]*[0-9]*(?:\.[0-9]+)?[sdvfqxXtbcdo])|%`)
+	extract := func(s string) string {
+		var tokens []string
+		for _, m := range namedRe.FindAllStringSubmatch(s, -1) {
+			tokens = append(tokens, "{"+m[1]+"}")
+		}
+		// 先剔除 %% 字面百分号再扫描真实动词，避免 30% off 误判成 % o。
+		cleaned := regexp.MustCompile(`%%`).ReplaceAllString(s, "")
+		for _, m := range percentRe.FindAllString(cleaned, -1) {
+			if m == "%" {
+				continue
+			}
+			tokens = append(tokens, m)
+		}
+		sort.Strings(tokens)
+		return filepath.Join(tokens...)
+	}
+	readShard := func(path string) map[string]string {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("读取词库 %s 失败: %v", path, err)
+		}
+		var doc struct {
+			Entries []struct {
+				Key   string `json:"key"`
+				Value string `json:"value"`
+			} `json:"entries"`
+		}
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatalf("解析词库 %s 失败: %v", path, err)
+		}
+		out := make(map[string]string, len(doc.Entries))
+		for _, e := range doc.Entries {
+			out[e.Key] = e.Value
+		}
+		return out
+	}
+
+	zhDir := filepath.Join("..", "..", "public", "lang", "zh-CN")
+	enDir := filepath.Join("..", "..", "public", "lang", "en-US")
+	files, err := os.ReadDir(zhDir)
+	if err != nil {
+		t.Fatalf("读取 zh-CN 目录失败: %v", err)
+	}
+	checked := 0
+	for _, f := range files {
+		if f.IsDir() || filepath.Ext(f.Name()) != ".json" {
+			continue
+		}
+		zh := readShard(filepath.Join(zhDir, f.Name()))
+		en := readShard(filepath.Join(enDir, f.Name()))
+		for key, zv := range zh {
+			ev, ok := en[key]
+			if !ok {
+				continue
+			}
+			checked++
+			if zt, et := extract(zv), extract(ev); zt != et {
+				t.Errorf("%s key=%s 占位符不一致: zh=%q(%q) en=%q(%q)", f.Name(), key, zv, zt, ev, et)
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("未检查任何词条")
 	}
 }

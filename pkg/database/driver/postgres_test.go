@@ -57,6 +57,29 @@ func TestPostgresDSNPreservesSpecialCharacters(t *testing.T) {
 	}
 }
 
+func TestPostgresDSNSSLModeWhitelist(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want string
+	}{
+		{"", "disable"},
+		{"disable", "disable"},
+		{"require", "require"},
+		{"VERIFY-FULL", "verify-full"},
+		{"invalid", "disable"},
+	}
+	for _, tc := range cases {
+		dsn := PostgresDSN(Config{Host: "db.internal", Port: 5432, User: "u", DBName: "mydb", SSLMode: tc.raw})
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatalf("url 解析失败: %v", err)
+		}
+		if got := u.Query().Get("sslmode"); got != tc.want {
+			t.Errorf("SSLMode=%q 期望 %q，实际 %q (dsn=%s)", tc.raw, tc.want, got, dsn)
+		}
+	}
+}
+
 func TestPostgresDSNStatementTimeoutAndTimeZone(t *testing.T) {
 	cases := []struct {
 		name    string

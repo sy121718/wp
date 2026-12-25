@@ -347,7 +347,7 @@ func PrepareBare(c *web.Ctx, data map[string]any) map[string]any {
 
 // requestCSPNonce 读取安全头中间件写入请求 context 的 CSP nonce。
 func requestCSPNonce(c *web.Ctx) string {
-	if c == nil {
+	if c == nil || c.Request() == nil {
 		return ""
 	}
 	return csp.Nonce(c.Request().Context())
@@ -432,9 +432,13 @@ func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 			fields = append(fields, failureField{Name: name, Message: msg.Fields[name]})
 		}
 	}
+	var reqID string
+	if c.Request() != nil {
+		reqID = logger.RequestIDFrom(c.Request().Context())
+	}
 	data := map[string]any{
 		"Status": status, "Message": msg.Message, "Fields": fields, "Items": msg.Items,
-		"RequestID": logger.RequestIDFrom(c.Request().Context()),
+		"RequestID": reqID,
 	}
 	page := !IsFragment(c)
 	tpl := "admin/errors/failure.html"
@@ -673,6 +677,6 @@ func adminCommandJSON(nodes []AdminNavNode) string {
 	if err != nil {
 		return "[]"
 	}
-	// 防止菜单标题里出现 </script> 提前闭合数据岛。
-	return strings.ReplaceAll(strings.ReplaceAll(string(raw), "<", "\\u003c"), ">", "\\u003e")
+	// jsonx.Marshal 已启用 EscapeForHTML 与 EscapeForJS，直接返回即可。
+	return string(raw)
 }

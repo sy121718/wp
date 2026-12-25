@@ -243,7 +243,7 @@ func RequestLanguage(c *web.Ctx) string {
 
 func NormalizeLang(raw string) (string, bool) {
 	fallback := i18n.GetDefaultLang()
-	if lang := normalizeLang(raw, ""); lang != "" {
+	if lang := i18n.NormalizeRequestLang(raw, ""); lang != "" {
 		return lang, true
 	}
 	return fallback, false
@@ -274,12 +274,12 @@ func requestLanguage(c *web.Ctx) string {
 
 	if cookie, err := c.Cookie(LangCookieName); err == nil {
 		if lang := strings.TrimSpace(cookie); lang != "" {
-			return normalizeLang(lang, fallback)
+			return i18n.NormalizeRequestLang(lang, fallback)
 		}
 	}
 
 	if lang := strings.TrimSpace(c.QueryValue("lang")); lang != "" {
-		return normalizeLang(lang, fallback)
+		return i18n.NormalizeRequestLang(lang, fallback)
 	}
 
 	accept := strings.TrimSpace(c.GetHeader("Accept-Language"))
@@ -289,28 +289,11 @@ func requestLanguage(c *web.Ctx) string {
 			first = strings.TrimSpace(first[:idx])
 		}
 		if first != "" {
-			return normalizeLang(first, fallback)
+			return i18n.NormalizeRequestLang(first, fallback)
 		}
 	}
 
 	return fallback
-}
-
-func normalizeLang(raw, fallback string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" || len(raw) > 10 {
-		return fallback
-	}
-
-	lower := strings.ToLower(raw)
-	switch {
-	case lower == "zh" || lower == "zh-cn" || lower == "zh_cn" || lower == "zh-hans":
-		return "zh-CN"
-	case lower == "en" || lower == "en-us" || lower == "en_us" || lower == "en-gb":
-		return "en-US"
-	default:
-		return fallback
-	}
 }
 
 func translate(c *web.Ctx, message string) string {

@@ -93,6 +93,10 @@ func styleAttrHashes() []string {
 	return values
 }
 
+// precomputedStyleAttrDirective 在包初始化期预计算 12 个对齐 style 属性 SHA-256 哈希指令，
+// 避免每次构建 ControlPolicy 时重复哈希与拼接。
+var precomputedStyleAttrDirective = "style-src-attr 'unsafe-hashes' " + strings.Join(styleAttrHashes(), " ")
+
 // ControlPolicy 是后台与工作台控制面的策略：去掉 unsafe-inline，内联 <style>/<script>
 // 只允许带本次请求 nonce 的标签；style 属性仅放行富文本对齐几个固定值哈希。
 // CSSOM 写入（element.style.* / setProperty / cssText）不受影响。
@@ -103,11 +107,10 @@ func ControlPolicy(nonce string) string {
 		script += fmt.Sprintf(" 'nonce-%s'", nonce)
 		style += fmt.Sprintf(" 'nonce-%s'", nonce)
 	}
-	styleAttr := "style-src-attr 'unsafe-hashes' " + strings.Join(styleAttrHashes(), " ")
 	return "default-src 'self'; " +
 		script + "; " +
 		style + "; " +
-		styleAttr + "; " +
+		precomputedStyleAttrDirective + "; " +
 		"img-src 'self' data: blob: https:; " +
 		"media-src 'self' blob: https:; " +
 		"font-src 'self' data:; " +

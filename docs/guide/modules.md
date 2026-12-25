@@ -84,8 +84,10 @@ func (m *InventoryModule) Setup() {
 	}
 }
 
-func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
-	return inventorytasks.Tasks(m.Service)
+func (m *InventoryModule) RegisterTaskHandlers() {
+	if m != nil && m.Service != nil {
+		m.Service.RegisterTaskHandlers()
+	}
 }
 ```
 

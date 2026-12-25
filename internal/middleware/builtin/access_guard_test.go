@@ -39,7 +39,10 @@ func addGuardTestEntry(t *testing.T, entry string, e guardTestEntry) {
 	if html == "" {
 		html = "<html><body>" + entry + "</body></html>"
 	}
-	extra, _ := pipeline.BuildGuardEntries(e.Access, e.Lang)
+	extra, _, err := pipeline.BuildGuardEntries(e.Access, e.Lang)
+	if err != nil {
+		t.Fatalf("生成守卫产物失败: %v", err)
+	}
 	hash := publish.SHA256([]byte(entry + html))
 	dir := filepath.Join(root, "artifacts", hash)
 	if err := os.MkdirAll(dir, 0o755); err != nil {

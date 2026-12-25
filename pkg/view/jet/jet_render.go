@@ -222,7 +222,27 @@ func InjectGlobalsForTest(set *jet.Set) {
 	injectGlobals(set)
 }
 
+var requestVarKeys = []string{"csrf_token", "canAccess", "resource"}
+
 func attachRequestVars(vars jet.VarMap, data any) jet.VarMap {
+	if m, ok := data.(map[string]any); ok {
+		for _, key := range requestVarKeys {
+			if vars != nil {
+				if _, exists := vars[key]; exists {
+					continue
+				}
+			}
+			val, exists := m[key]
+			if !exists {
+				continue
+			}
+			if vars == nil {
+				vars = make(jet.VarMap)
+			}
+			vars.Set(key, val)
+		}
+		return vars
+	}
 	rv := reflect.ValueOf(data)
 	for rv.IsValid() && (rv.Kind() == reflect.Interface || rv.Kind() == reflect.Pointer) {
 		if rv.IsNil() {
@@ -233,7 +253,7 @@ func attachRequestVars(vars jet.VarMap, data any) jet.VarMap {
 	if !rv.IsValid() || rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
 		return vars
 	}
-	for _, key := range []string{"csrf_token", "canAccess", "resource"} {
+	for _, key := range requestVarKeys {
 		if vars != nil {
 			if _, ok := vars[key]; ok {
 				continue

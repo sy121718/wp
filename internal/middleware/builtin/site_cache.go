@@ -141,6 +141,7 @@ func SiteCacheMiddlewareWithProvider(edgeMaxAge func() int) web.Middleware {
 		}
 		c.SetHeader("ETag", `W/"`+etag+`"`)
 		c.SetHeader("Cache-Control", SiteCacheControlHeader(edgeSec))
+		addVaryAcceptEncoding(c.Writer().Header())
 		c.Next()
 	}
 }

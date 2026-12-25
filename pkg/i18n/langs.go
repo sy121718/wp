@@ -36,3 +36,21 @@ func LangLabel(lang string) string {
 	}
 	return lang
 }
+
+// NormalizeRequestLang 把请求级语言标记（Cookie / 查询参数 / Accept-Language）
+// 归一为本仓受支持的标准语言代码；无法识别或超长时返回 fallback。
+func NormalizeRequestLang(raw, fallback string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > 10 {
+		return fallback
+	}
+	lower := strings.ToLower(raw)
+	switch lower {
+	case "zh", "zh-cn", "zh_cn", "zh-hans":
+		return "zh-CN"
+	case "en", "en-us", "en_us", "en-gb":
+		return "en-US"
+	default:
+		return fallback
+	}
+}

@@ -120,9 +120,15 @@ func TestSiteCacheWeakETagSeparatesGzipVariant(t *testing.T) {
 	if got := plain.Header().Get("ETag"); got != `W/"abc123"` {
 		t.Errorf("未接受 gzip 时应为弱 ETag W/\"abc123\"，得到 %q", got)
 	}
+	if got := plain.Header().Get("Vary"); !strings.Contains(strings.ToLower(got), "accept-encoding") {
+		t.Errorf("非压缩请求也应带 Vary: Accept-Encoding，得到 %q", got)
+	}
 	gz := runSiteCache(t, "/about", map[string]string{"Accept-Encoding": "gzip"})
 	if got := gz.Header().Get("ETag"); got != `W/"abc123-gz"` {
 		t.Errorf("gzip 协商时应区分 -gz 后缀，得到 %q", got)
+	}
+	if got := gz.Header().Get("Vary"); !strings.Contains(strings.ToLower(got), "accept-encoding") {
+		t.Errorf("压缩协商请求应带 Vary: Accept-Encoding，得到 %q", got)
 	}
 }
 

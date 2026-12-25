@@ -68,7 +68,8 @@ func InstallEnforcerForTest(e *casbinlib.SyncedEnforcer) func() {
 // CodesForRoute 返回匹配该 (路径, 方法) 的全部策略权限码。
 //
 // 路径可以是实参路径（含 /api/v1/products/123），p.obj 可以是路由模板
-// （/api/v1/products/{id}）；匹配口径与 Enforce 的 keyMatch4 一致。
+// （/api/v1/products/{id}）；这里使用 KeyMatch4 供 OpenAPI 路由发现与模板 scope 匹配。
+// 注意：rbacModel 的 Enforce 采用精确等号 r.obj == p.obj，不在此处改变 OpenAPI 匹配行为。
 func CodesForRoute(path, method string) []string {
 	e := GetEnforcer()
 	if e == nil {
@@ -460,12 +461,32 @@ func DeleteUserAllPolicies(userID string) error {
 	return reloadPolicyLocked()
 }
 
-func GetRoleCodesByUserID(userID string) ([]string, error) {
+// GetAssignedRoleCodesByUserID 返回用户绑定的全部角色编码（含已禁用角色），仅供管理后台回显使用。
+func GetAssignedRoleCodesByUserID(userID string) ([]string, error) {
 	e := GetEnforcer()
 	if e == nil {
 		return nil, fmt.Errorf("casbin 未初始化")
 	}
 	return e.GetRolesForUser(userID)
+}
+
+// GetRoleCodesByUserID 返回用户当前生效（满足 g2(role, "active")）的角色编码列表。
+func GetRoleCodesByUserID(userID string) ([]string, error) {
+	e := GetEnforcer()
+	if e == nil {
+		return nil, fmt.Errorf("casbin 未初始化")
+	}
+	roles, err := e.GetRolesForUser(userID)
+	if err != nil {
+		return nil, err
+	}
+	active := make([]string, 0, len(roles))
+	for _, role := range roles {
+		if ok, err := e.HasNamedGroupingPolicy("g2", role, "active"); err == nil && ok {
+			active = append(active, role)
+		}
+	}
+	return active, nil
 }
 
 func GetUserIDsByRoleCode(roleCode string) ([]string, error) {

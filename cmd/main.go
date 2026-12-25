@@ -588,7 +588,11 @@ func slowRequestFlightRecorderMiddleware(fr *lifecycle.FlightRecorder, threshold
 		if time.Since(start) >= threshold && capturing.CompareAndSwap(false, true) {
 			go func() {
 				defer capturing.Store(false)
-				defer func() { _ = recover() }()
+				defer func() {
+					if r := recover(); r != nil {
+						logger.Scene("diagnostics").With("panic", r).Error(nil, "慢请求黑匣子抓拍发生 panic")
+					}
+				}()
 				if path, err := fr.Capture("slow-http"); err != nil && !errors.Is(err, lifecycle.ErrFlightRecorderCooldown) && !errors.Is(err, lifecycle.ErrFlightRecorderDisabled) {
 					logger.Scene("diagnostics").With("err", err).Warn("慢请求黑匣子抓拍失败")
 				} else if path != "" {

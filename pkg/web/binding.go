@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -78,7 +79,7 @@ func bindJSON(req *http.Request, dst any) error {
 	if err != nil {
 		return err
 	}
-	if len(strings.TrimSpace(string(payload))) == 0 {
+	if len(bytes.TrimSpace(payload)) == 0 {
 		return ErrEmptyJSONBody
 	}
 	if err := json.Unmarshal(payload, dst); err != nil {
@@ -280,6 +281,12 @@ func bindMultipartFiles(dst any, files map[string][]*multipart.FileHeader) error
 	fileHeaderType := reflect.TypeOf(&multipart.FileHeader{})
 	for i := 0; i < elem.NumField(); i++ {
 		field := elem.Type().Field(i)
+		if field.Anonymous && field.Type.Kind() == reflect.Struct {
+			if err := bindMultipartFiles(elem.Field(i).Addr().Interface(), files); err != nil {
+				return err
+			}
+			continue
+		}
 		if !field.IsExported() {
 			continue
 		}

@@ -898,3 +898,34 @@ func (h *Handle) SwitchMode(c *web.Ctx) (web.Result, error) {
 		t.Fatalf("binding.Query 应解析为 query 协议：%+v", ep)
 	}
 }
+
+func TestTypeAliasResolvesStructFields(t *testing.T) {
+	root := writeSources(t, map[string]string{
+		"base/dto.go": "package base\ntype CreateReq struct { Code string `form:\"code\" binding:\"required\"`; Name string `form:\"name\"` }\ntype MidAlias = CreateReq\n",
+		"sub/alias.go": "package sub\nimport \"example/internal/base\"\ntype UpdateReq = base.MidAlias\n",
+		"http/handle.go": `package h
+import (
+	"example/internal/sub"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/web"
+)
+type Handle struct{}
+func (h *Handle) Update(c *web.Ctx) error {
+	_, err := binding.Form[sub.UpdateReq](c)
+	return err
+}
+`,
+	})
+	index, err := scanSources(root, "example/internal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := buildContracts([]route{
+		{Method: "POST", Path: "/sku/update", Handler: "example/internal/http.(*Handle).Update-fm"},
+	}, index)
+	ep := got["POST /sku/update"]
+	want := []fieldSchema{{Name: "code", Required: true}, {Name: "name"}}
+	if ep.Reason != "" || ep.Protocol != "form" || ep.DTO != "example/internal/sub.UpdateReq" || !reflect.DeepEqual(ep.Fields, want) {
+		t.Fatalf("类型别名应解析到底层结构体字段：%+v", ep)
+	}
+}

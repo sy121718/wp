@@ -12,6 +12,7 @@ type Config struct {
 	User             string
 	Password         string
 	DBName           string
+	SSLMode          string
 	MaxIdleConns     int
 	MaxOpenConns     int
 	StatementTimeout time.Duration

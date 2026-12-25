@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -132,7 +133,7 @@ func keyFilterSQL(f KeyFilter) (string, []any) {
 	conds := make([]string, 0, 5)
 	args := make([]any, 0, 8)
 	if kw := strings.TrimSpace(f.Keyword); kw != "" {
-		like := "%" + escapeLike(kw) + "%"
+		like := "%" + database.EscapeLikePattern(kw) + "%"
 		conds = append(conds, "(item_key LIKE ? OR item_value LIKE ?)")
 		args = append(args, like, like)
 	}

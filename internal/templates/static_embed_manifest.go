@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 生成；请勿手改。
-// 显式清单排除 *.test.cjs 与 *.map 进入生产二进制。
+// 显式清单排除 *.test.cjs、*-test-env.cjs 与 *.map 进入生产二进制。
 package templates
 
 import "embed"
@@ -13,6 +13,6 @@ import "embed"
 //go:embed static/js/rich-editor/index.js static/js/rich-editor/table.js static/js/rich-editor/toolbar.js static/js/rich-editor/util.js static/js/template/attrs.js static/js/template/index.js static/js/template/state.js static/js/template/tree.js
 //go:embed static/js/track.js static/js/ui/admin-ui.bundle.min.js static/js/ui/inventory_stock_import.js static/js/ui/inventory_transfer.js static/js/ui/livechat_inbox.js static/js/ui/login-dither.js static/js/ui/login.js static/js/ui/product-edit.js
 //go:embed static/js/ui/product_variant_write.js static/js/ui/site-chat-widget.js static/js/ui/site-commerce.js static/js/ui/site-orders.js static/js/ui/site-user.js static/js/ui/system-appearance.js static/js/ui/theme-boot.js static/js/ui/theme-settings.js
-//go:embed static/js/ui/workbench_lang.js static/js/ui/write-base-test-env.cjs static/js/ui/write-contracts.json static/js/ui/write-object-providers.json static/js/workbench/editor_bridge.js static/vendor/idiomorph/LICENSE static/vendor/idiomorph/VERSION static/vendor/idiomorph/idiomorph.min.js
-//go:embed static/vendor/trix/LICENSE static/vendor/trix/VERSION static/vendor/trix/trix.css static/vendor/trix/trix.umd.js static/vendor/trix/trix.umd.min.js
+//go:embed static/js/ui/workbench_lang.js static/js/ui/write-contracts.json static/js/ui/write-object-providers.json static/js/workbench/editor_bridge.js static/vendor/idiomorph/LICENSE static/vendor/idiomorph/VERSION static/vendor/idiomorph/idiomorph.min.js static/vendor/trix/LICENSE
+//go:embed static/vendor/trix/VERSION static/vendor/trix/trix.css static/vendor/trix/trix.umd.js static/vendor/trix/trix.umd.min.js
 var staticAssetsFS embed.FS

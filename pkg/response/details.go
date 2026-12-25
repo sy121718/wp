@@ -128,7 +128,7 @@ func OpenAPIInvalidParams(c *web.Ctx, hint string, details []FieldDetail) {
 func OpenAPIBindError(c *web.Ctx, err error) {
 	var bodyLimit *http.MaxBytesError
 	if errors.As(err, &bodyLimit) {
-		OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrInvalidParams, err.Error(), nil)
+		OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrRequestEntityTooLarge, "", nil)
 		return
 	}
 	details := FieldDetailsOf(err)

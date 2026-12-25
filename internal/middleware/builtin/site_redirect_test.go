@@ -118,3 +118,20 @@ func TestRedirectTargetOfRejectsTamperedEntry(t *testing.T) {
 		}
 	}
 }
+
+func TestSiteRedirectSetsNoStoreOnGuardedDir(t *testing.T) {
+	setupRedirectFixture(t)
+	guardPath := filepath.Join(publish.ActiveRoot(), "old-path", publish.GuardMetaFileName)
+	if err := os.WriteFile(guardPath, []byte(`{"type":"members"}`), 0o644); err != nil {
+		t.Fatalf("写入 guard.json 失败: %v", err)
+	}
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/site/old-path", nil)
+	redirectTestRouter().ServeHTTP(w, req)
+	if w.Code != http.StatusMovedPermanently {
+		t.Fatalf("状态码应为 %d，实际 %d", http.StatusMovedPermanently, w.Code)
+	}
+	if got := w.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Fatalf("受保护目录重定向应带 private, no-store，实际 %q", got)
+	}
+}

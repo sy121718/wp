@@ -100,7 +100,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if view.DrawerLeft {
 		classes = append(classes, "is-left")
 	}
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

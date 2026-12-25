@@ -38,6 +38,7 @@ type Config struct {
 	User                   string `yaml:"user"`
 	Password               string `yaml:"password"`
 	DBName                 string `yaml:"dbname"`
+	SSLMode                string `yaml:"sslmode"`
 	RunMigrations          *bool  `yaml:"run_migrations"`
 	MaxIdleConns           int    `yaml:"max_idle_conns"`
 	MaxOpenConns           int    `yaml:"max_open_conns"`
@@ -196,6 +197,7 @@ func toDriverConfig(cfg Config, statementTimeout time.Duration) dbdriver.Config 
 		User:             cfg.User,
 		Password:         cfg.Password,
 		DBName:           cfg.DBName,
+		SSLMode:          cfg.SSLMode,
 		MaxIdleConns:     cfg.MaxIdleConns,
 		MaxOpenConns:     cfg.MaxOpenConns,
 		StatementTimeout: statementTimeout,
@@ -309,6 +311,7 @@ func initDB(in Config) (*gorm.DB, error) {
 	sqlDB.SetConnMaxIdleTime(connMaxIdleTime)
 
 	if err := sqlDB.Ping(); err != nil {
+		_ = sqlDB.Close()
 		return nil, fmt.Errorf("数据库连接测试失败: %w", err)
 	}
 
@@ -343,6 +346,9 @@ func parseRuntimeOptions(cfg Config) (runtimeOptions, error) {
 		duration, err := time.ParseDuration(rawThreshold)
 		if err != nil {
 			return runtimeOptions{}, fmt.Errorf("解析 database.slow_threshold 失败: %w", err)
+		}
+		if duration <= 0 {
+			return runtimeOptions{}, fmt.Errorf("解析 database.slow_threshold 失败: 值必须大于 0")
 		}
 		options.slowThreshold = duration
 	}

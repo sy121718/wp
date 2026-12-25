@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"go_wp/pkg/logger"
 )
 
 const caddyCertSyncInterval = 10 * time.Minute
@@ -30,8 +32,14 @@ func startCaddyCertSyncLoop(parent context.Context, syncFn func(context.Context)
 				return
 			case <-ticker.C:
 				func() {
-					defer func() { _ = recover() }()
-					_ = syncFn(ctx)
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Scene("cert").With("panic", r).Error(nil, "Caddy 证书状态同步发生 panic")
+						}
+					}()
+					if err := syncFn(ctx); err != nil {
+						logger.Scene("cert").With("err", err).Warn("Caddy 证书状态同步失败")
+					}
 				}()
 			}
 		}

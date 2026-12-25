@@ -18,6 +18,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -163,6 +164,58 @@ func TestSESVerifyHMAC(t *testing.T) {
 	}
 	if err := VerifyHMAC(req, body, ""); err == nil {
 		t.Fatal("缺少密钥应失败")
+	}
+}
+
+func TestSESVerifyHMACWithTimestamp(t *testing.T) {
+	body := []byte(`{"eventType":"Delivery"}`)
+	secret := "wh-secret"
+	sign := func(msg []byte) string {
+		mac := hmac.New(sha256.New, []byte(secret))
+		mac.Write(msg)
+		return hex.EncodeToString(mac.Sum(nil))
+	}
+
+	nowTS := strconv.FormatInt(time.Now().Unix(), 10)
+	req := httptest.NewRequest(http.MethodPost, "/webhooks/mail/tok", strings.NewReader(string(body)))
+	req.Header.Set("X-Wp-Mail-Timestamp", nowTS)
+	req.Header.Set("X-Wp-Mail-Signature", sign([]byte(nowTS+"."+string(body))))
+	if err := VerifyHMAC(req, body, secret); err != nil {
+		t.Fatalf("合法时间戳+签名应通过: %v", err)
+	}
+
+	// 携带时间戳时，仅签 body 的旧签名必须拒绝。
+	reqBodyOnly := httptest.NewRequest(http.MethodPost, "/webhooks/mail/tok", strings.NewReader(string(body)))
+	reqBodyOnly.Header.Set("X-Wp-Mail-Timestamp", nowTS)
+	reqBodyOnly.Header.Set("X-Wp-Mail-Signature", sign(body))
+	if err := VerifyHMAC(reqBodyOnly, body, secret); err == nil {
+		t.Fatal("携带时间戳时仅签 body 应被拒绝")
+	}
+
+	// 过期时间戳（>5m）必须拒绝。
+	oldTS := strconv.FormatInt(time.Now().Add(-6*time.Minute).Unix(), 10)
+	reqOld := httptest.NewRequest(http.MethodPost, "/webhooks/mail/tok", strings.NewReader(string(body)))
+	reqOld.Header.Set("X-Wp-Mail-Timestamp", oldTS)
+	reqOld.Header.Set("X-Wp-Mail-Signature", sign([]byte(oldTS+"."+string(body))))
+	if err := VerifyHMAC(reqOld, body, secret); err == nil {
+		t.Fatal("过期时间戳应被拒绝")
+	}
+
+	// 未来超窗时间戳（>5m）必须拒绝。
+	futureTS := strconv.FormatInt(time.Now().Add(6*time.Minute).Unix(), 10)
+	reqFuture := httptest.NewRequest(http.MethodPost, "/webhooks/mail/tok", strings.NewReader(string(body)))
+	reqFuture.Header.Set("X-Wp-Mail-Timestamp", futureTS)
+	reqFuture.Header.Set("X-Wp-Mail-Signature", sign([]byte(futureTS+"."+string(body))))
+	if err := VerifyHMAC(reqFuture, body, secret); err == nil {
+		t.Fatal("超前时间戳应被拒绝")
+	}
+
+	// 非法时间戳格式必须拒绝。
+	reqBad := httptest.NewRequest(http.MethodPost, "/webhooks/mail/tok", strings.NewReader(string(body)))
+	reqBad.Header.Set("X-Wp-Mail-Timestamp", "not-a-timestamp")
+	reqBad.Header.Set("X-Wp-Mail-Signature", sign([]byte("not-a-timestamp."+string(body))))
+	if err := VerifyHMAC(reqBad, body, secret); err == nil {
+		t.Fatal("非法时间戳格式应被拒绝")
 	}
 }
 
