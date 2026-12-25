@@ -1,0 +1,29 @@
+<form x-write id="sc-write-form" action="/showcase/mock-write" target="result" swap="innerHTML" :reload="false" :allowed="true" :cancelHref='"#item-composites"' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("uiActionSave", "提交演示")'>
+    <div class="form-grid">
+        <input x-field id="sc-write-title" name="title" :label='t("scWriteTitle", "标题")' value="测试条目" required>
+        <select x-field id="sc-write-mode" name="mode" :label='t("scWriteMode", "模拟返回")' class="form-select">
+            <option value="ok">200 成功（单次提交）</option>
+            <option value="403">403 拒绝（保留输入）</option>
+            <option value="field-error">422 字段错误</option>
+        </select>
+    </div>
+</form>
+
+<div class="sc-row">
+    <div x-date-range>
+        <input type="date" name="demoFrom" value="2026-12-01" aria-label="开始日期">
+        <input type="date" name="demoTo" value="2026-12-31" aria-label="结束日期">
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost" data-confirm="确认执行此演示操作？（点击取消应零提交）" id="sc-confirm-cancel-btn">触发取消确认</button>
+</div>
+
+{{include "/admin/partials/pagination.html" map("Present", true, "Page", .Pagination, "ReqPath", .ReqPath, "PageParam", "page", "LimitParam", "")}}
+
+<div x-empty>
+    <p class="empty-title">暂无匹配的演示记录</p>
+</div>
+
+<details>
+    <summary>原生 &lt;details&gt;/&lt;summary&gt; 折叠说明（无需 JS）</summary>
+    <p class="form-hint">当原生折叠足以表达需求时，不额外编写折叠脚本或包装标签。</p>
+</details>

@@ -1,0 +1,26 @@
+<form id="sc-ext-bulk-form" class="sc-row" method="post" action="#item-scenario-table-check">
+    <span class="sc-count" data-check-count data-check-count-label="已选 {n} 项">0</span>
+    <button type="submit" class="btn btn-sm btn-primary" id="sc-bulk-submit">提交外部批量表单</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all>全部展开</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all>全部折叠</button>
+</form>
+
+<table x-table :selectable="true" checkForm="sc-ext-bulk-form" data-tree-table data-swipe-check="1" ariaLabel="树状批量选择示例">
+    <template x-slot="head">
+        <th>名称</th>
+        <th>状态</th>
+    </template>
+    {{range _, r := .Rows}}
+    <tr data-tree-id="{{r.ID}}" data-tree-depth="{{r.Depth}}"{{if r.ID == "r5"}} hidden{{end}}>
+        <td x-row-check-for :value="r.ID" form="sc-ext-bulk-form" :disabled="r.Locked"></td>
+        <td>
+            {{if r.ID == "r1" || r.ID == "r4"}}
+            <button type="button" class="btn btn-sm btn-ghost" data-tree-toggle aria-expanded="{{if r.Expanded}}true{{else}}false{{end}}">{{if r.Expanded}}▾{{else}}▸{{end}}</button>
+            {{end}}
+            <span{{if r.Depth > 0}} style="padding-left: 20px;"{{end}}>{{r.Name}}</span>
+        </td>
+        <td>{{if r.Locked}}<span x-badge tone="mute">已锁定 / 禁用</span>{{else if r.ID == "r5"}}<span x-badge tone="warning">默认折叠隐藏</span>{{else}}<span x-badge tone="success">可选</span>{{end}}</td>
+    </tr>
+    {{end}}
+</table>
+<p class="sc-status-log" id="sc-bulk-log" role="status">外部表单提交结果将显示在此处（已排除禁用行 r3 与折叠隐藏行 r5）。</p>

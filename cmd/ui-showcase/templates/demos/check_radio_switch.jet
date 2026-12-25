@@ -1,0 +1,20 @@
+{{import "/ui/checkbox.jet"}}
+{{import "/ui/radio.jet"}}
+{{import "/ui/switch.jet"}}
+<div class="sc-row">
+    {{yield nativeCheckbox(name="optA", label="未勾选", labelClass="checkbox")}}
+    {{yield nativeCheckbox(name="optB", label="已勾选", labelClass="checkbox", checked=true)}}
+    <label class="checkbox"><input type="checkbox" name="optC" checked disabled> 禁用态</label>
+    <label class="checkbox"><input type="checkbox" name="optD" aria-invalid="true"> 非法未同意</label>
+</div>
+<div class="sc-row" role="radiogroup" aria-label="发布通道">
+    {{yield nativeRadio(name="channel", value="stable", label="稳定版", checked=true)}}
+    {{yield nativeRadio(name="channel", value="canary", label="预览版")}}
+    {{yield nativeRadio(name="channel", value="legacy", label="禁用项", disabled=true)}}
+</div>
+<div class="sc-row">
+    {{yield nativeSwitch(name="swA", label="默认关闭")}}
+    {{yield nativeSwitch(name="swB", label="已开启", checked=true)}}
+    {{yield nativeSwitch(name="swC", label="禁用关闭", disabled=true)}}
+    {{yield nativeSwitch(name="swD", label="禁用开启", checked=true, disabled=true)}}
+</div>

@@ -1,0 +1,61 @@
+<div class="sc-row">
+    <button type="button" class="btn btn-sm" id="sc-open-modal-btn" data-modal-open="sc-demo-modal">打开 Dialog</button>
+    <button type="button" class="btn btn-sm" id="sc-open-remote-drawer-btn" data-drawer-open data-drawer-title="远程抽屉（含脏改守卫）" data-drawer-src="/showcase/drawer-demo?lang={{.Lang}}">打开远程 Drawer</button>
+    <button type="button" class="btn btn-sm" id="sc-open-local-drawer-btn" data-drawer-open data-drawer-title="本地抽屉" data-drawer-tpl="sc-local-drawer">打开本地 Drawer</button>
+
+    <div x-dropdown id="sc-demo-menu" label="Dropdown 菜单" align="start">
+        <button type="button" x-dropdown-item label="编辑条目"></button>
+        <button type="button" class="wb-menu-item" role="menuitem" data-slot="dropdown-item" disabled aria-disabled="true">禁用项（键盘跳过）</button>
+        <div x-dropdown-separator></div>
+        <a x-dropdown-link href="#item-overlays-nav" label="危险跳转" :danger="true"></a>
+    </div>
+
+    <span x-popover id="sc-demo-pop" label="Popover 口径" title="统计说明">
+        <p>使用 Top-Layer Popover，穿透卡片 overflow:hidden，Esc 可关闭并恢复焦点。</p>
+    </span>
+
+    <button type="button" class="btn btn-sm btn-ghost" data-wb-hover="提示：悬停或键盘聚焦显示，Esc 关闭" aria-describedby="sc-hover-desc">Tooltip 触发</button>
+    <span id="sc-hover-desc" class="sr-only">悬停或键盘聚焦显示提示</span>
+
+    <button type="button" class="btn btn-sm btn-ghost" data-sc-toast="已保存草稿（模拟）" data-sc-toast-type="success">Toast 成功</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-sc-toast="请检查网络后重试（模拟）" data-sc-toast-type="error">Toast 失败</button>
+</div>
+
+<div x-tabs active="sc-tab-a">
+    <div x-tab-list>
+        <button x-tab panel="sc-tab-a" label="概览"></button>
+        <button x-tab panel="sc-tab-b" label="属性"></button>
+        <button x-tab panel="sc-tab-c" label="键盘"></button>
+    </div>
+    <div x-tab-panel panel="sc-tab-a"><p class="form-hint">Tabs 使用 ←/→/Home/End 切换面板，保留原生 tablist/tab/tabpanel 角色。</p></div>
+    <div x-tab-panel panel="sc-tab-b"><p class="form-hint">每个面板自动生成 aria-labelledby 与 aria-controls。</p></div>
+    <div x-tab-panel panel="sc-tab-c"><p class="form-hint">Tab 键离开 tablist 后直接进入当前激活面板内可聚焦元素。</p></div>
+</div>
+
+<dialog x-modal id="sc-demo-modal" title="标准 Dialog 弹窗">
+    <p>打开后自动聚焦首元素；按 Esc 只关闭最上层弹窗并把焦点还给触发按钮。</p>
+    <div class="sc-row">
+        <div x-dropdown id="sc-modal-menu" label="弹窗内菜单" align="start">
+            <button type="button" x-dropdown-item label="弹窗内操作"></button>
+            <button type="button" class="wb-menu-item" role="menuitem" data-slot="dropdown-item" disabled aria-disabled="true">弹窗禁用项</button>
+        </div>
+    </div>
+    <template x-slot="foot">
+        <button type="button" class="btn btn-ghost" data-modal-close>关闭</button>
+        <button type="button" class="btn btn-primary" data-modal-close>确认</button>
+    </template>
+</dialog>
+
+<dialog x-modal id="sc-nested-modal" title="抽屉内嵌套 Dialog">
+    <p>按 Esc 应先关闭此 Dialog，再按一次 Esc 才关闭下层 Drawer。</p>
+    <template x-slot="foot">
+        <button type="button" class="btn btn-primary" data-modal-close>返回抽屉</button>
+    </template>
+</dialog>
+
+<template id="sc-local-drawer">
+    <form x-drawer id="sc-local-drawer-form" action="/showcase/mock-write" target="result" swap="innerHTML" :reload="false" :close='""' dirtyGuard :allowed="true" :saveLabel='t("uiActionSave", "保存")'>
+        <input x-field id="sc-local-title" name="title" :label='t("scLocalTitle", "本地抽屉名称")' value="初始名称">
+        <button type="button" class="btn btn-sm" id="sc-local-open-modal" data-modal-open="sc-nested-modal">打开嵌套 Dialog</button>
+    </form>
+</template>

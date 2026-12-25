@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="{{.Lang}}" data-theme="{{.Theme}}" data-ui-surface="console" data-ui-skin="material3"{{if .Palette != "mono"}} data-ui-palette="{{.Palette}}"{{end}}{{if .IsReduced}} data-showcase-reduced="1"{{end}}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="showcase-csrf-token">
+    <title>{{if .IsEN}}go_wp UI Design System Showcase{{else}}go_wp 公共 UI 设计系统展示页{{end}}</title>
+    <link rel="stylesheet" href="/static/css/theme.min.css?v={{.JSVer}}">
+    <link rel="stylesheet" href="/static/css/ui.min.css?v={{.JSVer}}">
+    <link rel="stylesheet" href="/showcase-assets/showcase.css">
+</head>
+<body class="sc-body">
+    <div data-request-progress class="request-progress" data-msg-error="{{if .IsEN}}Request failed, please retry{{else}}请求失败，请重试{{end}}" data-retry="{{if .IsEN}}Retry{{else}}重试{{end}}" hidden><span></span></div>
+
+    <header class="sc-topbar">
+        <div class="sc-brand">
+            <strong>go_wp UI</strong>
+            <span class="badge badge-info">{{if .IsEN}}Offline Dev Only{{else}}离线开发专用{{end}}</span>
+        </div>
+        {{theme := .Theme}}{{palette := .Palette}}{{lang := .Lang}}{{motion := .Motion}}{{isEN := .IsEN}}{{curCat := .Category}}{{curBeh := .Behavior}}
+        <form id="sc-filter-form" class="sc-controls" method="get" action="/">
+            <label class="sr-only" for="sc-q">{{if isEN}}Search components{{else}}搜索控件{{end}}</label>
+            <input id="sc-q" class="form-input form-input--sm sc-search" type="search" name="q" value="{{.Query}}" placeholder="{{if isEN}}Search name, attr, behavior…{{else}}搜索名称、属性、行为…{{end}}" autocomplete="off">
+            <label class="sr-only" for="sc-cat">{{if isEN}}Category{{else}}分类{{end}}</label>
+            <select id="sc-cat" class="form-select form-select--compact sc-sel" name="cat">
+                {{range _, opt := .Categories}}<option value="{{opt.Value}}"{{if opt.Value == curCat}} selected{{end}}>{{opt.Label}}</option>{{end}}
+            </select>
+            <label class="sr-only" for="sc-beh">{{if isEN}}Behavior{{else}}行为{{end}}</label>
+            <select id="sc-beh" class="form-select form-select--compact sc-sel" name="beh">
+                {{range _, opt := .Behaviors}}<option value="{{opt.Value}}"{{if opt.Value == curBeh}} selected{{end}}>{{opt.Label}}</option>{{end}}
+            </select>
+            <label class="sr-only" for="sc-palette">{{if .IsEN}}Palette{{else}}色板{{end}}</label>
+            <select id="sc-palette" class="form-select form-select--compact sc-sel" name="palette">
+                <option value="mono"{{if .Palette == "mono"}} selected{{end}}>Mono</option>
+                <option value="olive"{{if .Palette == "olive"}} selected{{end}}>Olive</option>
+                <option value="cobalt"{{if .Palette == "cobalt"}} selected{{end}}>Cobalt</option>
+                <option value="amber"{{if .Palette == "amber"}} selected{{end}}>Amber</option>
+                <option value="violet"{{if .Palette == "violet"}} selected{{end}}>Violet</option>
+            </select>
+            <label class="sr-only" for="sc-theme">{{if .IsEN}}Theme{{else}}主题{{end}}</label>
+            <select id="sc-theme" class="form-select form-select--compact sc-sel" name="theme">
+                <option value="light"{{if !(.IsDark)}} selected{{end}}>{{if .IsEN}}Light{{else}}浅色{{end}}</option>
+                <option value="dark"{{if .IsDark}} selected{{end}}>{{if .IsEN}}Dark{{else}}暗色{{end}}</option>
+            </select>
+            <label class="sr-only" for="sc-lang">{{if .IsEN}}Language{{else}}语言{{end}}</label>
+            <select id="sc-lang" class="form-select form-select--compact sc-sel" name="lang">
+                <option value="zh-CN"{{if !(.IsEN)}} selected{{end}}>中文</option>
+                <option value="en-US"{{if .IsEN}} selected{{end}}>English</option>
+            </select>
+            <label class="sr-only" for="sc-motion">{{if .IsEN}}Motion{{else}}动效{{end}}</label>
+            <select id="sc-motion" class="form-select form-select--compact sc-sel" name="motion">
+                <option value="auto"{{if !(.IsReduced)}} selected{{end}}>{{if .IsEN}}Motion: Auto{{else}}动效：自动{{end}}</option>
+                <option value="reduce"{{if .IsReduced}} selected{{end}}>{{if .IsEN}}Motion: Reduced{{else}}动效：减少{{end}}</option>
+            </select>
+            <input type="hidden" name="item" id="sc-item-input" value="{{.ItemID}}">
+            <button type="submit" class="btn btn-sm btn-primary">{{if .IsEN}}Apply{{else}}筛选{{end}}</button>
+            {{if .ItemID != ""}}<a class="btn btn-sm btn-ghost" href="/?theme={{.Theme}}&amp;palette={{.Palette}}&amp;lang={{.Lang}}&amp;motion={{.Motion}}">{{if .IsEN}}Show All{{else}}返回全部{{end}}</a>{{end}}
+        </form>
+    </header>
+
+    <main class="sc-main">
+        <div class="sc-meta-bar">
+            <span class="sc-count">{{if .IsEN}}Showing {{.ShownCount}} / {{.TotalCount}} items{{else}}显示 {{.ShownCount}} / {{.TotalCount}} 项{{end}}</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="sc-copy-url">{{if .IsEN}}Copy share URL{{else}}复制当前筛选链接{{end}}</button>
+        </div>
+
+        {{if .ShownCount == 0}}
+        <div class="empty-state" role="status">
+            <p class="empty-title">{{if .IsEN}}No components match current filter.{{else}}没有匹配的控件示例。{{end}}</p>
+            <div class="empty-actions"><a class="btn btn-sm" href="/">{{if .IsEN}}Reset filters{{else}}重置筛选{{end}}</a></div>
+        </div>
+        {{else}}
+        <div class="sc-grid">
+            {{range _, it := .Items}}
+            <article class="card sc-card" id="item-{{it.ID}}" data-showcase-item="{{it.ID}}">
+                <header class="card-header sc-card-head">
+                    <div>
+                        <h2 class="card-title sc-card-title">{{it.Title}}</h2>
+                        <p class="sc-summary">{{it.Summary}}</p>
+                    </div>
+                    <div class="sc-card-links">
+                        <span class="badge badge-mute">{{it.Category}}</span>
+                        <a class="btn btn-sm btn-ghost" href="/?item={{it.ID}}&amp;theme={{theme}}&amp;palette={{palette}}&amp;lang={{lang}}&amp;motion={{motion}}">{{if isEN}}Solo{{else}}单项预览{{end}}</a>
+                    </div>
+                </header>
+                <div class="card-body sc-card-body">
+                    <section class="sc-preview" aria-label="{{it.Title}} preview">
+                        {{it.HTML | raw}}
+                    </section>
+                    <hr class="ui-separator">
+                    <dl class="kv sc-specs">
+                        <div class="kv-item"><dt>{{if isEN}}States{{else}}适用状态{{end}}</dt><dd>{{it.States}}</dd></div>
+                        <div class="kv-item"><dt>{{if isEN}}Key Attributes{{else}}关键属性{{end}}</dt><dd><code>{{it.Attrs}}</code></dd></div>
+                        <div class="kv-item"><dt>{{if isEN}}Behaviors{{else}}行为分类{{end}}</dt><dd>{{it.Behaviors}}</dd></div>
+                        <div class="kv-item"><dt>{{if isEN}}Asset Deps{{else}}资产依赖{{end}}</dt><dd><code>{{it.Assets}}</code></dd></div>
+                        <div class="kv-item kv-item--wide"><dt>{{if isEN}}Keyboard{{else}}键盘说明{{end}}</dt><dd>{{it.Keyboard}}</dd></div>
+                        <div class="kv-item kv-item--wide"><dt>{{if isEN}}Composition{{else}}组合说明{{end}}</dt><dd>{{it.Composed}} · <code>{{it.TestRef}}</code></dd></div>
+                    </dl>
+                    <details class="sc-source-details">
+                        <summary>{{if isEN}}HTML / Jet Source (single source with live preview){{else}}HTML / Jet 源码（与上方实时示例同源）{{end}}</summary>
+                        <div class="sc-source-bar">
+                            <button type="button" class="btn btn-sm" data-sc-copy-code="code-{{it.ID}}">{{if isEN}}Copy source{{else}}复制源码{{end}}</button>
+                        </div>
+                        <pre class="sc-code"><code id="code-{{it.ID}}">{{it.Source}}</code></pre>
+                    </details>
+                </div>
+            </article>
+            {{end}}
+        </div>
+        {{end}}
+    </main>
+
+    <!-- 全局唯一抽屉壳，与 admin/layout.html 契约一致 -->
+    <div class="drawer-mask" data-drawer-mask hidden></div>
+    <aside class="drawer" data-drawer data-write-host hidden aria-hidden="true">
+        <div class="drawer-head">
+            <h2 class="drawer-title" data-drawer-title></h2>
+            <button type="button" class="drawer-close" data-drawer-close aria-label="{{if .IsEN}}Close{{else}}关闭{{end}}">×</button>
+        </div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <div class="drawer-body" data-drawer-body></div>
+    </aside>
+
+    <script src="/static/js/ui/admin-ui.bundle.min.js?v={{.JSVer}}"></script>
+    <script src="/showcase-assets/showcase.js"></script>
+</body>
+</html>

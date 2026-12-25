@@ -1,0 +1,7 @@
+<div class="form-grid">
+    <input x-field id="sc-inp-default" name="siteTitle" :label='t("scInpTitle", "站点标题")' value="go_wp 演示站点" required help="用于浏览器标题栏与页眉展示">
+    <input x-field id="sc-inp-readonly" name="slug" :label='t("scInpSlug", "只读标识")' value="demo-site" readonly>
+    <input x-field id="sc-inp-disabled" name="locked" :label='t("scInpLocked", "禁用字段")' value="不可编辑" disabled>
+    <input x-field id="sc-inp-invalid" name="domain" :label='t("scInpDomain", "非法域名示例")' value="invalid domain" error="请输入合法域名（不含空格）">
+    <textarea x-field id="sc-inp-desc" name="desc" :label='t("scInpDesc", "简介")' rows="2" wide help="多行文本保留原生 resize 与 Enter 换行">离线公共设计系统示例正文。</textarea>
+</div>
