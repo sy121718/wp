@@ -57,14 +57,61 @@ func (h *pageOpenAPIHandle) GetPage(c *web.Ctx) {
 
 func (h *pageOpenAPIHandle) execCreatePage(ctx context.Context, req *pagedto.CreateReq, dryRun bool) (any, error) {
 	if dryRun {
+		vresp, verr := h.svc.ValidateCandidate(ctx, &pagedto.ValidateCandidateReq{
+			ProjectID: req.ProjectID, DraftPath: req.DraftPath, Document: req.DraftDocument,
+		})
+		if verr != nil {
+			return nil, verr
+		}
+		var warnings []string
+		for _, iss := range vresp.Issues {
+			warnings = append(warnings, fmt.Sprintf("[%s] %s (%s): %s", iss.Code, iss.NodeID, iss.Field, iss.Message))
+		}
 		return response.DryRunResult{
 			DryRun:           true,
 			Summary:          fmt.Sprintf("Would create page %s (%s)", req.DraftPath, req.Kind),
 			WouldAffectCount: 1,
-			DiffPreview:      map[string]any{"projectId": req.ProjectID, "kind": req.Kind, "draftPath": req.DraftPath},
+			Warnings:         warnings,
+			DiffPreview:      map[string]any{"projectId": req.ProjectID, "kind": req.Kind, "draftPath": req.DraftPath, "valid": vresp.Valid, "issues": vresp.Issues},
 		}, nil
 	}
 	return h.svc.Create(ctx, req)
+}
+
+func (h *pageOpenAPIHandle) ValidateCandidate(c *web.Ctx) {
+	req, err := binding.ParseJSON[pagedto.ValidateCandidateReq](c)
+	if err != nil {
+		response.OpenAPIBindError(c, err)
+		return
+	}
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		return
+	}
+	res, err := h.svc.ValidateCandidate(c.Request().Context(), req)
+	if err != nil {
+		response.OpenAPIErrorAuto(c, pageErrScene, err)
+		return
+	}
+	response.Success(c, res)
+}
+
+func (h *pageOpenAPIHandle) ApplySelectionCandidate(c *web.Ctx) {
+	req, err := binding.ParseJSON[pagedto.SelectionPatchReq](c)
+	if err != nil {
+		response.OpenAPIBindError(c, err)
+		return
+	}
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		return
+	}
+	res, err := h.svc.ApplySelectionCandidate(c.Request().Context(), req)
+	if err != nil {
+		response.OpenAPIErrorAuto(c, pageErrScene, err)
+		return
+	}
+	response.Success(c, res)
 }
 
 func (h *pageOpenAPIHandle) CreatePage(c *web.Ctx) {

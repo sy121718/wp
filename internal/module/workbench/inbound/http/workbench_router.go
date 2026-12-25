@@ -79,6 +79,7 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 
 	apis := g.Group("").Scene(workbenchErrScene).JSON()
 	apis.POST("/workbench/preview/node", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.NodePreview)
+	apis.POST("/workbench/preview/candidate", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.PreviewCandidate)
 	apis.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
 	pages.GET("/workbench/block/preview", mw.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)

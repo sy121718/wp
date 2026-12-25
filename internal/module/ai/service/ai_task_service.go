@@ -438,6 +438,40 @@ func (s *TaskService) CreateCandidate(ctx context.Context, ownerID int64, taskID
 	return cand, nil
 }
 
+// RecordSavedEntity 在保存确认后将读回的业务实体 ID、版本与画布续跑链接写入任务事件与候选证据（P04）。
+func (s *TaskService) RecordSavedEntity(ctx context.Context, ownerID int64, taskID, entityType, entityID string, version int64, projectID, continueURL string) (*aidto.TaskResp, error) {
+	if _, err := s.Get(ctx, ownerID, taskID); err != nil {
+		return nil, err
+	}
+	var updated *aimodel.AITaskEntity
+	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		ent, err := s.model.GetForUpdateTx(tx, taskID)
+		if err != nil {
+			return err
+		}
+		if err := s.model.UpdateFieldsTx(tx, taskID, map[string]any{
+			"status":      TaskStatusCompleted,
+			"stop_reason": "",
+			"update_time": time.Now().UTC(),
+		}); err != nil {
+			return err
+		}
+		payload, _ := json.Marshal(map[string]any{
+			"entityType": entityType, "entityId": entityID, "version": version,
+			"projectId": projectID, "continueUrl": continueURL,
+		})
+		if _, err := s.model.AppendEventTx(tx, taskID, "entity_saved", "", ent.PlanVersion, string(payload), ""); err != nil {
+			return err
+		}
+		updated, err = s.model.GetForUpdateTx(tx, taskID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return taskEntityToDTO(updated), nil
+}
+
 // ReconcileOutcome 严格根据业务真实回执决定终态：杜绝模型自称完成而工具失败/部分成功（T12）。
 func (s *TaskService) ReconcileOutcome(ctx context.Context, ownerID int64, taskID string, succeeded, failed, unknown int, reason string) (*aidto.TaskResp, error) {
 	if _, err := s.Get(ctx, ownerID, taskID); err != nil {

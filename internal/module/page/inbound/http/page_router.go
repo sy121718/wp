@@ -232,6 +232,8 @@ func setupPageOpenAPI(api *web.Router, svc *pageservice.Service) {
 	pg.GET("", h.ListPages).OpenAPI(web.APIMeta{Domain: "pages", Summary: "列出工程页面列表与草稿版本号", Query: pagedto.ListReq{}})
 	pg.GET("/{id}", h.GetPage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "读取页面详情与完整草稿节点树", Query: pagedto.OpenAPIPageProjectQuery{}, Resp: pagedto.PageResp{}})
 	pg.POST("", h.CreatePage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "创建页面（支持蓝图或草稿，支持 ?dryRun=true）", Req: pagedto.CreateReq{}, Resp: pagedto.PageResp{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/validate-candidate", h.ValidateCandidate).OpenAPI(web.APIMeta{Domain: "pages", Summary: "校验候选页面文档与路径冲突（零写入）", Req: pagedto.ValidateCandidateReq{}, Resp: pagedto.ValidateCandidateResp{}, SupportsDryRun: true})
+	pg.POST("/selection-candidate", h.ApplySelectionCandidate).OpenAPI(web.APIMeta{Domain: "pages", Summary: "基于未保存快照应用选区变更（冲突返回409，不写库）", Req: pagedto.SelectionPatchReq{}, Resp: pagedto.SelectionPatchResp{}, SupportsDryRun: true})
 	pg.PATCH("/{id}", h.UpdatePage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "全量保存页面路径与草稿（支持 ?dryRun=true）", Req: pagedto.OpenAPIPagePatchReq{}, Resp: pagedto.PageResp{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.DELETE("/{id}", h.DeletePage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "删除页面（支持 ?dryRun=true）", Query: pagedto.OpenAPIPageProjectQuery{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.POST("/{id}/build", h.BuildPage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "编译生成页面静态产物（支持 ?dryRun=true）", Req: pagedto.OpenAPIPageBuildReq{}, SupportsDryRun: true, RequiresIdem: true})

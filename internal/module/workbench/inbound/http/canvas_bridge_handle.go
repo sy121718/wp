@@ -89,6 +89,34 @@ func (h *Handle) PreviewDraft(c *web.Ctx) (web.Result, error) {
 	return nil, h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
 }
 
+// PreviewCandidate 在不创建 pages 记录、不占用正式路径、不写导航的前提下编译候选页面（P01）。
+func (h *Handle) PreviewCandidate(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[workbenchdto.PreviewCandidateReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if len(req.DraftDocument) == 0 || strings.TrimSpace(req.ProjectID) == "" {
+		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
+	}
+	vp := strings.ToLower(strings.TrimSpace(req.Viewport))
+	if vp != "mobile" {
+		vp = "desktop"
+	}
+	html, _, rerr := h.svc.RenderPreview(c.Request().Context(), req.DraftDocument, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.DraftPath), strings.TrimSpace(req.Lang), false)
+	if rerr != nil {
+		return nil, rerr
+	}
+	return &workbenchdto.PreviewCandidateResp{
+		HTML:      string(html),
+		Viewport:  vp,
+		ProjectID: strings.TrimSpace(req.ProjectID),
+		SiteID:    strings.TrimSpace(req.SiteID),
+		Lang:      strings.TrimSpace(req.Lang),
+		DraftPath: strings.TrimSpace(req.DraftPath),
+		Persisted: false,
+	}, nil
+}
+
 // previewLang 取本次预览的语种：表单字段优先（草稿预览），其次查询串（GET 预览）。
 func previewLang(c *web.Ctx, formLang string) string {
 	if v := strings.TrimSpace(formLang); v != "" {
