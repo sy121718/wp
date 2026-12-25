@@ -18,15 +18,12 @@
             <option :value="o.Value" :selected="(o.Value == filterStatus)">{{sLabel}}</option>
             {{end}}
         </select>
-        <div class="filter-field">
-            <label for="od-wh">{{ t("invMoveColWh", "仓库") }}</label>
-            <select class="form-select" id="od-wh" name="warehouseId">
+        <select x-filter-field t:label="invMoveColWh|仓库" class="form-select" id="od-wh" name="warehouseId">
                 <option value="">{{ t("invFilterAll", "（全部）") }}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.Value}}" {{if w.Value == filterWh}}selected{{end}}>{{w.Label}}</option>
                 {{end}}
             </select>
-        </div>
         <a x-filter-reset :href='queryURL("/admin/inventory/outbound", "projectId", selectedProject)' :active='(filterKeyword != "" || filterStatus != "" || filterWh != "")'></a>
     </form>
     </section>

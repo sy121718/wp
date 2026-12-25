@@ -33,8 +33,7 @@
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/reasons">
-                    <label class="sr-only" for="rs-project">{{ t("invFieldProject", "站点工程") }}</label>
-                    <select class="form-select" id="rs-project" name="project" data-auto-submit>
+                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="rs-project" name="project" data-auto-submit>
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                         {{end}}

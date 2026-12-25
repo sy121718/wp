@@ -36,8 +36,7 @@
                 <div class="filter-field">
                     <span class="filter-axis-label">{{t("invMoveColTime", "时间")}}</span>
                     <div x-date-range>
-                        <label class="sr-only" for="mv-from" t="uiFilterFrom">开始日期</label>
-                        <input type="date" class="form-input date-filter-date" id="mv-from" name="timeFrom" :value="filterTimeFrom">
+                        <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="mv-from" name="timeFrom" :value="filterTimeFrom">
                         <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                         <input type="date" class="form-input date-filter-date" id="mv-to" name="timeTo" :value="filterTimeTo">
                         <label class="sr-only" for="mv-to" t="uiFilterTo">结束日期</label>
@@ -91,8 +90,7 @@
             <template x-slot="actions">
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
-                    <label class="sr-only" for="mv-project">{{t("invFieldProject", "站点工程")}}</label>
-                    <select class="form-select" id="mv-project" name="project" data-auto-submit>
+                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="mv-project" name="project" data-auto-submit>
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                         {{end}}

@@ -27,10 +27,7 @@
     <section class="card card-body">
         <form method="get" action="/admin/inventory/stock" class="filter-fields">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <div class="filter-field">
-                <label for="stock-sku-lookup">{{ t("skuColCode", "SKU 编码") }}</label>
-                <input class="form-input" id="stock-sku-lookup" type="text" name="sku" value="" autocomplete="off" :placeholder='t("invPhSku", "或直接填 SKU 编码")' required>
-            </div>
+            <input x-filter-field t:label="skuColCode|SKU 编码" class="form-input" id="stock-sku-lookup" type="text" name="sku" value="" autocomplete="off" :placeholder='t("invPhSku", "或直接填 SKU 编码")' required>
             <div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary">{{ t("invFilterSubmit", "筛选") }}</button>
                 <a class="btn btn-sm btn-ghost" href="{{ safeURL(queryURL("/admin/inventory/skus", "project", selectedProject)) }}">{{ t("invOvwViewSkus", "查看 SKU") }}</a>

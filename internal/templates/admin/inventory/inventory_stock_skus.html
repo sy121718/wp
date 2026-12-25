@@ -77,8 +77,7 @@
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/skus">
-                    <label class="sr-only" for="sk-project">{{ t("invFieldProject", "站点工程") }}</label>
-                    <select class="form-select" id="sk-project" name="project" data-auto-submit>
+                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit>
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                         {{end}}
@@ -93,8 +92,7 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
         <div x-bulk-bar>
-            <label class="sr-only" for="sk-bulk-alert">{{ t("invColAlert", "预警阈值") }}</label>
-            <input class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")'>
+            <input x-filter-field sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")'>
             <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
         </div>
         {{end}}
