@@ -3,7 +3,7 @@
 <body><main><h1>{{.Status}}</h1>{{end}}
 <div role="alert" data-ui-error{{if .RequestID}} data-request-id="{{.RequestID}}"{{end}}>
 <p>{{.Message}}</p>
-{{with .Items}}<ul>{{range .}}<li>{{if .Name}}{{.Name}}：{{else if .ID}}{{.ID}}：{{end}}{{.Message}}</li>{{end}}</ul>{{end}}
+{{if or .Fields .Items}}<ul>{{range .Fields}}<li>{{.Name}}：{{.Message}}</li>{{end}}{{range .Items}}<li>{{if .Name}}{{.Name}}：{{else if .ID}}{{.ID}}：{{end}}{{.Message}}</li>{{end}}</ul>{{end}}
 {{if .RequestID}}<small>{{.RequestID}}</small>{{end}}
 </div>
 {{if .Page}}</main></body></html>{{end}}

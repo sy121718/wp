@@ -76,3 +76,54 @@ func TestFailureTemplates(t *testing.T) {
 		})
 	}
 }
+
+// 字段错误（facing.FieldError）必须渲染 data-error-field，实体明细（facing.BlockedError）
+// 不得冒充字段名，且重复 ID、名称、无 ID 项与请求 ID 须完整保留。
+func TestFailureTemplatesSeparateFieldsFromItems(t *testing.T) {
+	for _, mode := range []string{"embed", "absent"} {
+		t.Run(mode, func(t *testing.T) {
+			var renderer web.Renderer
+			if mode == "embed" {
+				paths := []string{"admin/errors/page.html", "admin/errors/failure.html"}
+				renderer = jet.NewJetHTMLRenderWithSource(jet.Source{ReleaseLoader: jet.NewFSLoader(ui.TemplatesFS(), paths)}, false)
+			}
+			r := web.New(renderer)
+			view.InstallOnRouter(r)
+			mixed := facing.WithFields(
+				facing.WithBlockedItems(facing.NewMessage("mixedRejected", "混合拒绝"), []facing.BlockedItem{
+					{ID: "17", Name: "导航甲", ReasonKey: "dupA", Fallback: "路径冲突"},
+					{ID: "17", Name: "导航甲", ReasonKey: "dupB", Fallback: "来源无效"},
+					{Name: "导航乙", ReasonKey: "noID", Fallback: "地址无效"},
+				}),
+				map[string]facing.Msg{
+					"customerEmail": {Key: "badEmail", Fallback: "邮箱格式不正确"},
+					"shippingTotal": {Key: "badShip", Fallback: "运费最多两位小数"},
+				},
+			)
+			r.GET("/mixed", func(c *web.Ctx) (web.Result, error) {
+				return nil, facing.WithStatus(mixed, http.StatusUnprocessableEntity)
+			}).Fragment()
+
+			req := httptest.NewRequest("GET", "/mixed", nil)
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req.WithContext(logger.WithRequestID(req.Context(), "req-mix-1")))
+			body := rec.Body.String()
+			if rec.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("status=%d body=%s", rec.Code, body)
+			}
+			for _, want := range []string{"混合拒绝", "导航甲", "路径冲突", "来源无效", "导航乙", "地址无效", "customerEmail", "邮箱格式不正确", "shippingTotal", "运费最多两位小数", "req-mix-1"} {
+				if !strings.Contains(body, want) {
+					t.Errorf("缺少 %q: %s", want, body)
+				}
+			}
+			if mode == "embed" {
+				if strings.Contains(body, `data-error-field="17"`) {
+					t.Errorf("实体明细 ID 不得输出为 data-error-field: %s", body)
+				}
+				if !strings.Contains(body, `data-error-field="customerEmail"`) || !strings.Contains(body, `data-error-field="shippingTotal"`) {
+					t.Errorf("字段错误必须输出 data-error-field: %s", body)
+				}
+			}
+		})
+	}
+}

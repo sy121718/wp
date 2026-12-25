@@ -36,8 +36,62 @@
         return form.getAttribute('data-dirty') === '1';
     }
 
+    var pendingBaselines = new WeakMap<HTMLFormElement, string>();
+    var settledByRequest = new WeakSet<HTMLFormElement>();
+
+    function syncDirty(form: HTMLFormElement): void {
+        if (snapshot(form) === form.dataset['wbuiBaseline']) {
+            form.removeAttribute('data-dirty');
+            return;
+        }
+        form.setAttribute('data-dirty', '1');
+    }
+
+    function applySaved(form: HTMLFormElement, nextBaseline: string): void {
+        form.dataset['wbuiBaseline'] = nextBaseline;
+        if (snapshot(form) !== nextBaseline) {
+            // 提交期间仍有未保存改动：保持 data-dirty，绝不误标已保存。
+            form.setAttribute('data-dirty', '1');
+            form.removeAttribute('data-save-state');
+            return;
+        }
+        form.removeAttribute('data-dirty');
+        form.setAttribute('data-save-state', 'saved');
+        global.setTimeout(function () {
+            if (form.isConnected && !isDirty(form)) {
+                form.removeAttribute('data-save-state');
+            }
+        }, 1400);
+    }
+
+    function beginSubmit(form: HTMLFormElement): void {
+        if (!form || !form.hasAttribute('data-dirty-guard')) { return; }
+        if (!pendingBaselines.has(form)) {
+            pendingBaselines.set(form, snapshot(form));
+        }
+    }
+
+    function commitSubmit(form: HTMLFormElement): void {
+        if (!form || !form.hasAttribute('data-dirty-guard')) { return; }
+        var nextBaseline = pendingBaselines.has(form) ? pendingBaselines.get(form)! : snapshot(form);
+        pendingBaselines.delete(form);
+        applySaved(form, nextBaseline);
+        settledByRequest.add(form);
+    }
+
+    function endSubmit(form: HTMLFormElement): void {
+        if (!form || form.hasAttribute('aria-busy')) { return; }
+        pendingBaselines.delete(form);
+        settledByRequest.delete(form);
+        if (form.hasAttribute('data-dirty-guard') && form.dataset['wbuiBaseline'] !== undefined) {
+            syncDirty(form);
+        }
+    }
+
     function clear(form: HTMLFormElement | null): void {
         if (!form) { return; }
+        pendingBaselines.delete(form);
+        settledByRequest.delete(form);
         form.removeAttribute('data-dirty');
         form.dataset['wbuiBaseline'] = snapshot(form);
     }
@@ -69,28 +123,32 @@
             form.dataset['wbuiBaseline'] = snapshot(form);
 
             var mark = function (): void {
-                if (snapshot(form) === form.dataset['wbuiBaseline']) {
-                    form.removeAttribute('data-dirty');
-                    return;
-                }
-                form.setAttribute('data-dirty', '1');
+                syncDirty(form);
             };
             var markSaved = function (): void {
-                clear(form);
-                form.setAttribute('data-save-state', 'saved');
-                global.setTimeout(function () {
-                    if (form.isConnected) {
-                        form.removeAttribute('data-save-state');
-                    }
-                }, 1400);
+                var nextBaseline = pendingBaselines.has(form) ? pendingBaselines.get(form)! : snapshot(form);
+                pendingBaselines.delete(form);
+                applySaved(form, nextBaseline);
             };
             form.addEventListener('input', mark);
             form.addEventListener('change', mark);
-            // 局部写表单仅在 write:success 确认成功后才清脏与标 saved（失败/断网绝不误标已保存）；
+            // 局部写表单仅在 write:success 确认成功后才推进基线到已提交快照（失败/断网绝不误标已保存）；
             // 整页提交的表单仍在 submit 时放行离开。
             if (form.hasAttribute('data-write')) {
+                form.addEventListener('submit', function () {
+                    if (!pendingBaselines.has(form) && !form.hasAttribute('aria-busy')) {
+                        pendingBaselines.set(form, snapshot(form));
+                    }
+                });
                 form.addEventListener('write:success', function (e) {
-                    if (e.target === form) { markSaved(); }
+                    if (e.target !== form) { return; }
+                    if (settledByRequest.delete(form)) { return; }
+                    markSaved();
+                });
+                form.addEventListener('write:error', function (e) {
+                    if (e.target !== form) { return; }
+                    pendingBaselines.delete(form);
+                    syncDirty(form);
                 });
             } else {
                 form.addEventListener('submit', markSaved);
@@ -123,6 +181,6 @@
         });
     }
 
-    WBUI.dirty = { any: anyDirty, of: isDirty, clear: clear };
+    WBUI.dirty = { any: anyDirty, of: isDirty, clear: clear, beginSubmit: beginSubmit, commitSubmit: commitSubmit, endSubmit: endSubmit };
     WBUI.register(init);
 })(window as WBUIGlobalHost);

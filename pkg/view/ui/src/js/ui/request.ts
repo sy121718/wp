@@ -159,22 +159,31 @@
         if (box) {
             const formOwner = typeof HTMLFormElement !== 'undefined' && state.owner instanceof HTMLFormElement ? state.owner : null;
             const fieldEntries: Record<string, string> = Object.create(null);
+            const extraDetails: string[] = [];
             let fieldCount = 0;
             if (state.write && fragment && formOwner && typeof fragment.querySelectorAll === 'function') {
-                for (const li of Array.from(fragment.querySelectorAll('li[data-error-field]'))) {
+                // 按文档顺序同时读取字段错误与通用明细；只把确实能匹配表单控件且未重复的字段键交给 showFields，
+                // 其余（实体明细、重复 ID、无 ID 项、未映射键）完整保留名称、顺序与文案。
+                const liNodes = Array.from(new Set(Array.from(fragment.querySelectorAll('.form-error-list > li, li[data-error-field]'))));
+                for (const li of liNodes) {
                     const key = (li.getAttribute('data-error-field') || '').trim();
+                    const label = (li.querySelector('[data-error-label]')?.textContent || '').trim();
                     const msg = (li.querySelector('[data-error-msg]')?.textContent || li.textContent || '').trim();
-                    if (key && msg) {
+                    if (!msg) continue;
+                    const display = label && !msg.startsWith(label) ? `${label}：${msg}` : msg;
+                    if (key && !Object.prototype.hasOwnProperty.call(fieldEntries, key) && resolveIndexedControls(formOwner, key).length > 0) {
                         fieldEntries[key] = msg;
                         fieldCount++;
+                    } else {
+                        extraDetails.push(display);
                     }
                 }
             }
             if (fieldCount > 0 && formOwner) {
                 const headline = (fragment!.querySelector('p')?.textContent || message || '').trim();
                 const reqId = (((typeof Element !== 'undefined' && fragment instanceof Element) ? fragment.getAttribute('data-request-id') : null) || fragment!.firstElementChild?.getAttribute?.('data-request-id') || fragment!.querySelector('small')?.textContent || '').trim();
-                const res = showFields(formOwner, fieldEntries, []);
-                feedback(box, headline, res.unmapped, true, res.items);
+                const res = showFields(formOwner, fieldEntries, extraDetails);
+                feedback(box, headline, [...extraDetails, ...res.unmapped], true, res.items);
                 if (reqId) {
                     const sm = document.createElement('small');
                     sm.textContent = reqId;
@@ -645,6 +654,9 @@
             if (state.errorBox.hasAttribute('data-write-status')) state.errorBox.setAttribute('role', 'status');
         }
         if (!state.write) return;
+        if (typeof HTMLFormElement !== 'undefined' && state.owner instanceof HTMLFormElement) {
+            ui.dirty?.commitSubmit?.(state.owner);
+        }
         var eventTarget: Element | Document = state.owner.isConnected ? state.owner : document;
         eventTarget.dispatchEvent(new CustomEvent('write:success', {
             bubbles: true, detail: { owner: state.owner, ...state.successDetail }
@@ -760,7 +772,12 @@
         state.started = true;
         const count = active.get(state.owner) || 0;
         active.set(state.owner, count + 1);
-        if (!count) state.owner.setAttribute('aria-busy', 'true');
+        if (!count) {
+            state.owner.setAttribute('aria-busy', 'true');
+            if (state.write && typeof HTMLFormElement !== 'undefined' && state.owner instanceof HTMLFormElement) {
+                ui.dirty?.beginSubmit?.(state.owner);
+            }
+        }
     }
 
     function readHeaders(state: WriteState, response: Response) {
@@ -810,6 +827,9 @@
         else {
             active.delete(state.owner);
             state.owner.removeAttribute('aria-busy');
+            if (state.write && typeof HTMLFormElement !== 'undefined' && state.owner instanceof HTMLFormElement) {
+                ui.dirty?.endSubmit?.(state.owner);
+            }
         }
     }
 

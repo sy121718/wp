@@ -162,3 +162,127 @@ test('Group F: 主题设置实时预览作用域隔离、继承/覆盖区分、�
         server.close();
     }
 });
+
+test('Group F (统一基线): 保存期间继续编辑并回车、失败、重试、成功后放弃，两种脚本顺序均一致', async () => {
+    const bundleJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/admin-ui.bundle.min.js'), 'utf8');
+    for (const reversed of [false, true]) {
+        let posted = [];
+        let mode = 'hold-ok';
+        let finish;
+        const server = http.createServer((req, res) => {
+            if (req.method === 'POST') {
+                let data = '';
+                req.on('data', c => data += c);
+                req.on('end', () => {
+                    posted.push(data);
+                    if (mode === 'fail-422') {
+                        res.writeHead(422, { 'Content-Type': 'text/html; charset=utf-8' });
+                        res.end('<div role="alert" data-ui-error><p>保存失败</p></div>');
+                        return;
+                    }
+                    if (mode === 'ok-now') {
+                        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+                        res.end('<div>保存成功</div>');
+                        return;
+                    }
+                    finish = () => {
+                        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+                        res.end('<div>保存成功</div>');
+                    };
+                });
+                return;
+            }
+            const scripts = reversed
+                ? `<script>${themeSettingsJs}</script><script>${bundleJs}</script>`
+                : `<script>${bundleJs}</script><script>${themeSettingsJs}</script>`;
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(`<!doctype html><html><head><meta charset="utf-8"><style>${themeCss}</style></head>
+<body>
+<button type="button" data-theme-discard disabled>放弃未保存变更</button>
+<script type="application/json" id="theme-settings-json">{"colors":{"primary":"#114488"},"button":{"radius":"8px"}}</script>
+<button form="theme-settings-form" id="save" type="submit">保存</button>
+<form data-write data-dirty-guard method="post" action="/save" data-write-target="result" data-write-swap="innerHTML" id="theme-settings-form" data-project-id="proj-a">
+  <input type="hidden" name="csrf_token" value="tok">
+  <div class="form-field"><label class="form-label" for="p">主色</label><input id="p" name="colors.primary" type="text"></div>
+  <div class="form-field"><label class="form-label" for="b">背景</label><input id="b" name="colors.background" type="text"></div>
+  <div class="form-field"><label class="form-label" for="r">按钮圆角</label><select id="r" name="button.radius"><option value="">默认</option><option value="4px">4px</option><option value="8px">8px</option><option value="999px">胶囊</option></select></div>
+  <select name="headerTemplateId" id="header"><option value="">默认</option><option value="h1">页头</option></select>
+  <div data-write-status hidden></div><div data-write-result hidden></div>
+</form>
+${scripts}
+</body></html>`);
+        });
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const url = `http://127.0.0.1:${server.address().port}/`;
+        const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+        try {
+            const page = await browser.newPage();
+            await page.goto(url, { waitUntil: 'networkidle0' });
+            await page.evaluate(() => {
+                window.done = 0;
+                document.addEventListener('write:success', () => { window.done++; });
+            });
+            const edit = (val) => page.$eval('#p', (p, v) => {
+                p.value = v;
+                p.dispatchEvent(new Event('input', { bubbles: true }));
+            }, val);
+
+            // 1) 提交 #123456，在途改为 #778899 并按 Enter（重复提交必须忽略）
+            await edit('#123456');
+            await page.click('#save');
+            for (let n = 0; n < 50 && !finish; n++) await new Promise(r => setTimeout(r, 20));
+            assert.ok(finish, '应捕获在途请求');
+            await edit('#778899');
+            await page.focus('#p');
+            await page.keyboard.press('Enter');
+            await new Promise(r => setTimeout(r, 60));
+            finish();
+            await page.waitForFunction(() => window.done === 1, { timeout: 2500 });
+
+            const flags = await page.$eval('form', f => ({
+                guard: f.dataset.dirty,
+                saved: f.dataset.saveState,
+                discardEnabled: !document.querySelector('[data-theme-discard]').disabled,
+            }));
+            assert.equal(posted.length, 1, `reversed=${reversed}: 重复回车不得发出第二次 POST`);
+            assert.equal(flags.guard, '1', `reversed=${reversed}: 未提交改动必须保持 data-dirty="1"`);
+            assert.notEqual(flags.saved, 'saved', `reversed=${reversed}: 未提交改动不得标 saved`);
+            assert.equal(flags.discardEnabled, true, `reversed=${reversed}: 放弃按钮必须可用`);
+
+            // 2) 改为 #000000 后放弃 -> 回到已确认的 #123456 且清除 data-dirty
+            await edit('#000000');
+            await page.click('[data-theme-discard]');
+            const afterDiscard = await page.$eval('#p', p => ({
+                val: p.value,
+                guard: document.querySelector('form').dataset.dirty || null,
+            }));
+            assert.deepEqual(afterDiscard, { val: '#123456', guard: null });
+
+            // 3) 保存失败 422 -> 基线仍为 #123456，放弃回到 #123456
+            mode = 'fail-422';
+            await edit('#223344');
+            await page.click('#save');
+            await page.waitForSelector('[data-write-status]:not([hidden])', { timeout: 2500 });
+            const afterFail = await page.$eval('form', f => ({ guard: f.dataset.dirty, saved: f.dataset.saveState }));
+            assert.equal(afterFail.guard, '1');
+            assert.notEqual(afterFail.saved, 'saved');
+            await page.click('[data-theme-discard]');
+            assert.equal(await page.$eval('#p', p => p.value), '#123456');
+
+            // 4) 重试保存成功 -> 基线推进到 #334455，清脏且标 saved
+            mode = 'ok-now';
+            await edit('#334455');
+            await page.click('#save');
+            await page.waitForFunction(() => window.done === 2, { timeout: 2500 });
+            const afterRetry = await page.$eval('form', f => ({
+                guard: f.dataset.dirty || null,
+                saved: f.dataset.saveState,
+                discardDisabled: document.querySelector('[data-theme-discard]').disabled,
+            }));
+            assert.deepEqual(afterRetry, { guard: null, saved: 'saved', discardDisabled: true });
+        } finally {
+            await browser.close();
+            server.close();
+        }
+    }
+});

@@ -239,6 +239,9 @@ test('Group B (Fragment): 真实 failure.html HTML 错误片段（/admin/orders/
             res.end(`<div role="alert" data-ui-error data-request-id="req-ord-99">
                 <p>部分字段校验未通过</p>
                 <ul class="form-error-list">
+                    <li data-error-field="17"><span data-error-label>导航甲</span>：<span data-error-msg>路径冲突</span></li>
+                    <li data-error-field="17"><span data-error-label>导航甲</span>：<span data-error-msg>来源无效</span></li>
+                    <li><span data-error-label>导航乙</span>：<span data-error-msg>地址无效</span></li>
                     <li data-error-field="customerEmail"><span data-error-label>customerEmail</span>：<span data-error-msg>邮箱格式不正确</span></li>
                     <li data-error-field="shippingTotal"><span data-error-label>shippingTotal</span>：<span data-error-msg>运费最多两位小数</span></li>
                     <li data-error-field="items"><span data-error-label>items</span>：<span data-error-msg>至少添加一条商品明细</span></li>
@@ -293,6 +296,12 @@ test('Group B (Fragment): 真实 failure.html HTML 错误片段（/admin/orders/
             reqIdText: document.querySelector('[data-error-summary]')?.parentElement?.textContent || '',
         }));
         assert.equal(state.toasts, 0, 'HTML 片段有可见错误区时不得重复弹 toast');
+        for (const label of ['导航甲', '路径冲突', '来源无效', '导航乙', '地址无效']) {
+            assert.ok(state.reqIdText.includes(label), `混合错误明细必须保留 ${label}`);
+        }
+        assert.ok(state.unmapped.some(t => t.includes('导航甲') && t.includes('路径冲突')), '重复 ID 第一条必须保留名称');
+        assert.ok(state.unmapped.some(t => t.includes('导航甲') && t.includes('来源无效')), '重复 ID 第二条不得覆盖第一条');
+        assert.ok(state.unmapped.some(t => t.includes('导航乙') && t.includes('地址无效')), '无 ID 明细必须保留');
         assert.equal(state.emailVal, 'bad-email', '用户输入必须保留');
         assert.equal(state.shipVal, '12.345', '用户输入必须保留');
         assert.ok(state.shipDesc.includes('ship-hint'), '原帮助关联 aria-describedby 必须保留');

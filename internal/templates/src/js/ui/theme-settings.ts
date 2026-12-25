@@ -157,6 +157,10 @@
             return out;
         }
 
+        // 若公共守卫先于本脚本初始化，回显完成后同步一次未编辑初始基线。
+        if (form.getAttribute('data-dirty') !== '1' && window.WBUI && window.WBUI.dirty && typeof window.WBUI.dirty.clear === 'function') {
+            window.WBUI.dirty.clear(form);
+        }
         var baselineSnap = snapshotForm();
         var baselineStates = captureControlStates();
         var baselineMbHTML = '';
@@ -266,15 +270,16 @@
             inflightStarted = false;
         }
 
-        // 保存期间锁定待确认快照：成功仅推进到已确认提交快照，失败不推进，提交期间新改动不丢失。
+        // 保存期间锁定待确认快照：重复提交/回车不覆盖在途快照，成功仅推进到已确认提交快照，失败不推进。
         form.addEventListener('submit', function () {
+            if (inflightSnap !== null || form.hasAttribute('aria-busy')) return;
             inflightSnap = snapshotForm();
             inflightStates = captureControlStates();
             var m = form.querySelector<HTMLElement>('[data-mb-custom-list]');
             var f = form.querySelector<HTMLElement>('[data-font-list]');
             inflightMbHTML = m ? m.innerHTML : null;
             inflightFontHTML = f ? f.innerHTML : null;
-            inflightStarted = false;
+            inflightStarted = true;
         });
         form.addEventListener('write:start', function (ev) {
             if (ev.target !== form) return;
@@ -340,6 +345,9 @@
                     if (f) window.WBUI.scan(f);
                 }
                 syncPreviewAndDirty();
+                if (typeof form.dispatchEvent === 'function' && typeof Event === 'function') {
+                    form.dispatchEvent(new Event('change', { bubbles: true }));
+                }
             });
         }
 

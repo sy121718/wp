@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 
@@ -407,6 +408,11 @@ func RenderFragmentStatus(c *web.Ctx, status int, tpl string, data any) {
 	renderPreparedHTML(c, status, tpl, prepareFragmentView(c, data))
 }
 
+type failureField struct {
+	Name    string
+	Message string
+}
+
 // RenderFailure 与操作消息共用错误解析，模板只显示已公开的消息和明细。
 func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 	if c.Written() {
@@ -414,8 +420,20 @@ func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 	}
 	AttachScope(c)
 	msg := response.ResolveFailure(c, status, scene, err)
+	var fields []failureField
+	if len(msg.Fields) > 0 {
+		names := make([]string, 0, len(msg.Fields))
+		for name := range msg.Fields {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		fields = make([]failureField, 0, len(names))
+		for _, name := range names {
+			fields = append(fields, failureField{Name: name, Message: msg.Fields[name]})
+		}
+	}
 	data := map[string]any{
-		"Status": status, "Message": msg.Message, "Items": msg.Items,
+		"Status": status, "Message": msg.Message, "Fields": fields, "Items": msg.Items,
 		"RequestID": logger.RequestIDFrom(c.Request().Context()),
 	}
 	page := !IsFragment(c)

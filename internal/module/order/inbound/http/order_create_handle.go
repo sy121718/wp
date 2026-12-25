@@ -2,7 +2,6 @@ package orderhttp
 
 import (
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -82,19 +81,16 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 	return map[string]any{"Key": "ordCreated", "Href": orderCreatedBackURL(req.ProjectID, res)}, nil
 }
 
-// createFormFieldError 把字段级校验错误收成一条业务失败事实：
-// 词条取自字段级 key，模板逐条取词，不在 Go 里拼成品句。
+// createFormFieldError 把字段级校验错误收成 facing.FieldError 业务失败事实：
+// 与批量操作实体明细（BlockedItems）语义分离，由模板按 Fields 关联表单控件。
 func createFormFieldError(fieldErrs map[string]string) error {
-	keys := make([]string, 0, len(fieldErrs))
-	for name := range fieldErrs {
-		keys = append(keys, name)
+	fields := make(map[string]facing.Msg, len(fieldErrs))
+	for name, key := range fieldErrs {
+		if name != "" {
+			fields[name] = facing.Msg{Key: key}
+		}
 	}
-	sort.Strings(keys)
-	items := make([]facing.BlockedItem, 0, len(keys))
-	for _, name := range keys {
-		items = append(items, facing.BlockedItem{ID: name, ReasonKey: fieldErrs[name]})
-	}
-	return &orderBulkRejectedError{items: items}
+	return facing.WithFields(facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusUnprocessableEntity), fields)
 }
 
 func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) *orderdto.OrderNewPageResp {

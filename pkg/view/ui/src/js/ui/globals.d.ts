@@ -631,6 +631,12 @@ interface WBUIRuntime {
         any(): boolean;
         of(form: HTMLFormElement): boolean;
         clear(form: HTMLFormElement | null): void;
+        /** 写请求实际发起时锁定当前快照作为待确认基线；不受并发输入或重复回车影响。 */
+        beginSubmit?(form: HTMLFormElement): void;
+        /** 写请求确认成功时，仅将基线推进到已提交快照，并按最新现值重算 dirty 与 saved 状态。 */
+        commitSubmit?(form: HTMLFormElement): void;
+        /** 写请求结束（含失败/取消/超时）时释放未提交的在途快照，不推进基线。 */
+        endSubmit?(form: HTMLFormElement): void;
     };
     /** 轻提示（首次加载 toast 后可用）。 */
     toast?: WBToastApi;
