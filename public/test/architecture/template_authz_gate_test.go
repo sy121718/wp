@@ -34,7 +34,6 @@ var (
 // 任何读门禁页面或抽屉一律禁止写死 allowed=true，必须改用 canAccess(path, method)。
 var allowedTrueWriteGatedTemplates = map[string]bool{
 	"internal/templates/admin/block/block_new.html":                                          true,
-	"internal/templates/admin/content/drawers/article_category_form.html":                    true,
 	"internal/templates/admin/contenttemplate/content_template_new.html":                     true,
 	"internal/templates/admin/contenttemplate/drawers/content_template_conditions_form.html": true,
 	"internal/templates/admin/inventory/drawers/inventory_cost_reval_form.html":              true,
