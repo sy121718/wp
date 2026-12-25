@@ -70,7 +70,21 @@
                 <thead><tr><th>{{ t("seoPathsColPath", "路径") }}</th><th>{{ t("seoPathsViews", "浏览") }}</th><th>{{ t("seoPathVisitors", "访客") }}</th></tr></thead>
                 <tbody>
                 {{range _, item := paths}}
-                <tr><td data-label="{{ t("seoPathsColPath", "路径") }}"><code>{{item.Path}}</code></td><td data-label="{{ t("seoPathsViews", "浏览") }}"><span class="hbar-cell">{{if isset(item.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(item.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{item.Views}}</span></span></td><td data-label="{{ t("seoPathVisitors", "访客") }}">{{item.Visitors}}</td></tr>
+                <tr>
+                    <td data-label="{{ t("seoPathsColPath", "路径") }}"><code>{{item.Path}}</code></td>
+                    <td data-label="{{ t("seoPathsViews", "浏览") }}">
+                        <span class="hbar-cell">
+                            {{if isset(item.SharePct)}}
+                            <svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                                <rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/>
+                                <rect class="hbar-fill" x="0" y="0" width="{{ fixed(item.SharePct, 1) }}" height="8" rx="4"/>
+                            </svg>
+                            {{end}}
+                            <span>{{item.Views}}</span>
+                        </span>
+                    </td>
+                    <td data-label="{{ t("seoPathVisitors", "访客") }}">{{item.Visitors}}</td>
+                </tr>
                 {{end}}
                 </tbody>
             </table>
