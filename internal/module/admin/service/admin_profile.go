@@ -7,6 +7,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
+	admincontract "go_wp/internal/module/admin/contract"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
@@ -92,6 +93,79 @@ func (s *Service) UpdateAdminProfile(ctx context.Context, userID uint64, req *ad
 
 	s.refreshProfileSession(ctx, userID, name, email, phone, avatar)
 	return nil
+}
+
+// GetHomeTabPref 读取管理员个人首页双标签偏好（缺省跟随系统）。
+func (s *Service) GetHomeTabPref(ctx context.Context, userID uint64) (admincontract.HomePref, error) {
+	out := admincontract.HomePref{Pref: "system", LastByScope: map[string]string{}}
+	if s == nil || s.am == nil || userID == 0 {
+		return out, nil
+	}
+	ent, err := s.am.GetByID(ctx, userID)
+	if err != nil || ent == nil || ent.Metadata == nil {
+		return out, err
+	}
+	if p, ok := ent.Metadata["home_tab_pref"].(string); ok {
+		switch strings.TrimSpace(p) {
+		case "system", "overview", "ai", "last":
+			out.Pref = strings.TrimSpace(p)
+		}
+	}
+	if raw, ok := ent.Metadata["last_home_tab"].(map[string]any); ok {
+		for k, v := range raw {
+			if vs, ok := v.(string); ok && (vs == "overview" || vs == "ai") {
+				out.LastByScope[k] = vs
+			}
+		}
+	}
+	return out, nil
+}
+
+// SaveHomeTabPref 在事务内更新个人首页默认偏好或当前 (project,site) 范围的上次选择（H02/H03）。
+func (s *Service) SaveHomeTabPref(ctx context.Context, userID uint64, pref, projectID, siteID, lastTab string) error {
+	if s == nil || s.am == nil || userID == 0 {
+		return adminenums.Err(adminenums.ErrAdminNotFound)
+	}
+	pref = strings.TrimSpace(pref)
+	lastTab = strings.TrimSpace(lastTab)
+	if pref != "" {
+		switch pref {
+		case "system", "overview", "ai", "last":
+		default:
+			return adminenums.BadRequest()
+		}
+	}
+	if lastTab != "" && lastTab != "overview" && lastTab != "ai" {
+		return adminenums.BadRequest()
+	}
+	scopeKey := strings.TrimSpace(projectID) + ":" + strings.TrimSpace(siteID)
+	return s.am.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, err := s.am.LockByIDsTx(ctx, tx, []uint64{userID})
+		if err != nil {
+			return err
+		}
+		if len(locked) == 0 {
+			return adminenums.Err(adminenums.ErrAdminNotFound)
+		}
+		meta := adminmodel.JSONMap{}
+		for k, v := range locked[0].Metadata {
+			meta[k] = v
+		}
+		if pref != "" {
+			meta["home_tab_pref"] = pref
+		}
+		if lastTab != "" {
+			lastMap := map[string]any{}
+			if existing, ok := meta["last_home_tab"].(map[string]any); ok {
+				for k, v := range existing {
+					lastMap[k] = v
+				}
+			}
+			lastMap[scopeKey] = lastTab
+			meta["last_home_tab"] = lastMap
+		}
+		return s.am.UpdateMetadataTx(tx, userID, meta)
+	})
 }
 
 // UpdateAdminPassword 校验旧密码后更新当前登录人的密码。

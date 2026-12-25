@@ -1,8 +1,15 @@
 package workbenchdto
 
 type DashboardPageResp struct {
-	Title    string `view:"title"`
-	Overview *OverviewSnapshot
+	Title            string `view:"title"`
+	Overview         *OverviewSnapshot
+	ActiveHomeTab    string // overview | ai
+	CanUseAI         bool
+	HomeTabPref      string // system | overview | ai | last
+	SystemDefaultTab string // overview | ai | last
+	InitialTaskID    string
+	ActiveProjectID  string
+	ActiveSiteID     string
 }
 
 // OverviewChange 是指标相对于上一等长周期的变化幅度。

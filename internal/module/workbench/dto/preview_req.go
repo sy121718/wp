@@ -45,13 +45,16 @@ type TemplatePreviewQueryReq struct {
 	Editor     string `form:"editor"`
 }
 
-// DashboardQueryReq 是概览页的时间范围、粒度与项目查询参数。
+// DashboardQueryReq 是概览页的时间范围、粒度、项目、站点与双标签查询参数。
 type DashboardQueryReq struct {
 	Range       string `form:"range"`
 	Granularity string `form:"granularity"`
 	From        string `form:"from"`
 	To          string `form:"to"`
 	Project     string `form:"project"`
+	Site        string `form:"site"`
+	Tab         string `form:"tab"`
+	Task        string `form:"task"`
 }
 
 // BindQuery 拒绝重复或纯空白工程参数，避免显式选择悄然退回跨工程查询。

@@ -27,20 +27,22 @@ const (
 
 // Handle 是 admin 各业务域的控制器集合：页面与写端点共享同一批服务契约。
 type Handle struct {
-	admin admincontract.AdminService
-	role  admincontract.RoleService
-	menu  admincontract.MenuService
-	rule  admincontract.RuleService
-	audit auditReader
+	admin     admincontract.AdminService
+	role      admincontract.RoleService
+	menu      admincontract.MenuService
+	rule      admincontract.RuleService
+	audit     auditReader
+	homePrefs admincontract.HomePrefPort
 }
 
 func NewHandle(svc *adminservice.Service) *Handle {
 	return &Handle{
-		admin: svc,
-		role:  svc,
-		menu:  svc,
-		rule:  svc,
-		audit: svc,
+		admin:     svc,
+		role:      svc,
+		menu:      svc,
+		rule:      svc,
+		audit:     svc,
+		homePrefs: svc,
 	}
 }
 
@@ -170,6 +172,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Name("admin.system.myProfile")
 	adminPages.Group("").Scene("admin.write").POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
+	adminPages.Group("").JSON().POST("/my/home-pref", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyHomePrefUpdate).Name("admin.system.myHomePref")
 
 	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Name("admin.system.myPassword")
 	adminPages.Group("").Scene("admin.write").POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")

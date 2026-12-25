@@ -19,6 +19,54 @@
       "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
+      "key": "dashHomeTabs",
+      "value": "首页视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashTabAiWb",
+      "value": "AI 工作台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashTabOverview",
+      "value": "经营概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbBtwHint",
+      "value": "旁问 /btw（仅读快照，不改主任务）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbBtwSend",
+      "value": "旁问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEmptyTasks",
+      "value": "暂无任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbFreezeAll",
       "value": "固化所有绑定",
       "scope": "admin_ui",
@@ -45,6 +93,14 @@
       "value": "跟随模板中（模板更新会同步到这里）",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbNewTask",
+      "value": "创建任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbReapplyTpl",
@@ -77,6 +133,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbTaskList",
+      "value": "任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbTitleBlock",

@@ -80,6 +80,14 @@ type AdminProfileUpdateReq struct {
 	Avatar string `json:"avatar" form:"avatar" binding:"omitempty,max=255" validate:"omitempty,max=255"`
 }
 
+// HomePrefUpdateReq 更新当前登录人首页双标签偏好与按 (project,site) 隔离的上次选择。
+type HomePrefUpdateReq struct {
+	Pref      string `json:"pref" form:"pref"`
+	ProjectID string `json:"projectId" form:"projectId"`
+	SiteID    string `json:"siteId" form:"siteId"`
+	LastTab   string `json:"lastTab" form:"lastTab"`
+}
+
 // MyPasswordPageReq 是改密页查询串输入；changed=1 表示刚提交成功。
 type MyPasswordPageReq struct {
 	Changed string `form:"changed"`

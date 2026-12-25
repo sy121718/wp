@@ -19,6 +19,54 @@
       "remark": "internal/module/workbench/enums/workbench_enums.go: MsgDashboardTitle had a zh-CN entry but no en-US one"
     },
     {
+      "key": "dashHomeTabs",
+      "value": "Home views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashTabAiWb",
+      "value": "AI Workbench",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashTabOverview",
+      "value": "Overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbBtwHint",
+      "value": "Side question /btw (read-only snapshot)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbBtwSend",
+      "value": "Ask btw",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEmptyTasks",
+      "value": "No tasks yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbFreezeAll",
       "value": "Freeze all bindings",
       "scope": "admin_ui",
@@ -45,6 +93,14 @@
       "value": "Following template updates",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbNewTask",
+      "value": "New task",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbReapplyTpl",
@@ -77,6 +133,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbTaskList",
+      "value": "Tasks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbTitleBlock",

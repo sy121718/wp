@@ -24,6 +24,18 @@ type AdminStatusReader interface {
 	AdminActive(ctx context.Context, id uint64) (bool, error)
 }
 
+// HomePref 是账号级首页双标签偏好与按工作范围隔离的「记住上次」状态。
+type HomePref struct {
+	Pref        string            // system | overview | ai | last
+	LastByScope map[string]string // scopeKey("project:site") -> overview | ai
+}
+
+// HomePrefPort 供首页/工作台读写登录人自己的首页默认偏好（存储在 sys_admin.metadata）。
+type HomePrefPort interface {
+	GetHomeTabPref(ctx context.Context, userID uint64) (HomePref, error)
+	SaveHomeTabPref(ctx context.Context, userID uint64, pref, projectID, siteID, lastTab string) error
+}
+
 // RoleMemberReader 供业务模块按角色码查询当前启用中的管理员 ID 列表。
 type RoleMemberReader interface {
 	ActiveAdminIDsByRoleCode(ctx context.Context, roleCode string) ([]uint64, error)

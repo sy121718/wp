@@ -50,3 +50,19 @@ func (h *Handle) MyProfileUpdate(c *web.Ctx) error {
 
 	return nil
 }
+
+// MyHomePrefUpdate 更新当前登录人的首页双标签偏好及按 (project,site) 隔离的上次标签。
+func (h *Handle) MyHomePrefUpdate(c *web.Ctx) error {
+	uid := builtin.CurrentUserID(c)
+	if uid == 0 {
+		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+	}
+	req, err := binding.JSON[admindto.HomePrefUpdateReq](c)
+	if err != nil {
+		return err
+	}
+	if h.homePrefs == nil {
+		return nil
+	}
+	return h.homePrefs.SaveHomeTabPref(c.Request().Context(), uid, req.Pref, req.ProjectID, req.SiteID, req.LastTab)
+}

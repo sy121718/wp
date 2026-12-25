@@ -151,6 +151,11 @@ func (m *AdminModel) ResetLoginFailure(ctx context.Context, id uint64) error {
 		}).Error
 }
 
+// UpdateMetadataTx 在调用方事务内更新管理员 metadata JSONB。
+func (m *AdminModel) UpdateMetadataTx(tx *gorm.DB, id uint64, meta JSONMap) error {
+	return tx.Model(&AdminEntity{}).Where("id = ?", id).Update("metadata", meta).Error
+}
+
 func (AdminEntity) TableName() string {
 	return tableNameSysAdmin
 }

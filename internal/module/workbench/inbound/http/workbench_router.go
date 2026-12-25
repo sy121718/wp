@@ -2,6 +2,7 @@ package workbenchhttp
 
 import (
 	"context"
+	admincontract "go_wp/internal/module/admin/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -10,6 +11,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
@@ -35,6 +37,9 @@ type Handle struct {
 	svc *workbenchservice.Service
 
 	dashboard *workbenchservice.Dashboard
+
+	homePrefs admincontract.HomePrefPort
+	aiConfig  sysconfigcontract.AIWorkbenchDefaultsReader
 }
 
 // TemplatePreviewPort 是模板与实例预览所需的能力端口。
@@ -122,6 +127,9 @@ type WorkbenchDeps struct {
 	Analytics  workbenchservice.OverviewAnalyticsPort
 	PageKinds  workbenchservice.OverviewPageKindPort
 	Currencies workbenchservice.OverviewCurrencyPort
+
+	HomePrefs admincontract.HomePrefPort
+	AIConfig  sysconfigcontract.AIWorkbenchDefaultsReader
 }
 
 // WorkbenchModule 是 workbench 模块的装配结果。
@@ -140,6 +148,8 @@ func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints)
 	h.SetInstanceOverrideDeps(d.Instances)
 	h.dashboard = workbenchservice.NewDashboard(projects, d.Orders, d.Analytics, d.PageKinds, d.Currencies)
+	h.homePrefs = d.HomePrefs
+	h.aiConfig = d.AIConfig
 	return &WorkbenchModule{Service: svc, platform: d.Platform, handle: h}
 }
 

@@ -80,3 +80,16 @@ const (
 	KeyAISEOExternalPaidEnabled = "seo_external_paid_enabled"
 	KeyAIMaxAutoRevisions       = "max_auto_revisions"
 )
+
+// AIWorkbenchDefaults 是系统级 AI 工作台与 SEO 默认策略（任务书第 1 节建议默认值）。
+type AIWorkbenchDefaults struct {
+	DefaultHomeTab         string
+	SEODefaultMode         string
+	SEOExternalPaidEnabled bool
+	MaxAutoRevisions       int
+}
+
+// AIWorkbenchDefaultsReader 是首页/工作台/SEO 消费的只读系统默认值接口。
+type AIWorkbenchDefaultsReader interface {
+	AIWorkbenchDefaults(ctx context.Context) (AIWorkbenchDefaults, error)
+}

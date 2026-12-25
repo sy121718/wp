@@ -27,6 +27,46 @@ var appearancePresetValues = []string{"orbit", "prism", "contour", "blocks", "wi
 var appearanceStyleValues = []string{"dither", "ascii"}
 var appearanceHexPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
+var aiEditableKeys = []string{"default_home_tab", "seo_default_mode", "seo_external_paid_enabled", "max_auto_revisions"}
+var aiHomeTabValues = []string{"overview", "ai", "last"}
+var aiSEOModeValues = []string{"fast", "standard", "deep"}
+
+// AIWorkbenchDefaults 读取系统级 AI 工作台与 SEO 默认策略，缺省回退至任务书建议值。
+func (s *Service) AIWorkbenchDefaults(ctx context.Context) (sysconfigcontract.AIWorkbenchDefaults, error) {
+	out := sysconfigcontract.AIWorkbenchDefaults{
+		DefaultHomeTab:         "overview",
+		SEODefaultMode:         "standard",
+		SEOExternalPaidEnabled: false,
+		MaxAutoRevisions:       3,
+	}
+	if s == nil {
+		return out, nil
+	}
+	g, err := s.GetGroup(ctx, sysconfigcontract.GroupAI)
+	if err != nil {
+		return out, nil
+	}
+	if v, ok := g.Data[sysconfigcontract.KeyAIDefaultHomeTab].(string); ok && slices.Contains(aiHomeTabValues, strings.TrimSpace(v)) {
+		out.DefaultHomeTab = strings.TrimSpace(v)
+	}
+	if v, ok := g.Data[sysconfigcontract.KeyAISEODefaultMode].(string); ok && slices.Contains(aiSEOModeValues, strings.TrimSpace(v)) {
+		out.SEODefaultMode = strings.TrimSpace(v)
+	}
+	if v, ok := g.Data[sysconfigcontract.KeyAISEOExternalPaidEnabled].(string); ok {
+		out.SEOExternalPaidEnabled = strings.TrimSpace(v) == "true"
+	} else if b, ok := g.Data[sysconfigcontract.KeyAISEOExternalPaidEnabled].(bool); ok {
+		out.SEOExternalPaidEnabled = b
+	}
+	if v, ok := g.Data[sysconfigcontract.KeyAIMaxAutoRevisions].(string); ok {
+		if n, perr := strconv.Atoi(strings.TrimSpace(v)); perr == nil && n >= 1 && n <= 10 {
+			out.MaxAutoRevisions = n
+		}
+	} else if f, ok := g.Data[sysconfigcontract.KeyAIMaxAutoRevisions].(float64); ok && int(f) >= 1 && int(f) <= 10 {
+		out.MaxAutoRevisions = int(f)
+	}
+	return out, nil
+}
+
 var cdnEditableKeys = []string{
 	"edge_max_age", "cf_enabled", "cf_api_token_enc",
 	"cf_zone_id", "cf_zone_map", "cf_scheme", "cf_debounce",
@@ -52,6 +92,8 @@ func PrepareGroupUpdate(ctx context.Context, svc sysconfigcontract.ConfigReader,
 		editable = appearanceEditableKeys
 	case sysconfigcontract.GroupCDN:
 		editable = []string{"edge_max_age", "cf_enabled", "cf_api_token", "cf_clear_token", "cf_zone_id", "cf_zone_map", "cf_scheme", "cf_debounce"}
+	case sysconfigcontract.GroupAI:
+		editable = aiEditableKeys
 	default:
 		return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
 	}
@@ -79,6 +121,22 @@ func PrepareGroupUpdate(ctx context.Context, svc sysconfigcontract.ConfigReader,
 	case sysconfigcontract.GroupTrade:
 		if err := validateOptions(ctx, dict, language, vals); err != nil {
 			return nil, err
+		}
+	case sysconfigcontract.GroupAI:
+		if v := pickOrCurrent(vals, cur.Data, sysconfigcontract.KeyAIDefaultHomeTab); v != "" && !slices.Contains(aiHomeTabValues, v) {
+			return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+		}
+		if v := pickOrCurrent(vals, cur.Data, sysconfigcontract.KeyAISEODefaultMode); v != "" && !slices.Contains(aiSEOModeValues, v) {
+			return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+		}
+		if v := pickOrCurrent(vals, cur.Data, sysconfigcontract.KeyAISEOExternalPaidEnabled); v != "" && v != "true" && v != "false" {
+			return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+		}
+		if v := pickOrCurrent(vals, cur.Data, sysconfigcontract.KeyAIMaxAutoRevisions); v != "" {
+			n, perr := strconv.Atoi(v)
+			if perr != nil || n < 1 || n > 10 {
+				return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+			}
 		}
 	case sysconfigcontract.GroupAppearance:
 		tmp := &sysconfigdto.SystemSaveReq{

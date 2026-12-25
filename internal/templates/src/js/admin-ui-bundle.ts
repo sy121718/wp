@@ -52,6 +52,7 @@ import '../../../../pkg/view/ui/src/js/ui/segmented.ts';
 import '../../../../pkg/view/ui/src/js/ui/dropdown.ts';
 import '../../../../pkg/view/ui/src/js/ui/hovercard.ts';
 import '../../../../pkg/view/ui/src/js/ui/analytics-view.ts';
+import '../../../../pkg/view/ui/src/js/ui/home-workbench.ts';
 import '../../../../pkg/view/ui/src/js/ui/index.ts';
 import './admin.ts';
 import '../../../../pkg/view/ui/src/js/ui/form-a11y.ts';

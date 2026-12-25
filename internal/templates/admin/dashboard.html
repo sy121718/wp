@@ -14,9 +14,36 @@
 {{extends "layout.html"}}
 {{block pageTitle()}}{{ t("dashTitle", "仪表盘") }}{{end}}
 {{block body()}}
+{{activeHome := "overview"}}
+{{if isset(.ActiveHomeTab) && .ActiveHomeTab == "ai"}}{{activeHome = "ai"}}{{end}}
+{{canAI := false}}
+{{if isset(.CanUseAI) && .CanUseAI}}{{canAI = true}}{{end}}
+{{projID := ""}}
+{{if isset(.ActiveProjectID)}}{{projID = .ActiveProjectID}}{{end}}
+{{siteID := ""}}
+{{if isset(.ActiveSiteID)}}{{siteID = .ActiveSiteID}}{{end}}
+{{initTask := ""}}
+{{if isset(.InitialTaskID)}}{{initTask = .InitialTaskID}}{{end}}
 
-<div class="stack dash-page">
+<div class="stack dash-page" data-home-tabs
+     data-active-tab="{{activeHome}}"
+     data-project-id="{{projID}}"
+     data-site-id="{{siteID}}"
+     data-initial-task-id="{{initTask}}"
+     data-pref-url="/admin/my/home-pref"
+     data-tasks-url="/admin/ai/workbench/tasks"
+     data-empty-tasks="{{ t("wbEmptyTasks", "暂无任务") }}">
     <header class="page-head">
+        <div class="tabs" role="tablist" aria-label="{{ t("dashHomeTabs", "首页视图") }}">
+            <button type="button" class="{{ classList("tab", "is-active", activeHome == "overview") }}"
+                    role="tab" data-home-tab="overview" aria-selected="{{if activeHome == "overview"}}true{{else}}false{{end}}"
+                    tabindex="{{if activeHome == "overview"}}0{{else}}-1{{end}}">{{ t("dashTabOverview", "经营概览") }}</button>
+            {{if canAI}}
+            <button type="button" class="{{ classList("tab", "is-active", activeHome == "ai") }}"
+                    role="tab" data-home-tab="ai" aria-selected="{{if activeHome == "ai"}}true{{else}}false{{end}}"
+                    tabindex="{{if activeHome == "ai"}}0{{else}}-1{{end}}">{{ t("dashTabAiWb", "AI 工作台") }}</button>
+            {{end}}
+        </div>
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.order.index") }}">{{ t("dashActOrders", "订单管理") }}</a>
             <a class="btn" href="{{ route("admin.page.index") }}">{{ t("dashActionPages", "页面管理") }}</a>
@@ -24,69 +51,48 @@
         </div>
     </header>
 
-    {* AI 提问框：结构与 partials/ai_fab.html 同构（同一组 data-ai-fab-* 钩子），
-       所以 ai-fab.js 的那套流式逻辑直接复用 —— 它按 [data-ai-fab] 遍历多实例，
-       本页只是多挂一个根。差异只有三点：
-         · 没有悬浮按钮 [data-ai-fab-toggle]（js 对该节点判空，不会报错）；
-         · 根上多一个 data-ai-fab-dock：提问时给根加 .is-asking，**收起下面那三块
-           数据**（见 theme.css 的相邻兄弟选择器），而不是把它自己挪到页面底部 ——
-           挪位置会把卡片与图表留在视口里跟回答抢地方；
-         · 多一个「收起回答」按钮，把这一页交还给概览数据。
-       面板恒展开（不是 hidden），因为在这个页面上它本身就是主内容。
-       本页有它的时候，全局悬浮球会自动隐藏（同一段会话的两个入口不该同时出现）。 *}
-    <section class="dash-ai" data-ai-fab data-ai-fab-dock
-             data-think-label="{{ t("aiFabThought", "思考过程") }}"
-             data-thinking-label="{{ t("aiFabThinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
-             data-error-label="{{ t("aiFabFail", "这次没能拿到回答，请稍后再试。") }}"
-             data-image-remove-label="{{ t("aiFabImageRm", "移除这张图") }}"
-             aria-label="{{ t("dashAiTitle", "问 AI（经营数据）") }}">
-        <div class="dash-ai-inner">
-            <div class="dash-ai-head">
-                <span class="dash-ai-title"><span aria-hidden="true">✦</span>{{ t("dashAiTitle", "问 AI（经营数据）") }}</span>
-                {* 一行说明：用户第一次看到这个框时的唯一提示 —— 设计稿把它放在徽章右边。
-                   aria-hidden 不给：它是这页的主要能力说明，读屏用户也该听到。 *}
-                <a class="dash-ai-more" href="{{ route("admin.ai.aiSessions") }}">{{ t("aiFabHistory", "全部会话") }}</a>
-                {* 收起回答：把这一页交还给概览数据（清空轮次 + 去掉 .is-asking，
-                   那三块数据随之展开回来）。它只在提问之后显示 —— 没有回答时
-                   没有可关的东西。会话不删，再问一句就是接着上一轮。 *}
-                <button type="button" class="dash-ai-resume" data-ai-fab-resume>{{ t("dashAiResume", "继续上次对话") }}</button>
-                <button type="button" class="dash-ai-dismiss" data-ai-fab-dismiss>{{ t("dashAiDismiss", "收起回答") }}</button>
-            </div>
-            <div class="ai-fab-body" data-ai-fab-body>
-                <div class="ai-fab-turns" data-ai-fab-turns></div>
-                <p class="ai-fab-state" data-ai-fab-state hidden aria-live="polite"></p>
-            </div>
-            <form class="dash-ai-form" data-ai-fab-form>
-                <div class="ai-fab-attach" data-ai-fab-attach hidden></div>
-                {* 输入框与发送并排（设计稿的 .ai-row）。输入框是 textarea 而不是 input：
-                   它要支持换行与多行粘贴；但 rows="1" 且高度由 js 随内容撑开，
-                   空着时就是一行 42px —— 之前固定两行加上 34vh 的居中占位，
-                   把下面的卡片整个挤出了视口。 *}
-                <div class="dash-ai-row">
-                    <button type="button" class="ai-fab-pick" data-ai-fab-pick :title='t("aiFabPickImage", "加图片")' :aria-label='t("aiFabPickImage", "加图片")'><span aria-hidden="true">📎</span></button>
-                    <input type="file" accept="image/*" multiple hidden data-ai-fab-file
-                           aria-hidden="true" tabindex="-1">
-                    <textarea class="form-textarea dash-ai-input" name="input" rows="1" required
-                              data-ai-fab-input
+    {{if canAI}}
+    <section class="stack" data-home-panel="ai"{{if activeHome != "ai"}} hidden{{end}} aria-label="{{ t("dashTabAiWb", "AI 工作台") }}">
+        <div class="grid-split">
+            <aside class="card">
+                <div class="card-header">
+                    <span class="card-title">{{ t("wbTaskList", "任务") }}</span>
+                    <span class="badge" data-wb-count="running">0</span>
+                    <span class="badge badge-warning" data-wb-count="confirm">0</span>
+                </div>
+                <div class="card-body stack" data-wb-task-list>
+                    <p class="text-mute text-sm">{{ t("wbEmptyTasks", "暂无任务") }}</p>
+                </div>
+            </aside>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">{{ t("dashTabAiWb", "AI 工作台") }}</span>
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.ai.aiSessions") }}">{{ t("aiFabHistory", "全部会话") }}</a>
+                </div>
+                <div class="card-body stack">
+                    <div class="stack" data-wb-task-detail></div>
+                    <textarea class="form-textarea" rows="3" data-wb-task-input
                               placeholder="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"
                               aria-label="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"></textarea>
-                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ t("aiFabSend", "发送") }}</button>
+                    <div class="page-actions">
+                        <button type="button" class="btn btn-primary" data-wb-task-create>{{ t("wbNewTask", "创建任务") }}</button>
+                    </div>
+                    <div class="stack">
+                        <input type="text" class="form-input" data-wb-btw-input
+                               placeholder="{{ t("wbBtwHint", "旁问 /btw（仅读快照，不改主任务）") }}"
+                               aria-label="{{ t("wbBtwHint", "旁问 /btw（仅读快照，不改主任务）") }}">
+                        <button type="button" class="btn btn-sm" data-wb-btw-send>{{ t("wbBtwSend", "旁问") }}</button>
+                        <p class="text-mute text-sm" data-wb-btw-out aria-live="polite"></p>
+                    </div>
+                    <pre class="text-mono text-sm" data-wb-events aria-live="polite"></pre>
                 </div>
-                <div class="ai-fab-actions">
-                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ t("aiFabStop", "停止") }}</button>
-                </div>
-                {* 快捷提问（设计稿的 .suggestions）。四条都对应真实存在的工具，
-                   点了就填进输入框（不直接提交 —— 用户应当能改措辞再发）。 *}
-                <div class="dash-ai-chips">
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskSales", "这两周卖得怎么样？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskShipDue", "哪几单还没发货？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskCusts", "这个后台有多少客户？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskTraffic", "这周流量怎么样？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskReviews", "有哪些评论在等审核？") }}</button>
-                </div>
-            </form>
+            </div>
         </div>
     </section>
+    {{end}}
+
+    <div class="stack" data-home-panel="overview"{{if activeHome == "ai"}} hidden{{end}}>
+    {* 经营概览不再内嵌大问答卡（H05）；原快捷操作、日期筛选、KPI、趋势与排行完整保留。 *}
 
     {* 概览数据块整体用 isset 守卫：本模板也被「只渲染外壳」的测试直接加载，
        那些数据里没有统计键 —— 直接取用缺失键会让整页在此中断（HTTP 仍 200）。 *}
@@ -423,5 +429,6 @@
     {{end}}
     {{end}}
     {{end}}
+    </div>
 </div>
 {{end}}

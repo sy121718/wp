@@ -96,6 +96,8 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		Blueprints: w.blueprints.Service, Articles: w.content.Service,
 		Orders: w.orders.Service, Analytics: analyticsMod.Service,
 		PageKinds: w.pageSvc, Currencies: settings,
-		Projects: w.projects.Service,
+		Projects:  w.projects.Service,
+		HomePrefs: w.admin.Service,
+		AIConfig:  settings,
 	})
 }
