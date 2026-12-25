@@ -30,7 +30,18 @@
             </div>
             <div class="form-field">
                 <span class="form-label">{{t("pgListColKind", "类型")}}</span>
-                <p>{{if .Kind == "home"}}{{t("pgKindHome", "首页")}}{{else if .Kind == "page"}}{{t("pgKindPage", "页面")}}{{else if .Kind == "article"}}{{t("pgKindArticle", "文章页")}}{{else if .Kind == "tag"}}{{t("pgKindTag", "标签页")}}{{else if .Kind == "archive"}}{{t("pgKindArchive", "归档页")}}{{else if .Kind == "search"}}{{t("pgKindSearch", "搜索页")}}{{else if .Kind == "notFound"}}{{t("pgKindNotFound", "404 页")}}{{else}}{{.Kind}}{{end}}</p>
+                <p>
+                    <template x-switch=".Kind">
+                        <template x-case="home">{{t("pgKindHome", "首页")}}</template>
+                        <template x-case="page">{{t("pgKindPage", "页面")}}</template>
+                        <template x-case="article">{{t("pgKindArticle", "文章页")}}</template>
+                        <template x-case="tag">{{t("pgKindTag", "标签页")}}</template>
+                        <template x-case="archive">{{t("pgKindArchive", "归档页")}}</template>
+                        <template x-case="search">{{t("pgKindSearch", "搜索页")}}</template>
+                        <template x-case="notFound">{{t("pgKindNotFound", "404 页")}}</template>
+                        <template x-default>{{.Kind}}</template>
+                    </template>
+                </p>
             </div>
             <div class="form-field">
                 <span class="form-label">{{t("pgListColVer", "草稿版本")}}</span>

@@ -94,7 +94,9 @@
         <template x-slot="actions">
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <button type="button" class="btn btn-sm btn-primary" data-drawer-open :data-drawer-src='selectedSiteID != "" ? queryURL("/admin/pages/new-drawer", "project", selectedProject, "siteId", selectedSiteID) : queryURL("/admin/pages/new-drawer", "project", selectedProject)' data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
+            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    :src='selectedSiteID != "" ? queryURL("/admin/pages/new-drawer", "project", selectedProject, "siteId", selectedSiteID) : queryURL("/admin/pages/new-drawer", "project", selectedProject)'
+                    t:title="pgCreateHeading|新建页面">＋ <span t="pgCreateHeading">新建页面</span></button>
             {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
@@ -153,7 +155,18 @@
                 <tr>
                     <td x-row-check :value='p.ID'></td>
                     <td class="text-mono" data-label="{{t("pgListColPath", "路径")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a>{{else}}{{p.DraftPath}}{{end}}</td>
-                    <td data-label="{{t("pgListColKind", "类型")}}">{{if p.Kind == "home"}}{{t("pgKindHome", "首页")}}{{else if p.Kind == "page"}}{{t("pgKindPage", "页面")}}{{else if p.Kind == "article"}}{{t("pgKindArticle", "文章页")}}{{else if p.Kind == "tag"}}{{t("pgKindTag", "标签页")}}{{else if p.Kind == "archive"}}{{t("pgKindArchive", "归档页")}}{{else if p.Kind == "search"}}{{t("pgKindSearch", "搜索页")}}{{else if p.Kind == "notFound"}}{{t("pgKindNotFound", "404 页")}}{{else}}{{p.Kind}}{{end}}</td>
+                    <td t:data-label="pgListColKind|类型">
+                        <template x-switch="p.Kind">
+                            <template x-case="home">{{t("pgKindHome", "首页")}}</template>
+                            <template x-case="page">{{t("pgKindPage", "页面")}}</template>
+                            <template x-case="article">{{t("pgKindArticle", "文章页")}}</template>
+                            <template x-case="tag">{{t("pgKindTag", "标签页")}}</template>
+                            <template x-case="archive">{{t("pgKindArchive", "归档页")}}</template>
+                            <template x-case="search">{{t("pgKindSearch", "搜索页")}}</template>
+                            <template x-case="notFound">{{t("pgKindNotFound", "404 页")}}</template>
+                            <template x-default>{{p.Kind}}</template>
+                        </template>
+                    </td>
                     <td data-label="{{t("pgListColStatus", "状态")}}">
                         {{if p.Active}}
                         {{badge("success", t("pgListStatusPub", "已发布"))}}
@@ -171,8 +184,16 @@
                         {{if canEdit}}
                         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
                         {{end}}
-                        {{openPath := ""}}{{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
-                        {{if selectedLang != ""}}{{openPath = ""}}{{if isset(p.Publications)}}{{range _, pub := p.Publications}}{{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}{{end}}{{end}}{{end}}
+                        {{openPath := ""}}
+                        {{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
+                        {{if selectedLang != ""}}
+                            {{openPath = ""}}
+                            {{if isset(p.Publications)}}
+                                {{range _, pub := p.Publications}}
+                                    {{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}
+                                {{end}}
+                            {{end}}
+                        {{end}}
                         {{if openPath != "" || canEdit}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((openPath != "" ? (openPath) : sprintf("/workbench/preview?id=%s", (p.ID)))) }}" target="_blank">{{t("pgListActOpen", "打开页面")}}</a>
                         {{end}}
@@ -198,9 +219,9 @@
 
     {{range _, p := .Pages}}
     {{if canDelete}}
-    <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/pages/delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("page-del-%s", p.ID)'
+          :action='sprintf("/admin/pages/delete?project=%s", selectedProject)'
+          :confirm='sprintf("%s%s%s", t("pgDelPrefix", "确定删除页面「"), p.DraftPath, t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。"))' reload>
         <input type="hidden" name="id" value="{{p.ID}}">
         <div data-write-result hidden></div>
     </form>

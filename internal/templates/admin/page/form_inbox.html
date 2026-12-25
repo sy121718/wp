@@ -72,13 +72,13 @@
             {{end}}
         </div>
         {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("formInbox", "表单收件")'>
-<template x-slot="head">{{if box.PageID == ""}}<th>{{t("formSourceCol", "来源页面")}}</th>{{end}}
-                    <th>{{t("formReceivedAt", "收件时间")}}</th>
-                    <th>{{t("formAnswers", "提交内容")}}</th>
-                    <th>{{t("formInboxSt", "状态")}}</th>
-                    {{if hasActions}}<th class="col-actions">{{t("formColAct", "操作")}}</th>{{end}}</template>
-                {{dataCols := (box.PageID == "" ? 4 : 3) + (hasActions ? 1 : 0)}}
+        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("formColAct", "操作")' :ariaLabel='t("formInbox", "表单收件")'>
+<template x-slot="head">
+    {{if box.PageID == ""}}<th t="formSourceCol">来源页面</th>{{end}}
+    <th t="formReceivedAt">收件时间</th>
+    <th t="formAnswers">提交内容</th>
+    <th t="formInboxSt">状态</th>
+</template>
                 {{range _, row := box.Rows}}
                     {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
                     <tr>
@@ -93,8 +93,7 @@
                             {{else if st == "read"}}{{badge("info", t("formStRead", "已读"))}}
                             {{else}}{{badge("warning", t("formStUnread", "未读"))}}{{end}}
                         </td>
-                        {{if hasActions}}
-                        <td class="col-actions">
+                        <td x-row-actions>
                             {{if st != "read" && st != "handled"}}
                             <button type="submit" form="inbox-st-{{row.ID}}-read" class="btn btn-sm">{{t("formMarkRead", "标为已读")}}</button>
                             {{end}}
@@ -104,10 +103,9 @@
                             <button type="submit" form="inbox-st-{{row.ID}}-unread" class="btn btn-sm btn-ghost">{{t("formMarkNew", "重标未读")}}</button>
                             {{end}}
                         </td>
-                        {{end}}
                     </tr>
                 {{else}}
-                    <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></td></tr>
+                    <tr><td x-empty-cell><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></td></tr>
                 {{end}}
         </table>
         </form>
