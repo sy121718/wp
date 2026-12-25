@@ -1,4 +1,27 @@
-# go_wp 后台业务模板全量迁移台账（最终交付版）
+# go_wp 后台业务模板迁移与集成验收
+
+## 当前集成结果
+
+本节与同目录四张 TSV 反映集成后的状态。后续编号章节保留各次交付时的历史数据，供核对原始证据包。表内源摘要、总行数和扫描特征属于开工快照。
+
+- 356 份后台模板中，129 份已迁移、179 份已合规、48 份专用保留。原批次迁移 127 份，集成阶段补齐文章导入预览和媒体上传。逐文件验证 303 份通过、53 份部分通过。
+- 38 项跨页面验收中，9 项通过、29 项部分通过。单个页面的结构检查无法替代全部真实场景验证。D06 仅覆盖特定路由和隔离环境，尚未遍历全部业务模块的实登录、撤权与持久化链路。真机输入法、浏览器原生 200% 缩放和全部页面视觉检查仍未完成。
+- `0a5e259f3` 完成目录整理和测试依赖归位，`6221fece7` 修复 MatrixDigits 回调类型检查，`3e849bf97` 统一文章导入徽标。徽标预算保持为零。
+- `05d2341d9` 移除专用媒体上传脚本，改用[公共上传队列](../ui-components.md#117-媒体上传队列)。公共模板拥有单个绑定队列的原生输入。业务调用限制在媒体上传页，离线示例使用模拟地址。删除旧脚本的门禁白名单项。浏览器和隔离库分别验证传输与落库，未连接现有业务库。
+- `5cbac37a5` 统一邮件访客错误解析。对仅含 Git 已提交文件的导出快照执行资产生成、一致性检查、应用构建、模板和媒体测试，两个浏览器测试文件合计 8 项通过。工作区控件门禁 75 个文件共 406 项通过。
+
+### 定向复验入口
+
+```bash
+go test -count=1 ./internal/templates ./public/test/architecture/templates ./public/test/viewtest/templates
+go test -count=1 ./public/test/architecture -run 'Test(Media|BadgeMarkup|MsgKeysStayInUIDomain)'
+go test -count=1 ./public/test/media/feature ./public/test/mail/feature
+GOWP_ORDER_BROWSER=1 go test -count=1 ./public/test/order/feature -run '^Test(WorkbenchAftersaleBrowser|MergedDiscountRulesAndNotifySettingsRoundTrip)$'
+go test -count=1 ./public/test/cart/feature -run '^Test(CartRecoveryEmailClaimReleaseAndHeadOfLine|CartRecoveryCouponConditionalAndConcurrency)$'
+node --test internal/templates/static/js/media-admin-upload.test.cjs internal/templates/static/js/ui/migration-review-browser.test.cjs pkg/view/ui/assets/js/ui/upload-queue-browser.test.cjs
+```
+
+---
 
 ## 一、基线、交付 HEAD 与并行现场保护
 

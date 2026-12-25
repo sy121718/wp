@@ -949,3 +949,12 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 - **E 画布精调与复位**（`pkg/builder/editor`）：`spacingControl` 接入 `WBUI.scrub` 并区分 `zero`/`inherited`/`override`，四向联动与设备覆盖复位各自合并为 1 条语义历史；`colorControl` 仅在 `final=true` 提交历史并新增一键复位圆点。
 - **F 主题设置与隔离预览**（`/admin/themes/settings`）：新增仅写入 `[data-theme-preview-scope]` 的实时样例预览卡（安全值过滤，不污染后台外壳）、继承/覆盖标识、单项复位与「放弃未保存变更」。
 
+
+### 11.7 媒体上传队列
+
+[媒体上传页](../internal/templates/admin/media/media_upload.html) 负责上传地址、分类和限制事实。其他业务页面通过媒体库选取资源。离线展示页只访问模拟接口。
+
+- [队列模板](../pkg/view/ui/templates/ui/upload_queue.jet) 提供原生文件输入、拖拽区域、状态列表和操作按钮。模板参数 `maxBytes` 使用字节数，`accept` 用于浏览器选择提示，服务端仍会验证文件。
+- 媒体页使用 `serial=true`、`retry=false`、`requireId=true`。选取或拖入文件时记录同一队列内带有 `data-uq-field-value` 的具名字段。更改分类只影响之后选取的文件，未分类不发送 `category_id`。
+- [上传脚本](../pkg/view/ui/src/js/ui/upload_queue.ts) 按需加载。成功条目的 `wb:upload:settled` 事件在 `detail.data` 中提供回执对象。取消只中止浏览器请求，不能保证服务器已经回滚。
+- [浏览器测试](../internal/templates/static/js/media-admin-upload.test.cjs) 使用真实 Jet 页面与模拟 HTTP 回执。[隔离库测试](../public/test/media/feature/media_queue_test.go) 验证真实文件、分类、CSRF 和撤权后的数据状态。

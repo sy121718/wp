@@ -1,11 +1,11 @@
 批次	模块	初始文件数	检查重点	实改	已合规	专用保留	受阻	证据	提交
 01	overview analytics traffic	27	只读摘要、日期筛选、统计口径及懒加载	11	14	2	0	reports/batch-01-summary.md	f42eb4917
-02	content contenttemplate comment	22	编辑与列表、正文、批量审核和抽屉	11	8	3	0	reports/batch-02-summary.md	d5b572abb
+02	content contenttemplate comment	22	编辑与列表、正文、批量审核和抽屉	12	8	2	0	reports/batch-02-summary.md；TestBadgeMarkupStaysInPartial	d5b572abb、3e849bf97
 03	product	50	多入口表单、商品定价、SKU、媒体与树	12	32	6	0	reports/batch-03-summary.md	4a8af6b1e
 04	inventory purchase	43	仓库、调拨、采购、动态行、单位和上传	23	17	3	0	reports/batch-04-summary.md	61cf4bde6
 05	order cart payment membership	52	交易、优惠、金额精度、支付状态和幂等	14	30	8	0	reports/batch-05-summary.md	43f3478ec
 06	system user my masterdata	43	账号、权限、树表、外部批量表单、字典	23	15	5	0	reports/batch-06-summary.md	43634b0f9
 07	project page block navigation l10n	39	主题恢复、站点、发布、导航、翻译和工作台边界	20	18	1	0	reports/batch-07-summary.md	0695c74c5
 08	ai imbot knowledge livechat mail	58	流式内容、附件、对话、邮件编辑和专用控件	13	37	8	0	reports/batch-08-summary.md	156c7e7f9
-09	media	3	核对上传适配器后再定迁移，保留资源选择契约	0	1	1	1	reports/batch-09-summary.md	—（零改动，契约保留/受阻）
+09	media	3	核对上传适配器后再定迁移，保留资源选择契约	1	1	1	0	media-admin-upload.test.cjs；TestMediaQueueUploadAndRevocation	05d2341d9
 10	partials _root	19	按引用图复核共享模板、首页、登录及全局布局	0	7	12	0	reports/batch-10-summary.md	—（零改动，已合规/专用保留）
