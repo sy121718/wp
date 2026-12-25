@@ -85,20 +85,31 @@
         <td x-row-check :value='cp.ID'></td>
         <td data-label="{{ t("mlCampsColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
         <td data-label="{{ t("mlCampsColSt", "状态") }}">
-          {{if cp.Status == "draft"}}{{badge("mute", t("mlCampStDraft", "草稿"))}}
-          {{else if cp.Status == "scheduled"}}{{badge("mute", t("mailCampSch", "已定时"))}}
-          {{else if cp.Status == "sending"}}{{badge("mute", t("mlCampStSending", "发送中"))}}
-          {{else if cp.Status == "sent"}}{{badge("success", t("mlCampStSent", "已完成"))}}
-          {{else if cp.Status == "failed"}}{{badge("warning", t("mlCampStFailed", "失败"))}}
-          {{else if cp.Status == "canceled"}}{{badge("mute", t("mlCampStCancel", "已取消"))}}
-          {{else}}{{badge("mute", cp.Status)}}{{end}}
+          <template x-switch="cp.Status">
+            <template x-case="draft">{{badge("mute", t("mlCampStDraft", "草稿"))}}</template>
+            <template x-case="scheduled">{{badge("mute", t("mailCampSch", "已定时"))}}</template>
+            <template x-case="sending">{{badge("mute", t("mlCampStSending", "发送中"))}}</template>
+            <template x-case="sent">{{badge("success", t("mlCampStSent", "已完成"))}}</template>
+            <template x-case="failed">{{badge("warning", t("mlCampStFailed", "失败"))}}</template>
+            <template x-case="canceled">{{badge("mute", t("mlCampStCancel", "已取消"))}}</template>
+            <template x-default>{{badge("mute", cp.Status)}}</template>
+          </template>
         </td>
-        <td data-label="{{ t("mailCampSegCol", "目标分群") }}">{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else if cp.SegmentName != ""}}{{cp.SegmentName}}{{else}}#{{cp.SegmentID}}{{end}}</td>
+        <td t:data-label="mailCampSegCol|目标分群">
+          {{if cp.SegmentID == 0}}
+            {{t("mlCampsAllSub", "全部已订阅")}}
+          {{else if cp.SegmentName != ""}}
+            {{cp.SegmentName}}
+          {{else}}
+            #{{cp.SegmentID}}
+          {{end}}
+        </td>
         <td class="text-sm" data-label="{{ t("mlCampsColProg", "进度") }}">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
         <td class="text-sm" data-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft" && canStartCampaign}}
-          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                  data-drawer-title="{{ t("mlCampPlanTtl", "启动活动：") }}{{cp.Name}}"
-                  data-drawer-src="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}">{{ t("mailCampPlanSet", "设定时间 / 立即发送") }}</button>
+          <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                  :src='route("admin.mail.campaignPlanForm", "id", cp.ID)'
+                  :title='sprintf("%s%s", t("mlCampPlanTtl", "启动活动："), cp.Name)'
+                  t="mailCampPlanSet">设定时间 / 立即发送</button>
           {{else}}<span class="text-mute">—</span>{{end}}</td>
         <td x-row-actions>
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{t("mlCampsReport", "报表")}}</a>
@@ -122,20 +133,16 @@
   {{if hasActions}}
   {{range _, cp := .Campaigns}}
   {{if canStartCampaign && cp.Status == "scheduled"}}
-  <form data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/campaign/cancel-schedule"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        data-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
+  <form x-action method="post" :id='sprintf("campaign-cancel-%s", cp.ID)' action="/admin/mail/campaign/cancel-schedule"
+        t:confirm="mailCancelOk|取消该活动的定时？活动退回草稿，不会发送。" reload>
     <div data-write-result></div>
-    {{csrfField()}}
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
   {{end}}
   {{if canDeleteCampaign}}
-  <form data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/campaign/delete"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        data-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
+  <form x-action method="post" :id='sprintf("campaign-del-%s", cp.ID)' action="/admin/mail/campaign/delete"
+        t:confirm="mlCampsDelAsk|删除该活动？投递记录与报表会一并消失。" reload>
     <div data-write-result></div>
-    {{csrfField()}}
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
   {{end}}

@@ -76,7 +76,15 @@
       {{else}}
       {{range _, ri := .Items}}
       <tr>
-        <td data-label="{{ t("mlAutoColEmail", "邮箱") }}">{{if canViewRun}}<a class="row-title-link" href="{{ route("admin.mail.automationRun", "id", ri.ID) }}">{{if ri.Email != ""}}{{ri.Email}}{{else}}#{{ri.ID}}{{end}}</a>{{else}}{{if ri.Email != ""}}{{ri.Email}}{{else}}#{{ri.ID}}{{end}}{{end}}</td>
+        <td t:data-label="mlAutoColEmail|邮箱">
+          {{if canViewRun}}
+            <a class="row-title-link" href="{{ route("admin.mail.automationRun", "id", ri.ID) }}">{{if ri.Email != ""}}{{ri.Email}}{{else}}#{{ri.ID}}{{end}}</a>
+          {{else if ri.Email != ""}}
+            {{ri.Email}}
+          {{else}}
+            #{{ri.ID}}
+          {{end}}
+        </td>
         <td data-label="{{ t("mlAutoColStatus", "状态") }}">
           {{if ri.Status == "failed"}}{{badge("warning", ri.Status)}}
           {{else if ri.Status == "completed"}}{{badge("success", ri.Status)}}
@@ -85,7 +93,15 @@
         <td class="text-sm" data-label="{{ t("mlAutoColNode", "当前 / 下一节点") }}">{{if ri.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{ri.CurrentNode}}{{end}}</td>
         <td class="text-mute text-sm" data-label="{{ t("mlAutoNextRun", "下次继续") }}">{{if ri.NextRunAt == ""}}—{{else}}{{ri.NextRunAt}}{{end}}</td>
         <td class="text-mute text-sm" data-label="{{ t("mlAutoTrigEvent", "触发") }}">{{if ri.TriggerEvent == ""}}—{{else}}{{ri.TriggerEvent}}{{end}}</td>
-        <td class="text-sm" data-label="{{ t("mlAutoColDetail", "说明") }}">{{if ri.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{if ri.Failure.Key}}{{t(ri.Failure.Key, ri.Failure.Fallback, ri.Failure.Args)}}{{else}}{{ri.Failure.Fallback}}{{end}}{{end}}</td>
+        <td class="text-sm" t:data-label="mlAutoColDetail|说明">
+          {{if ri.ErrorMessage == ""}}
+            <span class="text-mute">—</span>
+          {{else if ri.Failure.Key}}
+            {{t(ri.Failure.Key, ri.Failure.Fallback, ri.Failure.Args)}}
+          {{else}}
+            {{ri.Failure.Fallback}}
+          {{end}}
+        </td>
       </tr>
       {{end}}
       {{end}}

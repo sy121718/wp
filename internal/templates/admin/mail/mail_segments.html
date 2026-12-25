@@ -8,13 +8,12 @@
   {{canSegDelete := canAccess("/api/mail/segment/delete", "POST")}}
   {{canBulk := canSegDelete}}
   {{hasActions := canSegSave || canSegDelete}}
-  {{dataCols := 2 + (hasActions ? 1 : 0)}}
   <section x-list-card>
 <template x-slot="actions">
     {{if canSegSave}}
-    <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-            data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
-            data-drawer-src="{{ route("admin.mail.segmentsNew") }}">＋ {{ t("mailSegNew", "新建分群") }}</button>
+    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+            :src='route("admin.mail.segmentsNew")'
+            t:title="mailSegNew|新建分群">＋ <span t="mailSegNew">新建分群</span></button>
     {{end}}
 </template>
     {{if canBulk}}
@@ -29,28 +28,30 @@
       </div>
       {{end}}
     {{end}}
-    <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>
-<template x-slot="head"><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</template>
+    <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("mlCampsColActs", "操作")' :ariaLabel='t("mailSegHead", "联系人分群")'>
+<template x-slot="head">
+  <th t="mailSegName">名称</th>
+  <th t="mailSegCount">人数</th>
+</template>
       {{if len(.Items) == 0}}
-      <tr x-empty-row :cols='dataCols' :title='t("mailSegEmpty", "还没有分群")' :selectable='canBulk'></tr>
+      <tr><td x-empty-cell><div x-empty><p class="empty-title">{{ t("mailSegEmpty", "还没有分群") }}</p></div></td></tr>
       {{else}}
       {{range _, sg := .Items}}
       <tr>
-        <td x-row-check :value='sg.ID' :selectable='canBulk'></td>
+        <td x-row-check :value='sg.ID'></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
-        {{if hasActions}}
-        <td class="col-actions">
+        <td x-row-actions>
           {{if canSegSave}}
-          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                  data-drawer-title="{{ t("mailSegEdit", "编辑分群：") }}{{sg.Name}}"
-                  data-drawer-src="{{ route("admin.mail.segmentsForm", "id", sg.ID) }}">{{ t("uiActEdit", "编辑") }}</button>
+          <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                  :src='route("admin.mail.segmentsForm", "id", sg.ID)'
+                  :title='sprintf("%s%s", t("mailSegEdit", "编辑分群："), sg.Name)'
+                  t="uiActEdit">编辑</button>
           {{end}}
           {{if canSegDelete}}
           <button type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("mlActionDelete", "删除") }}</button>
           {{end}}
         </td>
-        {{end}}
       </tr>
       {{end}}
       {{end}}
@@ -65,10 +66,9 @@
     {{if canSegDelete}}
     <div data-write-host>
     {{range _, sg := .Items}}
-    <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write method="post" action="/admin/mail/segment/delete"
-          data-write-target="#seg-write-result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
-      {{csrfField()}}
+    <form x-action method="post" :id='sprintf("seg-del-%s", sg.ID)' action="/admin/mail/segment/delete"
+          target="#seg-write-result"
+          t:confirm="mailSegDelAsk|删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。" reload>
       <input type="hidden" name="id" value="{{sg.ID}}">
     </form>
     {{end}}

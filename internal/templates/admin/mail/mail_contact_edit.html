@@ -3,7 +3,7 @@
    邮箱是抑制名单的关联键 —— 改邮箱不会把退订记录搬过去（搬了等于让退订者换个地址继续收）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlCtEditTitle", "编辑联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("mlCtEditTitle", "编辑联系人") }}{{if .Contact}}{{if .Contact.Email != ""}} · {{.Contact.Email}}{{end}}{{end}}{{end}}
+{{block topbarTitle()}}{{ t("mlCtEditTitle", "编辑联系人") }}{{if .Contact && .Contact.Email != ""}} · {{.Contact.Email}}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.contacts")}}
 {{c := .Contact}}

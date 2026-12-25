@@ -69,7 +69,17 @@
             {{a.Name}}
             {{if a.Description != ""}}<br><span class="text-mute text-sm">{{a.Description}}</span>{{end}}
           </td>
-          <td class="text-sm" data-label="{{ t("mlAutoColTrig", "触发方式") }}">{{if a.TriggerType == "manual"}}{{t("mlTrigManual", "手工添加（后台选人加入）")}}{{else if a.TriggerType == "contact_created"}}{{t("mlTrigCtCreated", "新联系人产生")}}{{else if a.TriggerType == "contact_subscribed"}}{{t("mlTrigCtSub", "变为已订阅")}}{{else if a.TriggerType == "email_opened"}}{{t("mlTrigEmailOpen", "打开过营销邮件")}}{{else if a.TriggerType == "email_clicked"}}{{t("mlTrigMailClick", "点击过营销链接")}}{{else if a.TriggerType == "tag_added"}}{{t("mlTrigTagAdded", "被打上某个标签")}}{{else}}{{a.TriggerType}}{{end}}</td>
+          <td class="text-sm" t:data-label="mlAutoColTrig|触发方式">
+            <template x-switch="a.TriggerType">
+              <template x-case="manual">{{t("mlTrigManual", "手工添加（后台选人加入）")}}</template>
+              <template x-case="contact_created">{{t("mlTrigCtCreated", "新联系人产生")}}</template>
+              <template x-case="contact_subscribed">{{t("mlTrigCtSub", "变为已订阅")}}</template>
+              <template x-case="email_opened">{{t("mlTrigEmailOpen", "打开过营销邮件")}}</template>
+              <template x-case="email_clicked">{{t("mlTrigMailClick", "点击过营销链接")}}</template>
+              <template x-case="tag_added">{{t("mlTrigTagAdded", "被打上某个标签")}}</template>
+              <template x-default>{{a.TriggerType}}</template>
+            </template>
+          </td>
           <td data-label="{{ t("mlAutoColStatus", "状态") }}">
             {{if a.Status == "active"}}{{badge("success", t("mlAutoStActive", "启用中"))}}
             {{else if a.Status == "paused"}}{{badge("warning", t("mlAutoStPaused", "已暂停"))}}
@@ -104,29 +114,23 @@
   {{range _, a := .Items}}
   {{if canStatusAutomation}}
   {{if a.Status == "active"}}
-  <form data-dirty-guard id="automation-status-{{a.ID}}-pause" class="hidden-form" data-write method="post" action="/admin/mail/automation/status"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+  <form x-action method="post" :id='sprintf("automation-status-%s-pause", a.ID)' action="/admin/mail/automation/status" reload>
     <div data-write-result></div>
-    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
     <input type="hidden" name="status" value="paused">
   </form>
   {{else}}
-  <form data-dirty-guard id="automation-status-{{a.ID}}-active" class="hidden-form" data-write method="post" action="/admin/mail/automation/status"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+  <form x-action method="post" :id='sprintf("automation-status-%s-active", a.ID)' action="/admin/mail/automation/status" reload>
     <div data-write-result></div>
-    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
     <input type="hidden" name="status" value="active">
   </form>
   {{end}}
   {{end}}
   {{if canDeleteAutomation}}
-  <form data-dirty-guard id="automation-del-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/automation/delete"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        data-confirm="{{t("mlAutoAskDelete", "删除流程？进行中的实例会先停止。")}}">
+  <form x-action method="post" :id='sprintf("automation-del-%s", a.ID)' action="/admin/mail/automation/delete"
+        t:confirm="mlAutoAskDelete|删除流程？进行中的实例会先停止。" reload>
     <div data-write-result></div>
-    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}

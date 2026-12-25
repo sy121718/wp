@@ -145,9 +145,8 @@
 
   {{range _, c := .Contacts}}
   {{if canDeleteContact}}
-  <form data-dirty-guard id="contact-del-{{c.ID}}" class="hidden-form" data-write method="post" action="/api/mail/contact/delete"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        data-confirm="{{t("mlCtDelAsk", "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">
+  <form x-action method="post" :id='sprintf("contact-del-%s", c.ID)' action="/api/mail/contact/delete"
+        t:confirm="mlCtDelAsk|删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。" reload>
     <div data-write-result></div>
     <input type="hidden" name="id" value="{{c.ID}}">
   </form>
