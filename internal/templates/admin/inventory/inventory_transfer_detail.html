@@ -9,16 +9,14 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            <span class="badge">
-                <template x-switch="tr.Status">
-                    <template x-case="completed">{{t("invTrCompleted", "已完成")}}</template>
-                    <template x-case="in_transit">{{t("invTrInTransit", "在途")}}</template>
-                    <template x-case="pending">{{t("invTrStatusPend", "待出货")}}</template>
-                    <template x-case="requested">{{t("invTrRequested", "待审批")}}</template>
-                    <template x-case="rejected">{{t("invTrRejected", "已驳回")}}</template>
-                    <template x-default>{{t("invTrCancelled", "已取消")}}</template>
-                </template>
-            </span>
+            <template x-switch="tr.Status">
+                <template x-case="completed"><span x-badge tone="success" t="invTrCompleted">已完成</span></template>
+                <template x-case="in_transit"><span x-badge tone="info" t="invTrInTransit">在途</span></template>
+                <template x-case="pending"><span x-badge tone="warning" t="invTrStatusPend">待出货</span></template>
+                <template x-case="requested"><span x-badge tone="warning" t="invTrRequested">待审批</span></template>
+                <template x-case="rejected"><span x-badge tone="danger" t="invTrRejected">已驳回</span></template>
+                <template x-default><span x-badge tone="mute" t="invTrCancelled">已取消</span></template>
+            </template>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
@@ -39,14 +37,14 @@
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("invTrColNo", "单号") }}</h2>
-        <dl class="kv">
-            <div class="kv-item"><dt>{{t("invTrColNo", "单号")}}</dt><dd><code>{{tr.TransferNo}}</code></dd></div>
-            <div class="kv-item"><dt>{{t("invTrColRoute", "仓库")}}</dt><dd><code>{{tr.FromCode}}</code> → <code>{{tr.ToCode}}</code></dd></div>
-            <div class="kv-item"><dt>{{t("invTrColItems", "品类数")}}</dt><dd>{{tr.ItemCount}}</dd></div>
-            <div class="kv-item"><dt>{{t("invTrColSumQty", "总数量")}}</dt><dd>{{tr.TotalQuantity}}</dd></div>
-            <div class="kv-item"><dt>{{t("invTrCreatedAt", "创建时间")}}</dt><dd>{{tr.CreateTime}}</dd></div>
-            <div class="kv-item"><dt>{{t("invTrColReject", "驳回原因")}}</dt><dd>{{if tr.RejectedReason != ""}}{{tr.RejectedReason}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{t("invTrRemark", "备注")}}</dt><dd>{{if tr.Remark != ""}}{{tr.Remark}}{{else}}—{{end}}</dd></div>
+        <dl x-data-list>
+            <div x-data-cell :label='t("invTrColNo", "单号")'><code>{{tr.TransferNo}}</code></div>
+            <div x-data-cell :label='t("invTrColRoute", "仓库")'><code>{{tr.FromCode}}</code> → <code>{{tr.ToCode}}</code></div>
+            <div x-data-item :label='t("invTrColItems", "品类数")' :value="tr.ItemCount"></div>
+            <div x-data-item :label='t("invTrColSumQty", "总数量")' :value="tr.TotalQuantity"></div>
+            <div x-data-item :label='t("invTrCreatedAt", "创建时间")' :value="tr.CreateTime"></div>
+            <div x-data-item :label='t("invTrColReject", "驳回原因")' :value='tr.RejectedReason != "" ? tr.RejectedReason : "—"'></div>
+            <div x-data-item :label='t("invTrRemark", "备注")' :value='tr.Remark != "" ? tr.Remark : "—"' wide></div>
         </dl>
     </section>
 

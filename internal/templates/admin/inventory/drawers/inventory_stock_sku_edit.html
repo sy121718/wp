@@ -1,14 +1,12 @@
 {* @route GET /admin/inventory/skus/edit *}
-{* admin/inventory/drawers/inventory_stock_sku_edit.html — 仓库 SKU 编辑抽屉片段：编码与所在仓不可改，数量走库存调整。 *}
+{* admin/inventory/drawers/inventory_stock_sku_edit.html — 仓库 SKU 编辑抽屉片段（drawer_shell + form_field）：编码与所在仓不可改，数量走库存调整。 *}
 {{r := .Row}}
-<form data-drawer-fragment class="perm-drawer" id="stock-sku-edit-form" data-write method="post"
-      action="{{ safeURL(sprintf("/admin/inventory/stock/update?%s", (.ListQuery))) }}" data-write-target="result"
-      data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
-    <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+<form x-drawer method="post" class="perm-drawer" id="stock-sku-edit-form"
+      :action='sprintf("/admin/inventory/stock/update?%s", .ListQuery)'
+      :allowed='canAccess("/api/inventory/stock/change", "POST")'
+      :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="id" value="{{r.ID}}">
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <p class="hint">{{ t("skuIdentityHint", "仓与编码不可改（它们是这条货的身份）") }}</p>
     <div class="form-grid">
         <input x-field :label='t("skuName", "商品名称")' class="form-input" id="sku-edit-name" type="text" name="name" :value='r.Name' autocomplete="off" maxlength="200">
@@ -29,9 +27,5 @@
                 {{end}}
             </select>
         <textarea x-field :label='t("skuRemark", "备注")' wide class="form-textarea" id="sku-edit-remark" name="remark" rows="2" maxlength="500">{{r.Remark}}</textarea>
-    </div>
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        {{if canAccess("/api/inventory/stock/change", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>{{end}}
     </div>
 </form>

@@ -27,43 +27,37 @@
             {{end}}
         </select>
 
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr>
-                <th>{{ t("poColSku", "SKU") }}</th>
-                <th>{{ t("purColQty", "采购数量") }}</th>
-                <th>{{ t("purColReceived", "已入库") }}</th>
-                <th>{{ t("purOutstanding", "未入库") }}</th>
-                <th>{{ t("purReceiptPhQty", "本次数量") }}</th>
-                <th>{{ t("purRecvCostHint", "本次到货价") }}</th>
-            </tr>
-            </thead>
-            <tbody>
-            {{range _, l := o.Lines}}
-            <tr>
-                <td data-label="{{ t("poColSku", "SKU") }}"><code>{{ l.SKUCode }}</code></td>
-                <td data-label="{{ t("purColQty", "采购数量") }}">{{ l.Quantity }}</td>
-                <td data-label="{{ t("purColReceived", "已入库") }}">{{ l.ReceivedQuantity }}</td>
-                <td data-label="{{ t("purOutstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
-                <td data-label="{{ t("purReceiptPhQty", "本次数量") }}">
-                    {{if l.Open}}
-                    <input type="hidden" name="lineId" value="{{ l.ID }}">
-                    <input class="form-input" type="number" name="quantity" :value='l.OutstandingQuantity' inputmode="numeric" step="1" min="0" :max='l.OutstandingQuantity'>
-                    {{else}}
-                    <span class="move-meta">{{ t("purReceiptFull", "已收满") }}</span>
-                    {{end}}
-                </td>
-                <td data-label="{{ t("purRecvCostHint", "本次到货价") }}">
-                    {{if l.Open}}
-                    <input type="number" class="form-input input-wide" name="unitPrice" :placeholder='fixed(l.UnitPrice, 2)' inputmode="decimal" step="0.01" min="0.01">
-                    {{end}}
-                </td>
-            </tr>
-            {{end}}
-            </tbody>
-        </table>
-    </div>
+    <table x-table class="data-table data-table-wide">
+        <template x-slot="head">
+            <th t="poColSku">SKU</th>
+            <th t="purColQty">采购数量</th>
+            <th t="purColReceived">已入库</th>
+            <th t="purOutstanding">未入库</th>
+            <th t="purReceiptPhQty">本次数量</th>
+            <th t="purRecvCostHint">本次到货价</th>
+        </template>
+        {{range _, l := o.Lines}}
+        <tr>
+            <td data-label="{{ t("poColSku", "SKU") }}"><code>{{ l.SKUCode }}</code></td>
+            <td data-label="{{ t("purColQty", "采购数量") }}">{{ l.Quantity }}</td>
+            <td data-label="{{ t("purColReceived", "已入库") }}">{{ l.ReceivedQuantity }}</td>
+            <td data-label="{{ t("purOutstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
+            <td data-label="{{ t("purReceiptPhQty", "本次数量") }}">
+                {{if l.Open}}
+                <input type="hidden" name="lineId" value="{{ l.ID }}">
+                <input class="form-input" type="number" name="quantity" :value='l.OutstandingQuantity' inputmode="numeric" step="1" min="0" :max='l.OutstandingQuantity'>
+                {{else}}
+                <span class="move-meta">{{ t("purReceiptFull", "已收满") }}</span>
+                {{end}}
+            </td>
+            <td data-label="{{ t("purRecvCostHint", "本次到货价") }}">
+                {{if l.Open}}
+                <input type="number" class="form-input input-wide" name="unitPrice" :placeholder='fixed(l.UnitPrice, 2)' inputmode="decimal" step="0.01" min="0.01">
+                {{end}}
+            </td>
+        </tr>
+        {{end}}
+    </table>
 
     <div class="form-group">
         <label class="form-label">{{ t("prVoucher", "收货凭证") }}</label>

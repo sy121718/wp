@@ -1,30 +1,26 @@
 {* @route GET /admin/inventory/return-inbound/detail *}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
-    <dl class="kv">
-        <div class="kv-item"><dt>{{ t("odRetTitle", "退货入库") }}</dt><dd><code>{{.Code}}</code></dd></div>
-        <div class="kv-item"><dt>{{ t("odColRef", "订单引用") }}</dt><dd>{{.SourceRef}}</dd></div>
-        <div class="kv-item"><dt>{{ t("odColStatus", "状态") }}</dt><dd>{{if .Status == "received"}}{{ t("odStReceived", "已验收") }}{{else}}{{ t("odStatusPending", "待处理") }}{{end}}</dd></div>
-        {{if .Remark}}<div class="kv-item"><dt>{{ t("invChangeRemark", "备注") }}</dt><dd>{{.Remark}}</dd></div>{{end}}
+    <dl x-data-list>
+        <div x-data-cell :label='t("odRetTitle", "退货入库")'><code>{{.Code}}</code></div>
+        <div x-data-item :label='t("odColRef", "订单引用")' :value=".SourceRef"></div>
+        <div x-data-cell :label='t("odColStatus", "状态")'>{{if .Status == "received"}}{{ t("odStReceived", "已验收") }}{{else}}{{ t("odStatusPending", "待处理") }}{{end}}</div>
+        {{if .Remark}}<div x-data-item :label='t("invChangeRemark", "备注")' :value=".Remark"></div>{{end}}
     </dl>
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table">
-            <thead><tr>
-                <th>SKU</th>
-                <th>{{ t("ordColQuantity", "数量") }}</th>
-                <th>{{ t("odRetDispo", "处置") }}</th>
-                <th>{{ t("odRetWh", "落仓") }}</th>
-            </tr></thead>
-            <tbody>
-            {{received := .Status == "received"}}
-            {{range _, it := .Items}}
-            <tr>
-                <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
-                <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
-                <td data-label="{{ t("odRetDispo", "处置") }}">{{if received && it.Disposition == "good"}}{{ t("odRetGood", "良品回库") }}{{else if received && it.Disposition == "scrap"}}{{ t("odRetScrap", "报废") }}{{end}}</td>
-                <td data-label="{{ t("odRetWh", "落仓") }}">{{it.WarehouseName}}</td>
-            </tr>
-            {{end}}
-            </tbody>
-        </table>
-    </div>
+    <table x-table class="data-table">
+        <template x-slot="head">
+            <th>SKU</th>
+            <th t="ordColQuantity">数量</th>
+            <th t="odRetDispo">处置</th>
+            <th t="odRetWh">落仓</th>
+        </template>
+        {{received := .Status == "received"}}
+        {{range _, it := .Items}}
+        <tr>
+            <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
+            <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
+            <td data-label="{{ t("odRetDispo", "处置") }}">{{if received && it.Disposition == "good"}}{{ t("odRetGood", "良品回库") }}{{else if received && it.Disposition == "scrap"}}{{ t("odRetScrap", "报废") }}{{end}}</td>
+            <td data-label="{{ t("odRetWh", "落仓") }}">{{it.WarehouseName}}</td>
+        </tr>
+        {{end}}
+    </table>
 </div>

@@ -92,11 +92,11 @@
             <h2 class="card-title">{{ t("invSetPreview", "试算预览") }}</h2>
             {{p := .Preview}}
             <p class="page-sub">{{ t("invSetPrevSub", "按当前设置、以日均出库 10 件为例：") }}</p>
-            <dl class="kv">
-                <div class="kv-item"><dt>{{ t("invSetLead", "默认提前期（天）") }}</dt><dd>{{ p.LeadDays }}</dd></div>
-                <div class="kv-item"><dt>{{ t("invSetSafety", "默认安全天数") }}</dt><dd>{{ p.SafetyDays }}</dd></div>
-                <div class="kv-item"><dt>{{ t("alertColReorder", "补货点") }}</dt><dd>{{ p.ReorderPoint }}</dd></div>
-                <div class="kv-item"><dt>{{ t("alertColSuggest", "建议补货") }}</dt><dd>{{ p.SuggestWithTransit }}</dd></div>
+            <dl x-data-list>
+                <div x-data-item :label='t("invSetLead", "默认提前期（天）")' :value="p.LeadDays"></div>
+                <div x-data-item :label='t("invSetSafety", "默认安全天数")' :value="p.SafetyDays"></div>
+                <div x-data-item :label='t("alertColReorder", "补货点")' :value="p.ReorderPoint"></div>
+                <div x-data-item :label='t("alertColSuggest", "建议补货")' :value="p.SuggestWithTransit"></div>
             </dl>
         </section>
         </div>

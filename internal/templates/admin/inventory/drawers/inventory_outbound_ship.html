@@ -4,40 +4,35 @@
 <form x-drawer method="post" id="outbound-ship-form" action="/admin/inventory/outbound/ship" enctype="multipart/form-data" :saveLabel='t("odShipSubmit", "确认发包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
-    <dl class="kv">
-        <div class="kv-item"><dt>{{ t("odColReceiver", "收件人") }}</dt><dd>{{o.ReceiverName}} {{o.ReceiverPhone}}</dd></div>
-        <div class="kv-item kv-item--wide"><dt>{{ t("odColAddress", "收货地址") }}</dt><dd>{{o.ReceiverAddress}}</dd></div>
+    <dl x-data-list>
+        <div x-data-item :label='t("odColReceiver", "收件人")' :value='sprintf("%s %s", o.ReceiverName, o.ReceiverPhone)'></div>
+        <div x-data-item :label='t("odColAddress", "收货地址")' :value="o.ReceiverAddress" wide></div>
     </dl>
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table">
-            <thead><tr>
-                <th>{{ t("odColModel", "商品型号 / 口味") }}</th>
-                <th>{{ t("odColSku", "实际出库 SKU") }}</th>
-                <th>{{ t("ordColQuantity", "数量") }}</th>
-                <th>{{ t("odShipQty", "实发数量") }}</th>
-                <th>{{ t("odShipWh", "实发仓") }}</th>
-            </tr></thead>
-            <tbody>
-            {{range _, it := o.Items}}
-            <tr>
-                <td data-label="{{ t("odColModel", "商品型号 / 口味") }}">{{it.ProductName}} {{it.VariantLabel}}</td>
-                <td data-label="{{ t("odColSku", "实际出库 SKU") }}"><code>{{it.SKUCode}}</code></td>
-                <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
-                <td data-label="{{ t("odShipQty", "实发数量") }}"><input class="form-input" type="number" name="itemShipQty" :value='it.Quantity' min="0" :max='it.Quantity' step="1"></td>
-                <td data-label="{{ t("odShipWh", "实发仓") }}">
-                    <select class="form-select" name="itemWarehouse" required>
-                        <option value="">{{ t("odShipWhPh", "选择实发仓") }}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
-                        {{end}}
-                    </select>
-                </td>
-                <input type="hidden" name="itemId" value="{{it.ID}}">
-            </tr>
-            {{end}}
-            </tbody>
-        </table>
-    </div>
+    <table x-table class="data-table">
+        <template x-slot="head">
+            <th t="odColModel">商品型号 / 口味</th>
+            <th t="odColSku">实际出库 SKU</th>
+            <th t="ordColQuantity">数量</th>
+            <th t="odShipQty">实发数量</th>
+            <th t="odShipWh">实发仓</th>
+        </template>
+        {{range _, it := o.Items}}
+        <tr>
+            <td data-label="{{ t("odColModel", "商品型号 / 口味") }}"><input type="hidden" name="itemId" value="{{it.ID}}">{{it.ProductName}} {{it.VariantLabel}}</td>
+            <td data-label="{{ t("odColSku", "实际出库 SKU") }}"><code>{{it.SKUCode}}</code></td>
+            <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
+            <td data-label="{{ t("odShipQty", "实发数量") }}"><input class="form-input" type="number" name="itemShipQty" :value='it.Quantity' min="0" :max='it.Quantity' step="1"></td>
+            <td data-label="{{ t("odShipWh", "实发仓") }}">
+                <select class="form-select" name="itemWarehouse" required>
+                    <option value="">{{ t("odShipWhPh", "选择实发仓") }}</option>
+                    {{range _, w := .Warehouses}}
+                    <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
+                    {{end}}
+                </select>
+            </td>
+        </tr>
+        {{end}}
+    </table>
     <div class="form-grid">
         <input x-field :label='t("odCarrier", "承运商")' class="form-input" id="out-carrier" type="text" name="carrierName" maxlength="60">
         <input x-field :label='t("odTracking", "运单号")' class="form-input" id="out-track" type="text" name="trackingNo" maxlength="120">

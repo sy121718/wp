@@ -35,22 +35,18 @@
     </section>
     {{else}}
     <section class="card list-card">
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-                <tr>
-                    <th t="skuColWarehouse">仓库</th>
-                    <th t="skuCode">短码</th>
-                    <th>SKU</th>
-                    <th t="skuColExtSku">外部编码</th>
-                    <th t="skuColQty">数量</th>
-                    <th t="skuColReserved">预占</th>
-                    <th t="skuColAvailable">可售</th>
-                    <th t="stkColTracking">跟踪与数量</th>
-                    <th t="skuColUpdatedAt">更新时间</th>
-                </tr>
-            </thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide">
+            <template x-slot="head">
+                <th t="skuColWarehouse">仓库</th>
+                <th t="skuCode">短码</th>
+                <th>SKU</th>
+                <th t="skuColExtSku">外部编码</th>
+                <th t="skuColQty">数量</th>
+                <th t="skuColReserved">预占</th>
+                <th t="skuColAvailable">可售</th>
+                <th t="stkColTracking">跟踪与数量</th>
+                <th t="skuColUpdatedAt">更新时间</th>
+            </template>
             {{range _, r := .StockRows}}
             <tr>
                 <td data-label="{{ t("skuColWarehouse", "仓库") }}">{{r.WarehouseName}}{{if r.IsDefault}} {{ t("invDefWarehouse", "默认仓") }}{{end}}</td>
@@ -110,9 +106,7 @@
                 <td data-label="{{ t("skuColUpdatedAt", "更新时间") }}">{{r.UpdatedAt}}</td>
             </tr>
             {{end}}
-            </tbody>
         </table>
-        </div>
     </section>
     {{end}}
 </div>

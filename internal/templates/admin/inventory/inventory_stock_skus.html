@@ -125,7 +125,7 @@
                 </td>
                 <td data-label="{{ t("skuColWarehouse", "仓库") }}">
                     {{r.WarehouseName}} <code>{{r.WarehouseCode}}</code>
-                    {{if r.IsDefault}}{{badge("info", t("invDefWarehouse", "默认仓"))}}{{end}}
+                    {{if r.IsDefault}}<span x-badge tone="info" t="invDefWarehouse">默认仓</span>{{end}}
                 </td>
                 <td data-label="{{ t("skuColQty", "在库·可售·预占") }}">
                     {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
@@ -136,19 +136,19 @@
                     {{r.CostText}}
                     {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
                     <span class="move-meta">{{ t("skuColFreight", "运费") }} {{r.FreightText}}</span>
-                    {{if r.FXMissing}}{{badge("warning", t("skuFxMissing", "汇率未固化"))}}{{end}}
+                    {{if r.FXMissing}}<span x-badge tone="warning" t="skuFxMissing">汇率未固化</span>{{end}}
                 </td>
                 <td data-label="{{ t("skuColVariants", "被商品引用") }}">
                     {{if r.VariantCount == 0}}
-                    {{badge("mute", t("skuNoVariant", "暂无商品引用"))}}
+                    <span x-badge tone="mute" t="skuNoVariant">暂无商品引用</span>
                     {{else}}
                     {{range _, u := r.Variants}}<code class="move-meta">{{u.SKUCode}}</code> {{end}}
                     {{if r.VariantCount > len(r.Variants)}}<span class="move-meta">{{ t("skuVariantMore", "等") }} {{r.VariantCount}} {{ t("skuVariantCount", "个变体") }}</span>{{end}}
                     {{end}}
                 </td>
                 <td data-label="{{ t("invColStatus", "状态") }}">
-                    {{if r.Status == "disabled"}}{{badge("mute", t("invStatusOff", "已停用"))}}
-                    {{else}}{{badge("success", t("invStatusActive", "启用中"))}}{{end}}
+                    {{if r.Status == "disabled"}}<span x-badge tone="mute" t="invStatusOff">已停用</span>
+                    {{else}}<span x-badge tone="success" t="invStatusActive">启用中</span>{{end}}
                 </td>
                 <td x-row-actions>
                     {{if canStockChange}}

@@ -11,18 +11,16 @@
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-nav">
-            <span class="badge">
-                <template x-switch="o.Status">
-                    <template x-case="draft">{{t("purStatDraft", "草稿")}}</template>
-                    <template x-case="ordered">{{t("purStatOrdered", "已下单")}}</template>
-                    <template x-case="partial">{{t("purStatPartial", "部分到货")}}</template>
-                    <template x-case="received">{{t("purStatReceived", "已到货")}}</template>
-                    <template x-case="exception">{{t("purHasException", "异常")}}</template>
-                    <template x-case="finished">{{t("purStatFinished", "已完结")}}</template>
-                    <template x-case="cancelled">{{t("purStatCanceled", "已取消")}}</template>
-                    <template x-default>{{o.Status}}</template>
-                </template>
-            </span>
+            <template x-switch="o.Status">
+                <template x-case="draft"><span x-badge tone="mute" t="purStatDraft">草稿</span></template>
+                <template x-case="ordered"><span x-badge tone="mute" t="purStatOrdered">已下单</span></template>
+                <template x-case="partial"><span x-badge tone="warning" t="purStatPartial">部分到货</span></template>
+                <template x-case="received"><span x-badge tone="success" t="purStatReceived">已到货</span></template>
+                <template x-case="exception"><span x-badge tone="danger" t="purHasException">异常</span></template>
+                <template x-case="finished"><span x-badge tone="mute" t="purStatFinished">已完结</span></template>
+                <template x-case="cancelled"><span x-badge tone="mute" t="purStatCanceled">已取消</span></template>
+                <template x-default><span x-badge tone="mute">{{o.Status}}</span></template>
+            </template>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
@@ -39,24 +37,24 @@
             <h2 class="card-title">{{ t("purColDoc", "单据") }}</h2>
             {{if .Match}}
             <div class="form-actions" role="group" aria-label="{{ t("threeWay", "三单对照") }}">
-                {{badge("mute", sprintf("%s %s", t("threeOrdered", "订购数"), .Match.OrderedQty))}}
-                {{badge("info", sprintf("%s %s", t("threeReceived", "到货数"), .Match.ReceivedQty))}}
-                {{badge("warning", sprintf("%s %s", t("threeBilled", "账单数"), .Match.BilledQty))}}
-                {{if .Match.OverTolerance}}{{badge("danger", t("threeOverTol", "超容差"))}}{{end}}
+                <span x-badge tone="mute">{{ sprintf("%s %s", t("threeOrdered", "订购数"), .Match.OrderedQty) }}</span>
+                <span x-badge tone="info">{{ sprintf("%s %s", t("threeReceived", "到货数"), .Match.ReceivedQty) }}</span>
+                <span x-badge tone="warning">{{ sprintf("%s %s", t("threeBilled", "账单数"), .Match.BilledQty) }}</span>
+                {{if .Match.OverTolerance}}<span x-badge tone="danger" t="threeOverTol">超容差</span>{{end}}
             </div>
             {{end}}
         </div>
-        <dl class="kv">
-            <div class="kv-item"><dt>{{ t("purColCode", "采购单号") }}</dt><dd><code>{{o.Code}}</code></dd></div>
-            <div class="kv-item"><dt>{{ t("purColSource", "货源") }}</dt><dd>{{o.SourceName}}</dd></div>
-            <div class="kv-item"><dt>{{ t("purColWarehouse", "收货仓") }}</dt><dd>{{o.WarehouseName}}</dd></div>
-            <div class="kv-item"><dt>{{ t("purColProgress", "收货进度") }}</dt><dd>{{ t("purColReceived", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("purOutstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressPercent}}%</dd></div>
-            <div class="kv-item"><dt>{{ t("purColOrderedAt", "下单时间") }}</dt><dd>{{o.OrderedAt}}</dd></div>
+        <dl x-data-list>
+            <div x-data-cell :label='t("purColCode", "采购单号")'><code>{{o.Code}}</code></div>
+            <div x-data-item :label='t("purColSource", "货源")' :value="o.SourceName"></div>
+            <div x-data-item :label='t("purColWarehouse", "收货仓")' :value="o.WarehouseName"></div>
+            <div x-data-cell :label='t("purColProgress", "收货进度")'>{{ t("purColReceived", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("purOutstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressPercent}}%</div>
+            <div x-data-item :label='t("purColOrderedAt", "下单时间")' :value="o.OrderedAt"></div>
             {{if o.HasFees}}
-            <div class="kv-item"><dt>{{ t("poFeesTitle", "整单费用") }}</dt><dd>{{ t("poFeeShip", "整单运费") }} {{fixed(o.ShippingFee, 2)}} · {{ t("poFeeTax", "整单税费") }} {{fixed(o.TaxFee, 2)}} · {{ t("poFeeOther", "其他费用") }} {{fixed(o.OtherFee, 2)}}</dd></div>
+            <div x-data-cell :label='t("poFeesTitle", "整单费用")'>{{ t("poFeeShip", "整单运费") }} {{fixed(o.ShippingFee, 2)}} · {{ t("poFeeTax", "整单税费") }} {{fixed(o.TaxFee, 2)}} · {{ t("poFeeOther", "其他费用") }} {{fixed(o.OtherFee, 2)}}</div>
             {{end}}
-            <div class="kv-item"><dt>{{ t("purColOperator", "操作人") }}</dt><dd>{{if o.OperatorID != ""}}{{o.OperatorID}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{ t("purPhRemark", "备注") }}</dt><dd>{{if o.Remark != ""}}{{o.Remark}}{{else}}—{{end}}</dd></div>
+            <div x-data-item :label='t("purColOperator", "操作人")' :value='o.OperatorID != "" ? o.OperatorID : "—"'></div>
+            <div x-data-item :label='t("purPhRemark", "备注")' :value='o.Remark != "" ? o.Remark : "—"' wide></div>
         </dl>
     </section>
 
@@ -92,7 +90,7 @@
                     <td data-label="SKU"><code>{{l.SKUCode}}</code></td>
                     <td data-label="{{ t("purColQty", "采购数量") }}">{{l.Quantity}}</td>
                     <td data-label="{{ t("purColReceived", "已入库") }}">{{l.ReceivedQuantity}}</td>
-                    <td data-label="{{ t("purOutstanding", "未入库") }}">{{badge(l.OutstandingQuantity > 0 ? "warn" : "ok", l.OutstandingQuantity)}}</td>
+                    <td data-label="{{ t("purOutstanding", "未入库") }}"><span x-badge :tone='l.OutstandingQuantity > 0 ? "warn" : "ok"'>{{l.OutstandingQuantity}}</span></td>
                     <td data-label="{{ t("purColUnitPrice", "单价") }}">{{fixed(l.UnitPrice, 2)}}</td>
                 </tr>
                 {{end}}
@@ -109,24 +107,38 @@
         <p class="hint">{{ t("purDetailTail", "这张单据已进入终态，没有可执行的动作。") }}</p>
         {{else}}
         <div class="form-actions">
-            {{orderParams := map("projectId", selectedProject, "id", o.ID)}}
             <form x-action method="post" x-if=".CanPlace" :action='sprintf("/admin/inventory/purchases/place?%s", .ListQuery)'
-                      :params="orderParams" class="btn btn-primary"
-                      t:confirm="purPlaceConfirm|下单？下单后行就锁定，收货按这张单进行。" t:label="purPlace|下单" reload></form>
+                  t:confirm="purPlaceConfirm|下单？下单后行就锁定，收货按这张单进行。" reload>
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <button type="submit" class="btn btn-primary" t="purPlace">下单</button>
+            </form>
             <button x-drawer-trigger type="button" x-if=".CanReceipt" :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
-                              class="btn btn-primary" size="wide" t:label="purReceiptOpen|登记入库"></button>
+                    class="btn btn-primary" size="wide" t:label="purReceiptOpen|登记入库"></button>
             <form x-action method="post" x-if=".CanResume" :action='sprintf("/admin/inventory/purchases/resume?%s", .ListQuery)'
-                      :params="orderParams" class="btn"
-                      t:confirm="purResumeAsk|解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。" t:label="purResume|解除异常" reload></form>
+                  t:confirm="purResumeAsk|解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。" reload>
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <button type="submit" class="btn" t="purResume">解除异常</button>
+            </form>
             <form x-action method="post" x-if=".CanException" :action='sprintf("/admin/inventory/purchases/exception?%s", .ListQuery)'
-                      :params="orderParams" class="btn btn-ghost"
-                      t:confirm="purExceptAsk|标记异常？标记后暂停收货，直到解除异常。" t:label="purException|标记异常" reload></form>
+                  t:confirm="purExceptAsk|标记异常？标记后暂停收货，直到解除异常。" reload>
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <button type="submit" class="btn btn-ghost" t="purException">标记异常</button>
+            </form>
             <form x-action method="post" x-if=".CanFinish" :action='sprintf("/admin/inventory/purchases/finish?%s", .ListQuery)'
-                      :params="orderParams" class="btn btn-ghost"
-                      t:confirm="purFinishAsk|提前关单？剩下的不再等，单据进入已完成终态。" t:label="purFinish|提前关单" reload></form>
+                  t:confirm="purFinishAsk|提前关单？剩下的不再等，单据进入已完成终态。" reload>
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <button type="submit" class="btn btn-ghost" t="purFinish">提前关单</button>
+            </form>
             <form x-action method="post" x-if=".CanCancel" :action='sprintf("/admin/inventory/purchases/cancel?%s", .ListQuery)'
-                      :params='orderParams' class="btn btn-danger"
-                      t:confirm="purCancelAsk|取消这张采购单？已入库的货仍留在仓库里。" t:label="purCancel|取消单据" reload></form>
+                  t:confirm="purCancelAsk|取消这张采购单？已入库的货仍留在仓库里。" reload>
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <button type="submit" class="btn btn-danger" t="purCancel">取消单据</button>
+            </form>
         </div>
         {{end}}
     </section>

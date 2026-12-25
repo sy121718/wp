@@ -4,40 +4,34 @@
 <form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" :saveLabel='t("odRetSubmit", "确认验货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table">
-            <thead><tr>
-                <th>SKU</th>
-                <th>{{ t("ordColQuantity", "数量") }}</th>
-                <th>{{ t("odRetDispo", "处置") }}</th>
-                <th>{{ t("odRetWh", "落仓（良品）") }}</th>
-            </tr></thead>
-            <tbody>
-            {{range _, it := o.Items}}
-            <tr>
-                <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
-                <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
-                <td data-label="{{ t("odRetDispo", "处置") }}">
-                    <select class="form-select" name="lineDisposition">
-                        <option value="good">{{ t("odRetGood", "良品回库") }}</option>
-                        <option value="scrap">{{ t("odRetScrap", "报废") }}</option>
-                    </select>
-                </td>
-                <td data-label="{{ t("odRetWh", "落仓") }}">
-                    <select class="form-select" name="lineWarehouse">
-                        <option value="">{{ t("odRetWhPh", "选择落仓（良品必选）") }}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
-                        {{end}}
-                    </select>
-                </td>
-                <input type="hidden" name="lineItemId" value="{{it.ID}}">
-                <input type="hidden" name="lineQuantity" value="{{it.Quantity}}">
-            </tr>
-            {{end}}
-            </tbody>
-        </table>
-    </div>
+    <table x-table class="data-table">
+        <template x-slot="head">
+            <th>SKU</th>
+            <th t="ordColQuantity">数量</th>
+            <th t="odRetDispo">处置</th>
+            <th t="odRetWh">落仓（良品）</th>
+        </template>
+        {{range _, it := o.Items}}
+        <tr>
+            <td data-label="SKU"><input type="hidden" name="lineItemId" value="{{it.ID}}"><input type="hidden" name="lineQuantity" value="{{it.Quantity}}"><code>{{it.SKUCode}}</code></td>
+            <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
+            <td data-label="{{ t("odRetDispo", "处置") }}">
+                <select class="form-select" name="lineDisposition">
+                    <option value="good">{{ t("odRetGood", "良品回库") }}</option>
+                    <option value="scrap">{{ t("odRetScrap", "报废") }}</option>
+                </select>
+            </td>
+            <td data-label="{{ t("odRetWh", "落仓") }}">
+                <select class="form-select" name="lineWarehouse">
+                    <option value="">{{ t("odRetWhPh", "选择落仓（良品必选）") }}</option>
+                    {{range _, w := .Warehouses}}
+                    <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
+                    {{end}}
+                </select>
+            </td>
+        </tr>
+        {{end}}
+    </table>
     <p class="hint">{{ t("odRetHint", "良品按原出库成本回库加权合并，须选落仓；报废不回库、成本留原订单。必须上传物流凭证。") }}</p>
     <div class="form-field">
             <label class="form-label req">{{ t("odVouchers", "物流凭证") }}</label>

@@ -72,24 +72,12 @@
     </section>
 
     {{if isset(.MovementTotals)}}{{if .MovementTotals}}
-    <section class="stat-grid">
-        <div class="card stat-card">
-            <div class="stat-label">{{t("invDirectionIn", "入库")}}</div>
-            <div class="stat-value">{{ .MovementTotals.InQty }}</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label">{{t("invDirectionOut", "出库")}}</div>
-            <div class="stat-value">{{ .MovementTotals.OutQty }}</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label">{{t("invDirectionAdj", "调整")}}</div>
-            <div class="stat-value">{{ .MovementTotals.AdjustQty }}</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label">{{t("invMoveCount", "流水条数")}}</div>
-            <div class="stat-value">{{ .MovementTotals.Count }}</div>
-        </div>
-    </section>
+    <div x-stat-grid>
+        <div x-stat :label='t("invDirectionIn", "入库")' :value=".MovementTotals.InQty"></div>
+        <div x-stat :label='t("invDirectionOut", "出库")' :value=".MovementTotals.OutQty"></div>
+        <div x-stat :label='t("invDirectionAdj", "调整")' :value=".MovementTotals.AdjustQty"></div>
+        <div x-stat :label='t("invMoveCount", "流水条数")' :value=".MovementTotals.Count"></div>
+    </div>
     {{end}}{{end}}
 
     <section x-list-card>

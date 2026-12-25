@@ -1,12 +1,10 @@
 {* @route GET /admin/inventory/skus/new *}
-{* admin/inventory/drawers/inventory_stock_sku_new.html — 仓库 SKU 新建抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
-<form data-drawer-fragment class="perm-drawer" id="stock-sku-new-form" data-write method="post"
-      action="{{ safeURL(sprintf("/admin/inventory/stock/create?%s", (.ListQuery))) }}" data-write-target="result"
-      data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
-    <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+{* admin/inventory/drawers/inventory_stock_sku_new.html — 仓库 SKU 新建抽屉片段（drawer_shell + form_field）。 *}
+<form x-drawer method="post" class="perm-drawer" id="stock-sku-new-form"
+      :action='sprintf("/admin/inventory/stock/create?%s", .ListQuery)'
+      :allowed='canAccess("/api/inventory/stock/ensure", "POST")'
+      :saveLabel='t("skuCreateSubmit", "新建")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="form-grid">
         <select x-field :label='t("skuColWarehouse", "仓库")' class="form-select" id="sku-new-warehouse" name="warehouseId" required>
                 <option value="">{{ t("invCreateWhPh", "选择仓库") }}</option>
@@ -38,9 +36,5 @@
                 {{end}}
             </select>
         <textarea x-field :label='t("skuRemark", "备注")' wide class="form-textarea" id="sku-new-remark" name="remark" rows="2" maxlength="500"></textarea>
-    </div>
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        {{if canAccess("/api/inventory/stock/ensure", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("skuCreateSubmit", "新建") }}</button>{{end}}
     </div>
 </form>

@@ -99,12 +99,14 @@
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
                 </td>
                 <td data-label="{{t("invTrColStatus", "状态")}}">
-                    {{if r.Status == "completed"}}{{badge("success", t("invTrCompleted", "已完成"))}}
-                    {{else if r.Status == "in_transit"}}{{badge("info", t("invTrInTransit", "在途"))}}
-                    {{else if r.Status == "pending"}}{{badge("warning", t("invTrStatusPend", "待出货"))}}
-                    {{else if r.Status == "requested"}}{{badge("warning", t("invTrRequested", "待审批"))}}
-                    {{else if r.Status == "rejected"}}{{badge("danger", t("invTrRejected", "已驳回"))}}
-                    {{else}}{{badge("mute", t("invTrCancelled", "已取消"))}}{{end}}
+                    <template x-switch="r.Status">
+                        <template x-case="completed"><span x-badge tone="success" t="invTrCompleted">已完成</span></template>
+                        <template x-case="in_transit"><span x-badge tone="info" t="invTrInTransit">在途</span></template>
+                        <template x-case="pending"><span x-badge tone="warning" t="invTrStatusPend">待出货</span></template>
+                        <template x-case="requested"><span x-badge tone="warning" t="invTrRequested">待审批</span></template>
+                        <template x-case="rejected"><span x-badge tone="danger" t="invTrRejected">已驳回</span></template>
+                        <template x-default><span x-badge tone="mute" t="invTrCancelled">已取消</span></template>
+                    </template>
                     {{if r.ApprovedName != ""}}<span class="move-meta">{{r.ApprovedName}}</span>{{end}}
                 </td>
                 <td data-label="{{t("invTrColItems", "品类数")}}">{{r.ItemCount}}</td>

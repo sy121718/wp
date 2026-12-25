@@ -135,22 +135,20 @@
                 <td data-label="{{ t("purColWarehouse", "收货仓") }}">{{o.WarehouseName}}</td>
                 <td t:data-label="purColStatus|单据状态">
                     <template x-switch="o.Status">
-                        <template x-case="draft">{{badge("mute", t("purStatDraft", "草稿"))}}</template>
-                        <template x-case="ordered">{{badge("mute", t("purStatOrdered", "已下单"))}}</template>
-                        <template x-case="partial">{{badge("warning", t("purStatPartial", "部分到货"))}}</template>
-                        <template x-case="received">{{badge("success", t("purStatReceived", "已到货"))}}</template>
-                        <template x-case="exception">{{badge("danger", t("purHasException", "异常"))}}</template>
-                        <template x-case="finished">{{badge("mute", t("purStatFinished", "已完结"))}}</template>
-                        <template x-case="cancelled">{{badge("mute", t("purStatCanceled", "已取消"))}}</template>
-                        <template x-default>{{badge("mute", o.Status)}}</template>
+                        <template x-case="draft"><span x-badge tone="mute" t="purStatDraft">草稿</span></template>
+                        <template x-case="ordered"><span x-badge tone="mute" t="purStatOrdered">已下单</span></template>
+                        <template x-case="partial"><span x-badge tone="warning" t="purStatPartial">部分到货</span></template>
+                        <template x-case="received"><span x-badge tone="success" t="purStatReceived">已到货</span></template>
+                        <template x-case="exception"><span x-badge tone="danger" t="purHasException">异常</span></template>
+                        <template x-case="finished"><span x-badge tone="mute" t="purStatFinished">已完结</span></template>
+                        <template x-case="cancelled"><span x-badge tone="mute" t="purStatCanceled">已取消</span></template>
+                        <template x-default><span x-badge tone="mute">{{o.Status}}</span></template>
                     </template>
                 </td>
                 <td data-label="{{ t("purColProgress", "收货进度") }}">
-                    {{receivedText := t("purColReceived", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
-                    {{outstandingText := t("purOutstanding", "未入库") + " " + o.OutstandingQuantity}}
-                    {{badge("mute", receivedText)}}
-                    {{badge(o.OutstandingQuantity > 0 ? "warn" : "ok", outstandingText)}}
-                    {{badge("mute", sprintf("%v%%", o.ProgressPercent))}}
+                    <span x-badge tone="mute">{{ t("purColReceived", "已入库") }} {{ o.ReceivedQuantity }} / {{ o.TotalQuantity }}</span>
+                    <span x-badge :tone='o.OutstandingQuantity > 0 ? "warn" : "ok"'>{{ t("purOutstanding", "未入库") }} {{ o.OutstandingQuantity }}</span>
+                    <span x-badge tone="mute">{{ sprintf("%v%%", o.ProgressPercent) }}</span>
                 </td>
                 <td data-label="{{ t("purColOrderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
                 <td x-row-actions>

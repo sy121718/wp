@@ -136,12 +136,12 @@
                     </span>
                 </td>
                 <td data-label="{{ t("srcStatsRelated", "关联方") }}">
-                    {{if s.RelatedParty}}{{badge("info", t("srcHasRelation", "关联方"))}}
-                    {{else}}{{badge("mute", t("srcNoRelation", "非关联方"))}}{{end}}
+                    {{if s.RelatedParty}}<span x-badge tone="info" t="srcHasRelation">关联方</span>
+                    {{else}}<span x-badge tone="mute" t="srcNoRelation">非关联方</span>{{end}}
                 </td>
                 <td data-label="{{ t("srcColStatus", "状态") }}">
-                    {{if s.Status == "disabled"}}{{badge("warning", t("srcStatusOff", "已停用"))}}
-                    {{else}}{{badge("success", t("srcStatusActive", "启用中"))}}{{end}}
+                    {{if s.Status == "disabled"}}<span x-badge tone="warning" t="srcStatusOff">已停用</span>
+                    {{else}}<span x-badge tone="success" t="srcStatusActive">启用中</span>{{end}}
                 </td>
                 <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td x-row-actions>

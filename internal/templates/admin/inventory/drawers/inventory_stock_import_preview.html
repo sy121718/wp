@@ -13,60 +13,54 @@
         （{{ .WarehouseCode }}）
     </p>
 
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr>
-                <th>{{ t("impColRow", "行") }}</th>
-                <th>{{ t("impColRaw", "表中的编码 / 名称") }}</th>
-                <th>{{ t("impColMatched", "匹配到的仓库 SKU") }}</th>
-                <th>{{ t("impColCur", "当前在库") }}</th>
-                <th>{{ t("impColTarget", "目标在库") }}</th>
-                <th>{{ t("impColDelta", "差额") }}</th>
-            </tr>
-            </thead>
-            <tbody>
-            {{range _, r := .Rows}}
-            <tr data-import-row>
-                <td data-label="{{ t("impColRow", "行") }}">{{ r.Index }}</td>
-                <td data-label="{{ t("impColRaw", "表中的编码 / 名称") }}">
-                    <div class="cell-stack">
-                        {{if r.RawSKU}}<code>{{ r.RawSKU }}</code>{{end}}
-                        {{if r.RawName}}<span class="move-meta">{{ r.RawName }}</span>{{end}}
-                    </div>
-                </td>
-                <td data-label="{{ t("impColMatched", "匹配到的仓库 SKU") }}">
-                    {{if r.MatchedStockID}}
-                    <code>{{ r.MatchedSKU }}</code>
-                    {{if r.MatchedBy == "fuzzy"}}{{badge("warning", t("impFuzzy", "模糊匹配"))}}{{end}}
-                    {{if r.MatchedName}}<span class="move-meta">{{ r.MatchedName }}</span>{{end}}
-                    <input type="hidden" name="stockId" value="{{ r.MatchedStockID }}">
-                    {{else}}
-                    {{badge("mute", t("impUnmatched", "未匹配"))}}
-                    <label class="checkbox">
-                        <input type="checkbox" name="createNew" value="1" checked>
-                        {{ t("impCreateNew", "显式新建仓库 SKU") }}
-                    </label>
-                    <input type="hidden" name="skuCode" value="{{ r.RawSKU }}">
-                    <input type="hidden" name="name" value="{{ r.RawName }}">
-                    {{end}}
-                </td>
-                <td data-label="{{ t("impColCur", "当前在库") }}">
-                    {{if r.MatchedStockID}}{{ r.CurrentQuantity }}{{else}}—{{end}}
-                </td>
-                <td data-label="{{ t("impColTarget", "目标在库") }}">
-                    <input class="form-input" type="number" name="targetQuantity" :value='r.RawQuantity' inputmode="numeric" step="1" min="0">
-                </td>
-                <td data-label="{{ t("impColDelta", "差额") }}">
-                    {{if r.MatchedStockID}}
-                    {{if r.Delta > 0}}+{{ r.Delta }}{{else}}{{ r.Delta }}{{end}}
-                    {{else}}—{{end}}
-                </td>
-            </tr>
-            {{end}}
-            </tbody>
-        </table>
-    </div>
+    <table x-table class="data-table data-table-wide">
+        <template x-slot="head">
+            <th t="impColRow">行</th>
+            <th t="impColRaw">表中的编码 / 名称</th>
+            <th t="impColMatched">匹配到的仓库 SKU</th>
+            <th t="impColCur">当前在库</th>
+            <th t="impColTarget">目标在库</th>
+            <th t="impColDelta">差额</th>
+        </template>
+        {{range _, r := .Rows}}
+        <tr data-import-row>
+            <td data-label="{{ t("impColRow", "行") }}">{{ r.Index }}</td>
+            <td data-label="{{ t("impColRaw", "表中的编码 / 名称") }}">
+                <div class="cell-stack">
+                    {{if r.RawSKU}}<code>{{ r.RawSKU }}</code>{{end}}
+                    {{if r.RawName}}<span class="move-meta">{{ r.RawName }}</span>{{end}}
+                </div>
+            </td>
+            <td data-label="{{ t("impColMatched", "匹配到的仓库 SKU") }}">
+                {{if r.MatchedStockID}}
+                <code>{{ r.MatchedSKU }}</code>
+                {{if r.MatchedBy == "fuzzy"}}<span x-badge tone="warning" t="impFuzzy">模糊匹配</span>{{end}}
+                {{if r.MatchedName}}<span class="move-meta">{{ r.MatchedName }}</span>{{end}}
+                <input type="hidden" name="stockId" value="{{ r.MatchedStockID }}">
+                {{else}}
+                <span x-badge tone="mute" t="impUnmatched">未匹配</span>
+                <label class="checkbox">
+                    <input type="checkbox" name="createNew" value="1" checked>
+                    {{ t("impCreateNew", "显式新建仓库 SKU") }}
+                </label>
+                <input type="hidden" name="skuCode" value="{{ r.RawSKU }}">
+                <input type="hidden" name="name" value="{{ r.RawName }}">
+                {{end}}
+            </td>
+            <td data-label="{{ t("impColCur", "当前在库") }}">
+                {{if r.MatchedStockID}}{{ r.CurrentQuantity }}{{else}}—{{end}}
+            </td>
+            <td data-label="{{ t("impColTarget", "目标在库") }}">
+                <input class="form-input" type="number" name="targetQuantity" :value='r.RawQuantity' inputmode="numeric" step="1" min="0">
+            </td>
+            <td data-label="{{ t("impColDelta", "差额") }}">
+                {{if r.MatchedStockID}}
+                {{if r.Delta > 0}}+{{ r.Delta }}{{else}}{{ r.Delta }}{{end}}
+                {{else}}—{{end}}
+            </td>
+        </tr>
+        {{end}}
+    </table>
 
     <input x-field :label='t("impRemark", "盘点备注")' class="form-input" id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
