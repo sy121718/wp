@@ -1,0 +1,31 @@
+# 注意：任务书提及“随附两份 TSV”，但本次会话与仓库均未附带源 TSV；本表覆盖 admin-ui-bundle.ts 直接导入的 8 个核心/DawnUI 已有模块及全部 11 类取舍（含五项核验与源码字节证据）。
+类型	名称	判定	go_wp实际路径	是否打进后台首包	源大小(raw/gz)	模板消费者文件数	源码	绑定	实际加载	真实页面	测试	取舍与拆包结论
+模块	primitives.ts	统一现有实现	pkg/view/ui/src/js/ui/primitives.ts	是（高频基座）	13100B / ~3700B	全局弹层依赖	有	WBUI.layer/popover/roving	是	是	design-system-browser.test.cjs	全局高频必留首包；补齐断链裁剪与 popover 滚动/resize 清理
+模块	spring.ts	直接复用	pkg/view/ui/src/js/ui/spring.ts	是（微交互复用）	22400B / ~5100B	多微交互依赖	有	WBUI.spring	是	展示页	interaction-browser.test.cjs	保留现有实现，不另引物理动画库；减动效直接到终态
+模块	_util.ts	直接复用	pkg/view/ui/src/js/ui/_util.ts	是（核心运行时）	14700B / ~5200B	全局依赖	有	WBUI.mount/dispose/scan	是	是	interaction-browser.test.cjs	全局核心运行时，必留首包
+模块	lazy-controls.ts	直接复用	pkg/view/ui/src/js/ui/lazy-controls.ts	是（按需loader）	按需注册表	低频/富编辑器	有	WBUI.lazy	是	是	TestWorkbench	保留用于真正大体积低频控件，避免拆 1-2KB 小模块增加冷请求数
+模块	split_button.ts	统一现有实现	pkg/view/ui/src/js/ui/split_button.ts	是	6487B / 1938B	0（展示页已接入）	有	data-wb-split-btn	是	展示页	design-system-browser.test.cjs	场景①已加固（空菜单自动隐藏 toggle、禁项跳过、Tab 关闭、链接不抢焦点）
+模块	scrub.ts	统一现有实现	pkg/view/ui/src/js/ui/scrub.ts	是	19208B / 5056B	0（展示页已接入）	有	data-wb-stepper/scrub	是	展示页	design-system-browser.test.cjs	场景②已加固（min 偏移修复、cancel/Esc 恢复初值、next-tick click 抑制）
+模块	vernier.ts	统一现有实现	pkg/view/ui/src/js/ui/vernier.ts	是	11358B / 3332B	0（展示页已接入）	有	data-wb-vernier	是	展示页	design-system-browser.test.cjs	场景②已加固（cancel/lostpointercapture/Esc 恢复初值无 change）
+模块	reset_dot.ts	统一现有实现	pkg/view/ui/src/js/ui/reset_dot.ts	是	6210B / 1987B	0（展示页已接入）	有	data-wb-reset-dot	是	展示页	design-system-browser.test.cjs	场景②已加固（迁移 WBUI.mount、声明式 data-reset-for/default）
+模块	swipe_check.ts	统一现有实现	pkg/view/ui/src/js/ui/swipe_check.ts	是	10515B / 2898B	0（展示页已接入）	有	data-swipe-check	是	展示页	design-system-browser.test.cjs	场景③已加固（跳过 touch 防滚屏误选、排除隐藏/禁用行、支持外部 form）
+模块	guarded_switch.ts	统一现有实现	pkg/view/ui/src/js/ui/guarded_switch.ts	是	8154B / 1963B	0（展示页已接入）	有	data-wb-guarded-switch/opt-switch	是	展示页	design-system-browser.test.cjs	场景④已加固（seq 乱序丢弃、aria-busy+慢转圈、Esc 合盖）
+模块	check_count.ts	统一现有实现	pkg/view/ui/src/js/ui/check_count.ts	是	4383B / 1820B	后台批量条	有	data-check-count	是	是	design-system-browser.test.cjs	迁移 WBUI.mount，支持外部 form 关联并排除隐藏/禁用行
+模块	inline_edit.ts	暂缓	pkg/view/ui/src/js/ui/inline_edit.ts	是	8341B / 2237B	0	有	x-inline-edit	是	否	无	仅修复 saved 兜底对比度色值；1-2KB 小模块不单独拆请求
+模块	push_range.ts	暂缓	pkg/view/ui/src/js/ui/push_range.ts	是	4192B / 1301B	0	有	x-push-range	是	否	无	仅 1.3KB gz，本期不额外拆 HTTP 请求
+模块	aspect_lock.ts	暂缓	pkg/view/ui/src/js/ui/aspect_lock.ts	是	4635B / 1330B	0	有	x-aspect-lock	是	否	无	仅 1.3KB gz，保留待业务接入
+模块	token_search.ts	暂缓	pkg/view/ui/src/js/ui/token_search.ts	是	10025B / 2392B	0	有	x-token-search	是	否	无	仅 2.4KB gz，保留待筛选升级
+模块	privacy_mask.ts	直接复用	pkg/view/ui/src/js/ui/privacy_mask.ts	是	3790B / 1230B	2	有	data-wb-private	是	是	mcp_token_created	已有真实业务消费
+模块	priority_toolbar.ts	暂缓	pkg/view/ui/src/js/ui/priority_toolbar.ts	是	5416B / 1691B	0	有	data-wb-priority-toolbar	是	否	无	仅 1.7KB gz，保留待工具栏接入
+模块	count_ring.ts	直接复用	pkg/view/ui/src/js/ui/count_ring.ts	是	5057B / 1973B	1	有	x-count-ring	是	是	无	已有模板消费，保持稳定
+11类	1. 按钮 (Buttons)	统一现有实现	ui.css; ui/button.jet; split_button.ts	是	—	全局高频	有	.btn/splitButton	是	是	design-system-browser.test.cjs	优先高频主/次/危险/忙碌态与拆分按钮；纯装饰特效暂缓
+11类	2. 勾选与开关 (Checks/Switches)	统一现有实现	ui/checkbox,radio,switch.jet; swipe_check.ts; guarded_switch.ts	是	—	全局高频	有	nativeCheckbox/Radio/Switch	是	是	design-system-browser.test.cjs	场景③与场景④均已实做并通过 Chrome 验收
+11类	3. 滑块与数值 (Sliders/Numeric)	统一现有实现	scrub.ts; vernier.ts; reset_dot.ts	是	—	展示页已接入	有	x-stepper/x-vernier	是	展示页	design-system-browser.test.cjs	场景②已实做拖动取消恢复与复位
+11类	4. 表单 (Forms)	直接复用	form_field.html; form_shell.html; request.ts	是	—	全局高频	有	x-field/x-write	是	是	design-system-browser.test.cjs	保留原生 POST/FormData 与 403 保留输入
+11类	5. 导航与弹层 (Navigation/Overlays)	统一现有实现	modal/drawer/dropdown/popover/tabs.ts	是	—	全局高频	有	x-modal/x-drawer/x-dropdown	是	是	design-system-browser.test.cjs	统一走 WBUI.layer/popover/roving
+11类	6. 列表与表格 (Lists/Tables)	统一现有实现	table_shell.html; tree-table.ts; swipe_check.ts	是	—	全局高频	有	x-table/data-tree-table	是	是	design-system-browser.test.cjs	跳过隐藏/禁用行，触屏不误选
+11类	7. 加载 (Loading)	补齐缺口	ui.css (.ui-spinner); ui/spinner.jet; skeleton.html	是	—	展示页/后台	有	uiSpinner/x-skeleton	是	展示页	design-system-browser.test.cjs	减动效模式静止虚环，不跑空转动画
+11类	8. 反馈 (Feedback)	统一现有实现	alert_shell.html; toast.ts; confirm.ts	是	—	全局高频	有	x-alert/WBUI.toast	是	是	design-system-browser.test.cjs	错误区不丢输入，确认框入 layer 栈
+11类	9. 文字与数字 (Text/Digits)	暂缓	pkg/builder/components/matrixdigits	否（仅构建器）	—	仅站点画布	有	构建器组件	按需	按需	—	不引入后台纯装饰文字动效
+11类	10. 图表 (Charts)	暂缓	budget_gauge/spending_donut/dot_bars/forecast_band.jet	否	—	1处	有	x-*	未进首包	部分	ui_css_test.go	任务书明确不引入新图表引擎
+11类	11. 三维模型 (3D Models)	不适用	无	否	—	0	无	无	否	否	无	任务书明确排除三维模型

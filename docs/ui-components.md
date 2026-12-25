@@ -867,3 +867,41 @@ Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_control
   - 配合 `<form data-auto-filter>` 使用时，行内分段与单选点击即刷新；
   - 多选下拉支持「**停顿 800ms 局部刷新 + 点空白关闭立即合并提交**」（`debounce="800"`）：勾选期间弹层不闪关、多次勾选/连续点 `×` 合并为 1 次局部刷新并用 `AbortController` 中止在途旧请求，关闭弹层时若已通过局部防抖同步则不重复发请求。
 
+## 11. 设计系统尺寸档位、新增原生控件块与离线展示页
+
+### 11.1 三档控件高度与交互边框令牌
+
+- `pkg/view/ui/assets/css/ui.css` 定义 `--ui-control-h-sm: 28px`、`--ui-control-h-md: 36px`、`--ui-control-h-lg: 42px` 与 `--ui-icon-{sm,md,lg}`（14 / 16 / 20px）。
+- 同行对齐使用：紧凑 `btn-sm` / `form-input--sm` / `form-select--compact`（28px），默认 `btn` / `form-input` / `form-select` / `.wb-stepper` / `.wbd-trigger`（36px），大号 `btn-lg` / `form-input--lg` / `form-select--lg`（42px）。增强 `.wbs` 自动通过 `:has(> .form-select--compact|--lg)` 继承高度。
+- **历史契约保留**：`.form-select.form-select--sm` 保持 36px 双类规则供顶栏语言切换使用；需要 28px 原生或增强下拉时请使用 `.form-select--compact`。
+- 可交互控件边框统一消费 `--sky-c-border-input`（浅色 `#89898e` 3.48:1，暗色 `#85858c` 4.44:1/5.02:1，均 ≥3:1）；`--c-border-strong` 仅用于非交互装饰分隔线。
+
+### 11.2 新增纯原生 Jet 控件块（`pkg/view/ui/templates/ui/`）
+
+以下块不新增 `x-*` 模板语法，直接 `import` + `yield` 使用，无 JS 亦可工作：
+
+- `button.jet`：`uiButton(label, variant, size, disabled, ...)`
+- `input.jet`：`uiInput`、`uiSelectOpen` / `uiSelectClose`
+- `radio.jet`：`nativeRadio`（对应 `.radio`）
+- `switch.jet`：`nativeSwitch`（纯 CSS `role="switch"`，保留 `name` / `value` / `FormData`；`optimistic=true` 时挂载 `[data-wb-opt-switch]` 异步状态钩子）
+- `separator.jet`：`uiSeparator(orientation="horizontal"|"vertical")`
+- `spinner.jet`：`uiSpinner(size="sm"|"md"|"lg", label="")`（传 `label` 输出 `role="status"`，省略保持 `aria-hidden`；减动效模式静止虚环）
+
+### 11.3 四个微交互场景与弹层加固
+
+- **拆分按钮**（`split_button.jet` / `split_button.ts`）：新增 `showToggle=true`、`disabled=false` 与 `splitButtonLink`；无可用菜单项时自动隐藏空箭头并标 `data-split-single="1"`，键盘漫游跳过禁用项，`Tab` 关闭非模态菜单，链接点击不抢焦点。
+- **数值精调与复位**（`scrub.ts` / `vernier.ts` / `reset_dot.ts`）：`pointercancel` / `lostpointercapture` / `Escape` 恢复拖动前初值且不派发 `change`（`WBUI.dispose` 保留当前值）；`reset_dot` 迁移 `WBUI.mount`，支持 `data-reset-for` / `data-reset-default` 声明式绑定默认值。
+- **表格跨行勾选与树表隐藏**（`swipe_check.ts` / `check_count.ts`）：跳过 `pointerType === 'touch'` 避免手机滚屏误选；排除 `disabled` 与 `tr[hidden]` 行；支持外部 `form` 关联的批量表单与 `data-check-all[form]`。
+- **乐观状态开关与保险盖**（`guarded_switch.ts`）：增加单调 `seq` 乱序响应丢弃、`aria-busy="true"` 与 220ms 延迟转圈、`wbui:switch-cancel` 事件及定时器清理；保护盖按 `Escape` 合盖并恢复焦点。保护盖与动画不可替代服务端鉴权或危险操作二次确认。
+- **弹层叠层**：`modal.ts` 对无 `id` 弹窗生成唯一层 ID；`confirm.ts` 入/出 `WBUI.layer` 并恢复焦点；`drawer.ts` 在打开脏改确认框前重新压栈以保证取消确认后 `Esc` 仍可关闭抽屉；`primitives.ts` 补齐断链裁剪与 `popover` 滚动/resize 清理。
+
+### 11.4 独立离线组件展示页与回归测试
+
+```bash
+go run ./cmd/ui-showcase
+# 默认仅监听回环：http://127.0.0.1:18080/
+node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
+```
+
+对照表与验收报告见 [docs/ui-design-system/](ui-design-system/report.md)（[shadcn-66-audit.tsv](ui-design-system/shadcn-66-audit.tsv)、[dawnui-audit.tsv](ui-design-system/dawnui-audit.tsv)）。
+
