@@ -31,6 +31,9 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			return buttons["product.publish_attempts"] && method == http.MethodGet && path == "/api/product/publish-attempts"
 		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "发布历史"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -43,9 +43,9 @@
             </form>
             {{end}}
             {{if canCreate}}
-            <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                    data-drawer-title="{{ t("attrNewSubmit", "新建属性组") }}"
-                    data-drawer-src="{{ route("admin.product.attributesNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("attrNewSubmit", "新建属性组") }}</button>
+            <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    :src='route("admin.product.attributesNew", "project", selectedProject, "drawer", "1")'
+                    t:title="attrNewSubmit|新建属性组">＋ <span t="attrNewSubmit">新建属性组</span></button>
             {{end}}
         </template>
 

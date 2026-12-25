@@ -291,6 +291,9 @@ func productPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 			}
 			return false
 		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
@@ -340,6 +343,9 @@ func productPageRequestFor(t *testing.T, h *ProductHandle, route, target string)
 				return true
 			}
 			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

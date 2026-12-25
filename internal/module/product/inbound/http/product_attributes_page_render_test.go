@@ -24,10 +24,14 @@ func attributesPageRequest(t *testing.T, h *ProductHandle, target string) *httpt
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			switch method + " " + path {
 			case "POST /api/product/attribute/create", "POST /api/product/attribute/update",
-				"POST /api/product/attribute/delete", "POST /api/product/attribute/bulk-delete":
+				"POST /api/product/attribute/delete", "POST /api/product/attribute/bulk-delete",
+				"GET /admin/product-attributes/new":
 				return true
 			}
 			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

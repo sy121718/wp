@@ -3,7 +3,16 @@
 {{block tagRuleText(rt=(isset(.rt) ? .rt : ""), rv=(isset(.rv) ? .rv : nil))}}
 <template x-switch="rt">
     <template x-case="new_arrival">{{if rv.HasDays}}{{t("tagNewDesc", "上架 {days} 天内", map("days", rv.Days))}}{{else}}{{t("tagRuleArgsBad", "参数不合法")}}{{end}}</template>
-    <template x-case="price_range">{{if rv.HasMinPrice}}{{if rv.HasMaxPrice}}{{t("tagPriceBoth", "价格 {min} ~ {max}", map("min", rv.MinPrice, "max", rv.MaxPrice))}}{{else}}{{t("tagPriceMin", "价格 ≥ {min}", map("min", rv.MinPrice))}}{{end}}{{else if rv.HasMaxPrice}}{{t("tagPriceMax", "价格 ≤ {max}", map("max", rv.MaxPrice))}}{{else}}{{t("tagRuleArgsBad", "参数不合法")}}{{end}}</template>
+    <template x-case="price_range">
+        {{if rv.HasMinPrice}}
+            {{if rv.HasMaxPrice}}{{t("tagPriceBoth", "价格 {min} ~ {max}", map("min", rv.MinPrice, "max", rv.MaxPrice))}}
+            {{else}}{{t("tagPriceMin", "价格 ≥ {min}", map("min", rv.MinPrice))}}{{end}}
+        {{else if rv.HasMaxPrice}}
+            {{t("tagPriceMax", "价格 ≤ {max}", map("max", rv.MaxPrice))}}
+        {{else}}
+            {{t("tagRuleArgsBad", "参数不合法")}}
+        {{end}}
+    </template>
     <template x-case="on_sale">{{t("tagSaleDesc", "有划线价（对比价高于售价）")}}</template>
     <template x-default>{{t("tagRuleUnknown", "未知规则类型：{type}", map("type", rt))}}</template>
 </template>

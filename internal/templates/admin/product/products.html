@@ -5,7 +5,12 @@
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
-{{base := route("admin.product.index")}}{{reset := route("admin.product.index", "project", selectedProject)}}{{if isset(.MineOnly)}}{{if .MineOnly}}{{base = route("admin.product.mine")}}{{reset = route("admin.product.mine", "project", selectedProject)}}{{end}}{{end}}
+{{base := route("admin.product.index")}}
+{{reset := route("admin.product.index", "project", selectedProject)}}
+{{if isset(.MineOnly) && .MineOnly}}
+    {{base = route("admin.product.mine")}}
+    {{reset = route("admin.product.mine", "project", selectedProject)}}
+{{end}}
 {{warehouseOptions := .WarehouseOptions}}
 {{fKeyword := .Query.Keyword}}
 {{fStatuses := .Query.Statuses}}
@@ -179,7 +184,10 @@
                                         {{if idx < 12}}
                                         <li class="peek-row{{if !v.Enabled}} is-muted{{end}}">
                                             <span class="peek-label">
-                                                <span class="peek-primary" data-variant-opts="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">{{if v.SKUCode != ""}}{{v.SKUCode}}{{else}}—{{end}}</span>
+                                                <span class="peek-primary"
+                                                      data-variant-opts='{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}'>
+                                                    {{if v.SKUCode != ""}}{{v.SKUCode}}{{else}}—{{end}}
+                                                </span>
                                                 {{if v.SKUCode != "" && len(v.OptionValues) > 2}}<span class="peek-sub text-mono">{{v.SKUCode}}</span>{{end}}
                                             </span>
                                             <span class="peek-metrics">
@@ -240,11 +248,39 @@
                     </td>
 
                     {{categoryName := ""}}{{categoryCount := 0}}
-                    {{range _, c := .Categories}}{{range _, id := p.CategoryIDs}}{{if c.ID == id}}{{categoryCount = categoryCount + 1}}{{if categoryName == "" || c.ID == p.PrimaryCategoryID}}{{categoryName = c.Name}}{{end}}{{end}}{{end}}{{end}}
-                    <td data-label="{{ t("pCats", "分类") }}">{{if categoryName != ""}}{{categoryName}}{{if categoryCount > 1}} {{badge("mute", sprintf("+%v", categoryCount - 1))}}{{end}}{{else}}—{{end}}</td>
+                    {{range _, c := .Categories}}
+                        {{range _, id := p.CategoryIDs}}
+                            {{if c.ID == id}}
+                                {{categoryCount = categoryCount + 1}}
+                                {{if categoryName == "" || c.ID == p.PrimaryCategoryID}}{{categoryName = c.Name}}{{end}}
+                            {{end}}
+                        {{end}}
+                    {{end}}
+                    <td t:data-label="pCats|分类">
+                        {{if categoryName != ""}}
+                            {{categoryName}}
+                            {{if categoryCount > 1}} {{badge("mute", sprintf("+%v", categoryCount - 1))}}{{end}}
+                        {{else}}
+                            —
+                        {{end}}
+                    </td>
                     {{brandName := ""}}{{range _, b := .Brands}}{{if b.ID == p.BrandID}}{{brandName = b.Name}}{{end}}{{end}}
-                    <td data-label="{{ t("pBrand", "品牌") }}">{{if brandName != ""}}{{brandName}}{{else}}—{{end}}</td>
-                    <td data-label="{{ t("pTagsTitle", "标签") }}">{{if len(p.TagIDs) > 3}}{{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}{{else}}{{tagCount := 0}}{{range _, tag := .Tags}}{{range _, id := p.TagIDs}}{{if tag.ID == id}}{{if tagCount > 0}}、{{end}}{{tag.Name}}{{tagCount = tagCount + 1}}{{end}}{{end}}{{end}}{{if tagCount == 0}}—{{end}}{{end}}</td>
+                    <td t:data-label="pBrand|品牌">{{if brandName != ""}}{{brandName}}{{else}}—{{end}}</td>
+                    <td t:data-label="pTagsTitle|标签">
+                        {{if len(p.TagIDs) > 3}}
+                            {{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}
+                        {{else}}
+                            {{tagCount := 0}}
+                            {{range _, tag := .Tags}}
+                                {{range _, id := p.TagIDs}}
+                                    {{if tag.ID == id}}
+                                        {{if tagCount > 0}}、{{end}}{{tag.Name}}{{tagCount = tagCount + 1}}
+                                    {{end}}
+                                {{end}}
+                            {{end}}
+                            {{if tagCount == 0}}—{{end}}
+                        {{end}}
+                    </td>
                     <td data-label="{{ t("pRating", "评分") }}">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{else}}—{{end}}</td>
                     <td data-label="{{ t("pRatingHeader", "评分数") }}">{{p.Rating.RatingCount}}</td>
                     <td data-label="{{ t("pViewsCol", "浏览（30 天）") }}">{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
@@ -305,12 +341,9 @@
         </form>
         {{end}}
         {{if canDelete}}
-        <form data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" method="post" action="/api/product/delete"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("product-del-%s", p.ID)' action="/api/product/delete" reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{p.ID}}">
-            <div data-write-result></div>
         </form>
         {{end}}
     </div>

@@ -24,7 +24,14 @@
                 <a class="hint hint-end" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
             {{if isset(.NewDays)}}{{if .NewDays > 0}}
-            <p class="hint">{{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}{{if newKey == "1"}} · <a href="{{safeURL(uNewOff)}}" :data-read-src="hNewOff" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poShowAllRank", "看全部排行") }}</a>{{else}} · <a href="{{safeURL(uNewOn)}}" :data-read-src="hNewOn" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poNewOnly", "只看新品排行") }}</a>{{end}}</p>
+            <p class="hint">
+                {{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}
+                {{if newKey == "1"}}
+                 · <a href="{{safeURL(uNewOff)}}" :data-read-src="hNewOff" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poShowAllRank", "看全部排行") }}</a>
+                {{else}}
+                 · <a href="{{safeURL(uNewOn)}}" :data-read-src="hNewOn" data-read-target="#po-split" data-read-swap="outerHTML">{{ t("poNewOnly", "只看新品排行") }}</a>
+                {{end}}
+            </p>
             {{end}}{{end}}
             {{if !isset(.TopProducts) || len(.TopProducts) == 0}}
             <p class="hint">{{ t("poNoData", "这段时间还没有销量数据。") }}</p>

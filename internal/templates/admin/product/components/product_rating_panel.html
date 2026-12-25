@@ -21,7 +21,7 @@
 </template>
 
             {{if len(rating.Items) == 0}}
-            <tr><td colspan="{{if canDelete}}4{{else}}3{{end}}" class="text-mute text-sm">{{t("pRatingsEmpty", "这个商品还没有评分。")}}</td></tr>
+            <tr><td x-empty-cell><span class="text-mute text-sm">{{t("pRatingsEmpty", "这个商品还没有评分。")}}</span></td></tr>
             {{end}}
             {{range _, r := rating.Items}}
             <tr>
@@ -29,9 +29,9 @@
                 <td data-label="{{t("pRatingsSrc", "来源")}}">{{r.Source}}</td>
                 <td data-label="{{t("pRatingsTime", "时间")}}">{{formatTime(r.CreatedAt)}}</td>
                 <td x-row-actions>
-                    <form data-write data-dirty-guard method="post" action="/api/product/rating/delete" data-write-target="#product-ratings-{{rating.ProductID}}" data-write-swap="outerHTML"
-                          data-confirm="{{t("pRatingDelAsk", "删除该条评分？商品的平均分与条数会随之重算。")}}">
-                        {{csrfField()}}
+                    <form x-action method="post" action="/api/product/rating/delete"
+                          :target='sprintf("#product-ratings-%s", rating.ProductID)' swap="outerHTML"
+                          t:confirm="pRatingDelAsk|删除该条评分？商品的平均分与条数会随之重算。">
                         <input type="hidden" name="projectId" value="{{rating.ProjectID}}">
                         <input type="hidden" name="id" value="{{r.ID}}">
                         <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{t("uiActDel", "删除")}}</button>

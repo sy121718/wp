@@ -52,7 +52,9 @@
                 <legend>{{ t("pNewAttrs", "引用的属性组（可多选，可留空）") }}</legend>
                 {{range _, a := .Attributes}}
                 <label class="var-value">
-                    <input type="checkbox" name="attributeIds" value="{{a.ID}}"> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
+                    <input type="checkbox" name="attributeIds" value="{{a.ID}}">
+                    {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
+                    {{if a.IsVariation}} {{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
                 </label>
                 {{end}}
             </fieldset>

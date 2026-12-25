@@ -264,7 +264,8 @@
                 <details class="variant-attr-fold">
                     <summary class="variant-attr-summary">
                         <label class="var-value">
-                            <input type="checkbox" name="attributeIds" form="product-edit-main" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
+                            <input type="checkbox" name="attributeIds" form="product-edit-main" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}>
+                            {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                         </label>
                         {{if a.IsVariation}}{{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
                         <a class="text-sm text-mute" href="{{ queryURL("/admin/product-attributes/edit", "project", selectedProject, "id", a.ID) }}">{{ t("pAttrManageVals", "选项值") }}</a>
@@ -303,7 +304,18 @@
         {{end}}
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
                 <table class="data-table data-table-wide">
-                    <thead><tr><th>{{ t("pVarNameCol", "变体") }}</th><th>SKU</th><th>{{ t("pPrice", "折扣价") }}</th><th>{{ t("pComparePrice", "售价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("ovColAvail", "可用库存") }}</th><th>{{ t("pOn", "启用") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pActions", "操作") }}</th>{{end}}</tr></thead>
+                    <thead>
+                        <tr>
+                            <th t="pVarNameCol">变体</th>
+                            <th>SKU</th>
+                            <th t="pPrice">折扣价</th>
+                            <th t="pComparePrice">售价</th>
+                            <th t="pCostPrice">成本价</th>
+                            <th t="ovColAvail">可用库存</th>
+                            <th t="pOn">启用</th>
+                            {{if hasVariantActions}}<th class="col-actions" t="pActions">操作</th>{{end}}
+                        </tr>
+                    </thead>
                     <tbody data-variant-list>
                     {{if len(p.Variants) == 0}}
                     <tr data-variant-empty><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>

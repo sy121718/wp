@@ -35,7 +35,7 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 			}
 			btns, _ := raw.(map[string]bool)
 			switch method + " " + path {
-			case "POST /api/product/category/create":
+			case "POST /api/product/category/create", "GET /admin/product-categories/new":
 				return btns["product.category_create"]
 			case "POST /api/product/category/update":
 				return btns["product.category_update"]
@@ -43,7 +43,7 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 				return btns["product.category_delete"]
 			case "POST /api/product/category/bulk-delete":
 				return btns["product.category_delete"]
-			case "POST /api/product/brand/create":
+			case "POST /api/product/brand/create", "GET /admin/product-brands/new":
 				return btns["product.brand_create"]
 			case "POST /api/product/brand/update":
 				return btns["product.brand_update"]
@@ -51,7 +51,7 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 				return btns["product.brand_delete"]
 			case "POST /api/product/brand/bulk-delete":
 				return btns["product.brand_delete"]
-			case "POST /api/product/tag/create":
+			case "POST /api/product/tag/create", "GET /admin/product-tags/new":
 				return btns["product.tag_create"]
 			case "POST /api/product/tag/update":
 				return btns["product.tag_update"]
@@ -63,6 +63,9 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 				return btns["product.tag_recalc"]
 			}
 			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

@@ -28,7 +28,15 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
+            {{if boundExists}}
+                {{if boundStatus == "active" || boundStatus == "published"}}
+                    {{badge("success", t("pPubActive", "已上线"))}}
+                {{else}}
+                    {{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
+                {{end}}
+            {{else}}
+                {{badge("mute", t("pPubStatusNone", "未建实例"))}}
+            {{end}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
@@ -56,18 +64,50 @@
     <section class="card card-body">
         <h2 class="card-title">{{ t("tplPublishTitle", "发布详情") }}</h2>
         <dl class="kv">
-            <div class="kv-item"><dt>{{ t("pdPublishStatus", "发布状态") }}</dt><dd>
-                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
-            </dd></div>
-            <div class="kv-item"><dt>{{ t("pdOnlineURL", "线上地址") }}</dt><dd>
-                {{if boundExists}}{{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<code>{{detailPath}}</code>{{end}}
-            </dd></div>
-            <div class="kv-item"><dt>{{ t("pdTplNow", "当前模板") }}</dt><dd>
-                {{if boundName != ""}}{{boundName}}{{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}{{else}}<span class="text-mute">—</span>{{end}}
-            </dd></div>
-            <div class="kv-item"><dt>{{ t("pdRenderMode", "渲染方式") }}</dt><dd>
-                {{if boundExists}}{{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
-            </dd></div>
+            <div class="kv-item">
+                <dt>{{ t("pdPublishStatus", "发布状态") }}</dt>
+                <dd>
+                    {{if boundExists}}
+                        {{if boundStatus == "active" || boundStatus == "published"}}
+                            {{badge("success", t("pPubActive", "已上线"))}}
+                        {{else}}
+                            {{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
+                        {{end}}
+                    {{else}}
+                        {{badge("mute", t("pPubStatusNone", "未建实例"))}}
+                    {{end}}
+                </dd>
+            </div>
+            <div class="kv-item">
+                <dt>{{ t("pdOnlineURL", "线上地址") }}</dt>
+                <dd>
+                    {{if boundExists}}
+                        {{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
+                        {{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
+                    {{else}}
+                        <code>{{detailPath}}</code>
+                    {{end}}
+                </dd>
+            </div>
+            <div class="kv-item">
+                <dt>{{ t("pdTplNow", "当前模板") }}</dt>
+                <dd>
+                    {{if boundName != ""}}{{boundName}}
+                    {{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}
+                    {{else}}<span class="text-mute">—</span>{{end}}
+                </dd>
+            </div>
+            <div class="kv-item">
+                <dt>{{ t("pdRenderMode", "渲染方式") }}</dt>
+                <dd>
+                    {{if boundExists}}
+                        {{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}
+                        {{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}
+                    {{else}}
+                        <span class="text-mute">—</span>
+                    {{end}}
+                </dd>
+            </div>
         </dl>
         <div class="action-row">
             <a class="btn btn-ghost" href="{{ route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product") }}">{{ t("tplManageList", "管理模板") }}</a>
@@ -90,7 +130,13 @@
             <label>{{ t("tplUseTpl", "使用模板") }}
                 <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
                     {{range _, tpl := .Templates}}
-                    <option value="{{tpl.ID}}" {{if tpl.ID == boundID}}selected{{end}}>{{if tpl.ID == defaultID}}{{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{else}}{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{end}}</option>
+                    <option value="{{tpl.ID}}" {{if tpl.ID == boundID}}selected{{end}}>
+                        {{if tpl.ID == defaultID}}
+                            {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
+                        {{else}}
+                            {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
+                        {{end}}
+                    </option>
                     {{end}}
                 </select>
             </label>
@@ -134,7 +180,13 @@
                 <label>{{ t("tplUseTpl", "使用模板") }}
                     <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
                         {{range _, tpl := .Templates}}
-                        <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>{{if tpl.ID == defaultID}}{{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{else}}{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{end}}</option>
+                        <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>
+                            {{if tpl.ID == defaultID}}
+                                {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
+                            {{else}}
+                                {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
+                            {{end}}
+                        </option>
                         {{end}}
                     </select>
                 </label>

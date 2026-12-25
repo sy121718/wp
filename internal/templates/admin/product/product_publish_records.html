@@ -137,10 +137,9 @@
                        可见性由菜单按钮 product.publish_attempts 决定（迁移 673c）。 *}
                     {{if canHistory}}
                     {* 发布历史进右抽屉：留在操作列里会把 20% 的操作列撑宽并压扁其它列。 *}
-                    <button type="button" class="btn btn-sm btn-ghost"
-                            data-drawer-open data-drawer-size="wide"
-                            data-drawer-title="{{t("pPubHistTitle", "发布历史")}}"
-                            data-drawer-src="/api/product/publish-attempts?project={{selectedProject}}&amp;productId={{r.ProductID}}&amp;page=1&amp;drawer=1">{{t("pPubHistTitle", "发布历史")}}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                            :src='queryURL("/api/product/publish-attempts", "project", selectedProject, "productId", r.ProductID, "page", "1", "drawer", "1")'
+                            t:title="pPubHistTitle|发布历史" t="pPubHistTitle">发布历史</button>
                     {{end}}
                     {{if canUpdate}}
                     <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>

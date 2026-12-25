@@ -35,7 +35,15 @@
     <label class="form-label" for="pricing-rounding">{{ t("prApplyRound", "尾数") }}</label>
     <select class="form-select" id="pricing-rounding" name="rounding" aria-label="{{ t("prRoundAria", "尾数处理") }}">
         {{range _, r := pfRoundings}}
-        <option value="{{r.Value}}">{{rounding := r.Value}}{{if rounding == "none"}}{{t("prRoundNone", "不舍入（四舍五入到分）")}}{{else if rounding == "integer"}}{{t("prRoundInt", "向上取整到元")}}{{else if rounding == "end_9"}}{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}{{else if rounding == "end_99"}}{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}{{else}}{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", rounding))}}{{end}}</option>
+        <option value="{{r.Value}}">
+            <template x-switch="r.Value">
+                <template x-case="none">{{t("prRoundNone", "不舍入（四舍五入到分）")}}</template>
+                <template x-case="integer">{{t("prRoundInt", "向上取整到元")}}</template>
+                <template x-case="end_9">{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}</template>
+                <template x-case="end_99">{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}</template>
+                <template x-default>{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", r.Value))}}</template>
+            </template>
+        </option>
         {{end}}
     </select>
 </div>

@@ -16,7 +16,6 @@
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
 {{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasVariantActions := canViewStock}}
-{{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 {{boundExists := .TplPanel?.Bound?.Exists ?? false}}
 {{boundID := .TplPanel?.Bound?.TemplateID ?? ""}}
 {{boundStatus := .TplPanel?.Bound?.Status ?? ""}}
@@ -38,9 +37,9 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if canAssign}}
-            <button type="button" class="btn btn-ghost" data-drawer-open
-                    data-drawer-src="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"
-                    data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
+            <button x-drawer-trigger type="button" class="btn btn-ghost"
+                    :src='queryURL("/admin/products/assign-form", "projectId", selectedProject, "recordId", p.ID)'
+                    t:title="asnTitle|分配" t="asnAction">分配</button>
             {{end}}
             {{if canUpdate}}
             <a class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
@@ -57,8 +56,32 @@
             <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
             <div class="kv-item"><dt>{{ t("pVars", "变体数") }}</dt><dd>{{p.VariantCount}}</dd></div>
             <div class="kv-item"><dt>{{ t("pPriceRange", "价格区间") }}</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}<span x-badge :tone='(a.IsVariation) ? "info" : "mute"'>{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}</span>{{end}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pCats", "分类") }}</dt><dd>{{if len(p.Categories) > 0}}{{range i, c := p.Categories}}{{if i > 0}}、{{end}}{{c.Name}}{{end}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item">
+                <dt>{{ t("pAttrsTitle", "属性引用") }}</dt>
+                <dd>
+                    {{if len(p.Attributes) == 0}}
+                    <span class="text-mute">—</span>
+                    {{else}}
+                    {{range _, a := p.Attributes}}
+                    <span x-badge :tone='(a.IsVariation) ? "info" : "mute"'>
+                        {{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}
+                    </span>
+                    {{end}}
+                    {{end}}
+                </dd>
+            </div>
+            <div class="kv-item">
+                <dt>{{ t("pCats", "分类") }}</dt>
+                <dd>
+                    {{if len(p.Categories) > 0}}
+                        {{range i, c := p.Categories}}
+                            {{if i > 0}}、{{end}}{{c.Name}}
+                        {{end}}
+                    {{else}}
+                        —
+                    {{end}}
+                </dd>
+            </div>
             <div class="kv-item"><dt>{{ t("pBrand", "品牌") }}</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
         </dl>
     </section>
@@ -71,15 +94,31 @@
                 {{if boundStatus == "published" || boundStatus == "active"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}
                 {{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </dd></div>
-            <div class="kv-item"><dt>{{ t("pdOnlineURL", "线上地址") }}</dt><dd>
-                {{if boundExists}}{{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<span class="text-mute">—</span>{{end}}
-            </dd></div>
+            <div class="kv-item">
+                <dt>{{ t("pdOnlineURL", "线上地址") }}</dt>
+                <dd>
+                    {{if boundExists}}
+                        {{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
+                        {{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
+                    {{else}}
+                        <span class="text-mute">—</span>
+                    {{end}}
+                </dd>
+            </div>
             <div class="kv-item"><dt>{{ t("pdTplNow", "当前模板") }}</dt><dd>
                 {{if boundName != ""}}{{boundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
-            <div class="kv-item"><dt>{{ t("pdRenderMode", "渲染方式") }}</dt><dd>
-                {{if boundExists}}{{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
-            </dd></div>
+            <div class="kv-item">
+                <dt>{{ t("pdRenderMode", "渲染方式") }}</dt>
+                <dd>
+                    {{if boundExists}}
+                        {{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}
+                        {{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}
+                    {{else}}
+                        <span class="text-mute">—</span>
+                    {{end}}
+                </dd>
+            </div>
         </dl>
         <div class="action-row">
             <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageTpl", "发布设置与模板") }}</a>
@@ -136,7 +175,7 @@
 </template>
 
                 {{if len(p.Variants) == 0}}
-                <tr><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
+                <tr><td x-empty-cell><span class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</span></td></tr>
                 {{end}}
                 {{range _, v := p.Variants}}
                 <tr>

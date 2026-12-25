@@ -23,7 +23,15 @@
             {{range _, a := .PriceAdjustments}}
             <tr>
                 <td data-label="{{ t("prColTime", "时间") }}">{{formatTime(a.CreatedAt)}}</td>
-                <td data-label="{{ t("prColRule", "规则") }}">{{if a.RuleType == "cost_multiple"}}{{ t("prRuleMultiple", "成本倍数") }}{{else if a.RuleType == "cost_markup"}}{{ t("prRuleMarkup", "成本加价") }}{{else if a.RuleType == "target_margin"}}{{ t("prRuleMargin", "目标毛利") }}{{else if a.RuleType == "fixed_price"}}{{ t("prRuleFixed", "统一售价") }}{{else}}{{t("prRuleUnknown", "未知定价规则：{type}", map("type", a.RuleType))}}{{end}}</td>
+                <td t:data-label="prColRule|规则">
+                    <template x-switch="a.RuleType">
+                        <template x-case="cost_multiple">{{ t("prRuleMultiple", "成本倍数") }}</template>
+                        <template x-case="cost_markup">{{ t("prRuleMarkup", "成本加价") }}</template>
+                        <template x-case="target_margin">{{ t("prRuleMargin", "目标毛利") }}</template>
+                        <template x-case="fixed_price">{{ t("prRuleFixed", "统一售价") }}</template>
+                        <template x-default>{{t("prRuleUnknown", "未知定价规则：{type}", map("type", a.RuleType))}}</template>
+                    </template>
+                </td>
                 <td data-label="SKU"><code>{{a.SKUCode}}</code></td>
                 <td data-label="{{ t("pPrice", "价格") }}">{{amount(a.OldPrice)}} → {{amount(a.NewPrice)}}</td>
                 <td data-label="{{ t("pdColDiff", "差额") }}">{{if a.Diff > 0}}<span class="text-ok">+{{amount(a.Diff)}}</span>{{else}}{{amount(a.Diff)}}{{end}}</td>

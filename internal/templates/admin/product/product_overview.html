@@ -65,7 +65,14 @@
                 <a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
-                <div class="stat-value">{{ .Units }}{{ if .UnitsChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%</span>{{ end }}</div>
+                <div class="stat-value">
+                    {{ .Units }}
+                    {{ if .UnitsChg.HasPrev }}
+                    <span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                        {{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%
+                    </span>
+                    {{ end }}
+                </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Units", "c1") }}{{end}}
             </div>
             <div class="stat-inline-row">
@@ -108,7 +115,17 @@
                 <div class="stat-value">{{ .ReturnedUnits }}</div>
             </div>
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poOvReturnRate", "退货率") }}</div><div class="stat-value-sm">{{ fixed(.ReturnRatePct, 1) }}%{{ if .ReturnRateChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .ReturnRateChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturnRateChg.Pct, 1) }}pp</span>{{ end }}</div></div>
+                <div class="stat-card-inline">
+                    <div class="stat-label">{{ t("poOvReturnRate", "退货率") }}</div>
+                    <div class="stat-value-sm">
+                        {{ fixed(.ReturnRatePct, 1) }}%
+                        {{ if .ReturnRateChg.HasPrev }}
+                        <span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                            {{ if .ReturnRateChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturnRateChg.Pct, 1) }}pp
+                        </span>
+                        {{ end }}
+                    </div>
+                </div>
             </div>
         </div>
     </section>
