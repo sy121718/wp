@@ -126,7 +126,7 @@ func (a *assembly) installModules() error {
 	a.installOpenAPIDiscovery(w)
 	w.admin.Service.SetResourceRoutes(resourceRoutes(a.router))
 	if w.ai != nil {
-		w.ai.LinkOpenAPIRuntime(a.router)
+		w.ai.LinkOpenAPIRuntime(a.router, a.router.APIEntries()...)
 	}
 	var sysSvc *sysconfigservice.Service
 	if w.sysconfig != nil {

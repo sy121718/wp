@@ -1,0 +1,402 @@
+package aimodel
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+const (
+	tableNameAITask          = "ai_task"
+	tableNameAITaskStep      = "ai_task_step"
+	tableNameAITaskCandidate = "ai_task_candidate"
+	tableNameAITaskEvent     = "ai_task_event"
+	tableNameAITaskDecision  = "ai_task_decision"
+)
+
+type AITaskEntity struct {
+	ID            string    `gorm:"column:id;primaryKey"`
+	SessionID     int64     `gorm:"column:session_id"`
+	OwnerID       int64     `gorm:"column:owner_id"`
+	ProjectID     string    `gorm:"column:project_id"`
+	SiteID        string    `gorm:"column:site_id"`
+	Lang          string    `gorm:"column:lang"`
+	SourceEntry   string    `gorm:"column:source_entry"`
+	SourceContext string    `gorm:"column:source_context"`
+	Goal          string    `gorm:"column:goal"`
+	Forbidden     string    `gorm:"column:forbidden"`
+	Acceptance    string    `gorm:"column:acceptance"`
+	PlanVersion   int       `gorm:"column:plan_version"`
+	PlanJSON      string    `gorm:"column:plan_json"`
+	Status        string    `gorm:"column:status"`
+	StopReason    string    `gorm:"column:stop_reason"`
+	BudgetConfig  string    `gorm:"column:budget_config"`
+	UsageJSON     string    `gorm:"column:usage_json"`
+	ActiveRunID   string    `gorm:"column:active_run_id"`
+	NextSeq       int64     `gorm:"column:next_seq"`
+	CreateTime    time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime    time.Time `gorm:"column:update_time;autoUpdateTime"`
+}
+
+func (AITaskEntity) TableName() string { return tableNameAITask }
+
+type AITaskStepEntity struct {
+	ID             string     `gorm:"column:id;primaryKey"`
+	TaskID         string     `gorm:"column:task_id"`
+	RunID          string     `gorm:"column:run_id"`
+	StepUID        string     `gorm:"column:step_uid"`
+	PlanVersion    int        `gorm:"column:plan_version"`
+	Deps           string     `gorm:"column:deps"`
+	ToolName       string     `gorm:"column:tool_name"`
+	InputVersion   string     `gorm:"column:input_version"`
+	InputJSON      string     `gorm:"column:input_json"`
+	Status         string     `gorm:"column:status"`
+	Attempt        int        `gorm:"column:attempt"`
+	LeaseOwner     string     `gorm:"column:lease_owner"`
+	LeaseEpoch     int64      `gorm:"column:lease_epoch"`
+	LeaseUntil     *time.Time `gorm:"column:lease_until"`
+	IdempotencyKey string     `gorm:"column:idempotency_key"`
+	ResultRef      *string    `gorm:"column:result_ref"`
+	ErrorKind      string     `gorm:"column:error_kind"`
+	CreateTime     time.Time  `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime     time.Time  `gorm:"column:update_time;autoUpdateTime"`
+}
+
+func (AITaskStepEntity) TableName() string { return tableNameAITaskStep }
+
+type AITaskCandidateEntity struct {
+	ID               string     `gorm:"column:id;primaryKey"`
+	CandidateUID     string     `gorm:"column:candidate_uid"`
+	TaskID           string     `gorm:"column:task_id"`
+	TargetType       string     `gorm:"column:target_type"`
+	TargetID         string     `gorm:"column:target_id"`
+	BaseVersion      int64      `gorm:"column:base_version"`
+	LocalEditSeq     int64      `gorm:"column:local_edit_seq"`
+	CandidateVersion int        `gorm:"column:candidate_version"`
+	DocumentJSON     string     `gorm:"column:document_json"`
+	DiffJSON         string     `gorm:"column:diff_json"`
+	SourcesJSON      string     `gorm:"column:sources_json"`
+	ReviewStatus     string     `gorm:"column:review_status"`
+	ReviewJSON       *string    `gorm:"column:review_json"`
+	ScopeJSON        string     `gorm:"column:scope_json"`
+	Status           string     `gorm:"column:status"`
+	ExpiresAt        *time.Time `gorm:"column:expires_at"`
+	CreateTime       time.Time  `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime       time.Time  `gorm:"column:update_time;autoUpdateTime"`
+}
+
+func (AITaskCandidateEntity) TableName() string { return tableNameAITaskCandidate }
+
+type AITaskEventEntity struct {
+	ID           int64     `gorm:"column:id;primaryKey"`
+	TaskID       string    `gorm:"column:task_id"`
+	Seq          int64     `gorm:"column:seq"`
+	EventKind    string    `gorm:"column:event_kind"`
+	StepUID      string    `gorm:"column:step_uid"`
+	PlanVersion  int       `gorm:"column:plan_version"`
+	PayloadJSON  string    `gorm:"column:payload_json"`
+	SensitiveRef string    `gorm:"column:sensitive_ref"`
+	CreateTime   time.Time `gorm:"column:create_time;autoCreateTime"`
+}
+
+func (AITaskEventEntity) TableName() string { return tableNameAITaskEvent }
+
+type AITaskDecisionEntity struct {
+	ID                    string     `gorm:"column:id;primaryKey"`
+	DecisionUID           string     `gorm:"column:decision_uid"`
+	TaskID                string     `gorm:"column:task_id"`
+	ActionUID             string     `gorm:"column:action_uid"`
+	CandidateVersion      int        `gorm:"column:candidate_version"`
+	ExpectedTargetVersion int64      `gorm:"column:expected_target_version"`
+	ActorID               int64      `gorm:"column:actor_id"`
+	ProjectID             string     `gorm:"column:project_id"`
+	SiteID                string     `gorm:"column:site_id"`
+	NormalizedParams      string     `gorm:"column:normalized_params"`
+	TargetObjects         string     `gorm:"column:target_objects"`
+	Status                string     `gorm:"column:status"`
+	ReceiptJSON           *string    `gorm:"column:receipt_json"`
+	VerifyJSON            *string    `gorm:"column:verify_json"`
+	ReconcileJSON         *string    `gorm:"column:reconcile_json"`
+	ExpiresAt             *time.Time `gorm:"column:expires_at"`
+	DecidedAt             *time.Time `gorm:"column:decided_at"`
+	CreateTime            time.Time  `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime            time.Time  `gorm:"column:update_time;autoUpdateTime"`
+}
+
+func (AITaskDecisionEntity) TableName() string { return tableNameAITaskDecision }
+
+type TaskModel struct {
+	db *gorm.DB
+}
+
+func NewTaskModel(db *gorm.DB) *TaskModel {
+	return &TaskModel{db: db}
+}
+
+func (m *TaskModel) DB() *gorm.DB { return m.db }
+
+func (m *TaskModel) CreateTx(tx *gorm.DB, row *AITaskEntity) error {
+	return tx.Create(row).Error
+}
+
+func (m *TaskModel) GetByID(ctx context.Context, id string) (*AITaskEntity, error) {
+	if m == nil || m.db == nil {
+		return nil, errors.New("task db unavailable")
+	}
+	var row AITaskEntity
+	if err := m.db.WithContext(ctx).Where("id = ?", id).Take(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *TaskModel) GetForUpdateTx(tx *gorm.DB, id string) (*AITaskEntity, error) {
+	var row AITaskEntity
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).Take(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *TaskModel) UpdateFieldsTx(tx *gorm.DB, id string, fields map[string]any) error {
+	return tx.Model(&AITaskEntity{}).Where("id = ?", id).Updates(fields).Error
+}
+
+func (m *TaskModel) ListByOwner(ctx context.Context, ownerID int64, projectID, siteID, status string, limit int) ([]AITaskEntity, error) {
+	if m == nil || m.db == nil {
+		return nil, errors.New("task db unavailable")
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 30
+	}
+	q := m.db.WithContext(ctx).Where("owner_id = ?", ownerID)
+	if projectID != "" {
+		q = q.Where("project_id = ?", projectID)
+	}
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	var rows []AITaskEntity
+	err := q.Order("update_time DESC").Limit(limit).Find(&rows).Error
+	return rows, err
+}
+
+func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, projectID, siteID string) (map[string]int64, error) {
+	if m == nil || m.db == nil {
+		return nil, errors.New("task db unavailable")
+	}
+	type row struct {
+		Status string `gorm:"column:status"`
+		Cnt    int64  `gorm:"column:cnt"`
+	}
+	q := m.db.WithContext(ctx).Model(&AITaskEntity{}).Select("status, count(*) AS cnt").Where("owner_id = ?", ownerID)
+	if projectID != "" {
+		q = q.Where("project_id = ?", projectID)
+	}
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	var rows []row
+	if err := q.Group("status").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		out[r.Status] = r.Cnt
+	}
+	return out, nil
+}
+
+// AppendEventTx 在事务内锁任务行并分配单调递增序号写入 ai_task_event（纯 GORM 无裸 SQL）。
+func (m *TaskModel) AppendEventTx(tx *gorm.DB, taskID, kind, stepUID string, planVersion int, payloadJSON, sensitiveRef string) (*AITaskEventEntity, error) {
+	ent, err := m.GetForUpdateTx(tx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	seq := ent.NextSeq
+	if seq <= 0 {
+		seq = 1
+	}
+	if err := tx.Model(&AITaskEntity{}).Where("id = ?", taskID).Updates(map[string]any{
+		"next_seq":    seq + 1,
+		"update_time": time.Now().UTC(),
+	}).Error; err != nil {
+		return nil, err
+	}
+	if payloadJSON == "" {
+		payloadJSON = "{}"
+	}
+	ev := &AITaskEventEntity{
+		TaskID:       taskID,
+		Seq:          seq,
+		EventKind:    kind,
+		StepUID:      stepUID,
+		PlanVersion:  planVersion,
+		PayloadJSON:  payloadJSON,
+		SensitiveRef: sensitiveRef,
+	}
+	if err := tx.Create(ev).Error; err != nil {
+		return nil, err
+	}
+	return ev, nil
+}
+
+func (m *TaskModel) ListEventsAfter(ctx context.Context, taskID string, afterSeq int64, limit int) ([]AITaskEventEntity, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 100
+	}
+	var rows []AITaskEventEntity
+	err := m.db.WithContext(ctx).
+		Where("task_id = ? AND seq > ?", taskID, afterSeq).
+		Order("seq ASC").Limit(limit).Find(&rows).Error
+	return rows, err
+}
+
+func (m *TaskModel) CreateStepTx(tx *gorm.DB, step *AITaskStepEntity) error {
+	return tx.Create(step).Error
+}
+
+func (m *TaskModel) ListSteps(ctx context.Context, taskID string) ([]AITaskStepEntity, error) {
+	var rows []AITaskStepEntity
+	err := m.db.WithContext(ctx).Where("task_id = ?", taskID).Order("create_time ASC, step_uid ASC").Find(&rows).Error
+	return rows, err
+}
+
+// ClaimStep 原子领取可运行或租约已过期的步骤，自增 lease_epoch（纯 GORM 行锁事务无裸 SQL）。
+func (m *TaskModel) ClaimStep(ctx context.Context, stepID, owner string, now, leaseUntil time.Time) (int64, int64, error) {
+	var affected int64
+	var epoch int64
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row AITaskStepEntity
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", stepID).Take(&row).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil
+			}
+			return err
+		}
+		claimable := row.Status == "queued" || (row.Status == "running" && row.LeaseUntil != nil && !row.LeaseUntil.After(now))
+		if !claimable {
+			return nil
+		}
+		nextEpoch := row.LeaseEpoch + 1
+		res := tx.Model(&AITaskStepEntity{}).
+			Where("id = ? AND lease_epoch = ?", stepID, row.LeaseEpoch).
+			Updates(map[string]any{
+				"status":      "running",
+				"lease_owner": owner,
+				"lease_epoch": nextEpoch,
+				"lease_until": leaseUntil,
+				"attempt":     row.Attempt + 1,
+				"update_time": now,
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		affected = res.RowsAffected
+		if affected > 0 {
+			epoch = nextEpoch
+		}
+		return nil
+	})
+	return affected, epoch, err
+}
+
+// CompleteStepWithEpoch 严格校验 lease_epoch 才允许回写步骤终态，防旧执行器覆盖。
+func (m *TaskModel) CompleteStepWithEpoch(ctx context.Context, stepID string, expectedEpoch int64, status string, resultRef *string, errorKind string, now time.Time) (int64, error) {
+	res := m.db.WithContext(ctx).Model(&AITaskStepEntity{}).
+		Where("id = ? AND lease_epoch = ?", stepID, expectedEpoch).
+		Updates(map[string]any{
+			"status":      status,
+			"result_ref":  resultRef,
+			"error_kind":  errorKind,
+			"lease_until": nil,
+			"update_time": now,
+		})
+	return res.RowsAffected, res.Error
+}
+
+func (m *TaskModel) CreateCandidateTx(tx *gorm.DB, c *AITaskCandidateEntity) error {
+	return tx.Create(c).Error
+}
+
+func (m *TaskModel) ListCandidates(ctx context.Context, taskID string) ([]AITaskCandidateEntity, error) {
+	var rows []AITaskCandidateEntity
+	err := m.db.WithContext(ctx).Where("task_id = ?", taskID).Order("candidate_version DESC").Find(&rows).Error
+	return rows, err
+}
+
+func (m *TaskModel) GetLatestCandidate(ctx context.Context, taskID string) (*AITaskCandidateEntity, error) {
+	var row AITaskCandidateEntity
+	err := m.db.WithContext(ctx).Where("task_id = ?", taskID).Order("candidate_version DESC").Take(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *TaskModel) GetLatestCandidateTx(tx *gorm.DB, taskID string) (*AITaskCandidateEntity, error) {
+	var row AITaskCandidateEntity
+	err := tx.Where("task_id = ?", taskID).Order("candidate_version DESC").Take(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *TaskModel) UpdateCandidateReviewTx(tx *gorm.DB, candidateUID, reviewStatus string, reviewJSON *string) error {
+	return tx.Model(&AITaskCandidateEntity{}).
+		Where("candidate_uid = ?", candidateUID).
+		Updates(map[string]any{"review_status": reviewStatus, "review_json": reviewJSON, "update_time": time.Now().UTC()}).Error
+}
+
+func (m *TaskModel) CreateDecisionTx(tx *gorm.DB, d *AITaskDecisionEntity) error {
+	return tx.Create(d).Error
+}
+
+func (m *TaskModel) ListDecisions(ctx context.Context, taskID string) ([]AITaskDecisionEntity, error) {
+	var rows []AITaskDecisionEntity
+	err := m.db.WithContext(ctx).Where("task_id = ?", taskID).Order("create_time DESC").Find(&rows).Error
+	return rows, err
+}
+
+// ListStaleRunningSteps 返回租约已过期的 running 步骤，供单一恢复器回收。
+func (m *TaskModel) ListStaleRunningSteps(ctx context.Context, now time.Time, limit int) ([]AITaskStepEntity, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	var rows []AITaskStepEntity
+	err := m.db.WithContext(ctx).
+		Where("status = ? AND lease_until IS NOT NULL AND lease_until <= ?", "running", now).
+		Order("lease_until ASC").Limit(limit).Find(&rows).Error
+	return rows, err
+}
+
+// Metrics 聚合可观测报表指标（Q04）。
+func (m *TaskModel) Metrics(ctx context.Context, projectID, siteID string) (map[string]int64, error) {
+	type cntRow struct {
+		Status string `gorm:"column:status"`
+		Cnt    int64  `gorm:"column:cnt"`
+	}
+	q := m.db.WithContext(ctx).Model(&AITaskEntity{}).Select("status, count(*) AS cnt")
+	if projectID != "" {
+		q = q.Where("project_id = ?", projectID)
+	}
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	var rows []cntRow
+	if err := q.Group("status").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		out[r.Status] = r.Cnt
+	}
+	return out, nil
+}

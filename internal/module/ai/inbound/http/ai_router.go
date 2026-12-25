@@ -31,6 +31,7 @@ type AIModule struct {
 	Tokens         *aiservice.AccessTokenService
 	Recorder       *aiservice.ToolCallRecorder
 	PendingActions *aiservice.PendingActionService
+	TaskService    *aiservice.TaskService
 	OpenAPITools   *aiservice.OpenAPIToolProvider
 	Assistant      aicontract.AssistantPort
 
@@ -48,6 +49,8 @@ func NewAIModule(d AIDeps) *AIModule {
 	toolCalls := aiservice.NewToolCallLogPort(db)
 	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory), d.AdminStates)
 	pending := aiservice.NewPendingActionService(db, tokens)
+	pending.SetAdminStatusReader(d.AdminStates)
+	taskSvc := aiservice.NewTaskService(db)
 	tools := aiservice.NewOpenAPIToolProvider(tokens, pending)
 	sessions := aiservice.NewSessionService(db, ai, tools, calls, toolCalls, toolCalls)
 	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
@@ -56,6 +59,7 @@ func NewAIModule(d AIDeps) *AIModule {
 	return &AIModule{
 		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
 		PendingActions: pending,
+		TaskService:    taskSvc,
 		OpenAPITools:   tools,
 		Assistant:      assistant,
 		OpenAPIIdem:    aiservice.NewOpenAPIIdempotencyStore(db),
@@ -64,11 +68,14 @@ func NewAIModule(d AIDeps) *AIModule {
 }
 
 // LinkOpenAPIRuntime 晚接完整 HTTP 路由器到 AI 三元工具运行时（在所有模块 Setup 之后调用）。
-func (m *AIModule) LinkOpenAPIRuntime(h http.Handler) {
+func (m *AIModule) LinkOpenAPIRuntime(h http.Handler, routes ...web.APIRoute) {
 	if m == nil || m.OpenAPITools == nil {
 		return
 	}
 	m.OpenAPITools.SetRouter(h)
+	if len(routes) > 0 {
+		m.OpenAPITools.SetRoutes(routes)
+	}
 }
 
 // Setup 挂载 AI 的后台 API、页面与待确认动作入口。
@@ -76,13 +83,13 @@ func (m *AIModule) Setup() {
 	if m == nil || m.deps.Platform == nil {
 		return
 	}
-	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens, m.PendingActions,
+	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens, m.PendingActions, m.TaskService,
 		m.deps.Settings, m.deps.PermDirectory, m.Recorder)
 }
 
 // setupAIRoutes 只建 Handle 并注册路由：服务、令牌与权限目录都由启动层传入。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
-	tokenSvc *aiservice.AccessTokenService, pendingSvc *aiservice.PendingActionService,
+	tokenSvc *aiservice.AccessTokenService, pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
 	cfg sysconfigcontract.Service, dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder) {
 	if p == nil || p.API == nil {
 		return
@@ -134,7 +141,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
 	gJSON.GET("/toolcall/list", auditHandle.List)
 
-	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, cfg, dir)
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, cfg, dir)
 }
 
 // RegisterSessionSendRoute 在明确 JSON 组上注册会话发送入口，供生产与集成测试共用。
@@ -148,7 +155,7 @@ func RegisterSessionSendRoute(g *web.Router, h *SessionHandle) {
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
 func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
-	pendingSvc *aiservice.PendingActionService, aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
+	pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService, aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
 	if adminPages == nil {
 		return
 	}
@@ -197,6 +204,17 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		actions := adminPages.Group("").JSON()
 		actions.POST("/ai/actions/{actionId}/confirm", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.ConfirmAction).Name("admin.ai.actionConfirm")
 		actions.POST("/ai/actions/{actionId}/cancel", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.CancelAction).Name("admin.ai.actionCancel")
+	}
+	if taskSvc != nil {
+		th := &aiTaskHandle{tasks: taskSvc}
+		tg := adminPages.Group("").JSON()
+		tg.POST("/ai/workbench/tasks", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Create).Name("admin.ai.workbenchTasksCreate")
+		tg.GET("/ai/workbench/tasks", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.List).Name("admin.ai.workbenchTasksList")
+		tg.GET("/ai/workbench/tasks/metrics", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.Metrics).Name("admin.ai.workbenchTasksMetrics")
+		tg.GET("/ai/workbench/tasks/{id}", mw.CasbinMiddlewareForPathAs("/api/ai/session/get", http.MethodGet), th.Get).Name("admin.ai.workbenchTasksGet")
+		tg.POST("/ai/workbench/tasks/{id}/control", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Control).Name("admin.ai.workbenchTasksControl")
+		tg.POST("/ai/workbench/tasks/{id}/btw", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.SideQuestion).Name("admin.ai.workbenchTasksBtw")
+		adminPages.GET("/ai/workbench/tasks/{id}/events", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), mw.NoWriteTimeout, th.EventsStream).Name("admin.ai.workbenchTasksEvents")
 	}
 }
 

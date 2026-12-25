@@ -16,6 +16,11 @@ func Manifest() modulekit.Manifest {
 			"ai_tool_call_log",
 			"api_idempotency",
 			"ai_pending_action",
+			"ai_task",
+			"ai_task_step",
+			"ai_task_candidate",
+			"ai_task_event",
+			"ai_task_decision",
 		},
 		I18nShards: []string{"ai"},
 	}

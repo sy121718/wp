@@ -217,6 +217,7 @@ func TestOpenAPITools_DryRunBypassAndPathSecurity(t *testing.T) {
 		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"uploaded": true}})
 	}).OpenAPI(web.APIMeta{Domain: "media", SupportsDryRun: true, RequiresIdem: true})
 	tools.SetRouter(r)
+	tools.SetRoutes(r.APIEntries())
 
 	t.Run("non-dryRun write endpoint executes zero writes on call_api", func(t *testing.T) {
 		ctx := aiservice.WithToolSessionID(context.Background(), 201)

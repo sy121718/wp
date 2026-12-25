@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	admincontract "go_wp/internal/module/admin/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/enums"
@@ -50,20 +51,28 @@ func revokeActingAs(ctx context.Context, tokens ActingAsIssuer, ident *TokenIden
 
 // PendingCreateInput 描述一次待人工确认写动作的持久化入参。
 type PendingCreateInput struct {
-	SessionID     int64
-	UserID        int64
-	Method        string
-	Path          string
-	QueryJSON     []byte
-	BodyJSON      []byte
-	DryRunSummary []byte
-	TTL           time.Duration
+	SessionID             int64
+	TaskID                string
+	StepUID               string
+	UserID                int64
+	ProjectID             string
+	SiteID                string
+	CandidateVersion      int
+	ExpectedTargetVersion int64
+	TargetObjectsJSON     []byte
+	Method                string
+	Path                  string
+	QueryJSON             []byte
+	BodyJSON              []byte
+	DryRunSummary         []byte
+	TTL                   time.Duration
 }
 
 // PendingActionService 管理 AI 预演写动作的入库、确认执行与取消。
 type PendingActionService struct {
-	model  *aimodel.PendingActionModel
-	tokens ActingAsIssuer
+	model       *aimodel.PendingActionModel
+	tokens      ActingAsIssuer
+	adminStates admincontract.AdminStatusReader
 
 	mu     sync.RWMutex
 	router http.Handler
@@ -75,6 +84,16 @@ func NewPendingActionService(db *gorm.DB, tokens ActingAsIssuer) *PendingActionS
 		m = aimodel.NewPendingActionModel(db)
 	}
 	return &PendingActionService{model: m, tokens: tokens}
+}
+
+// SetAdminStatusReader 注入账号状态读口，确保撤权/禁用账号无法确认执行（R05）。
+func (s *PendingActionService) SetAdminStatusReader(reader admincontract.AdminStatusReader) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.adminStates = reader
+	s.mu.Unlock()
 }
 
 func (s *PendingActionService) SetRouter(h http.Handler) {
@@ -117,18 +136,30 @@ func (s *PendingActionService) CreatePending(ctx context.Context, in PendingCrea
 			summaryPtr = &trimmed
 		}
 	}
+	var taskIDPtr *string
+	if tid := strings.TrimSpace(in.TaskID); tid != "" {
+		taskIDPtr = &tid
+	}
+	targetObjs := normalizeJSONArrayText(in.TargetObjectsJSON)
 	row := &aimodel.AIPendingActionEntity{
-		ActionUID:      uuid.NewString(),
-		SessionID:      in.SessionID,
-		UserID:         in.UserID,
-		Method:         strings.ToUpper(strings.TrimSpace(in.Method)),
-		Path:           strings.TrimSpace(in.Path),
-		QueryJSON:      qStr,
-		BodyJSON:       bStr,
-		DryRunSummary:  summaryPtr,
-		IdempotencyKey: "ai-" + uuid.NewString(),
-		Status:         "pending",
-		ExpiresAt:      &expires,
+		ActionUID:             uuid.NewString(),
+		SessionID:             in.SessionID,
+		TaskID:                taskIDPtr,
+		StepUID:               strings.TrimSpace(in.StepUID),
+		UserID:                in.UserID,
+		ProjectID:             strings.TrimSpace(in.ProjectID),
+		SiteID:                strings.TrimSpace(in.SiteID),
+		CandidateVersion:      in.CandidateVersion,
+		ExpectedTargetVersion: in.ExpectedTargetVersion,
+		TargetObjectsJSON:     targetObjs,
+		Method:                strings.ToUpper(strings.TrimSpace(in.Method)),
+		Path:                  strings.TrimSpace(in.Path),
+		QueryJSON:             qStr,
+		BodyJSON:              bStr,
+		DryRunSummary:         summaryPtr,
+		IdempotencyKey:        "ai-" + uuid.NewString(),
+		Status:                "pending",
+		ExpiresAt:             &expires,
 	}
 	if err := s.model.Create(ctx, row); err != nil {
 		return nil, err
@@ -154,6 +185,16 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	}
 	if row.UserID != userID {
 		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+	}
+	// R05：确认执行前复核账号实时启用状态，已被禁用或撤权则零写入拒绝。
+	s.mu.RLock()
+	stateReader := s.adminStates
+	s.mu.RUnlock()
+	if stateReader != nil && userID > 0 {
+		active, serr := stateReader.AdminActive(ctx, uint64(userID))
+		if serr != nil || !active {
+			return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		}
 	}
 	now := time.Now().UTC()
 	if row.ExpiresAt != nil && !row.ExpiresAt.After(now) {
@@ -244,6 +285,16 @@ func (s *PendingActionService) Cancel(ctx context.Context, userID int64, actionU
 	}
 	if row.UserID != userID {
 		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+	}
+	// R05：确认执行前复核账号实时启用状态，已被禁用或撤权则零写入拒绝。
+	s.mu.RLock()
+	stateReader := s.adminStates
+	s.mu.RUnlock()
+	if stateReader != nil && userID > 0 {
+		active, serr := stateReader.AdminActive(ctx, uint64(userID))
+		if serr != nil || !active {
+			return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		}
 	}
 	if row.Status != "pending" {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)

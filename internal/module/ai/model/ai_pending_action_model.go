@@ -12,21 +12,28 @@ const tableNameAIPendingAction = "ai_pending_action"
 
 // AIPendingActionEntity 对应 ai_pending_action 表，记录 AI 预演通过、等待用户确认的写操作。
 type AIPendingActionEntity struct {
-	ID             int64      `gorm:"column:id;primaryKey"`
-	ActionUID      string     `gorm:"column:action_uid"`
-	SessionID      int64      `gorm:"column:session_id"`
-	UserID         int64      `gorm:"column:user_id"`
-	Method         string     `gorm:"column:method"`
-	Path           string     `gorm:"column:path"`
-	QueryJSON      string     `gorm:"column:query_json"`
-	BodyJSON       string     `gorm:"column:body_json"`
-	DryRunSummary  *string    `gorm:"column:dry_run_summary"`
-	IdempotencyKey string     `gorm:"column:idempotency_key"`
-	Status         string     `gorm:"column:status"`
-	ResultJSON     *string    `gorm:"column:result_json"`
-	ExpiresAt      *time.Time `gorm:"column:expires_at"`
-	CreateTime     time.Time  `gorm:"column:create_time;autoCreateTime"`
-	UpdateTime     time.Time  `gorm:"column:update_time;autoUpdateTime"`
+	ID                    int64      `gorm:"column:id;primaryKey"`
+	ActionUID             string     `gorm:"column:action_uid"`
+	SessionID             int64      `gorm:"column:session_id"`
+	TaskID                *string    `gorm:"column:task_id"`
+	StepUID               string     `gorm:"column:step_uid"`
+	UserID                int64      `gorm:"column:user_id"`
+	ProjectID             string     `gorm:"column:project_id"`
+	SiteID                string     `gorm:"column:site_id"`
+	CandidateVersion      int        `gorm:"column:candidate_version"`
+	ExpectedTargetVersion int64      `gorm:"column:expected_target_version"`
+	TargetObjectsJSON     string     `gorm:"column:target_objects_json"`
+	Method                string     `gorm:"column:method"`
+	Path                  string     `gorm:"column:path"`
+	QueryJSON             string     `gorm:"column:query_json"`
+	BodyJSON              string     `gorm:"column:body_json"`
+	DryRunSummary         *string    `gorm:"column:dry_run_summary"`
+	IdempotencyKey        string     `gorm:"column:idempotency_key"`
+	Status                string     `gorm:"column:status"`
+	ResultJSON            *string    `gorm:"column:result_json"`
+	ExpiresAt             *time.Time `gorm:"column:expires_at"`
+	CreateTime            time.Time  `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime            time.Time  `gorm:"column:update_time;autoUpdateTime"`
 }
 
 func (AIPendingActionEntity) TableName() string { return tableNameAIPendingAction }
@@ -89,5 +96,24 @@ func (m *PendingActionModel) CancelPending(ctx context.Context, uid string, user
 	res := m.db.WithContext(ctx).Model(&AIPendingActionEntity{}).
 		Where("action_uid = ? AND user_id = ? AND status = ?", uid, userID, "pending").
 		Updates(map[string]any{"status": "cancelled", "update_time": now})
+	return res.RowsAffected, res.Error
+}
+
+// InvalidateByTaskCandidateTx 在指定事务内将旧候选版本下的 pending 动作批量失效。
+func (m *PendingActionModel) InvalidateByTaskCandidateTx(tx *gorm.DB, taskID string, beforeCandidateVersion int, now time.Time) (int64, error) {
+	res := tx.Model(&AIPendingActionEntity{}).
+		Where("task_id = ? AND status = ? AND candidate_version < ?", taskID, "pending", beforeCandidateVersion).
+		Updates(map[string]any{"status": "expired", "update_time": now})
+	return res.RowsAffected, res.Error
+}
+
+// InvalidateByTaskStepsTx 在指定事务内将受影响步骤的 pending 动作失效。
+func (m *PendingActionModel) InvalidateByTaskStepsTx(tx *gorm.DB, taskID string, stepUIDs []string, now time.Time) (int64, error) {
+	if len(stepUIDs) == 0 {
+		return 0, nil
+	}
+	res := tx.Model(&AIPendingActionEntity{}).
+		Where("task_id = ? AND status = ? AND step_uid IN ?", taskID, "pending", stepUIDs).
+		Updates(map[string]any{"status": "expired", "update_time": now})
 	return res.RowsAffected, res.Error
 }

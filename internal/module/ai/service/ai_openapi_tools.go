@@ -16,6 +16,7 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aiprompt "go_wp/internal/module/ai/prompt"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 )
 
 type toolSessionIDKey struct{}
@@ -40,6 +41,7 @@ type OpenAPIToolProvider struct {
 
 	mu     sync.RWMutex
 	router http.Handler
+	routes []web.APIRoute
 }
 
 func NewOpenAPIToolProvider(tokens ActingAsIssuer, pending *PendingActionService) *OpenAPIToolProvider {
@@ -56,6 +58,59 @@ func (p *OpenAPIToolProvider) SetRouter(h http.Handler) {
 	if p.pending != nil {
 		p.pending.SetRouter(h)
 	}
+}
+
+// SetRoutes 注入已注册的 Open API 路由元数据，供写前拦截（R07）在调度业务处理器前校验 SupportsDryRun。
+func (p *OpenAPIToolProvider) SetRoutes(routes []web.APIRoute) {
+	if p == nil {
+		return
+	}
+	cp := append([]web.APIRoute(nil), routes...)
+	p.mu.Lock()
+	p.routes = cp
+	p.mu.Unlock()
+}
+
+func (p *OpenAPIToolProvider) lookupRoute(method, cleanPath string) (web.APIRoute, bool) {
+	if p == nil {
+		return web.APIRoute{}, false
+	}
+	p.mu.RLock()
+	routes := p.routes
+	p.mu.RUnlock()
+	for _, rt := range routes {
+		if !strings.EqualFold(rt.Method, method) {
+			continue
+		}
+		if matchAPIRoutePattern(rt.Pattern, cleanPath) {
+			return rt, true
+		}
+	}
+	return web.APIRoute{}, false
+}
+
+func matchAPIRoutePattern(pattern, target string) bool {
+	if pattern == target {
+		return true
+	}
+	pSegs := strings.Split(strings.Trim(pattern, "/"), "/")
+	tSegs := strings.Split(strings.Trim(target, "/"), "/")
+	if len(pSegs) != len(tSegs) {
+		return false
+	}
+	for i := range pSegs {
+		ps := pSegs[i]
+		if (strings.HasPrefix(ps, "{") && strings.HasSuffix(ps, "}")) || strings.HasPrefix(ps, ":") {
+			if tSegs[i] == "" {
+				return false
+			}
+			continue
+		}
+		if ps != tSegs[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (p *OpenAPIToolProvider) getRouter() http.Handler {
@@ -137,7 +192,9 @@ func (p *OpenAPIToolProvider) runGuide(arguments string) (ToolRunResult, error) 
 		Domain string `json:"domain"`
 	}
 	if strings.TrimSpace(arguments) != "" {
-		_ = json.Unmarshal([]byte(arguments), &args)
+		if err := json.Unmarshal([]byte(arguments), &args); err != nil {
+			return ToolRunResult{Text: "invalid get_domain_guide JSON arguments: " + err.Error(), Status: aienums.ToolCallStatusArgsError}, nil
+		}
 	}
 	topic := strings.TrimSpace(args.Topic)
 	if topic == "" {
@@ -157,7 +214,9 @@ func (p *OpenAPIToolProvider) runDiscover(ctx context.Context, userID int64, arg
 		Domain string `json:"domain"`
 	}
 	if strings.TrimSpace(arguments) != "" {
-		_ = json.Unmarshal([]byte(arguments), &args)
+		if err := json.Unmarshal([]byte(arguments), &args); err != nil {
+			return ToolRunResult{Text: "invalid discover_capabilities JSON arguments: " + err.Error(), Status: aienums.ToolCallStatusArgsError}, nil
+		}
 	}
 	domain := strings.TrimSpace(args.Domain)
 	path := "/api/v1/capabilities.json"
@@ -220,6 +279,27 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	case http.MethodPost, http.MethodPatch, http.MethodPut, http.MethodDelete:
 	default:
 		return ToolRunResult{Text: "unsupported HTTP method: " + method, Status: aienums.ToolCallStatusArgsError}, nil
+	}
+
+	// R07 写前拦截红线：调度任何非 GET 请求前，必须匹配已注册 Open API 路由且声明 SupportsDryRun=true。
+	// 未注册或未声明安全预演能力的写接口在发往业务处理器前即阻断（业务写处理器调用数为 0）。
+	p.mu.RLock()
+	hasRoutes := len(p.routes) > 0
+	p.mu.RUnlock()
+	if hasRoutes {
+		rt, found := p.lookupRoute(method, cleanPath)
+		if !found {
+			return ToolRunResult{
+				Text:   fmt.Sprintf("DRYRUN_UNSUPPORTED: unregistered write route %s %s blocked before dispatch", method, cleanPath),
+				Status: aienums.ToolCallStatusFailed,
+			}, nil
+		}
+		if !rt.Meta.SupportsDryRun {
+			return ToolRunResult{
+				Text:   fmt.Sprintf("DRYRUN_UNSUPPORTED: route %s %s does not declare SupportsDryRun=true; blocked before dispatch", method, rt.Pattern),
+				Status: aienums.ToolCallStatusFailed,
+			}, nil
+		}
 	}
 
 	// Write interception: NEVER commit without confirmation — always run dryRun=true first.
