@@ -128,7 +128,14 @@
                 <a class="hint" href="{{ queryURL("/admin/orders", "from", .Overview.Range.From, "to", .Overview.Range.To, "project", project) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
-                <div class="stat-value"><span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>{{if .Overview.KPI.SalesChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.SalesChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.SalesChg.Pct, 1) }}%</span>{{end}}</div>
+                <div class="stat-value">
+                    <span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>
+                    {{if .Overview.KPI.SalesChg.HasPrev}}
+                    <span class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">
+                        {{if .Overview.KPI.SalesChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.SalesChg.Pct, 1) }}%
+                    </span>
+                    {{end}}
+                </div>
                 {{ statSpark(.Overview.Trend, "NetSales", "c1") }}
             </div>
             <div class="stat-inline-row">
@@ -178,7 +185,14 @@
                 <a class="hint" href="{{ route("admin.user.customersOverview", "range", .Overview.Range.Key, "project", project, "from", .Overview.Range.From, "to", .Overview.Range.To) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
-                <div class="stat-value"><span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>{{if .Overview.KPI.CustomersChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.CustomersChg.Pct >= 0, "is-down", .Overview.KPI.CustomersChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.CustomersChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.CustomersChg.Pct, 1) }}%</span>{{end}}</div>
+                <div class="stat-value">
+                    <span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>
+                    {{if .Overview.KPI.CustomersChg.HasPrev}}
+                    <span class="{{ classList("stat-delta", "is-up", .Overview.KPI.CustomersChg.Pct >= 0, "is-down", .Overview.KPI.CustomersChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">
+                        {{if .Overview.KPI.CustomersChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.CustomersChg.Pct, 1) }}%
+                    </span>
+                    {{end}}
+                </div>
                 {{if isset(.Overview.CustomerTrend)}}{{ statSpark(.Overview.CustomerTrend, "", "c2") }}{{end}}
             </div>
             <div class="stat-inline-row">
@@ -204,7 +218,14 @@
                 <a class="hint" href="{{queryURL("/admin/traffic","project",project)}}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
-                <div class="stat-value"><span data-dash-count>{{.Overview.KPI.PageViews}}</span>{{if .Overview.KPI.ViewsChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.ViewsChg.Pct >= 0, "is-down", .Overview.KPI.ViewsChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.ViewsChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.ViewsChg.Pct, 1) }}%</span>{{end}}</div>
+                <div class="stat-value">
+                    <span data-dash-count>{{.Overview.KPI.PageViews}}</span>
+                    {{if .Overview.KPI.ViewsChg.HasPrev}}
+                    <span class="{{ classList("stat-delta", "is-up", .Overview.KPI.ViewsChg.Pct >= 0, "is-down", .Overview.KPI.ViewsChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">
+                        {{if .Overview.KPI.ViewsChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.ViewsChg.Pct, 1) }}%
+                    </span>
+                    {{end}}
+                </div>
                 {{ statSpark(.Overview.Trend, "Views", "c5") }}
             </div>
             <div class="stat-inline-row">
@@ -243,7 +264,14 @@
                     {{range _, g := slice("hour","day","week","month")}}
                     {{link := queryURL("/admin","range",r.Key,"granularity",g,"project",project,"from",r.From,"to",r.To)}}
                     <a class="{{ classList("gran-btn", "is-active", r.Granularity == g) }}" href="{{safeURL((link))}}"
-                       {{if r.Granularity == g}}aria-current="true"{{end}}>{{if g == "hour"}}{{t("dashTrendGranHr","小时")}}{{else if g == "day"}}{{t("dashGranDay","天")}}{{else if g == "week"}}{{t("dashGranWeek","周")}}{{else}}{{t("dashGranMonth","月")}}{{end}}</a>
+                       {{if r.Granularity == g}}aria-current="true"{{end}}>
+                        <template x-switch="g">
+                            <template x-case="hour">{{t("dashTrendGranHr","小时")}}</template>
+                            <template x-case="day">{{t("dashGranDay","天")}}</template>
+                            <template x-case="week">{{t("dashGranWeek","周")}}</template>
+                            <template x-default>{{t("dashGranMonth","月")}}</template>
+                        </template>
+                    </a>
                     {{end}}
                 </div>
                 <span class="text-mute text-sm">{{.Overview.Range.From}} ~ {{.Overview.Range.To}}</span>
