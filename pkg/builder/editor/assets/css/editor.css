@@ -278,9 +278,13 @@
 .wb-field-ratio .wb-ratio-row { display: flex; align-items: center; gap: 4px; width: 100%; }
 .wb-field-ratio .wb-ratio-input {
     width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 4px; font-size: 12px;
-    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; text-align: center;
+    border: 1px solid var(--sky-c-border-input, #e5e7eb); border-radius: var(--ui-r-sm, 6px); text-align: center;
 }
-.wb-field-ratio .wb-ratio-input:focus { border-color: var(--sky-c-primary, #3d444f); outline: none; }
+.wb-field-ratio .wb-ratio-input:focus-visible {
+    border-color: var(--sky-c-primary, #3d444f);
+    outline: 2px solid color-mix(in srgb, var(--sky-c-primary, #3d444f) 32%, transparent);
+    outline-offset: 0;
+}
 .wb-field-ratio .wb-ratio-sep { color: var(--sky-c-text-mute, #6b7280); font-size: 12px; }
 
 
@@ -319,6 +323,10 @@
 }
 @media (hover: hover) {
 .wb-seg-btn:hover { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); }
+}
+.wb-seg-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 1px;
 }
 .wb-seg-btn.is-active {
     background: var(--sky-c-primary, #3d444f); color: var(--ui-on-primary); border-color: var(--sky-c-primary, #3d444f);
