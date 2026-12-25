@@ -1,15 +1,11 @@
-指标或资产	基线HEAD	交付HEAD	开工Raw(B)	开工Gz(B)	交付Raw(B)	交付Gz(B)	净增Gz(B)	预算或口径	说明
-admin-ui.bundle.min.js	69368a8af	acbee260d	297720	88844	298920	89251	407	≤ +3072 B	远低于 3 KiB 预算（仅占 13.2%）
-theme-settings.js	69368a8af	acbee260d	9541	3147	9541	3147	0	参考基线	未改动
-select.js	69368a8af	acbee260d	15860	5146	15860	5146	0	参考基线	未改动
-daterange.js	69368a8af	acbee260d	13514	4816	14312	5097	281	主包内模块（勿重复计费）	locale 缓存隔离与非法顺序提示
-auto_filter.js	69368a8af	acbee260d	4594	1999	4675	2035	36	主包内模块（勿重复计费）	refreshSeq 防迟到响应覆盖
-dirty_guard.js	69368a8af	acbee260d	2617	1209	2819	1263	54	gz9 计算（无 .gz 文件）	reset 同步 dirty_guard 与增强 select
-order_lines.js	69368a8af	acbee260d	1988	927	2606	1146	219	gz9 计算（无 .gz 文件）	克隆行 ID/for/aria-describedby 唯一化
-lazy-controls.js	69368a8af	acbee260d	3095	980	3172	998	18	gz9 计算（无 .gz 文件）	登记 upload_queue.js 按需加载
-upload_queue.js	69368a8af	acbee260d	0	0	6706	2537	2537	按需懒加载（无控件页 0 B）	仅含 [data-upload-queue] 页面加载
-ui.min.css	69368a8af	acbee260d	91377	15865	100872	17239	1374	公共样式	A/B/C/D 新增令牌化样式，含浅色真值兜底 #3d444f
-theme.min.css	69368a8af	acbee260d	162815	28693	162815	28693	0	未改动	—
-editor.css	69368a8af	acbee260d	104642	23084	104884	23395	311	编辑器专用	焦点环 focus-visible 与边框令牌对齐
-showcase冷启动(/)	69368a8af	656a5bdcc	194.09ms中位	6 req	210.07ms中位	8 req	+15.98ms	Playwright Chromium 151 · 1440×900 · 5样本	开工:[330.56,205.85,193.67,194.09,176.82]；交付:[317.26,210.07,226.91,205.8,194.61]；多6场景与2个按需脚本
-showcase暖启动(/)	69368a8af	656a5bdcc	83.33ms中位	同上下文	99.78ms中位	同上下文	+16.45ms	Playwright Chromium 151 · 1440×900 · 5样本	开工:[116.4,82.85,83.34,83.22,83.33]；交付:[99.28,99.78,83.26,100.17,99.93]
+编号	场景	入口与数据	测量起止点	浏览器与设备	开工版本	交付版本	开工gzip_B	交付gzip_B	实际请求与传输变化	开工冷五次_ms	开工暖五次_ms	交付冷五次_ms	交付暖五次_ms	中位数前后	证据与状态
+P01	后台公共主包	admin-ui.bundle.min.js	disk .gz 字节对比	node/assetbuild linux-amd64	69368a8af	4d50f9b83	88844	89251	+407 B (budget <= +3072 B, 13.2%)	—	—	—	—	88844→89251 B	通过（主包字节合格）
+P02	无可选控件普通页	/?item=tokens-alignment	goto load + 2×rAF	Chromium 151 1440×900	69368a8af	4d50f9b83	—	—	6 req（无 upload_queue.js）	未单测(新增)	未单测(新增)	[148.73,144.97,145.07,147.12,144.68]	[49.15,49.89,50.28,49.89,50.17]	新增冷145.07/暖49.89ms	新增基线通过
+P03	组合字段首交互	/?item=scenario-iv-input-group	goto load + 2×rAF	Chromium 151 1440×900	69368a8af	4d50f9b83	—	—	6 req（无 upload_queue.js）	未单测(新增)	未单测(新增)	[128.95,128.39,127.31,127.7,127.05]	[49.83,49.56,49.97,49.88,50.03]	新增冷127.70/暖49.88ms	新增基线通过
+P04	上传首次与多实例	/?item=scenario-iv-upload-queue	goto load + 2×rAF（含懒加载）	Chromium 151 1440×900	69368a8af	4d50f9b83	0	3128	7 req（按需拉 upload_queue.js 3128 B gz）	未单测(新增)	未单测(新增)	[130.68,143.71,141.81,128.39,129.54]	[49.42,66.75,49.85,50.02,50.11]	新增冷130.68/暖50.02ms	新增基线通过
+P05	日期范围筛选	/?item=scenario-iv-date-filter	goto load + 2×rAF	Chromium 151 1440×900	69368a8af	4d50f9b83	4816	5097	6 req（daterange 在主包内勿重复计费）	未单测(新增)	未单测(新增)	[142.35,128.12,144.07,143.31,144.27]	[66.32,66.93,49.41,49.97,50.07]	新增冷143.31/暖50.07ms	新增基线通过
+P06	数据列表刷新	/?item=scenario-iv-data-states	goto load + 2×rAF	Chromium 151 1440×900	69368a8af	4d50f9b83	15865	17239	6 req（ui.min.css +1374 B gz）	未单测(新增)	未单测(新增)	[143.38,145.08,142.09,125.79,144.88]	[49.29,49.92,50.08,50.19,49.86]	新增冷143.38/暖49.92ms	新增基线通过
+P07	检查器选中与切换	完整工作台检查器	选中→渲染→切换耗时	隔离 DB 工作台未启动	69368a8af	e6f6586a0	23084	23395	editor.css +311 B gz	未执行	未执行	未执行	未执行	未执行	受阻（禁连现有业务库）
+P08	展示页打开与搜索	/ (全量 19 项)	goto load + 2×rAF	Chromium 151 1440×900	69368a8af	4d50f9b83	—	—	6 req → 8 req（+6 场景 + upload_queue/order_lines）	[330.56,205.85,193.67,194.09,176.82]	[116.4,82.85,83.34,83.22,83.33]	[210.63,212.21,194.69,195.69,211.92]	[99.62,99.88,83.27,100.01,100.03]	冷194.09→210.63/暖83.33→99.88ms	通过（含新增场景对照）
+P09	十轮重挂后操作	6 个第四期场景	dispose+innerHTML+scan ×10	Chromium 151 1440×900	69368a8af	4d50f9b83	—	—	零报错、无重复触发器或 ID	未单测	未单测	6/6 通过（无耗时基准）	—	功能通过，性能样本待补	部分通过
+P10	离线静态产物	pkg/builder/editor 隔离与编译检查	assetbuild + editor-isolation	node/go linux-amd64	69368a8af	e6f6586a0	—	—	静态隔离 4/4 通过，无后台 bundle 注入	—	—	—	—	未做整站离线发布包重测	部分通过（缺隔离 DB）

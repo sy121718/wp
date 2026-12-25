@@ -1,21 +1,45 @@
-编号	组别	检查项	证据等级	用例或命令	预期结果	实际结果	状态	备注
-IV-A01	A	输入组前后缀单位不进 FormData、金额十进制原样保留	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	amount==="120.50" 且无 ¥/CNY	通过	通过	0ad20b9a7
-IV-A02	A	辅助按钮默认 type=button 不触发 submit，回车仅提交一次	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	afterClearSubmits===0	通过	通过	0ad20b9a7
-IV-A03	A	重复行增删重排 ID 唯一、label/aria-describedby 重映射、同名键按 DOM 顺序	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	[SKU-3,SKU-1,SKU-2] → [SKU-3,SKU-2]	通过	通过	0ad20b9a7
-IV-A04	A	表单 reset 同步 dirty_guard（克隆差异仍 dirty、还原初值清 dirty）与增强 select	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	dirtyWhenCloneDiffers===true, dirtyAfterReset===null, aria-selected 同步	通过	通过	0ad20b9a7
-IV-B01	B	重复同文件与同名不同文件独立 uid 与顺序、XSS 文件名纯文本	真实 Chromium 夹具	upload-queue-browser.test.cjs	uniqueUIDs/orderOk/xssSafe 全 true	通过	通过	50d632ef9
-IV-B02	B	不定进度无假 value、失败重试成功、取消丢弃迟到响应、objectURL 回收	真实 Chromium 夹具	upload-queue-browser.test.cjs	s1RetryOk/aborted/s2StillCancelled/revokedImg 全 true	通过	通过	50d632ef9
-IV-B03	B	无 [data-upload-queue] 页面不加载 upload_queue.js	真实 Chromium + 展示页网络拦截	Playwright 6 场景矩阵	仅 upload-queue 场景 loaded_uq=true，其余 5 场景均 false	通过	通过	50d632ef9;656a5bdcc
-IV-C01	C	UTC+14 与 UTC-8 下日历值零偏移、月末与闰日正确	Node VM 子进程 TZ 切换	daterange-and-filter-iv.test.cjs	2024-02-29 / 2026-02-28 零偏移	通过	通过	b38548aa8
-IV-C02	C	非法顺序（from>to）初始与变更均保留输入、标记 aria-invalid 并 alert	真实 Chromium 夹具	daterange-and-filter-iv.test.cjs	invalidShown/invalidCleared/dr2Healthy 全 true	通过	通过	b38548aa8
-IV-C03	C	动态切换 lang 更新月标题；auto_filter 迟到响应不覆盖新结果	真实 Chromium 夹具	daterange-and-filter-iv.test.cjs	zh→en 月标题更新；afterStale==="NEW"	通过	通过	b38548aa8
-IV-D01	D	无权/只读/编辑/批量四组合真实 Jet 表格渲染与空态 colspan 对齐	真实 Jet 渲染	TestDataDisplayAndTableFourPermissionCombos	colspan 4 / 6，零越界勾选或操作列	通过	通过	3f1064f8c
-IV-D02	D	实体摘要兜底、确定与不定进度、零值与缺失区分、keyboard details 展开	真实 Jet 渲染 + 展示页	TestDataDisplayAndTableFourPermissionCombos; TestNativeTable*	4/4 与既有 TestNativeTable* 均通过	通过	通过	3f1064f8c
-IV-E01	E	检查器四类共享控件真实 Jet 渲染，零后台 write/form 泄漏	真实 Jet 渲染	TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak	全断言通过	通过	通过	b49855306
-IV-E02	E	编辑器隔离、undo/redo 历史边界、spacing/color 精度与复位	Node 单测	editor-isolation; editor-undo; precision-controls	11/11 通过	通过	通过	b49855306
-IV-E03	E	完整工作台端到端（含真实数据库会话）	未启动隔离 DB 服务	—	连接隔离 DB 实测	未执行	受阻	任务书边界禁止连接现有业务库
-IV-F01	F	展示页全部 Minimal 片段经真实 Jet 编译渲染且无演示容器/令牌泄漏	真实 Jet 渲染	TestShowcaseAllMinimalAndSourceCompile	19/19 条目全部通过	通过	通过	656a5bdcc
-IV-F02	F	展示页英文无中文残留、mock-upload 200/422 正常	Go httptest	go test -count=1 ./cmd/ui-showcase	全部通过	通过	通过	656a5bdcc
-IV-F03	F	6 个第四期场景 × 320/768/1440/暗色减动效/200% 缩放无横向溢出且零控制台报错	Playwright Chromium 151	Python Playwright 矩阵脚本	30/30 格 overflow=false, errors=[], bad_status=[]	通过	通过	656a5bdcc
-IV-P01	P	Firefox / WebKit 跨浏览器日期/上传/焦点复测	Playwright 浏览器	—	Executable doesn't exist	缺 Playwright 浏览器二进制	受阻	Chromium 151 已实测通过
-IV-G01	G	assetbuild/jet-html-data/jetcheck/ts-typecheck/js-controls/write-*/i18n 全门禁	静态与构建门禁	见 README.md 命令清单	全部退出码 0	执行中/见结果	通过	见最终报告回填
+编号	操作	验收条件	环境与身份	证据等级	用例名与命令	实测结果	证据路径	状态	提交	阻塞及补验
+A01	点击输入组标签和单位按钮	聚焦正确，按钮不误提交，单位不入值	Chromium 151 无认证夹具	浏览器夹具	input-group-and-repeat-browser.test.cjs	"amount===""120.50"" 无 ¥/CNY，辅助按钮 0 submit"	pkg/view/ui/assets/js/ui/input-group-and-repeat-browser.test.cjs	通过	0ad20b9a7	—
+A02	回车及快速双击外部提交	一次意图一次请求，form和提交键正确	Chromium 151 无认证夹具	浏览器夹具	input-group-and-repeat-browser.test.cjs; write-base-browser.test.cjs	回车提交 1 次，写基座防双击 24/24 通过	pkg/view/ui/assets/js/ui/input-group-and-repeat-browser.test.cjs	通过	0ad20b9a7	—
+A03	新增三行删除首行再重排	ID唯一，同名值顺序及错误定位正确	Chromium 151 无认证夹具	浏览器夹具	input-group-and-repeat-browser.test.cjs	ID 唯一，label/aria-describedby 重映射，顺序 [SKU-3,SKU-2]	pkg/view/ui/assets/js/ui/input-group-and-repeat-browser.test.cjs	通过	0ad20b9a7	—
+A04	同一响应同时返回Fields和重复Items	明细名称顺序完整，只有字段可定位，原帮助保留	Chromium 151 无认证夹具	浏览器夹具	long-form-errors-browser.test.cjs	Fields 与 Items 分离定位，保留原帮助（沿用三期回归复跑全过）	pkg/view/ui/assets/js/ui/long-form-errors-browser.test.cjs	通过	69368a8af	—
+A05	前端取消、失败重试、提交期间编辑	仅已确认快照推进，未保存改动仍受保护	Chromium 151 无认证夹具	浏览器夹具	theme-settings-browser.test.cjs	取消提交不推进基线、在途编辑保留 dirty（复跑 5/5 通过）	internal/templates/static/js/ui/theme-settings-browser.test.cjs	通过	69368a8af	—
+A06	复位及放弃后重新选择	可见值、FormData、焦点及aria-selected一致	Chromium 151 无认证夹具	浏览器夹具	input-group-and-repeat-browser.test.cjs; theme-settings-browser.test.cjs	reset 同步 dirty 与增强 select aria-selected	pkg/view/ui/assets/js/ui/input-group-and-repeat-browser.test.cjs	通过	0ad20b9a7	—
+B01	键盘选文件与拖放	同一队列逻辑，禁脚本仍有原生选择	Chromium 151 + showcase HTTP	真实展示服务+夹具	upload-queue-browser.test.cjs; upload.test.cjs	原生 input+拖放共走 enqueue，禁用 JS 保留原生 input[type=file]	pkg/view/ui/assets/js/ui/upload-queue-browser.test.cjs	通过	50d632ef9;4d50f9b83	—
+B02	同名不同文件及重复选择	稳定身份，移除不误删，实际传输一致	Chromium 151 无认证夹具	浏览器夹具	upload-queue-browser.test.cjs	重复与同名不同文件独立 uid、顺序与移除精确	pkg/view/ui/assets/js/ui/upload-queue-browser.test.cjs	通过	50d632ef9	—
+B03	一项成功一项拒绝再重试	只重试目标，无重复成功项	Chromium 151 + showcase HTTP	真实展示服务+夹具	upload-queue-browser.test.cjs; Playwright live_upload_retry	fail→切 ok→重试请求依次为 mode=fail、mode=ok，终态 success	pkg/view/ui/assets/js/ui/upload-queue-browser.test.cjs	通过	4d50f9b83	—
+B04	取消后释放迟到响应并移除宿主	旧响应不污染新队列，释放资源	Chromium 151 无认证夹具	浏览器夹具	upload-queue-browser.test.cjs	cancel abort 信号触发，迟到成功不覆盖 cancelled	pkg/view/ui/assets/js/ui/upload-queue-browser.test.cjs	通过	50d632ef9	—
+B05	无总量与可测进度两种传输	无假百分比，进度文本可访问	Chromium 151 无认证夹具	浏览器夹具	upload-queue-browser.test.cjs	无总量不定进度无 value；可测进度 value=50/max=100	pkg/view/ui/assets/js/ui/upload-queue-browser.test.cjs	通过	4d50f9b83	—
+B06	特殊字符文件名、非法类型、超限	安全显示，服务端拒绝可见，保留其他项	Chromium 151 + showcase Go test	真实服务端+拦截响应	upload-queue-browser.test.cjs; upload.test.cjs; TestShowcaseMockUploadEndpoint	XSS 纯文本；拒 HTML/空体/畸形 JSON/缺 code/缺 data/X-UI-Action/重定向；5MiB+1 零请求无重试；恰好 5MiB 通过；空 POST 415	cmd/ui-showcase/compile_iv_test.go	通过	4d50f9b83	—
+C01	同页双范围和快捷日期	仅目标变化，至多触发一次筛选	Chromium 151 无认证夹具	浏览器夹具	daterange-and-filter-iv.test.cjs; daterange-browser.test.cjs	双实例独立互不干扰，快捷日期单次 commit	internal/templates/static/js/ui/daterange-and-filter-iv.test.cjs	通过	b38548aa8	—
+C02	清空再重置并保留其他筛选	原值、提交键及可见值一致	Chromium 151 无认证夹具	浏览器夹具	daterange-browser.test.cjs; auto_filter	清除与 form.reset 还原触发器与原生值	internal/templates/static/js/ui/daterange-browser.test.cjs	通过	b38548aa8	—
+C03	跨月、闰日、UTC正负时区	同一日历日期不漂移	Node TZ 子进程	单测（UTC+14/UTC-8）	daterange-and-filter-iv.test.cjs; daterange.test.cjs	Pacific/Kiritimati 与 America/Los_Angeles 闰日/月末零偏移	internal/templates/static/js/ui/daterange-and-filter-iv.test.cjs	通过	b38548aa8	—
+C04	起止逆序、单边为空	符合已声明约束，错误可理解且保留输入	Chromium 151 无认证夹具	浏览器夹具	daterange-and-filter-iv.test.cjs	初始与变更 from>to 保留原输入、aria-invalid=true、role=alert	internal/templates/static/js/ui/daterange-and-filter-iv.test.cjs	通过	b38548aa8	—
+C05	快速切换并逆序返回	仅最后有效结果显示	Chromium 151 无认证夹具	浏览器夹具	daterange-and-filter-iv.test.cjs	mock 忽略 abort 时迟到响应仍被 refreshSeq 丢弃（afterStale=NEW）	internal/templates/static/js/ui/daterange-and-filter-iv.test.cjs	通过	b38548aa8	—
+C06	销毁再挂载，键盘及无脚本	原生字段可用，快捷按钮无重复事件	Chromium 151 无认证夹具	浏览器夹具	daterange-browser.test.cjs; showcase 10x remount	销毁再挂保留原生结构，无重复触发器或监听	internal/templates/static/js/ui/daterange-browser.test.cjs	通过	b38548aa8	—
+D01	头像加载失败、超长中英文和空值	稳定兜底，全文可访问，零值不消失	真实 Jet 渲染	模板渲染单测	TestDataDisplayAndTableFourPermissionCombos	无图稳定 fallback、details 键盘展开全文、零值 0 与缺失 — 区分	pkg/view/jet/data_display_test.go	通过	3f1064f8c	—
+D02	初次加载和已有列表刷新	加载状态可读，旧内容不无故清空	真实 showcase HTTP + Jet	展示页夹具	scenario-iv-data-states	loading skeleton 与保旧刷新 aria-busy=true 可切换且不清空旧行	cmd/ui-showcase/templates/demos/scenario_iv_data_states.jet	通过	656a5bdcc	—
+D03	空数据、无匹配、局部失败重试	状态可区分，重试保留筛选与输入	真实 showcase HTTP + Jet	展示页夹具	scenario-iv-data-states	empty/no-match/partial-error+retry 独立区分	cmd/ui-showcase/templates/demos/scenario_iv_data_states.jet	通过	656a5bdcc	—
+D04	四种权限组合及外部批量表单	列数、空态跨列、操作入口与提交ID正确	真实 Jet 渲染	模板渲染单测	TestDataDisplayAndTableFourPermissionCombos; TestNativeTable*	无权/只读/编辑/批量 colspan 4 与 6，外部 form 绑定准确	pkg/view/jet/data_display_test.go	通过	3f1064f8c	—
+D05	长表窄屏与放大	页面无整体横滚，表内可滚动，标签对应	Playwright Chromium 151	真实展示服务	320/768/1440/200%  Matrices	6 场景 × 5 环境 30/30 页面无横向溢出	docs/ui-design-system-iv/资产与性能.tsv	通过	656a5bdcc	—
+D06	确定、不定、零进度、完成	原生语义和文本一致，无伪造数值	真实 Jet 渲染	模板渲染单测	TestDataDisplayAndTableFourPermissionCombos	确定 value=65/max=100、不定态无 value、减动效静态斜纹	pkg/view/jet/data_display_test.go	通过	3f1064f8c	—
+E01	四类基础控件双端实际渲染	共享来源可追，保留各自宿主事件	真实 Jet 渲染 + showcase	真实检查器片段	TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak	text/number/select/segment/bool/color/slider 渲染且无 data-write 泄漏	pkg/builder/editor/shared_controls_test.go	通过	b49855306;e6f6586a0	完整工作台含 DB 会话待隔离库补验
+E02	输入中切换节点再返回	无旧值写入新节点，类型与路径匹配	Node 编辑器单测	单元测试	inspector-number.test.cjs; precision-controls.test.cjs	切换选中节点/面板卸载/锁定均拒绝旧控件回写	pkg/builder/editor/assets/js/editor/inspector-number.test.cjs	通过	e6f6586a0	—
+E03	连续编辑、撤销及重做	历史粒度正确，无重复变更	Node 编辑器单测	单元测试	editor-undo.test.cjs; history-undo.test.cjs; precision-controls.test.cjs	连续编辑合并历史步、spacing/color 单条语义 undo/redo 通过	pkg/builder/editor/assets/js/editor/editor-undo.test.cjs	通过	e6f6586a0	—
+E04	条件隐藏与本地化只读	无越权编辑或隐藏值污染	真实 Jet 渲染 + Node	模板渲染+单测	TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak; editor-lock.test.cjs	条件隐藏 hidden 与锁定禁写验证通过；L10nEnabled 依赖应用槽位片段	pkg/builder/editor/shared_controls_test.go	部分通过	e6f6586a0	L10n slot_list 完整联调需宿主模板与隔离库
+E05	IME、输入焦点、弹层Esc	快捷键不串宿主，焦点合理返回	Node 编辑器单测	单元测试	inspector-number.test.cjs; tree-keyboard.test.cjs	IME 中间态不提交，树后代输入不被方向键抢焦	pkg/builder/editor/assets/js/editor/inspector-number.test.cjs	通过	e6f6586a0	—
+E06	离线打开编译静态页	正文可读，无后台及编辑器依赖	Node 隔离单测	静态与单测	editor-isolation.test.cjs	工具源码无 internal 引用与自动 boot，不引入后台包	pkg/builder/editor/assets/js/editor/editor-isolation.test.cjs	通过	e6f6586a0	未在隔离 DB 重编整站发布产物
+F01	搜索、筛选、分享深链刷新	恢复目标，中英文内容一致	Playwright Chromium 151 + Go	真实展示服务	TestShowcaseAllItemsEnglishHasNoChineseLeak; deeplink	item=scenario-iv-date-filter&lang=en-US&theme=dark&motion=reduce 刷新保持一致	cmd/ui-showcase/main_test.go	通过	656a5bdcc	—
+F02	逐例复制最小与组合源码	在声明上下文独立编译和渲染成功	真实 Jet 渲染	Go 单元测试	TestShowcaseAllMinimalAndSourceCompile	全部 19 项 minimal + 19 项 source 均独立编译渲染非空且无演示容器泄漏	cmd/ui-showcase/compile_iv_test.go	通过	4d50f9b83	—
+F03	剪贴板拒绝	可手动复制，不误报成功	Playwright Chromium 151	真实展示服务	Playwright clipboard rejection test	clipboard+execCommand 拒绝后显示手动复制并自动选中源码，不误报已复制	cmd/ui-showcase/templates/showcase.js	通过	656a5bdcc	—
+F04	六场景切换状态后重置	实例独立，模拟边界可辨，初态可恢复	Playwright Chromium 151	真实展示服务	Playwright live_upload_retry + 6 场景	状态切换/模拟标识清晰，reset 可恢复初始状态	cmd/ui-showcase/templates/demos/	通过	4d50f9b83	—
+F05	无网络、禁用脚本	核心示例与可复制文本可读，无第三方依赖	真实 Jet 渲染	静态检查	TestShowcaseAllMinimalAndSourceCompile; showcase.html	无外部 CDN/字体依赖；原生表单与 details/file input 无脚本可读可用	cmd/ui-showcase/templates/showcase.html	通过	656a5bdcc	—
+F06	涉及指令时输入错误参数或宿主	准确定位原文件和行号，合法示例可编译	真实 Go 门禁	静态+单测	check-jetcheck.sh; go test ./cmd/jetcheck ./pkg/view/jet	错误宿主/布尔动态/check-form 非静态等均在编译期准确定位拒绝	cmd/jetcheck	通过	656a5bdcc	—
+G01	六场景各重挂十轮	无累积监听、重复请求或旧响应覆盖	Playwright Chromium 151	真实展示服务	Playwright remount10	6 场景各 10 轮 dispose+重挂+scan，uniqIds=true、dupTriggers=false、errors=[]	docs/ui-design-system-iv/README.md	通过	4d50f9b83	—
+G02	320、768、1440和桌面200%	无遮挡截断，关键操作可达	Playwright Chromium 151	真实展示服务	Playwright 30-cell matrix	320/768/1440/200% 缩放 30/30 无横向溢出	docs/ui-design-system-iv/资产与性能.tsv	通过	656a5bdcc	—
+G03	明暗、紧凑、键盘、减少动画	可见焦点、可访问名称和操作顺序正确	Playwright Chromium 151	真实展示服务	1440 dark + reduce + 焦点环样式	暗色/减动效/焦点环零报错；紧凑与键盘顺序正常	pkg/view/ui/assets/css/ui.css; editor.css	通过	acbee260d	—
+G04	无控件页、多实例与首次动态插入	无意外加载，资产复用，失败可降级	Playwright Chromium 151 + Node	真实展示服务+单测	lazy-controls.test.cjs (13/13); Playwright matrix	仅 upload-queue 与首页加载 upload_queue.js，其余 5 场景零请求	pkg/view/ui/assets/js/ui/lazy-controls.test.cjs	通过	50d632ef9	—
+G05	冷暖各五样本与字节预算	原始记录可追，超预算单列	assetbuild + Playwright Chromium 151	实测记录	资产与性能.tsv (P01–P10)	主包 88844→89251 B (+407 B ≤ 3 KiB)；P02–P06/P08 五样本原始值已记录	docs/ui-design-system-iv/资产与性能.tsv	部分通过	4d50f9b83	P07/P09/P10 缺隔离 DB 工作台基线
+G06	第二浏览器复核关键场景	日期、文件、焦点、下拉差异有记录	环境探测	浏览器缺失	Playwright firefox/webkit launch	Executable doesn't exist at ms-playwright/{firefox,webkit}	—	受阻	—	仅 Chromium 151 完成实测，Firefox/WebKit 未装
+G07	中英文与词条扫描	词条命中，键符合规则，无裸key	Go/Bash 门禁	静态全量	check-i18n-keys-seeded.sh	短词条 0 缺词、78 文件严格升序、英文展示页 0 中文残留	public/lang/{zh-CN,en-US}/common.json	通过	656a5bdcc	—
+G08	代码范围和证据复核	无批量迁移或无关改动，阻塞与跳过单列	Git + 全量门禁	代码审计	git log 69368a8af..HEAD; git diff --check	无批量业务迁移；保留 matrixdigits/enhance.ts；.gitignore 仅提交 upload_queue 两行	git status --short	通过	4d50f9b83	外部修改 .gitignore 仅纳管本轮 2 行

@@ -1,75 +1,75 @@
-编号	分类	名称	历史判断仅供核对	路径线索	当前消费者路由	最终DOM或运行入口	行为差距	决策	实现或暂缓原因及启用条件	实测证据	提交	四期核验判定	四期说明
-U01	基础样式与布局	Typography	视觉基础	统一现有实现	全局	theme/ui.min.css	无	已实测复用	—	theme-settings-browser.test.cjs	93abfb654	复用	沿用三期核验结论，本期未变更实现
-U02	基础样式与布局	Direction	直接复用	ui.css 逻辑属性（inline-start/end）	局部控件	ui.min.css	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U03	基础样式与布局	Separator	补齐缺口	ui/separator.jet	展示页/列宽手柄	role=separator	无	已实测复用	—	table-advanced-browser.test.cjs	082eb237a	复用	沿用三期核验结论，本期未变更实现
-U04	基础样式与布局	Aspect Ratio	统一现有实现	ui/aspect_lock.jet	0 业务页	admin-ui.bundle.min.js	缺消费者	暂缓	出现高频比例锁定需求时重启	ui_css_test.go	—	暂缓	沿用三期核验结论，本期未变更实现
-U05	基础样式与布局	Scroll Area	直接复用	.table-scroll	后台高频	ui.min.css	无	已实测复用	—	table-advanced-browser.test.cjs	082eb237a	复用	沿用三期核验结论，本期未变更实现
-U06	按钮与操作	Button	统一现有实现	ui.css; ui/button.jet	全局	ui.min.css	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U07	按钮与操作	Button Group	补齐缺口	split_button.jet; split_button.ts	展示页	admin-ui.bundle.min.js	无	已实测复用	无次操作自动隐藏空箭头	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U08	按钮与操作	Toggle	暂缓	.btn + aria-pressed	工具栏激活项	ui.min.css	低频	暂缓	原生 button[aria-pressed] 够用	toolbar-command-browser.test.cjs	4ba1f34f3	暂缓	沿用三期核验结论，本期未变更实现
-U09	按钮与操作	Toggle Group	直接复用	segmented.jet; segmented.ts	筛选栏	admin-ui.bundle.min.js	无	已实测复用	—	segmented_and_feedback.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U10	按钮与操作	Kbd	暂缓	原生 <kbd>	命令面板	.wb-pbar-kbd	无	已实测复用	复用原生 <kbd>	toolbar-command-browser.test.cjs	4ba1f34f3	复用	沿用三期核验结论，本期未变更实现
-U11	表单控件	Field	直接复用	form_field.html	全局	request.ts	HTML Fragment 摘要断链	补强	打通 failure.html data-error-field	input-group-and-repeat-browser.test.cjs	0ad20b9a7	补强	A 组新增 input-group/form-fieldset 样式与 reset 同步 dirty_guard
-U12	表单控件	Label	直接复用	原生 <label> + x-field	全局	ui.min.css	无	已实测复用	—	pkg/view/jet	—	复用	沿用三期核验结论，本期未变更实现
-U13	表单控件	Input	统一现有实现	ui.css; ui/input.jet	全局	ui.min.css	预览输入框漏类	本期补齐	补 form-input 基座类	TestAdminFormControlBaseCoverageAllMigrated	bfee6e108	复用	沿用三期核验结论，本期未变更实现
-U14	表单控件	Input Group	统一现有实现	stepper.jet; .wb-stepper	展示页	ui.min.css	缺业务消费者	新增	业务提出复合输入框需求时重启	input-group-and-repeat-browser.test.cjs; scenario-iv-input-group	0ad20b9a7;656a5bdcc	新增	补齐 .input-group/.input-group-addon/.input-group-btn 并在 showcase 演示金额与可清空筛选
-U15	表单控件	Textarea	统一现有实现	ui.css; ui/textarea.jet	全局	ui.min.css	无	已实测复用	—	write-base-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U16	表单控件	Native Select	统一现有实现	ui.css; ui/input.jet	全局	ui.min.css	"JSON 回显漏选 select[name*="".""]"	本期补齐	修复 theme-settings.ts 回显选择器	theme-settings-browser.test.cjs	93abfb654	复用	沿用三期核验结论，本期未变更实现
-U17	表单控件	Select	统一现有实现	select_field.html; select.ts	全局	admin-ui.bundle.min.js	缺 IME 保护	本期补齐	补组合输入保护与 Esc 恢复焦点	resource-picker-browser.test.cjs	830cebb95	复用	沿用三期核验结论，本期未变更实现
-U18	表单控件	Checkbox	直接复用	checkbox.jet	全局	ui.min.css	无	已实测复用	—	tree-table.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U19	表单控件	Radio Group	补齐缺口	ui.css .radio; radio.jet	密度切换	ui.min.css	无	复用	—	shared_controls_test.go; scenario-iv-shared-controls	b49855306;656a5bdcc	复用	检查器与展示页复用 .wb-seg / radio 语义并补齐 :focus-visible 焦点环
-U20	表单控件	Switch	补齐缺口	ui/switch.jet; guarded_switch.ts	展示页	admin-ui.bundle.min.js	缺真实写开关试点	复用	有明确危险异步开关需求时重启	scenario-iv-shared-controls	656a5bdcc	复用	ui/switch.jet 与 .ui-switch 已实测（业务模板 0 处直接使用，已在 E 组双宿主成对展示）
-U21	表单控件	Slider	统一现有实现	vernier_range.jet; vernier.ts	展示页/编辑器	bundle	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U22	表单控件	Input OTP	不适用	无	—	—	无需求	不适用	后台无分格验证码场景	—	—	不适用	沿用三期核验结论，本期未变更实现
-U23	表单控件	Combobox	统一现有实现	select.ts (data-wb-search)	全局	admin-ui.bundle.min.js	IME 与退出层穿透	本期补齐	IME 保护 + [data-closing] 防穿透	resource-picker-browser.test.cjs	830cebb95	复用	沿用三期核验结论，本期未变更实现
-U24	数据展示	Avatar	暂缓	原生 img	—	—	低频	补强	需要统一头像体系时重启	TestDataDisplayAndTableFourPermissionCombos; scenario-iv-data-states	3f1064f8c;656a5bdcc	补强	D 组 data_display.jet entitySummary 提供头像图片与稳定文字/图标兜底
-U25	数据展示	Badge	统一现有实现	badge.html; badge_shell.html	全局	ui.min.css	无	已实测复用	—	TestNativeTableColumnPermissions	—	复用	沿用三期核验结论，本期未变更实现
-U26	数据展示	Card	直接复用	card_shell.html	全局	ui.min.css	无	已实测复用	—	theme-settings-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U27	数据展示	Item	暂缓	原生列表/dl	—	ui.min.css	无需抽象	补强	保持原生语义	TestDataDisplayAndTableFourPermissionCombos; scenario-iv-data-states	3f1064f8c;656a5bdcc	补强	D 组 data_display.jet entitySummary 与 expandableText 统一实体摘要与长文展开
-U28	数据展示	Table	直接复用	table_shell.html	全局	ui.min.css	无	复用	—	TestDataDisplayAndTableFourPermissionCombos; TestNativeTable*	3f1064f8c	复用	x-table 已有 99 处业务模板消费；D 组补四组合权限夹具验证
-U29	数据展示	Data Table	统一现有实现	table_shell.html; admin.ts	products/warehouses/menus	admin.js	下标错位/缺列宽密度筛选摘要	本期补齐	data-col-key/列宽/密度/复位/筛选摘要	table-advanced-browser.test.cjs	082eb237a	复用	沿用三期核验结论，本期未变更实现
-U30	数据展示	Empty	直接复用	empty_state_shell.html	全局	ui.min.css	区分空结果与失败	已实测复用	mediafield 区分空结果与重试	resource-picker-browser.test.cjs	830cebb95	复用	沿用三期核验结论，本期未变更实现
-U31	数据展示	Progress	暂缓	scan_ring.jet; .request-progress	局部	ui.min.css	现有够用	补强	—	TestDataDisplayAndTableFourPermissionCombos; scenario-iv-data-states	3f1064f8c;656a5bdcc	补强	D 组 data_display.jet progressBar 支持确定与不定进度并适配减动效
-U32	数据展示	Spinner	补齐缺口	ui/spinner.jet	展示页	ui.min.css	无	复用	减动效静止虚环	design-system-browser.test.cjs	—	复用	ui/spinner.jet 已实测（减动效静止虚环，业务模板 0 处直接使用，待迁移候选评估）
-U33	数据展示	Skeleton	直接复用	skeleton.html	全局	ui.min.css	无	已实测复用	—	cmd/ui-showcase/main_test.go	—	复用	沿用三期核验结论，本期未变更实现
-U34	数据展示	Chart	暂缓	budget_gauge/spending_donut/dot_bars	概览页	按需	不引新图表引擎	暂缓	任务书明确限制	ui_css_test.go	—	暂缓	沿用三期核验结论，本期未变更实现
-U35	导航与折叠	Accordion	直接复用	原生 <details>/<summary>	product_edit.html	原生	无	已实测复用	错误摘要可自动展开非权限区	long-form-errors-browser.test.cjs	6d9b4444a	复用	沿用三期核验结论，本期未变更实现
-U36	导航与折叠	Collapsible	直接复用	原生 <details>/<summary>	全局	原生	无	已实测复用	—	long-form-errors-browser.test.cjs	6d9b4444a	复用	沿用三期核验结论，本期未变更实现
-U37	导航与折叠	Tabs	直接复用	tabs_shell.html; tabs.ts	全局	admin-ui.bundle.min.js	无	已实测复用	错误摘要可切隐藏页签	long-form-errors-browser.test.cjs	6d9b4444a	复用	沿用三期核验结论，本期未变更实现
-U38	导航与折叠	Breadcrumb	暂缓	原生 nav	—	—	低频	暂缓	保持原生 nav	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U39	导航与折叠	Pagination	直接复用	pagination.html	全局	ui.min.css	无	已实测复用	服务端计算分页事实	table-advanced-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U40	导航与折叠	Navigation Menu	暂缓	sidebar.html	后台布局	ui.min.css	专用	专用能力	—	TestMenuTreeTableBrowser	—	专用	沿用三期核验结论，本期未变更实现
-U41	导航与折叠	Sidebar	直接复用	sidebar.html	后台布局	ui.min.css	无	专用能力	—	TestFollowupReviewPageBrowser	—	专用	沿用三期核验结论，本期未变更实现
-U42	导航与折叠	Menubar	不适用	无	—	—	无需求	不适用	—	—	—	不适用	沿用三期核验结论，本期未变更实现
-U43	弹层与反馈	Alert	直接复用	alert_shell.html	全局	ui.min.css	无	已实测复用	—	cmd/ui-showcase/main_test.go	—	复用	沿用三期核验结论，本期未变更实现
-U44	弹层与反馈	Alert Dialog	直接复用	confirm.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	TestXActionDangerConfirmSafetyBrowser	—	复用	沿用三期核验结论，本期未变更实现
-U45	弹层与反馈	Dialog	统一现有实现	modal_shell.html; modal.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	resource-picker-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U46	弹层与反馈	Drawer	统一现有实现	drawer_shell.html; drawer.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	write-base-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U47	弹层与反馈	Sheet	直接复用	drawer_shell.html	全局	admin-ui.bundle.min.js	无	已实测复用	—	write-base-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U48	弹层与反馈	Dropdown Menu	统一现有实现	dropdown_menu_shell.html; dropdown.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U49	弹层与反馈	Context Menu	暂缓	无	—	—	避免冲突原生右键	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U50	弹层与反馈	Popover	统一现有实现	popover_shell.html; primitives.ts	全局	admin-ui.bundle.min.js	退出层拦截点击	本期补齐	[data-closing] pointer-events:none	resource-picker-browser.test.cjs; primitives.test.cjs	830cebb95	复用	沿用三期核验结论，本期未变更实现
-U51	弹层与反馈	Hover Card	直接复用	hovercard.ts	products	admin-ui.bundle.min.js	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U52	弹层与反馈	Tooltip	统一现有实现	hovercard.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-U53	弹层与反馈	Toast	直接复用	toast.ts	全局	admin-ui.bundle.min.js	无	已实测复用	可见错误区不重复弹	long-form-errors-browser.test.cjs	6d9b4444a	复用	沿用三期核验结论，本期未变更实现
-U54	复杂交互	Calendar	直接复用	daterange.ts	全局筛选	admin-ui.bundle.min.js	无	补强	—	daterange-and-filter-iv.test.cjs; daterange-browser.test.cjs	b38548aa8	补强	C 组按 locale 隔离月份/星期缓存，非法顺序保留输入并明确提示
-U55	复杂交互	Date Picker	直接复用	daterange.ts	全局筛选	admin-ui.bundle.min.js	无	补强	—	daterange-and-filter-iv.test.cjs; scenario-iv-date-filter	b38548aa8;656a5bdcc	补强	C 组修复初始非法顺序静默交换，auto_filter 增加 refreshSeq 防迟到覆盖
-U56	复杂交互	Carousel	不适用	无	—	—	无需求	不适用	—	—	—	不适用	沿用三期核验结论，本期未变更实现
-U57	复杂交互	Resizable	暂缓	工作台分割条	编辑器	editor-app	专用	专用能力	—	—	—	专用	沿用三期核验结论，本期未变更实现
-U58	复杂交互	Command	暂缓	priority_toolbar.ts（[data-wb-cmd-trigger]）	/admin/products/edit	admin-ui.bundle.min.js	初版含输入法/隐藏/销毁缺陷	本期补齐	typing/IME/多实例分流、隐藏/inert 防护、dispose 清理	toolbar-command-browser.test.cjs; D.test.cjs	4ba1f34f3;14efa8693	复用	沿用三期核验结论，本期未变更实现
-U59	AI与消息组件	Attachment	暂缓	attachment_pick.ts（凭证场景）	调拨抽屉	按需	非聊天卡片	补强	表单凭证沿用 attachment_pick.ts	upload-queue-browser.test.cjs; scenario-iv-upload-queue	50d632ef9;656a5bdcc	补强	B 组新增按需懒加载 upload_queue.jet/ts（2.5 KiB gz），不替换既有 attachment_pick 凭证协议
-U60	AI与消息组件	Bubble	暂缓	无	—	—	不建聊天平台	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U61	AI与消息组件	Code Block	暂缓	原生 pre/code	—	—	不引高亮库	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U62	AI与消息组件	Marker	暂缓	无	—	—	无需求	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U63	AI与消息组件	Message	暂缓	无	—	—	无需求	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U64	AI与消息组件	Message Scroller	暂缓	无	—	—	无需求	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U65	AI与消息组件	Questionnaire	暂缓	无	—	—	无需求	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-U66	AI与消息组件	Trace	暂缓	无	—	—	无需求	暂缓	—	—	—	暂缓	沿用三期核验结论，本期未变更实现
-M01	微交互	数字拖动与步进	复查真实挂载	scrub.ts	pkg/builder/editor spacing/responsive	bundle	spacing 未挂载	本期补齐	四向间距输入接入 scrub	precision-controls.test.cjs	0a5782cb3	复用	沿用三期核验结论，本期未变更实现
-M02	微交互	游标精调	复查真实挂载	vernier.ts	responsive.ts / base.ts	bundle	无	已实测复用	—	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-M03	微交互	复位提示	复查真实挂载	reset_dot.ts	color.ts / responsive.ts	bundle	color 缺复位点	本期补齐	color override 态补复位圆点	precision-controls.test.cjs	0a5782cb3	复用	沿用三期核验结论，本期未变更实现
-M04	微交互	三态与滑动勾选	复查真实挂载	swipe_check.ts	table[data-selectable]	admin-ui.bundle.min.js	无	已实测复用	跳过 touch，排除禁用/隐藏行	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
-M05	微交互	守护与乐观开关	复查真实挂载	guarded_switch.ts	展示页	admin-ui.bundle.min.js	缺真实写开关试点	暂缓	出现危险异步开关场景时重启	design-system-browser.test.cjs	—	暂缓	沿用三期核验结论，本期未变更实现
-M06	微交互	字数环	复查真实挂载	count_ring.ts	product_edit.html	admin-ui.bundle.min.js	缺行为单测	已实测复用	真实业务页已消费	ui_assets_test.go	—	复用	沿用三期核验结论，本期未变更实现
-M07	微交互	行内编辑与标签撤销	复查真实挂载	inline_edit.ts	0 业务页	admin-ui.bundle.min.js	缺消费者	暂缓	出现行内就地改名需求时重启	—	—	暂缓	沿用三期核验结论，本期未变更实现
-M08	微交互	拆分按钮	复查真实挂载	split_button.ts	展示页	admin-ui.bundle.min.js	无	已实测复用	无次操作自动隐藏空箭头	design-system-browser.test.cjs	—	复用	沿用三期核验结论，本期未变更实现
+编号	分类	名称	三期决策仅线索	历史路径仅线索	当前实现	当前消费者	最终DOM与事件	差距	四期决策	取舍及启用条件	组别	证据	提交
+U01	基础样式与布局	Typography	已实测复用	统一现有实现	统一现有实现	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U02	基础样式与布局	Direction	已实测复用	ui.css 逻辑属性（inline-start/end）	ui.css 逻辑属性（inline-start/end）	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U03	基础样式与布局	Separator	已实测复用	ui/separator.jet	ui/separator.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U04	基础样式与布局	Aspect Ratio	暂缓	ui/aspect_lock.jet	ui/aspect_lock.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U05	基础样式与布局	Scroll Area	已实测复用	.table-scroll	.table-scroll	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U06	按钮与操作	Button	已实测复用	ui.css; ui/button.jet	ui.css; ui/button.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U07	按钮与操作	Button Group	已实测复用	split_button.jet; split_button.ts	split_button.jet; split_button.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U08	按钮与操作	Toggle	暂缓	.btn + aria-pressed	.btn + aria-pressed	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U09	按钮与操作	Toggle Group	已实测复用	segmented.jet; segmented.ts	segmented.jet; segmented.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U10	按钮与操作	Kbd	已实测复用	原生 <kbd>	原生 <kbd>	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U11	表单控件	Field	本期补齐	form_field.html	pkg/view/ui/templates/admin/partials/form_field.html; ui.css	106 模板 x-field	div.form-field + label + aria-describedby/invalid	无	补强	A 组补 form-fieldset 与 reset 同步 dirty_guard	A	input-group-and-repeat-browser.test.cjs	0ad20b9a7
+U12	表单控件	Label	已实测复用	原生 <label> + x-field	原生 <label> + x-field	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U13	表单控件	Input	本期补齐	ui.css; ui/input.jet	ui.css; ui/input.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U14	表单控件	Input Group	暂缓	stepper.jet; .wb-stepper	pkg/view/ui/assets/css/ui.css (.input-group*)	展示页 + 迁移候选 M01	div.input-group + addon + input/btn	业务页待逐页迁移	新增	提供输入组前后缀单位与辅助按钮规范	A	input-group-and-repeat-browser.test.cjs; scenario-iv-input-group	0ad20b9a7;656a5bdcc
+U15	表单控件	Textarea	已实测复用	ui.css; ui/textarea.jet	ui.css; ui/textarea.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U16	表单控件	Native Select	本期补齐	ui.css; ui/input.jet	ui.css; ui/input.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U17	表单控件	Select	本期补齐	select_field.html; select.ts	select_field.html; select.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U18	表单控件	Checkbox	已实测复用	checkbox.jet	checkbox.jet	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U19	表单控件	Radio Group	已实测复用	ui.css .radio; radio.jet	pkg/view/ui/templates/ui/radio.jet; editor.css .wb-seg	后台密度切换 + 编辑器检查器	role=radiogroup + role=radio + 2px focus-visible	无	复用	检查器补齐 2px focus-visible 焦点环	E	shared_controls_test.go; scenario-iv-shared-controls	b49855306;e6f6586a0
+U20	表单控件	Switch	暂缓	ui/switch.jet; guarded_switch.ts	pkg/view/ui/templates/ui/switch.jet; .ui-switch	0 业务模板 + 展示页双宿主	input[type=checkbox][role=switch]	缺业务真实写入开关试点	复用	纯 CSS 可用；仅在有明确需求时接入	E	scenario-iv-shared-controls	656a5bdcc
+U21	表单控件	Slider	已实测复用	vernier_range.jet; vernier.ts	vernier_range.jet; vernier.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U22	表单控件	Input OTP	不适用	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	不适用	后台无此类交互场景	—	check-js-controls.sh (73/390)	69368a8af
+U23	表单控件	Combobox	本期补齐	select.ts (data-wb-search)	select.ts (data-wb-search)	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U24	数据展示	Avatar	暂缓	原生 img	pkg/view/ui/templates/ui/data_display.jet entitySummary	展示页 + 迁移候选 M04	div.ui-entity + img/fallback	业务页待迁移	补强	提供无图稳定兜底与可访问 alt	D	TestDataDisplayAndTableFourPermissionCombos	3f1064f8c
+U25	数据展示	Badge	已实测复用	badge.html; badge_shell.html	badge.html; badge_shell.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U26	数据展示	Card	已实测复用	card_shell.html	card_shell.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U27	数据展示	Item	暂缓	原生列表/dl	pkg/view/ui/templates/ui/data_display.jet entitySummary/expandableText	展示页 + 迁移候选 M04	div.ui-entity / details.ui-text-expand	业务页待迁移	补强	原生 details 展开长文替代悬停唯一查看	D	TestDataDisplayAndTableFourPermissionCombos	3f1064f8c
+U28	数据展示	Table	已实测复用	table_shell.html	pkg/view/ui/templates/admin/partials/table_shell.html	99 模板 x-table	div.table-scroll > table	无	复用	四组合权限列与空态跨列对齐	D	TestDataDisplayAndTableFourPermissionCombos; TestNativeTable*	3f1064f8c
+U29	数据展示	Data Table	本期补齐	table_shell.html; admin.ts	table_shell.html; admin.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U30	数据展示	Empty	已实测复用	empty_state_shell.html	empty_state_shell.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U31	数据展示	Progress	暂缓	scan_ring.jet; .request-progress	pkg/view/ui/templates/ui/data_display.jet progressBar; ui.css .ui-progress	展示页 + 迁移候选 M04	原生 <progress> 确定/不定（减动效斜纹）	业务页待迁移	补强	统一原生可访问进度语义	D	TestDataDisplayAndTableFourPermissionCombos	3f1064f8c
+U32	数据展示	Spinner	已实测复用	ui/spinner.jet	pkg/view/ui/templates/ui/spinner.jet	0 业务模板 + 展示页	span.ui-spinner role=status	业务模板未直接引用	复用	减动效静止虚环，按需接入	D	design-system-browser.test.cjs	—
+U33	数据展示	Skeleton	已实测复用	skeleton.html	skeleton.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U34	数据展示	Chart	暂缓	budget_gauge/spending_donut/dot_bars	budget_gauge/spending_donut/dot_bars	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U35	导航与折叠	Accordion	已实测复用	原生 <details>/<summary>	原生 <details>/<summary>	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U36	导航与折叠	Collapsible	已实测复用	原生 <details>/<summary>	原生 <details>/<summary>	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U37	导航与折叠	Tabs	已实测复用	tabs_shell.html; tabs.ts	tabs_shell.html; tabs.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U38	导航与折叠	Breadcrumb	暂缓	原生 nav	原生 nav	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U39	导航与折叠	Pagination	已实测复用	pagination.html	pagination.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U40	导航与折叠	Navigation Menu	专用能力	sidebar.html	sidebar.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	专用	应用布局或工作台专用，不抽公共通用控件	—	check-js-controls.sh (73/390)	69368a8af
+U41	导航与折叠	Sidebar	专用能力	sidebar.html	sidebar.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	专用	应用布局或工作台专用，不抽公共通用控件	—	check-js-controls.sh (73/390)	69368a8af
+U42	导航与折叠	Menubar	不适用	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	不适用	后台无此类交互场景	—	check-js-controls.sh (73/390)	69368a8af
+U43	弹层与反馈	Alert	已实测复用	alert_shell.html	alert_shell.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U44	弹层与反馈	Alert Dialog	已实测复用	confirm.ts	confirm.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U45	弹层与反馈	Dialog	已实测复用	modal_shell.html; modal.ts	modal_shell.html; modal.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U46	弹层与反馈	Drawer	已实测复用	drawer_shell.html; drawer.ts	drawer_shell.html; drawer.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U47	弹层与反馈	Sheet	已实测复用	drawer_shell.html	drawer_shell.html	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U48	弹层与反馈	Dropdown Menu	已实测复用	dropdown_menu_shell.html; dropdown.ts	dropdown_menu_shell.html; dropdown.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U49	弹层与反馈	Context Menu	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U50	弹层与反馈	Popover	本期补齐	popover_shell.html; primitives.ts	popover_shell.html; primitives.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U51	弹层与反馈	Hover Card	已实测复用	hovercard.ts	hovercard.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U52	弹层与反馈	Tooltip	已实测复用	hovercard.ts	hovercard.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U53	弹层与反馈	Toast	已实测复用	toast.ts	toast.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U54	复杂交互	Calendar	已实测复用	daterange.ts	pkg/view/ui/src/js/ui/daterange.ts	18 模板 x-date-range	div.date-filter + button.wbd-trigger + role=dialog	缺 Firefox/WebKit 复测	补强	按 locale 隔离月份/星期缓存	C	daterange-and-filter-iv.test.cjs	b38548aa8
+U55	复杂交互	Date Picker	已实测复用	daterange.ts	pkg/view/ui/src/js/ui/daterange.ts; auto_filter.ts	18 模板 x-date-range + 59 auto-filter	原生 input[type=date] + 触发器 + wbd-error	缺 Firefox/WebKit 复测	补强	非法顺序保留输入并 alert；auto_filter 防迟到覆盖	C	daterange-and-filter-iv.test.cjs; scenario-iv-date-filter	b38548aa8;656a5bdcc
+U56	复杂交互	Carousel	不适用	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	不适用	后台无此类交互场景	—	check-js-controls.sh (73/390)	69368a8af
+U57	复杂交互	Resizable	专用能力	工作台分割条	工作台分割条	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	专用	应用布局或工作台专用，不抽公共通用控件	—	check-js-controls.sh (73/390)	69368a8af
+U58	复杂交互	Command	本期补齐	priority_toolbar.ts（[data-wb-cmd-trigger]）	priority_toolbar.ts（[data-wb-cmd-trigger]）	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+U59	AI与消息组件	Attachment	暂缓	attachment_pick.ts（凭证场景）	pkg/view/ui/templates/ui/upload_queue.jet; upload_queue.ts; attachment_pick.ts	10 抽屉 data-attach-pick; upload_queue 按需待迁 media_upload	原生 file input + ul[data-uq-list] role=list aria-live=polite	media_upload 暂缓待真实适配器联调	新增	严格 JSON/同源/CSRF/redirect:error 校验，按需 3128 B gz	B	upload-queue-browser.test.cjs; upload.test.cjs	50d632ef9;4d50f9b83
+U60	AI与消息组件	Bubble	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U61	AI与消息组件	Code Block	暂缓	原生 pre/code	原生 pre/code	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U62	AI与消息组件	Marker	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U63	AI与消息组件	Message	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U64	AI与消息组件	Message Scroller	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U65	AI与消息组件	Questionnaire	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+U66	AI与消息组件	Trace	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+M01	微交互	数字拖动与步进	本期补齐	scrub.ts	scrub.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+M02	微交互	游标精调	已实测复用	vernier.ts	vernier.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+M03	微交互	复位提示	本期补齐	reset_dot.ts	reset_dot.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+M04	微交互	三态与滑动勾选	已实测复用	swipe_check.ts	swipe_check.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+M05	微交互	守护与乐观开关	暂缓	guarded_switch.ts	guarded_switch.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+M06	微交互	字数环	已实测复用	count_ring.ts	count_ring.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
+M07	微交互	行内编辑与标签撤销	暂缓	inline_edit.ts	inline_edit.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
+M08	微交互	拆分按钮	已实测复用	split_button.ts	split_button.ts	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
