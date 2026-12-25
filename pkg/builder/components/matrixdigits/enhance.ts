@@ -123,8 +123,8 @@ function initMatrixDigits(): void {
             }
             for (var c = 0; c < chars.length; c++) {
                 (function (flap, nextCh, idx) {
-                    var topB = flap.querySelector('.sky-md-flap-top b');
-                    var botB = flap.querySelector('.sky-md-flap-bot b');
+                    const topB = flap.querySelector('.sky-md-flap-top b');
+                    const botB = flap.querySelector('.sky-md-flap-bot b');
                     if (!topB || !botB || topB.textContent === nextCh) return;
                     if (reducedMotion) {
                         topB.textContent = nextCh;
