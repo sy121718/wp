@@ -9,40 +9,13 @@ import (
 )
 
 // OutboundDraft 是订单侧请仓库出库的请求（不透明 source_ref，仓库不解析订单语义）。
-type OutboundDraft struct {
-	ReservationRef   string
-	ProjectID        string
-	SourceRef        string
-	ReceiverName     string
-	ReceiverPhone    string
-	ReceiverCountry  string
-	ReceiverProvince string
-	ReceiverCity     string
-	ReceiverDistrict string
-	ReceiverAddress  string
-	ReceiverZip      string
-	CarrierName      string
-	TrackingNo       string
-	Currency         string
-	ShippingCost     *float64
-	Remark           string
-	OperatorID       string
-	OperatorName     string
-	Lines            []OutboundLine
-}
+type OutboundDraft = inventorydto.CreateOutboundReq
 
 // OutboundLine 是出库明细行（型号/口味展示快照 + SKU + 数量）。
 type OutboundLine = inventorydto.OutboundLineReq
 
 // ReturnInboundDraft 是订单侧请仓库退货入库的请求。
-type ReturnInboundDraft struct {
-	ProjectID    string
-	SourceRef    string
-	Remark       string
-	OperatorID   string
-	OperatorName string
-	Lines        []ReturnInboundLine
-}
+type ReturnInboundDraft = inventorydto.CreateReturnInboundReq
 
 // ReturnInboundLine 是退货入库明细行（SKU × 数量 + 原出库成本快照）。
 type ReturnInboundLine = inventorydto.ReturnInboundCreateLine

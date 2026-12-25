@@ -247,9 +247,9 @@ func (s *Service) recalcProject(ctx context.Context, projectID string) (res *mem
 			if err != nil {
 				return err
 			}
-			if changed != len(batch) {
-				// 并发新增了手工指派，撤销本轮并允许按新事实重算。
-				return membershipenums.Err(membershipenums.ErrRecalcUnavailable)
+			if changed < len(batch) {
+				// 并发新增了手工指派，未覆盖行记入 Skipped，不回滚整工程重算。
+				result.Skipped += len(batch) - changed
 			}
 			result.Changed += changed
 		}

@@ -143,6 +143,21 @@ func (m *ReturnModel) GetByID(ctx context.Context, projectID string, id uint64) 
 	return e, nil
 }
 
+// LocateProjectID 在单个事务内按候选工程切换作用域并只读 project_id 投影定位退货单所属工程。
+func (m *ReturnModel) LocateProjectID(ctx context.Context, id uint64, projectIDs []string) (string, error) {
+	if id == 0 {
+		return "", nil
+	}
+	return rls.LocateProject(ctx, m.db, projectIDs, func(tx *gorm.DB, projectID string) (bool, error) {
+		var pid string
+		qerr := tx.Model(&ReturnEntity{}).Select("project_id").Where("id = ? AND project_id = ?", id, projectID).Take(&pid).Error
+		if errors.Is(qerr, gorm.ErrRecordNotFound) {
+			return false, nil
+		}
+		return pid != "", qerr
+	})
+}
+
 func (m *ReturnModel) LockByIDTx(ctx context.Context, tx *gorm.DB, projectID string, id uint64) (e *ReturnEntity, err error) {
 	if strings.TrimSpace(projectID) != "" {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {

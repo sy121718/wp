@@ -10,7 +10,8 @@ import (
 )
 
 // publicCatalogPublicationTable 是公开商品目录专用只读关联的发布子查询表。
-// 商品模块只在这里读 presentation 的两张表，写归属仍在 presentation。
+// 商品模块只在这里读 presentation 的两张表（presentation_instances、presentation_publications）
+// 以及 site_publish_targets（只读联表例外登记：仅用于按站点启用投放过滤公开商品目录，写归属仍在 presentation）。
 const publicCatalogPublicationTable = "presentation_instances"
 
 // publicCatalogPathTrimSet 是 Go unicode.IsSpace 覆盖的全部空白字符。
@@ -23,7 +24,7 @@ func (m *Model) publicCatalogQuery(tx *gorm.DB, ctx context.Context, f Collectio
 	publications := tx.Table(publicCatalogPublicationTable+" AS i").
 		Select("i.entity_id, MIN(pp.active_path) AS active_path").
 		Joins("JOIN presentation_publications AS pp ON pp.presentation_id = i.id").
-		Where("i.project_id = ? AND i.entity_type = ? AND i.instance_role = ?", f.ProjectID, productcontract.EntityTypeProduct, "detail").
+		Where("i.project_id = ? AND i.deleted_at IS NULL AND i.entity_type = ? AND i.instance_role = ?", f.ProjectID, productcontract.EntityTypeProduct, "detail").
 		Where("pp.lang = ? AND pp.artifact_id IS NOT NULL AND NOT pp.path_pending", lang).
 		Where("btrim(pp.active_path, ?) <> ''", publicCatalogPathTrimSet).
 		Group("i.entity_id")
@@ -82,4 +83,31 @@ func (m *Model) CountPublicCatalog(ctx context.Context, f CollectionFilter, lang
 		return m.publicCatalogQuery(tx, ctx, f, lang).Count(&n).Error
 	})
 	return n, err
+}
+
+// FilterSitePublicProductIDs 返回目标站点上已启用投放、未软删且拥有有效发布产物的商品 ID 集合。
+func (m *Model) FilterSitePublicProductIDs(ctx context.Context, projectID, siteID string, productIDs []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(productIDs))
+	if siteID == "" || len(productIDs) == 0 {
+		return out, nil
+	}
+	var allowed []string
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Table(publicCatalogPublicationTable+" AS i").
+			Distinct("i.entity_id").
+			Joins("JOIN presentation_publications AS pp ON pp.presentation_id = i.id").
+			Joins("JOIN site_publish_targets AS spt ON spt.site_id = i.site_id AND spt.entity_type = i.entity_type AND spt.entity_id = i.entity_id AND spt.enabled = true").
+			Where("i.project_id = ? AND i.site_id = ? AND i.deleted_at IS NULL AND i.entity_type = ?", projectID, siteID, productcontract.EntityTypeProduct).
+			Where("i.entity_id IN ?", productIDs).
+			Where("pp.artifact_id IS NOT NULL AND NOT pp.path_pending").
+			Where("btrim(pp.active_path, ?) <> ''", publicCatalogPathTrimSet).
+			Pluck("i.entity_id", &allowed).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range allowed {
+		out[id] = true
+	}
+	return out, nil
 }

@@ -251,7 +251,7 @@ func (s *Service) CreateRecoveryCoupon(ctx context.Context, projectID, snapshotI
 }
 
 // createRecoveryCouponFor 用已加载的快照与设置生成召回券，避免批量挽回时每张快照重复查库。
-// 通过实例内互斥 + DB 条件更新 SetRecoveryCouponIfEmpty + 失败补偿删券，防止并发或部分失败产生孤儿优惠券。
+// 在单个 RLS 事务内条件绑定快照券码并创建优惠券：任一步骤失败整事务回滚，不再产生孤儿优惠券。
 func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, operatorID uint64, operatorName string) (string, error) {
 	if s == nil || s.snapshots == nil || s.orders == nil || snap == nil || st == nil {
 		return "", cartenums.Err(cartenums.ErrInvalidParam)
@@ -290,29 +290,31 @@ func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string,
 		Status: 1, Remark: "弃购挽回自动生成",
 		OperatorID: operatorID, OperatorName: operatorName,
 	}
-	created, cerr := s.orders.CreateCoupon(ctx, req)
-	if cerr != nil {
-		return "", cerr
-	}
-	applied, currentCode, uerr := s.snapshots.SetRecoveryCouponIfEmpty(ctx, projectID, latest.ID, req.Code, now)
-	if uerr != nil || !applied {
-		if created != nil && created.ID > 0 {
-			if derr := s.orders.DeleteCoupon(ctx, created.ID); derr != nil {
-				logger.Scene("cart").With("project_id", projectID).With("snapshot_id", latest.ID).
-					With("coupon_id", created.ID).Error(derr, "清理孤儿召回优惠券失败")
-			}
-		}
+	var finalCode string
+	txErr := s.snapshots.InProjectScopeTx(ctx, projectID, func(tx *gorm.DB) error {
+		txCtx := database.WithTxCtx(ctx, tx, projectID)
+		applied, currentCode, uerr := s.snapshots.SetRecoveryCouponIfEmptyTx(txCtx, tx, projectID, latest.ID, req.Code, now)
 		if uerr != nil {
-			return "", uerr
+			return uerr
 		}
-		if currentCode != "" {
-			snap.RecoveryCouponCode = currentCode
-			return currentCode, nil
+		if !applied {
+			if currentCode != "" {
+				finalCode = currentCode
+				return nil
+			}
+			return cartenums.Err(cartenums.ErrInvalidParam)
 		}
-		return "", cartenums.Err(cartenums.ErrInvalidParam)
+		if _, cerr := s.orders.CreateCouponTx(txCtx, tx, req); cerr != nil {
+			return cerr
+		}
+		finalCode = req.Code
+		return nil
+	})
+	if txErr != nil {
+		return "", txErr
 	}
-	snap.RecoveryCouponCode = req.Code
-	return req.Code, nil
+	snap.RecoveryCouponCode = finalCode
+	return finalCode, nil
 }
 
 // recoveryCouponCode 生成召回券码：RECOVER-<访客键前 8 位字母数字>-<4 位随机十六进制>。

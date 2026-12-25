@@ -67,10 +67,10 @@ type PublishRecordPage struct {
 // total 恒为筛选后的总数，不是先切页再丢行。
 const (
 	publishRecordInstanceExists = "EXISTS (SELECT 1 FROM presentation_instances pi" +
-		" WHERE pi.project_id = products.project_id AND pi.entity_type = ? AND pi.entity_id = products.id)"
+		" WHERE pi.project_id = products.project_id AND pi.deleted_at IS NULL AND pi.entity_type = ? AND pi.entity_id = products.id)"
 
 	publishRecordInstanceOnline = "EXISTS (SELECT 1 FROM presentation_instances pi" +
-		" WHERE pi.project_id = products.project_id AND pi.entity_type = ? AND pi.entity_id = products.id" +
+		" WHERE pi.project_id = products.project_id AND pi.deleted_at IS NULL AND pi.entity_type = ? AND pi.entity_id = products.id" +
 		" AND pi.active_artifact_id IS NOT NULL)"
 )
 
@@ -143,7 +143,7 @@ const publishRecordPageSQL = "WITH %[1]s AS (?), " +
 	"LEFT JOIN presentation_publications pp ON pp.presentation_id = i.id " +
 	"LEFT JOIN presentation_artifacts a ON a.id = pp.artifact_id " +
 	"WHERE i.project_id = (SELECT c.project_id::uuid FROM %[1]s c LIMIT 1) " +
-	"AND i.entity_type = ? AND i.entity_id = pg.id) d ON TRUE " +
+	"AND i.deleted_at IS NULL AND i.entity_type = ? AND i.entity_id = pg.id) d ON TRUE " +
 	"GROUP BY pg.id, pg.name, pg.slug, pg.sort, pg.create_time, capped.total, page_no.page_index " +
 	"ORDER BY pg.sort ASC, pg.create_time DESC, pg.id ASC"
 

@@ -119,6 +119,33 @@ func (m *Model) GetPurchaseOrder(ctx context.Context, id, projectID string) (e *
 	return e, err
 }
 
+// ListPurchaseOrdersByIDs 按 ID 批量读取当前工程下的采购单（去重 + 空切片早退 + 单次 IN 查询）。
+func (m *Model) ListPurchaseOrdersByIDs(ctx context.Context, ids []string, projectID string) ([]*PurchaseOrderEntity, error) {
+	clean := make([]string, 0, len(ids))
+	seen := make(map[string]struct{}, len(ids))
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return nil, nil
+	}
+	out := make([]*PurchaseOrderEntity, 0, len(clean))
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
+			Where("project_id = ? AND id IN ?", projectID, clean).
+			Find(&out).Error
+	})
+	return out, err
+}
+
 func (m *Model) LockPurchaseOrderTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *PurchaseOrderEntity, err error) {
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return nil, serr

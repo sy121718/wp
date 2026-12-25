@@ -76,8 +76,8 @@ func NewWithURL(url string) *Provider {
 func (p *Provider) Name() string { return "ecb" }
 
 type latestResp struct {
-	Base  string             `json:"base"`
-	Rates map[string]float64 `json:"rates"`
+	Base  string                 `json:"base"`
+	Rates map[string]json.Number `json:"rates"`
 }
 
 func (p *Provider) Fetch(ctx context.Context, base, quote string) (string, error) {
@@ -105,27 +105,27 @@ func (p *Provider) Fetch(ctx context.Context, base, quote string) (string, error
 	// 以字符串小数给出，交由服务端校验正数。
 	r := new(big.Rat).Quo(big.NewRat(1, 1), toBase) // 1 单位 base = 1/toBase 单位 EUR
 	r.Mul(r, toQuote)
-	f, _ := r.Float64()
-	return fmt.Sprintf("%.8f", f), nil
+	return strings.TrimRight(strings.TrimRight(r.FloatString(8), "0"), "."), nil
 }
 
 // perEuro 取「1 EUR 兑多少 code」。
-func perEuro(rates map[string]float64, code string) (*big.Rat, error) {
+func perEuro(rates map[string]json.Number, code string) (*big.Rat, error) {
 	if code == "EUR" {
 		return big.NewRat(1, 1), nil
 	}
 	v, ok := rates[code]
-	if !ok || v <= 0 {
+	if !ok {
 		return nil, fmt.Errorf("ecb: 缺少币种 %s 的汇率", code)
 	}
-	r := new(big.Rat).SetFloat64(v)
-	if r == nil {
+	raw := strings.TrimSpace(v.String())
+	r, ok := new(big.Rat).SetString(raw)
+	if !ok || r.Sign() <= 0 {
 		return nil, fmt.Errorf("ecb: 汇率解析失败 %s", code)
 	}
 	return r, nil
 }
 
-func (p *Provider) latest(ctx context.Context) (map[string]float64, error) {
+func (p *Provider) latest(ctx context.Context) (map[string]json.Number, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.url, nil)
 	if err != nil {
 		return nil, err
@@ -145,6 +145,9 @@ func (p *Provider) latest(ctx context.Context) (map[string]float64, error) {
 	var out latestResp
 	if err := json.Unmarshal(body, &out); err != nil {
 		return nil, err
+	}
+	if !strings.EqualFold(strings.TrimSpace(out.Base), "EUR") {
+		return nil, fmt.Errorf("ecb: 意外的基准币种 %q（期望 EUR）", out.Base)
 	}
 	if len(out.Rates) == 0 {
 		return nil, errors.New("ecb: 上游汇率表为空")

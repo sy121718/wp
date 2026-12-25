@@ -44,8 +44,6 @@ type ReceiptItemEntity struct {
 	SKUCode      string    `gorm:"column:sku_code;not null"`
 	Quantity     int       `gorm:"column:quantity;not null"`
 	UnitPrice    float64   `gorm:"column:unit_price;not null"`
-	CostUpdated  bool      `gorm:"column:cost_updated;not null"`
-	CostError    string    `gorm:"column:cost_error;not null"`
 	AllocatedFee float64   `gorm:"column:allocated_fee;not null"`
 	FXRate       *float64  `gorm:"column:fx_rate"`
 	FXRateID     *int64    `gorm:"column:fx_rate_id"`
@@ -78,7 +76,6 @@ type PurchaseHistoryRow struct {
 	SKUCode         string    `gorm:"column:sku_code"`
 	Quantity        int       `gorm:"column:quantity"`
 	UnitPrice       float64   `gorm:"column:unit_price"`
-	CostUpdated     bool      `gorm:"column:cost_updated"`
 	MovementBatchID string    `gorm:"column:movement_batch_id"`
 	Remark          string    `gorm:"column:remark"`
 	OperatorID      string    `gorm:"column:operator_id"`
@@ -120,13 +117,6 @@ func (m *Model) SetReceiptMovementTx(ctx context.Context, tx *gorm.DB, receiptID
 		Updates(updates).Error
 }
 
-func (m *Model) UpdateReceiptItemCost(ctx context.Context, itemID string, updated bool, errText, projectID string) (err error) {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ReceiptItemEntity{}).Where("id = ?", itemID).
-			Updates(map[string]any{"cost_updated": updated, "cost_error": errText}).Error
-	})
-}
-
 func (m *Model) FindReceiptByRequestID(ctx context.Context, projectID, requestID string) (e *ReceiptEntity, err error) {
 	e = &ReceiptEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
@@ -149,7 +139,7 @@ func (m *Model) historyRows(db *gorm.DB) *gorm.DB {
 		Select("i.receipt_id, r.code AS receipt_code, r.kind, r.order_id, " +
 			"COALESCE(o.code, '') AS order_code, r.source_id, s.name AS source_name, s.type AS source_type, " +
 			"r.warehouse_id, i.sku_code, " +
-			"i.quantity, i.unit_price, i.cost_updated, r.movement_batch_id, r.remark, r.operator_id, r.received_at").
+			"i.quantity, i.unit_price, r.movement_batch_id, r.remark, r.operator_id, r.received_at").
 		Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id").
 		Joins("JOIN inventory_sources AS s ON s.id = r.source_id").
 		Joins("LEFT JOIN inventory_purchase_orders AS o ON o.id = r.order_id")

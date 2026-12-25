@@ -83,6 +83,21 @@ func (m *OrderModel) ListPackagePlanItemsTx(ctx context.Context, tx *gorm.DB, pr
 	return out, err
 }
 
+// ListPackagePlanItemsByPlanIDsTx 一次性批量读取多个分包的明细（避免按分包循环 1+N 查询）。
+func (m *OrderModel) ListPackagePlanItemsByPlanIDsTx(ctx context.Context, tx *gorm.DB, projectID string, planIDs []string) (
+	[]*PackagePlanItemEntity, error) {
+	if len(planIDs) == 0 {
+		return nil, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	out := make([]*PackagePlanItemEntity, 0, len(planIDs)*2)
+	err := tx.WithContext(ctx).Model(&PackagePlanItemEntity{}).
+		Where("project_id = ? AND package_plan_id IN ?", projectID, planIDs).Find(&out).Error
+	return out, err
+}
+
 // UpdatePackagePlanShipmentTx 回填分包运单号 / 承运商并置状态（发包回执用）。
 func (m *OrderModel) UpdatePackagePlanShipmentTx(ctx context.Context, tx *gorm.DB,
 	projectID, planID, status, carrierName, trackingNo string) error {

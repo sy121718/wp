@@ -17,22 +17,8 @@ type CreateSKUReq struct {
 	Remark              string `form:"remark" json:"remark"`
 }
 
-// UpdateSKUReq 改 SKU 主档（与新建同字段；显式声明便于写契约工具解析）。
-type UpdateSKUReq struct {
-	ProjectID           string `form:"projectId" json:"projectId"`
-	SKUCode             string `form:"skuCode" json:"skuCode" binding:"required"`
-	Name                string `form:"name" json:"name"`
-	ImageURL            string `form:"imageUrl" json:"imageUrl"`
-	Barcode             string `form:"barcode" json:"barcode"`
-	SpecValue           string `form:"specValue" json:"specValue"`
-	Unit                string `form:"unit" json:"unit"`
-	AlertFixedThreshold int    `form:"alertFixedThreshold" json:"alertFixedThreshold"`
-	AlertLeadDays       int    `form:"alertLeadDays" json:"alertLeadDays"`
-	AlertSafetyDays     int    `form:"alertSafetyDays" json:"alertSafetyDays"`
-	AlertDisabled       bool   `form:"alertDisabled" json:"alertDisabled"`
-	Status              string `form:"status" json:"status"`
-	Remark              string `form:"remark" json:"remark"`
-}
+// UpdateSKUReq 改 SKU 主档（与新建同字段，别名复用）。
+type UpdateSKUReq = CreateSKUReq
 
 // ListSKUReq 列 SKU 主档。
 type ListSKUReq struct {

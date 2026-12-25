@@ -50,14 +50,9 @@ func (s *Service) GetOrderNotifySettings(ctx context.Context, projectID string) 
 	if s == nil || s.orders == nil || pid == "" {
 		return out, nil
 	}
-	now := time.Now()
-	s.settingsMu.RLock()
-	if entry, ok := s.notifySettingsCache[pid]; ok && now.Before(entry.expires) {
-		v := entry.val
-		s.settingsMu.RUnlock()
+	if v, ok := s.orderNotifySettingsCache().Get(pid); ok {
 		return &v, nil
 	}
-	s.settingsMu.RUnlock()
 	row, err := s.orders.GetSettings(ctx, pid)
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -79,12 +74,7 @@ func (s *Service) GetOrderNotifySettings(ctx context.Context, projectID string) 
 			}
 		}
 	}
-	s.settingsMu.Lock()
-	if s.notifySettingsCache == nil {
-		s.notifySettingsCache = make(map[string]cachedOrderNotifySettings)
-	}
-	s.notifySettingsCache[pid] = cachedOrderNotifySettings{val: *out, expires: now.Add(orderSettingsCacheTTL)}
-	s.settingsMu.Unlock()
+	s.orderNotifySettingsCache().Set(pid, *out)
 	return out, nil
 }
 
@@ -121,9 +111,7 @@ func (s *Service) SaveOrderNotifySettings(ctx context.Context, projectID string,
 	}); err != nil {
 		return err
 	}
-	s.settingsMu.Lock()
-	delete(s.notifySettingsCache, projectID)
-	s.settingsMu.Unlock()
+	s.orderNotifySettingsCache().Delete(projectID)
 	return nil
 }
 

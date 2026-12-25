@@ -159,12 +159,17 @@ func (h *Handle) OrderProfitFragment(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.orderDetailData(c, q)
+	projectID := strings.TrimSpace(q.Project)
+	orderID := orderQueryID(q.OrderID)
+	if projectID == "" || orderID == 0 {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	view, head, err := h.svc.OrderProfitView(c.Request().Context(), projectID, orderID)
 	if err != nil {
 		return nil, err
 	}
-	if data.Blocks == nil {
-		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
+	if !orderDetailAllowed(c, head) {
+		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
 	}
-	return &orderdto.OrderProfitFragmentView{Profit: data.Blocks.Profit, Currency: data.Blocks.Amount.FXBaseCode}, nil
+	return view, nil
 }

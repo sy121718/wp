@@ -54,6 +54,7 @@ type Service struct {
 
 	noTiersMu    sync.RWMutex
 	noTiersCache map[string]time.Time
+	noTiersGen   map[string]uint64
 }
 
 const noTiersCacheTTL = 15 * time.Second
@@ -61,8 +62,20 @@ const noTiersCacheTTL = 15 * time.Second
 func (s *Service) invalidateTierCache(projectID string) {
 	pid := strings.TrimSpace(projectID)
 	s.noTiersMu.Lock()
+	if s.noTiersGen == nil {
+		s.noTiersGen = make(map[string]uint64)
+	}
+	s.noTiersGen[pid]++
 	delete(s.noTiersCache, pid)
 	s.noTiersMu.Unlock()
+}
+
+func (s *Service) currentNoTiersGen(projectID string) uint64 {
+	pid := strings.TrimSpace(projectID)
+	s.noTiersMu.RLock()
+	gen := s.noTiersGen[pid]
+	s.noTiersMu.RUnlock()
+	return gen
 }
 
 func (s *Service) hasNoTiersCached(projectID string) bool {
@@ -74,9 +87,13 @@ func (s *Service) hasNoTiersCached(projectID string) bool {
 	return ok && now.Before(exp)
 }
 
-func (s *Service) markNoTiers(projectID string) {
+func (s *Service) markNoTiers(projectID string, expectedGen uint64) {
 	pid := strings.TrimSpace(projectID)
 	s.noTiersMu.Lock()
+	if s.noTiersGen[pid] != expectedGen {
+		s.noTiersMu.Unlock()
+		return
+	}
 	if s.noTiersCache == nil {
 		s.noTiersCache = make(map[string]time.Time)
 	}
@@ -307,6 +324,7 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 	if s.hasNoTiersCached(projectID) {
 		return nil, membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, projectID)
 	}
+	genBefore := s.currentNoTiersGen(projectID)
 
 	var (
 		tier       *membershipmodel.TierEntity
@@ -331,7 +349,7 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 	if err != nil {
 		if errors.Is(err, membershipenums.Err(membershipenums.ErrDefaultTierMissing)) {
 			if tiers, lerr := s.model.ListTiers(ctx, projectID); lerr == nil && len(tiers) == 0 {
-				s.markNoTiers(projectID)
+				s.markNoTiers(projectID, genBefore)
 			}
 		}
 		return nil, err

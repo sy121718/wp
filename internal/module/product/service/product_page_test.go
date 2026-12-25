@@ -5,7 +5,6 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 )
@@ -26,17 +25,17 @@ type productPageWarehousePortStub struct {
 	err   error
 }
 
-func (s *productPageWarehousePortStub) ListWarehouses(context.Context, *inventorycontract.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error) {
+func (s *productPageWarehousePortStub) ListWarehouses(context.Context, *inventorycontract.ListWarehouseReq) ([]*inventorycontract.WarehouseResp, error) {
 	s.calls++
 	if s.err != nil {
 		return nil, s.err
 	}
-	return []*inventorydto.WarehouseResp{}, nil
+	return []*inventorycontract.WarehouseResp{}, nil
 }
 
-func (s *productPageWarehousePortStub) ListWarehouseSKUsByProject(context.Context, string, int) (map[string][]*inventorydto.WarehouseSKUResp, error) {
+func (s *productPageWarehousePortStub) ListWarehouseSKUsByProject(context.Context, string, int) (map[string][]*inventorycontract.WarehouseSKUResp, error) {
 	s.calls++
-	return map[string][]*inventorydto.WarehouseSKUResp{}, nil
+	return map[string][]*inventorycontract.WarehouseSKUResp{}, nil
 }
 
 type productPageTemplatePortStub struct {

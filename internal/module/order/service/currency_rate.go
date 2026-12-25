@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"strings"
 	"time"
@@ -80,6 +81,12 @@ func convertCents(cents int64, rate *big.Rat) int64 {
 		v.Add(v, half)
 	}
 	q := new(big.Int).Quo(v.Num(), v.Denom())
+	if !q.IsInt64() {
+		if q.Sign() < 0 {
+			return math.MinInt64
+		}
+		return math.MaxInt64
+	}
 	return q.Int64()
 }
 
@@ -93,8 +100,10 @@ func trimDecimalZeros(raw string) string {
 }
 
 func formatRate(r *big.Rat) string {
-	f, _ := r.Float64()
-	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.8f", f), "0"), ".")
+	if r == nil {
+		return "0"
+	}
+	return trimDecimalZeros(r.FloatString(8))
 }
 
 func (s *Service) orderFXSnapshot(ctx context.Context, projectID, currency, base string) (*fxcontract.Rate, error) {

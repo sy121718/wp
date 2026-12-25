@@ -84,8 +84,23 @@ func (s *Service) PreviewPricing(ctx context.Context, req *productdto.PricingPre
 	}, nil
 }
 
-func (s *Service) ApplyPricing(ctx context.Context, req *productdto.PricingApplyReq) (*productdto.PricingApplyResp, error) {
-	return s.applyPricingOnce(ctx, req)
+func (s *Service) ApplyPricing(ctx context.Context, req *productdto.PricingApplyReq) (res *productdto.PricingApplyResp, err error) {
+	var plan *pricingPlan
+	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var err error
+		plan, err = s.computePricingPlan(ctx, tx, req)
+		if err != nil {
+			return err
+		}
+		if err := s.writePricingPlansTx(ctx, tx, []*pricingPlan{plan}); err != nil {
+			return err
+		}
+		plan.res.RecalculatedTags, err = s.recalcAutoTagsTx(ctx, tx, plan.projectID)
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	return plan.res, nil
 }
 
 type pricingPlan struct {
@@ -234,26 +249,6 @@ func (s *Service) writePricingPlansTx(ctx context.Context, tx *gorm.DB, plans []
 	}
 
 	return s.recordChangesTx(ctx, tx, changes...)
-}
-
-func (s *Service) applyPricingOnce(ctx context.Context, req *productdto.PricingApplyReq) (res *productdto.PricingApplyResp, err error) {
-	var plan *pricingPlan
-	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		var err error
-		plan, err = s.computePricingPlan(ctx, tx, req)
-		if err != nil {
-			return err
-		}
-		if err := s.writePricingPlansTx(ctx, tx, []*pricingPlan{plan}); err != nil {
-			return err
-		}
-		plan.res.RecalculatedTags, err = s.recalcAutoTagsTx(ctx, tx, plan.projectID)
-		return err
-	}); err != nil {
-		return nil, err
-	}
-
-	return plan.res, nil
 }
 
 func (s *Service) ListPricingRuleTypes(ctx context.Context) (list []*productdto.PricingRuleTypeResp) {

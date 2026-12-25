@@ -181,8 +181,7 @@ func isShipmentNoConflict(err error) bool {
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return true
 	}
-	msg := err.Error()
-	return strings.Contains(msg, "23505") && strings.Contains(msg, "uq_order_shipments_no")
+	return database.IsUniqueViolation(err) && strings.Contains(err.Error(), "uq_order_shipments_no")
 }
 
 func planHasRemaining(items []*ordermodel.OrderItemEntity, shippedSoFar map[uint64]int,

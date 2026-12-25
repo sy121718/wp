@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
@@ -16,6 +15,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils/money"
 )
 
 const orderStatusReadyToShip = ordermodel.OrderStatusReadyToShip
@@ -255,7 +255,8 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 	if req == nil || req.OrderID == 0 || strings.TrimSpace(req.Reason) == "" {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if req.Amount < 0 {
+	amount, ok := money.YuanFloatToCentsChecked(req.Amount)
+	if !ok || amount <= 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveOrderProject(ctx, req.OrderID, req.ProjectID)
@@ -279,10 +280,6 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
 		currency := orFallback(e.Currency, "CNY")
-		amount := int64(math.Round(req.Amount * 100))
-		if amount <= 0 {
-			return orderenums.Err(orderenums.ErrInvalidParam)
-		}
 		if err := s.checkRefundLimitTx(ctx, tx, e, amount); err != nil {
 			return err
 		}

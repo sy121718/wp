@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+
+	"go_wp/pkg/utils/money"
 )
 
 // AdminOrderCreateFormReq 是后台代客建单表单的线上形状：字段名与模板控件逐字一致。
@@ -90,22 +92,15 @@ func ParseYuanCents(text string) (int64, error) {
 	if hasFrac && len(frac) == 0 {
 		return 0, errYuanInvalid
 	}
-	if len(frac) > 2 {
-		return 0, errYuanInvalid
-	}
-	for _, r := range whole + frac {
-		if r < '0' || r > '9' {
-			return 0, errYuanInvalid
-		}
-	}
 	if whole == "" {
 		whole = "0"
 	}
-	for len(frac) < 2 {
-		frac += "0"
+	normalized := whole
+	if hasFrac {
+		normalized += "." + frac
 	}
-	cents, err := strconv.ParseInt(whole+frac, 10, 64)
-	if err != nil {
+	cents, ok := money.ParseYuanToCents(normalized)
+	if !ok {
 		return 0, errYuanInvalid
 	}
 	return cents, nil

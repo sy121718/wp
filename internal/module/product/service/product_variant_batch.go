@@ -15,8 +15,8 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 	"gorm.io/gorm"
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -213,12 +213,6 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 	facts, err := s.variantDeletionFactsTx(ctx, tx, p.ProjectID, removedIDs, nil)
 	if err != nil {
 		return nil, err
-	}
-	stocked := map[string]bool{}
-	for _, fact := range facts.Stocks {
-		if fact.Quantity != 0 {
-			stocked[fact.StockID] = true
-		}
 	}
 	moved := map[string]bool{}
 	for _, id := range facts.MovementVariantIDs {
@@ -503,7 +497,11 @@ func variantOptionLabel(raw json.RawMessage) string {
 }
 
 func yuanToCents(yuan float64) int64 {
-	return int64(math.Round(yuan * 100))
+	cents, ok := money.YuanFloatToCentsChecked(yuan)
+	if !ok {
+		return 0
+	}
+	return cents
 }
 
 func costOf(costs map[string]int64, variantID string) *int64 {

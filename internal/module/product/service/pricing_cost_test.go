@@ -3,7 +3,6 @@ package productservice
 import (
 	"context"
 	"testing"
-	"time"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -20,9 +19,9 @@ func (pricingStock) CostBySKU(context.Context, string, []string) (map[string]flo
 }
 
 func TestPricingAndWarningUseWholeVariantCost(t *testing.T) {
-	s := Service{invSvc: pricingStock{}, runtime: &productRuntimeCache{settingsCache: map[string]cachedProductSettings{
-		"p": {val: productdto.ProductSettingsResp{WarnBelowCost: true}, expires: time.Now().Add(time.Minute)},
-	}}}
+	rt := &productRuntimeCache{}
+	rt.settings().Set("p", productdto.ProductSettingsResp{WarnBelowCost: true})
+	s := Service{invSvc: pricingStock{}, runtime: rt}
 	ctx := context.Background()
 	target := func(id string, lines ...productmodel.SKULine) *pricingTarget {
 		return &pricingTarget{product: &productmodel.ProductEntity{ID: "product"}, variant: &productmodel.VariantEntity{

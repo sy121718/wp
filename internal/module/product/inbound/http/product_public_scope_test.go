@@ -150,8 +150,8 @@ func TestProductPublicScopeVariantsAndOptionsOverrideProjectID(t *testing.T) {
 	if vRec.Code != http.StatusOK {
 		t.Fatalf("Variants 期望 200，实际 %d body=%s", vRec.Code, vRec.Body.String())
 	}
-	if !spy.variantsCalled || spy.variantsReq.ProjectID != trustedProject {
-		t.Fatalf("Variants 未覆盖可信 ProjectID: called=%v req=%+v", spy.variantsCalled, spy.variantsReq)
+	if !spy.variantsCalled || spy.variantsReq.ProjectID != trustedProject || spy.variantsReq.SiteID != trustedSite {
+		t.Fatalf("Variants 未覆盖可信 ProjectID/SiteID: called=%v req=%+v", spy.variantsCalled, spy.variantsReq)
 	}
 
 	oq := url.Values{"projectId": {forgedProject}, "productId": {productID}}
@@ -160,7 +160,7 @@ func TestProductPublicScopeVariantsAndOptionsOverrideProjectID(t *testing.T) {
 	if oRec.Code != http.StatusOK {
 		t.Fatalf("Options 期望 200，实际 %d body=%s", oRec.Code, oRec.Body.String())
 	}
-	if !spy.optionsCalled || spy.optionsReq.ProjectID != trustedProject {
-		t.Fatalf("Options 未覆盖可信 ProjectID: called=%v req=%+v", spy.optionsCalled, spy.optionsReq)
+	if !spy.optionsCalled || spy.optionsReq.ProjectID != trustedProject || spy.optionsReq.SiteID != trustedSite {
+		t.Fatalf("Options 未覆盖可信 ProjectID/SiteID: called=%v req=%+v", spy.optionsCalled, spy.optionsReq)
 	}
 }

@@ -165,15 +165,15 @@ func parseRange(from, to string) (time.Time, time.Time, error) {
 	if s := strings.TrimSpace(from); s != "" {
 		if t, err := time.Parse(time.RFC3339, s); err == nil {
 			fromAt = t.UTC()
-		} else if t, err := time.Parse("2006-01-02", s); err == nil {
-			fromAt = t.UTC()
+		} else if t, err := utils.ParseDateOnlyUTC(s); err == nil {
+			fromAt = t
 		}
 	}
 	if s := strings.TrimSpace(to); s != "" {
 		if t, err := time.Parse(time.RFC3339, s); err == nil {
 			toAt = t.UTC()
-		} else if t, err := time.Parse("2006-01-02", s); err == nil {
-			toAt = t.UTC().Add(24 * time.Hour)
+		} else if t, err := utils.ParseDateOnlyUTC(s); err == nil {
+			toAt = t.Add(24 * time.Hour)
 		}
 	}
 	return fromAt, toAt, nil

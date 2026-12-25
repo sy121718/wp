@@ -106,8 +106,15 @@ func (m *CouponModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) erro
 
 func (m *CouponModel) Create(ctx context.Context, e *CouponEntity) (err error) {
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&CouponEntity{}).Create(e).Error
+		return m.CreateTx(ctx, tx, e)
 	})
+}
+
+func (m *CouponModel) CreateTx(ctx context.Context, tx *gorm.DB, e *CouponEntity) error {
+	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).Model(&CouponEntity{}).Create(e).Error
 }
 
 func (m *CouponModel) GetByID(ctx context.Context, projectID string, id uint64) (e *CouponEntity, err error) {
@@ -131,6 +138,20 @@ func (m *CouponModel) GetByCode(ctx context.Context, projectID string, code stri
 	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&CouponEntity{}).Where("project_id = ? AND code = ?", projectID, code).First(e).Error
 	}); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return e, nil
+}
+
+func (m *CouponModel) GetByCodeTx(ctx context.Context, tx *gorm.DB, projectID string, code string) (*CouponEntity, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	e := &CouponEntity{}
+	if err := tx.WithContext(ctx).Model(&CouponEntity{}).Where("project_id = ? AND code = ?", projectID, code).First(e).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
@@ -411,37 +432,44 @@ func (m *CouponModel) LocateProjectIDs(ctx context.Context, ids []uint64, projec
 		seen[id] = struct{}{}
 		pending = append(pending, id)
 	}
-	for _, projectID := range projectIDs {
-		if len(pending) == 0 || ctx.Err() != nil {
-			break
-		}
-		if strings.TrimSpace(projectID) == "" {
-			continue
-		}
-		type row struct {
-			ID        uint64 `gorm:"column:id"`
-			ProjectID string `gorm:"column:project_id"`
-		}
-		var rows []row
-		err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-			return tx.Model(&CouponEntity{}).Select("id", "project_id").
-				Where("project_id = ? AND id IN ?", projectID, pending).Find(&rows).Error
-		})
-		if err != nil {
-			return nil, err
-		}
-		hit := make(map[uint64]struct{}, len(rows))
-		for _, r := range rows {
-			out[r.ID] = r.ProjectID
-			hit[r.ID] = struct{}{}
-		}
-		next := pending[:0]
-		for _, id := range pending {
-			if _, ok := hit[id]; !ok {
-				next = append(next, id)
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, projectID := range projectIDs {
+			if len(pending) == 0 || ctx.Err() != nil {
+				break
 			}
+			pid := strings.TrimSpace(projectID)
+			if pid == "" {
+				continue
+			}
+			if serr := rls.ScopeTx(tx, pid); serr != nil {
+				return serr
+			}
+			type row struct {
+				ID        uint64 `gorm:"column:id"`
+				ProjectID string `gorm:"column:project_id"`
+			}
+			var rows []row
+			if qerr := tx.Model(&CouponEntity{}).Select("id", "project_id").
+				Where("project_id = ? AND id IN ?", pid, pending).Find(&rows).Error; qerr != nil {
+				return qerr
+			}
+			hit := make(map[uint64]struct{}, len(rows))
+			for _, r := range rows {
+				out[r.ID] = r.ProjectID
+				hit[r.ID] = struct{}{}
+			}
+			next := pending[:0]
+			for _, id := range pending {
+				if _, ok := hit[id]; !ok {
+					next = append(next, id)
+				}
+			}
+			pending = next
 		}
-		pending = next
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return out, nil
 }

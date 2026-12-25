@@ -11,7 +11,6 @@ import (
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	projectcontract "go_wp/internal/module/project/contract"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
@@ -278,6 +277,12 @@ func membershipTierRowOf(tier *membershipdto.TierResp) membershipdto.MembershipT
 	return row
 }
 
+// CustomerLabel 是会员归属页展示客户所需的最小姓名与邮箱信息。
+type CustomerLabel struct {
+	Name  string
+	Email string
+}
+
 // assignRows 把 service 的归属行投影成页面行，并把 userId 批量换成可读客户名。
 func (h *Handle) assignRows(ctx context.Context, items []*membershipdto.AssignmentResp) []membershipdto.MembershipAssignRow {
 	rows := make([]membershipdto.MembershipAssignRow, 0, len(items))
@@ -286,12 +291,12 @@ func (h *Handle) assignRows(ctx context.Context, items []*membershipdto.Assignme
 	}
 	names := h.customerNames(ctx, rows)
 	for i := range rows {
-		basic, ok := names[rows[i].UserID]
-		if !ok || basic == nil {
+		label, ok := names[rows[i].UserID]
+		if !ok {
 			continue
 		}
-		rows[i].CustomerName = membershipCustomerLabel(basic)
-		rows[i].CustomerEmail = basic.Email
+		rows[i].CustomerName = strings.TrimSpace(label.Name)
+		rows[i].CustomerEmail = label.Email
 	}
 	return rows
 }
@@ -315,16 +320,6 @@ func parseFilterTierIDs(single string, list []string) []int64 {
 		add(raw)
 	}
 	return out
-}
-
-// membershipCustomerLabel 取一个可读的客户名：姓名 → 昵称 → 用户名依次回落。
-func membershipCustomerLabel(basic *usercontract.CustomerBasic) string {
-	for _, v := range []string{basic.DisplayName, basic.Nickname, basic.Username} {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
 }
 
 func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.MembershipAssignRow {
@@ -432,9 +427,9 @@ type Handle struct {
 	svc      membershipcontract.MembershipService
 	projects projectcontract.ProjectLister
 
-	// customers 只读客户账号的轻量投影，用来把归属行上的 userId 显示成可读的客户；
-	// 会员模块不 import user 的 service/model，读写都走对方的 contract 端口。
-	customers usercontract.BasicCustomerReader
+	// customers 只读客户展示信息回调，用来把归属行上的 userId 显示成可读的客户；
+	// 会员模块不 import user 模块。
+	customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)
 }
 
 // NewHandle 构造会员控制器：projects 只服务后台页面的工程筛选。
@@ -442,14 +437,14 @@ func NewHandle(svc membershipcontract.MembershipService, projects projectcontrac
 	return &Handle{svc: svc, projects: projects}
 }
 
-// WithCustomers 回接客户读口（可选）：没接时归属行只显示 userId。
-func (h *Handle) WithCustomers(customers usercontract.BasicCustomerReader) *Handle {
+// WithCustomers 回接客户展示信息回调（可选）：没接时归属行只显示 userId。
+func (h *Handle) WithCustomers(customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)) *Handle {
 	h.customers = customers
 	return h
 }
 
 // customerNames 一次性取回本页归属行涉及的客户名与邮箱；失败时返回空 map（页面照常渲染 userId）。
-func (h *Handle) customerNames(ctx context.Context, rows []membershipdto.MembershipAssignRow) map[uint64]*usercontract.CustomerBasic {
+func (h *Handle) customerNames(ctx context.Context, rows []membershipdto.MembershipAssignRow) map[uint64]CustomerLabel {
 	if h.customers == nil || len(rows) == 0 {
 		return nil
 	}
@@ -468,7 +463,7 @@ func (h *Handle) customerNames(ctx context.Context, rows []membershipdto.Members
 	if len(ids) == 0 {
 		return nil
 	}
-	got, err := h.customers.ByIDs(ctx, ids)
+	got, err := h.customers(ctx, ids)
 	if err != nil {
 		return nil
 	}
@@ -573,21 +568,12 @@ func (h *Handle) ListAssignments(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	list, err := h.svc.ListAssignments(ctx, req)
+	res, err := h.svc.ListAssignmentsPage(c.Request().Context(), req)
 	if err != nil {
 		return nil, membershipStatusErr(err)
 	}
 
-	total, cerr := h.svc.CountAssignments(ctx, &membershipdto.CountAssignmentsReq{
-		ProjectID: req.ProjectID, TierID: req.TierID, TierIDs: req.TierIDs, Source: req.Source, UserID: req.UserID,
-	})
-	if cerr != nil {
-		return nil, membershipStatusErr(cerr)
-	}
-
-	return map[string]any{"list": list, "total": total}, nil
+	return map[string]any{"list": res.Items, "total": res.Total}, nil
 }
 
 func (h *Handle) AssignSet(c *web.Ctx) (web.Result, error) {

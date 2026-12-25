@@ -457,38 +457,6 @@ func (m *Model) SKUOutboundHistory(ctx context.Context, projectID string, since 
 	return rows, err
 }
 
-// RebuildDailyOutTx 幂等重建某日 SKU 出库汇总：先删当日，再按流水聚合。
-// 用 AT TIME ZONE 'UTC' 取日期桶，避免 ::date 受会话时区影响。
-func (m *Model) RebuildDailyOutTx(ctx context.Context, tx *gorm.DB, projectID string, day time.Time) error {
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return serr
-	}
-	dayStr := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC).Format("2006-01-02")
-	if derr := tx.WithContext(ctx).Exec(
-		`DELETE FROM inventory_sku_daily_out WHERE project_id = ? AND out_day = ?::date`,
-		projectID, dayStr).Error; derr != nil {
-		return derr
-	}
-	return tx.WithContext(ctx).Exec(`
-		INSERT INTO inventory_sku_daily_out (id, project_id, sku_code, out_day, out_quantity, create_time, update_time)
-		SELECT gen_random_uuid(), ?, m.sku_code,
-		       ((m.create_time AT TIME ZONE 'UTC')::date), SUM(ABS(m.delta)), now(), now()
-		  FROM inventory_stock_movements AS m
-		 WHERE m.project_id = ?
-		   AND m.direction = 'out'
-		   AND (m.create_time AT TIME ZONE 'UTC')::date = ?::date
-		 GROUP BY m.sku_code, (m.create_time AT TIME ZONE 'UTC')::date`,
-		projectID, projectID, dayStr).Error
-}
-
-// ListDistinctProjectIDs 取有库存记录的工程（夜间汇总用）。
-func (m *Model) ListDistinctProjectIDs(ctx context.Context) ([]string, error) {
-	var ids []string
-	err := m.db.WithContext(ctx).Table("inventory_stocks").
-		Distinct().Pluck("project_id", &ids).Error
-	return ids, err
-}
-
 // CostRevaluationEntity 是 inventory_cost_revaluations 的一行。
 type CostRevaluationEntity struct {
 	ID             string     `gorm:"column:id;primaryKey"`

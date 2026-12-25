@@ -2,7 +2,6 @@ package orderservice
 
 import (
 	"context"
-	"math"
 	"strings"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/utils/money"
 )
 
 // AftersaleWarehouseChangedTx 把仓库冻结事实和售后状态、流水提交在同一事务。
@@ -104,7 +104,11 @@ func (s *Service) accountAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, 
 		outbound, shipping := shipmentCostCents(out)
 		net := outbound + shipping
 		if in != nil {
-			net -= int64(math.Round(in.RestockedCost * 100))
+			restocked, ok := money.YuanFloatToCentsChecked(in.RestockedCost)
+			if !ok {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			net -= restocked
 		}
 		id, err := s.recordAftersaleAdjustmentTx(ctx, tx, rt, "after_sale_cost", i18n.GetDefaultCurrency(), net, net, now)
 		if err != nil {
@@ -127,10 +131,15 @@ func shipmentCostCents(facts *inventorycontract.OutboundOrderFacts) (cost, shipp
 	for sku, n := range facts.ShippedQtyBySKU {
 		total += facts.UnitCostBySKU[sku] * float64(n)
 	}
-	if facts.ShippingBaseCost != nil {
-		shipping = int64(math.Round(*facts.ShippingBaseCost * 100))
+	if c, ok := money.YuanFloatToCentsChecked(total); ok {
+		cost = c
 	}
-	return int64(math.Round(total * 100)), shipping
+	if facts.ShippingBaseCost != nil {
+		if s, ok := money.YuanFloatToCentsChecked(*facts.ShippingBaseCost); ok {
+			shipping = s
+		}
+	}
+	return cost, shipping
 }
 
 // ConfirmAftersaleRefund 在验货后追加退款流水并完成售后。

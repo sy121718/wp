@@ -92,8 +92,14 @@ func (s *Service) Reserve(ctx context.Context, ref inventorycontract.Ref, lines 
 		if perr != nil {
 			return perr
 		}
-		// 按 stockID 升序加锁更新，避免并发多 SKU 交叉预占/释放触发 40P01 死锁。
+		// 全仓统一按 (warehouse_id, sku_code, stock_id) 升序加锁更新，避免并发交叉预占/释放触发 40P01 死锁。
 		sort.SliceStable(plan, func(i, j int) bool {
+			if plan[i].warehouseID != plan[j].warehouseID {
+				return plan[i].warehouseID < plan[j].warehouseID
+			}
+			if plan[i].skuCode != plan[j].skuCode {
+				return plan[i].skuCode < plan[j].skuCode
+			}
 			return plan[i].stockID < plan[j].stockID
 		})
 		now := time.Now().UTC()

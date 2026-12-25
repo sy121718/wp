@@ -274,22 +274,34 @@ func (s *Service) DeleteWarehouse(ctx context.Context, req *inventorydto.DeleteW
 	if err != nil {
 		return err
 	}
-	e, err := s.m.GetWarehouse(ctx, req.ID, projectID)
-	if err != nil {
-		return mapWarehouseNotFound(err)
-	}
-	if e.IsDefault {
-		return inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault)
-	}
-
-	n, cerr := s.m.CountNonZeroStocks(ctx, e.ID, e.ProjectID)
-	if cerr != nil {
-		return cerr
-	}
-	if n > 0 {
-		return inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)
-	}
-	return s.m.DeleteWarehouse(ctx, e.ID, e.ProjectID)
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		e, gerr := s.m.LockWarehouseTx(ctx, tx, req.ID, projectID)
+		if gerr != nil {
+			return mapWarehouseNotFound(gerr)
+		}
+		if e.IsDefault {
+			return inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault)
+		}
+		n, cerr := s.m.CountNonZeroStocksTx(ctx, tx, e.ID, projectID)
+		if cerr != nil {
+			return cerr
+		}
+		if n > 0 {
+			return inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)
+		}
+		// 清零后若仍有历史流水，直接删仓会触发库存行级联删除 -> 流水 SET NULL 撞 append-only 触发器报 500。
+		mn, merr := s.m.CountMovementsByWarehouseTx(ctx, tx, e.ID, projectID)
+		if merr != nil {
+			return merr
+		}
+		if mn > 0 {
+			return inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)
+		}
+		return s.m.DeleteWarehouseTx(ctx, tx, e.ID)
+	})
 }
 
 func (s *Service) resolveWarehouse(ctx context.Context, projectID, warehouseID string) (e *inventorymodel.WarehouseEntity, err error) {
@@ -605,6 +617,13 @@ func (s *Service) BulkDeleteWarehouses(ctx context.Context, req *inventorydto.Bu
 				return cerr
 			}
 			if n > 0 {
+				return inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)
+			}
+			mn, merr := s.m.CountMovementsByWarehouseTx(ctx, tx, e.ID, pid)
+			if merr != nil {
+				return merr
+			}
+			if mn > 0 {
 				return inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)
 			}
 			if derr := s.m.DeleteWarehouseTx(ctx, tx, e.ID); derr != nil {

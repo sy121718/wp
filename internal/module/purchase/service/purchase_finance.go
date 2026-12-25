@@ -5,7 +5,6 @@ import (
 	"errors"
 	"math"
 	"math/big"
-	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/utils/money"
 )
 
 // BillReq 是记采购账单的输入。
@@ -36,7 +36,7 @@ type BillReq struct {
 
 // RecordBill 记一张采购账单：按 fx.RateAt 冻结汇率与主币种金额，到期日 = 记账日 + 账期快照。
 func (s *Service) RecordBill(ctx context.Context, req *BillReq) (string, error) {
-	if req == nil || req.Amount <= 0 || strings.TrimSpace(req.SourceID) == "" {
+	if req == nil || !validPaymentAmount(req.Amount) || strings.TrimSpace(req.SourceID) == "" {
 		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
@@ -248,10 +248,17 @@ func paymentBillError(err error) error {
 
 const maxPaymentCents = 99_999_999_999_999 // numeric(14,2)
 
-func amountCents(amount float64) int64 { return int64(math.Round(amount * 100)) }
+func amountCents(amount float64) int64 {
+	cents, ok := money.YuanFloatToCentsChecked(amount)
+	if !ok {
+		return 0
+	}
+	return cents
+}
 
 func validPaymentAmount(amount float64) bool {
-	return amount > 0 && amount <= maxPaymentCents/100.0 && float64(amountCents(amount))/100 == amount
+	cents, ok := money.YuanFloatToCentsChecked(amount)
+	return ok && amount > 0 && cents <= maxPaymentCents && float64(cents)/100 == amount
 }
 
 func appliedBookCents(bill purchasemodel.UnpaidBillRow) int64 {
@@ -264,13 +271,25 @@ func billPrincipalCents(bill purchasemodel.BillEntity, appliedCents int64) int64
 
 // roundedRatio 按精确整数比例四舍五入，避免半分偏移和大金额相乘溢出。
 func roundedRatio(value, multiplier, divisor int64) int64 {
+	if divisor <= 0 {
+		return 0
+	}
 	var scaled big.Int
 	scaled.Mul(big.NewInt(value), big.NewInt(multiplier))
 	sign := scaled.Sign()
 	scaled.Abs(&scaled)
 	scaled.Add(&scaled, big.NewInt(divisor/2))
 	scaled.Quo(&scaled, big.NewInt(divisor))
-	return int64(sign) * scaled.Int64()
+	if !scaled.IsInt64() {
+		if sign < 0 {
+			return math.MinInt64
+		}
+		return math.MaxInt64
+	}
+	if sign < 0 {
+		return -scaled.Int64()
+	}
+	return scaled.Int64()
 }
 
 // GetPurchaseSettings 读采购设置（无则默认）。
@@ -368,12 +387,25 @@ func (s *Service) freezeFX(ctx context.Context, projectID, currency string, amou
 	if rerr != nil {
 		return nil, nil, 0, rerr
 	}
-	parsed, perr := strconv.ParseFloat(r.Rate, 64)
-	if perr != nil {
+	rat, ok := new(big.Rat).SetString(strings.TrimSpace(r.Rate))
+	if !ok || rat.Sign() <= 0 {
+		return nil, nil, 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	parsed, _ := rat.Float64()
+	// 精确十进制：amountCents(amount) * rat 四舍五入到分，避免浮点中转丢精度。
+	baseRat := new(big.Rat).Mul(big.NewRat(amountCents(amount), 1), rat)
+	half := big.NewRat(1, 2)
+	if baseRat.Sign() < 0 {
+		baseRat.Sub(baseRat, half)
+	} else {
+		baseRat.Add(baseRat, half)
+	}
+	baseCents := new(big.Int).Quo(baseRat.Num(), baseRat.Denom())
+	if !baseCents.IsInt64() {
 		return nil, nil, 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 	id := r.RateID
-	return &parsed, &id, amount * parsed, nil
+	return &parsed, &id, float64(baseCents.Int64()) / 100, nil
 }
 
 var _ purchasecontract.PurchaseService = (*Service)(nil)
@@ -410,7 +442,7 @@ func optional(raw string) *string {
 	return &v
 }
 
-// validateFinanceOrderIDs 归一去重并逐一校验关联采购单属于当前工程，返回首张订单供账期快照读取。
+// validateFinanceOrderIDs 归一去重并批量校验关联采购单属于当前工程，返回首张订单供账期快照读取。
 func (s *Service) validateFinanceOrderIDs(ctx context.Context, projectID string, raw []string) (
 	[]string, *purchasemodel.PurchaseOrderEntity, error) {
 	if len(raw) == 0 {
@@ -418,7 +450,6 @@ func (s *Service) validateFinanceOrderIDs(ctx context.Context, projectID string,
 	}
 	out := make([]string, 0, len(raw))
 	seen := make(map[string]struct{}, len(raw))
-	var first *purchasemodel.PurchaseOrderEntity
 	for _, id := range raw {
 		oid := strings.TrimSpace(id)
 		if oid == "" {
@@ -428,14 +459,31 @@ func (s *Service) validateFinanceOrderIDs(ctx context.Context, projectID string,
 			continue
 		}
 		seen[oid] = struct{}{}
-		order, err := s.m.GetPurchaseOrder(ctx, oid, projectID)
-		if err != nil {
-			return nil, nil, mapPurchaseOrderNotFound(err)
+		out = append(out, oid)
+	}
+	if len(out) == 0 {
+		return nil, nil, nil
+	}
+	orders, err := s.m.ListPurchaseOrdersByIDs(ctx, out, projectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	byID := make(map[string]*purchasemodel.PurchaseOrderEntity, len(orders))
+	for _, o := range orders {
+		if o != nil {
+			byID[o.ID] = o
 		}
+	}
+	var first *purchasemodel.PurchaseOrderEntity
+	for i, oid := range out {
+		order, ok := byID[oid]
+		if !ok {
+			return nil, nil, mapPurchaseOrderNotFound(gorm.ErrRecordNotFound)
+		}
+		out[i] = order.ID
 		if first == nil {
 			first = order
 		}
-		out = append(out, order.ID)
 	}
 	return out, first, nil
 }

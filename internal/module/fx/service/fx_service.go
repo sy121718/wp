@@ -540,6 +540,9 @@ func (s *Service) syncOnceWithSettings(ctx context.Context, projectID string, se
 			Source: fxenums.SourceAuto, SyncDay: &dayOnly, CreateTime: now,
 		}
 		if ierr := s.m.InsertRateTx(ctx, tx, row); ierr != nil {
+			if database.IsUniqueViolation(ierr) {
+				return nil
+			}
 			return ierr
 		}
 		id := row.ID

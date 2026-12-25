@@ -21,21 +21,14 @@ func defaultOrderSettings() *orderdto.OrderSettingsReq {
 }
 
 // GetOrderSettings 读订单设置（缺失时给默认值）。
-const orderSettingsCacheTTL = 15 * time.Second
-
 func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*orderdto.OrderSettingsReq, error) {
 	pid, err := s.settingsProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now()
-	s.settingsMu.RLock()
-	if entry, ok := s.settingsCache[pid]; ok && now.Before(entry.expires) {
-		v := entry.val
-		s.settingsMu.RUnlock()
+	if v, ok := s.orderSettingsCache().Get(pid); ok {
 		return &v, nil
 	}
-	s.settingsMu.RUnlock()
 	row, gerr := s.orders.GetSettings(ctx, pid)
 	var out *orderdto.OrderSettingsReq
 	if gerr != nil {
@@ -50,12 +43,7 @@ func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*orde
 			AutoFinishEnabled: row.AutoFinishEnabled, AutoFinishDays: row.AutoFinishDays,
 		}
 	}
-	s.settingsMu.Lock()
-	if s.settingsCache == nil {
-		s.settingsCache = make(map[string]cachedOrderSettings)
-	}
-	s.settingsCache[pid] = cachedOrderSettings{val: *out, expires: now.Add(orderSettingsCacheTTL)}
-	s.settingsMu.Unlock()
+	s.orderSettingsCache().Set(pid, *out)
 	return out, nil
 }
 
@@ -94,9 +82,7 @@ func (s *Service) SaveOrderSettings(ctx context.Context, projectID string, in *o
 	}); err != nil {
 		return err
 	}
-	s.settingsMu.Lock()
-	delete(s.settingsCache, pid)
-	s.settingsMu.Unlock()
+	s.orderSettingsCache().Delete(pid)
 	return nil
 }
 

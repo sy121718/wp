@@ -1,17 +1,16 @@
 package inventoryhttp
 
 import (
-	"go_wp/pkg/platform"
-	"go_wp/pkg/web"
+	"context"
 	"net/http"
 
+	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
+
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorytasks "go_wp/internal/module/inventory/inbound/tasks"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mediacontract "go_wp/internal/module/media/contract"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 )
@@ -72,32 +71,33 @@ type InventoryDeps struct {
 
 	CipherSecret           string
 	Media                  mediacontract.MediaService
-	Products               productcontract.VariantOptionsReader
-	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
+	VariantOptions         func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
+	VariantWarehouseStocks inventorycontract.VariantWarehouseStockPort
 }
 
 // InventoryModule 是 inventory 模块的装配结果：Service 供其他模块共享。
 type InventoryModule struct {
 	Service *inventoryservice.Service
 
-	platform *platform.Platform
-	projects projectcontract.ProjectReader
-	products productcontract.VariantOptionsReader
+	platform       *platform.Platform
+	projects       projectcontract.ProjectReader
+	variantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
 }
 
 // NewInventoryModule 构造 inventory 服务；商品侧端口由 Link 在商品就位后接入。
 func NewInventoryModule(d InventoryDeps) *InventoryModule {
 	return &InventoryModule{
-		Service:  inventoryservice.NewService(d.Platform.DB, d.Projects, d.CipherSecret, d.Media),
-		platform: d.Platform, projects: d.Projects,
-		products: d.Products,
+		Service:        inventoryservice.NewService(d.Platform.DB, d.Projects, d.CipherSecret, d.Media),
+		platform:       d.Platform,
+		projects:       d.Projects,
+		variantOptions: d.VariantOptions,
 	}
 }
 
 // Link 接齐 inventory 的晚接端口与页面读口。
 func (m *InventoryModule) Link(d InventoryDeps) {
-	if d.Products != nil {
-		m.products = d.Products
+	if d.VariantOptions != nil {
+		m.variantOptions = d.VariantOptions
 	}
 	m.Service.Link(inventoryservice.InventoryLinkDeps{
 		VariantWarehouseStocks: d.VariantWarehouseStocks,
@@ -111,18 +111,19 @@ func (m *InventoryModule) Setup() {
 	}
 	p := m.platform
 	setupInventoryRoutes(p.API, m.Service, m.projects)
-	setupInventoryPages(p.AdminPages, m.Service, m.projects, m.products)
+	setupInventoryPages(p.AdminPages, m.Service, m.projects, m.variantOptions)
 }
 
 // setupInventoryPages 挂库存后台页面；它只由 Setup 调用。
 func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryService,
-	project projectcontract.ProjectLister, products productcontract.VariantOptionsReader) {
+	project projectcontract.ProjectLister,
+	variantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)) {
 	if pages == nil {
 		return
 	}
 	pages = pages.Scene(inventoryErrScene)
 
-	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, Products: products})
+	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, VariantOptions: variantOptions})
 
 	mw.GuardPageAs(pages.GET("/inventory/adjust", inventoryPages.InventoryAdjustPage).Fragment().Name("admin.inventory.adjust"), "/api/inventory/stock/change", http.MethodPost)
 	mw.GuardPageAs(pages.GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
@@ -239,12 +240,11 @@ func setupTransferActionDrawers(pages *web.Router, h *Handle) {
 		h.transferActionPage("receive")).Fragment().Name("admin.inventory.transfers.action.receive")
 }
 
-// Tasks 交出仓库的后台循环（夜间 SKU 出库汇总）。
-func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
-	if m == nil || m.Service == nil {
-		return nil
+// RegisterTaskHandlers 注册库存异步任务消费者（由组合根统一调用）。
+func (m *InventoryModule) RegisterTaskHandlers() {
+	if m != nil && m.Service != nil {
+		m.Service.RegisterTaskHandlers()
 	}
-	return inventorytasks.Tasks(m.Service)
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。

@@ -77,14 +77,3 @@ type MembershipService interface {
 	TierAdminPort
 	RecalcPort
 }
-
-type QueryReader interface {
-	ListTiers(ctx context.Context, req *membershipdto.ListTiersReq) (list []*membershipdto.TierResp, err error)
-
-	ListAssignments(ctx context.Context, req *membershipdto.ListAssignmentsReq) (list []*membershipdto.AssignmentResp, err error)
-}
-
-type Writer interface {
-	Assigner
-	TierAdminPort
-}

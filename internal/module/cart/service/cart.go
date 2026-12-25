@@ -271,6 +271,7 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 	}
 	res.LineCount = len(res.Items)
 	res.Empty = res.LineCount == 0
+	res.PayableTotal = res.Total
 	s.fillRuleDiscount(ctx, projectID, userID, p, res)
 	return res, nil
 }
@@ -278,7 +279,11 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 // fillRuleDiscount 用订单模块的同一评估器试算购物车可享的折扣规则（失败静默，不影响购物车）。
 // 仅传入有效且未标记 Missing 的商品行，避免失效/下架规格污染试算结果。
 func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, _ cartPayload, res *cartdto.CartSnapshot) {
-	if s == nil || s.orders == nil || res == nil || len(res.Items) == 0 {
+	if res == nil {
+		return
+	}
+	res.PayableTotal = res.Total
+	if s == nil || s.orders == nil || len(res.Items) == 0 {
 		return
 	}
 	items := make([]ordercontract.OrderItemReq, 0, len(res.Items))

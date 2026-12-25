@@ -7,7 +7,6 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
 	ordercontract "go_wp/internal/module/order/contract"
-	orderdto "go_wp/internal/module/order/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
@@ -18,7 +17,7 @@ type stubOrderQuote struct {
 	ordercontract.OrderService
 	lastQuoteReq *ordercontract.DiscountQuoteReq
 	quoteResp    *ordercontract.DiscountQuoteResp
-	couponResp   *orderdto.CouponValidateResp
+	couponResp   *ordercontract.CouponValidateResp
 	createdOrder *ordercontract.CreateOrderReq
 }
 
@@ -27,17 +26,17 @@ func (s *stubOrderQuote) QuoteDiscountRules(_ context.Context, req *ordercontrac
 	return s.quoteResp, nil
 }
 
-func (s *stubOrderQuote) ValidateCoupon(_ context.Context, _ *orderdto.CouponValidateReq) (*orderdto.CouponValidateResp, error) {
+func (s *stubOrderQuote) ValidateCoupon(_ context.Context, _ *ordercontract.CouponValidateReq) (*ordercontract.CouponValidateResp, error) {
 	return s.couponResp, nil
 }
 
-func (s *stubOrderQuote) CreateOrder(_ context.Context, req *ordercontract.CreateOrderReq) (*orderdto.CreateOrderResp, error) {
+func (s *stubOrderQuote) CreateOrder(_ context.Context, req *ordercontract.CreateOrderReq) (*ordercontract.CreateOrderResp, error) {
 	s.createdOrder = req
-	return &orderdto.CreateOrderResp{ID: 1, OrderNo: "ORD-1", Status: "pending", Total: 0}, nil
+	return &ordercontract.CreateOrderResp{ID: 1, OrderNo: "ORD-1", Status: "pending", Total: 0}, nil
 }
 
-func (s *stubOrderQuote) PayOrder(_ context.Context, _ *ordercontract.PayOrderReq) (*orderdto.PayOrderResp, error) {
-	return &orderdto.PayOrderResp{ID: 1, OrderNo: "ORD-1", Status: "paid"}, nil
+func (s *stubOrderQuote) PayOrder(_ context.Context, _ *ordercontract.PayOrderReq) (*ordercontract.PayOrderResp, error) {
+	return &ordercontract.PayOrderResp{ID: 1, OrderNo: "ORD-1", Status: "paid"}, nil
 }
 
 type stubModuleSettings struct {
@@ -149,7 +148,7 @@ func TestCheckoutFreeShippingUsesPostDiscountSubtotal(t *testing.T) {
 	}
 	orders := &stubOrderQuote{
 		quoteResp:  &ordercontract.DiscountQuoteResp{Amount: 3000},
-		couponResp: &orderdto.CouponValidateResp{Usable: true, DiscountAmount: 1000},
+		couponResp: &ordercontract.CouponValidateResp{Usable: true, DiscountAmount: 1000},
 	}
 	product := &stubShippingProduct{snaps: []*productcontract.VariantSnapshot{
 		{VariantID: "v-1", ProjectID: "p-1", Price: 10000, Enabled: true, Published: true},

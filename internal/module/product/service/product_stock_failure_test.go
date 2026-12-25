@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
@@ -23,7 +22,7 @@ type stockErrorPortStub struct {
 	calls int
 }
 
-func (s *stockErrorPortStub) WarehouseStocksByProducts(context.Context, string, []string) ([]inventorydto.ProductWarehouseStock, error) {
+func (s *stockErrorPortStub) WarehouseStocksByProducts(context.Context, string, []string) ([]inventorycontract.ProductWarehouseStock, error) {
 	s.calls++
 	return nil, errStockReadInjected
 }
@@ -58,7 +57,7 @@ func TestStockFactsDistinguishFailureFromEmpty(t *testing.T) {
 	}
 
 	t.Run("全部跟踪且数量为零记为 tracked 0，不是未入库", func(t *testing.T) {
-		items := query(t, newService(parityStockPortStub{rows: []inventorydto.ProductWarehouseStock{
+		items := query(t, newService(parityStockPortStub{rows: []inventorycontract.ProductWarehouseStock{
 			{ProductID: fx.variantProduct, WarehouseID: parityWarehouseID, WarehouseName: "主仓", TrackQuantity: true, Quantity: 0},
 		}}))
 		item := items[fx.variantProduct]
@@ -71,7 +70,7 @@ func TestStockFactsDistinguishFailureFromEmpty(t *testing.T) {
 	})
 
 	t.Run("任一仓不跟踪记为 infinite，不求和", func(t *testing.T) {
-		items := query(t, newService(parityStockPortStub{rows: []inventorydto.ProductWarehouseStock{
+		items := query(t, newService(parityStockPortStub{rows: []inventorycontract.ProductWarehouseStock{
 			{ProductID: fx.variantProduct, WarehouseID: parityWarehouseID, WarehouseName: "主仓", TrackQuantity: false, Quantity: 3},
 			{ProductID: fx.variantProduct, WarehouseID: "22222222-2222-2222-2222-222222222222", WarehouseName: "副仓", TrackQuantity: true, Quantity: 5},
 		}}))
@@ -85,7 +84,7 @@ func TestStockFactsDistinguishFailureFromEmpty(t *testing.T) {
 	})
 
 	t.Run("没有任何库存行记为 none", func(t *testing.T) {
-		items := query(t, newService(parityStockPortStub{rows: []inventorydto.ProductWarehouseStock{}}))
+		items := query(t, newService(parityStockPortStub{rows: []inventorycontract.ProductWarehouseStock{}}))
 		item := items[fx.singleProduct]
 		if item == nil {
 			t.Fatal("单品商品缺失")

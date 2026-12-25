@@ -51,8 +51,6 @@ type ReceiptItemResp struct {
 	SKUCode     string  `json:"skuCode"`
 	Quantity    int     `json:"quantity"`
 	UnitPrice   float64 `json:"unitPrice"`
-	CostUpdated bool    `json:"costUpdated"`
-	CostError   string  `json:"costError"`
 }
 
 type ReceiptResp struct {
@@ -71,7 +69,6 @@ type ReceiptResp struct {
 	OperatorID      string         `json:"operatorId"`
 	ReceivedAt      utils.JSONTime `json:"receivedAt"`
 
-	CostUpdated bool               `json:"costUpdated"`
 	Idempotent  bool               `json:"idempotent"`
 	Items       []*ReceiptItemResp `json:"items"`
 
@@ -93,7 +90,6 @@ type PurchaseHistoryResp struct {
 	SKUCode         string         `json:"skuCode"`
 	Quantity        int            `json:"quantity"`
 	UnitPrice       float64        `json:"unitPrice"`
-	CostUpdated     bool           `json:"costUpdated"`
 	MovementBatchID string         `json:"movementBatchId"`
 	Remark          string         `json:"remark"`
 	OperatorID      string         `json:"operatorId"`

@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
 )
 
 // SettingAuditEntity 是 setting_audit_logs 的一行（追加式）。
@@ -32,14 +34,20 @@ func (m *Model) InsertSettingAuditTx(ctx context.Context, tx *gorm.DB, rows []*S
 
 func (m *Model) ListSettingAudits(ctx context.Context, projectID, module, key string, limit int) ([]*SettingAuditEntity, error) {
 	out := make([]*SettingAuditEntity, 0, limit)
-	q := m.db.WithContext(ctx).Model(&SettingAuditEntity{}).
-		Where("module = ?", module)
-	if strings.TrimSpace(projectID) != "" {
-		q = q.Where("(project_id = ? OR project_id IS NULL)", projectID)
+	pid := strings.TrimSpace(projectID)
+	run := func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&SettingAuditEntity{}).
+			Where("module = ?", module)
+		if pid != "" {
+			q = q.Where("(project_id = ? OR project_id IS NULL)", pid)
+		}
+		if key != "" {
+			q = q.Where("setting_key = ?", key)
+		}
+		return q.Order("create_time DESC").Limit(limit).Find(&out).Error
 	}
-	if key != "" {
-		q = q.Where("setting_key = ?", key)
+	if pid != "" {
+		return out, rls.InProjectScope(ctx, m.db, pid, run)
 	}
-	err := q.Order("create_time DESC").Limit(limit).Find(&out).Error
-	return out, err
+	return out, run(m.db)
 }

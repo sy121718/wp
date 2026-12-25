@@ -19,23 +19,6 @@ type SourceResp struct {
 	UpdatedAt    string          `json:"updatedAt"`
 }
 
-type SourceSummaryGroupResp struct {
-	Type         string `json:"type"`
-	RelatedParty bool   `json:"relatedParty"`
-	Count        int64  `json:"count"`
-}
-
-type SourceSummaryResp struct {
-	ProjectID    string                    `json:"projectId"`
-	Total        int64                     `json:"total"`
-	Internal     int64                     `json:"internal"`
-	External     int64                     `json:"external"`
-	RelatedParty int64                     `json:"relatedParty"`
-	Unrelated    int64                     `json:"unrelated"`
-	SettlePriced int64                     `json:"settlePriced"`
-	Groups       []*SourceSummaryGroupResp `json:"groups"`
-}
-
 type WarehouseThirdPartyResp struct {
 	Provider       string `json:"provider"`
 	ExternalCode   string `json:"externalCode"`
@@ -220,12 +203,9 @@ type MovementPageResp struct {
 }
 
 type StockChangeResp struct {
-	BatchID       string          `json:"batchId"`
-	Direction     string          `json:"direction"`
-	Movements     []*MovementResp `json:"movements"`
-	CacheTotals   map[string]int  `json:"cacheTotals"`
-	CacheSynced   bool            `json:"cacheSynced"`
-	CacheFailures []string        `json:"cacheFailures"`
+	BatchID   string          `json:"batchId"`
+	Direction string          `json:"direction"`
+	Movements []*MovementResp `json:"movements"`
 }
 
 type ReasonResp struct {

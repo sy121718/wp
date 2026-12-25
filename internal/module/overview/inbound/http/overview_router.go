@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
@@ -176,8 +177,8 @@ func overviewDefaultRange(from, to string, now time.Time) (string, string) {
 		to = u.Format("2006-01-02")
 	}
 	if from == "" {
-		if t, err := time.Parse("2006-01-02", to); err == nil {
-			from = t.AddDate(0, 0, -29).Format("2006-01-02")
+		if t, err := utils.ParseDateOnlyUTC(to); err == nil {
+			from = t.AddDate(0, 0, -29).Format(utils.LayoutDay)
 		}
 	}
 	return from, to

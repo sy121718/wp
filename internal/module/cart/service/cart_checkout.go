@@ -9,7 +9,6 @@ import (
 	"go_wp/internal/module/cart/dto"
 	"go_wp/internal/module/cart/enums"
 	"go_wp/internal/module/order/contract"
-	orderdto "go_wp/internal/module/order/dto"
 	paymentcontract "go_wp/internal/module/payment/contract"
 	"go_wp/pkg/web/safepath"
 )
@@ -77,7 +76,7 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 				if req.UserID != nil {
 					uid = *req.UserID
 				}
-				if cv, cerr := s.orders.ValidateCoupon(ctx, &orderdto.CouponValidateReq{
+				if cv, cerr := s.orders.ValidateCoupon(ctx, &ordercontract.CouponValidateReq{
 					ProjectID: projectID, Code: code, Subtotal: subtotal, UserID: uid,
 				}); cerr == nil && cv != nil && cv.Usable && cv.DiscountAmount > 0 {
 					discount += cv.DiscountAmount

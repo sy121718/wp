@@ -190,16 +190,19 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 
 	end := to.AddDate(0, 0, -1)
 	res = &orderdto.CustomerRfmResp{
-		Pagination: pagination.NewPage(total, page, limit),
-		ProjectID:  req.ProjectID,
-		From:       from.Format(utils.LayoutDay),
-		To:         end.Format(utils.LayoutDay),
-		Customers:  summary.Customers,
-		Vip:        summary.Vip,
-		Potential:  summary.Potential,
-		LowValue:   summary.LowValue,
-		Total:      total,
-		Items:      make([]orderdto.CustomerRfmItem, 0, len(rows)),
+		Pagination:        pagination.NewPage(total, page, limit),
+		ProjectID:         req.ProjectID,
+		From:              from.Format(utils.LayoutDay),
+		To:                end.Format(utils.LayoutDay),
+		Customers:         summary.Customers,
+		Vip:               summary.Vip,
+		VipSharePct:       utils.ClampPct(float64(summary.Vip), float64(summary.Customers)),
+		Potential:         summary.Potential,
+		PotentialSharePct: utils.ClampPct(float64(summary.Potential), float64(summary.Customers)),
+		LowValue:          summary.LowValue,
+		LowValueSharePct:  utils.ClampPct(float64(summary.LowValue), float64(summary.Customers)),
+		Total:             total,
+		Items:             make([]orderdto.CustomerRfmItem, 0, len(rows)),
 	}
 	if req.Page > 0 {
 		res.Page, res.Limit = page, limit
@@ -221,6 +224,7 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 			{Key: "frequency", Buckets: toBuckets(freq, false)},
 			{Key: "monetary", Buckets: toBuckets(mon, true)},
 		}
+		res.ScoreRows = CustomerRfmScoreRows(res)
 	}
 	for _, r := range rows {
 		res.Items = append(res.Items, orderdto.CustomerRfmItem{
@@ -233,10 +237,74 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 			FScore:        r.FScore,
 			MScore:        r.MScore,
 			TotalScore:    r.TotalScore,
+			ScorePct:      utils.ClampPct(float64(r.TotalScore), 15),
 			Segment:       r.Segment,
 		})
 	}
+	if s.customerLabels != nil && len(res.Items) > 0 {
+		ids := make([]uint64, 0, len(res.Items))
+		for _, it := range res.Items {
+			if it.UserID > 0 {
+				ids = append(ids, uint64(it.UserID))
+			}
+		}
+		if len(ids) > 0 {
+			people, perr := s.customerLabels(ctx, ids)
+			if perr != nil {
+				return nil, perr
+			}
+			for i := range res.Items {
+				if info, ok := people[uint64(res.Items[i].UserID)]; ok && res.Items[i].UserID > 0 {
+					res.Items[i].Name = info[0]
+					res.Items[i].Email = info[1]
+				}
+			}
+		}
+	}
 	return res, nil
+}
+
+// CustomerRfmScoreRows 把 R / F / M 三个维度的分值分布并成一行（5 → 1）。
+func CustomerRfmScoreRows(res *orderdto.CustomerRfmResp) []*orderdto.CustomerRfmScoreRow {
+	if res == nil || len(res.Dimensions) == 0 {
+		return nil
+	}
+	byScore := map[int]*orderdto.CustomerRfmScoreRow{}
+	get := func(score int) *orderdto.CustomerRfmScoreRow {
+		if row, ok := byScore[score]; ok {
+			return row
+		}
+		row := &orderdto.CustomerRfmScoreRow{Score: score}
+		byScore[score] = row
+		return row
+	}
+	for _, dim := range res.Dimensions {
+		if dim == nil {
+			continue
+		}
+		for _, b := range dim.Buckets {
+			if b == nil || b.Score <= 0 {
+				continue
+			}
+			row := get(b.Score)
+			switch dim.Key {
+			case "recency":
+				row.Recency = b.Customers
+			case "frequency":
+				row.Frequency = b.Customers
+			case "monetary":
+				row.Monetary = b.Customers
+				row.MonetaryMin = b.MinMonetary
+			}
+		}
+	}
+	out := make([]*orderdto.CustomerRfmScoreRow, 0, len(byScore))
+	for score := 5; score >= 1; score-- {
+		if row, ok := byScore[score]; ok {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 func recencyDaysOf(lastAt, end time.Time) int {
@@ -374,7 +442,7 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 			monthStr := ""
 			reached := false
 			if perr == nil {
-				cm := addMonths(monthStartUTC(start), k)
+				cm := monthStartUTC(start).AddDate(0, k, 0)
 				monthStr = cm.Format(layoutMonth)
 				reached = !cm.After(thisMonth)
 			}
@@ -389,8 +457,6 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 	}
 	return out, nil
 }
-
-func addMonths(t time.Time, n int) time.Time { return t.AddDate(0, n, 0) }
 
 func monthStartUTC(t time.Time) time.Time {
 	u := t.UTC()

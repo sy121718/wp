@@ -932,9 +932,21 @@ func (s *Service) ensureReturnInboundForReceivedReturn(ctx context.Context, proj
 func (s *Service) admitReceive(ctx context.Context, projectID string, returnID uint64, warehouseID, remark string) (
 	rt *ordermodel.ReturnEntity, admitted bool, inboundLines []inventorycontract.ReturnInboundLine, err error) {
 	now := time.Now()
+	// 先无锁读出 OrderID，事务内统一按 orders -> order_returns 加锁，与 lockAftersaleTx 对齐避免 AB/BA 死锁。
+	peek, perr := s.returns.GetByID(ctx, projectID, returnID)
+	if perr != nil {
+		return nil, false, nil, perr
+	}
+	if peek == nil {
+		return nil, false, nil, orderenums.Err(orderenums.ErrReturnNotFound)
+	}
 	err = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
+		}
+		order, oerr := s.orders.LockByIDTx(ctx, tx, peek.ProjectID, peek.OrderID)
+		if oerr != nil {
+			return oerr
 		}
 		e, lerr := s.returns.LockByIDTx(ctx, tx, projectID, returnID)
 		if lerr != nil {
@@ -949,11 +961,6 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 		rt = e
 		switch e.Status {
 		case ordermodel.ReturnStatusApproved:
-
-			order, oerr := s.orders.LockByIDTx(ctx, tx, e.ProjectID, e.OrderID)
-			if oerr != nil {
-				return oerr
-			}
 			if order == nil {
 				return orderenums.Err(orderenums.ErrOrderNotFound)
 			}
@@ -1103,32 +1110,6 @@ func (s *Service) splitReturnLinesTx(ctx context.Context, tx *gorm.DB, rt *order
 		}
 	}
 	return releaseLines, inboundLines, nil
-}
-
-func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, orderID uint64,
-	returnItems []*ordermodel.ReturnItemEntity) []inventorycontract.ReserveStockLine {
-	items, err := s.items.ListByOrderIDTx(ctx, tx, orderID)
-	if err != nil {
-		return nil
-	}
-	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(items))
-	for _, it := range items {
-		byID[it.ID] = it
-	}
-	out := make([]inventorycontract.ReserveStockLine, 0, len(returnItems))
-	for _, rit := range returnItems {
-		it := byID[rit.OrderItemID]
-		if it == nil {
-			continue
-		}
-		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			out = append(out, inventorycontract.ReserveStockLine{
-				ProductID: rit.ProductID, VariantID: rit.VariantID, SKUCode: l.SKUCode,
-				Quantity: l.Qty * rit.Quantity,
-			})
-		}
-	}
-	return out
 }
 
 func (s *Service) receivedByItemTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64,

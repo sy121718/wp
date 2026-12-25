@@ -148,13 +148,6 @@ func (m *Model) InsertCartSettingAuditTx(ctx context.Context, tx *gorm.DB, proje
 	}).Error
 }
 
-// InsertCartSettingAudit 写一条购物车/弃购设置审计。
-func (m *Model) InsertCartSettingAudit(ctx context.Context, projectID, operatorID, operatorName string, at time.Time) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return m.InsertCartSettingAuditTx(ctx, tx, projectID, "", "saved", operatorID, operatorName, at)
-	})
-}
-
 // GetSnapshot 按 id 读一条快照（限本工程）。
 func (m *Model) GetSnapshot(ctx context.Context, projectID, id string) (*SnapshotEntity, error) {
 	e := &SnapshotEntity{}
@@ -168,32 +161,35 @@ func (m *Model) GetSnapshot(ctx context.Context, projectID, id string) (*Snapsho
 // 未命中时返回已存在的券码（或空串，表示快照已失效/删除），防止并发或部分失败覆盖已有券码。
 func (m *Model) SetRecoveryCouponIfEmpty(ctx context.Context, projectID, id, code string, at time.Time) (applied bool, currentCode string, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND id = ? AND status = 'active' AND recovery_coupon_code = ''", projectID, id).
-			Updates(map[string]any{
-				"recovery_coupon_code": code,
-				"recovery_attempts":    gorm.Expr("recovery_attempts + 1"),
-				"update_time":          at,
-			})
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 1 {
-			applied = true
-			currentCode = code
-			return nil
-		}
-		var cur SnapshotEntity
-		gerr := tx.WithContext(ctx).Select("recovery_coupon_code").
-			Where("project_id = ? AND id = ?", projectID, id).
-			First(&cur).Error
-		if gerr != nil {
-			return gerr
-		}
-		currentCode = strings.TrimSpace(cur.RecoveryCouponCode)
-		return nil
+		applied, currentCode, err = m.SetRecoveryCouponIfEmptyTx(ctx, tx, projectID, id, code, at)
+		return err
 	})
 	return applied, currentCode, err
+}
+
+// SetRecoveryCouponIfEmptyTx 在调用方事务内条件写入召回券码，与创建优惠券同事务提交以消除孤儿券。
+func (m *Model) SetRecoveryCouponIfEmptyTx(ctx context.Context, tx *gorm.DB, projectID, id, code string, at time.Time) (applied bool, currentCode string, err error) {
+	res := tx.WithContext(ctx).Model(&SnapshotEntity{}).
+		Where("project_id = ? AND id = ? AND status = 'active' AND recovery_coupon_code = ''", projectID, id).
+		Updates(map[string]any{
+			"recovery_coupon_code": code,
+			"recovery_attempts":    gorm.Expr("recovery_attempts + 1"),
+			"update_time":          at,
+		})
+	if res.Error != nil {
+		return false, "", res.Error
+	}
+	if res.RowsAffected == 1 {
+		return true, code, nil
+	}
+	var cur SnapshotEntity
+	gerr := tx.WithContext(ctx).Select("recovery_coupon_code").
+		Where("project_id = ? AND id = ?", projectID, id).
+		First(&cur).Error
+	if gerr != nil {
+		return false, "", gerr
+	}
+	return false, strings.TrimSpace(cur.RecoveryCouponCode), nil
 }
 
 // ClaimRecoveryEmail 原子占位挽回邮件发送资格（加行锁核验 status / email / 24h 冷却，占位时先写发送时间并累加尝试次数）。
@@ -245,14 +241,6 @@ func (m *Model) ReleaseRecoveryEmail(ctx context.Context, projectID, id string, 
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
 			Where("project_id = ? AND id = ?", projectID, id).
 			Updates(map[string]any{"recovery_email_sent_at": prevSentAt, "update_time": at}).Error
-	})
-}
-
-// MarkRecoveryEmail 记下最近一次挽回邮件的发送时间（不改状态）。
-func (m *Model) MarkRecoveryEmail(ctx context.Context, projectID, id string, at time.Time) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&SnapshotEntity{}).Where("project_id = ? AND id = ?", projectID, id).
-			Updates(map[string]any{"recovery_email_sent_at": at, "update_time": at}).Error
 	})
 }
 

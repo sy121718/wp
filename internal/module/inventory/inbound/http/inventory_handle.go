@@ -1,13 +1,13 @@
 package inventoryhttp
 
 import (
+	"context"
 	"net/http"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -15,29 +15,37 @@ import (
 	"go_wp/pkg/web"
 )
 
+// VariantOptionItem 是库存页面下拉所需的最小变体选项投影。
+type VariantOptionItem struct {
+	VariantID   string
+	ProductID   string
+	SKUCode     string
+	ProductName string
+}
+
 type Handle struct {
 	svc inventorycontract.InventoryService
 
-	// 后台页面用：工程筛选、可售变体读口、调拨单服务与仓库下拉。
-	projects   projectcontract.ProjectLister
-	products   productcontract.VariantOptionsReader
-	transfers  inventoryTransferContract
-	warehouses func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
+	// 后台页面用：工程筛选、可售变体回调、调拨单服务与仓库下拉。
+	projects       projectcontract.ProjectLister
+	variantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
+	transfers      inventoryTransferContract
+	warehouses     func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
 // InventoryPagePorts 是库存后台页面所需的读口；只在装配页面路由时传。
 type InventoryPagePorts struct {
-	Projects   projectcontract.ProjectLister
-	Products   productcontract.VariantOptionsReader
-	Transfers  inventoryTransferContract
-	Warehouses func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
+	Projects       projectcontract.ProjectLister
+	VariantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
+	Transfers      inventoryTransferContract
+	Warehouses     func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
 func NewHandle(svc inventorycontract.InventoryService, pages ...InventoryPagePorts) *Handle {
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		h.projects = pages[0].Projects
-		h.products = pages[0].Products
+		h.variantOptions = pages[0].VariantOptions
 		h.transfers = pages[0].Transfers
 		h.warehouses = pages[0].Warehouses
 	}

@@ -41,7 +41,7 @@ func (h *ProductPublicHandle) Variants(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.ProjectID, _, err = publicProductScope(c)
+	req.ProjectID, req.SiteID, err = publicProductScope(c)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (h *ProductPublicHandle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.ProjectID, _, err = publicProductScope(c)
+	req.ProjectID, req.SiteID, err = publicProductScope(c)
 	if err != nil {
 		return nil, err
 	}

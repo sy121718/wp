@@ -6,7 +6,6 @@ import (
 
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
@@ -45,21 +44,7 @@ func purchaseErrText(c *web.Ctx, err error) string {
 }
 
 func purchaseErrDetailText(c *web.Ctx, tail string) string {
-	parts, ok := i18n.ParseErrorDetails(tail)
-	if !ok {
-		return tail
-	}
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		fallback, registered := purchaseenums.ErrDetailFallbacks[p.Key]
-		if !registered || fallback == "" {
-			logger.Scene(purchaseErrScene).With("detail_key", p.Key).
-				Warn("业务错误的补充说明词条未登记，已省略该段")
-			continue
-		}
-		out = append(out, response.FillText(c, p.Key, fallback, p.Args))
-	}
-	return strings.Join(out, "；")
+	return response.RenderDetailText(c, purchaseErrScene, tail, purchaseenums.ErrDetailFallbacks)
 }
 
 func purchaseErrFallback(key string) string { return key }

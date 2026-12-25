@@ -50,7 +50,7 @@ func (m *Model) ListVersionsTx(ctx context.Context, tx *gorm.DB, projectID, docT
 	out := make([]*VersionEntity, 0, 16)
 	err := tx.WithContext(ctx).Model(&VersionEntity{}).
 		Where("project_id=? AND doc_type = ? AND doc_id = ?", projectID, docType, docID).
-		Order("version DESC").Find(&out).Error
+		Order("version DESC").Limit(200).Find(&out).Error
 	return out, err
 }
 

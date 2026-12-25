@@ -10,8 +10,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -111,7 +109,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	options, err := h.variantOptions(ctx, selected)
+	options, err := h.loadVariantOptions(ctx, selected)
 	if err != nil {
 		return nil, err
 	}
@@ -203,21 +201,7 @@ func inventoryErrText(c *web.Ctx, err error) string {
 }
 
 func inventoryErrDetailText(c *web.Ctx, tail string) string {
-	parts, ok := i18n.ParseErrorDetails(tail)
-	if !ok {
-		return tail
-	}
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		fallback, registered := inventoryenums.ErrDetailFallbacks[p.Key]
-		if !registered || fallback == "" {
-			logger.Scene(inventoryErrScene).With("detail_key", p.Key).
-				Warn("业务错误的补充说明词条未登记，已省略该段")
-			continue
-		}
-		out = append(out, response.FillText(c, p.Key, fallback, p.Args))
-	}
-	return strings.Join(out, "；")
+	return response.RenderDetailText(c, inventoryErrScene, tail, inventoryenums.ErrDetailFallbacks)
 }
 
 var (

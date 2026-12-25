@@ -18,7 +18,6 @@ import (
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
 
@@ -75,8 +74,6 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 		return nil, err
 	}
 	if replay != nil {
-
-		s.replayReceiptCosts(ctx, replay)
 		return s.receiptResp(ctx, replay, true)
 	}
 	if len(req.Lines) == 0 {
@@ -206,7 +203,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			items = append(items, &purchasemodel.ReceiptItemEntity{
 				ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID,
 				LineID: &receiptLineID, SKUCode: skuCode, Quantity: row.Quantity, UnitPrice: unitPrice,
-				CostUpdated: false, CostError: "", FXRate: fxRate, FXRateID: fxID, CreatedAt: now,
+				FXRate: fxRate, FXRateID: fxID, CreatedAt: now,
 			})
 
 			lineCost := unitPrice
@@ -268,14 +265,12 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 
 		if database.IsUniqueViolation(err) {
 			if replay, rerr := s.idempotentReceipt(ctx, projectID, requestID); rerr == nil && replay != nil {
-				s.replayReceiptCosts(ctx, replay)
 				return s.receiptResp(ctx, replay, true)
 			}
 		}
 		return nil, err
 	}
 
-	s.applyReceiptCosts(ctx, items, receipt.OperatorID)
 	return s.receiptResp(ctx, receipt, false)
 }
 
@@ -324,8 +319,6 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 		return nil, err
 	}
 	if replay != nil {
-
-		s.replayReceiptCosts(ctx, replay)
 		return s.receiptResp(ctx, replay, true)
 	}
 	variantID := strings.TrimSpace(req.VariantID)
@@ -374,7 +367,7 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 	item := &purchasemodel.ReceiptItemEntity{
 		ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID, LineID: nil,
 		SKUCode: skuCode, Quantity: req.Quantity,
-		UnitPrice: *req.UnitCost, CostUpdated: false, CostError: "", CreatedAt: now,
+		UnitPrice: *req.UnitCost, CreatedAt: now,
 	}
 
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -404,13 +397,11 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 	}); err != nil {
 		if database.IsUniqueViolation(err) {
 			if replay, rerr := s.idempotentReceipt(ctx, projectID, requestID); rerr == nil && replay != nil {
-				s.replayReceiptCosts(ctx, replay)
 				return s.receiptResp(ctx, replay, true)
 			}
 		}
 		return nil, err
 	}
-	s.applyReceiptCosts(ctx, []*purchasemodel.ReceiptItemEntity{item}, receipt.OperatorID)
 	return s.receiptResp(ctx, receipt, false)
 }
 
@@ -447,7 +438,7 @@ func (s *Service) ListPurchaseHistory(ctx context.Context, req *purchasedto.List
 			SourceID: r.SourceID, SourceName: r.SourceName, SourceType: r.SourceType,
 			WarehouseID: r.WarehouseID, WarehouseName: names[r.WarehouseID],
 			SKUCode:  r.SKUCode,
-			Quantity: r.Quantity, UnitPrice: r.UnitPrice, CostUpdated: r.CostUpdated,
+			Quantity: r.Quantity, UnitPrice: r.UnitPrice,
 			MovementBatchID: r.MovementBatchID, Remark: r.Remark,
 			OperatorID: r.OperatorID, ReceivedAt: utils.NewJSONTime(r.ReceivedAt),
 		})
@@ -469,37 +460,6 @@ func (s *Service) idempotentReceipt(ctx context.Context, projectID, requestID st
 	return nil, gerr
 }
 
-func (s *Service) applyReceiptCosts(ctx context.Context, items []*purchasemodel.ReceiptItemEntity, operatorID string) {
-	// 阶段 D：成本真源只在库存行（收货时已按移动加权写入），不再回写商品变体成本。
-	for _, it := range items {
-		if it.CostUpdated {
-			continue
-		}
-		it.CostUpdated, it.CostError = true, ""
-		s.recordReceiptCost(ctx, it)
-	}
-}
-
-func (s *Service) recordReceiptCost(ctx context.Context, it *purchasemodel.ReceiptItemEntity) {
-	if err := s.m.UpdateReceiptItemCost(ctx, it.ID, it.CostUpdated, it.CostError, it.ProjectID); err != nil {
-		logger.Scene("inventory").With("receipt_item_id", it.ID).
-			Error(err, "入库单行的成本回写结果写入失败（该行的 cost_updated 与事实不符，需人工核对）")
-	}
-}
-
-func (s *Service) replayReceiptCosts(ctx context.Context, receipt *purchasemodel.ReceiptEntity) {
-	if receipt == nil {
-		return
-	}
-	items, err := s.m.ListReceiptItems(ctx, receipt.ID, receipt.ProjectID)
-	if err != nil {
-		logger.Scene("inventory").With("receipt_id", receipt.ID).
-			Error(err, "重放成本回写前读取入库单行失败")
-		return
-	}
-	s.applyReceiptCosts(ctx, items, receipt.OperatorID)
-}
-
 func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntity, idempotent bool) (res *purchasedto.ReceiptResp, err error) {
 	items, err := s.m.ListReceiptItems(ctx, e.ID, e.ProjectID)
 	if err != nil {
@@ -509,8 +469,8 @@ func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntit
 		ID: e.ID, Code: e.Code, Kind: e.Kind, SourceID: e.SourceID,
 		WarehouseID: e.WarehouseID, Status: e.Status, MovementBatchID: e.MovementBatchID,
 		Remark: e.Remark, OperatorID: e.OperatorID, ReceivedAt: utils.NewJSONTime(e.ReceivedAt),
-		Idempotent: idempotent, CostUpdated: true,
-		Items: make([]*purchasedto.ReceiptItemResp, 0, len(items)),
+		Idempotent: idempotent,
+		Items:      make([]*purchasedto.ReceiptItemResp, 0, len(items)),
 	}
 	if e.OrderID != nil {
 		resp.OrderID = *e.OrderID
@@ -529,12 +489,8 @@ func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntit
 		if it.LineID != nil {
 			lineID = *it.LineID
 		}
-		if !it.CostUpdated {
-			resp.CostUpdated = false
-		}
 		resp.Items = append(resp.Items, &purchasedto.ReceiptItemResp{
 			LineID: lineID, SKUCode: it.SKUCode, Quantity: it.Quantity, UnitPrice: it.UnitPrice,
-			CostUpdated: it.CostUpdated, CostError: it.CostError,
 		})
 	}
 	resp.AttachmentIDs = decodeReceiptAttachmentIDs(e.AttachmentIDs)

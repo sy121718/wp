@@ -19,20 +19,30 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/l10n"
 )
 
-type cachedProductSettings struct {
-	val     productdto.ProductSettingsResp
-	expires time.Time
-}
+const productSettingsCacheTTL = 15 * time.Second
 
 // productRuntimeCache 持有商品服务的并发原语与短 TTL 缓存；
 // 以指针挂在 Service 上，避免事务内 `scoped := *s` 值拷贝触发锁拷贝。
 type productRuntimeCache struct {
-	settingsMu    sync.RWMutex
-	settingsCache map[string]cachedProductSettings
+	settingsOnce  sync.Once
+	settingsCache *cache.LocalCache[string, productdto.ProductSettingsResp]
 	catalogSF     singleflight.Group
+}
+
+func (r *productRuntimeCache) settings() *cache.LocalCache[string, productdto.ProductSettingsResp] {
+	r.settingsOnce.Do(func() {
+		if r.settingsCache == nil {
+			r.settingsCache = cache.NewLocalCache(cache.LocalOptions[string, productdto.ProductSettingsResp]{
+				Capacity: 256,
+				TTL:      productSettingsCacheTTL,
+			})
+		}
+	})
+	return r.settingsCache
 }
 
 // I18nStaleMarker 标记本模块的发布产物受词条变更影响（页面端口实现）。

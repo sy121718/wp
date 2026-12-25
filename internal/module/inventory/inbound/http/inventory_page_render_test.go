@@ -15,7 +15,6 @@ import (
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
@@ -113,21 +112,8 @@ func (s *inventoryPageRenderProjects) List(context.Context) ([]projectcontract.P
 	return []projectcontract.ProjectResp{{ID: "project-1", Name: "示例工程"}}, nil
 }
 
-type inventoryPageRenderCatalog struct {
-	productcontract.VariantOptionsReader
-	options []productcontract.VariantOption
-	listErr error
-}
-
-func (s *inventoryPageRenderCatalog) ListAllVariantOptions(context.Context, string) ([]productcontract.VariantOption, error) {
-	if s.listErr != nil {
-		return nil, s.listErr
-	}
-	return s.options, nil
-}
-
 func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventoryService,
-	projects projectcontract.ProjectLister, catalog ...productcontract.VariantOptionsReader) *web.Router {
+	projects projectcontract.ProjectLister, catalog ...func(context.Context, string) ([]VariantOptionItem, error)) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
@@ -191,11 +177,11 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		c.Next()
 	})
 
-	var products productcontract.VariantOptionsReader
+	var variantOptions func(context.Context, string) ([]VariantOptionItem, error)
 	if len(catalog) > 0 {
-		products = catalog[0]
+		variantOptions = catalog[0]
 	}
-	h := NewHandle(inv, InventoryPagePorts{Projects: projects, Products: products})
+	h := NewHandle(inv, InventoryPagePorts{Projects: projects, VariantOptions: variantOptions})
 	router.GET("/admin/inventory/movements", h.InventoryMovementsPage)
 	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
 	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
@@ -268,7 +254,7 @@ func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 		path        string
 		inv         *inventoryPageRenderStub
 		projects    projectcontract.ProjectLister
-		catalog     productcontract.VariantOptionsReader
+		catalog     func(context.Context, string) ([]VariantOptionItem, error)
 		emptyText   string
 		htmlFailure bool
 	}{

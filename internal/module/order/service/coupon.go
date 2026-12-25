@@ -17,7 +17,7 @@ import (
 	"go_wp/pkg/utils"
 )
 
-func (s *Service) CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error) {
+func buildCouponEntity(req *orderdto.CouponSaveReq, now time.Time) (*ordermodel.CouponEntity, error) {
 	if req == nil {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
@@ -29,7 +29,6 @@ func (s *Service) CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 	if eerr != nil {
 		return nil, eerr
 	}
-	now := time.Now()
 	e := &ordermodel.CouponEntity{
 		ProjectID:     strings.TrimSpace(req.ProjectID),
 		Code:          normalizeCouponCode(req.Code),
@@ -48,7 +47,16 @@ func (s *Service) CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 		CreateTime:    now,
 		UpdateTime:    now,
 	}
-	if err = validateCouponRule(e); err != nil {
+	if err := validateCouponRule(e); err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+func (s *Service) CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error) {
+	now := time.Now()
+	e, err := buildCouponEntity(req, now)
+	if err != nil {
 		return nil, err
 	}
 	existing, gerr := s.coupons.GetByCode(ctx, e.ProjectID, e.Code)
@@ -59,7 +67,32 @@ func (s *Service) CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 		return nil, orderenums.Err(orderenums.ErrCouponCodeTaken)
 	}
 	if cerr := s.coupons.Create(ctx, e); cerr != nil {
+		if database.IsUniqueViolation(cerr) {
+			return nil, orderenums.Err(orderenums.ErrCouponCodeTaken)
+		}
+		return nil, cerr
+	}
+	return toCouponResp(e, now), nil
+}
 
+// CreateCouponTx 在调用方事务内创建优惠券，供弃购召回等跨模块原子写复用。
+func (s *Service) CreateCouponTx(ctx context.Context, tx *gorm.DB, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error) {
+	if tx == nil {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	now := time.Now()
+	e, err := buildCouponEntity(req, now)
+	if err != nil {
+		return nil, err
+	}
+	existing, gerr := s.coupons.GetByCodeTx(ctx, tx, e.ProjectID, e.Code)
+	if gerr != nil {
+		return nil, gerr
+	}
+	if existing != nil {
+		return nil, orderenums.Err(orderenums.ErrCouponCodeTaken)
+	}
+	if cerr := s.coupons.CreateTx(ctx, tx, e); cerr != nil {
 		if database.IsUniqueViolation(cerr) {
 			return nil, orderenums.Err(orderenums.ErrCouponCodeTaken)
 		}

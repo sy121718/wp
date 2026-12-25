@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	membershipenums "go_wp/internal/module/membership/enums"
+	"go_wp/pkg/utils/money"
 )
 
 type ListTiersReq struct {
@@ -189,22 +190,18 @@ func ParseYuan(text string) (int64, error) {
 		neg, raw = true, raw[1:]
 	}
 	whole, frac, hasFrac := strings.Cut(raw, ".")
-	if len(frac) > 2 || !hasFrac && strings.Contains(raw, ".") {
-		return 0, membershipenums.Err(membershipenums.ErrInvalidParam)
-	}
-	for _, r := range whole + frac {
-		if r < '0' || r > '9' {
-			return 0, membershipenums.Err(membershipenums.ErrInvalidParam)
-		}
+	if hasFrac && frac == "" {
+		hasFrac = false
 	}
 	if whole == "" {
 		whole = "0"
 	}
-	for len(frac) < 2 {
-		frac += "0"
+	normalized := whole
+	if hasFrac {
+		normalized += "." + frac
 	}
-	cents, err := strconv.ParseInt(whole+frac, 10, 64)
-	if err != nil {
+	cents, ok := money.ParseYuanToCents(normalized)
+	if !ok {
 		return 0, membershipenums.Err(membershipenums.ErrInvalidParam)
 	}
 	if neg {

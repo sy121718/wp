@@ -797,12 +797,9 @@ func hasCostUpdatingDirection(items []changeItem, k stockKey) bool {
 
 func (s *Service) finishChange(ctx context.Context, projectID, direction string, out *changeOutcome) *inventorydto.StockChangeResp {
 	resp := &inventorydto.StockChangeResp{
-		BatchID:       out.batchID,
-		Direction:     direction,
-		Movements:     make([]*inventorydto.MovementResp, 0, len(out.movements)),
-		CacheTotals:   map[string]int{},
-		CacheSynced:   true,
-		CacheFailures: []string{},
+		BatchID:   out.batchID,
+		Direction: direction,
+		Movements: make([]*inventorydto.MovementResp, 0, len(out.movements)),
 	}
 	for _, m := range out.movements {
 		item := toMovementRespFromEntity(m)
@@ -812,7 +809,6 @@ func (s *Service) finishChange(ctx context.Context, projectID, direction string,
 		}
 		resp.Movements = append(resp.Movements, item)
 	}
-	resp.CacheSynced = len(resp.CacheFailures) == 0
 	return resp
 }
 

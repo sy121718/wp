@@ -16,6 +16,8 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 )
 
 // FinishOrder 人工完结：前置全包裹已发、无进行中售后；按冻结输入算利润并冻结（不提供解冻/反完结）。
@@ -175,7 +177,11 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 		c, f := shipmentCostCents(out)
 		cost, shipping = cost+c, shipping+f
 		if in != nil {
-			cost -= int64(math.Round(in.RestockedCost * 100))
+			restocked, ok := money.YuanFloatToCentsChecked(in.RestockedCost)
+			if !ok {
+				return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			cost -= restocked
 		}
 	}
 	allCompleted, err := s.returns.ListCompletedByOrderTx(ctx, tx, order.ProjectID, order.ID)
@@ -202,7 +208,11 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 			return 0, 0, err
 		}
 		if in != nil {
-			cost -= int64(math.Round(in.RestockedCost * 100))
+			restocked, ok := money.YuanFloatToCentsChecked(in.RestockedCost)
+			if !ok {
+				return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			cost -= restocked
 		}
 	}
 	// 兼容历史单笔访客退货沿用的旧引用号（orderNo + "/R"）。
@@ -211,7 +221,11 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 		return 0, 0, err
 	}
 	if legacy != nil {
-		cost -= int64(math.Round(legacy.RestockedCost * 100))
+		restocked, ok := money.YuanFloatToCentsChecked(legacy.RestockedCost)
+		if !ok {
+			return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		cost -= restocked
 	}
 	return cost, shipping, nil
 }
@@ -224,7 +238,8 @@ func visitorReturnInboundSourceRef(orderNo, returnNo string) string {
 	return orderNo + "/R/" + returnNo
 }
 
-// EstimateProfit 未完结订单估算利润（显式标「预估」）：收入与成本统一折算至主币种分。
+// EstimateProfit 未完结订单估算利润（显式标「预估」）：
+// 与完结结算同口径，按主币种分扣减预估出库成本与已记账的退款、运费、费用。
 func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID uint64) (int64, error) {
 	pid, err := s.resolveOrderProject(ctx, orderID, projectID)
 	if err != nil {
@@ -234,17 +249,39 @@ func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID 
 	if gerr != nil || e == nil {
 		return 0, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
-	cost := s.estimateOutboundCost(ctx, pid, e)
-	profit := orderBaseRevenue(e, s.orderBaseRate(e)) - cost
-	return profit, nil
+	items, ierr := s.items.ListByOrderID(ctx, e.ID)
+	if ierr != nil {
+		return 0, ierr
+	}
+	return s.estimateProfitOf(ctx, e, items)
 }
 
-// estimateOutboundCost 未完结订单预估成本：按订单行 SKU 构成经库存 EstimateCost 取加权单位成本后乘数量。
-func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e *ordermodel.OrderEntity) int64 {
-	items, err := s.items.ListByOrderID(ctx, e.ID)
+func (s *Service) estimateProfitOf(ctx context.Context, e *ordermodel.OrderEntity, items []*ordermodel.OrderItemEntity) (int64, error) {
+	cost, err := s.estimateOutboundCostFromItems(ctx, e.ProjectID, e.OrderNo, items)
 	if err != nil {
-		return 0
+		return 0, err
 	}
+	var fees map[string]int64
+	if ferr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+		var terr error
+		fees, terr = s.orders.SumFeesByKindTx(ctx, tx, e.ProjectID, e.ID)
+		return terr
+	}); ferr != nil {
+		return 0, ferr
+	}
+	refundTotal := fees["refund"]
+	feeTotal := fees["payment_fee"] + fees["return_shipping"] + fees["other"]
+	if refundTotal == 0 && e.RefundTotal != 0 {
+		refundTotal = e.RefundTotal
+	}
+	if feeTotal == 0 && e.FeeTotal != 0 {
+		feeTotal = e.FeeTotal
+	}
+	return orderBaseRevenue(e, s.orderBaseRate(e)) - refundTotal - cost - e.ShipCostTotal - feeTotal, nil
+}
+
+// estimateOutboundCostFromItems 未完结订单预估成本：按订单行 SKU 构成经库存 EstimateCost 取加权单位成本后乘数量。
+func (s *Service) estimateOutboundCostFromItems(ctx context.Context, projectID, orderNo string, items []*ordermodel.OrderItemEntity) (int64, error) {
 	lines := make([]inventorycontract.SKULine, 0)
 	for _, it := range items {
 		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
@@ -252,11 +289,11 @@ func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e 
 		}
 	}
 	if len(lines) == 0 || s.inventory == nil {
-		return 0
+		return 0, nil
 	}
-	unitCosts, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: e.OrderNo}, lines)
+	unitCosts, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: orderNo}, lines)
 	if cerr != nil {
-		return 0
+		return 0, cerr
 	}
 	var total float64
 	for _, l := range lines {
@@ -267,7 +304,11 @@ func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e 
 			total += unit * float64(l.Quantity)
 		}
 	}
-	return int64(math.Round(total * 100))
+	cents, ok := money.YuanFloatToCentsChecked(total)
+	if !ok {
+		return 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	return cents, nil
 }
 
 // CreatePostAdjustment 完结后调整单：晚到退款/费用按独立日期记账，不改原订单利润字段。
@@ -281,14 +322,13 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 	default:
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	cents := math.Round(req.Amount * 100)
-	if math.IsNaN(cents) || cents <= 0 || cents >= float64(math.MaxInt64) {
+	amount, ok := money.YuanFloatToCentsChecked(req.Amount)
+	if !ok || amount <= 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	amount := int64(cents)
 	day := strings.TrimSpace(req.AdjustDay)
 	if day != "" {
-		if _, err := time.Parse(time.DateOnly, day); err != nil {
+		if _, err := utils.ParseDateOnlyUTC(day); err != nil {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 	}

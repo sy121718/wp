@@ -17,6 +17,7 @@ import (
 	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
 	mockdriver "go_wp/internal/module/payment/outbound/drivers/mock"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
 )
@@ -30,13 +31,10 @@ func releaseRuntime() bool {
 	return strings.EqualFold(strings.TrimSpace(snap.Server.Mode), "release")
 }
 
-const paymentChannelCacheTTL = 15 * time.Second
-
-type cachedPaymentChannel struct {
-	ch      model.Channel
-	found   bool
-	expires time.Time
-}
+const (
+	paymentChannelCacheTTL      = 15 * time.Second
+	paymentChannelCacheCapacity = 512
+)
 
 type Service struct {
 	store    *model.Store
@@ -44,58 +42,56 @@ type Service struct {
 	gateways map[string]outbound.Gateway
 	secret   string
 
-	channelMu    sync.RWMutex
-	channelCache map[string]cachedPaymentChannel
+	channelCacheOnce sync.Once
+	channelCache     *cache.LocalCache[string, model.Channel]
+}
+
+func newPaymentChannelCache() *cache.LocalCache[string, model.Channel] {
+	return cache.NewLocalCache(cache.LocalOptions[string, model.Channel]{
+		Capacity:        paymentChannelCacheCapacity,
+		Shards:          4,
+		TTL:             paymentChannelCacheTTL,
+		MissingCapacity: paymentChannelCacheCapacity,
+		MissingTTL:      paymentChannelCacheTTL,
+	})
+}
+
+func (s *Service) ensureChannelCache() *cache.LocalCache[string, model.Channel] {
+	s.channelCacheOnce.Do(func() {
+		if s.channelCache == nil {
+			s.channelCache = newPaymentChannelCache()
+		}
+	})
+	return s.channelCache
 }
 
 // NewService 显式注入支付网关与订单账务端口。
 func NewService(db *gorm.DB, ledger ordercontract.PaymentLedger, gateways map[string]outbound.Gateway, secret string) *Service {
-	return &Service{store: model.NewStore(db), ledger: ledger, gateways: gateways, secret: secret}
+	return &Service{store: model.NewStore(db), ledger: ledger, gateways: gateways, secret: secret, channelCache: newPaymentChannelCache()}
 }
 
 func (s *Service) invalidateChannelCache(projectID, code string) {
-	s.channelMu.Lock()
-	delete(s.channelCache, projectID+"\x00"+code)
-	s.channelMu.Unlock()
+	s.ensureChannelCache().Delete(projectID + "\x00" + code)
 }
 
 func (s *Service) channelCached(ctx context.Context, projectID, code string) (model.Channel, error) {
 	key := projectID + "\x00" + code
-	now := time.Now()
-	s.channelMu.RLock()
-	if entry, ok := s.channelCache[key]; ok && now.Before(entry.expires) {
-		s.channelMu.RUnlock()
-		if !entry.found {
-			return model.Channel{}, gorm.ErrRecordNotFound
+	ch, err := s.ensureChannelCache().Remember(ctx, key, func(loadCtx context.Context) (model.Channel, error) {
+		var loaded model.Channel
+		terr := s.store.Transaction(loadCtx, projectID, func(tx *gorm.DB) error {
+			var cerr error
+			loaded, cerr = s.store.ChannelTx(tx, projectID, code, false)
+			return cerr
+		})
+		if errors.Is(terr, gorm.ErrRecordNotFound) {
+			return model.Channel{}, cache.ErrNotFound
 		}
-		return entry.ch, nil
-	}
-	s.channelMu.RUnlock()
-
-	var ch model.Channel
-	err := s.store.Transaction(ctx, projectID, func(tx *gorm.DB) error {
-		var cerr error
-		ch, cerr = s.store.ChannelTx(tx, projectID, code, false)
-		return cerr
+		return loaded, terr
 	})
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			s.channelMu.Lock()
-			if s.channelCache == nil {
-				s.channelCache = make(map[string]cachedPaymentChannel)
-			}
-			s.channelCache[key] = cachedPaymentChannel{found: false, expires: now.Add(paymentChannelCacheTTL)}
-			s.channelMu.Unlock()
-		}
-		return model.Channel{}, err
+	if errors.Is(err, cache.ErrNotFound) {
+		return model.Channel{}, gorm.ErrRecordNotFound
 	}
-	s.channelMu.Lock()
-	if s.channelCache == nil {
-		s.channelCache = make(map[string]cachedPaymentChannel)
-	}
-	s.channelCache[key] = cachedPaymentChannel{ch: ch, found: true, expires: now.Add(paymentChannelCacheTTL)}
-	s.channelMu.Unlock()
-	return ch, nil
+	return ch, err
 }
 
 func (s *Service) runtime(c model.Channel) (outbound.ChannelRuntimeConfig, error) {

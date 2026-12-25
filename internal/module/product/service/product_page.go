@@ -10,7 +10,6 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	mailcontract "go_wp/internal/module/mail/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -31,8 +30,8 @@ const warehouseSKUOptionSize = 100
 var _ mailcontract.ProductCardPort = (*Service)(nil)
 
 type warehouseCatalogPort interface {
-	ListWarehouses(ctx context.Context, req *inventorycontract.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error)
-	ListWarehouseSKUsByProject(ctx context.Context, projectID string, limitPerWarehouse int) (map[string][]*inventorydto.WarehouseSKUResp, error)
+	ListWarehouses(ctx context.Context, req *inventorycontract.ListWarehouseReq) ([]*inventorycontract.WarehouseResp, error)
+	ListWarehouseSKUsByProject(ctx context.Context, projectID string, limitPerWarehouse int) (map[string][]*inventorycontract.WarehouseSKUResp, error)
 }
 
 func (s *Service) CatalogWarehouses(ctx context.Context, projectID string) ([]productdto.WarehouseOptionResp, error) {
@@ -396,40 +395,79 @@ func (s *Service) fillProductSkuFacts(ctx context.Context, projectID string, ids
 	return nil
 }
 
-// ListProducts 列出商品（概览页枚举全量商品；走同一 List 改名以对齐端口语义）。
-func (s *Service) ListProducts(ctx context.Context, req *productdto.ListReq) ([]*productdto.ProductResp, error) {
-	return s.List(ctx, req)
-}
-
 // ProductInventoryTotals 交出概览页「商品与库存」KPI：在售数、总数、可售库存合计与缺货商品数。
-// 全量枚举有硬上限：最多 2000 个商品，超出部分忽略（概览只要量级事实，不是逐商品清单）。
+// 总数与在售数由 SQL 聚合给出；库存与缺货按轻量投影 + 批量变体 + 单次 SKU 可售聚合计算（上限 2000 个商品）。
 func (s *Service) ProductInventoryTotals(ctx context.Context, projectID string) (productcontract.ProductInventoryTotals, error) {
 	out := productcontract.ProductInventoryTotals{}
-	const pageSize, maxProducts = 200, 2000
-	for page := 1; ; page++ {
-		list, err := s.ListProducts(ctx, &productdto.ListReq{ProjectID: projectID, Page: page, Size: pageSize})
-		if err != nil {
-			return out, err
+	counts, err := s.m.CountByStatus(ctx, productmodel.ProductListFilter{ProjectID: projectID})
+	if err != nil {
+		return out, err
+	}
+	for status, n := range counts {
+		out.Total += n
+		if status == productenums.StatusPublished {
+			out.Active += n
 		}
-		// List 只补库存状态；合计可售（按 SKU 构成聚合）在 fillProductListFacts 里，必须一并补。
-		if err := s.fillProductListFacts(ctx, projectID, list); err != nil {
-			return out, err
+	}
+	const maxProducts = 2000
+	rows, err := s.m.ListProductStatusIDs(ctx, projectID, maxProducts)
+	if err != nil {
+		return out, err
+	}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	ids := make([]string, 0, len(rows))
+	published := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ID)
+		if r.Status == productenums.StatusPublished {
+			published[r.ID] = true
 		}
-		for _, p := range list {
-			if p == nil {
-				continue
+	}
+	variants, err := s.m.ListVariantsByProductIDs(ctx, projectID, ids)
+	if err != nil {
+		return out, err
+	}
+	byProduct := make(map[string][]*productmodel.VariantEntity, len(ids))
+	codes := make([]string, 0)
+	seen := make(map[string]bool)
+	for _, v := range variants {
+		if v == nil || !v.Enabled {
+			continue
+		}
+		byProduct[v.ProductID] = append(byProduct[v.ProductID], v)
+		for _, l := range productmodel.DecodeSKULines(v.SKULines) {
+			upper := strings.ToUpper(l.SKUCode)
+			if !seen[upper] {
+				seen[upper] = true
+				codes = append(codes, l.SKUCode)
 			}
-			out.Total++
-			out.StockTotal += int64(p.AvailableTotal)
-			if p.Status == productenums.StatusPublished {
-				out.Active++
-				if p.AvailableTotal <= 0 {
-					out.OutOfStock++
+		}
+	}
+	avail := map[string]int{}
+	if s.invSvc != nil && len(codes) > 0 {
+		if facts, ferr := s.invSvc.AvailableBySKU(ctx, projectID, codes); ferr == nil {
+			for _, f := range facts {
+				if f != nil {
+					avail[strings.ToUpper(f.SKUCode)] = f.Available
 				}
 			}
 		}
-		if len(list) < pageSize || out.Total >= maxProducts {
-			break
+	}
+	for _, id := range ids {
+		total := 0
+		for _, v := range byProduct[id] {
+			lines := productmodel.DecodeSKULines(v.SKULines)
+			vAvail := variantAvailable(lines, avail)
+			if v.StockLimit != nil && *v.StockLimit < vAvail {
+				vAvail = *v.StockLimit
+			}
+			total += vAvail
+		}
+		out.StockTotal += int64(total)
+		if published[id] && total <= 0 {
+			out.OutOfStock++
 		}
 	}
 	return out, nil

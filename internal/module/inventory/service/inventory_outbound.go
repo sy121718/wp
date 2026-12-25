@@ -17,7 +17,39 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/queue"
 )
+
+// TaskOutboundShippedNotify 是出库发包冻结后可靠推进订单履约的持久化队列任务类型。
+const TaskOutboundShippedNotify = "inventory:outbound_shipped_notify"
+
+// OutboundShippedPayload 是发包通知任务载荷。
+type OutboundShippedPayload struct {
+	ProjectID string `json:"project_id"`
+	SourceRef string `json:"source_ref"`
+}
+
+// RegisterTaskHandlers 注册库存域异步队列处理器（由组合根统一调用）。
+func (s *Service) RegisterTaskHandlers() {
+	if s == nil {
+		return
+	}
+	queue.Register(TaskOutboundShippedNotify, s.handleOutboundShippedNotify)
+}
+
+func (s *Service) handleOutboundShippedNotify(ctx context.Context, raw []byte) error {
+	if s == nil || s.shippedListener == nil {
+		return nil
+	}
+	var p OutboundShippedPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
+	}
+	if strings.TrimSpace(p.ProjectID) == "" || strings.TrimSpace(p.SourceRef) == "" {
+		return nil
+	}
+	return s.shippedListener.OutboundShipped(ctx, p.ProjectID, p.SourceRef)
+}
 
 // CreateOutboundOrder 由订单侧（经不透明 source_ref）创建出库单：只记待发包与收件资料，不扣库存。
 func (s *Service) CreateOutboundOrder(ctx context.Context, req *inventorydto.CreateOutboundReq) (*inventorydto.OutboundOrderResp, error) {
@@ -173,7 +205,19 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 		if err := s.m.UpdateOutboundTx(ctx, tx, e); err != nil {
 			return err
 		}
-		return s.notifyAftersaleWarehouseTx(ctx, tx, pid, e.SourceRef)
+		if err := s.notifyAftersaleWarehouseTx(ctx, tx, pid, e.SourceRef); err != nil {
+			return err
+		}
+		if s.shippedListener != nil && strings.TrimSpace(e.SourceRef) != "" && queue.IsInited() {
+			qerr := queue.EnqueueTx(ctx, tx, TaskOutboundShippedNotify, OutboundShippedPayload{
+				ProjectID: pid,
+				SourceRef: e.SourceRef,
+			}, queue.WithQueue("default"), queue.WithMaxRetry(5))
+			if qerr != nil && !errors.Is(qerr, queue.ErrTxEnqueueUnsupported) {
+				return qerr
+			}
+		}
+		return nil
 	}); err != nil {
 		return nil, err
 	}
@@ -321,7 +365,19 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 		if err := s.m.UpdateReturnInboundTx(ctx, tx, e); err != nil {
 			return err
 		}
-		return s.notifyAftersaleWarehouseTx(ctx, tx, pid, e.SourceRef)
+		if err := s.notifyAftersaleWarehouseTx(ctx, tx, pid, e.SourceRef); err != nil {
+			return err
+		}
+		if s.shippedListener != nil && strings.TrimSpace(e.SourceRef) != "" && queue.IsInited() {
+			qerr := queue.EnqueueTx(ctx, tx, TaskOutboundShippedNotify, OutboundShippedPayload{
+				ProjectID: pid,
+				SourceRef: e.SourceRef,
+			}, queue.WithQueue("default"), queue.WithMaxRetry(5))
+			if qerr != nil && !errors.Is(qerr, queue.ErrTxEnqueueUnsupported) {
+				return qerr
+			}
+		}
+		return nil
 	}); err != nil {
 		return nil, err
 	}
@@ -405,78 +461,93 @@ func parseMoney(raw string) *float64 {
 	return &out
 }
 
-// outboundCostLookupTx 在事务内按交货仓 × SKU 读当前单位成本（主币种），出货时冻结到明细快照。
+// outboundCostLookupTx 在事务内按交货仓 × SKU 一次批量读当前单位成本（主币种），出货时冻结到明细快照。
 func (s *Service) outboundCostLookupTx(ctx context.Context, tx *gorm.DB, projectID string,
 	lines []inventorydto.StockChangeLineReq) (map[string]float64, error) {
 	out := make(map[string]float64, len(lines))
-	for _, l := range lines {
-		wh, werr := s.resolveWarehouse(ctx, projectID, strings.TrimSpace(l.WarehouseID))
-		if werr != nil {
-			return nil, werr
+	if len(lines) == 0 {
+		return out, nil
+	}
+	resolved := make(map[string]*inventorymodel.WarehouseEntity, len(lines))
+	lineWH := make([]string, len(lines))
+	codes := make([]string, 0, len(lines))
+	seenCode := make(map[string]struct{}, len(lines))
+	for i, l := range lines {
+		rawWH := strings.TrimSpace(l.WarehouseID)
+		wh, ok := resolved[rawWH]
+		if !ok {
+			var werr error
+			wh, werr = s.resolveWarehouse(ctx, projectID, rawWH)
+			if werr != nil {
+				return nil, werr
+			}
+			resolved[rawWH] = wh
 		}
-		sku := strings.TrimSpace(l.SKUCode)
-		var (
-			row  *inventorymodel.StockEntity
-			gerr error
-		)
-		if tx != nil {
-			row, gerr = s.m.GetStockByWarehouseSKUTx(ctx, tx, projectID, wh.ID, sku)
-		} else {
-			row, gerr = s.m.GetStockByWarehouseSKU(ctx, wh.ID, sku, projectID)
-		}
-		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+		lineWH[i] = wh.ID
+		upperSKU := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+		if upperSKU == "" {
 			continue
 		}
-		if gerr != nil {
-			return nil, gerr
+		if _, dup := seenCode[upperSKU]; !dup {
+			seenCode[upperSKU] = struct{}{}
+			codes = append(codes, upperSKU)
 		}
-		if row == nil || row.CostPrice == nil {
+	}
+	if len(codes) == 0 {
+		return out, nil
+	}
+	var rows []*inventorymodel.WarehouseSKURow
+	var lerr error
+	if tx != nil {
+		rows, lerr = s.m.ListStocksBySKUCodesTx(ctx, tx, projectID, codes)
+	} else {
+		lerr = s.m.Transaction(ctx, func(rtx *gorm.DB) error {
+			var err error
+			rows, err = s.m.ListStocksBySKUCodesTx(ctx, rtx, projectID, codes)
+			return err
+		})
+	}
+	if lerr != nil {
+		return nil, lerr
+	}
+	byKey := make(map[string]float64, len(rows))
+	for _, r := range rows {
+		if r == nil || r.CostPrice == nil {
 			continue
 		}
-		out[strings.ToUpper(l.SKUCode)+"|"+wh.ID] = *row.CostPrice
+		byKey[strings.ToUpper(strings.TrimSpace(r.SKUCode))+"|"+r.WarehouseID] = *r.CostPrice
+	}
+	for i, l := range lines {
+		key := strings.ToUpper(strings.TrimSpace(l.SKUCode)) + "|" + lineWH[i]
+		if c, ok := byKey[key]; ok {
+			out[key] = c
+		}
 	}
 	return out, nil
 }
 
 // ===== 对订单域的只读/写入适配（inventorycontract.OutboundOperator）=====
 
-// CreateOutboundDraft 建出库单（订单侧封装；不扣库存）。
-func (s *Service) CreateOutboundDraft(ctx context.Context, in *inventorycontract.OutboundDraft) (string, error) {
-	req := outboundDraftReq(in)
-	resp, err := s.CreateOutboundOrder(ctx, req)
+// CreateOutbound 建出库单（订单侧封装；不扣库存）。
+func (s *Service) CreateOutbound(ctx context.Context, in *inventorycontract.OutboundDraft) (string, error) {
+	resp, err := s.CreateOutboundOrder(ctx, in)
 	if err != nil {
 		return "", err
 	}
 	return resp.ID, nil
 }
 
-// CreateOutboundDraftTx 建出库单并让调用方决定提交边界。
-func (s *Service) CreateOutboundDraftTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.OutboundDraft) (string, error) {
-	e, err := s.createOutboundOrderTx(ctx, tx, in.ProjectID, outboundDraftReq(in))
+// CreateOutboundTx 建出库单并让调用方决定提交边界。
+func (s *Service) CreateOutboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.OutboundDraft) (string, error) {
+	e, err := s.createOutboundOrderTx(ctx, tx, in.ProjectID, in)
 	if err != nil {
 		return "", err
 	}
 	return e.ID, nil
 }
 
-func outboundDraftReq(in *inventorycontract.OutboundDraft) *inventorydto.CreateOutboundReq {
-	req := &inventorydto.CreateOutboundReq{
-		ProjectID: in.ProjectID, SourceRef: in.SourceRef, ReservationRef: in.ReservationRef,
-		ReceiverName: in.ReceiverName, ReceiverPhone: in.ReceiverPhone, ReceiverCountry: in.ReceiverCountry,
-		ReceiverProvince: in.ReceiverProvince, ReceiverCity: in.ReceiverCity, ReceiverDistrict: in.ReceiverDistrict,
-		ReceiverAddress: in.ReceiverAddress, ReceiverZip: in.ReceiverZip,
-		CarrierName: in.CarrierName, TrackingNo: in.TrackingNo, Currency: in.Currency,
-		ShippingCost: in.ShippingCost, Remark: in.Remark, OperatorID: in.OperatorID, OperatorName: in.OperatorName,
-		Lines: make([]inventorydto.OutboundLineReq, 0, len(in.Lines)),
-	}
-	for _, l := range in.Lines {
-		req.Lines = append(req.Lines, l)
-	}
-	return req
-}
-
-// CancelOutboundDraft 撤销待出库单（发包前）。已发包（冻结）拒改。
-func (s *Service) CancelOutboundDraft(ctx context.Context, projectID, id string) error {
+// CancelOutbound 撤销待出库单（发包前）。已发包（冻结）拒改。
+func (s *Service) CancelOutbound(ctx context.Context, projectID, id string) error {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return err
@@ -496,8 +567,8 @@ func (s *Service) CancelOutboundDraft(ctx context.Context, projectID, id string)
 	})
 }
 
-// OutboundFacts 按引用号回读已发包出库单事实；未发包返回 nil。
-func (s *Service) OutboundFacts(ctx context.Context, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
+// OutboundFactsBySourceRef 按引用号回读已发包出库单事实；未发包返回 nil。
+func (s *Service) OutboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -605,8 +676,8 @@ func (s *Service) OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projec
 	return out, nil
 }
 
-// ReturnInboundFacts 按引用号回读退货入库单事实；未验货完成返回 nil。
-func (s *Service) ReturnInboundFacts(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
+// ReturnInboundFactsBySourceRef 按引用号回读退货入库单事实；未验货完成返回 nil。
+func (s *Service) ReturnInboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -641,16 +712,18 @@ func (s *Service) ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, project
 	return facts, nil
 }
 
-// CreateReturnInboundDraft 建退货入库单（待仓库验货）。
-func (s *Service) CreateReturnInboundDraft(ctx context.Context, in *inventorycontract.ReturnInboundDraft) (string, error) {
+// CreateReturnInbound 建退货入库单（待仓库验货）。
+func (s *Service) CreateReturnInbound(ctx context.Context, in *inventorycontract.ReturnInboundDraft) (string, error) {
 	pid, err := s.resolveProjectID(ctx, in.ProjectID)
 	if err != nil {
 		return "", err
 	}
+	req := *in
+	req.ProjectID = pid
 	var id string
 	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		var err error
-		id, err = s.createReturnInboundDraftTx(ctx, tx, pid, in)
+		id, err = s.CreateReturnInboundTx(ctx, tx, &req)
 		return err
 	}); err != nil {
 		return "", err
@@ -658,12 +731,9 @@ func (s *Service) CreateReturnInboundDraft(ctx context.Context, in *inventorycon
 	return id, nil
 }
 
-// CreateReturnInboundDraftTx 建退货入库单并让调用方决定提交边界。
-func (s *Service) CreateReturnInboundDraftTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.ReturnInboundDraft) (string, error) {
-	return s.createReturnInboundDraftTx(ctx, tx, in.ProjectID, in)
-}
-
-func (s *Service) createReturnInboundDraftTx(ctx context.Context, tx *gorm.DB, pid string, in *inventorycontract.ReturnInboundDraft) (string, error) {
+// CreateReturnInboundTx 建退货入库单并让调用方决定提交边界。
+func (s *Service) CreateReturnInboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.ReturnInboundDraft) (string, error) {
+	pid := in.ProjectID
 	now := time.Now().UTC()
 	e := &inventorymodel.ReturnInboundEntity{
 		ID: uuid.NewString(), ProjectID: pid, Code: "RIN-" + uuid.NewString()[:8], SourceRef: in.SourceRef,
@@ -764,31 +834,3 @@ func (s *Service) CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, proj
 }
 
 var _ inventorycontract.OutboundOperator = (*Service)(nil)
-
-func (s *Service) CreateOutboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.OutboundDraft) (string, error) {
-	return s.CreateOutboundDraftTx(ctx, tx, in)
-}
-
-func (s *Service) CreateReturnInboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.ReturnInboundDraft) (string, error) {
-	return s.CreateReturnInboundDraftTx(ctx, tx, in)
-}
-
-func (s *Service) CreateOutbound(ctx context.Context, in *inventorycontract.OutboundDraft) (string, error) {
-	return s.CreateOutboundDraft(ctx, in)
-}
-
-func (s *Service) CancelOutbound(ctx context.Context, projectID, id string) error {
-	return s.CancelOutboundDraft(ctx, projectID, id)
-}
-
-func (s *Service) OutboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
-	return s.OutboundFacts(ctx, projectID, sourceRef)
-}
-
-func (s *Service) CreateReturnInbound(ctx context.Context, in *inventorycontract.ReturnInboundDraft) (string, error) {
-	return s.CreateReturnInboundDraft(ctx, in)
-}
-
-func (s *Service) ReturnInboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
-	return s.ReturnInboundFacts(ctx, projectID, sourceRef)
-}

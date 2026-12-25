@@ -6,7 +6,6 @@ import (
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	productcontract "go_wp/internal/module/product/contract"
 )
 
 type InventoryService interface {
@@ -94,7 +93,7 @@ type InventoryService interface {
 	RestockStock(ctx context.Context, req *inventorydto.ChangeStockReq) (res *inventorydto.StockChangeResp, err error)
 	RestockStockTx(ctx context.Context, tx *gorm.DB, req *inventorydto.ChangeStockReq) (err error)
 	ChangeStockTxWithBatch(ctx context.Context, tx *gorm.DB, req *inventorydto.ChangeStockReq) (batchID string, err error)
-	ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *productcontract.WarehouseRef, err error)
+	ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *WarehouseRef, err error)
 	LocateStockRow(ctx context.Context, projectID, variantID, warehouseID string) (string, error)
 	StockFactsByVariants(ctx context.Context, projectID string, variantIDs []string) ([]*StockFact, error)
 	EstimateCost(ctx context.Context, ref Ref, lines []SKULine) (map[string]float64, error)
@@ -162,18 +161,6 @@ type StockReader interface {
 	ListReasons(ctx context.Context, req *inventorydto.ListReasonReq) (list []*inventorydto.ReasonResp, err error)
 }
 
-type StockWriter interface {
-	ChangeStock(ctx context.Context, req *inventorydto.ChangeStockReq) (res *inventorydto.StockChangeResp, err error)
-}
-
-type ReasonWriter interface {
-	CreateReason(ctx context.Context, req *inventorydto.CreateReasonReq) (res *inventorydto.ReasonResp, err error)
-
-	UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error)
-
-	DeleteReason(ctx context.Context, req *inventorydto.DeleteReasonReq) error
-}
-
 type TransferService interface {
 	CreateTransfer(ctx context.Context, req *inventorydto.CreateTransferReq) (res *inventorydto.TransferResp, err error)
 
@@ -199,10 +186,6 @@ type TransferService interface {
 	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (res *inventorydto.TransferPageResp, err error)
 
 	GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (res *inventorydto.TransferDetailResp, err error)
-}
-
-type StockAlertReader interface {
-	StockAlert(ctx context.Context, projectID string) (res *inventorydto.StockAlertResp, err error)
 }
 
 // InventorySettings 是仓库设置的事实（契约层，避免 dto→service 依赖）。

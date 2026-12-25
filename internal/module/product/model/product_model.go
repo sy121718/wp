@@ -151,12 +151,6 @@ func (m *Model) Get(ctx context.Context, id, projectID string) (e *ProductEntity
 	return e, err
 }
 
-func (m *Model) GetWithoutScope(ctx context.Context, id string) (e *ProductEntity, err error) {
-	e = &ProductEntity{}
-	err = m.DB(ctx).Where("id = ?", id).First(e).Error
-	return e, err
-}
-
 func (m *Model) ListByIDs(ctx context.Context, ids []string, projectID string) (list []*ProductEntity, err error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -406,6 +400,28 @@ func (m *Model) CountByStatus(ctx context.Context, f ProductListFilter) (counts 
 		return nil
 	})
 	return counts, err
+}
+
+// ProductStatusIDRow 是商品 ID 与状态的轻量投影（概览统计库存聚合用）。
+type ProductStatusIDRow struct {
+	ID     string `gorm:"column:id"`
+	Status string `gorm:"column:status"`
+}
+
+// ListProductStatusIDs 按工程读取商品 ID 与状态的轻量投影（上限 limit）。
+func (m *Model) ListProductStatusIDs(ctx context.Context, projectID string, limit int) ([]ProductStatusIDRow, error) {
+	var rows []ProductStatusIDRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&ProductEntity{}).
+			Select("id, status").
+			Where("project_id = ?", projectID).
+			Order("sort ASC, create_time DESC, id ASC")
+		if limit > 0 {
+			q = q.Limit(limit)
+		}
+		return q.Scan(&rows).Error
+	})
+	return rows, err
 }
 
 const idBatchSize = 500

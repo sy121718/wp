@@ -13,6 +13,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 )
 
 const (
@@ -68,7 +69,7 @@ func validateAftersale(req *orderdto.AftersaleCreateForm) error {
 }
 
 func validAdjustmentDay(day string) bool {
-	_, err := time.Parse(time.DateOnly, day)
+	_, err := utils.ParseDateOnlyUTC(day)
 	return err == nil
 }
 

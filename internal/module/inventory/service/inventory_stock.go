@@ -15,7 +15,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
-	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
@@ -26,20 +25,12 @@ func (s *Service) EnsureStock(ctx context.Context, req *inventorydto.EnsureStock
 		return nil, inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
 	}
 
-	e, err := s.ensureStockRow(ctx, req.ProjectID, req.WarehouseID,
-		strings.TrimSpace(req.ProductID), strings.TrimSpace(req.VariantID), strings.TrimSpace(req.SKUCode), nil)
+	e, err := s.ensureStockRowWithExternalTx(ctx, nil, req.ProjectID, req.WarehouseID,
+		strings.TrimSpace(req.ProductID), strings.TrimSpace(req.VariantID), strings.TrimSpace(req.SKUCode), "", nil)
 	if err != nil {
 		return nil, err
 	}
 	return s.toStockResp(ctx, e), nil
-}
-
-func (s *Service) ensureStockRow(ctx context.Context, projectID, warehouseID, productID, variantID, skuCode string, quantity *int) (e *inventorymodel.StockEntity, err error) {
-	return s.ensureStockRowWithExternalTx(ctx, nil, projectID, warehouseID, productID, variantID, skuCode, "", quantity)
-}
-
-func (s *Service) ensureStockRowTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, productID, variantID, skuCode string, quantity *int) (e *inventorymodel.StockEntity, err error) {
-	return s.ensureStockRowWithExternalTx(ctx, tx, projectID, warehouseID, productID, variantID, skuCode, "", quantity)
 }
 
 func (s *Service) ensureStockRowWithExternalTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, productID, variantID, skuCode, externalSKU string, quantity *int) (e *inventorymodel.StockEntity, err error) {
@@ -472,12 +463,12 @@ func (s *Service) NormalizeExternalSKU(raw string) (code string, err error) {
 	return NormalizeExternalSKU(raw)
 }
 
-func (s *Service) ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *productcontract.WarehouseRef, err error) {
+func (s *Service) ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *inventorycontract.WarehouseRef, err error) {
 	wh, err := s.resolveWarehouse(ctx, projectID, warehouseID)
 	if err != nil {
 		return nil, err
 	}
-	return &productcontract.WarehouseRef{
+	return &inventorycontract.WarehouseRef{
 		ID: wh.ID, ProjectID: wh.ProjectID, Code: wh.Code, Name: wh.Name,
 	}, nil
 }
@@ -493,48 +484,6 @@ func (s *Service) WarehouseStockIDBySKU(ctx context.Context, projectID, warehous
 	}
 	if ferr != nil {
 		return "", ferr
-	}
-	return e.ID, nil
-}
-
-func (s *Service) EnsureVariantStock(ctx context.Context, ref *productcontract.WarehouseRef, productID, variantID, skuCode string, quantity *int) (stockID string, err error) {
-
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		var xerr error
-		stockID, xerr = s.EnsureVariantStockTx(ctx, tx, ref, productID, variantID, skuCode, quantity)
-		return xerr
-	})
-	return stockID, err
-}
-
-func (s *Service) EnsureVariantStockTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, productID, variantID, skuCode string, quantity *int) (stockID string, err error) {
-	if ref == nil || strings.TrimSpace(ref.ID) == "" {
-		return "", inventoryenums.Err(inventoryenums.ErrStockWarehouseNeeded)
-	}
-	if strings.TrimSpace(variantID) == "" {
-		return "", inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
-	}
-	e, err := s.ensureStockRowTx(ctx, tx, ref.ProjectID, ref.ID, productID, variantID, skuCode, quantity)
-	if err != nil {
-		return "", err
-	}
-	return e.ID, nil
-}
-
-func (s *Service) EnsureVariantStockWithExternalTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, productID, variantID, skuCode, externalSKU string, quantity *int) (stockID string, err error) {
-	if ref == nil || strings.TrimSpace(ref.ID) == "" {
-		return "", inventoryenums.Err(inventoryenums.ErrStockWarehouseNeeded)
-	}
-	if strings.TrimSpace(variantID) == "" {
-		return "", inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
-	}
-	code, err := NormalizeExternalSKU(externalSKU)
-	if err != nil {
-		return "", err
-	}
-	e, err := s.ensureStockRowWithExternalTx(ctx, tx, ref.ProjectID, ref.ID, productID, variantID, skuCode, code, quantity)
-	if err != nil {
-		return "", err
 	}
 	return e.ID, nil
 }

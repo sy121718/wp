@@ -7,12 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"gorm.io/gorm"
-
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventorymodel "go_wp/internal/module/inventory/model"
-	projectcontract "go_wp/internal/module/project/contract"
 )
 
 // AlertLevel 是三级预警等级。
@@ -169,43 +166,6 @@ func (s *Service) inTransitBySKU(ctx context.Context, projectID string, codes []
 		out[strings.ToUpper(l.SKUCode)] += l.Quantity
 	}
 	return out
-}
-
-// RebuildDailyOut 重建某工程某日的 SKU 出库汇总（幂等：先删当日再按流水重算）。
-func (s *Service) RebuildDailyOut(ctx context.Context, projectID string, day time.Time) error {
-	pid, err := s.resolveProjectID(ctx, projectID)
-	if err != nil {
-		return err
-	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		return s.m.RebuildDailyOutTx(ctx, tx, pid, day)
-	})
-}
-
-// RebuildAllDailyOut 对所有工程重建某日汇总（夜间任务入口）。
-// inventory_stocks 开启了 RLS，优先从 project 模块枚举工程再切域；若注入桩未实现 ProjectIDs 再回退。
-func (s *Service) RebuildAllDailyOut(ctx context.Context, day time.Time) error {
-	var projects []string
-	if lister, ok := s.project.(projectcontract.ProjectIDs); ok {
-		pids, err := lister.ListProjectIDs(ctx)
-		if err != nil {
-			return err
-		}
-		projects = pids
-	} else {
-		pids, err := s.m.ListDistinctProjectIDs(ctx)
-		if err != nil {
-			return err
-		}
-		projects = pids
-	}
-	var first error
-	for _, pid := range projects {
-		if rerr := s.RebuildDailyOut(ctx, pid, day); rerr != nil && first == nil {
-			first = rerr
-		}
-	}
-	return first
 }
 
 // AlertsByLevel 按等级分组返回预警（供页面直接渲染，控制器不聚合）。

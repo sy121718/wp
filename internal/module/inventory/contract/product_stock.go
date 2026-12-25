@@ -4,9 +4,32 @@ import (
 	"context"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	productcontract "go_wp/internal/module/product/contract"
 	"gorm.io/gorm"
 )
+
+// WarehouseRef 是仓库最小标识投影，供商品/采购等下游域引用。
+type WarehouseRef struct {
+	ID        string
+	ProjectID string
+	Code      string
+	Name      string
+}
+
+// VariantWarehouseStockPort 是商品对库存/订单暴露的只读变体事实端口（阶段 D 起按 SKU 构成）。
+// 变体只认 SKU 编码 × 数量，不再持有仓库库存行引用。
+type VariantWarehouseStockPort interface {
+	// VariantProductIDs 返回变体 → 商品 id。
+	VariantProductIDs(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)
+
+	// VariantSKUCodes 返回变体 → 主 SKU 编码（变体自身编码）。
+	VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)
+
+	// VariantIDsBySKUCode 返回引用该 SKU 编码的变体 id（按 sku_lines 反查）。
+	VariantIDsBySKUCode(ctx context.Context, projectID, skuCode string) (variantIDs []string, err error)
+
+	// VariantIDsBySKUCodes 批量反查多个 SKU 编码各自关联的变体 id（sku_code → variantIDs）。
+	VariantIDsBySKUCodes(ctx context.Context, projectID string, skuCodes []string) (bySKU map[string][]string, err error)
+}
 
 // SKUCatalogEntry 是 SKU 主档目录项（商品合成变量用）。
 type SKUCatalogEntry struct {
@@ -43,9 +66,16 @@ type ProductStockReader interface {
 	VariantHasStockMovement(ctx context.Context, projectID, variantID string) (exists bool, err error)
 }
 
-type ProductStockLookup interface {
+type ProductStockTarget struct {
+	StockID     string
+	WarehouseID string
+	SKUCode     string
+	Quantity    int
+}
+
+type ProductStockPort interface {
 	VariantDeletionFactsTx(context.Context, *gorm.DB, string, []string, []string) (*VariantDeletionFacts, error)
-	ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *productcontract.WarehouseRef, err error)
+	ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *WarehouseRef, err error)
 	GetWarehouseSKU(ctx context.Context, req *inventorydto.GetWarehouseSKUReq) (res *inventorydto.WarehouseSKUResp, err error)
 
 	StockFactsByStockIDs(ctx context.Context, projectID string, stockIDs []string) (facts []*StockFact, err error)
@@ -69,29 +99,12 @@ type ProductStockLookup interface {
 
 	// ActiveSKUCodes 返回给定 SKU 编码中存在于 SKU 主档且为启用状态的那些（用于商品上架校验）。
 	ActiveSKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string]bool, error)
-}
 
-type ProductStockWriter interface {
 	WarehouseStockIDBySKU(ctx context.Context, projectID, warehouseID, skuCode string) (stockID string, err error)
-	EnsureVariantStock(ctx context.Context, ref *productcontract.WarehouseRef, productID, variantID, skuCode string, quantity *int) (stockID string, err error)
-	EnsureVariantStockTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, productID, variantID, skuCode string, quantity *int) (stockID string, err error)
-	EnsureVariantStockWithExternalTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, productID, variantID, skuCode, externalSKU string, quantity *int) (stockID string, err error)
 	NormalizeExternalSKU(raw string) (code string, err error)
 	CheckExternalSKUProductScope(ctx context.Context, projectID, warehouseID, externalSKU, productID string) (err error)
 
 	CalibrateVariantStocksTx(ctx context.Context, tx *gorm.DB, projectID, productID, variantID string, targets []ProductStockTarget) (err error)
-}
-
-type ProductStockTarget struct {
-	StockID     string
-	WarehouseID string
-	SKUCode     string
-	Quantity    int
-}
-
-type ProductStockPort interface {
-	ProductStockLookup
-	ProductStockWriter
 }
 
 type VariantDeletionFacts struct {

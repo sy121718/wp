@@ -3,6 +3,8 @@ package ordercontract
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -16,13 +18,7 @@ type (
 type OrderService interface {
 	BasicOrderReader
 
-	VisitorOrderReader
-
-	OrderNoReader
-
-	CouponService
-
-	ReturnService
+	VisitorOrderPort
 
 	CustomerOrderSummaryReader
 
@@ -38,17 +34,71 @@ type OrderService interface {
 
 	OrderRangeSummaryReader
 
-	OrderSalesOverviewReader
+	GetOrderByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderResp, err error)
 
-	OrderOverviewReader
+	GetOrderDetailByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderDetailResp, err error)
 
-	OrderEPageReader
+	// 优惠券管理与核销。
+	CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error)
+	CreateCouponTx(ctx context.Context, tx *gorm.DB, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error)
+	UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error)
+	ListCoupons(ctx context.Context, req *orderdto.CouponListReq) (res *orderdto.CouponListResp, err error)
+	GetCoupon(ctx context.Context, couponID uint64) (res *orderdto.CouponResp, err error)
+	DeleteCoupon(ctx context.Context, couponID uint64) (err error)
+	// DeleteCoupons 是批量删除的明确入口：整批同一事务，任一失败整批回滚。
+	DeleteCoupons(ctx context.Context, req *orderdto.CouponBulkDeleteReq) (deleted int64, err error)
+	// SetCouponsStatus 是批量启停的明确入口：只写 status，不整行覆盖其它字段。
+	SetCouponsStatus(ctx context.Context, req *orderdto.CouponBulkStatusReq) (updated int64, err error)
+	ValidateCoupon(ctx context.Context, req *orderdto.CouponValidateReq) (res *orderdto.CouponValidateResp, err error)
+	ListCouponRedemptions(ctx context.Context, req *orderdto.CouponRedemptionListReq) (res *orderdto.CouponRedemptionListResp, err error)
+	AuditCouponCounts(ctx context.Context, req *orderdto.CouponCountAuditReq) (res *orderdto.CouponCountAuditResp, err error)
 
-	ShipmentService
+	// 退货售后后台管理。
+	CancelReturn(ctx context.Context, req *orderdto.ReturnCancelReq) (err error)
+	ListReturns(ctx context.Context, req *orderdto.ReturnListReq) (res *orderdto.ReturnListResp, err error)
+	GetReturn(ctx context.Context, returnID uint64) (res *orderdto.ReturnDetailResp, err error)
+	ApproveReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error)
+	ApproveReturnBatch(ctx context.Context, reqs []*orderdto.ReturnReviewReq) (err error)
+	RejectReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error)
+	RejectReturnBatch(ctx context.Context, reqs []*orderdto.ReturnReviewReq) (err error)
+	ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceiveReq) (res *orderdto.ReturnResp, err error)
 
-	CurrencyService
+	// 销售概览与统计序列。
+	SalesOverview(ctx context.Context, req *orderdto.SalesOverviewReq) (res *orderdto.SalesOverviewResp, err error)
+	DailySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
+	HourlySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
+	TopProducts(ctx context.Context, req *orderdto.OrderTopProductsReq) (res *orderdto.OrderTopProductsResp, err error)
+	StatusCounts(ctx context.Context, req *orderdto.OrderStatusCountsReq) (res *orderdto.OrderStatusCountsResp, err error)
+	SoldQuantityByRange(ctx context.Context, req *orderdto.OrderSoldQuantityReq) (res *orderdto.OrderSoldQuantityResp, err error)
 
-	OrderQueryReader
+	// 订单详情区块、订单设置页与订单/商品概览读口。
+	DispatchItems(ctx context.Context, projectID string, orderID uint64) ([]orderdto.WorkbenchItem, error)
+	OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error)
+	OrderProfitView(ctx context.Context, projectID string, orderID uint64) (*orderdto.OrderProfitFragmentView, *orderdto.OrderResp, error)
+	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
+	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
+	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
+	OrderOverviewTab(ctx context.Context, tab, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
+	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
+
+	// 发货与承运商管理。
+	ShipOrder(ctx context.Context, req *orderdto.ShipOrderReq) (res *orderdto.ShipmentResp, err error)
+	ListShipments(ctx context.Context, req *orderdto.ListShipmentReq) (list []*orderdto.ShipmentResp, err error)
+	ListPendingShip(ctx context.Context, req *orderdto.PendingShipReq) (res *orderdto.PendingShipPageResp, err error)
+	BuildShipForm(ctx context.Context, req *orderdto.ListShipmentReq) (form *orderdto.ShipForm, err error)
+	ListCarriers(ctx context.Context, req *orderdto.ListCarrierReq) (list []*orderdto.CarrierResp, err error)
+	CreateCarrier(ctx context.Context, req *orderdto.CarrierCreateReq) (res *orderdto.CarrierResp, err error)
+	UpdateCarrier(ctx context.Context, req *orderdto.CarrierUpdateReq) (res *orderdto.CarrierResp, err error)
+	// DeleteCarrier 在历史发货单未引用时删除承运商；有引用则报 ErrCarrierInUse，提示改为停用。
+	DeleteCarrier(ctx context.Context, req *orderdto.CarrierDeleteReq) error
+	// BulkUpdateCarrierStatus 批量启用/停用承运商。
+	BulkUpdateCarrierStatus(ctx context.Context, req *orderdto.CarrierBulkStatusReq) (int64, error)
+	// BulkDeleteCarriers 批量删除未被历史发货单引用的承运商，有引用的自动跳过。
+	BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) error
+
+	// 汇率配置。
+	GetRate(ctx context.Context, req *orderdto.GetRateReq) (res *orderdto.RateResp, err error)
+	SetRate(ctx context.Context, req *orderdto.SetRateReq) (res *orderdto.RateResp, err error)
 
 	CreateOrder(ctx context.Context, req *orderdto.CreateOrderReq) (res *orderdto.CreateOrderResp, err error)
 
@@ -109,36 +159,12 @@ type OrderService interface {
 }
 
 type VisitorOrderPort interface {
-	VisitorOrderReader
-	VisitorReturnPort
-}
+	ListVisitorOrders(ctx context.Context, req *orderdto.VisitorOrderListReq) (res *orderdto.VisitorOrderListResp, err error)
+	GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrderDetailReq) (res *orderdto.VisitorOrderDetailResp, err error)
 
-type VisitorReturnPort interface {
 	RequestReturn(ctx context.Context, req *orderdto.ReturnRequestReq) (res *orderdto.VisitorReturnResp, err error)
-
 	ReturnableOfOrder(ctx context.Context, req *orderdto.VisitorOrderDetailReq) (res *orderdto.ReturnableResp, err error)
-
 	ListVisitorReturns(ctx context.Context, req *orderdto.VisitorReturnListReq) (res *orderdto.VisitorReturnListResp, err error)
-}
-
-type ReturnService interface {
-	VisitorReturnPort
-
-	CancelReturn(ctx context.Context, req *orderdto.ReturnCancelReq) (err error)
-
-	ListReturns(ctx context.Context, req *orderdto.ReturnListReq) (res *orderdto.ReturnListResp, err error)
-
-	GetReturn(ctx context.Context, returnID uint64) (res *orderdto.ReturnDetailResp, err error)
-
-	ApproveReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error)
-
-	ApproveReturnBatch(ctx context.Context, reqs []*orderdto.ReturnReviewReq) (err error)
-
-	RejectReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error)
-
-	RejectReturnBatch(ctx context.Context, reqs []*orderdto.ReturnReviewReq) (err error)
-
-	ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceiveReq) (res *orderdto.ReturnResp, err error)
 }
 
 type CustomerOrderSummaryReader interface {
@@ -175,65 +201,6 @@ type OrderRangeSummaryReader interface {
 	SummaryByRange(ctx context.Context, req *orderdto.OrderRangeSummaryReq) (res *orderdto.OrderRangeSummaryResp, err error)
 }
 
-type OrderSalesOverviewReader interface {
-	SalesOverview(ctx context.Context, req *orderdto.SalesOverviewReq) (res *orderdto.SalesOverviewResp, err error)
-}
-
-// OrderEPageReader 是阶段 E 的订单详情区块、订单设置页与订单/商品概览读口。
-type OrderEPageReader interface {
-	DispatchItems(ctx context.Context, projectID string, orderID uint64) ([]orderdto.WorkbenchItem, error)
-	OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error)
-	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
-	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
-	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
-	OrderOverviewTab(ctx context.Context, tab, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
-	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
-}
-
-type OrderOverviewReader interface {
-	DailySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
-
-	HourlySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
-
-	TopProducts(ctx context.Context, req *orderdto.OrderTopProductsReq) (res *orderdto.OrderTopProductsResp, err error)
-
-	StatusCounts(ctx context.Context, req *orderdto.OrderStatusCountsReq) (res *orderdto.OrderStatusCountsResp, err error)
-
-	SoldQuantityByRange(ctx context.Context, req *orderdto.OrderSoldQuantityReq) (res *orderdto.OrderSoldQuantityResp, err error)
-}
-
-type OrderNoReader interface {
-	GetOrderByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderResp, err error)
-}
-
-type OrderQueryReader interface {
-	GetOrderDetailByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderDetailResp, err error)
-}
-
-type VisitorOrderReader interface {
-	ListVisitorOrders(ctx context.Context, req *orderdto.VisitorOrderListReq) (res *orderdto.VisitorOrderListResp, err error)
-	GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrderDetailReq) (res *orderdto.VisitorOrderDetailResp, err error)
-}
-
-type CouponService interface {
-	CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error)
-	UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error)
-	ListCoupons(ctx context.Context, req *orderdto.CouponListReq) (res *orderdto.CouponListResp, err error)
-	GetCoupon(ctx context.Context, couponID uint64) (res *orderdto.CouponResp, err error)
-	DeleteCoupon(ctx context.Context, couponID uint64) (err error)
-
-	// DeleteCoupons 是批量删除的明确入口：整批同一事务，任一失败整批回滚。
-	DeleteCoupons(ctx context.Context, req *orderdto.CouponBulkDeleteReq) (deleted int64, err error)
-
-	// SetCouponsStatus 是批量启停的明确入口：只写 status，不整行覆盖其它字段。
-	SetCouponsStatus(ctx context.Context, req *orderdto.CouponBulkStatusReq) (updated int64, err error)
-
-	ValidateCoupon(ctx context.Context, req *orderdto.CouponValidateReq) (res *orderdto.CouponValidateResp, err error)
-	ListCouponRedemptions(ctx context.Context, req *orderdto.CouponRedemptionListReq) (res *orderdto.CouponRedemptionListResp, err error)
-
-	AuditCouponCounts(ctx context.Context, req *orderdto.CouponCountAuditReq) (res *orderdto.CouponCountAuditResp, err error)
-}
-
 type (
 	CreateOrderReq  = orderdto.CreateOrderReq
 	CreateOrderResp = orderdto.CreateOrderResp
@@ -257,8 +224,10 @@ type (
 	CustomerOrderSummaryReq  = orderdto.CustomerOrderSummaryReq
 	CustomerOrderSummaryResp = orderdto.CustomerOrderSummaryResp
 
-	CouponSaveReq = orderdto.CouponSaveReq
-	CouponResp    = orderdto.CouponResp
+	CouponSaveReq      = orderdto.CouponSaveReq
+	CouponResp         = orderdto.CouponResp
+	CouponValidateReq  = orderdto.CouponValidateReq
+	CouponValidateResp = orderdto.CouponValidateResp
 )
 
 const ErrOrderNotFound = orderenums.ErrOrderNotFound

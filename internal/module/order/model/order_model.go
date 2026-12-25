@@ -78,7 +78,6 @@ type OrderEntity struct {
 	ProfitIsEstimated        bool       `gorm:"column:profit_is_estimated"`
 	FrozenAt                 *time.Time `gorm:"column:frozen_at"`
 	ReturnWindowDaysSnapshot int        `gorm:"column:return_window_days_snapshot"`
-	PaymentFeeRateSnapshot   float64    `gorm:"column:payment_fee_rate_snapshot"`
 	ShipName                 string     `gorm:"column:ship_name"`
 	ShipPhone                string     `gorm:"column:ship_phone"`
 	ShipProvince             string     `gorm:"column:ship_province"`
@@ -206,6 +205,21 @@ func (m *OrderModel) GetByID(ctx context.Context, id uint64, projectID string) (
 		return nil, err
 	}
 	return e, nil
+}
+
+// LocateProjectID 在单个事务内按候选工程切换作用域并只读 project_id 投影定位订单所属工程。
+func (m *OrderModel) LocateProjectID(ctx context.Context, id uint64, projectIDs []string) (string, error) {
+	if id == 0 {
+		return "", nil
+	}
+	return rls.LocateProject(ctx, m.db, projectIDs, func(tx *gorm.DB, projectID string) (bool, error) {
+		var pid string
+		qerr := tx.Model(&OrderEntity{}).Select("project_id").Where("id = ? AND project_id = ?", id, projectID).Take(&pid).Error
+		if errors.Is(qerr, gorm.ErrRecordNotFound) {
+			return false, nil
+		}
+		return pid != "", qerr
+	})
 }
 
 func (m *OrderModel) GetByIDForUser(ctx context.Context, projectID string, id uint64, userID uint64) (e *OrderEntity, err error) {

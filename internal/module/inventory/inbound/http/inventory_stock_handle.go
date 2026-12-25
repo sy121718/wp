@@ -56,12 +56,12 @@ func (h *Handle) InventoryStockTrackingUpdate(c *web.Ctx) error {
 	return nil
 }
 
-func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
+func (h *Handle) loadVariantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
 	out = []inventorydto.VariantOptionResp{}
-	if projectID == "" || h.products == nil {
+	if projectID == "" || h.variantOptions == nil {
 		return out, nil
 	}
-	options, err := h.products.ListAllVariantOptions(ctx, projectID)
+	options, err := h.variantOptions(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}

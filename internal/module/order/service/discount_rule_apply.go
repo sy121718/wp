@@ -36,32 +36,20 @@ func (s *Service) listDiscountRulesCached(ctx context.Context, projectID string)
 	if pid == "" {
 		return nil, nil
 	}
-	now := time.Now()
-	s.settingsMu.RLock()
-	if entry, ok := s.discountRulesCache[pid]; ok && now.Before(entry.expires) {
-		rows := entry.rows
-		s.settingsMu.RUnlock()
+	if rows, ok := s.orderDiscountRulesCache().Get(pid); ok {
 		return rows, nil
 	}
-	s.settingsMu.RUnlock()
 	rows, err := s.orders.ListDiscountRules(ctx, pid)
 	if err != nil {
 		return nil, err
 	}
-	s.settingsMu.Lock()
-	if s.discountRulesCache == nil {
-		s.discountRulesCache = make(map[string]cachedDiscountRules)
-	}
-	s.discountRulesCache[pid] = cachedDiscountRules{rows: rows, expires: now.Add(orderSettingsCacheTTL)}
-	s.settingsMu.Unlock()
+	s.orderDiscountRulesCache().Set(pid, rows)
 	return rows, nil
 }
 
 func (s *Service) invalidateDiscountRules(projectID string) {
 	pid := strings.TrimSpace(projectID)
-	s.settingsMu.Lock()
-	delete(s.discountRulesCache, pid)
-	s.settingsMu.Unlock()
+	s.orderDiscountRulesCache().Delete(pid)
 }
 
 // evaluateDiscountRules 按工程规则评估本次下单可享的折扣规则金额（分），不改其它状态。

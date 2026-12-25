@@ -4,8 +4,16 @@ import (
 	"context"
 
 	productdto "go_wp/internal/module/product/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/source"
 )
+
+type CatalogScope struct {
+	Projects  []projectcontract.ProjectResp
+	ProjectID string
+}
+
+type ListReq = productdto.ListReq
 
 type ProductService interface {
 	BasicProductReader
@@ -16,7 +24,7 @@ type ProductService interface {
 	CatalogTaxonomyQueries
 	QueryDetailTemplatePanel(context.Context, string, string) (DetailTemplatePanelFacts, error)
 	QueryDetailTemplatePicker(context.Context, string) ([]DetailTemplateCandidateView, string, error)
-	CatalogScopeReader
+	ResolveCatalogScope(context.Context, string) (*CatalogScope, error)
 
 	ProductDataSource
 

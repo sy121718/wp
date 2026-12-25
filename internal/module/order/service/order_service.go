@@ -22,23 +22,11 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	webhookcontract "go_wp/internal/module/webhook/contract"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/logger"
 )
 
-type cachedOrderSettings struct {
-	val     orderdto.OrderSettingsReq
-	expires time.Time
-}
-
-type cachedOrderNotifySettings struct {
-	val     orderdto.OrderNotifySettingsResp
-	expires time.Time
-}
-
-type cachedDiscountRules struct {
-	rows    []*ordermodel.DiscountRuleEntity
-	expires time.Time
-}
+const orderSettingsCacheTTL = 15 * time.Second
 
 type Service struct {
 	refunds   ordercontract.RefundPort
@@ -78,10 +66,52 @@ type Service struct {
 	// users 是用户角色读取端口（折扣规则 user_roles 条件用）。
 	users usercontract.UserRoleReader
 
-	settingsMu          sync.RWMutex
-	settingsCache       map[string]cachedOrderSettings
-	notifySettingsCache map[string]cachedOrderNotifySettings
-	discountRulesCache  map[string]cachedDiscountRules
+	// customerLabels 是可选的客户基本资料读口回调（RFM 列表姓名/邮箱补齐用），
+	// 通过函数字段保存以避免单个 Service 对 user/contract 声明超过 2 个字段。
+	customerLabels func(ctx context.Context, ids []uint64) (map[uint64][2]string, error)
+
+	cacheOnce           sync.Once
+	settingsCache       *cache.LocalCache[string, orderdto.OrderSettingsReq]
+	notifySettingsCache *cache.LocalCache[string, orderdto.OrderNotifySettingsResp]
+	discountRulesCache  *cache.LocalCache[string, []*ordermodel.DiscountRuleEntity]
+}
+
+func (s *Service) initCaches() {
+	s.cacheOnce.Do(func() {
+		if s.settingsCache == nil {
+			s.settingsCache = cache.NewLocalCache(cache.LocalOptions[string, orderdto.OrderSettingsReq]{
+				Capacity: 256,
+				TTL:      orderSettingsCacheTTL,
+			})
+		}
+		if s.notifySettingsCache == nil {
+			s.notifySettingsCache = cache.NewLocalCache(cache.LocalOptions[string, orderdto.OrderNotifySettingsResp]{
+				Capacity: 256,
+				TTL:      orderSettingsCacheTTL,
+			})
+		}
+		if s.discountRulesCache == nil {
+			s.discountRulesCache = cache.NewLocalCache(cache.LocalOptions[string, []*ordermodel.DiscountRuleEntity]{
+				Capacity: 256,
+				TTL:      orderSettingsCacheTTL,
+			})
+		}
+	})
+}
+
+func (s *Service) orderSettingsCache() *cache.LocalCache[string, orderdto.OrderSettingsReq] {
+	s.initCaches()
+	return s.settingsCache
+}
+
+func (s *Service) orderNotifySettingsCache() *cache.LocalCache[string, orderdto.OrderNotifySettingsResp] {
+	s.initCaches()
+	return s.notifySettingsCache
+}
+
+func (s *Service) orderDiscountRulesCache() *cache.LocalCache[string, []*ordermodel.DiscountRuleEntity] {
+	s.initCaches()
+	return s.discountRulesCache
 }
 
 // OrderLinkDeps 是订单域的晚接依赖。
@@ -92,6 +122,8 @@ type OrderLinkDeps struct {
 	Corrections correctioncontract.Service
 	// Users 是用户角色读取端口（可选）。
 	Users usercontract.UserRoleReader
+	// Customers 是客户基本资料读取端口（可选，用于 RFM 列表姓名/邮箱补齐）。
+	Customers usercontract.BasicCustomerReader
 }
 
 // Link 接齐订单域的晚接端口；nil 字段不覆盖已接好的端口。
@@ -107,6 +139,22 @@ func (s *Service) Link(d OrderLinkDeps) {
 	}
 	if d.Users != nil {
 		s.users = d.Users
+	}
+	if d.Customers != nil {
+		reader := d.Customers
+		s.customerLabels = func(ctx context.Context, ids []uint64) (map[uint64][2]string, error) {
+			people, err := reader.ByIDs(ctx, ids)
+			if err != nil {
+				return nil, err
+			}
+			out := make(map[uint64][2]string, len(people))
+			for id, info := range people {
+				if info != nil {
+					out[id] = [2]string{info.DisplayName, info.Email}
+				}
+			}
+			return out, nil
+		}
 	}
 }
 
@@ -171,19 +219,14 @@ func (s *Service) locateOrderProject(ctx context.Context, orderID uint64) (strin
 	if err != nil {
 		return "", err
 	}
-	for _, pid := range ids {
-		if ctx.Err() != nil {
-			break
-		}
-		e, gerr := s.orders.GetByID(ctx, orderID, pid)
-		if gerr != nil {
-			return "", gerr
-		}
-		if e != nil {
-			return e.ProjectID, nil
-		}
+	pid, err := s.orders.LocateProjectID(ctx, orderID, ids)
+	if err != nil {
+		return "", err
 	}
-	return "", orderenums.Err(orderenums.ErrOrderNotFound)
+	if pid == "" {
+		return "", orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	return pid, nil
 }
 
 func (s *Service) resolveOrderProject(ctx context.Context, orderID uint64, explicit string) (string, error) {
@@ -198,19 +241,14 @@ func (s *Service) locateReturnProject(ctx context.Context, returnID uint64) (str
 	if err != nil {
 		return "", err
 	}
-	for _, pid := range ids {
-		if ctx.Err() != nil {
-			break
-		}
-		e, gerr := s.returns.GetByID(ctx, pid, returnID)
-		if gerr != nil {
-			return "", gerr
-		}
-		if e != nil {
-			return e.ProjectID, nil
-		}
+	pid, err := s.returns.LocateProjectID(ctx, returnID, ids)
+	if err != nil {
+		return "", err
 	}
-	return "", orderenums.Err(orderenums.ErrReturnNotFound)
+	if pid == "" {
+		return "", orderenums.Err(orderenums.ErrReturnNotFound)
+	}
+	return pid, nil
 }
 
 func (s *Service) locateCouponProject(ctx context.Context, couponID uint64) (string, error) {
@@ -218,17 +256,12 @@ func (s *Service) locateCouponProject(ctx context.Context, couponID uint64) (str
 	if err != nil {
 		return "", err
 	}
-	for _, pid := range ids {
-		if ctx.Err() != nil {
-			break
-		}
-		e, gerr := s.coupons.GetByID(ctx, pid, couponID)
-		if gerr != nil {
-			return "", gerr
-		}
-		if e != nil {
-			return e.ProjectID, nil
-		}
+	found, err := s.coupons.LocateProjectIDs(ctx, []uint64{couponID}, ids)
+	if err != nil {
+		return "", err
+	}
+	if pid := found[couponID]; pid != "" {
+		return pid, nil
 	}
 	return "", orderenums.Err(orderenums.ErrCouponNotFound)
 }

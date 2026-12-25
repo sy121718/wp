@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"math"
 	"math/big"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils/money"
 )
 
 // 订单创建：请求校验、草稿聚合、库存预占与会员/优惠分摊。
@@ -254,7 +256,7 @@ func defaultString(v, fallback string) string {
 }
 
 func centsToYuanLabel(cents int64) string {
-	return fmt.Sprintf("%.2f", float64(cents)/100)
+	return money.FormatCentsFixed(cents)
 }
 
 func marshalAttribution(a *orderdto.Attribution) (json.RawMessage, error) {
@@ -510,7 +512,16 @@ func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrder
 		if !sn.Enabled {
 			return nil, 0, orderenums.Err(orderenums.ErrVariantNotFound)
 		}
+		if sn.Price < 0 {
+			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if sn.Price > 0 && int64(it.Quantity) > math.MaxInt64/sn.Price {
+			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
+		}
 		lineSubtotal := sn.Price * int64(it.Quantity)
+		if lineSubtotal > math.MaxInt64-subtotal {
+			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
+		}
 		subtotal += lineSubtotal
 		item := &ordermodel.OrderItemEntity{
 			ProductID:    sn.ProductID,
@@ -764,7 +775,7 @@ func allocateLineDiscounts(items []*ordermodel.OrderItemEntity, subtotal, discou
 		if i == last {
 			continue
 		}
-		it.LineDiscount = discount * it.LineSubtotal / subtotal
+		it.LineDiscount = mulDivInt64(discount, it.LineSubtotal, subtotal)
 		if it.LineDiscount > it.LineSubtotal {
 
 			it.LineDiscount = it.LineSubtotal
@@ -808,6 +819,21 @@ func min64(a, b int64) int64 {
 	return b
 }
 
+func mulDivInt64(a, b, denom int64) int64 {
+	if a == 0 || b == 0 || denom == 0 {
+		return 0
+	}
+	num := new(big.Int).Mul(big.NewInt(a), big.NewInt(b))
+	q := new(big.Int).Quo(num, big.NewInt(denom))
+	if !q.IsInt64() {
+		if q.Sign() < 0 {
+			return math.MinInt64
+		}
+		return math.MaxInt64
+	}
+	return q.Int64()
+}
+
 func lineRefundAmount(it *ordermodel.OrderItemEntity, qty int) int64 {
 	if it == nil || qty <= 0 {
 		return 0
@@ -815,7 +841,7 @@ func lineRefundAmount(it *ordermodel.OrderItemEntity, qty int) int64 {
 	if it.Quantity <= 0 {
 		return 0
 	}
-	return it.LineTotal * int64(qty) / int64(it.Quantity)
+	return mulDivInt64(it.LineTotal, int64(qty), int64(it.Quantity))
 }
 
 func membershipDiscountAmount(subtotal, remaining, percent int64) int64 {
@@ -825,7 +851,7 @@ func membershipDiscountAmount(subtotal, remaining, percent int64) int64 {
 	if percent > 100 {
 		percent = 100
 	}
-	amount := subtotal * percent / 100
+	amount := mulDivInt64(subtotal, percent, 100)
 	if amount > remaining {
 		amount = remaining
 	}

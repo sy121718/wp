@@ -10,7 +10,6 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	mediacontract "go_wp/internal/module/media/contract"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 )
@@ -28,7 +27,7 @@ type Service struct {
 
 	cipherSecret string
 
-	refs productcontract.VariantWarehouseStockPort
+	refs inventorycontract.VariantWarehouseStockPort
 
 	// media 校验凭证存在性与读取表格导入附件（Excel 导入、调拨凭证复用同一个媒体契约）。
 	media mediacontract.MediaService
@@ -54,7 +53,7 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecr
 
 // InventoryLinkDeps 是库存模块的晚接依赖。
 type InventoryLinkDeps struct {
-	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
+	VariantWarehouseStocks inventorycontract.VariantWarehouseStockPort
 
 	// InTransit 采购在途只读端口；ShippedListener 订单域发包回执端口。
 	InTransit       inventorycontract.InTransitReader
@@ -77,8 +76,6 @@ func (s *Service) Link(d InventoryLinkDeps) {
 
 var (
 	_ inventorycontract.InventoryService = (*Service)(nil)
-
-	_ productcontract.VariantAvailabilityPort = (*Service)(nil)
 
 	// 商品的删除保护与库存事实直接取用本实例，不再另开一份 model 实例。
 	_ inventorycontract.ProductStockReader = (*Service)(nil)

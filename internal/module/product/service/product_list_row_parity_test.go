@@ -10,7 +10,6 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -19,23 +18,23 @@ import (
 
 type parityWarehousePortStub struct {
 	inventorycontract.InventoryService
-	options []*inventorydto.WarehouseResp
+	options []*inventorycontract.WarehouseResp
 }
 
-func (s parityWarehousePortStub) ListWarehouses(context.Context, *inventorycontract.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error) {
+func (s parityWarehousePortStub) ListWarehouses(context.Context, *inventorycontract.ListWarehouseReq) ([]*inventorycontract.WarehouseResp, error) {
 	return s.options, nil
 }
 
-func (s parityWarehousePortStub) ListWarehouseSKUsByProject(context.Context, string, int) (map[string][]*inventorydto.WarehouseSKUResp, error) {
-	return map[string][]*inventorydto.WarehouseSKUResp{}, nil
+func (s parityWarehousePortStub) ListWarehouseSKUsByProject(context.Context, string, int) (map[string][]*inventorycontract.WarehouseSKUResp, error) {
+	return map[string][]*inventorycontract.WarehouseSKUResp{}, nil
 }
 
 type parityStockPortStub struct {
 	inventorycontract.ProductStockPort
-	rows []inventorydto.ProductWarehouseStock
+	rows []inventorycontract.ProductWarehouseStock
 }
 
-func (s parityStockPortStub) WarehouseStocksByProducts(context.Context, string, []string) ([]inventorydto.ProductWarehouseStock, error) {
+func (s parityStockPortStub) WarehouseStocksByProducts(context.Context, string, []string) ([]inventorycontract.ProductWarehouseStock, error) {
 	return s.rows, nil
 }
 
@@ -118,7 +117,7 @@ func TestProductListRowSummaryMatchesDetailPath(t *testing.T) {
 	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "行对账"}},
 	}, stubMasterDataChanges{}, nil)
-	s.SetInventoryService(parityStockPortStub{rows: []inventorydto.ProductWarehouseStock{
+	s.SetInventoryService(parityStockPortStub{rows: []inventorycontract.ProductWarehouseStock{
 		{ProductID: fx.variantProduct, WarehouseID: parityWarehouseID, WarehouseName: "主仓",
 			TrackQuantity: true, Quantity: 7},
 	}})

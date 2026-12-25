@@ -1,11 +1,12 @@
 package membershiphttp
 
 import (
+	"context"
+
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
 	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -17,7 +18,7 @@ import (
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
 func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 	member membershipcontract.MembershipService, projects projectcontract.ProjectLister,
-	customers usercontract.BasicCustomerReader) {
+	customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)) {
 	if api == nil {
 		return
 	}
@@ -45,7 +46,8 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 
 // setupMembershipPages 挂载会员后台页面；它只由 setupMembershipRoutes 调用。
 func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipService,
-	projects projectcontract.ProjectLister, customers usercontract.BasicCustomerReader) {
+	projects projectcontract.ProjectLister,
+	customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)) {
 	if pages == nil {
 		return
 	}
@@ -75,9 +77,9 @@ type MembershipDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	// Customers 是客户账号的只读读口：会员归属页要把 userId 显示成可读的客户。
+	// Customers 是客户账号的只读回调：会员归属页要把 userId 显示成可读的客户。
 	// 未接时页面照常渲染，只是行上只有 id。
-	Customers usercontract.BasicCustomerReader
+	Customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
@@ -86,7 +88,7 @@ type MembershipModule struct {
 
 	platform  *platform.Platform
 	projects  projectcontract.ProjectReader
-	customers usercontract.BasicCustomerReader
+	customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)
 	tasks     []lifecycle.BackgroundTask
 }
 

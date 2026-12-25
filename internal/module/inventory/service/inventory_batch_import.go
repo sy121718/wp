@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -339,9 +340,21 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 	now := time.Now().UTC()
 	out := &inventorydto.StockImportCommitResp{}
 	skuNames, skuImages := s.skuNameIndex(ctx, pid)
+	rows := make([]inventorydto.StockImportCommitRow, len(req.Rows))
+	copy(rows, req.Rows)
+	// 进入行锁前按 (sku_code, stock_id) 规范顺序排序，避免两次反序批量导入互锁触发 40P01。
+	sort.SliceStable(rows, func(i, j int) bool {
+		si := strings.ToUpper(strings.TrimSpace(rows[i].SKUCode))
+		sj := strings.ToUpper(strings.TrimSpace(rows[j].SKUCode))
+		if si != sj {
+			return si < sj
+		}
+		return strings.TrimSpace(rows[i].StockID) < strings.TrimSpace(rows[j].StockID)
+	})
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		for i := range req.Rows {
-			row := req.Rows[i]
+		movements := make([]*inventorymodel.MovementEntity, 0, len(rows))
+		for i := range rows {
+			row := rows[i]
 			if row.TargetQuantity < 0 {
 				return inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
 			}
@@ -373,7 +386,7 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 					skuNames[stockRow.SKUCode] = rawName
 				}
 			}
-			movement := &inventorymodel.MovementEntity{
+			movements = append(movements, &inventorymodel.MovementEntity{
 				ID: utils.NewTimeOrderedID(), ProjectID: pid, WarehouseID: wh.ID,
 				ProductID: stockRow.ProductID, VariantID: stockRow.VariantID, SKUCode: stockRow.SKUCode,
 				Direction: inventoryenums.DirectionAdjust, Quantity: abs(delta), Delta: delta,
@@ -384,14 +397,14 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 				Remark: strings.TrimSpace(req.Remark), OperatorID: req.OperatorID, OperatorName: req.OperatorName,
 				AttachmentIDs: json.RawMessage("[]"),
 				UnitCost:      stockRow.CostPrice, BatchID: utils.NewTimeOrderedID(), CreatedAt: now,
-			}
-			if merr := s.m.CreateMovementsTx(ctx, tx, []*inventorymodel.MovementEntity{movement}); merr != nil {
-				return merr
-			}
+			})
 			out.Adjusted++
 			if row.CreateNew {
 				out.Created++
 			}
+		}
+		if len(movements) > 0 {
+			return s.m.CreateMovementsTx(ctx, tx, movements)
 		}
 		return nil
 	})

@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -28,14 +27,7 @@ type Driver struct {
 
 // New 构造只连接公网地址且禁止重定向的客户端。
 func New() *Driver {
-	dialer := &net.Dialer{Timeout: 5 * time.Second}
-	transport := &http.Transport{
-		Proxy:               nil,
-		TLSHandshakeTimeout: 5 * time.Second,
-		IdleConnTimeout:     30 * time.Second,
-		DialContext:         httpclient.SafeDialContext(dialer, false),
-	}
-	return &Driver{client: &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, now: time.Now}
+	return &Driver{client: &http.Client{Transport: httpclient.NewSafeTransport(false, 5*time.Second), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, now: time.Now}
 }
 
 // NewWithTransport 构造使用指定传输层的驱动，仍禁止跟随重定向。

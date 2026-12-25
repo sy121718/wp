@@ -54,8 +54,8 @@ func (m *Model) LockReservationsTx(ctx context.Context, tx *gorm.DB, project, so
 		Select("r.*, s.warehouse_id, s.variant_id, s.sku_code, s.quantity AS on_hand, s.reserved_quantity AS reserved, (SELECT code FROM inventory_warehouses WHERE id=s.warehouse_id) AS warehouse_code").
 		Joins("JOIN inventory_reservations AS r ON r.stock_id=s.id AND r.project_id=s.project_id").
 		Where("r.project_id = ? AND r.source_type = ? AND r.source_ref = ?", project, source, ref).
-		// 按 s.id 升序加锁，与 Reserve 的 stockID 锁序一致，避免并发死锁 (40P01)。
-		Order("s.id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
+		// 全仓统一按 (warehouse_id, sku_code, id) 升序加锁，与 ReserveStock / ChangeStock 锁序一致，避免并发死锁 (40P01)。
+		Order("s.warehouse_id ASC, s.sku_code ASC, s.id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
 	return rows, err
 }
 

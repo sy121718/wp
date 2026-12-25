@@ -2,6 +2,7 @@ package purchaseservice
 
 import (
 	"context"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -48,6 +49,14 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 	wh, werr := s.inventory.ResolveWarehouse(ctx, pid, req.WarehouseID)
 	if werr != nil {
 		return "", werr
+	}
+	var attIDs []int64
+	if len(req.AttachmentIDs) > 0 {
+		var aerr error
+		attIDs, aerr = s.resolveReceiptAttachments(ctx, req.AttachmentIDs)
+		if aerr != nil {
+			return "", aerr
+		}
 	}
 	now := time.Now().UTC()
 	returnID := uuid.NewString()
@@ -101,16 +110,24 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 				b.remaining -= l.Quantity
 				balances[key] = b
 				l.UnitCost = b.cost
+			} else if l.UnitCost != nil {
+				if math.IsNaN(*l.UnitCost) || math.IsInf(*l.UnitCost, 0) || *l.UnitCost < 0 {
+					return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+				}
 			}
 			if l.UnitCost != nil {
-				baseTotal += *l.UnitCost * float64(l.Quantity)
+				lineAmt := *l.UnitCost * float64(l.Quantity)
+				if math.IsNaN(lineAmt) || math.IsInf(lineAmt, 0) || lineAmt > maxPaymentCents/100.0 || baseTotal > maxPaymentCents/100.0-lineAmt {
+					return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+				}
+				baseTotal += lineAmt
 			}
 		}
 		ret := &purchasemodel.PurchaseReturnEntity{
 			ID: returnID, ProjectID: pid, ReturnNo: "RET-" + returnID[:8],
 			SourceID: sourceID, WarehouseID: wh.ID,
 			Currency: currency, FXRate: fxRate, FXRateID: fxID, BaseTotal: baseTotal,
-			Reason: strings.TrimSpace(req.Reason), AttachmentIDs: jsonIDs64(req.AttachmentIDs),
+			Reason: strings.TrimSpace(req.Reason), AttachmentIDs: jsonIDs64(attIDs),
 			OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
 			FrozenAt: &now, CreateTime: now,
 		}

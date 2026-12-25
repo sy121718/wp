@@ -427,10 +427,24 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 		items[len(items)-1].AllowedVariantIDs = encodeStringArray(allowed)
 		_ = i
 	}
-	// 引用商品校验：存在、非套装（禁嵌套）。
+	// 引用商品批量校验：存在、非套装（禁嵌套）。
+	itemIDs := make([]string, 0, len(items))
 	for _, it := range items {
-		item, gerr := s.m.Get(ctx, it.ItemProductID, pid)
-		if gerr != nil {
+		itemIDs = append(itemIDs, it.ItemProductID)
+	}
+	found, ferr := s.m.ListByIDs(ctx, itemIDs, pid)
+	if ferr != nil {
+		return ferr
+	}
+	byID := make(map[string]*productmodel.ProductEntity, len(found))
+	for _, p := range found {
+		if p != nil {
+			byID[p.ID] = p
+		}
+	}
+	for _, it := range items {
+		item := byID[it.ItemProductID]
+		if item == nil {
 			return productenums.Err(productenums.ErrBundleItemBad)
 		}
 		if item.ProductType == productenums.ProductTypeBundle {
@@ -547,18 +561,11 @@ func normalizeNewBadgeDays(v int) int {
 }
 
 // GetProductSettings 读商品设置；无行时给默认值。
-const productSettingsCacheTTL = 15 * time.Second
-
 func (s *Service) GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error) {
 	if explicit := strings.TrimSpace(projectID); explicit != "" && s.runtime != nil {
-		now := time.Now()
-		s.runtime.settingsMu.RLock()
-		if entry, ok := s.runtime.settingsCache[explicit]; ok && now.Before(entry.expires) {
-			v := entry.val
-			s.runtime.settingsMu.RUnlock()
+		if v, ok := s.runtime.settings().Get(explicit); ok {
 			return &v, nil
 		}
-		s.runtime.settingsMu.RUnlock()
 	}
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
@@ -584,12 +591,7 @@ func (s *Service) GetProductSettings(ctx context.Context, projectID string) (*pr
 		}
 	}
 	if s.runtime != nil {
-		s.runtime.settingsMu.Lock()
-		if s.runtime.settingsCache == nil {
-			s.runtime.settingsCache = make(map[string]cachedProductSettings)
-		}
-		s.runtime.settingsCache[pid] = cachedProductSettings{val: *out, expires: time.Now().Add(productSettingsCacheTTL)}
-		s.runtime.settingsMu.Unlock()
+		s.runtime.settings().Set(pid, *out)
 	}
 	return out, nil
 }
@@ -636,9 +638,7 @@ func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in 
 		return err
 	}
 	if s.runtime != nil {
-		s.runtime.settingsMu.Lock()
-		delete(s.runtime.settingsCache, pid)
-		s.runtime.settingsMu.Unlock()
+		s.runtime.settings().Delete(pid)
 	}
 	return nil
 }

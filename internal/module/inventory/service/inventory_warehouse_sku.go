@@ -341,22 +341,19 @@ func (s *Service) usageOf(ctx context.Context, projectID string, stockIDs []stri
 	if projectID == "" || len(stockIDs) == 0 {
 		return byStock, codes
 	}
-	// 阶段 D：按库存行自带 variant_id 线索列映射「哪条库存被哪些变体引用」。
-	want := make(map[string]bool, len(stockIDs))
-	for _, id := range stockIDs {
-		want[id] = true
-	}
-	rows, lerr := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: projectID}, 0, 0)
+	// 阶段 D：按本页库存行 ID 批量无锁读取 variant_id 线索列，避免无界全工程扫表。
+	rows, lerr := s.m.ListStockVariantHintsByIDs(ctx, projectID, stockIDs)
 	if lerr != nil {
 		return byStock, codes
 	}
 	variantIDs := make([]string, 0)
 	for _, r := range rows {
-		if r == nil || !want[r.ID] || r.VariantID == "" {
+		if r == nil || r.VariantID == nil || *r.VariantID == "" {
 			continue
 		}
-		byStock[r.ID] = append(byStock[r.ID], r.VariantID)
-		variantIDs = append(variantIDs, r.VariantID)
+		vid := *r.VariantID
+		byStock[r.ID] = append(byStock[r.ID], vid)
+		variantIDs = append(variantIDs, vid)
 	}
 	if s.refs != nil && len(variantIDs) > 0 {
 		if codeMap, cerr := s.refs.VariantSKUCodes(ctx, projectID, variantIDs); cerr == nil {

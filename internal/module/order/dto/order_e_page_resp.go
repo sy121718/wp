@@ -73,6 +73,7 @@ type OrderPackageView struct {
 // OrderFeeView 是订单费用一行（Kind 即词条 key，模板按请求语言取词）。
 type OrderFeeView struct {
 	Kind         string
+	Currency     string
 	Amount       int64
 	BaseAmount   int64
 	Reason       string
@@ -83,6 +84,7 @@ type OrderFeeView struct {
 // OrderPostAdjustmentView 是完结后调整单一行（Kind 是原始费用类型码，模板按语言取词）。
 type OrderPostAdjustmentView struct {
 	Kind         string
+	Currency     string
 	Amount       int64
 	BaseAmount   int64
 	AdjustDay    string

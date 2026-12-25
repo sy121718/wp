@@ -2,7 +2,6 @@ package orderservice
 
 import (
 	"context"
-	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +14,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils/money"
 )
 
 var discountConditionKinds = map[string]bool{
@@ -376,56 +376,13 @@ func isMoneyActionKind(kind string) bool {
 	return kind == "fixed" || kind == "set_price"
 }
 
-// parseYuanToCents 将十进制元字符串（非负，最多两位小数）精确换算为整数分，避免浮点误差。
+// parseYuanToCents 委托共享十进制无浮点换算。
 func parseYuanToCents(raw string) (int64, bool) {
-	s := strings.TrimSpace(raw)
-	if s == "" || strings.HasPrefix(s, "-") {
-		return 0, false
-	}
-	parts := strings.Split(s, ".")
-	if len(parts) > 2 || parts[0] == "" {
-		return 0, false
-	}
-	whole, err := strconv.ParseInt(parts[0], 10, 64)
-	if err != nil || whole < 0 {
-		return 0, false
-	}
-	var frac int64
-	if len(parts) == 2 {
-		f := parts[1]
-		if len(f) == 0 || len(f) > 2 || f[0] == '+' || f[0] == '-' {
-			return 0, false
-		}
-		if len(f) == 1 {
-			f += "0"
-		}
-		frac, err = strconv.ParseInt(f, 10, 64)
-		if err != nil || frac < 0 {
-			return 0, false
-		}
-	}
-	if whole > (math.MaxInt64-frac)/100 {
-		return 0, false
-	}
-	return whole*100 + frac, true
+	return money.ParseYuanToCents(raw)
 }
 
 func formatCentsToYuan(cents int64) string {
-	whole, frac := cents/100, cents%100
-	if frac < 0 {
-		frac = -frac
-	}
-	if frac == 0 {
-		return strconv.FormatInt(whole, 10)
-	}
-	if frac%10 == 0 {
-		return strconv.FormatInt(whole, 10) + "." + strconv.FormatInt(frac/10, 10)
-	}
-	pad := ""
-	if frac < 10 {
-		pad = "0"
-	}
-	return strconv.FormatInt(whole, 10) + "." + pad + strconv.FormatInt(frac, 10)
+	return money.CentsToYuanText(cents)
 }
 
 func parseDiscountFormConditions(kinds, values []string) ([]orderdto.DiscountRuleConditionReq, error) {

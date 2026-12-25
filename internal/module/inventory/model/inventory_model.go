@@ -215,6 +215,16 @@ func (m *Model) CountNonZeroStocksTx(ctx context.Context, tx *gorm.DB, warehouse
 	return n, err
 }
 
+// CountMovementsByWarehouseTx 在调用方事务内统计指定仓库的历史库存流水行数。
+// 用于删仓前置校验，避免级联删除清零货行时触发 inventory_stock_movements 的 append-only 触发器报错。
+func (m *Model) CountMovementsByWarehouseTx(ctx context.Context, tx *gorm.DB, warehouseID, projectID string) (int64, error) {
+	var n int64
+	err := tx.WithContext(ctx).Model(&MovementEntity{}).
+		Where("warehouse_id = ? AND project_id = ?", warehouseID, projectID).
+		Count(&n).Error
+	return n, err
+}
+
 // DeleteWarehouseTx 在调用方事务内删除仓库。
 func (m *Model) DeleteWarehouseTx(ctx context.Context, tx *gorm.DB, id string) error {
 	return tx.WithContext(ctx).Model(&WarehouseEntity{}).Where("id = ?", id).Delete(&WarehouseEntity{}).Error
@@ -430,11 +440,26 @@ func (m *Model) ListStocksByIDsTx(ctx context.Context, tx *gorm.DB, projectID st
 	}
 	var out []*StockEntity
 	if err := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("project_id = ? AND id IN ?", projectID, stockIDs).Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("project_id = ? AND id IN ?", projectID, stockIDs).Order("warehouse_id ASC, sku_code ASC, id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).
 		Find(&out).Error; err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+// ListStockVariantHintsByIDs 只读无锁批量读取指定库存行的 (id, variant_id) 线索映射，避免全工程扫表。
+func (m *Model) ListStockVariantHintsByIDs(ctx context.Context, projectID string, stockIDs []string) ([]*StockEntity, error) {
+	if len(stockIDs) == 0 {
+		return nil, nil
+	}
+	var out []*StockEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&StockEntity{}).
+			Select("id, variant_id").
+			Where("project_id = ? AND id IN ?", projectID, stockIDs).
+			Find(&out).Error
+	})
+	return out, err
 }
 
 type StockFactRow struct {

@@ -14,6 +14,34 @@ import (
 
 // 阶段 E：订单详情页的业务区块与设置页。
 
+// OrderProfitView 按工程与订单 ID 读取独立利润片段视图与权限校验所需订单头（未冻结时按统一口径估算）。
+func (s *Service) OrderProfitView(ctx context.Context, projectID string, orderID uint64) (*orderdto.OrderProfitFragmentView, *orderdto.OrderResp, error) {
+	pid, err := s.settingsProjectID(ctx, projectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	head, gerr := s.orders.GetByID(ctx, orderID, pid)
+	if gerr != nil || head == nil {
+		return nil, nil, orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	profit := &orderdto.OrderProfitView{
+		Estimate: head.FrozenAt == nil, CostTotal: head.CostTotal, ShipCostTotal: head.ShipCostTotal,
+		FeeTotal: head.FeeTotal, RefundTotal: head.RefundTotal, ProfitAmount: head.ProfitAmount,
+	}
+	if head.FrozenAt == nil {
+		items, ierr := s.items.ListByOrderID(ctx, orderID)
+		if ierr != nil {
+			return nil, nil, ierr
+		}
+		est, eerr := s.estimateProfitOf(ctx, head, items)
+		if eerr != nil {
+			return nil, nil, eerr
+		}
+		profit.ProfitAmount = est
+	}
+	return &orderdto.OrderProfitFragmentView{Profit: profit, Currency: head.FXBaseCode}, toOrderResp(head), nil
+}
+
 // OrderDetailBlocks 组装订单详情页的阶段 E 区块：金额拆解、利润、包裹、费用、售后、
 // 完结后调整单与更正白名单（冻结态才下发）。
 func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error) {
@@ -24,6 +52,10 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 	head, gerr := s.orders.GetByID(ctx, orderID, pid)
 	if gerr != nil || head == nil {
 		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	items, ierr := s.items.ListByOrderID(ctx, orderID)
+	if ierr != nil {
+		return nil, ierr
 	}
 	out := &orderdto.OrderEBlockViews{
 		Amount: amountBreakdownOf(head),
@@ -40,16 +72,16 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 			FeeTotal: head.FeeTotal, RefundTotal: head.RefundTotal, ProfitAmount: head.ProfitAmount,
 		}
 		if head.FrozenAt == nil {
-			out.Profit.ProfitAmount, _ = s.EstimateProfit(ctx, pid, orderID)
+			est, eerr := s.estimateProfitOf(ctx, head, items)
+			if eerr != nil {
+				return nil, eerr
+			}
+			out.Profit.ProfitAmount = est
 		}
 	} else {
 		out.Amount.FeeTotal = 0
 	}
 
-	items, ierr := s.items.ListByOrderID(ctx, orderID)
-	if ierr != nil {
-		return nil, ierr
-	}
 	out.Packages = s.packageViews(ctx, pid, orderID, items)
 	if slices.Contains(shippingWorkbenchStatuses, head.Status) {
 		remaining, err := s.DispatchItems(ctx, pid, orderID)
@@ -104,16 +136,27 @@ func (s *Service) packageViews(ctx context.Context, projectID string, orderID ui
 		if perr != nil {
 			return perr
 		}
+		if len(plans) == 0 {
+			return nil
+		}
+		planIDs := make([]string, 0, len(plans))
+		for _, p := range plans {
+			planIDs = append(planIDs, p.ID)
+		}
+		allLines, lerr := s.orders.ListPackagePlanItemsByPlanIDsTx(ctx, tx, projectID, planIDs)
+		if lerr != nil {
+			return lerr
+		}
+		linesByPlan := make(map[string][]*ordermodel.PackagePlanItemEntity, len(plans))
+		for _, l := range allLines {
+			linesByPlan[l.PackagePlanID] = append(linesByPlan[l.PackagePlanID], l)
+		}
 		for _, p := range plans {
 			v := &orderdto.OrderPackageView{
 				PackageNo: p.PackageNo, Status: p.Status, SourceRef: p.OutboundSourceRef,
 				CarrierName: p.CarrierName, TrackingNo: p.TrackingNo,
 			}
-			lines, lerr := s.orders.ListPackagePlanItemsTx(ctx, tx, projectID, p.ID)
-			if lerr != nil {
-				return lerr
-			}
-			for _, l := range lines {
+			for _, l := range linesByPlan[p.ID] {
 				row := &orderdto.OrderPackageLineView{Quantity: l.Quantity}
 				if it := byItem[l.OrderItemID]; it != nil {
 					row.ProductName, row.VariantLabel, row.SKU = it.ProductName, it.VariantLabel, it.SKU
@@ -137,7 +180,7 @@ func (s *Service) feeViews(ctx context.Context, projectID string, orderID uint64
 	out := make([]*orderdto.OrderFeeView, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, &orderdto.OrderFeeView{
-			Kind: r.Kind, Amount: r.Amount, BaseAmount: r.BaseAmount,
+			Kind: r.Kind, Currency: r.Currency, Amount: r.Amount, BaseAmount: r.BaseAmount,
 			Reason: r.Reason, OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
 	}
@@ -170,7 +213,7 @@ func (s *Service) postAdjustmentViews(ctx context.Context, projectID string, ord
 	out := make([]*orderdto.OrderPostAdjustmentView, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, &orderdto.OrderPostAdjustmentView{
-			Kind: r.Kind, Amount: r.Amount, BaseAmount: r.BaseAmount,
+			Kind: r.Kind, Currency: r.Currency, Amount: r.Amount, BaseAmount: r.BaseAmount,
 			AdjustDay: r.AdjustDay, Reason: r.Reason, OperatorName: r.OperatorName,
 			CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
