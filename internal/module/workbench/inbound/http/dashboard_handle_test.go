@@ -3,6 +3,7 @@ package workbenchhttp
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -115,5 +116,49 @@ func TestDashboardScopeAndFailure(t *testing.T) {
 	h.dashboard = workbenchservice.NewDashboard(dashboardProjects{}, brokenGrowth{}, v, v, nil)
 	if body = get("b", 500); !strings.Contains(body, `data-units="333"`) || strings.Contains(body, `data-dash-count>789`) || !strings.Contains(body, `role="alert"`) {
 		t.Fatal("客户趋势失败须保留流量且隐藏不完整的客户统计")
+	}
+}
+
+func TestDashboardAIHomeTabRequiresPostChatPermission(t *testing.T) {
+	v := &dashboardViews{}
+	h := &Handle{dashboard: workbenchservice.NewDashboard(dashboardProjects{}, nil, v, v, nil)}
+	allowPostChat := false
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return allowPostChat && method == http.MethodPost && path == "/api/ai/chat"
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	pageview.InstallOnRouter(e)
+	e.Scene(workbenchErrScene).Page().GET("/admin", h.Dashboard)
+	if err := e.Group("/admin").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+
+	get := func(target string) *httptest.ResponseRecorder {
+		r := httptest.NewRecorder()
+		e.ServeHTTP(r, httptest.NewRequest(http.MethodGet, target, nil))
+		return r
+	}
+
+	// 无 POST /api/ai/chat 权限：不渲染 AI 工作台标签，直访 ?tab=ai 返回 403。
+	r := get("/admin?project=a")
+	if r.Code != http.StatusOK || strings.Contains(r.Body.String(), `data-home-tab="ai"`) {
+		t.Fatalf("无 POST /api/ai/chat 权限不应渲染 AI 工作台标签: code=%d", r.Code)
+	}
+	if r = get("/admin?project=a&tab=ai"); r.Code != http.StatusForbidden {
+		t.Fatalf("无 POST /api/ai/chat 权限直访 ?tab=ai 应返回 403: got %d", r.Code)
+	}
+
+	// 仅授予 POST /api/ai/chat（GET 为 false）：渲染 AI 工作台标签，直访 ?tab=ai 返回 200 并激活 ai。
+	allowPostChat = true
+	r = get("/admin?project=a")
+	if r.Code != http.StatusOK || !strings.Contains(r.Body.String(), `data-home-tab="ai"`) {
+		t.Fatalf("有 POST /api/ai/chat 权限应渲染 AI 工作台标签: code=%d", r.Code)
+	}
+	r = get("/admin?project=a&tab=ai")
+	if r.Code != http.StatusOK || !strings.Contains(r.Body.String(), `data-active-tab="ai"`) {
+		t.Fatalf("有 POST /api/ai/chat 权限直访 ?tab=ai 应返回 200 并激活 ai: code=%d", r.Code)
 	}
 }

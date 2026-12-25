@@ -61,7 +61,7 @@ func (h *Handle) Dashboard(c *web.Ctx) (any, error) {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
 	ctx := c.Request().Context()
-	canUseAI := pageview.CanAccess(c, "/api/ai/chat")
+	canUseAI := pageview.CanAccess(c, "/api/ai/chat", http.MethodPost)
 
 	systemDefault := "overview"
 	if h.aiConfig != nil {
