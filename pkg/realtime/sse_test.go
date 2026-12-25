@@ -51,7 +51,7 @@ func readSSEEvent(t *testing.T, reader *bufio.Reader) string {
 
 // TestSSEStreamsPublishedHTML SSE 端点把 PublishHTML 的片段原样推给客户端。
 func TestSSEStreamsPublishedHTML(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	server := newSSEServer(t, hub, time.Hour, nil)
 
@@ -89,7 +89,7 @@ func TestSSEStreamsPublishedHTML(t *testing.T) {
 
 // TestSSEHeartbeat SSE 长连接按间隔发注释心跳，避免被反代判定为空闲。
 func TestSSEHeartbeat(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	server := newSSEServer(t, hub, 20*time.Millisecond, nil)
 
@@ -112,7 +112,7 @@ func TestSSEHeartbeat(t *testing.T) {
 
 // TestSSERejectsUnauthorizedIdentity 身份缺失直接 401，不建立流。
 func TestSSERejectsUnauthorizedIdentity(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	server := newSSEServer(t, hub, time.Hour, errors.New("未登录"))
 
@@ -128,7 +128,7 @@ func TestSSERejectsUnauthorizedIdentity(t *testing.T) {
 
 // TestSSERejectsPrivateChannel 默认鉴权拒绝私密频道。
 func TestSSERejectsPrivateChannel(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	server := newSSEServer(t, hub, time.Hour, nil)
 
@@ -144,7 +144,7 @@ func TestSSERejectsPrivateChannel(t *testing.T) {
 
 // TestSSEDisconnectUnsubscribes 客户端断开后订阅自动移除。
 func TestSSEDisconnectUnsubscribes(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	server := newSSEServer(t, hub, time.Hour, nil)
 

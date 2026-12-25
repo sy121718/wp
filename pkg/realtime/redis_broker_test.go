@@ -23,8 +23,8 @@ func TestRedisBrokerCrossNodeNoEcho(t *testing.T) {
 	}
 	client1, client2 := newClient(), newClient()
 
-	hub1 := New(Config{NodeID: "node-1", Broker: NewRedisBroker(client1, "test:realtime")})
-	hub2 := New(Config{NodeID: "node-2", Broker: NewRedisBroker(client2, "test:realtime")})
+	hub1 := mustNewHub(t, Config{NodeID: "node-1", Broker: NewRedisBroker(client1, "test:realtime")})
+	hub2 := mustNewHub(t, Config{NodeID: "node-2", Broker: NewRedisBroker(client2, "test:realtime")})
 	defer hub1.Close()
 	defer hub2.Close()
 

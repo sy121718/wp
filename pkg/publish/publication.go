@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+
+	"go_wp/pkg/logger"
 )
 
 var activatingSeq atomic.Uint64
@@ -94,7 +96,9 @@ func (s *LocalPublicationStore) activate(path string, loc Locator) error {
 	}
 
 	if err = os.Rename(tmp, link); err != nil {
-		_ = os.Remove(tmp)
+		if rmErr := os.Remove(tmp); rmErr != nil && !os.IsNotExist(rmErr) {
+			logger.Scene("publish").With("path", tmp).Warn("清理激活临时符号链接失败: " + rmErr.Error())
+		}
 
 		return fmt.Errorf("激活 %s 失败: %w", p, err)
 	}

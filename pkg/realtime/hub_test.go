@@ -41,9 +41,18 @@ func expectNoFrame(t *testing.T, sub *Subscription, wait time.Duration) {
 	}
 }
 
+func mustNewHub(t *testing.T, cfg Config) *Hub {
+	t.Helper()
+	hub, err := New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return hub
+}
+
 // TestCrossProjectIsolation 工程 A 与 B 订阅同名频道，彼此不可见。
 func TestCrossProjectIsolation(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 
 	subA, err := hub.Subscribe(context.Background(), scopeA, "orders")
@@ -71,7 +80,7 @@ func TestCrossProjectIsolation(t *testing.T) {
 
 // TestPublishHTMLKeepsRawFragment HTMX 局部更新走 HTML 片段，不做 JSON 包装。
 func TestPublishHTMLKeepsRawFragment(t *testing.T) {
-	hub := New(Config{Authorizer: allowAll})
+	hub := mustNewHub(t, Config{Authorizer: allowAll})
 	defer hub.Close()
 
 	sub, err := hub.Subscribe(context.Background(), scopeA, "private-orders")
@@ -90,7 +99,7 @@ func TestPublishHTMLKeepsRawFragment(t *testing.T) {
 
 // TestOverflowSendsResync 慢消费者不阻塞广播，溢出后收到 resync。
 func TestOverflowSendsResync(t *testing.T) {
-	hub := New(Config{Buffer: 1})
+	hub := mustNewHub(t, Config{Buffer: 1})
 	defer hub.Close()
 
 	sub, err := hub.Subscribe(context.Background(), scopeA, "events")
@@ -114,7 +123,7 @@ func TestOverflowSendsResync(t *testing.T) {
 
 // TestOverflowDisconnect 断连策略下订阅被关闭。
 func TestOverflowDisconnect(t *testing.T) {
-	hub := New(Config{Buffer: 1, Overflow: OverflowDisconnect})
+	hub := mustNewHub(t, Config{Buffer: 1, Overflow: OverflowDisconnect})
 	defer hub.Close()
 
 	sub, err := hub.Subscribe(context.Background(), scopeA, "events")
@@ -137,7 +146,7 @@ func TestOverflowDisconnect(t *testing.T) {
 
 // TestKickUserClosesConnections 权限撤销后立即断连，后续消息不再到达。
 func TestKickUserClosesConnections(t *testing.T) {
-	hub := New(Config{Authorizer: allowAll})
+	hub := mustNewHub(t, Config{Authorizer: allowAll})
 	defer hub.Close()
 
 	sub, err := hub.Subscribe(context.Background(), scopeA, "private-orders")
@@ -169,7 +178,7 @@ func TestKickUserClosesConnections(t *testing.T) {
 
 // TestRevokeChannelOnlyClosesTarget 只切断指定用户在指定频道的订阅。
 func TestRevokeChannelOnlyClosesTarget(t *testing.T) {
-	hub := New(Config{Authorizer: allowAll})
+	hub := mustNewHub(t, Config{Authorizer: allowAll})
 	defer hub.Close()
 
 	target, _ := hub.Subscribe(context.Background(), scopeA, "private-a")
@@ -192,7 +201,7 @@ func TestRevokeChannelOnlyClosesTarget(t *testing.T) {
 
 // TestAuthorizerGate 鉴权失败不建订阅。
 func TestAuthorizerGate(t *testing.T) {
-	hub := New(Config{Authorizer: AuthorizerFunc(func(_ context.Context, _ Scope, channel string, _ Visibility) error {
+	hub := mustNewHub(t, Config{Authorizer: AuthorizerFunc(func(_ context.Context, _ Scope, channel string, _ Visibility) error {
 		if channel == "private-secret" {
 			return ErrNotAuthorized
 		}
@@ -210,7 +219,7 @@ func TestAuthorizerGate(t *testing.T) {
 
 // TestPrivateChannelRejectedByDefault 未配置鉴权时私密频道默认拒绝。
 func TestPrivateChannelRejectedByDefault(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	if _, err := hub.Subscribe(context.Background(), scopeA, "private-orders"); !errors.Is(err, ErrNotAuthorized) {
 		t.Fatalf("默认应拒绝私密频道, got=%v", err)
@@ -219,7 +228,7 @@ func TestPrivateChannelRejectedByDefault(t *testing.T) {
 
 // TestPresenceMembers Presence 成员按用户去重。
 func TestPresenceMembers(t *testing.T) {
-	hub := New(Config{Authorizer: allowAll})
+	hub := mustNewHub(t, Config{Authorizer: allowAll})
 	defer hub.Close()
 
 	if _, err := hub.Subscribe(context.Background(), scopeA, "presence-room"); err != nil {
@@ -250,8 +259,8 @@ func TestBrokerNoEchoAcrossNodes(t *testing.T) {
 	broker := NewMemoryBroker()
 	defer broker.Close()
 
-	hub1 := New(Config{NodeID: "node-1", Broker: broker})
-	hub2 := New(Config{NodeID: "node-2", Broker: broker})
+	hub1 := mustNewHub(t, Config{NodeID: "node-1", Broker: broker})
+	hub2 := mustNewHub(t, Config{NodeID: "node-2", Broker: broker})
 	defer hub1.Close()
 	defer hub2.Close()
 
@@ -271,7 +280,7 @@ func TestBrokerNoEchoAcrossNodes(t *testing.T) {
 
 // TestCloseStopsSubscriptionsClose 关闭 Hub 后订阅全部结束且不再接收。
 func TestCloseStopsSubscriptionsClose(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	sub, _ := hub.Subscribe(context.Background(), scopeA, "feed")
 	if err := hub.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
@@ -291,7 +300,7 @@ func TestCloseStopsSubscriptionsClose(t *testing.T) {
 
 // TestInvalidInputsRejected 非法身份与频道名直接拒绝。
 func TestInvalidInputsRejected(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 
 	if _, err := hub.Subscribe(context.Background(), Scope{}, "feed"); !errors.Is(err, ErrScopeRequired) {
@@ -306,7 +315,7 @@ func TestInvalidInputsRejected(t *testing.T) {
 
 // TestPublishPayloadIsJSON 普通发布把载荷 JSON 编码。
 func TestPublishPayloadIsJSON(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	sub, _ := hub.Subscribe(context.Background(), scopeA, "feed")
 
@@ -326,7 +335,7 @@ func TestPublishPayloadIsJSON(t *testing.T) {
 // TestNoGoroutineLeakAfterClose 关闭 Hub 后不残留广播 goroutine。
 func TestNoGoroutineLeakAfterClose(t *testing.T) {
 	before := runtime.NumGoroutine()
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	for i := 0; i < 20; i++ {
 		_, _ = hub.Subscribe(context.Background(), scopeA, "feed")
 	}

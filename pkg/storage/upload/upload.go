@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"go_wp/pkg/logger"
 	uploadprovider "go_wp/pkg/storage/upload/provider"
 )
 
@@ -414,7 +415,9 @@ func uploadWithProvider(ctx context.Context, providerName string, runtime Runtim
 	if enforceMaxSize && result.Size > uploadRules.maxSize {
 		if deleter, ok := provider.(uploadprovider.ObjectDeleter); ok && strings.TrimSpace(result.Key) != "" {
 			cleanCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			_ = deleter.Delete(cleanCtx, runtime, result.Key)
+			if derr := deleter.Delete(cleanCtx, runtime, result.Key); derr != nil {
+				logger.Scene("storage").With("key", result.Key).Error(derr, "清理超限上传文件失败")
+			}
 			cancel()
 		}
 		return Result{}, fmt.Errorf("上传文件大小超限: max=%d current=%d", uploadRules.maxSize, result.Size)

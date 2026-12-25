@@ -850,7 +850,13 @@ func (r *Router) dispatchFallback(w http.ResponseWriter, req *http.Request, h Ha
 	c := &pc.ctx
 	c.hooks = r.hooks
 	if result := h(c); result != nil && !c.Written() {
-		_ = result.Render(c)
+		if err := result.Render(c); err != nil && !c.Written() {
+			if r.hooks != nil && r.hooks.errorHandler != nil {
+				r.hooks.errorHandler(c, "template", err)
+				return
+			}
+			writeFallback(c.Writer(), http.StatusInternalServerError, "internal error")
+		}
 	}
 }
 

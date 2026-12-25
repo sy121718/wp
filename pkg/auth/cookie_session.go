@@ -249,9 +249,9 @@ func GetCookieSession(c *web.Ctx) (*CookieSession, error) {
 }
 
 func ClearSession(c *web.Ctx) error {
-	session, _ := sessionStart(c)
+	session, err := sessionStart(c)
 	if session == nil {
-		return nil
+		return err
 	}
 	session.Values = make(map[interface{}]interface{})
 	session.Options.MaxAge = -1

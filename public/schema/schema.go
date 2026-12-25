@@ -14,6 +14,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/pkg/database/sqlsplit"
+	"go_wp/pkg/logger"
 )
 
 //go:embed base.sql defaults.sql order.txt tables/*.sql
@@ -132,11 +134,16 @@ func Apply(db *gorm.DB) error {
 	if db.Dialector == nil || db.Dialector.Name() != "postgres" {
 		return fmt.Errorf("schema.Apply 只支持 PostgreSQL")
 	}
-	return db.Connection(func(conn *gorm.DB) error {
+	return db.Connection(func(conn *gorm.DB) (retErr error) {
 		if err := acquireLock(conn); err != nil {
 			return fmt.Errorf("获取 schema 载入锁失败: %w", err)
 		}
-		defer releaseLock(conn)
+		defer func() {
+			if uerr := releaseLock(conn); uerr != nil {
+				logger.Scene("schema").Error(uerr, "释放 schema 载入锁失败")
+				retErr = errors.Join(retErr, uerr)
+			}
+		}()
 
 		if err := conn.Exec("SELECT set_config('search_path', current_setting('search_path') || ',ext_shared', false)").Error; err != nil {
 			return fmt.Errorf("设置 schema 载入 search_path 失败: %w", err)
@@ -290,6 +297,13 @@ func acquireLock(db *gorm.DB) error {
 	return db.Exec("SELECT pg_advisory_lock(hashtextextended(current_database() || ':go_wp_schema', 0))").Error
 }
 
-func releaseLock(db *gorm.DB) {
-	_ = db.Exec("SELECT pg_advisory_unlock(hashtextextended(current_database() || ':go_wp_schema', 0))").Error
+func releaseLock(db *gorm.DB) error {
+	var unlocked bool
+	if err := db.Raw("SELECT pg_advisory_unlock(hashtextextended(current_database() || ':go_wp_schema', 0))").Row().Scan(&unlocked); err != nil {
+		return fmt.Errorf("释放 schema 载入锁 SQL 失败: %w", err)
+	}
+	if !unlocked {
+		return fmt.Errorf("释放 schema 载入锁失败: 当前会话未持有该 advisory lock")
+	}
+	return nil
 }

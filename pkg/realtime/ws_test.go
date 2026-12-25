@@ -55,7 +55,7 @@ func readWSMessage(t *testing.T, conn *websocket.Conn, ctx context.Context) map[
 
 // TestWSSubscribeAndReceive 订阅后能收到频道推送（含 HTML 片段）。
 func TestWSSubscribeAndReceive(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf: func(*http.Request) (Scope, error) { return scopeA, nil },
@@ -78,7 +78,7 @@ func TestWSSubscribeAndReceive(t *testing.T) {
 
 // TestWSRejectsCrossOriginHandshake 非白名单 Origin 的握手被拒（防 CSWSH）。
 func TestWSRejectsCrossOriginHandshake(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf: func(*http.Request) (Scope, error) { return scopeA, nil },
@@ -99,7 +99,7 @@ func TestWSRejectsCrossOriginHandshake(t *testing.T) {
 
 // TestWSAllowsConfiguredOrigin 显式白名单后跨源可用。
 func TestWSAllowsConfiguredOrigin(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf:        func(*http.Request) (Scope, error) { return scopeA, nil },
@@ -119,7 +119,7 @@ func TestWSAllowsConfiguredOrigin(t *testing.T) {
 
 // TestWSKickClosesConnection 权限撤销后在途 WebSocket 连接收到 kicked 并断开。
 func TestWSKickClosesConnection(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf: func(*http.Request) (Scope, error) { return scopeA, nil },
@@ -146,7 +146,7 @@ func TestWSKickClosesConnection(t *testing.T) {
 
 // TestWSMaxChannelsLimit 超过订阅上限时返回错误帧，不建订阅。
 func TestWSMaxChannelsLimit(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf:     func(*http.Request) (Scope, error) { return scopeA, nil },
@@ -169,7 +169,7 @@ func TestWSMaxChannelsLimit(t *testing.T) {
 
 // TestWSUnsubscribeStopsPush 退订后不再收到该频道消息。
 func TestWSUnsubscribeStopsPush(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf:      func(*http.Request) (Scope, error) { return scopeA, nil },
@@ -201,7 +201,7 @@ func TestWSUnsubscribeStopsPush(t *testing.T) {
 
 // TestWSRejectsMissingIdentity 无身份直接 401，不升级连接。
 func TestWSRejectsMissingIdentity(t *testing.T) {
-	hub := New(Config{})
+	hub := mustNewHub(t, Config{})
 	defer hub.Close()
 	_, url := newWSServer(t, hub, WSConfig{
 		ScopeOf: func(*http.Request) (Scope, error) { return Scope{}, ErrScopeRequired },

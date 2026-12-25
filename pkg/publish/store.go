@@ -92,9 +92,8 @@ func (s *LocalStore) PutArtifact(a *Artifact) (Locator, error) {
 		}
 	}
 
-	if f, oerr := os.Open(tmp); oerr == nil {
-		_ = f.Sync()
-		_ = f.Close()
+	if err := syncDirectory(tmp); err != nil {
+		return Locator{}, err
 	}
 	if err = os.Rename(tmp, dir); err != nil {
 

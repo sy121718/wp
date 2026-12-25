@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -14,6 +15,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"go_wp/pkg/logger"
 )
 
 const (
@@ -129,7 +132,13 @@ func (p *localProvider) Upload(_ context.Context, _ RuntimeConfig, file File, re
 		}
 		return Result{}, fmt.Errorf("创建上传文件失败: %w", err)
 	}
-	defer fd.Close()
+	cleanup := func(cause error) error {
+		if rmErr := root.Remove(relTarget); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) {
+			logger.Scene("storage").With("key", objectKey).Warn("清理上传临时文件失败: " + rmErr.Error())
+			return errors.Join(cause, fmt.Errorf("清理上传文件失败: %w", rmErr))
+		}
+		return cause
+	}
 
 	reader := io.Reader(file.Reader)
 	if maxSize > 0 {
@@ -137,12 +146,19 @@ func (p *localProvider) Upload(_ context.Context, _ RuntimeConfig, file File, re
 	}
 	written, err := io.Copy(fd, reader)
 	if err != nil {
-		_ = root.Remove(relTarget)
-		return Result{}, fmt.Errorf("写入上传文件失败: %w", err)
+		if closeErr := fd.Close(); closeErr != nil {
+			logger.Scene("storage").With("key", objectKey).Warn("关闭失败上传文件失败: " + closeErr.Error())
+		}
+		return Result{}, cleanup(fmt.Errorf("写入上传文件失败: %w", err))
 	}
 	if maxSize > 0 && written > maxSize {
-		_ = root.Remove(relTarget)
-		return Result{}, fmt.Errorf("上传文件大小超限: max=%d current=%d", maxSize, written)
+		if closeErr := fd.Close(); closeErr != nil {
+			logger.Scene("storage").With("key", objectKey).Warn("关闭超限上传文件失败: " + closeErr.Error())
+		}
+		return Result{}, cleanup(fmt.Errorf("上传文件大小超限: max=%d current=%d", maxSize, written))
+	}
+	if err := fd.Close(); err != nil {
+		return Result{}, cleanup(fmt.Errorf("关闭上传文件失败: %w", err))
 	}
 
 	return Result{

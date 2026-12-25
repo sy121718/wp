@@ -12,6 +12,8 @@ import (
 
 	"github.com/andybalholm/brotli"
 	"golang.org/x/sync/singleflight"
+
+	"go_wp/pkg/logger"
 )
 
 const (
@@ -136,7 +138,11 @@ func writeContentAddressed(path string, data []byte) error {
 		return err
 	}
 	tmpName := tmp.Name()
-	defer func() { _ = os.Remove(tmpName) }()
+	defer func() {
+		if rmErr := os.Remove(tmpName); rmErr != nil && !os.IsNotExist(rmErr) {
+			logger.Scene("publish").With("path", tmpName).Warn("清理运行时资产临时文件失败: " + rmErr.Error())
+		}
+	}()
 	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
 		return err

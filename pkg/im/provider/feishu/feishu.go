@@ -125,7 +125,7 @@ func (d *Driver) Connect(ctx context.Context, handler provider.EventHandler) err
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		d.pingLoop(loopCtx, conn, serviceID, pingEvery, &writeMu)
+		d.pingLoop(loopCtx, cancel, conn, serviceID, pingEvery, &writeMu)
 	}()
 
 	readErr = d.readLoop(loopCtx, conn, handler, &writeMu, &wg)
@@ -156,7 +156,10 @@ func (d *Driver) fetchWSEndpoint(ctx context.Context) (string, time.Duration, er
 		return "", 0, fmt.Errorf("feishu endpoint request: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if rerr != nil {
+		return "", 0, fmt.Errorf("feishu endpoint read: %w", rerr)
+	}
 	var out struct {
 		Code int    `json:"code"`
 		Msg  string `json:"msg"`
@@ -180,7 +183,7 @@ func (d *Driver) fetchWSEndpoint(ctx context.Context) (string, time.Duration, er
 	return out.Data.URL, ping, nil
 }
 
-func (d *Driver) pingLoop(ctx context.Context, conn *websocket.Conn, serviceID int32, every time.Duration, writeMu *sync.Mutex) {
+func (d *Driver) pingLoop(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn, serviceID int32, every time.Duration, writeMu *sync.Mutex) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
@@ -194,8 +197,13 @@ func (d *Driver) pingLoop(ctx context.Context, conn *websocket.Conn, serviceID i
 				Headers: []pbbp2Header{{Key: "type", Value: "ping"}},
 			}
 			writeMu.Lock()
-			_ = conn.Write(ctx, websocket.MessageBinary, f.marshal())
+			werr := conn.Write(ctx, websocket.MessageBinary, f.marshal())
 			writeMu.Unlock()
+			if werr != nil {
+				cancel()
+				_ = conn.CloseNow()
+				return
+			}
 		}
 	}
 }
@@ -227,8 +235,11 @@ func (d *Driver) readLoop(ctx context.Context, conn *websocket.Conn, handler pro
 			Payload:  []byte(`{"code":200}`),
 		}
 		writeMu.Lock()
-		_ = conn.Write(ctx, websocket.MessageBinary, ack.marshal())
+		ackErr := conn.Write(ctx, websocket.MessageBinary, ack.marshal())
 		writeMu.Unlock()
+		if ackErr != nil && ctx.Err() == nil {
+			return fmt.Errorf("feishu event ack write: %w", ackErr)
+		}
 
 		ev, ok := parseEventPayloadWithContext(frame.Payload, d.cachedBotOpenID(), d.platform)
 		if !ok || handler == nil {
@@ -238,7 +249,9 @@ func (d *Driver) readLoop(ctx context.Context, conn *websocket.Conn, handler pro
 		wg.Add(1)
 		go func(event provider.InboundEvent) {
 			defer wg.Done()
-			_ = handler(ctx, event)
+			if err := handler(ctx, event); err != nil && d.cfg.OnHandlerError != nil {
+				d.cfg.OnHandlerError(event, err)
+			}
 		}(ev)
 	}
 }
@@ -349,7 +362,10 @@ func (d *Driver) postMessage(ctx context.Context, path string, payload map[strin
 		return provider.SendResult{}, fmt.Errorf("feishu send: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if rerr != nil {
+		return provider.SendResult{}, fmt.Errorf("feishu send read: %w", rerr)
+	}
 	var out struct {
 		Code int    `json:"code"`
 		Msg  string `json:"msg"`
@@ -389,7 +405,10 @@ func (d *Driver) tenantAccessToken(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("feishu token: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if rerr != nil {
+		return "", fmt.Errorf("feishu token read: %w", rerr)
+	}
 	var out struct {
 		Code              int    `json:"code"`
 		Msg               string `json:"msg"`

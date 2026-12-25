@@ -76,16 +76,20 @@ func (d *Local) Put(ctx context.Context, key string, r io.Reader, size int64) (O
 	}
 	written, copyErr := io.Copy(file, r)
 	closeErr := file.Close()
+	cleanup := func(cause error) error {
+		if rmErr := d.root.Remove(clean); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) {
+			return errors.Join(cause, fmt.Errorf("storage: 清理失败对象失败: %w", rmErr))
+		}
+		return cause
+	}
 	if copyErr != nil {
-		_ = d.root.Remove(clean)
-		return Object{}, fmt.Errorf("storage: 写入对象失败: %w", copyErr)
+		return Object{}, cleanup(fmt.Errorf("storage: 写入对象失败: %w", copyErr))
 	}
 	if closeErr != nil {
-		return Object{}, fmt.Errorf("storage: 关闭对象失败: %w", closeErr)
+		return Object{}, cleanup(fmt.Errorf("storage: 关闭对象失败: %w", closeErr))
 	}
 	if size >= 0 && written != size {
-		_ = d.root.Remove(clean)
-		return Object{}, fmt.Errorf("storage: 写入字节数与声明不一致: 期望 %d 实际 %d", size, written)
+		return Object{}, cleanup(fmt.Errorf("storage: 写入字节数与声明不一致: 期望 %d 实际 %d", size, written))
 	}
 	info, err := d.root.Stat(clean)
 	if err != nil {

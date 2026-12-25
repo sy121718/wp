@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"go_wp/pkg/logger"
 )
 
 const NotFoundFileName = "404.html"
@@ -69,22 +71,32 @@ func SyncNotFoundPage(activeRoot, html string) error {
 		return fmt.Errorf("创建自定义 404 临时文件失败: %w", cerr)
 	}
 	tmp := f.Name()
+	cleanupTmp := func() {
+		if rmErr := os.Remove(tmp); rmErr != nil && !os.IsNotExist(rmErr) {
+			logger.Scene("publish").With("path", tmp).Warn("清理自定义 404 临时文件失败: " + rmErr.Error())
+		}
+	}
 	if _, werr := f.WriteString(html); werr != nil {
 		_ = f.Close()
-		_ = os.Remove(tmp)
+		cleanupTmp()
 		return fmt.Errorf("写入自定义 404 页失败: %w", werr)
 	}
 	if cerr := f.Chmod(0o644); cerr != nil {
 		_ = f.Close()
-		_ = os.Remove(tmp)
+		cleanupTmp()
 		return fmt.Errorf("设置自定义 404 权限失败: %w", cerr)
 	}
+	if serr := f.Sync(); serr != nil {
+		_ = f.Close()
+		cleanupTmp()
+		return fmt.Errorf("同步自定义 404 临时文件失败: %w", serr)
+	}
 	if cerr := f.Close(); cerr != nil {
-		_ = os.Remove(tmp)
+		cleanupTmp()
 		return fmt.Errorf("关闭自定义 404 临时文件失败: %w", cerr)
 	}
 	if rerr := os.Rename(tmp, target); rerr != nil {
-		_ = os.Remove(tmp)
+		cleanupTmp()
 		return fmt.Errorf("落盘自定义 404 页失败: %w", rerr)
 	}
 	return nil

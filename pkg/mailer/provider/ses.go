@@ -121,7 +121,7 @@ func (s *SESSender) Send(ctx context.Context, msg *Message) (res *Result, err er
 		return nil, &Error{Kind: KindTemporary, Provider: "ses", Message: "连接 SES 失败", Err: derr}
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		var out struct {
@@ -129,6 +129,14 @@ func (s *SESSender) Send(ctx context.Context, msg *Message) (res *Result, err er
 		}
 		_ = json.Unmarshal(raw, &out)
 		return &Result{Provider: "ses", MessageID: out.MessageID, Accepted: msg.Recipients()}, nil
+	}
+	if rerr != nil {
+		return nil, &Error{
+			Kind:     KindTemporary,
+			Provider: "ses",
+			Message:  fmt.Sprintf("读取 SES 错误响应失败 (HTTP %d)", resp.StatusCode),
+			Err:      rerr,
+		}
 	}
 	return nil, classifySESError(resp.StatusCode, raw)
 }

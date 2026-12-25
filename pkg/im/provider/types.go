@@ -103,12 +103,13 @@ type PlatformInspector interface {
 
 // DriverConfig 是构造 IM 驱动所需配置。
 type DriverConfig struct {
-	Platform   Platform
-	AppID      string
-	AppSecret  string
-	BaseURL    string
-	WSURL      string
-	HTTPClient *http.Client
+	Platform       Platform
+	AppID          string
+	AppSecret      string
+	BaseURL        string
+	WSURL          string
+	HTTPClient     *http.Client
+	OnHandlerError func(InboundEvent, error)
 }
 
 // InboundEvent 表示经适配器归一化后的入站消息或卡片事件。

@@ -140,7 +140,10 @@ func (d *Driver) openStreamURL(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("dingtalk open stream: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if rerr != nil {
+		return "", fmt.Errorf("dingtalk open stream read: %w", rerr)
+	}
 	if resp.StatusCode >= 300 {
 		return "", fmt.Errorf("dingtalk open stream HTTP %d: %s", resp.StatusCode, string(raw))
 	}
@@ -177,12 +180,16 @@ func (d *Driver) readLoop(ctx context.Context, conn *websocket.Conn, handler pro
 		switch frame.Type {
 		case "SYSTEM":
 			if frame.Headers.Topic == "ping" {
-				_ = d.writeAck(ctx, conn, writeMu, frame.Headers.MessageID, frame.Data)
+				if err := d.writeAck(ctx, conn, writeMu, frame.Headers.MessageID, frame.Data); err != nil && ctx.Err() == nil {
+					return fmt.Errorf("dingtalk ping ack write: %w", err)
+				}
 			} else if frame.Headers.Topic == "disconnect" {
 				return errors.New("dingtalk stream disconnected by server")
 			}
 		case "CALLBACK", "EVENT":
-			_ = d.writeAck(ctx, conn, writeMu, frame.Headers.MessageID, "{}")
+			if err := d.writeAck(ctx, conn, writeMu, frame.Headers.MessageID, "{}"); err != nil && ctx.Err() == nil {
+				return fmt.Errorf("dingtalk event ack write: %w", err)
+			}
 			ev, ok := parseStreamEvent(frame)
 			if !ok || handler == nil {
 				continue
@@ -191,7 +198,9 @@ func (d *Driver) readLoop(ctx context.Context, conn *websocket.Conn, handler pro
 			wg.Add(1)
 			go func(event provider.InboundEvent) {
 				defer wg.Done()
-				_ = handler(ctx, event)
+				if err := handler(ctx, event); err != nil && d.cfg.OnHandlerError != nil {
+					d.cfg.OnHandlerError(event, err)
+				}
 			}(ev)
 		}
 	}
@@ -320,7 +329,10 @@ func (d *Driver) sendRobotMessage(ctx context.Context, targetType provider.Targe
 		return provider.SendResult{}, fmt.Errorf("dingtalk send: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if rerr != nil {
+		return provider.SendResult{}, fmt.Errorf("dingtalk send read: %w", rerr)
+	}
 	if resp.StatusCode >= 300 {
 		return provider.SendResult{}, fmt.Errorf("dingtalk send HTTP %d: %s", resp.StatusCode, string(raw))
 	}
@@ -354,7 +366,10 @@ func (d *Driver) accessToken(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("dingtalk token: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if rerr != nil {
+		return "", fmt.Errorf("dingtalk token read: %w", rerr)
+	}
 	if resp.StatusCode >= 300 {
 		return "", fmt.Errorf("dingtalk token HTTP %d: %s", resp.StatusCode, string(raw))
 	}

@@ -197,7 +197,7 @@ type Hub struct {
 }
 
 // New 构造 Hub。传入 Broker 时会立即建立跨节点订阅。
-func New(cfg Config) *Hub {
+func New(cfg Config) (*Hub, error) {
 	nodeID := strings.TrimSpace(cfg.NodeID)
 	if nodeID == "" {
 		nodeID = randomNodeID()
@@ -225,9 +225,11 @@ func New(cfg Config) *Hub {
 	}
 	if h.broker != nil {
 		// 跨节点回灌：本节点的消息会被 Redis 送回，靠 OriginNodeID 丢弃。
-		_ = h.broker.Subscribe(context.Background(), h.onEnvelope)
+		if err := h.broker.Subscribe(context.Background(), h.onEnvelope); err != nil {
+			return nil, fmt.Errorf("realtime: broker 订阅失败: %w", err)
+		}
 	}
-	return h
+	return h, nil
 }
 
 // NodeID 返回本实例标识。

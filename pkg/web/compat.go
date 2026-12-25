@@ -88,7 +88,9 @@ func (c *Ctx) GetRawData() ([]byte, error) {
 
 // File 把磁盘文件作为响应体发出去（与包级 File 同义）。
 func (c *Ctx) File(path string) {
-	_ = fileResult{path: path}.Render(c)
+	if err := (fileResult{path: path}).Render(c); err != nil {
+		_ = c.AddError(err)
+	}
 }
 
 // AbortWithStatus 只写状态码并中止链（响应体留空，交给上层协议决定）。
@@ -129,7 +131,12 @@ func (c *Ctx) JSON(status int, data any) {
 	if c.Written() {
 		return
 	}
-	_ = writeJSON(c, status, data)
+	if err := writeJSON(c, status, data); err != nil {
+		_ = c.AddError(err)
+		if !c.Written() {
+			writeFallback(c.Writer(), http.StatusInternalServerError, FallbackMessage(http.StatusInternalServerError))
+		}
+	}
 }
 
 // HTML 用注册的渲染器输出页面或片段（协议已在路由注册处声明）。

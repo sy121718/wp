@@ -122,7 +122,7 @@ func (d *Driver) Connect(ctx context.Context, handler provider.EventHandler) err
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		d.heartbeatLoop(loopCtx, conn)
+		d.heartbeatLoop(loopCtx, cancel, conn)
 	}()
 
 	readErr = d.readLoop(loopCtx, conn, handler, &wg)
@@ -182,7 +182,7 @@ func (d *Driver) dialAndAuth(ctx context.Context) (*websocket.Conn, error) {
 	return conn, nil
 }
 
-func (d *Driver) heartbeatLoop(ctx context.Context, conn *websocket.Conn) {
+func (d *Driver) heartbeatLoop(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn) {
 	ticker := time.NewTicker(defaultHeartbeatInterval)
 	defer ticker.Stop()
 	for {
@@ -194,7 +194,11 @@ func (d *Driver) heartbeatLoop(ctx context.Context, conn *websocket.Conn) {
 				"cmd":     cmdPing,
 				"headers": map[string]string{"req_id": newReqID(cmdPing)},
 			}
-			_ = d.writeJSON(ctx, conn, frame)
+			if err := d.writeJSON(ctx, conn, frame); err != nil {
+				cancel()
+				_ = conn.CloseNow()
+				return
+			}
 		}
 	}
 }
@@ -225,7 +229,9 @@ func (d *Driver) readLoop(ctx context.Context, conn *websocket.Conn, handler pro
 		wg.Add(1)
 		go func(event provider.InboundEvent) {
 			defer wg.Done()
-			_ = handler(ctx, event)
+			if err := handler(ctx, event); err != nil && d.cfg.OnHandlerError != nil {
+				d.cfg.OnHandlerError(event, err)
+			}
 		}(ev)
 	}
 }
