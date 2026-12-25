@@ -3,17 +3,14 @@
 {{block pageTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block body()}}
 {{canDecideApproval := canAccess("/admin/ai/review/approval", "POST")}}
-{{approvalCols := 3 + (canDecideApproval ? 1 : 0)}}
 {{canVerdict := canAccess("/admin/ai/review/verdict", "POST")}}
-{{taskCols := 3 + (canVerdict ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/review">
-                <label class="sr-only" for="review-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="review-project" name="project">
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="review-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
@@ -57,7 +54,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{approvalCols}}"><div x-empty><p class="empty-title" t="aiApprovalsNone">没有待审批写动作</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiApprovalsNone">没有待审批写动作</p></div></td></tr>
                     {{end}}
                 </table>
     </section>
@@ -75,7 +72,13 @@
                     {{range _, verdict := .Verdicts}}
                     <tr>
                         <td data-label="{{t("aiReviewJob", "任务")}}"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID) }}"><code>{{verdict.JobID}}</code></a></td>
-                        <td data-label="{{t("aiReviewVerdict", "结论")}}">{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td>
+                        <td data-label="{{t("aiReviewVerdict", "结论")}}">
+                            <template x-switch="verdict.Decision">
+                                <template x-case="pass">{{badge("success", t("aiVerdictPass", "通过"))}}</template>
+                                <template x-case="revise">{{badge("warning", t("aiVerdictRevise", "返工"))}}</template>
+                                <template x-default>{{badge("danger", t("aiVerdictReject", "拒绝"))}}</template>
+                            </template>
+                        </td>
                         <td data-label="{{t("aiReviewActors", "writer / reviewer")}}">{{verdict.Writer}} / {{verdict.Reviewer}}</td>
                         <td data-label="{{t("aiReviewNote", "审批说明")}}">{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td>
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{verdict.CreatedAt}}</td>
@@ -120,7 +123,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{taskCols}}"><div x-empty><p class="empty-title" t="aiReviewEmpty">没有待审核任务</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiReviewEmpty">没有待审核任务</p></div></td></tr>
                     {{end}}
                 </table>
     </section>
