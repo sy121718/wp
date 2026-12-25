@@ -9,12 +9,9 @@
     </p>
 
     {{if len(.Output.Summary) > 0}}
-    <div class="stat-grid">
+    <div x-stat-grid>
         {{range _, m := .Output.Summary}}
-        <div class="card stat-card">
-            <div class="stat-label">{{t(m.LabelKey, m.LabelFallback)}}</div>
-            <div class="stat-value">{{m.Value}}</div>
-        </div>
+        <div x-stat :label='t(m.LabelKey, m.LabelFallback)' :value='m.Value'></div>
         {{end}}
     </div>
     {{end}}

@@ -56,7 +56,7 @@
             </div>
         </form>
         {{else}}
-        <p class="badge badge-warning">{{ t("seoAuditNoPerm", "需要 SEO 体检权限才能运行检查。") }}</p>
+        <p><span x-badge tone="warn" t="seoAuditNoPerm">需要 SEO 体检权限才能运行检查。</span></p>
         {{end}}
     </section>
 
@@ -65,10 +65,12 @@
         {* 热门路径读不出来时整个页面走 JSON 早退（真实状态码），页面不会出现在半残状态，
            所以这里没有「读取失败」提示条，也没有 AnalyticsError 这个失败态字段。 *}
         {{if .HasPaths}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
-                <thead><tr><th>{{ t("seoPathsColPath", "路径") }}</th><th>{{ t("seoPathsViews", "浏览") }}</th><th>{{ t("seoPathVisitors", "访客") }}</th></tr></thead>
-                <tbody>
+        <table x-table>
+            <template x-slot="head">
+                <th t="seoPathsColPath">路径</th>
+                <th t="seoPathsViews">浏览</th>
+                <th t="seoPathVisitors">访客</th>
+            </template>
                 {{range _, item := paths}}
                 <tr>
                     <td data-label="{{ t("seoPathsColPath", "路径") }}"><code>{{item.Path}}</code></td>
@@ -86,9 +88,7 @@
                     <td data-label="{{ t("seoPathVisitors", "访客") }}">{{item.Visitors}}</td>
                 </tr>
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+        </table>
         {{else}}
         {* 空态动作指向该页真正的下一步：这一栏只是「近 30 天路径」的摘要，
            没有数据时更该去看更全的访问统计（那里还有按天 / 来源 / 设备 / 语言）。

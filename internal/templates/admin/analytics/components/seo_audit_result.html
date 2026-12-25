@@ -13,17 +13,21 @@
         <div x-scan-ring progress="100" state="warn" :label='t("seoAuditTitle", "产物 SEO 体检")'></div>
         <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", .Scanned, "count", .Count))}}</p>
     </div>
-    <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead><tr><th>{{t("seoColLevel", "级别")}}</th><th>{{t("seoColPath", "路径")}}</th><th>{{t("seoColIssue", "问题")}}</th></tr></thead>
-            <tbody>
+    <table x-table>
+        <template x-slot="head">
+            <th t="seoColLevel">级别</th>
+            <th t="seoColPath">路径</th>
+            <th t="seoColIssue">问题</th>
+        </template>
             {{range _, issue := .Issues}}
             <tr>
                 <td data-label="{{t("seoColLevel", "级别")}}">
-                    {{if issue.Level == "error"}}{{badge("danger", t("seoLevelErr", "严重"))}}
-                    {{else if issue.Level == "warning"}}{{badge("warning", t("seoLevelWarn", "警告"))}}
-                    {{else if issue.Level == "info"}}{{badge("info", t("seoLevelInfo", "提示"))}}
-                    {{else}}{{badge("mute", t("seoLevelNone", "未标注级别"))}}{{end}}
+                    <template x-switch="issue.Level">
+                        <template x-case="error"><span x-badge tone="danger" t="seoLevelErr">严重</span></template>
+                        <template x-case="warning"><span x-badge tone="warn" t="seoLevelWarn">警告</span></template>
+                        <template x-case="info"><span x-badge tone="info" t="seoLevelInfo">提示</span></template>
+                        <template x-default><span x-badge tone="mute" t="seoLevelNone">未标注级别</span></template>
+                    </template>
                 </td>
                 <td data-label="{{t("seoColPath", "路径")}}"><code>{{issue.Path}}</code></td>
                 <td data-label="{{t("seoColIssue", "问题")}}">
@@ -50,8 +54,6 @@
                 </td>
             </tr>
             {{end}}
-            </tbody>
-        </table>
-    </div>
+    </table>
 </div>
 {{end}}

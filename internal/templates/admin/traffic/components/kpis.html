@@ -9,17 +9,14 @@
         <span class="badge">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
         {{end}}
         {{if h.Known}}
-            {{if h.Grade == "excellent"}}
-            {{badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGreat", "优秀")))}}
-            {{else if h.Grade == "good"}}
-            {{badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGood", "良好")))}}
-            {{else if h.Grade == "watch"}}
-            {{badge("warn", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthWatch", "需关注")))}}
-            {{else}}
-            {{badge("danger", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthRisk", "风险")))}}
-            {{end}}
+            <template x-switch="h.Grade">
+                <template x-case="excellent"><span x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGreat", "优秀")}}</span></template>
+                <template x-case="good"><span x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGood", "良好")}}</span></template>
+                <template x-case="watch"><span x-badge tone="warn">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthWatch", "需关注")}}</span></template>
+                <template x-default><span x-badge tone="danger">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthRisk", "风险")}}</span></template>
+            </template>
         {{else}}
-            {{badge("mute", t("trfHlthLack", "健康分待积累"))}}
+            <span x-badge tone="mute" t="trfHlthLack">健康分待积累</span>
         {{end}}
         {{if cmp.HasSiteVsGA4}}
         <span class="badge">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
@@ -33,15 +30,16 @@
     <p class="form-hint">
         {{range i, f := h.Factors}}
             {{if i > 0}} · {{end}}
-            {{if f == "healthy"}}{{t("trfFacOk", "当前周期无明显异常掉量")}}
-            {{else if f == "gsc_clicks_drop"}}{{t("trfFacClk", "GSC 点击较上一周期下降超 20%")}}
-            {{else if f == "gsc_impr_drop"}}{{t("trfFacImp", "GSC 曝光较上一周期下降超 20%")}}
-            {{else if f == "gsc_ctr_drop"}}{{t("trfFacCtr", "GSC 点击率较上一周期下降超 20%")}}
-            {{else if f == "gsc_pos_worse"}}{{t("trfFacPos", "GSC 平均排名明显下滑")}}
-            {{else if f == "ga4_sess_drop"}}{{t("trfFacGa4", "GA4 会话较上一周期下降超 20%")}}
-            {{else if f == "site_views_drop"}}{{t("trfFacSite", "本站浏览较上一周期下降超 20%")}}
-            {{else if f == "sync_error"}}{{t("trfFacErr", "最近一次外部同步存在错误")}}
-            {{end}}
+            <template x-switch="f">
+                <template x-case="healthy">{{t("trfFacOk", "当前周期无明显异常掉量")}}</template>
+                <template x-case="gsc_clicks_drop">{{t("trfFacClk", "GSC 点击较上一周期下降超 20%")}}</template>
+                <template x-case="gsc_impr_drop">{{t("trfFacImp", "GSC 曝光较上一周期下降超 20%")}}</template>
+                <template x-case="gsc_ctr_drop">{{t("trfFacCtr", "GSC 点击率较上一周期下降超 20%")}}</template>
+                <template x-case="gsc_pos_worse">{{t("trfFacPos", "GSC 平均排名明显下滑")}}</template>
+                <template x-case="ga4_sess_drop">{{t("trfFacGa4", "GA4 会话较上一周期下降超 20%")}}</template>
+                <template x-case="site_views_drop">{{t("trfFacSite", "本站浏览较上一周期下降超 20%")}}</template>
+                <template x-case="sync_error">{{t("trfFacErr", "最近一次外部同步存在错误")}}</template>
+            </template>
         {{end}}
     </p>
     {{end}}

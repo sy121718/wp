@@ -34,7 +34,11 @@
                 <td data-label="{{ t("poBillDue", "到期日") }}">{{ if b.DueAt }}{{ b.DueAt }}{{ else }}—{{ end }}</td>
                 <td data-label="{{ t("poBillOverdue", "逾期天数") }}">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>
                 <td data-label="{{ t("poBillState", "状态") }}">
-                    {{if b.Status == "overdue"}}{{badge("danger", t("poBillOdTag", "逾期"))}}{{else if b.Status == "partial"}}{{badge("warning", t("poBillPartial", "部分已付"))}}{{else}}{{badge("mute", t("poBillUnpaidTg", "未付"))}}{{end}}
+                    <template x-switch="b.Status">
+                        <template x-case="overdue"><span x-badge tone="danger" t="poBillOdTag">逾期</span></template>
+                        <template x-case="partial"><span x-badge tone="warn" t="poBillPartial">部分已付</span></template>
+                        <template x-default><span x-badge tone="mute" t="poBillUnpaidTg">未付</span></template>
+                    </template>
                 </td>
                 <td x-row-actions>
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"

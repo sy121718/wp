@@ -1,13 +1,11 @@
 {{if .HasFindings}}
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfCrawlFind", "规则命中")}}">
-    <table class="data-table">
-        <thead><tr>
-            <th>{{t("trfSev", "严重度")}}</th>
-            <th>{{t("trfCrawlRule", "规则")}}</th>
-            <th>URL</th>
-            <th>{{t("trfCrawlDetail", "证据")}}</th>
-        </tr></thead>
-        <tbody>
+<table x-table class="data-table" :ariaLabel='t("trfCrawlFind", "规则命中")'>
+    <template x-slot="head">
+        <th t="trfSev">严重度</th>
+        <th t="trfCrawlRule">规则</th>
+        <th>URL</th>
+        <th t="trfCrawlDetail">证据</th>
+    </template>
             {{range _, f := .Findings}}
             <tr>
                 <td data-label="{{t("trfSev", "严重度")}}">{{severityBadge(f.Severity)}}</td>
@@ -16,9 +14,7 @@
                 <td data-label="{{t("trfCrawlDetail", "证据")}}">{{f.Detail}}</td>
             </tr>
             {{end}}
-        </tbody>
-    </table>
-</div>
+</table>
 {{else}}
 <div x-empty><p class="empty-title" t="trfCrawlNoFind">暂无规则命中</p></div>
 {{end}}

@@ -21,7 +21,11 @@
 {{end}}
 {{if .HasSync}}
 <p class="form-hint">
-    {{if .Status == "complete"}}{{badge("success", t("trfDone", "已完成"))}}{{else if .Status == "partial"}}{{badge("warning", t("trfPartial", "部分完成"))}}{{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}
+    <template x-switch=".Status">
+        <template x-case="complete"><span x-badge tone="success" t="trfDone">已完成</span></template>
+        <template x-case="partial"><span x-badge tone="warn" t="trfPartial">部分完成</span></template>
+        <template x-default><span x-badge tone="danger" t="trfFailed">失败</span></template>
+    </template>
     · {{.ObservedAt}}
     · {{.URLCount}}
     {{if .Error}} · {{.Error}}{{end}}

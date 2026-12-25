@@ -10,7 +10,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
-                <select class="form-select" name="project" data-auto-submit>
+                <select x-filter-field sr-only t:label="payProject|工程" class="form-select" id="whov-project" name="project" data-auto-submit>
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}
@@ -72,7 +72,13 @@
     <section class="card card-body">
         <div class="page-actions">
             <h2 class="card-title">{{ t("ovWhTrend", "出入库趋势") }}</h2>
-            <span class="hint">{{ if st.TrendGrain == "week" }}{{ t("ovGrainWeek", "按周") }}{{ else if st.TrendGrain == "month" }}{{ t("ovGrainMonth", "按月") }}{{ else }}{{ t("ovGrainDay", "按日") }}{{ end }}</span>
+            <span class="hint">
+                <template x-switch="st.TrendGrain">
+                    <template x-case="week">{{ t("ovGrainWeek", "按周") }}</template>
+                    <template x-case="month">{{ t("ovGrainMonth", "按月") }}</template>
+                    <template x-default>{{ t("ovGrainDay", "按日") }}</template>
+                </template>
+            </span>
         </div>
         <div class="compare-chart" data-compare-chart data-compare-order="time" data-max-items="400"
              data-label-sales="{{ t("invDirectionIn", "入库") }}"

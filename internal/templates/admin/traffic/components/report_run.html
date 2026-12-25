@@ -29,12 +29,9 @@
 
     {{if .HasResult}}
     {{if len(.Output.Summary) > 0}}
-    <div class="stat-grid">
+    <div x-stat-grid>
         {{range _, m := .Output.Summary}}
-        <div class="card stat-card">
-            <div class="stat-label">{{t(m.LabelKey, m.LabelFallback)}}</div>
-            <div class="stat-value">{{m.Value}}</div>
-        </div>
+        <div x-stat :label='t(m.LabelKey, m.LabelFallback)' :value='m.Value'></div>
         {{end}}
     </div>
     {{end}}
@@ -79,7 +76,7 @@
     {{else if .Running}}
     <p class="form-hint">{{t("rptRunning", "报告运行中")}}</p>
     {{else}}
-    {{if .Error}}<p role="alert">{{badge("danger", t("rptRunFailed", "报告运行失败"))}}</p>{{end}}
+    {{if .Error}}<p role="alert"><span x-badge tone="danger" t="rptRunFailed">报告运行失败</span></p>{{end}}
     <div x-empty><p class="empty-title" t="rptNoResult">报告没有结果</p></div>
     {{end}}
 </div>
