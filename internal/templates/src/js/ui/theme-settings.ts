@@ -104,8 +104,15 @@
         // 所有自定义属性只写入 [data-theme-preview-scope] 节点自身，绝不污染 :root 或后台外壳。
         var previewScope = typeof document.querySelector === 'function' ? document.querySelector<HTMLElement>('[data-theme-preview-scope]') : null;
         var discardBtn = typeof document.querySelector === 'function' ? document.querySelector<HTMLButtonElement>('[data-theme-discard]') : null;
-        var tokenSelector = 'input[name*="."], select[name*="."]';
-        var trackedSelector = 'input[name]:not([name="csrf_token"]):not([type="hidden"]), select[name], textarea[name]';
+        var tokenSelector = 'input, select';
+        var trackedSelector = 'input, select, textarea';
+
+        function isTokenControl(el: Element): el is HTMLInputElement | HTMLSelectElement {
+            var tag = el.tagName;
+            if (tag !== 'INPUT' && tag !== 'SELECT') return false;
+            var name = el.getAttribute('name') || '';
+            return name.indexOf('.') >= 0;
+        }
 
         function isTrackedControl(el: Element): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
             var tag = el.tagName;
@@ -162,6 +169,7 @@
         var inflightStates: Array<{ name: string; value: string; checked: boolean; kind: string }> | null = null;
         var inflightMbHTML: string | null = null;
         var inflightFontHTML: string | null = null;
+        var inflightStarted = false;
 
         function safePreviewVal(v: string): string {
             var s = v.trim();
@@ -203,7 +211,7 @@
         }
 
         function syncPreviewAndDirty(): void {
-            var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector));
+            var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector)).filter(isTokenControl);
             tokenFields.forEach(function (el) {
                 var name = el.getAttribute('name') || '';
                 if (!name) return;
@@ -245,10 +253,18 @@
             }
         }
 
-        Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector)).forEach(bindTokenReset);
+        Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector)).filter(isTokenControl).forEach(bindTokenReset);
 
         form.addEventListener('input', syncPreviewAndDirty);
         form.addEventListener('change', syncPreviewAndDirty);
+
+        function clearInflight(): void {
+            inflightSnap = null;
+            inflightStates = null;
+            inflightMbHTML = null;
+            inflightFontHTML = null;
+            inflightStarted = false;
+        }
 
         // 保存期间锁定待确认快照：成功仅推进到已确认提交快照，失败不推进，提交期间新改动不丢失。
         form.addEventListener('submit', function () {
@@ -258,6 +274,11 @@
             var f = form.querySelector<HTMLElement>('[data-font-list]');
             inflightMbHTML = m ? m.innerHTML : null;
             inflightFontHTML = f ? f.innerHTML : null;
+            inflightStarted = false;
+        });
+        form.addEventListener('write:start', function (ev) {
+            if (ev.target !== form) return;
+            inflightStarted = true;
         });
         form.addEventListener('write:success', function (ev) {
             if (ev.target !== form) return;
@@ -274,20 +295,23 @@
                 if (m) baselineMbHTML = m.innerHTML;
                 if (f) baselineFontHTML = f.innerHTML;
             }
-            inflightSnap = null;
-            inflightStates = null;
-            inflightMbHTML = null;
-            inflightFontHTML = null;
+            clearInflight();
             syncPreviewAndDirty();
         });
         form.addEventListener('write:error', function (ev) {
             if (ev.target !== form) return;
-            inflightSnap = null;
-            inflightStates = null;
-            inflightMbHTML = null;
-            inflightFontHTML = null;
+            clearInflight();
             syncPreviewAndDirty();
         });
+        if (typeof document.addEventListener === 'function') {
+            document.addEventListener('wb:request-end', function () {
+                // 仅在本次提交已进入 writeBase 请求且已结束（未触发 write:success）时清理待确认快照。
+                if (inflightStarted && inflightSnap !== null && !form.hasAttribute('aria-busy')) {
+                    clearInflight();
+                    syncPreviewAndDirty();
+                }
+            });
+        }
 
         if (discardBtn) {
             discardBtn.addEventListener('click', function () {
