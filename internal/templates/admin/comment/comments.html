@@ -118,7 +118,15 @@
                     </td>
                     <td data-label="{{ t("cmtColAuthor", "评论人") }}">{{if r.AuthorName != ""}}<div>{{r.AuthorName}}</div>{{end}}<div class="form-hint">#{{r.UserID}}</div></td>
                     {{stLabel := r.StatusFallb}}{{if r.StatusKey}}{{stLabel = t(r.StatusKey, r.StatusFallb)}}{{end}}
-                    <td data-label="{{ t("cmtColStatus", "状态") }}">{{if r.Status == "approved"}}{{badge("success", stLabel)}}{{else if r.Status == "rejected"}}{{badge("warning", stLabel)}}{{else if r.Status == "spam"}}{{badge("danger", stLabel)}}{{else}}{{badge("mute", stLabel)}}{{end}}{{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}</td>
+                    <td t:data-label="cmtColStatus|状态">
+                        <template x-switch="r.Status">
+                            <template x-case="approved">{{badge("success", stLabel)}}</template>
+                            <template x-case="rejected">{{badge("warning", stLabel)}}</template>
+                            <template x-case="spam">{{badge("danger", stLabel)}}</template>
+                            <template x-default>{{badge("mute", stLabel)}}</template>
+                        </template>
+                        {{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}
+                    </td>
                     <td data-label="{{ t("cmtColTime", "提交时间") }}">{{r.CreateTime}}</td>
                     <td x-row-actions>
                         {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>{{end}}
