@@ -13,10 +13,11 @@ import (
 	"go_wp/pkg/rls"
 )
 
-// Document 是知识库文档。
+// Document 是知识库文档（SiteID 为空表示工程共享，非空表示仅该站点可见，S04）。
 type Document struct {
 	ID          string     `gorm:"column:id;primaryKey"`
 	ProjectID   string     `gorm:"column:project_id"`
+	SiteID      *string    `gorm:"column:site_id"`
 	DocKey      string     `gorm:"column:doc_key"`
 	DocType     string     `gorm:"column:doc_type"`
 	Title       string     `gorm:"column:title"`
@@ -77,10 +78,13 @@ type DocumentRow struct {
 // SearchHit 是检索命中的分块与版本事实。
 type SearchHit struct {
 	DocumentID        string
+	SiteID            *string
 	DocKey            string
 	Title             string
+	DocType           string
 	DocumentVersionID string
 	VersionNo         int
+	ObservedAt        time.Time
 	ChunkID           string
 	ChunkNo           int
 	Content           string
@@ -269,20 +273,30 @@ func (m *Model) SoftDelete(ctx context.Context, projectID, documentID string) (b
 
 // SearchChunks 用 tsv + pg_trgm 检索 current 版本分块。
 func (m *Model) SearchChunks(ctx context.Context, projectID, query string, limit int) ([]SearchHit, error) {
+	return m.SearchChunksScoped(ctx, projectID, "", query, limit)
+}
+
+// SearchChunksScoped 按工程与站点严格过滤知识分块（S04）：
+// siteID 为空仅返回工程共享（site_id IS NULL）；siteID 非空仅返回工程共享 ∪ 本站专属，严禁跨站返回。
+func (m *Model) SearchChunksScoped(ctx context.Context, projectID, siteID, query string, limit int) ([]SearchHit, error) {
 	pattern := "%" + database.EscapeLikePattern(query) + "%"
 	var rows []SearchHit
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table("kb_chunks AS c").
-			Select(`d.id AS document_id, d.doc_key, d.title,
-				v.id AS document_version_id, v.version_no,
+		q := tx.Table("kb_chunks AS c").
+			Select(`d.id AS document_id, d.site_id, d.doc_key, d.title, d.doc_type,
+				v.id AS document_version_id, v.version_no, v.observed_at,
 				c.id AS chunk_id, c.chunk_no, c.content,
 				c.start_offset, c.end_offset`).
 			Joins("JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.is_current").
 			Joins("JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.deleted_at IS NULL").
 			Where("c.project_id = ?", projectID).
-			Where("(c.content ILIKE ? ESCAPE '\\' OR c.tsv @@ websearch_to_tsquery('simple', ?))", pattern, query).
-			Order("v.version_no DESC, c.chunk_no ASC").
-			Limit(limit).Scan(&rows).Error
+			Where("(c.content ILIKE ? ESCAPE '\\' OR c.tsv @@ websearch_to_tsquery('simple', ?))", pattern, query)
+		if siteID == "" {
+			q = q.Where("d.site_id IS NULL")
+		} else {
+			q = q.Where("(d.site_id IS NULL OR d.site_id = ?)", siteID)
+		}
+		return q.Order("v.version_no DESC, c.chunk_no ASC").Limit(limit).Scan(&rows).Error
 	})
 	return rows, err
 }

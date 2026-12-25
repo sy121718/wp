@@ -5,6 +5,7 @@
 CREATE TABLE public.kb_documents (
     id uuid NOT NULL,
     project_id uuid NOT NULL,
+    site_id uuid,
     doc_key text NOT NULL,
     doc_type text NOT NULL DEFAULT 'doc',
     title text NOT NULL,
@@ -41,6 +42,9 @@ ALTER TABLE ONLY public.kb_documents
 -- @phase idx
 CREATE INDEX idx_kb_documents_project_updated ON public.kb_documents
     USING btree (project_id, update_time DESC) WHERE deleted_at IS NULL;
+
+CREATE INDEX idx_kb_documents_project_site ON public.kb_documents
+    USING btree (project_id, site_id) WHERE deleted_at IS NULL;
 
 -- @phase fk
 ALTER TABLE ONLY public.kb_documents

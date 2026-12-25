@@ -298,15 +298,21 @@ func (s *Service) Delete(ctx context.Context, projectID, documentID string) erro
 	return nil
 }
 
-// Search 实现跨模块检索契约。
+// Search 实现跨模块检索契约（S04：按工程与站点隔离，严禁跨站返回其他站点专属资料）。
 func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) ([]knowledgecontract.Hit, error) {
 	projectID := strings.TrimSpace(req.ProjectID)
+	siteID := strings.TrimSpace(req.SiteID)
 	query := strings.TrimSpace(req.Query)
 	if projectID == "" || query == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
 	if err := validateUUIDParam(projectID); err != nil {
 		return nil, err
+	}
+	if siteID != "" {
+		if err := validateUUIDParam(siteID); err != nil {
+			return nil, err
+		}
 	}
 	limit := req.Limit
 	if limit <= 0 {
@@ -315,18 +321,23 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	if limit > searchMax {
 		limit = searchMax
 	}
-	rows, err := s.m.SearchChunks(ctx, projectID, query, limit)
+	rows, err := s.m.SearchChunksScoped(ctx, projectID, siteID, query, limit)
 	if err != nil {
 		return nil, err
 	}
 	hits := make([]knowledgecontract.Hit, 0, len(rows))
 	for _, row := range rows {
+		sid := ""
+		if row.SiteID != nil {
+			sid = *row.SiteID
+		}
 		hits = append(hits, knowledgecontract.Hit{
-			DocumentID: row.DocumentID, DocKey: row.DocKey, Title: row.Title,
+			DocumentID: row.DocumentID, SiteID: sid, SourceType: row.DocType,
+			DocKey: row.DocKey, Title: row.Title,
 			DocumentVersionID: row.DocumentVersionID, VersionNo: row.VersionNo,
 			ChunkID: row.ChunkID, ChunkNo: row.ChunkNo,
 			StartOffset: row.StartOffset, EndOffset: row.EndOffset,
-			Snippet: snippetOf(row.Content, query),
+			Snippet: snippetOf(row.Content, query), ObservedAt: row.ObservedAt,
 		})
 	}
 	return hits, nil

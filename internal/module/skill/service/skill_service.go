@@ -47,14 +47,32 @@ var knowledgeSearchManifest = map[string]any{
 	"tools": []string{"knowledge.search"},
 }
 
-// EnsureBuiltins 幂等登记内置原生技能。
+// EnsureBuiltins 幂等登记全部官方内置原生技能（脱离开发机目录可用，S01）。
 func (s *Service) EnsureBuiltins(ctx context.Context) error {
-	raw, err := json.Marshal(knowledgeSearchManifest)
-	if err != nil {
-		return err
+	builtins := []struct {
+		key      string
+		name     string
+		manifest map[string]any
+	}{
+		{skillKnowledgeSearch, "知识检索", knowledgeSearchManifest},
+		{"seo_keyword_research", "关键词与意图研究", map[string]any{"description": "按本站词库、在售范围与现有 URL 判断意图与承接页", "tools": []string{"knowledge.search", "products.list", "pages.list"}}},
+		{"seo_content_gap", "内容缺口分析", map[string]any{"description": "识别站内主题覆盖缺口并建议新建或更新", "tools": []string{"knowledge.search", "pages.list", "articles.list"}}},
+		{"content_brief_writer", "内容简报与成稿", map[string]any{"description": "先产简报与提纲再写页面/文章/商品文案", "tools": []string{"knowledge.search", "products.get"}}},
+		{"content_auditor", "独立只读内容审核", map[string]any{"description": "独立只读上下文核验事实来源与虚构陈述，无写工具", "tools": []string{"knowledge.search"}}},
+		{"on_page_seo_checker", "页面 SEO 规则检查", map[string]any{"description": "检查渲染成品并定位可修复项", "tools": []string{"pages.seo_patrol"}}},
+		{"seo_serp_geo_analyzer", "SERP 与可引用性分析", map[string]any{"description": "深度模式分析差异与引用性；无外部源标未验证", "tools": []string{"knowledge.search"}}},
 	}
-	sum := sha256.Sum256(raw)
-	return s.m.EnsureBuiltin(ctx, skillKnowledgeSearch, "知识检索", skillVersion, hex.EncodeToString(sum[:]), raw)
+	for _, b := range builtins {
+		raw, err := json.Marshal(b.manifest)
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(raw)
+		if err := s.m.EnsureBuiltin(ctx, b.key, b.name, skillVersion, hex.EncodeToString(sum[:]), raw); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Page 返回 Skills 页数据。
