@@ -172,7 +172,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Name("admin.system.myProfile")
 	adminPages.Group("").Scene("admin.write").POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
-	adminPages.Group("").JSON().POST("/my/home-pref", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyHomePrefUpdate).Name("admin.system.myHomePref")
+	adminPages.Group("").Scene("admin.write").POST("/my/home-pref", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyHomePrefUpdate).Name("admin.system.myHomePref")
 
 	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Name("admin.system.myPassword")
 	adminPages.Group("").Scene("admin.write").POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
