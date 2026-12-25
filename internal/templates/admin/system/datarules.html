@@ -87,7 +87,7 @@
                     {{end}}
                 </td>
                 <td class="text-mute" data-label="{{ t("ruleColDomain", "数据域") }}">{{r.Domain}}</td>
-                <td data-label="{{ t("ruleColStatus", "状态") }}">{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
+                <td data-label="{{ t("ruleColStatus", "状态") }}"><span x-if="r.Status == 1" x-badge tone="success" t="ruleStatusOn">启用</span><span x-if="r.Status != 1" x-badge tone="mute" t="ruleStatusOff">禁用</span></td>
                 <td data-label="{{ t("ruleColAssigned", "已分配") }}">{{r.Assigned}}</td>
                 <td data-label="{{ t("ruleColRemark", "备注") }}">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" data-label="{{ t("ruleUpdatedAt", "更新时间") }}">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>

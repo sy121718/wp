@@ -78,7 +78,7 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
                 <td x-row-check :value='r.ID'></td>
-                <td class="text-mute" data-label="{{ t("roleColCode", "编码") }}">{{r.RoleCode}}{{if r.IsSystem == 1}} {{badge("mute", t("roleBadgeSystem", "系统"))}}{{end}}</td>
+                <td class="text-mute" data-label="{{ t("roleColCode", "编码") }}">{{r.RoleCode}}{{if r.IsSystem == 1}} <span x-badge tone="mute" t="roleBadgeSystem">系统</span>{{end}}</td>
                 <td t:data-label="roleColName|名称">
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="row-title-link"
@@ -88,7 +88,7 @@
                     {{r.RoleName}}
                     {{end}}
                 </td>
-                <td t:data-label="roleColStatus|状态">{{if r.Status == 1}}{{badge("success", t("roleStatusOn", "启用"))}}{{else}}{{badge("mute", t("roleStatusOff", "禁用"))}}{{end}}</td>
+                <td t:data-label="roleColStatus|状态"><span x-if="r.Status == 1" x-badge tone="success" t="roleStatusOn">启用</span><span x-if="r.Status != 1" x-badge tone="mute" t="roleStatusOff">禁用</span></td>
                 <td t:data-label="roleColSort|排序">{{r.SortOrder}}</td>
                 <td class="col-fill" t:data-label="roleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td x-row-actions>

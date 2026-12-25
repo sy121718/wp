@@ -25,11 +25,11 @@
     </form>
 
     {{if .HasErr}}
-    <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>
+    <div x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
     {{end}}
     {{if !.HasErr}}{{if !.GrowthReady}}
     {* 空态与错误分开：没有工程 / 区间内确实没人下单，都不是「出错了」。 *}
-    <p class="empty-state">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
+    <div x-empty><p class="empty-title">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p></div>
     {{end}}{{end}}
     {{if .GrowthReady}}
     <section class="stat-grid">

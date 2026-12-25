@@ -52,7 +52,7 @@
                 {{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}
                 {{else}}{{t("menuTypeUnknown", "未知")}}{{end}}
             </span>
-            {{if showInherited && n.Inherited}}{{badge("mute", t("admMenuInherit", "来自角色"))}}{{end}}
+            {{if showInherited && n.Inherited}}<span x-badge tone="mute" t="admMenuInherit">来自角色</span>{{end}}
         </label>
     </div>
     {{end}}

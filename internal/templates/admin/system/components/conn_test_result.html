@@ -10,12 +10,12 @@
 {{failLabel := t("seoConnFail", "连接失败")}}
 {{if isset(.Failed) && .Failed}}
 <p class="conn-test-result" role="status">
-    {{badge("danger", failLabel)}}
+    <span x-badge tone="danger">{{failLabel}}</span>
     <span class="text-mute">{{if isset(.ErrKey) && .ErrKey != ""}}{{ t(.ErrKey, failLabel) }}{{else}}{{ t("seoConnNetFail", "没有连上上游服务，请检查网络与凭据。") }}{{end}}</span>
 </p>
 {{else}}
 <p class="conn-test-result" role="status">
-    {{badge("success", t("seoConnOK", "连接正常"))}}
+    <span x-badge tone="success" t="seoConnOK">连接正常</span>
     {{if r.Provider == "google"}}
     <span class="text-mute">GSC {{r.GSCCount}} · GA4 {{r.GA4Count}}</span>
     {{else}}

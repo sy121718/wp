@@ -18,8 +18,8 @@
             <input type="checkbox" class="perm-box" name="role_codes" value="{{r.Code}}"{{if r.Checked}} checked{{end}}>
             <code class="perm-code">{{r.Code}}</code>
             <span class="perm-picker-name">{{r.Name}}</span>
-            {{if r.Missing}}{{badge("warning", t("admRoleMissing", "未知角色"))}}{{end}}
-            {{if r.Status == 0}}{{badge("mute", t("roleStatusOff", "禁用"))}}{{end}}
+            {{if r.Missing}}<span x-badge tone="warn" t="admRoleMissing">未知角色</span>{{end}}
+            {{if r.Status == 0}}<span x-badge tone="mute" t="roleStatusOff">禁用</span>{{end}}
         </label>
         {{end}}
     </div>

@@ -41,43 +41,7 @@
 <option value="{{mod}}"{{if mod == selected}} selected{{end}}>{{yield auditModLabel(mod=mod)}} ({{mod}})</option>
 {{end}}
 
-{{block auditModBadge(mod)}}
-{{- if mod == "sysconfig"}}{{badge("mute", t("auditModCfg", "系统设置"))}}
-{{- else if mod == "system"}}{{badge("mute", t("auditModSys", "系统管理"))}}
-{{- else if mod == "admin" || mod == "login" || mod == "logout"}}{{badge("mute", t("auditModAdmin", "管理员与登录"))}}
-{{- else if mod == "role"}}{{badge("mute", t("auditModRole", "角色管理"))}}
-{{- else if mod == "permission"}}{{badge("mute", t("auditModPerm", "权限资源"))}}
-{{- else if mod == "menu"}}{{badge("mute", t("MsgMenusTitle", "资源管理"))}}
-{{- else if mod == "datarule"}}{{badge("mute", t("auditModData", "数据权限"))}}
-{{- else if mod == "product"}}{{badge("mute", t("auditModProd", "商品"))}}
-{{- else if mod == "order"}}{{badge("mute", t("auditModOrder", "订单"))}}
-{{- else if mod == "user"}}{{badge("mute", t("auditModUser", "客户"))}}
-{{- else if mod == "content"}}{{badge("mute", t("auditModCont", "文章与内容"))}}
-{{- else if mod == "inventory"}}{{badge("mute", t("auditModInv", "库存"))}}
-{{- else if mod == "purchase"}}{{badge("mute", t("auditModPur", "采购"))}}
-{{- else if mod == "payment"}}{{badge("mute", t("auditModPay", "支付"))}}
-{{- else if mod == "fx"}}{{badge("mute", t("auditModFx", "币种与汇率"))}}
-{{- else if mod == "mail"}}{{badge("mute", t("auditModMail", "邮件营销"))}}
-{{- else if mod == "project"}}{{badge("mute", t("auditModProj", "站点与主题"))}}
-{{- else if mod == "page"}}{{badge("mute", t("auditModPage", "页面"))}}
-{{- else if mod == "block"}}{{badge("mute", t("auditModBlock", "区块"))}}
-{{- else if mod == "media"}}{{badge("mute", t("auditModMedia", "媒体库"))}}
-{{- else if mod == "seo"}}{{badge("mute", t("auditModSeo", "SEO 与授权"))}}
-{{- else if mod == "analytics"}}{{badge("mute", t("auditModStat", "流量分析"))}}
-{{- else if mod == "ai"}}{{badge("mute", t("auditModAi", "大模型与 AI"))}}
-{{- else if mod == "i18n"}}{{badge("mute", t("auditModI18n", "文案词条"))}}
-{{- else if mod == "l10n"}}{{badge("mute", t("auditModL10n", "多语言翻译"))}}
-{{- else if mod == "masterdata"}}{{badge("mute", t("auditModMd", "主数据"))}}
-{{- else if mod == "livechat"}}{{badge("mute", t("auditModChat", "客服会话"))}}
-{{- else if mod == "imbot"}}{{badge("mute", t("auditModBot", "IM 机器人"))}}
-{{- else if mod == "comment"}}{{badge("mute", t("auditModCmt", "评论"))}}
-{{- else if mod == "cart"}}{{badge("mute", t("auditModCart", "购物车"))}}
-{{- else if mod == "membership"}}{{badge("mute", t("auditModMbr", "会员"))}}
-{{- else if mod == "navigation"}}{{badge("mute", t("auditModNav", "导航"))}}
-{{- else if mod == "webhook"}}{{badge("mute", t("auditModHook", "Webhook"))}}
-{{- else if mod == ""}}{{badge("mute", t("auditModOther", "其他"))}}
-{{- else}}{{badge("mute", mod)}}{{end -}}
-{{end}}
+{{block auditModBadge(mod)}}<span x-badge tone="mute">{{yield auditModLabel(mod=mod)}}</span>{{end}}
 
 {{block auditStatusOptions(selected)}}
 <option value="2xx"{{if selected == "2xx"}} selected{{end}}>{{ t("auditSt2xx", "2xx 成功") }}</option>

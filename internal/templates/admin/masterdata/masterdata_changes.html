@@ -26,7 +26,7 @@
 
     {{if isset(.Err)}}{{if .Err != ""}}
     {* 前缀按来源分：装载失败时是「整页数据没取到」，说成「部分」会让人以为还有一部分可看。 *}
-    <p class="badge badge-warning" role="alert">{{if isset(.LoadFailed) && .LoadFailed}}{{ t("mdLoadFailLead", "页面数据未取到：") }}{{else}}{{ t("mdPartialError", "部分数据未取到：") }}{{end}}{{.Err}}</p>
+    <div x-alert tone="warning" live="assertive">{{if isset(.LoadFailed) && .LoadFailed}}{{ t("mdLoadFailLead", "页面数据未取到：") }}{{else}}{{ t("mdPartialError", "部分数据未取到：") }}{{end}}{{.Err}}</div>
     {{end}}{{end}}
 
     <section x-list-filter>
@@ -128,13 +128,13 @@
                             <td data-label="{{ t("mdColNew", "新值") }}"><span title="{{r.NewValue}}">{{truncateWidth(r.NewValue, 24)}}</span></td>
                             <td t:data-label="mdColOrigin|来源">
                                 <template x-switch="r.Origin">
-                                    <template x-case="product">{{badge("mute", t("mdOriginProduct", "商品"))}}</template>
-                                    <template x-case="variant">{{badge("mute", t("mdOriginVariant", "变体"))}}</template>
-                                    <template x-case="variant_generate">{{badge("mute", t("mdOriginVarGen", "变体生成"))}}</template>
-                                    <template x-case="pricing">{{badge("info", t("mdOriginPricing", "调价"))}}</template>
-                                    <template x-case="receipt">{{badge("info", t("mdOriginReceipt", "入库"))}}</template>
-                                    <template x-case="source">{{badge("info", t("mdOriginSource", "货源"))}}</template>
-                                    <template x-default>{{badge("mute", r.Origin)}}</template>
+                                    <template x-case="product"><span x-badge tone="mute" t="mdOriginProduct">商品</span></template>
+                                    <template x-case="variant"><span x-badge tone="mute" t="mdOriginVariant">变体</span></template>
+                                    <template x-case="variant_generate"><span x-badge tone="mute" t="mdOriginVarGen">变体生成</span></template>
+                                    <template x-case="pricing"><span x-badge tone="info" t="mdOriginPricing">调价</span></template>
+                                    <template x-case="receipt"><span x-badge tone="info" t="mdOriginReceipt">入库</span></template>
+                                    <template x-case="source"><span x-badge tone="info" t="mdOriginSource">货源</span></template>
+                                    <template x-default><span x-badge tone="mute">{{r.Origin}}</span></template>
                                 </template>
                             </td>
                             <td data-label="{{ t("mdColOperator", "操作人") }}">{{r.OperatorID}}</td>

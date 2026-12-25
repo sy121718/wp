@@ -22,7 +22,7 @@
        shell.RenderJump 渲染整页提示，不再经 ?err= / ?ok= 回带 —— 前缀「上一次操作未完成：」
        随之退役（它描述的正是那条已被删除的通道）。 *}
     {{if .HasErr}}
-    <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>
+    <div x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
     {{end}}
 
     {{if not .HasDetail}}
@@ -53,16 +53,7 @@
             <div class="kv-item"><dt>{{ t("custDtlLoginAt", "最近登录") }}</dt><dd>{{lastLogin}}</dd></div>
             <div class="kv-item"><dt>{{ t("custDtlLoginIP", "最近登录 IP") }}</dt><dd>{{.LastLoginIP}}{{if .LastLoginLocation}} · {{.LastLoginLocation}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("custDtlBadLogin", "登录失败次数") }}</dt><dd>{{.LoginFailureCount}}</dd></div>
-            <div class="kv-item">
-                <dt>{{ t("custDtlLockSt", "锁定状态") }}</dt>
-                <dd>
-                    {{if .Locked}}
-                    {{badge("warning", t("custLockLocked", "已锁定"))}}{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}
-                    {{else}}
-                    {{badge("mute", t("custLockCleared", "未锁定"))}}
-                    {{end}}
-                </dd>
-            </div>
+            <div class="kv-item"><dt>{{ t("custDtlLockSt", "锁定状态") }}</dt><dd>{{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}</dd></div>
         </dl>
         {{if isset(.LockHintKey)}}<p class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>{{end}}
     </section>
@@ -95,25 +86,22 @@
         </div>
         {{else if .HasSummary}}
         <div class="action-row">
-            {{badge("mute", sprintf("%v%v", t("custOrdNumLead", "订单数 "), .OrderCount))}}
-            {{badge("success", sprintf("%v%v%v", t("custOrdPaidLead", "计入消费 "), .PaidOrderCount, t("custOrdPaidTail", " 单")))}}
-            {{badge("info", sprintf("%v%v", t("custSpendLead", "累计消费 ¥"), .TotalAmountLabel))}}
+            <span x-badge tone="mute">{{t("custOrdNumLead", "订单数 ")}}{{.OrderCount}}</span>
+            <span x-badge tone="success">{{t("custOrdPaidLead", "计入消费 ")}}{{.PaidOrderCount}}{{t("custOrdPaidTail", " 单")}}</span>
+            <span x-badge tone="info">{{t("custSpendLead", "累计消费 ¥")}}{{.TotalAmountLabel}}</span>
         </div>
-        <dl class="kv">
-            <div class="kv-item kv-item--wide">
-                <dt>{{ t("custOrdLastAt", "最近一单") }}</dt>
+        <dl x-data-list>
+            <div x-data-cell :label='t("custOrdLastAt", "最近一单")' wide>
                 {* 判据用契约里的显式布尔 HasOrders（0 单 + 0 元与「查不到」在数字上无法区分），
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
                    （订单页靠这个参数展开详情，不新开路由）。 *}
-                <dd>
-                    {{if .HasOrders}}
-                        <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID) }}"><code>{{.LastOrderNo}}</code></a>
-                        · {{if isset(.LastOrderStatusKey)}}{{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}}
-                        · {{dateTime(.LastOrderTime)}}
-                    {{else}}
-                        {{ t("custOrdNoOrder", "这个客户在当前工程里还没有下过单。") }}
-                    {{end}}
-                </dd>
+                {{if .HasOrders}}
+                    <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID) }}"><code>{{.LastOrderNo}}</code></a>
+                    · {{if isset(.LastOrderStatusKey)}}{{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}}
+                    · {{dateTime(.LastOrderTime)}}
+                {{else}}
+                    {{ t("custOrdNoOrder", "这个客户在当前工程里还没有下过单。") }}
+                {{end}}
             </div>
         </dl>
         {{end}}
@@ -134,21 +122,15 @@
         {{if .MembershipNoticeFallback && .MembershipNoticeFallback != .MembershipNoticeKey}}{{noticeFallback = .MembershipNoticeFallback}}{{end}}
         <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
         {{else if isset(.HasMembership) && .HasMembership}}
-        <dl class="kv">
-            <div class="kv-item">
-                <dt>{{ t("custMbrTier", "当前等级") }}</dt>
-                <dd>
-                    {{badge("info", .MembershipTierName)}}
-                    {{if .MembershipIsDefault}}{{badge("mute", t("custMbrDefTier", "默认等级（这个客户还没有会员归属）"))}}{{end}}
-                </dd>
+        <dl x-data-list>
+            <div x-data-cell :label='t("custMbrTier", "当前等级")'>
+                <span x-badge tone="info">{{.MembershipTierName}}</span>
+                <span x-if=".MembershipIsDefault" x-badge tone="mute" t="custMbrDefTier">默认等级（这个客户还没有会员归属）</span>
             </div>
-            <div class="kv-item">
-                <dt>{{ t("custMbrBenefits", "权益") }}</dt>
-                <dd>
-                    {{if .MembershipFreeShipping}}{{badge("success", t("custMbrFreeShip", "免运费"))}}{{end}}
-                    {{if .MembershipDiscountPercent}}{{badge("info", sprintf("%v %v%%", t("custMbrDiscount", "折扣"), .MembershipDiscountPercent))}}{{end}}
-                    {{if !.MembershipFreeShipping && !.MembershipDiscountPercent}}{{badge("mute", t("custMbrNoPerks", "该等级没有配置权益"))}}{{end}}
-                </dd>
+            <div x-data-cell :label='t("custMbrBenefits", "权益")'>
+                <span x-if=".MembershipFreeShipping" x-badge tone="success" t="custMbrFreeShip">免运费</span>
+                <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{sprintf("%v %v%%", t("custMbrDiscount", "折扣"), .MembershipDiscountPercent)}}</span>
+                <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" x-badge tone="mute" t="custMbrNoPerks">该等级没有配置权益</span>
             </div>
         </dl>
         {{end}}

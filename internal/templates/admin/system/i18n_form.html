@@ -29,7 +29,7 @@
             <input type="hidden" name="action" value="{{if .Entry}}update{{else}}create{{end}}">
             {{if .Entry}}
             <p class="form-hint">{{ t("lngHintSeedMeta", "分类 / 备注 / 作用域 / 状态码随出厂词库同步；这里只改译文。") }}
-                {{if e.Customized}}{{ badge("warning", t("lngEditedTag", "已改")) }}{{end}}
+                {{if e.Customized}}<span x-badge tone="warn" t="lngEditedTag">已改</span>{{end}}
             </p>
             {{end}}
             <div class="form-grid">

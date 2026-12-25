@@ -42,9 +42,9 @@
 
     {{end}}
     {{if .InvalidIDs || .InvalidProject}}
-    <p class="badge badge-warning" role="alert">{{ t("sysErrBadParam", "请检查筛选条件") }}</p>
+    <div x-alert tone="warning" live="assertive">{{ t("sysErrBadParam", "请检查筛选条件") }}</div>
     {{else if .OpsFailed || .SetsFailed}}
-    <p class="badge badge-warning" role="alert">{{ t("ErrInternal", "操作日志加载失败，请稍后重试") }}</p>
+    <div x-alert tone="warning" live="assertive">{{ t("ErrInternal", "操作日志加载失败，请稍后重试") }}</div>
     {{end}}
 
     {{if !isSetTab}}
@@ -98,7 +98,7 @@
         {{if !.InvalidIDs && !.OpsFailed}}
         <section x-list-card>
             <template x-slot="actions">
-                {{badge("mute", t("auditTotal", "共") + " " + sprintf("%v", .Ops.Page.Total))}}
+                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{sprintf("%v", .Ops.Page.Total)}}</span>
             </template>
             <span hidden data-export-url="/admin/system/audit-logs/export" data-export-fields='[{"key":"time","label":"时间"},{"key":"operator","label":"操作人"},{"key":"operatorId","label":"操作人ID"},{"key":"method","label":"HTTP方法"},{"key":"module","label":"模块"},{"key":"action","label":"动作"},{"key":"path","label":"请求路径"},{"key":"status","label":"状态码"},{"key":"latencyMs","label":"耗时(ms)"},{"key":"ip","label":"客户端IP"},{"key":"query","label":"脱敏参数"},{"key":"userAgent","label":"User-Agent"}]'></span>
             <table x-table class="data-table" :selectable="true">
@@ -117,18 +117,18 @@
                         </td></tr>
                         {{else}}
                         {{range _, row := .Ops.Rows}}
-                        {{actTone := "mute"}}{{actLabel := row.ActionKind}}
-                        {{if row.ActionKind == "login"}}{{actTone = "info"}}{{actLabel = t("auditActLogin", "登录")}}
-                        {{else if row.ActionKind == "logout"}}{{actTone = "mute"}}{{actLabel = t("auditActLogout", "退出")}}
-                        {{else if row.ActionKind == "export"}}{{actTone = "info"}}{{actLabel = t("auditActExport", "导出")}}
-                        {{else if row.ActionKind == "delete"}}{{actTone = "danger"}}{{actLabel = t("auditActDelete", "删除")}}
-                        {{else if row.ActionKind == "save"}}{{actTone = "mute"}}{{actLabel = t("auditActSave", "保存")}}
-                        {{else if row.ActionKind == "create"}}{{actTone = "info"}}{{actLabel = t("auditActCreate", "新增")}}
-                        {{else if row.ActionKind == "update"}}{{actTone = "mute"}}{{actLabel = t("auditActUpdate", "修改")}}
-                        {{else if row.ActionKind == "test"}}{{actTone = "mute"}}{{actLabel = t("auditActTest", "检测")}}
-                        {{else if row.ActionKind == "enable"}}{{actTone = "success"}}{{actLabel = t("auditActEnable", "启用")}}
-                        {{else if row.ActionKind == "disable"}}{{actTone = "warning"}}{{actLabel = t("auditActDisable", "停用")}}
-                        {{else if row.ActionKind == "verify"}}{{actTone = "info"}}{{actLabel = t("auditActVerify", "验证")}}{{end}}
+                        {{actLabel := row.ActionKind}}
+                        {{if row.ActionKind == "login"}}{{actLabel = t("auditActLogin", "登录")}}
+                        {{else if row.ActionKind == "logout"}}{{actLabel = t("auditActLogout", "退出")}}
+                        {{else if row.ActionKind == "export"}}{{actLabel = t("auditActExport", "导出")}}
+                        {{else if row.ActionKind == "delete"}}{{actLabel = t("auditActDelete", "删除")}}
+                        {{else if row.ActionKind == "save"}}{{actLabel = t("auditActSave", "保存")}}
+                        {{else if row.ActionKind == "create"}}{{actLabel = t("auditActCreate", "新增")}}
+                        {{else if row.ActionKind == "update"}}{{actLabel = t("auditActUpdate", "修改")}}
+                        {{else if row.ActionKind == "test"}}{{actLabel = t("auditActTest", "检测")}}
+                        {{else if row.ActionKind == "enable"}}{{actLabel = t("auditActEnable", "启用")}}
+                        {{else if row.ActionKind == "disable"}}{{actLabel = t("auditActDisable", "停用")}}
+                        {{else if row.ActionKind == "verify"}}{{actLabel = t("auditActVerify", "验证")}}{{end}}
                         <tr>
                             <td x-row-check :value="row.ID"></td>
                             <td class="text-mute text-sm tabular-nums" data-label="{{ t("auditColTime", "时间") }}">{{dateTimeSecond(row.CreateTime)}}</td>
@@ -136,7 +136,20 @@
                                 {{if row.OperatorName}}{{row.OperatorName}}{{else if row.OperatorID > 0}}#{{row.OperatorID}}{{else}}<span class="text-mute">{{ t("auditAnon", "未登录") }}</span>{{end}}
                             </td>
                             <td data-label="{{ t("auditColAct", "动作") }}">
-                                {{badge(actTone, actLabel)}}
+                                <template x-switch="row.ActionKind">
+                                    <template x-case="login"><span x-badge tone="info" t="auditActLogin">登录</span></template>
+                                    <template x-case="logout"><span x-badge tone="mute" t="auditActLogout">退出</span></template>
+                                    <template x-case="export"><span x-badge tone="info" t="auditActExport">导出</span></template>
+                                    <template x-case="delete"><span x-badge tone="danger" t="auditActDelete">删除</span></template>
+                                    <template x-case="save"><span x-badge tone="mute" t="auditActSave">保存</span></template>
+                                    <template x-case="create"><span x-badge tone="info" t="auditActCreate">新增</span></template>
+                                    <template x-case="update"><span x-badge tone="mute" t="auditActUpdate">修改</span></template>
+                                    <template x-case="test"><span x-badge tone="mute" t="auditActTest">检测</span></template>
+                                    <template x-case="enable"><span x-badge tone="success" t="auditActEnable">启用</span></template>
+                                    <template x-case="disable"><span x-badge tone="warn" t="auditActDisable">停用</span></template>
+                                    <template x-case="verify"><span x-badge tone="info" t="auditActVerify">验证</span></template>
+                                    <template x-default><span x-badge tone="mute">{{row.ActionKind}}</span></template>
+                                </template>
                                 <span class="audit-method-tag">{{row.Method}}</span>
                             </td>
                             <td data-label="{{ t("auditColMod", "模块") }}">
@@ -144,7 +157,7 @@
                             </td>
                             <td class="audit-path-cell text-sm" data-label="{{ t("auditColPath", "请求路径") }}" title="{{row.Path}}"><code>{{row.Path}}</code></td>
                             <td class="tabular-nums" data-label="{{ t("auditColRes", "状态 / 耗时") }}">
-                                {{if row.StatusCode >= 500}}{{badge("danger", sprintf("%v", row.StatusCode))}}{{else if row.StatusCode >= 400}}{{badge("warning", sprintf("%v", row.StatusCode))}}{{else}}{{badge("success", sprintf("%v", row.StatusCode))}}{{end}}
+                                {{if row.StatusCode >= 500}}<span x-badge tone="danger">{{sprintf("%v", row.StatusCode)}}</span>{{else if row.StatusCode >= 400}}<span x-badge tone="warn">{{sprintf("%v", row.StatusCode)}}</span>{{else}}<span x-badge tone="success">{{sprintf("%v", row.StatusCode)}}</span>{{end}}
                                 <span class="text-mute text-sm">{{row.LatencyMs}} ms</span>
                             </td>
                             <td data-label="{{ t("auditColDet", "详情") }}" class="peek-cell">
@@ -215,7 +228,7 @@
         {{if !.InvalidProject && !.SetsFailed}}
         <section x-list-card>
             <template x-slot="actions">
-                {{badge("mute", t("auditTotal", "共") + " " + sprintf("%v", .Sets.Page.Total))}}
+                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{sprintf("%v", .Sets.Page.Total)}}</span>
             </template>
             <table x-table class="data-table">
                 <template x-slot="head">

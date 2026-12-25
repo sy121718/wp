@@ -39,17 +39,17 @@
        渲染整页提示，不再经 ?err= / ?ok= / ?done= 回带 —— 前缀「上一次操作未完成：」随之退役
        （它描述的正是那条已被删除的通道），文案本身已是完整句子。 *}
     {{if .HasErr}}
-    <p class="badge badge-warning" role="alert">{{if .ErrKey == "custFiltSegNA"}}{{t("custFiltSegNA", "按消费分段筛选暂时不可用（数据没接上），请先用其它条件。")}}
-    {{else if .ErrKey == "custFiltRfmNA"}}{{t("custFiltRfmNA", "按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。")}}
-    {{else if .ErrKey == "custFiltActNA"}}{{t("custFiltActNA", "按活跃度筛选暂时不可用（数据没接上），请先用其它条件。")}}
-    {{else if .ErrKey == "custFiltTierNA"}}{{t("custFiltTierNA", "按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。")}}
-    {{else if .ErrKey == "custFiltTierCut"}}{{t("custFiltTierCut", "该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。")}}
-    {{else}}{{ t(.ErrKey, .ErrFallback) }}{{end}}</p>
+    <div x-alert tone="warning" live="assertive"><template x-switch=".ErrKey">
+        <template x-case="custFiltSegNA"><span t="custFiltSegNA">按消费分段筛选暂时不可用（数据没接上），请先用其它条件。</span></template>
+        <template x-case="custFiltRfmNA"><span t="custFiltRfmNA">按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。</span></template>
+        <template x-case="custFiltActNA"><span t="custFiltActNA">按活跃度筛选暂时不可用（数据没接上），请先用其它条件。</span></template>
+        <template x-case="custFiltTierNA"><span t="custFiltTierNA">按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。</span></template>
+        <template x-case="custFiltTierCut"><span t="custFiltTierCut">该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。</span></template>
+        <template x-default>{{ t(.ErrKey, .ErrFallback) }}</template>
+    </template></div>
     {{end}}
     {{if .CapabilityMissing}}
-    <p class="badge badge-warning" role="alert">
-        {{ t("custListNoCap", "客户管理能力没有接进来（装配问题），下面只有页面框架。请联系开发确认用户模块的后台契约是否已注入 —— 页面本身没有问题。") }}
-    </p>
+    <div x-alert tone="warning" live="assertive">{{ t("custListNoCap", "客户管理能力没有接进来（装配问题），下面只有页面框架。请联系开发确认用户模块的后台契约是否已注入 —— 页面本身没有问题。") }}</div>
     {{end}}
 
     {* ===== 状态计数 + 组合筛选（工具行） ===== *}
@@ -243,7 +243,7 @@
                        服务端只给状态值与「标签 key + 兜底」，未知取值落 mute。 *}
                     {{yield customerStatusBadge(status=r.Status, labelKey=r.StatusLabelKey, labelFallback=r.StatusLabelFallback)}}
                     {{if r.Locked}}
-                    <div class="hint">{{badge("warning", t("custStLocked", "已锁定"))}}{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
+                    <div class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
                     {{end}}
                 </td>
                 <td data-label="{{t("custLastLogin", "最近登录")}}">

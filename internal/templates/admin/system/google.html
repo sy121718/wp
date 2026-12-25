@@ -31,7 +31,7 @@
         </p>
         <p class="form-hint">
             {{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}
-            {{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}
+            {{if .Connected}} · <span x-badge tone="ok" t="seoConnected">已连接</span>{{end}}
         </p>
 
         {{if .Configured && canSaveGoogle}}

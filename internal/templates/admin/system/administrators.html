@@ -81,10 +81,10 @@
                 <td t:data-label="admColEmail|邮箱">{{if a.Email}}{{a.Email}}{{end}}</td>
                 <td t:data-label="admColPhone|手机号">{{if a.Phone}}{{a.Phone}}{{end}}</td>
                 <td t:data-label="admColStatus|状态">
-                    {{if a.Status == 1}}{{badge("success", t("admStatusOn", "启用"))}}
-                    {{else if a.Status == 2}}{{badge("danger", t("admStatusOff", "禁用"))}}
-                    {{else if a.Status == 3}}{{badge("danger", t("admStatusBanned", "封禁"))}}
-                    {{else}}{{badge("mute", t("admStatusUnk", "未知"))}}{{end}}
+                    {{if a.Status == 1}}<span x-badge tone="success" t="admStatusOn">启用</span>
+                    {{else if a.Status == 2}}<span x-badge tone="danger" t="admStatusOff">禁用</span>
+                    {{else if a.Status == 3}}<span x-badge tone="danger" t="admStatusBanned">封禁</span>
+                    {{else}}<span x-badge tone="mute" t="admStatusUnk">未知</span>{{end}}
                 </td>
                 <td x-row-actions>
                     {{if canRoleList}}

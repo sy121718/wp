@@ -101,7 +101,7 @@
                             {{else}}
                             <code>{{row.Key}}</code>
                             {{end}}
-                            {{if row.Customized}} {{badge("warning", t("lngEditedTag", "已改"))}}{{end}}
+                            {{if row.Customized}} <span x-badge tone="warn" t="lngEditedTag">已改</span>{{end}}
                         </td>
                         <td data-label="{{ t("lngLblScope", "作用域") }}"><code>{{row.Scope}}</code></td>
                         <td data-label="{{ t("lngLblCategory", "分类") }}">{{row.Category}}</td>
@@ -109,8 +109,8 @@
                         <td class="cell-wrap">
                             <div class="cell-head">
                                 {{if canManage && !cell.Missing}}<input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}
-                                {{if cell.Missing}}{{badge("warning", t("lngCellMissing", "缺译"))}}{{end}}
-                                {{if cell.Customized}}{{if cell.HasDefault}}{{badge("info", t("lngEditedTag", "已改"))}}{{end}}{{end}}
+                                {{if cell.Missing}}<span x-badge tone="warn" t="lngCellMissing">缺译</span>{{end}}
+                                {{if cell.Customized && cell.HasDefault}}<span x-badge tone="info" t="lngEditedTag">已改</span>{{end}}
                             </div>
                             {{if canManage}}
                             <form method="post" action="/api/i18n/save" data-write-target="#i18n-write-result" data-write-swap="innerHTML"

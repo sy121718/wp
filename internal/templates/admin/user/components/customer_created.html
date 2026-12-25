@@ -4,18 +4,15 @@
    口令只在这里出现一次（服务端生成时）：界面把它显示成可复制的等宽文本，
    让运营当场转交；刷新后就再也没有第二次机会看到明文。 *}
 <div class="stack">
-    <p class="badge badge-success" role="status">{{t("custCreateDone", "客户已创建：{name}", map("name", .Username))}}</p>
-    <dl class="kv">
-        <div class="kv-item"><dt>{{t("admFieldLogin", "用户名")}}</dt><dd><code>{{.Username}}</code></dd></div>
-        <div class="kv-item"><dt>{{t("admFieldEmail", "邮箱")}}</dt><dd>{{.Email}}</dd></div>
+    <div x-alert tone="success" live="polite">{{t("custCreateDone", "客户已创建：{name}", map("name", .Username))}}</div>
+    <dl x-data-list>
+        <div x-data-cell :label='t("admFieldLogin", "用户名")'><code>{{.Username}}</code></div>
+        <div x-data-item :label='t("admFieldEmail", "邮箱")' :value=".Email"></div>
         {{if .Password}}
-        <div class="kv-item kv-item--wide">
-            <dt>{{t("custPwdLabel", "初始密码")}}</dt>
-            <dd>
-                <code id="customer-created-password">{{.Password}}</code>
-                <button type="button" class="btn btn-sm btn-ghost" data-copy="#customer-created-password">{{t("wbBrCopy", "复制")}}</button>
-                <p class="hint">{{t("custPwdOnce", "这串口令只显示这一次，请立即转交给客户。")}}</p>
-            </dd>
+        <div x-data-cell :label='t("custPwdLabel", "初始密码")' wide>
+            <code id="customer-created-password">{{.Password}}</code>
+            <button type="button" class="btn btn-sm btn-ghost" data-copy="#customer-created-password">{{t("wbBrCopy", "复制")}}</button>
+            <p class="hint">{{t("custPwdOnce", "这串口令只显示这一次，请立即转交给客户。")}}</p>
         </div>
         {{end}}
     </dl>

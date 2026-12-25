@@ -9,26 +9,20 @@
     <section x-list-card :title='t("seoDbExt", "数据库扩展")'>
         <div class="card-body">
             <p class="form-hint">{{t("seoExtProfile", "检索档位")}}：{{if .Enhanced}}{{t("seoExtEnhanced", "增强档")}}{{else}}{{t("seoExtStandard", "标准档")}}{{end}}</p>
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("seoDbExt", "数据库扩展")}}">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>{{t("seoExtName", "扩展")}}</th>
-                            <th>{{t("seoExtInstalled", "已安装")}}</th>
-                            <th>{{t("seoExtAvailable", "可安装")}}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {{range .Rows}}
-                        <tr>
-                            <td data-label="{{t("seoExtName", "扩展")}}"><code>{{.Name}}</code></td>
-                            <td data-label="{{t("seoExtInstalled", "已安装")}}">{{if .Installed}}{{.Installed}}{{else}}—{{end}}</td>
-                            <td data-label="{{t("seoExtAvailable", "可安装")}}">{{if .Available}}{{.Available}}{{else}}—{{end}}</td>
-                        </tr>
-                        {{end}}
-                    </tbody>
-                </table>
-            </div>
+            <table x-table class="data-table" :ariaLabel='t("seoDbExt", "数据库扩展")'>
+                <template x-slot="head">
+                    <th t="seoExtName">扩展</th>
+                    <th t="seoExtInstalled">已安装</th>
+                    <th t="seoExtAvailable">可安装</th>
+                </template>
+                {{range .Rows}}
+                <tr>
+                    <td t:data-label="seoExtName|扩展"><code>{{.Name}}</code></td>
+                    <td t:data-label="seoExtInstalled|已安装">{{if .Installed}}{{.Installed}}{{else}}—{{end}}</td>
+                    <td t:data-label="seoExtAvailable|可安装">{{if .Available}}{{.Available}}{{else}}—{{end}}</td>
+                </tr>
+                {{end}}
+            </table>
             <p class="form-hint">{{t("seoExtCmd", "初始化命令")}}：<code>{{.InstallCmd}}</code></p>
         </div>
     </section>

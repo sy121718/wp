@@ -141,11 +141,13 @@
                     <td data-label="{{ t("fxColRate", "汇率") }}">{{if l.Rate}}{{ l.Rate }}{{else}}—{{end}}</td>
                     <td data-label="{{ t("fxColDev", "偏离") }}">{{if l.DeviationPct}}{{ l.DeviationPct }}%{{else}}—{{end}}</td>
                     <td data-label="{{ t("fxColStatus", "状态") }}">
-                        {{if l.Status == "ok"}}{{badge("success", t("fxStOk", "成功"))}}
-                        {{else if l.Status == "failed"}}{{badge("danger", t("fxStFail", "失败"))}}
-                        {{else if l.Status == "pending_review"}}{{badge("warning", t("fxStPending", "待确认"))}}
-                        {{else if l.Status == "approved"}}{{badge("info", t("fxStApproved", "已确认"))}}
-                        {{else}}{{badge("mute", t("fxStIgnored", "已忽略"))}}{{end}}
+                        <template x-switch="l.Status">
+                            <template x-case="ok"><span x-badge tone="success" t="fxStOk">成功</span></template>
+                            <template x-case="failed"><span x-badge tone="danger" t="fxStFail">失败</span></template>
+                            <template x-case="pending_review"><span x-badge tone="warn" t="fxStPending">待确认</span></template>
+                            <template x-case="approved"><span x-badge tone="info" t="fxStApproved">已确认</span></template>
+                            <template x-default><span x-badge tone="mute" t="fxStIgnored">已忽略</span></template>
+                        </template>
                     </td>
                     <td x-row-actions>
                         {{if l.Status == "pending_review"}}

@@ -18,14 +18,11 @@
         {{range _, s := .Sections}}
         <section class="card card-body">
             <h2 class="diag-card-title"><span class="diag-dot {{if s.Status == "ok"}}is-ok{{else}}is-off{{end}}" aria-hidden="true"></span><span>{{ s.Title }}</span></h2>
-            <p>{{if s.Status == "ok"}}{{ badge("success", t("diagOk", "正常")) }}{{else}}{{ badge("mute", t("diagOff", "未启用")) }}{{end}}</p>
+            <p><span x-if='s.Status == "ok"' x-badge tone="success" t="diagOk">正常</span><span x-if='s.Status != "ok"' x-badge tone="mute" t="diagOff">未启用</span></p>
             {{if len(s.Metrics) > 0}}
-            <dl class="kv">
+            <dl x-data-list>
                 {{range _, m := s.Metrics}}
-                <div class="kv-item">
-                    <dt>{{ m.Label }}</dt>
-                    <dd>{{ m.Value }}</dd>
-                </div>
+                <div x-data-item :label="m.Label" :value="m.Value"></div>
                 {{end}}
             </dl>
             {{end}}

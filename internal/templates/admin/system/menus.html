@@ -126,16 +126,16 @@
                         {{m.Title}}
                         {{end}}
                         {{if isset(.SearchMode) && .SearchMode && isset(m.Matched)}}
-                            {{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}
+                            {{if m.Matched}} <span x-badge tone="info">{{t("menuFindMatched", "匹配")}}</span>
                             {{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}
                         {{end}}
                     </div>
                 </td>
                 <td t:data-label="menuColType|类型">
-                    {{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}
-                    {{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "内部路由")}}</span>
-                    {{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}
-                    {{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}
+                    {{if m.Type == 1}}<span x-badge tone="mute">{{t("menuTypeDir", "目录")}}</span>
+                    {{else if m.Type == 2}}<span x-badge tone="info">{{t("menuTypeMenu", "内部路由")}}</span>
+                    {{else if m.Type == 5}}<span x-badge tone="mute">{{t("menuTypeLink", "外链")}}</span>
+                    {{else}}<span x-badge tone="mute">{{t("menuTypeUnknown", "未知")}}</span>{{end}}
                 </td>
                 <td t:data-label="resNav|导航">{{if (m.IsHidden ?? 0) == 1}}{{t("resHidden", "隐藏")}}{{else}}{{t("resShown", "显示")}}{{end}}</td>
                 <td class="text-mute" t:data-label="menuColPath|路径">
@@ -144,7 +144,7 @@
                     {{else if m.Type == 1}}—
                     {{else}}{{t("resNoJump", "不跳转")}}{{end}}
                 </td>
-                <td t:data-label="menuColStatus|状态">{{if m.Status == 1}}{{badge("success", t("menuStatusOn", "启用"))}}{{else}}{{badge("mute", t("menuStatusOff", "禁用"))}}{{end}}</td>
+                <td t:data-label="menuColStatus|状态"><span x-if="m.Status == 1" x-badge tone="success">{{t("menuStatusOn", "启用")}}</span><span x-if="m.Status != 1" x-badge tone="mute">{{t("menuStatusOff", "禁用")}}</span></td>
                 <td t:data-label="menuColSort|排序">{{m.SortOrder}}</td>
                 <td x-row-actions>
                     {{if canUpdate}}
