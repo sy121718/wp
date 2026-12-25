@@ -174,6 +174,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	// 老地址：532 迁移把「AI 模型」菜单并进了 /admin/ai/sessions?tab=models，
 	// 这条留着只为旧书签不 404，渲染的是同一个页面（不发 302）。
 	adminPages.GET("/ai/providers", mw.PageAuthz("/api/ai/provider/list"), h.ProvidersPage).Name("admin.ai.aiProviders")
+	adminPages.Group("").JSON().GET("/ai/provider/models/lookup", mw.CasbinMiddlewareForPathAs("/api/ai/provider/list", http.MethodGet), h.LookupModel).Name("admin.ai.providerModelLookup")
 
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
 	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), h.SessionsPage).Name("admin.ai.aiSessions")

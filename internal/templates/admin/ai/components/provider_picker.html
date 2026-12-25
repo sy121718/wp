@@ -43,6 +43,11 @@
                     <label class="var-value ai-picker-row" data-filter-text="{{id}}">
                         <input type="checkbox" name="modelIds" value="{{id}}" data-check-item{{if has(.Existing, id)}} disabled{{end}}>
                         <code>{{id}}</code>
+                        {{if isset(.CandidateSpecs) && isset(.CandidateSpecs[id])}}
+                        {{spec := .CandidateSpecs[id]}}
+                        {{if spec.ContextWindow > 0}}<span x-badge tone="info">{{if spec.ContextWindow >= 1000000}}{{spec.ContextWindow / 1000000}}M{{else}}{{spec.ContextWindow / 1000}}K{{end}}</span>{{end}}
+                        {{if has(spec.InputTypes, "image")}}<span x-badge tone="ok">{{t("aiInputImage", "图片")}}</span>{{end}}
+                        {{end}}
                         {{if has(.Existing, id)}}<span x-badge tone="mute" t="aiPickInCatalog">已在目录</span>{{end}}
                     </label>
                     {{end}}

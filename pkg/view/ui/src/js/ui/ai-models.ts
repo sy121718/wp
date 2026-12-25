@@ -105,12 +105,60 @@
     function addRow(host: Element) {
         var rowsHost = host.querySelector('[data-models-rows]');
         if (!rowsHost) { return false; }
-        var node = buildRow({ id: '', displayName: '', contextWindow: '', maxOutputTokens: '', inputTypes: [] },
+        var node = buildRow({ id: '', displayName: '', contextWindow: '', maxOutputTokens: '', inputTypes: ['text'] },
             rowsHost.querySelectorAll(':scope > .ai-model-row').length);
         if (!node) { return false; }
         rowsHost.appendChild(node);
         syncEmpty(host);
         return true;
+    }
+
+    // 输入模型 ID 后，如果该行规格仍为空/0，则自动向内置官方目录查默认参数并回填。
+    function maybeAutoFillModelRow(input: HTMLInputElement) {
+        var fetchFn = typeof global.fetch === 'function' ? global.fetch.bind(global) : null;
+        if (!fetchFn) { return; }
+        var modelId = str(input.value).trim();
+        if (!modelId) { return; }
+        var row = input.closest ? input.closest('.ai-model-row') : null;
+        var host = input.closest ? input.closest(HOST_SEL) : null;
+        if (!row || !host) { return; }
+        var lookupURL = host.getAttribute('data-model-lookup-url') || '';
+        var providerKey = host.getAttribute('data-provider-key') || '';
+        if (!lookupURL) { return; }
+        var curCtx = numOf(row, '[name="modelContextWindow"]');
+        var curOut = numOf(row, '[name="modelMaxOutputTokens"]');
+        if (curCtx > 0 || curOut > 0) { return; }
+
+        var sep = lookupURL.indexOf('?') >= 0 ? '&' : '?';
+        var url = lookupURL + sep + 'providerKey=' + encodeURIComponent(providerKey) + '&modelId=' + encodeURIComponent(modelId);
+        void fetchFn(url, { credentials: 'same-origin' })
+            .then(function (resp) { return resp && resp.ok ? resp.json() : null; })
+            .then(function (payload: { data?: { found?: boolean; model?: ModelDraft } } | null) {
+                var d = payload && payload.data;
+                if (!d || !d.found || !d.model) { return; }
+                // 异步返回前用户可能已改了 ID 或手工填了规格，二次核对防误覆盖。
+                if (str(input.value).trim() !== modelId) { return; }
+                if (numOf(row!, '[name="modelContextWindow"]') > 0 || numOf(row!, '[name="modelMaxOutputTokens"]') > 0) { return; }
+                var m = d.model;
+                var nameInput = row!.querySelector<HTMLInputElement>('[name="modelDisplayName"]');
+                if (nameInput && (str(nameInput.value).trim() === '' || str(nameInput.value).trim() === modelId) && m.displayName) {
+                    nameInput.value = str(m.displayName);
+                }
+                var ctxInput = row!.querySelector<HTMLInputElement>('[name="modelContextWindow"]');
+                if (ctxInput && m.contextWindow && Number(m.contextWindow) > 0) {
+                    ctxInput.value = str(m.contextWindow);
+                }
+                var outInput = row!.querySelector<HTMLInputElement>('[name="modelMaxOutputTokens"]');
+                if (outInput && m.maxOutputTokens && Number(m.maxOutputTokens) > 0) {
+                    outInput.value = str(m.maxOutputTokens);
+                }
+                var types = Array.isArray(m.inputTypes) ? (m.inputTypes as string[]) : [];
+                if (types.length > 0) {
+                    setChecked(row!, 'text', types.indexOf('text') >= 0);
+                    setChecked(row!, 'image', types.indexOf('image') >= 0);
+                }
+            })
+            .catch(function () { /* 忽略查询失败，不影响手工编辑 */ });
     }
 
     // removeRow 从本地摘掉一行。草稿行还没落库，删它就是删 DOM —— 不必先问服务端。
@@ -195,6 +243,12 @@
             var host = add.closest(HOST_SEL);
             if (host) { addRow(host); }
         }
+    });
+
+    document.addEventListener('change', function (event) {
+        var target = event.target instanceof HTMLInputElement ? event.target : null;
+        if (!target || target.name !== 'modelId') { return; }
+        maybeAutoFillModelRow(target);
     });
 
     // 模型目录的 payload：模板上声明 data-write-builder="ai-provider-models" 后，

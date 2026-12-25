@@ -22,7 +22,194 @@ type builtinProvider struct {
 	Models  []aidto.ModelEntry
 }
 
-var builtinProviders = buildBuiltinProviders()
+var (
+	builtinProviders       = buildBuiltinProviders()
+	builtinModelExactIndex = buildBuiltinModelIndexes()
+)
+
+type builtinModelIndexes struct {
+	byProviderExact map[string]map[string]aidto.ModelEntry
+	byProviderShort map[string]map[string]aidto.ModelEntry
+	globalExact     map[string]aidto.ModelEntry
+	globalShort     map[string]aidto.ModelEntry
+}
+
+// 官方直连供应商优先顺序：全局查不到同源时，优先采信厂商一手参数而非聚合站。
+var officialDirectProviderOrder = []string{
+	"openai", "anthropic", "google", "deepseek", "xai",
+	"moonshotai", "moonshotai-cn", "zai", "zai-coding-cn",
+	"qwen-token-plan", "qwen-token-plan-cn", "qwen-token-plan-individual",
+	"minimax", "minimax-cn", "mistral", "meta", "xiaomi",
+}
+
+// 常见历史/兼容别名兜底（不写入 presetProviders，保持 41 家 / 1,495 条官方快照计数不变）。
+var legacyModelSpecAliases = map[string]aidto.ModelEntry{
+	"deepseek-chat":     {ID: "deepseek-chat", DisplayName: "DeepSeek Chat", ContextWindow: 128000, MaxOutputTokens: 8192, InputTypes: []string{aienums.InputTypeText}},
+	"deepseek-reasoner": {ID: "deepseek-reasoner", DisplayName: "DeepSeek Reasoner", ContextWindow: 128000, MaxOutputTokens: 65536, InputTypes: []string{aienums.InputTypeText}},
+}
+
+func cloneModelEntry(m aidto.ModelEntry) aidto.ModelEntry {
+	types := make([]string, len(m.InputTypes))
+	copy(types, m.InputTypes)
+	if len(types) == 0 {
+		types = []string{aienums.InputTypeText}
+	}
+	m.InputTypes = types
+	return m
+}
+
+func shortModelKey(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if idx := strings.LastIndex(s, "/"); idx >= 0 && idx+1 < len(s) {
+		return s[idx+1:]
+	}
+	return s
+}
+
+func buildBuiltinModelIndexes() builtinModelIndexes {
+	idx := builtinModelIndexes{
+		byProviderExact: make(map[string]map[string]aidto.ModelEntry, len(presetProviders)),
+		byProviderShort: make(map[string]map[string]aidto.ModelEntry, len(presetProviders)),
+		globalExact:     make(map[string]aidto.ModelEntry, 2048),
+		globalShort:     make(map[string]aidto.ModelEntry, 1024),
+	}
+	register := func(p presetProvider) {
+		exactMap := make(map[string]aidto.ModelEntry, len(p.Models))
+		shortMap := make(map[string]aidto.ModelEntry, len(p.Models))
+		for _, m := range p.Models {
+			k := strings.ToLower(strings.TrimSpace(m.ID))
+			if k == "" {
+				continue
+			}
+			sk := shortModelKey(k)
+			cp := cloneModelEntry(m)
+			if _, ok := exactMap[k]; !ok {
+				exactMap[k] = cp
+			}
+			if _, ok := shortMap[sk]; !ok {
+				shortMap[sk] = cp
+			}
+			if _, ok := idx.globalExact[k]; !ok {
+				idx.globalExact[k] = cp
+			}
+			if _, ok := idx.globalShort[sk]; !ok {
+				idx.globalShort[sk] = cp
+			}
+		}
+		idx.byProviderExact[p.Key] = exactMap
+		idx.byProviderShort[p.Key] = shortMap
+	}
+
+	byKey := make(map[string]presetProvider, len(presetProviders))
+	seen := make(map[string]bool, len(presetProviders))
+	for _, p := range presetProviders {
+		byKey[p.Key] = p
+	}
+	for _, k := range officialDirectProviderOrder {
+		if p, ok := byKey[k]; ok {
+			register(p)
+			seen[k] = true
+		}
+	}
+	for _, p := range presetProviders {
+		if !seen[p.Key] {
+			register(p)
+		}
+	}
+	return idx
+}
+
+// LookupBuiltinModel 按「同供应商精确 → 同供应商短名 → 官方直连全局精确 → 全局短名 → 历史别名」
+// 查找内置官方模型规格，返回深拷贝且保留调用方原始 modelID。
+func LookupBuiltinModel(providerKey, modelID string) (aidto.ModelEntry, bool) {
+	origID := strings.TrimSpace(modelID)
+	if origID == "" {
+		return aidto.ModelEntry{}, false
+	}
+	pk := strings.ToLower(strings.TrimSpace(providerKey))
+	mk := strings.ToLower(origID)
+	sk := shortModelKey(mk)
+
+	found := false
+	var hit aidto.ModelEntry
+	if pk != "" {
+		if m, ok := builtinModelExactIndex.byProviderExact[pk][mk]; ok {
+			hit, found = m, true
+		} else if m, ok := builtinModelExactIndex.byProviderShort[pk][sk]; ok {
+			hit, found = m, true
+		}
+	}
+	if !found {
+		if m, ok := builtinModelExactIndex.globalExact[mk]; ok {
+			hit, found = m, true
+		} else if m, ok := builtinModelExactIndex.globalShort[sk]; ok {
+			hit, found = m, true
+		}
+	}
+	if !found {
+		if m, ok := legacyModelSpecAliases[mk]; ok {
+			hit, found = m, true
+		} else if m, ok := legacyModelSpecAliases[sk]; ok {
+			hit, found = m, true
+		}
+	}
+	if !found {
+		return aidto.ModelEntry{}, false
+	}
+	out := cloneModelEntry(hit)
+	out.ID = origID
+	return out, true
+}
+
+func resolveBuiltinModelEntry(providerKey, modelID string) aidto.ModelEntry {
+	id := strings.TrimSpace(modelID)
+	if spec, ok := LookupBuiltinModel(providerKey, id); ok {
+		return spec
+	}
+	return aidto.ModelEntry{
+		ID:          id,
+		DisplayName: id,
+		InputTypes:  []string{aienums.InputTypeText},
+	}
+}
+
+func enrichModelEntry(providerKey string, m aidto.ModelEntry, remote *aidto.ModelEntry) aidto.ModelEntry {
+	id := strings.TrimSpace(m.ID)
+	m.ID = id
+	spec, hasSpec := LookupBuiltinModel(providerKey, id)
+	hasDisplay := strings.TrimSpace(m.DisplayName) != "" && strings.TrimSpace(m.DisplayName) != id
+	hasExplicitImage := slices.Contains(m.InputTypes, aienums.InputTypeImage)
+	onlyBlankMeta := m.ContextWindow == 0 && m.MaxOutputTokens == 0
+
+	applyFallback := func(fb aidto.ModelEntry) {
+		if !hasDisplay && strings.TrimSpace(fb.DisplayName) != "" {
+			m.DisplayName = fb.DisplayName
+			hasDisplay = strings.TrimSpace(m.DisplayName) != id
+		}
+		if m.ContextWindow <= 0 && fb.ContextWindow > 0 {
+			m.ContextWindow = fb.ContextWindow
+		}
+		if m.MaxOutputTokens <= 0 && fb.MaxOutputTokens > 0 {
+			m.MaxOutputTokens = fb.MaxOutputTokens
+		}
+		if !hasExplicitImage && onlyBlankMeta && len(fb.InputTypes) > 0 {
+			m.InputTypes = append([]string(nil), fb.InputTypes...)
+			hasExplicitImage = slices.Contains(m.InputTypes, aienums.InputTypeImage)
+		}
+	}
+
+	if hasSpec {
+		applyFallback(spec)
+	}
+	if remote != nil {
+		applyFallback(*remote)
+	}
+	if strings.TrimSpace(m.DisplayName) == "" {
+		m.DisplayName = id
+	}
+	m.InputTypes = normalizeInputTypes(m.InputTypes)
+	return m
+}
 
 func buildBuiltinProviders() map[string]builtinProvider {
 	out := make(map[string]builtinProvider, len(presetProviders))
@@ -112,7 +299,8 @@ func modelsToConfig(cfg aimodel.JSONMap, models []aidto.ModelEntry) aimodel.JSON
 	for k, v := range cfg {
 		out[k] = v
 	}
-	rows := make([]map[string]any, 0, len(models))
+	// 用 []any 保持与 Postgres jsonb 回读形状一致，避免 Create 后内存直转 providerOf 时 parseModels 读空。
+	rows := make([]any, 0, len(models))
 	for _, m := range models {
 		rows = append(rows, map[string]any{
 			"id":                m.ID,
@@ -190,6 +378,14 @@ func normalizeInputTypes(in []string) []string {
 }
 
 func mergeCatalog(existing []aidto.ModelEntry, fetched []string) (out []aidto.ModelEntry, added []string) {
+	remote := make([]aidto.ModelEntry, 0, len(fetched))
+	for _, id := range fetched {
+		remote = append(remote, aidto.ModelEntry{ID: id})
+	}
+	return mergeCatalogWithSpecs("", existing, remote)
+}
+
+func mergeCatalogWithSpecs(providerKey string, existing []aidto.ModelEntry, fetched []aidto.ModelEntry) (out []aidto.ModelEntry, added []string) {
 	out = make([]aidto.ModelEntry, 0, len(existing)+len(fetched))
 	seen := make(map[string]struct{}, len(existing)+len(fetched))
 	for _, m := range existing {
@@ -201,7 +397,7 @@ func mergeCatalog(existing []aidto.ModelEntry, fetched []string) (out []aidto.Mo
 	}
 	added = make([]string, 0, len(fetched))
 	for _, raw := range fetched {
-		id := strings.TrimSpace(raw)
+		id := strings.TrimSpace(raw.ID)
 		if id == "" {
 			continue
 		}
@@ -209,11 +405,9 @@ func mergeCatalog(existing []aidto.ModelEntry, fetched []string) (out []aidto.Mo
 			continue
 		}
 		seen[id] = struct{}{}
-		out = append(out, aidto.ModelEntry{
-			ID:          id,
-			DisplayName: id,
-			InputTypes:  []string{aienums.InputTypeText},
-		})
+		rCopy := raw
+		entry := enrichModelEntry(providerKey, aidto.ModelEntry{ID: id}, &rCopy)
+		out = append(out, entry)
 		added = append(added, id)
 	}
 	return out, added
@@ -233,6 +427,12 @@ func (s *Service) SaveModels(ctx context.Context, req *aidto.SaveModelsReq) (res
 	}
 	if current == nil {
 		return nil, ErrProviderNotFound
+	}
+	// 对用户只填了模型 ID、上下文与最大输出均为 0 的空白行，自动补齐内置官方参数；已有非零值绝不覆盖。
+	for i := range models {
+		if models[i].ContextWindow == 0 && models[i].MaxOutputTokens == 0 {
+			models[i] = enrichModelEntry(current.ProviderKey, models[i], nil)
+		}
 	}
 	fields := map[string]any{"config_data": modelsToConfig(current.ConfigData, models)}
 	if err = s.updateWithVersion(ctx, req.ProviderID, req.Version, fields, req.UpdateBy); err != nil {
@@ -274,11 +474,11 @@ func (s *Service) FetchAvailableModels(ctx context.Context, req *aidto.ProviderA
 	if current == nil {
 		return nil, ErrProviderNotFound
 	}
-	ids, perr := s.probeModelIDs(ctx, current)
+	remoteModels, perr := s.probeRemoteModels(ctx, current)
 	if perr != nil {
 		return nil, perr
 	}
-	merged, added := mergeCatalog(parseModels(current.ConfigData), ids)
+	merged, added := mergeCatalogWithSpecs(current.ProviderKey, parseModels(current.ConfigData), remoteModels)
 	fields := map[string]any{"config_data": modelsToConfig(current.ConfigData, merged)}
 	if err = s.updateWithVersion(ctx, req.ProviderID, req.Version, fields, req.UpdateBy); err != nil {
 		return nil, err
@@ -287,10 +487,10 @@ func (s *Service) FetchAvailableModels(ctx context.Context, req *aidto.ProviderA
 	if err != nil {
 		return nil, err
 	}
-	return &aidto.FetchModelsResult{Provider: provider, Added: added, Fetched: len(ids)}, nil
+	return &aidto.FetchModelsResult{Provider: provider, Added: added, Fetched: len(remoteModels)}, nil
 }
 
-func (s *Service) probeModelIDs(ctx context.Context, current *aimodel.AIProviderEntity) (ids []string, err error) {
+func (s *Service) probeRemoteModels(ctx context.Context, current *aimodel.AIProviderEntity) ([]aidto.ModelEntry, error) {
 	baseURL := strings.TrimSpace(current.BaseURL)
 	if baseURL == "" {
 		baseURL = BuiltinBaseURL(current.ProviderKey)
@@ -306,15 +506,14 @@ func (s *Service) probeModelIDs(ctx context.Context, current *aimodel.AIProvider
 	if derr != nil {
 		return nil, derr
 	}
-	return s.fetchModelIDs(ctx, endpoint, apiKey)
+	return s.fetchRemoteModels(ctx, endpoint, apiKey)
 }
 
-func (s *Service) fetchModelIDs(ctx context.Context, endpoint, apiKey string) (ids []string, err error) {
+func (s *Service) fetchRemoteModels(ctx context.Context, endpoint, apiKey string) ([]aidto.ModelEntry, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, ClientTimeout)
 	defer cancel()
 	req, rerr := http.NewRequestWithContext(reqCtx, http.MethodGet, endpoint, nil)
 	if rerr != nil {
-
 		return nil, ErrURLMalformed
 	}
 	req.Header.Set("Accept", "application/json")
@@ -338,21 +537,62 @@ func (s *Service) fetchModelIDs(ctx context.Context, endpoint, apiKey string) (i
 		return nil, ErrModelsFetchFailed
 	}
 	var payload struct {
-		Data []struct {
-			ID string `json:"id"`
-		} `json:"data"`
+		Data []map[string]any `json:"data"`
 	}
 	if uerr := json.Unmarshal(body, &payload); uerr != nil {
 		logger.Scene("ai").With("endpoint", endpoint).Error(uerr, "获取可用模型失败：响应不是 OpenAI 兼容形状")
 		return nil, ErrModelsFetchFailed
 	}
-	ids = make([]string, 0, len(payload.Data))
+	out := make([]aidto.ModelEntry, 0, len(payload.Data))
 	for _, item := range payload.Data {
-		if id := strings.TrimSpace(item.ID); id != "" {
-			ids = append(ids, id)
+		id := jsonString(item["id"])
+		if id == "" {
+			continue
+		}
+		out = append(out, parseRemoteModelMeta(id, item))
+	}
+	return out, nil
+}
+
+func parseRemoteModelMeta(id string, obj map[string]any) aidto.ModelEntry {
+	entry := aidto.ModelEntry{ID: id}
+	if name := firstNonEmptyString(obj, "display_name", "name"); name != "" {
+		entry.DisplayName = name
+	}
+	ctxWin := firstPositiveInt(obj, "context_length", "context_window", "input_token_limit", "max_model_len")
+	maxOut := firstPositiveInt(obj, "max_output_tokens", "max_completion_tokens", "output_token_limit")
+	if tp, ok := obj["top_provider"].(map[string]any); ok {
+		if ctxWin <= 0 {
+			ctxWin = firstPositiveInt(tp, "context_length", "context_window")
+		}
+		if maxOut <= 0 {
+			maxOut = firstPositiveInt(tp, "max_completion_tokens", "max_output_tokens")
 		}
 	}
-	return ids, nil
+	entry.ContextWindow = ctxWin
+	entry.MaxOutputTokens = maxOut
+
+	var mods []string
+	mods = append(mods, jsonStringSlice(obj["input_types"])...)
+	mods = append(mods, jsonStringSlice(obj["input_modalities"])...)
+	if arch, ok := obj["architecture"].(map[string]any); ok {
+		mods = append(mods, jsonStringSlice(arch["input_modalities"])...)
+	}
+	if modalities, ok := obj["modalities"].(map[string]any); ok {
+		mods = append(mods, jsonStringSlice(modalities["input"])...)
+	}
+	hasImage := false
+	for _, m := range mods {
+		lm := strings.ToLower(m)
+		if lm == aienums.InputTypeImage || lm == "vision" {
+			hasImage = true
+			break
+		}
+	}
+	if hasImage {
+		entry.InputTypes = []string{aienums.InputTypeText, aienums.InputTypeImage}
+	}
+	return entry
 }
 
 func jsonString(v any) string {
@@ -380,6 +620,15 @@ func jsonInt64(v any) int64 {
 }
 
 func jsonStringSlice(v any) []string {
+	if strs, ok := v.([]string); ok {
+		out := make([]string, 0, len(strs))
+		for _, s := range strs {
+			if t := strings.TrimSpace(s); t != "" {
+				out = append(out, t)
+			}
+		}
+		return out
+	}
 	items, ok := v.([]any)
 	if !ok {
 		return nil
@@ -404,7 +653,7 @@ func (s *Service) FetchModelCandidates(ctx context.Context, req *aidto.ProviderA
 	if current == nil {
 		return nil, ErrProviderNotFound
 	}
-	ids, perr := s.probeModelIDs(ctx, current)
+	remoteModels, perr := s.probeRemoteModels(ctx, current)
 	if perr != nil {
 		return nil, perr
 	}
@@ -416,11 +665,22 @@ func (s *Service) FetchModelCandidates(ctx context.Context, req *aidto.ProviderA
 	for i := range provider.Models {
 		existing = append(existing, provider.Models[i].ID)
 	}
+	ids := make([]string, 0, len(remoteModels))
+	specs := make(map[string]aidto.ModelEntry, len(remoteModels))
+	for _, rm := range remoteModels {
+		ids = append(ids, rm.ID)
+		rCopy := rm
+		resolved := enrichModelEntry(current.ProviderKey, aidto.ModelEntry{ID: rm.ID}, &rCopy)
+		if resolved.ContextWindow > 0 || resolved.MaxOutputTokens > 0 || slices.Contains(resolved.InputTypes, aienums.InputTypeImage) {
+			specs[rm.ID] = resolved
+		}
+	}
 	return &aidto.ModelCandidates{
-		Provider:   provider,
-		Candidates: ids,
-		Existing:   existing,
-		Fetched:    len(ids),
+		Provider:       provider,
+		Candidates:     ids,
+		Existing:       existing,
+		CandidateSpecs: specs,
+		Fetched:        len(ids),
 	}, nil
 }
 
@@ -460,11 +720,7 @@ func (s *Service) AppendModels(ctx context.Context, providerID, version, updateB
 			continue
 		}
 		have[id] = true
-		rows = append(rows, aidto.ModelEntry{
-			ID:          id,
-			DisplayName: id,
-			InputTypes:  []string{aienums.InputTypeText},
-		})
+		rows = append(rows, resolveBuiltinModelEntry(current.ProviderKey, id))
 		added++
 	}
 	if added == 0 {

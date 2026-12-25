@@ -187,3 +187,53 @@ func TestSaveProviderUpdateKeepsCustomName(t *testing.T) {
 		t.Errorf("自定义名应原样保存 %q，实际 %q", renamed, updated.DisplayName)
 	}
 }
+
+func TestSaveProviderSeedsBuiltinModelsAndAppendAutoFills(t *testing.T) {
+	svc, _ := newAIProviderService(t)
+	ctx := context.Background()
+
+	p, err := svc.SaveProvider(ctx, &aidto.SaveProviderReq{
+		ProviderKey: "deepseek",
+		APIKey:      testPlainKey,
+	})
+	if err != nil {
+		t.Fatalf("新建 deepseek 供应商失败：%v", err)
+	}
+	if len(p.Models) == 0 {
+		t.Fatalf("新建内置供应商应自动带官方默认模型目录")
+	}
+	hasFlashImage := false
+	for _, m := range p.Models {
+		if m.ID == "deepseek-flash" && m.ContextWindow == 1000000 && m.MaxOutputTokens == 384000 {
+			for _, tp := range m.InputTypes {
+				if tp == aienums.InputTypeImage {
+					hasFlashImage = true
+				}
+			}
+		}
+	}
+	if !hasFlashImage {
+		t.Fatalf("deepseek-flash 应默认带 1000000/384000 与图片输入标记：%+v", p.Models)
+	}
+
+	// 在自定义网关上追加已知官方模型，应自动补齐上下文窗口、最大输出和图片标记。
+	custom, err := svc.SaveProvider(ctx, &aidto.SaveProviderReq{
+		ProviderKey: "my-relay",
+		DisplayName: "My Relay",
+		BaseURL:     "https://93.184.216.34/v1",
+		APIKey:      testPlainKey,
+	})
+	if err != nil {
+		t.Fatalf("新建自定义网关失败：%v", err)
+	}
+	appended, added, err := svc.AppendModels(ctx, custom.ID, custom.Version, 1, []string{"deepseek-flash", "deepseek-v4-pro"})
+	if err != nil || added != 2 {
+		t.Fatalf("AppendModels 失败：added=%d err=%v", added, err)
+	}
+	if appended.Models[0].ContextWindow != 1000000 || appended.Models[0].MaxOutputTokens != 384000 || len(appended.Models[0].InputTypes) != 2 {
+		t.Fatalf("AppendModels 未自动填入 deepseek-flash 官方规格：%+v", appended.Models[0])
+	}
+	if appended.Models[1].ContextWindow != 1000000 || len(appended.Models[1].InputTypes) != 1 {
+		t.Fatalf("AppendModels 未自动填入 deepseek-v4-pro 官方规格：%+v", appended.Models[1])
+	}
+}

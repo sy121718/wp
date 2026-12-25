@@ -131,8 +131,8 @@ func TestAIProviderLifecycleKeepsSecretCipherOnly(t *testing.T) {
 	if len(upd.Models) != 2 {
 		t.Fatalf("期望 2 个模型，实际 %d：%+v", len(upd.Models), upd.Models)
 	}
-	if upd.Models[1].DisplayName != "deepseek-reasoner" {
-		t.Errorf("裸行显示名应回退 ID，实际 %q", upd.Models[1].DisplayName)
+	if upd.Models[1].DisplayName != "DeepSeek Reasoner" || upd.Models[1].ContextWindow != 128000 || upd.Models[1].MaxOutputTokens != 65536 {
+		t.Errorf("已知模型别名裸行应自动补全官方默认规格，实际 %+v", upd.Models[1])
 	}
 	if upd.Version != p.Version+1 {
 		t.Errorf("保存后版本号应 +1：%d → %d", p.Version, upd.Version)

@@ -201,10 +201,24 @@ func (h *Handle) ModelCandidates(c *web.Ctx) (any, error) {
 		return nil, aiWriteErr(err)
 	}
 	return map[string]any{
-		"Provider":   result.Provider,
-		"Candidates": result.Candidates,
-		"Existing":   existingIDSet(result.Existing),
+		"Provider":       result.Provider,
+		"Candidates":     result.Candidates,
+		"Existing":       existingIDSet(result.Existing),
+		"CandidateSpecs": result.CandidateSpecs,
 	}, nil
+}
+
+// LookupModel 按供应商和模型 ID 查询内置官方默认规格，供模型目录编辑时自动补全。
+func (h *Handle) LookupModel(c *web.Ctx) (any, error) {
+	q, err := binding.Query[aidto.ModelLookupQuery](c)
+	if err != nil {
+		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+	}
+	spec, found := aiservice.LookupBuiltinModel(q.ProviderKey, q.ModelID)
+	if !found {
+		return map[string]any{"found": false}, nil
+	}
+	return map[string]any{"found": true, "model": spec}, nil
 }
 
 // AppendModels 把勾选的模型追加进目录，成功后回整张模型目录片段。

@@ -71,11 +71,12 @@ func TestModelsToConfigKeepsSiblingKeys(t *testing.T) {
 	if _, ok := out["settings"]; !ok {
 		t.Errorf("settings 键丢失：%+v", out)
 	}
-	rows, ok := out["models"].([]map[string]any)
+	rows, ok := out["models"].([]any)
 	if !ok || len(rows) != 1 {
 		t.Fatalf("models 形状错：%+v", out["models"])
 	}
-	if rows[0]["display_name"] != "M1" || rows[0]["context_window"] != int64(1000) {
+	row, ok := rows[0].(map[string]any)
+	if !ok || row["display_name"] != "M1" || row["context_window"] != int64(1000) {
 		t.Errorf("落库键名/值错：%+v", rows[0])
 	}
 
@@ -160,8 +161,8 @@ func TestMergeCatalogPreservesExistingRows(t *testing.T) {
 	if out[0].DisplayName != "我改过的名字" || out[0].ContextWindow != 64000 {
 		t.Errorf("已存在行的元数据被抹：%+v", out[0])
 	}
-	if out[1].ID != "deepseek-reasoner" || out[1].DisplayName != "deepseek-reasoner" {
-		t.Errorf("新增行应是裸行（显示名 = ID）：%+v", out[1])
+	if out[1].ID != "deepseek-reasoner" || out[1].ContextWindow <= 0 || out[1].MaxOutputTokens <= 0 {
+		t.Errorf("已知模型新增行应自动补齐官方默认规格：%+v", out[1])
 	}
 	if len(added) != 1 || added[0] != "deepseek-reasoner" {
 		t.Errorf("added 应只含真正的新 ID，实际 %v", added)
@@ -285,5 +286,80 @@ func TestBuiltinPresetsWithoutProtocolAlias(t *testing.T) {
 		if !aienums.IsSupportedProtocol(opt.Protocol) {
 			t.Errorf("%s 应默认选用已实现协议，实际 %q", key, opt.Protocol)
 		}
+	}
+}
+
+func TestLookupBuiltinModelMatchesExactNormalizedAndGlobal(t *testing.T) {
+	flash, ok := LookupBuiltinModel("deepseek", "deepseek-flash")
+	if !ok || flash.ContextWindow != 1000000 || flash.MaxOutputTokens != 384000 {
+		t.Fatalf("deepseek-flash 命中失败：ok=%v model=%+v", ok, flash)
+	}
+	if len(flash.InputTypes) != 2 || flash.InputTypes[1] != aienums.InputTypeImage {
+		t.Fatalf("deepseek-flash 应默认支持图片输入：%+v", flash.InputTypes)
+	}
+
+	pro, ok := LookupBuiltinModel("deepseek", "deepseek-v4-pro")
+	if !ok || pro.ContextWindow != 1000000 || pro.MaxOutputTokens != 384000 {
+		t.Fatalf("deepseek-v4-pro 命中失败：ok=%v model=%+v", ok, pro)
+	}
+	if len(pro.InputTypes) != 1 || pro.InputTypes[0] != aienums.InputTypeText {
+		t.Fatalf("deepseek-v4-pro 应仅支持文本：%+v", pro.InputTypes)
+	}
+
+	// 全局匹配与命名空间归一匹配（保留调用方原始 ID）
+	prefixed, ok := LookupBuiltinModel("custom-proxy", "deepseek-ai/DeepSeek-V4.1-Flash")
+	if !ok || prefixed.ID != "deepseek-ai/DeepSeek-V4.1-Flash" || prefixed.ContextWindow <= 0 {
+		t.Fatalf("带前缀模型应命中全局/短名索引并保留原 ID：ok=%v model=%+v", ok, prefixed)
+	}
+
+	// deepseek-chat 命中全局预设/别名兜底（context > 0 且 maxOutput > 0）
+	legacy, ok := LookupBuiltinModel("deepseek", "deepseek-chat")
+	if !ok || legacy.ContextWindow <= 0 || legacy.MaxOutputTokens <= 0 {
+		t.Fatalf("deepseek-chat 兜底失败：ok=%v model=%+v", ok, legacy)
+	}
+
+	// 深拷贝保护
+	flash.InputTypes[0] = "tampered"
+	again, _ := LookupBuiltinModel("deepseek", "deepseek-flash")
+	if again.InputTypes[0] == "tampered" {
+		t.Fatal("LookupBuiltinModel 必须返回副本")
+	}
+
+	if _, ok := LookupBuiltinModel("custom", "completely-unknown-model-xyz"); ok {
+		t.Fatal("未知模型不应误命中")
+	}
+}
+
+func TestMergeCatalogWithSpecsAndRemoteMeta(t *testing.T) {
+	existing := []aidto.ModelEntry{{
+		ID: "deepseek-flash", DisplayName: "自定义名", ContextWindow: 50000, MaxOutputTokens: 1024, InputTypes: []string{aienums.InputTypeText},
+	}}
+	remote := []aidto.ModelEntry{
+		{ID: "deepseek-flash", ContextWindow: 1000000, MaxOutputTokens: 384000, InputTypes: []string{aienums.InputTypeText, aienums.InputTypeImage}},
+		{ID: "deepseek-v4-pro"},
+		{ID: "custom-vision-x", DisplayName: "Vision X", ContextWindow: 256000, MaxOutputTokens: 16384, InputTypes: []string{aienums.InputTypeText, aienums.InputTypeImage}},
+	}
+	merged, added := mergeCatalogWithSpecs("deepseek", existing, remote)
+	if len(merged) != 3 || len(added) != 2 {
+		t.Fatalf("期望 3 行 / 2 新增，实际 merged=%+v added=%v", merged, added)
+	}
+	if merged[0].DisplayName != "自定义名" || merged[0].ContextWindow != 50000 {
+		t.Fatalf("已有用户自定义值绝不能被覆盖：%+v", merged[0])
+	}
+	if merged[1].ContextWindow != 1000000 || merged[1].MaxOutputTokens != 384000 {
+		t.Fatalf("内置官方模型应自动补齐参数：%+v", merged[1])
+	}
+	if merged[2].ContextWindow != 256000 || len(merged[2].InputTypes) != 2 {
+		t.Fatalf("远端元数据应自动保留：%+v", merged[2])
+	}
+
+	parsed := parseRemoteModelMeta("acme/vl-1", map[string]any{
+		"name":              "Acme VL 1",
+		"context_length":    float64(131072),
+		"max_output_tokens": float64(8192),
+		"architecture":      map[string]any{"input_modalities": []any{"text", "image"}},
+	})
+	if parsed.DisplayName != "Acme VL 1" || parsed.ContextWindow != 131072 || parsed.MaxOutputTokens != 8192 || len(parsed.InputTypes) != 2 {
+		t.Fatalf("parseRemoteModelMeta 解析异常：%+v", parsed)
 	}
 }

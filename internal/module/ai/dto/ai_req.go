@@ -27,6 +27,12 @@ type IDQuery struct {
 	ID int64 `form:"id" binding:"gt=0"`
 }
 
+// ModelLookupQuery 是按供应商与模型 ID 查询内置官方默认规格的参数。
+type ModelLookupQuery struct {
+	ProviderKey string `form:"providerKey" binding:"max=50"`
+	ModelID     string `form:"modelId" binding:"max=120"`
+}
+
 type SaveProviderReq struct {
 	ID          int64  `json:"id" form:"id"`
 	ProviderKey string `json:"providerKey" form:"providerKey" binding:"max=50"`

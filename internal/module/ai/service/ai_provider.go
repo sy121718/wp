@@ -118,6 +118,10 @@ func (s *Service) SaveProvider(ctx context.Context, req *aidto.SaveProviderReq) 
 		if cerr != nil {
 			return nil, cerr
 		}
+		initConfig := aimodel.JSONMap{}
+		if defaults, ok := BuiltinModels(key); ok && len(defaults) > 0 {
+			initConfig = modelsToConfig(initConfig, defaults)
+		}
 		entity := &aimodel.AIProviderEntity{
 			ProviderKey:  key,
 			DisplayName:  name,
@@ -126,7 +130,7 @@ func (s *Service) SaveProvider(ctx context.Context, req *aidto.SaveProviderReq) 
 			APIKeyCipher: cipherText,
 			Status:       status,
 			Sort:         req.Sort,
-			ConfigData:   aimodel.JSONMap{},
+			ConfigData:   initConfig,
 			Version:      1,
 			CreateBy:     req.UpdateBy,
 			UpdateBy:     req.UpdateBy,

@@ -41,10 +41,11 @@ type AppendedModelsResp struct {
 }
 
 type ModelCandidates struct {
-	Provider   *Provider `json:"provider"`
-	Candidates []string  `json:"candidates"`
-	Existing   []string  `json:"existing"`
-	Fetched    int       `json:"fetched"`
+	Provider       *Provider             `json:"provider"`
+	Candidates     []string              `json:"candidates"`
+	Existing       []string              `json:"existing"`
+	CandidateSpecs map[string]ModelEntry `json:"candidateSpecs,omitempty"`
+	Fetched        int                   `json:"fetched"`
 }
 
 type ChatMessage struct {
