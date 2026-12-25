@@ -59,7 +59,7 @@
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("menuConfirmDel", "确认删除？")' danger></button>
         </div>
         {{end}}{{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("menuColActions", "操作")'>
+        <table x-table data-tree-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("menuColActions", "操作")'>
 <template x-slot="head">
     <th class="col-icon" t="menuColIcon">图标</th>
     <th t="menuColTitle">标题</th>
