@@ -88,6 +88,9 @@ func TestOrdersPageSourceSiteFilter(t *testing.T) {
 		t.Fatalf("service SourceSiteID = %+v, want %q", svc.gotReq, siteA)
 	}
 	for _, want := range []string{
+		`<label for="orders-filter-source-site">来源站点</label>`,
+		`<label class="sr-only" for="orders-from">开始日期</label>`,
+		`<label class="sr-only" for="orders-to">结束日期</label>`,
 		`id="orders-filter-source-site"`,
 		`name="sourceSiteId"`,
 		`value=""`,
