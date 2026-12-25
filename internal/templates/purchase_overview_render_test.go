@@ -3,6 +3,8 @@ package templates
 import (
 	"strings"
 	"testing"
+
+	"go_wp/pkg/view"
 )
 
 // 采购概览改 tabs_shell + 按需懒加载后：首屏输出概览统计与未结账单 widget 外壳，
@@ -52,6 +54,12 @@ func TestPurchaseOverviewRendersUnpaidBillsTab(t *testing.T) {
 		"SelectedProject": "proj-1",
 		"UnpaidBills":     bills,
 		"canAccess":       func(string, ...string) bool { return true },
+		"resource": func(u, m string) *view.Resource {
+			if m == "GET" {
+				return &view.Resource{URL: u, Title: u}
+			}
+			return nil
+		},
 	}, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("渲染采购未结账单片段失败: %v", err)

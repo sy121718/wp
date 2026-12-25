@@ -323,7 +323,7 @@ func TestGroupDWarehousesPageRenders(t *testing.T) {
 	})
 
 	data["resource"] = func(u, m string) *view.Resource {
-		if m != "GET" {
+		if m != "GET" && m != "POST" {
 			return nil
 		}
 		return &view.Resource{URL: u, Title: "自定义仓库操作", Icon: "warehouse"}

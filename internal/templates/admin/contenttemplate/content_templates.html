@@ -123,8 +123,8 @@
                     <td x-row-check-for form="ct-bulk-form" :value='tpl.ID'></td>
                     <td class="col-truncate-280" data-label="{{t("tplColName", "名称")}}">
                         {{if tpl.EditURL != ""}}
-                            {{editHref := canUpdate ? safeURL(tpl.EditURL) : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject)}}
-                            <a class="row-title-link" href="{{editHref}}">{{tpl.Name}}</a>
+                            {{editHref := canUpdate ? tpl.EditURL : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject)}}
+                            <a class="row-title-link" href="{{safeURL(editHref)}}">{{tpl.Name}}</a>
                         {{else}}
                             {{tpl.Name}}
                         {{end}}

@@ -34,6 +34,12 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 				"/api/sites/create": "POST", "/api/sites/{id}/activate": "POST", "/api/sites/{id}/default": "POST",
 			}[path] == verb[0] || writable && path == "/api/sites/{id}" && len(verb) == 1 && (verb[0] == "GET" || verb[0] == "DELETE")
 		}
+		data["resource"] = func(u, m string) *pageview.Resource {
+			if writable && (m == "GET" || m == "POST") {
+				return &pageview.Resource{URL: u, Title: u}
+			}
+			return nil
+		}
 		full, fragment := renderSite(page), renderSite(panel)
 		if strings.Count(full, "<h1") != 1 || !strings.Contains(full, ">站点管理</h1>") || !strings.Contains(full, fragment) {
 			t.Fatal("整页必须只显示一个标题，并复用写响应的站点区域")

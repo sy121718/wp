@@ -65,6 +65,12 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"Projects":        []map[string]any{{"ID": "p1", "Name": "官网"}},
 
 				"canAccess": func(string, ...string) bool { return true },
+				"resource": func(u, m string) *pageview.Resource {
+					if m == "GET" || m == "POST" {
+						return &pageview.Resource{URL: u, Title: u}
+					}
+					return nil
+				},
 
 				"Err": map[string]any{"Key": "", "Fallback": ""},
 				"Themes": []map[string]any{{
@@ -74,7 +80,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			},
 			// 多站点模型下主题已收敛为皮肤样板（不再提供激活/未激活切换，改为「用作本站外观」跳转站点页）；
 			// 删除确认文案改为「确定删除皮肤「…」。
-			wants: []string{"主题管理", "主题列表", "名称", "皮肤样板", "设置", "用作本站外观", "删除", "确定删除皮肤「", `method="post" action='/admin/themes/delete`},
+			wants: []string{"主题管理", "主题列表", "名称", "皮肤样板", "设置", "用作本站外观", "删除", "确定删除皮肤「", `method="post" action="/admin/themes/delete`},
 		},
 		{
 			name: "admin/project/theme_settings",
@@ -109,6 +115,12 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"Blueprints": []map[string]any{{"ID": "b1", "Name": "落地页"}},
 
 				"canAccess": func(string, ...string) bool { return true },
+				"resource": func(u, m string) *pageview.Resource {
+					if m == "GET" || m == "POST" {
+						return &pageview.Resource{URL: u, Title: u}
+					}
+					return nil
+				},
 				"Pages": []map[string]any{{
 					"ID": "pg1", "DraftPath": "/about", "Kind": "page", "Active": true, "ActivePath": "/site/about/",
 					"Publications": []map[string]any{{"Lang": "zh-CN", "ActivePath": "/site/about/"}},

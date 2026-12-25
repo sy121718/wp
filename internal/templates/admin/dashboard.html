@@ -264,14 +264,7 @@
                     {{range _, g := slice("hour","day","week","month")}}
                     {{link := queryURL("/admin","range",r.Key,"granularity",g,"project",project,"from",r.From,"to",r.To)}}
                     <a class="{{ classList("gran-btn", "is-active", r.Granularity == g) }}" href="{{safeURL((link))}}"
-                       {{if r.Granularity == g}}aria-current="true"{{end}}>
-                        <template x-switch="g">
-                            <template x-case="hour">{{t("dashTrendGranHr","小时")}}</template>
-                            <template x-case="day">{{t("dashGranDay","天")}}</template>
-                            <template x-case="week">{{t("dashGranWeek","周")}}</template>
-                            <template x-default>{{t("dashGranMonth","月")}}</template>
-                        </template>
-                    </a>
+                       {{if r.Granularity == g}}aria-current="true"{{end}}><template x-switch="g"><template x-case="hour">{{t("dashTrendGranHr","小时")}}</template><template x-case="day">{{t("dashGranDay","天")}}</template><template x-case="week">{{t("dashGranWeek","周")}}</template><template x-default>{{t("dashGranMonth","月")}}</template></template></a>
                     {{end}}
                 </div>
                 <span class="text-mute text-sm">{{.Overview.Range.From}} ~ {{.Overview.Range.To}}</span>
