@@ -113,12 +113,30 @@
                         {{range _, r := .Rows}}
                         <tr>
                             <td data-label="{{ t("mdColTime", "时间") }}">{{r.Time}}</td>
-                            <td data-label="{{ t("mdColEntity", "实体") }}">{{if r.EntityTypeKey}}{{ t(r.EntityTypeKey, r.EntityTypeFallback) }}{{else}}{{r.EntityTypeFallback}}{{end}} · <strong>{{r.EntityLabel}}</strong> <code class="masterdata-meta" title="{{r.EntityID}}">{{truncateWidth(r.EntityID, 8)}}</code></td>
-                            <td data-label="{{ t("mdColAction", "动作") }}">{{if r.ActionKey}}{{ t(r.ActionKey, r.ActionFallback) }}{{else}}{{r.ActionFallback}}{{end}}</td>
-                            <td data-label="{{ t("mdColField", "字段") }}">{{if r.FieldKey}}{{ t(r.FieldKey, r.FieldFallback) }}{{else}}{{r.FieldFallback}}{{end}}{{if r.FieldKey == ""}} <code class="masterdata-meta">{{r.Field}}</code>{{end}}</td>
+                            <td t:data-label="mdColEntity|实体">
+                                {{if r.EntityTypeKey}}{{ t(r.EntityTypeKey, r.EntityTypeFallback) }}{{else}}{{r.EntityTypeFallback}}{{end}}
+                                · <strong>{{r.EntityLabel}}</strong>
+                                <code class="masterdata-meta" title="{{r.EntityID}}">{{truncateWidth(r.EntityID, 8)}}</code>
+                            </td>
+                            <td t:data-label="mdColAction|动作">
+                                {{if r.ActionKey}}{{ t(r.ActionKey, r.ActionFallback) }}{{else}}{{r.ActionFallback}}{{end}}
+                            </td>
+                            <td t:data-label="mdColField|字段">
+                                {{if r.FieldKey}}{{ t(r.FieldKey, r.FieldFallback) }}{{else}}{{r.FieldFallback}} <code class="masterdata-meta">{{r.Field}}</code>{{end}}
+                            </td>
                             <td data-label="{{ t("mdColOld", "旧值") }}"><span title="{{r.OldValue}}">{{truncateWidth(r.OldValue, 24)}}</span></td>
                             <td data-label="{{ t("mdColNew", "新值") }}"><span title="{{r.NewValue}}">{{truncateWidth(r.NewValue, 24)}}</span></td>
-                            <td data-label="{{ t("mdColOrigin", "来源") }}">{{origin := r.Origin}}{{if origin == "product"}}{{badge("mute", t("mdOriginProduct", "商品"))}}{{else if origin == "variant"}}{{badge("mute", t("mdOriginVariant", "变体"))}}{{else if origin == "variant_generate"}}{{badge("mute", t("mdOriginVarGen", "变体生成"))}}{{else if origin == "pricing"}}{{badge("info", t("mdOriginPricing", "调价"))}}{{else if origin == "receipt"}}{{badge("info", t("mdOriginReceipt", "入库"))}}{{else if origin == "source"}}{{badge("info", t("mdOriginSource", "货源"))}}{{else}}{{badge("mute", origin)}}{{end}}</td>
+                            <td t:data-label="mdColOrigin|来源">
+                                <template x-switch="r.Origin">
+                                    <template x-case="product">{{badge("mute", t("mdOriginProduct", "商品"))}}</template>
+                                    <template x-case="variant">{{badge("mute", t("mdOriginVariant", "变体"))}}</template>
+                                    <template x-case="variant_generate">{{badge("mute", t("mdOriginVarGen", "变体生成"))}}</template>
+                                    <template x-case="pricing">{{badge("info", t("mdOriginPricing", "调价"))}}</template>
+                                    <template x-case="receipt">{{badge("info", t("mdOriginReceipt", "入库"))}}</template>
+                                    <template x-case="source">{{badge("info", t("mdOriginSource", "货源"))}}</template>
+                                    <template x-default>{{badge("mute", r.Origin)}}</template>
+                                </template>
+                            </td>
                             <td data-label="{{ t("mdColOperator", "操作人") }}">{{r.OperatorID}}</td>
                         </tr>
                         {{end}}
@@ -152,7 +170,11 @@
                         {{else}}
                         {{range _, e := .Entities}}
                         <tr>
-                            <td data-label="{{ t("mdColEntity", "实体") }}">{{if e.EntityTypeKey}}{{ t(e.EntityTypeKey, e.EntityTypeFallback) }}{{else}}{{e.EntityTypeFallback}}{{end}} · <a class="row-title-link" href="{{ safeURL((e.URL)) }}" title="{{t("mdActionHistory", "查看历史")}}"><strong>{{e.EntityLabel}}</strong></a> <code class="masterdata-meta" title="{{e.EntityID}}">{{truncateWidth(e.EntityID, 8)}}</code></td>
+                            <td t:data-label="mdColEntity|实体">
+                                {{if e.EntityTypeKey}}{{ t(e.EntityTypeKey, e.EntityTypeFallback) }}{{else}}{{e.EntityTypeFallback}}{{end}}
+                                · <a class="row-title-link" href="{{ safeURL((e.URL)) }}" title="{{t("mdActionHistory", "查看历史")}}"><strong>{{e.EntityLabel}}</strong></a>
+                                <code class="masterdata-meta" title="{{e.EntityID}}">{{truncateWidth(e.EntityID, 8)}}</code>
+                            </td>
                             <td data-label="{{ t("mdCol2Changes", "变更条数") }}">{{e.ChangeCount}}</td>
                             <td data-label="{{ t("md2LastAction", "最后一次动作") }}">{{if e.LastActionKey}}{{ t(e.LastActionKey, e.LastActionFallback) }}{{else}}{{e.LastActionFallback}}{{end}}</td>
                             <td data-label="{{ t("mdCol2LastField", "最后变更字段") }}">{{if e.LastFieldKey}}{{ t(e.LastFieldKey, e.LastFieldFallback) }}{{else}}{{e.LastFieldFallback}}{{end}} <span class="masterdata-meta">{{e.LastField}}</span></td>
