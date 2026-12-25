@@ -26,6 +26,12 @@
 
     {{if selectedProject}}
     <section x-list-card :title='t("paySet", "支付设置")'>
+    {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
+    <template x-slot="actions">
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-payment-drivers"
+                data-drawer-size="wide" :data-drawer-title='t("payAddDriver", "可接入的支付方式")'>＋ {{t("payAddDriver", "可接入的支付方式")}}</button>
+    </template>
+    {{end}}
     {{if len(.Channels) == 0}}
     <div class="stat-grid payment-channel-grid">
         <div x-empty><p class="empty-title" t="payNilChannels">这个工程还没有启用任何支付渠道</p></div>
@@ -83,8 +89,7 @@
     </section>
 
     {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
-    <section class="card card-body">
-        <h2 class="card-title">{{t("payAddDriver", "可接入的支付方式")}}</h2>
+    <template id="tpl-payment-drivers">
         <div class="stat-grid payment-driver-grid">
             {{range _, driver := .Drivers}}
             <article class="card stat-card payment-driver-card">
@@ -98,7 +103,7 @@
             </article>
             {{end}}
         </div>
-    </section>
+    </template>
     {{end}}
     {{else}}
     <section class="card card-body">

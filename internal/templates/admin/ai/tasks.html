@@ -27,40 +27,32 @@
     {{end}}
 
     {{if sel}}
-    <p class="form-hint">
-        {{t("aiTasksPending", "待审核")}} {{.Pending}}
-        {{if canReview}} · <a href="{{ route("admin.seo.aiReview", "project", sel) }}">{{t("aiReviewTitle", "审核")}}</a>{{end}}
-    </p>
-
-    {{if canCreateJob}}
-    <details class="card section-fold">
-        <summary class="card-header"><span class="card-title">＋ {{t("aiJobCreate", "新建任务")}}</span></summary>
-        <div class="card-body">
-            <form id="ai-job-create" data-write method="post" action="/admin/ai/tasks/create"
-                  data-write-target="result" data-write-swap="innerHTML"
-                  data-write-reload class="form-stack">
-                {{csrfField()}}
-                <input type="hidden" name="project" value="{{sel}}">
-                <div data-write-result aria-live="polite"></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <textarea x-field :label='t("aiJobGoal", "任务目标")' class="form-textarea" id="ai-job-goal" name="goal" maxlength="4000" rows="3"
-                              placeholder="{{t("aiJobGoalPh", "例如：汇总退款政策中与七天期限相关的条款")}}" required></textarea>
-                <div class="action-row">
-                    <button type="submit" class="btn btn-primary">{{t("aiJobAdd", "创建")}}</button>
-                </div>
-            </form>
+    <div x-tabs active="ai-tasks-jobs">
+        <div x-tab-list>
+            <button x-tab type="button" panel="ai-tasks-jobs">{{t("aiJobsTitle", "任务工作流")}}</button>
+            <button x-tab type="button" panel="ai-tasks-reports">{{t("aiReportTasks", "报告任务")}}</button>
         </div>
-    </details>
-    {{end}}
 
-    <section x-list-card :title='t("aiJobsTitle", "任务工作流")'>
-        <div class="stack" data-wb-live-tasks>
-        <div class="action-row">
-            <span x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong></span>
-            <span x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong></span>
-            <span x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong></span>
-        </div>
-        <table x-table class="data-table" :actions="hasJobActions" :actionsLabel='t("aiJobActions", "操作")' :ariaLabel='t("aiJobsTitle", "任务工作流")'>
+        <div x-tab-panel panel="ai-tasks-jobs">
+            <section x-list-card :title='t("aiJobsTitle", "任务工作流")'>
+                <template x-slot="actions">
+                    {{if canReview}}
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.seo.aiReview", "project", sel) }}">{{t("aiTasksPending", "待审核")}} {{.Pending}} · {{t("aiReviewTitle", "审核")}}</a>
+                    {{end}}
+                    <button type="button" class="btn btn-sm" data-drawer-open="#tpl-ai-job-budget"
+                            data-drawer-size="wide" :data-drawer-title='t("aiBudgetTitle", "预算")'>{{t("aiBudgetTitle", "预算")}}</button>
+                    {{if canCreateJob}}
+                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-ai-job-create"
+                            :data-drawer-title='t("aiJobCreate", "新建任务")'>＋ {{t("aiJobCreate", "新建任务")}}</button>
+                    {{end}}
+                </template>
+                <div class="stack" data-wb-live-tasks>
+                    <div class="action-row">
+                        <span x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong></span>
+                        <span x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong></span>
+                        <span x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong></span>
+                    </div>
+                    <table x-table class="data-table" :actions="hasJobActions" :actionsLabel='t("aiJobActions", "操作")' :ariaLabel='t("aiJobsTitle", "任务工作流")'>
 <template x-slot="head">
     <th t="aiJobGoal">任务目标</th>
     <th t="aiTaskStatus">状态</th>
@@ -70,97 +62,59 @@
     <th t="aiTaskCreatedAt">创建</th>
 </template>
 
-                    {{range _, job := .Jobs}}
-                    <tr data-task-state='{{if job.Running > 0}}running{{else if job.Failed > 0}}failed{{else if job.State == "succeeded" || job.State == "done"}}done{{else}}queued{{end}}'>
-                        <td data-label="{{t("aiJobGoal", "任务目标")}}"><a class="row-title-link" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
-                        <td data-label="{{t("aiTaskStatus", "状态")}}">{{aiJobBadge(job.State)}}</td>
-                        <td t:data-label="aiJobProgress|进度">
-                            {{job.Succeeded}}/{{job.Total}}
-                            {{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}
-                            {{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}
-                        </td>
-                        <td data-label="{{t("aiJobCost", "费用")}}">{{job.CostAmount}} {{job.Currency}}</td>
-                        <td data-label="{{t("aiJobWaiting", "等待原因")}}">{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
-                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{job.CreatedAt}}</td>
-                        <td x-row-actions>
-                            {{if job.CanStart || job.CanPause || job.CanResume}}
-                            <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
-                                  data-write-swap="innerHTML" data-write-reload class="action-row">
-                                {{csrfField()}}
-                                <input type="hidden" name="project" value="{{sel}}">
-                                <input type="hidden" name="job_id" value="{{job.ID}}">
-                                <div data-write-result hidden></div>
-                                <p class="form-hint" data-write-status role="status" hidden></p>
-                                {{if job.CanStart}}<button type="submit" name="action" value="start" class="btn btn-primary btn-sm">{{t("aiJobStart", "开始")}}</button>{{end}}
-                                {{if job.CanPause}}<button type="submit" name="action" value="pause" class="btn btn-ghost btn-sm">{{t("aiJobPause", "暂停")}}</button>{{end}}
-                                {{if job.CanResume}}<button type="submit" name="action" value="resume" class="btn btn-primary btn-sm">{{t("aiJobResume", "恢复")}}</button>{{end}}
-                            </form>
-                            {{end}}
-                            {{if job.CanCancel}}
-                            <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
-                                  data-write-swap="innerHTML" data-write-reload class="form-inline"
-                                  data-confirm="{{t("aiJobCancelAsk", "取消该 AI 任务？尚未执行的步骤将被中止。")}}">
-                                {{csrfField()}}
-                                <input type="hidden" name="project" value="{{sel}}">
-                                <input type="hidden" name="job_id" value="{{job.ID}}">
-                                <input type="hidden" name="action" value="cancel">
-                                <div data-write-result hidden></div>
-                                <p class="form-hint" data-write-status role="status" hidden></p>
-                                <button type="submit" class="btn btn-ghost btn-sm">{{t("aiJobCancel", "取消")}}</button>
-                            </form>
-                            {{end}}
-                            <a class="btn btn-ghost btn-sm" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{t("aiJobDetail", "详情")}}</a>
-                        </td>
-                    </tr>
-                    {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobsEmpty">还没有 AI 任务</p></div></td></tr>
-                    {{end}}
-                </table>
+                        {{range _, job := .Jobs}}
+                        <tr data-task-state='{{if job.Running > 0}}running{{else if job.Failed > 0}}failed{{else if job.State == "succeeded" || job.State == "done"}}done{{else}}queued{{end}}'>
+                            <td data-label="{{t("aiJobGoal", "任务目标")}}"><a class="row-title-link" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
+                            <td data-label="{{t("aiTaskStatus", "状态")}}">{{aiJobBadge(job.State)}}</td>
+                            <td t:data-label="aiJobProgress|进度">
+                                {{job.Succeeded}}/{{job.Total}}
+                                {{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}
+                                {{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}
+                            </td>
+                            <td data-label="{{t("aiJobCost", "费用")}}">{{job.CostAmount}} {{job.Currency}}</td>
+                            <td data-label="{{t("aiJobWaiting", "等待原因")}}">{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
+                            <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{job.CreatedAt}}</td>
+                            <td x-row-actions>
+                                {{if job.CanStart || job.CanPause || job.CanResume}}
+                                <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+                                      data-write-swap="innerHTML" data-write-reload class="action-row">
+                                    {{csrfField()}}
+                                    <input type="hidden" name="project" value="{{sel}}">
+                                    <input type="hidden" name="job_id" value="{{job.ID}}">
+                                    <div data-write-result hidden></div>
+                                    <p class="form-hint" data-write-status role="status" hidden></p>
+                                    {{if job.CanStart}}<button type="submit" name="action" value="start" class="btn btn-primary btn-sm">{{t("aiJobStart", "开始")}}</button>{{end}}
+                                    {{if job.CanPause}}<button type="submit" name="action" value="pause" class="btn btn-ghost btn-sm">{{t("aiJobPause", "暂停")}}</button>{{end}}
+                                    {{if job.CanResume}}<button type="submit" name="action" value="resume" class="btn btn-primary btn-sm">{{t("aiJobResume", "恢复")}}</button>{{end}}
+                                </form>
+                                {{end}}
+                                {{if job.CanCancel}}
+                                <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+                                      data-write-swap="innerHTML" data-write-reload class="form-inline"
+                                      data-confirm="{{t("aiJobCancelAsk", "取消该 AI 任务？尚未执行的步骤将被中止。")}}">
+                                    {{csrfField()}}
+                                    <input type="hidden" name="project" value="{{sel}}">
+                                    <input type="hidden" name="job_id" value="{{job.ID}}">
+                                    <input type="hidden" name="action" value="cancel">
+                                    <div data-write-result hidden></div>
+                                    <p class="form-hint" data-write-status role="status" hidden></p>
+                                    <button type="submit" class="btn btn-ghost btn-sm">{{t("aiJobCancel", "取消")}}</button>
+                                </form>
+                                {{end}}
+                                <a class="btn btn-ghost btn-sm" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{t("aiJobDetail", "详情")}}</a>
+                            </td>
+                        </tr>
+                        {{else}}
+                        <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobsEmpty">还没有 AI 任务</p></div></td></tr>
+                        {{end}}
+                    </table>
+                </div>
+            </section>
         </div>
-    </section>
 
-    <section class="card card-body">
-        <h2>{{t("aiBudgetTitle", "预算")}}</h2>
-        {{if canSaveBudget}}
-        <form id="ai-job-budget" data-write method="post" action="/admin/ai/tasks/budget"
-              data-write-target="result" data-write-swap="innerHTML"
-              data-write-reload class="form-stack">
-            {{csrfField()}}
-            <input type="hidden" name="project" value="{{sel}}">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <input x-field :label='t("aiBudgetCur", "币种")' class="form-input" id="ai-budget-currency" name="currency" maxlength="3" value="USD" required>
-                <input x-field :label='t("aiBudgetLimit", "上限")' class="form-input" id="ai-budget-limit" name="limit" maxlength="24" inputmode="decimal" required>
-            </div>
-            <div class="action-row">
-                <button type="submit" class="btn btn-primary">{{t("aiBudgetSave", "保存")}}</button>
-            </div>
-        </form>
-        {{end}}
-        <table x-table class="data-table" :ariaLabel='t("aiBudgetTitle", "预算")'>
-<template x-slot="head">
-    <th t="aiBudgetCur">币种</th>
-    <th t="aiBudgetLimit">上限</th>
-    <th t="aiBudgetHold">预留</th>
-    <th t="aiBudgetSpent">已花费</th>
-</template>
-
-                    {{range _, b := .Budgets}}
-                    <tr>
-                        <td t:data-label="aiBudgetCur|币种">{{b.Currency}}</td>
-                        <td t:data-label="aiBudgetLimit|上限">{{b.Limit}}</td>
-                        <td t:data-label="aiBudgetHold|预留">{{b.Reserved}}</td>
-                        <td t:data-label="aiBudgetSpent|已花费">{{b.Spent}}</td>
-                    </tr>
-                    {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiBudgetEmpty">还没有预算</p></div></td></tr>
-                    {{end}}
-                </table>
-    </section>
-
-    <section x-list-card :title='t("aiReportTasks", "报告任务")'>
-        <table x-table class="data-table" :actions="hasTaskActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("aiReportTasks", "报告任务")'>
+        <div x-tab-panel panel="ai-tasks-reports">
+            <section x-list-card :title='t("aiReportTasks", "报告任务")'>
+                <table x-table class="data-table" :actions="hasTaskActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("aiReportTasks", "报告任务")'>
 <template x-slot="head">
     <th t="aiTasksColTitle">任务</th>
     <th t="aiTaskReport">报告</th>
@@ -206,7 +160,68 @@
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiTasksEmpty">还没有任务</p></div></td></tr>
                     {{end}}
                 </table>
-    </section>
+            </section>
+        </div>
+    </div>
+
+    {{if canCreateJob}}
+    <template id="tpl-ai-job-create">
+        <form id="ai-job-create" data-write method="post" action="/admin/ai/tasks/create"
+              data-write-target="result" data-write-swap="innerHTML"
+              data-write-reload class="form-stack">
+            {{csrfField()}}
+            <input type="hidden" name="project" value="{{sel}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <textarea x-field :label='t("aiJobGoal", "任务目标")' class="form-textarea" id="ai-job-goal" name="goal" maxlength="4000" rows="3"
+                          placeholder="{{t("aiJobGoalPh", "例如：汇总退款政策中与七天期限相关的条款")}}" required></textarea>
+            <div class="action-row">
+                <button type="submit" class="btn btn-primary">{{t("aiJobAdd", "创建")}}</button>
+            </div>
+        </form>
+    </template>
+    {{end}}
+
+    <template id="tpl-ai-job-budget">
+        <div class="stack">
+            {{if canSaveBudget}}
+            <form id="ai-job-budget" data-write method="post" action="/admin/ai/tasks/budget"
+                  data-write-target="result" data-write-swap="innerHTML"
+                  data-write-reload class="form-stack">
+                {{csrfField()}}
+                <input type="hidden" name="project" value="{{sel}}">
+                <div data-write-result aria-live="polite"></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div class="form-grid">
+                    <input x-field :label='t("aiBudgetCur", "币种")' class="form-input" id="ai-budget-currency" name="currency" maxlength="3" value="USD" required>
+                    <input x-field :label='t("aiBudgetLimit", "上限")' class="form-input" id="ai-budget-limit" name="limit" maxlength="24" inputmode="decimal" required>
+                </div>
+                <div class="action-row">
+                    <button type="submit" class="btn btn-primary">{{t("aiBudgetSave", "保存")}}</button>
+                </div>
+            </form>
+            {{end}}
+            <table x-table class="data-table" :ariaLabel='t("aiBudgetTitle", "预算")'>
+<template x-slot="head">
+    <th t="aiBudgetCur">币种</th>
+    <th t="aiBudgetLimit">上限</th>
+    <th t="aiBudgetHold">预留</th>
+    <th t="aiBudgetSpent">已花费</th>
+</template>
+
+                {{range _, b := .Budgets}}
+                <tr>
+                    <td t:data-label="aiBudgetCur|币种">{{b.Currency}}</td>
+                    <td t:data-label="aiBudgetLimit|上限">{{b.Limit}}</td>
+                    <td t:data-label="aiBudgetHold|预留">{{b.Reserved}}</td>
+                    <td t:data-label="aiBudgetSpent|已花费">{{b.Spent}}</td>
+                </tr>
+                {{else}}
+                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiBudgetEmpty">还没有预算</p></div></td></tr>
+                {{end}}
+            </table>
+        </div>
+    </template>
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}

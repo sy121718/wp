@@ -22,8 +22,16 @@
     {{end}}
 
     {{if sel}}
-    <section x-list-card :title='t("aiApprovals", "写动作审批")'>
-        <table x-table class="data-table" :actions="canDecideApproval" :actionsLabel='t("aiTaskAction", "处理")' :ariaLabel='t("aiApprovals", "写动作审批")'>
+    <div x-tabs active="review-approvals">
+        <div x-tab-list>
+            <button x-tab type="button" panel="review-approvals">{{t("aiApprovals", "写动作审批")}}</button>
+            <button x-tab type="button" panel="review-verdicts">{{t("aiVerdicts", "复核结论")}}</button>
+            <button x-tab type="button" panel="review-reports">{{t("aiReportTasks", "报告任务")}}</button>
+        </div>
+
+        <div x-tab-panel panel="review-approvals">
+            <section x-list-card :title='t("aiApprovals", "写动作审批")'>
+                <table x-table class="data-table" :actions="canDecideApproval" :actionsLabel='t("aiTaskAction", "处理")' :ariaLabel='t("aiApprovals", "写动作审批")'>
 <template x-slot="head">
     <th t="aiOperation">操作</th>
     <th t="aiReviewTarget">对象</th>
@@ -57,10 +65,12 @@
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiApprovalsNone">没有待审批写动作</p></div></td></tr>
                     {{end}}
                 </table>
-    </section>
+            </section>
+        </div>
 
-    <section x-list-card :title='t("aiVerdicts", "复核结论")'>
-        <table x-table class="data-table" :ariaLabel='t("aiVerdicts", "复核结论")'>
+        <div x-tab-panel panel="review-verdicts">
+            <section x-list-card :title='t("aiVerdicts", "复核结论")'>
+                <table x-table class="data-table" :ariaLabel='t("aiVerdicts", "复核结论")'>
 <template x-slot="head">
     <th t="aiReviewJob">任务</th>
     <th t="aiReviewVerdict">结论</th>
@@ -87,10 +97,12 @@
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiVerdictsNone">还没有复核结论</p></div></td></tr>
                     {{end}}
                 </table>
-    </section>
+            </section>
+        </div>
 
-    <section x-list-card :title='t("aiReportTasks", "报告任务")'>
-        <table x-table class="data-table" :actions="canVerdict" :actionsLabel='t("aiTaskAction", "处理")' :ariaLabel='t("aiReportTasks", "报告任务")'>
+        <div x-tab-panel panel="review-reports">
+            <section x-list-card :title='t("aiReportTasks", "报告任务")'>
+                <table x-table class="data-table" :actions="canVerdict" :actionsLabel='t("aiTaskAction", "处理")' :ariaLabel='t("aiReportTasks", "报告任务")'>
 <template x-slot="head">
     <th t="aiTasksColTitle">任务</th>
     <th t="aiTaskEvidence">证据</th>
@@ -126,7 +138,9 @@
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiReviewEmpty">没有待审核任务</p></div></td></tr>
                     {{end}}
                 </table>
-    </section>
+            </section>
+        </div>
+    </div>
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}

@@ -60,6 +60,10 @@
     {{hasActions := canUpdate || canDelete}}
     <section x-list-card>
     <template x-slot="actions">
+        {{if .HasSummary}}
+        <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-source-stats"
+                data-drawer-size="wide" :data-drawer-title='t("srcStatsTitle", "关联方报表区分（类型 × 关联方）")'>{{ t("srcStatsTitle", "关联方报表区分（类型 × 关联方）") }}</button>
+        {{end}}
         {{if canCreate}}
         <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1")'
@@ -178,11 +182,8 @@
     </section>
 
     {{if .HasSummary}}
-    <details class="section-fold card">
-        <summary>
-            <span class="fold-title">{{ t("srcStatsTitle", "关联方报表区分（类型 × 关联方）") }}</span>
-        </summary>
-        <div class="fold-body">
+    <template id="tpl-source-stats">
+        <div class="stack">
         <div class="source-stats">
             <div class="source-stat"><span class="source-stat-num">{{summary.Total}}</span><span class="source-stat-label">{{ t("srcStatsTotal", "货源总数") }}</span></div>
             <div class="source-stat"><span class="source-stat-num">{{summary.Internal}}</span><span class="source-stat-label">{{ t("srcStatsInner", "内部货源") }}</span></div>
@@ -213,10 +214,10 @@
                 <td data-label="{{ t("srcStatsColNum", "数量") }}">{{g.Count}}</td>
             </tr>
             {{end}}
-            </table>
+        </table>
         {{end}}
         </div>
-    </details>
+    </template>
     {{end}}
 </div>
 {{end}}

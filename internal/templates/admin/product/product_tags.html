@@ -47,6 +47,8 @@
                 {{if canRecalc}}
                 <button data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm">{{ t("tagRecalcAll", "重算本工程全部自动标签") }}</button>
                 {{end}}
+                <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-tag-rules"
+                        data-drawer-size="wide" :data-drawer-title='t("tagRulesTitle", "内置规则类型")'>{{ t("tagRulesTitle", "内置规则类型") }}</button>
                 {{if canCreate}}
                 <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                         :src='route("admin.product.tagsNew", "project", selectedProject, "drawer", "1")'
@@ -134,13 +136,9 @@
 
             {{include "components/product_tag_hits.html"}}
 
-            <details class="section-fold card">
-                <summary>
-                    <span class="fold-title">{{ t("tagRulesTitle", "内置规则类型") }}</span>
-                    <span class="fold-note">{{ t("tagRulesNote", "自动标签可选的内置规则与参数（只读）") }}</span>
-                </summary>
-                <div class="fold-body">
-                    <table x-table class="data-table data-table-wide" :ariaLabel='t("tagRulesAria", "内置规则类型")'>
+            <template id="tpl-tag-rules">
+                <p class="form-hint">{{ t("tagRulesNote", "自动标签可选的内置规则与参数（只读）") }}</p>
+                <table x-table class="data-table data-table-wide" :ariaLabel='t("tagRulesAria", "内置规则类型")'>
 <template x-slot="head">
     <th t="tagType">类型</th>
     <th t="tagDesc">说明</th>
@@ -167,9 +165,8 @@
                                 </td>
                             </tr>
                             {{end}}
-                            </table>
-                </div>
-            </details>
+                </table>
+            </template>
 
     {{if hasActions}}
     {{range _, tag := .Result.Items}}

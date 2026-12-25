@@ -55,6 +55,12 @@
     </section>
 
     <section x-list-card :title='t("l10nTitle", "多语言内容")'>
+        {{if .AIAvailable}}
+        <template x-slot="actions">
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-l10n-ai"
+                    data-drawer-size="wide" :data-drawer-title='t("l10nAISettings", "AI 预译")'>{{ t("l10nAISettings", "AI 预译") }}</button>
+        </template>
+        {{end}}
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="l10nColEntity">实体</th>
@@ -98,12 +104,8 @@
     </section>
 
     {{if .AIAvailable}}
-    <details class="card section-fold l10n-ai-fold">
-        <summary>
-            <span class="fold-title">{{ t("l10nAISettings", "AI 预译") }}</span>
-            <span class="fold-note">{{ t("l10nAiProgress", "AI 预译进度") }} · {{ t("l10nAIBatch", "批量 AI 预译") }}</span>
-        </summary>
-        <div class="fold-body l10n-ai-panel">
+    <template id="tpl-l10n-ai">
+        <div class="l10n-ai-panel">
             <section class="l10n-ai-box" data-sse-zone="/api/translations/ai/progress/stream?projectId={{pid}}" data-sse-event="progress">
                 <h3 class="l10n-ai-box-title">{{ t("l10nAiProgress", "AI 预译进度") }}</h3>
                 <div class="l10n-progress-track" data-sse-progress role="progressbar"
@@ -144,7 +146,7 @@
             </section>
             {{end}}
         </div>
-    </details>
+    </template>
     {{end}}
 </div>
 {{end}}

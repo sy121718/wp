@@ -52,32 +52,14 @@
         <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system/google">{{t("trfGoGoogle", "去连接 Google")}}</a></template>
     </div>
     {{end}}
-    {{if canRun}}
-    <details class="card section-fold">
-        <summary class="card-header"><span class="card-title">{{t("rptRun", "运行报告")}}</span></summary>
-        <div class="card-body">
-        <form x-write method="post" id="report-run-form" action="/admin/traffic/reports/run" reload bare :saveLabel='t("rptRunAction", "运行")' :allowed='canRun'>
-            <input type="hidden" name="project" value="{{sel}}">
-            <div class="form-grid">
-                <select x-field :label='t("rptReport", "报告")' class="form-select" id="report-id" name="report" required>
-                        {{range _, r := .Reports}}
-                        <option value="{{r.ID}}">{{t(r.TitleKey, r.TitleFallback)}}</option>
-                        {{end}}
-                    </select>
-                <input x-field :label='t("rptLimit", "返回条数")' class="form-input" type="number" id="report-limit" name="limit" min="1" max="100" step="1" :value='.Limit'
-                       data-show-if-field="report" :data-show-if-value="limitIDs">
-                <input x-field :label='t("rptMinImpr", "最小曝光")' class="form-input" type="number" id="report-min-impr" name="min_impressions" min="0" step="1" :value='.MinImpr'
-                       data-show-if-field="report" :data-show-if-value="imprIDs">
-                <input x-field :label='t("rptURL", "URL（单页体检）")' class="form-input" type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/"
-                       data-show-if-field="report" :data-show-if-value="urlIDs">
-            </div>
-            </form>
-        </div>
-    </details>
-    {{end}}
-
     <section x-list-card :title='t("rptRecent", "最近运行")'>
-            <table x-table class="data-table" :actions="hasActions" :ariaLabel='t("rptRecent", "最近运行")'>
+        {{if canRun}}
+        <template x-slot="actions">
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-report-run"
+                    data-drawer-size="wide" :data-drawer-title='t("rptRun", "运行报告")'>{{t("rptRun", "运行报告")}}</button>
+        </template>
+        {{end}}
+            <table x-table class="data-table" :actions="true" :ariaLabel='t("rptRecent", "最近运行")'>
                 <template x-slot="head">
                     <th>#</th>
                     <th t="rptReport">报告</th>
@@ -88,17 +70,19 @@
                     {{range _, r := .Runs}}
                     <tr>
                         <td data-label="#">{{r.ID}}</td>
-                        <td data-label="{{t("rptReport", "报告")}}"><a class="row-title-link" href="{{ route("admin.seo.trafficReports", "project", sel) }}"
-                               :data-read-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
-                               data-read-target="#report-run" data-read-swap="innerHTML">{{t(r.TitleKey, r.TitleFallback)}}</a></td>
+                        <td data-label="{{t("rptReport", "报告")}}"><button type="button" class="btn btn-ghost row-title-link"
+                               data-drawer-open data-drawer-size="wide"
+                               :data-drawer-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
+                               :data-drawer-title='t(r.TitleKey, r.TitleFallback)'>{{t(r.TitleKey, r.TitleFallback)}}</button></td>
                         <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
                         <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
                         <td data-label="{{t("rptColFinished", "完成")}}">{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
                         <td x-row-actions>
-                            <a class="btn btn-ghost" href="{{ route("admin.seo.trafficReports", "project", sel) }}"
-                               :data-read-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
-                               data-read-target="#report-run" data-read-swap="innerHTML" t="trfCrawlView">查看</a>
-                            {{if r.Running}}
+                            <button type="button" class="btn btn-ghost"
+                               data-drawer-open data-drawer-size="wide"
+                               :data-drawer-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
+                               :data-drawer-title='t(r.TitleKey, r.TitleFallback)' t="trfCrawlView">查看</button>
+                            {{if r.Running && canCancel}}
                             <form x-action method="post" action="/admin/traffic/report-runs/cancel"
                                   t:confirm="trfRptCancelAsk|中止正在运行的流量报告生成任务？" reload>
                                 <input type="hidden" name="project" :value="sel">
@@ -114,9 +98,26 @@
             </table>
     </section>
 
-    <div id="report-run" class="stack" aria-live="polite">
-        <div x-empty><p class="empty-title" t="rptNoReport">还没有选择报告</p></div>
-    </div>
+    {{if canRun}}
+    <template id="tpl-report-run">
+        <form x-write method="post" id="report-run-form" action="/admin/traffic/reports/run" reload bare :saveLabel='t("rptRunAction", "运行")' :allowed='canRun'>
+            <input type="hidden" name="project" value="{{sel}}">
+            <div class="form-grid">
+                <select x-field :label='t("rptReport", "报告")' class="form-select" id="report-id" name="report" required>
+                        {{range _, r := .Reports}}
+                        <option value="{{r.ID}}">{{t(r.TitleKey, r.TitleFallback)}}</option>
+                        {{end}}
+                    </select>
+                <input x-field :label='t("rptLimit", "返回条数")' class="form-input" type="number" id="report-limit" name="limit" min="1" max="100" step="1" :value='.Limit'
+                       data-show-if-field="report" :data-show-if-value="limitIDs">
+                <input x-field :label='t("rptMinImpr", "最小曝光")' class="form-input" type="number" id="report-min-impr" name="min_impressions" min="0" step="1" :value='.MinImpr'
+                       data-show-if-field="report" :data-show-if-value="imprIDs">
+                <input x-field :label='t("rptURL", "URL（单页体检）")' class="form-input" type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/"
+                       data-show-if-field="report" :data-show-if-value="urlIDs">
+            </div>
+        </form>
+    </template>
+    {{end}}
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
