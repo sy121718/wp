@@ -13,8 +13,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/seo">
-                <label class="sr-only" for="seo-project">{{ t("seoLabelProject", "站点") }}</label>
-                <select id="seo-project" name="project" class="form-select" data-auto-submit>
+                <select x-filter-field sr-only t:label="seoLabelProject|站点" id="seo-project" name="project" class="form-select" data-auto-submit>
                     {{range _, project := .Projects}}
                     <option value="{{project.ID}}"{{if project.ID == selectedProject}} selected{{end}}>{{project.Name}}</option>
                     {{end}}
