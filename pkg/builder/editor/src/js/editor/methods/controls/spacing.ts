@@ -136,12 +136,17 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
     var head = fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: hasValue,
         onReset: function () {
-            ['top', 'right', 'bottom', 'left'].forEach(function (side) { commit(ctx, path + '.' + device + '.' + side, ''); });
+            // 单次提交整端对象，避免产生 4 条撤销历史记录。
+            commit(ctx, path + '.' + device, { top: '', right: '', bottom: '', left: '' });
+            wrap.classList.remove('is-modified');
+            wrap.dataset.valueState = 'inherited';
             if (ctx.self.syncInspector) ctx.self.syncInspector();
         },
     }));
     head.appendChild(unitSel);
     wrap.appendChild(head);
+    wrap.classList.toggle('is-modified', hasValue(device));
+    wrap.dataset.valueState = hasValue(device) ? 'override' : 'inherited';
 
     var body = document.createElement('div');
     wrap.appendChild(body);
@@ -172,8 +177,26 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
             // 只取数值：单位归下拉，值里残留的单位不会再显示在框里。
             inp.value = m ? m[1] : raw;
             if (m && m[2] && units.indexOf(m[2]) >= 0) unitSel.value = m[2];
+            var syncSideState = function (valStr: string): void {
+                var s = valStr.trim();
+                inp.dataset.valueState = s === '' ? 'inherited' : (parseFloat(s) === 0 && /^-?0(?:\.0+)?$/.test(s) ? 'zero' : 'override');
+            };
+            syncSideState(inp.value);
+            if (typeof window !== 'undefined' && window.WBUI && window.WBUI.scrub) {
+                window.WBUI.scrub.attach(inp, {
+                    handle: lb,
+                    min: -200,
+                    max: 600,
+                    step: 1,
+                    allowNonNumeric: true,
+                    fallback: 0
+                });
+            }
             inp.addEventListener('change', function () {
+                if (ctx.self.selectedId !== ctx.node.id) return;
                 var val = inp.value.trim();
+                // 输入中允许合法未完成态（如 "-"、"12."），不强置为 0。
+                if (val === '-' || val === '.' || val === '-.') return;
                 // 框里只留数字：手打的单位交给下拉，并让下拉跟着变 —— 直接丢弃会
                 // 把「2rem」写成「2px」，静默缩小 16 倍。
                 var typed = val.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
@@ -184,10 +207,15 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
                 }
                 var full = val === '' ? '' : val + unitSel.value;
                 if (linked) {
-                    SIDES.forEach(function (s2) { writeSide(s2[0], full); });
+                    // 联动四向合并为一条语义历史记录。
+                    commit(ctx, path + '.' + device, { top: full, right: full, bottom: full, left: full });
                 } else {
                     writeSide(sd[0], full);
                 }
+                syncSideState(val);
+                var modified = hasValue(device);
+                wrap.classList.toggle('is-modified', modified);
+                wrap.dataset.valueState = modified ? 'override' : 'inherited';
             });
             box.appendChild(lb); box.appendChild(inp);
             row.appendChild(box);

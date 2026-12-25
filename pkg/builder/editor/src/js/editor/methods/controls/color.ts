@@ -42,16 +42,39 @@ export function colorControl(ctx: ControlContext, label: string, path: string, c
     var raw = get(ctx, path);
     var empty = raw == null || String(raw).trim() === '';
     var render = function (inherited: string) {
-        var wrap = document.createElement('div'); wrap.className = 'wb-field';
-        var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-        // 内联取色器：拖动时 150ms 防抖提交（实时预览），松手/输入结束立即提交。
-        var cpTimer: ReturnType<typeof setTimeout> | null = null;
+        var wrap = document.createElement('div');
+        wrap.className = 'wb-field' + (empty ? ' is-inherited' : ' is-modified');
+        wrap.dataset.valueState = empty ? 'inherited' : 'override';
+        var head = document.createElement('div');
+        head.className = 'wb-field-head';
+        var caption = document.createElement('label'); caption.textContent = label; head.appendChild(caption);
+        if (!empty) {
+            var resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'wb-reset-dot is-dirty';
+            resetBtn.setAttribute('data-color-reset', '');
+            resetBtn.setAttribute('aria-label', wbText('wbCtlReset', '复位为继承'));
+            resetBtn.title = wbText('wbCtlReset', '复位为继承');
+            resetBtn.addEventListener('click', function () {
+                if (ctx.self.selectedId !== ctx.node.id) return;
+                commit(ctx, path, '');
+                if (ctx.self.syncInspector) ctx.self.syncInspector();
+            });
+            head.appendChild(resetBtn);
+        }
+        wrap.appendChild(head);
+        // 拖动仅预览（不污染撤销栈）；松手/回车/失焦 final=true 时产生唯一一条历史记录。
+        var ownerId = ctx.node.id;
         var options: ColorPickerOptions = {
             value: empty ? '' : String(raw),
             onInput: function (v, final) {
-                if (cpTimer) { clearTimeout(cpTimer); cpTimer = null; }
-                if (final) { commit(ctx, path, v); return; }
-                cpTimer = setTimeout(function () { cpTimer = null; commit(ctx, path, v); }, 150);
+                if (!final) return;
+                if (!wrap.isConnected || ctx.self.selectedId !== ownerId) return;
+                commit(ctx, path, v);
+                var nowEmpty = v == null || String(v).trim() === '';
+                wrap.dataset.valueState = nowEmpty ? 'inherited' : 'override';
+                wrap.classList.toggle('is-inherited', nowEmpty);
+                wrap.classList.toggle('is-modified', !nowEmpty);
             }
         };
         // 继承提示只在有继承色时出现；exactOptionalPropertyTypes 下不写 undefined。
