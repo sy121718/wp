@@ -52,6 +52,7 @@ WBUI.lazy({
     WBUI.lazy({ url: MEDIA_FIELD_URL, selector: '[data-media-field]' });
     WBUI.lazy({ url: '/static/js/ui/media-gallery.js', selector: '[data-media-gallery], [data-gallery-grid]' });
     WBUI.lazy({ url: '/static/js/ui/attachment_pick.js', selector: '[data-attach-pick]' });
+    WBUI.lazy({ url: '/static/js/ui/upload_queue.js', selector: '[data-upload-queue]' });
     WBUI.lazy({ url: '/static/js/ui/datarule-editor.js', selector: '[data-datarule-editor]' });
     WBUI.lazy({ url: '/static/js/ui/perm-tree.js', selector: '[data-perm-tree], [data-perm-node]' });
     WBUI.lazy({ url: '/static/js/ui/perm-picker.js', selector: '[data-perm-picker]' });

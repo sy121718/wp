@@ -1,0 +1,33 @@
+{* upload_queue.jet — 公共多文件选择与上传队列骨架（渐进增强：禁用脚本仍可使用原生 file input）。
+   说明：仅负责选择入口、队列状态、取消、手动重试与安全文本展示；multipart、CSRF、权限与校验均以服务端为准。 *}
+{{block uploadQueue(id, name="file", action="", accept="", maxSizeLabel="", maxBytes=0, multiple=true, fieldName="file", hint="", dropLabel="", pickLabel="", className="")}}<div class="uq{{if className != ""}} {{className}}{{end}}"
+     data-upload-queue
+     {{if action != ""}}data-uq-action="{{action}}"{{end}}
+     data-uq-field="{{fieldName}}"
+     {{if maxBytes > 0}}data-uq-max-bytes="{{maxBytes}}"{{end}}
+     data-uq-msg-pending="{{t("uqStatusPending", "等待中")}}"
+     data-uq-msg-uploading="{{t("uqStatusUploading", "上传中…")}}"
+     data-uq-msg-success="{{t("uqStatusSuccess", "已完成")}}"
+     data-uq-msg-error="{{t("uqStatusError", "失败")}}"
+     data-uq-msg-cancelled="{{t("uqStatusCancelled", "已取消（服务端可能仍在处理）")}}"
+     data-uq-msg-retry="{{t("uqActionRetry", "重试")}}"
+     data-uq-msg-cancel="{{t("uqActionCancel", "取消")}}"
+     data-uq-msg-remove="{{t("uqActionRemove", "移除")}}"
+     data-uq-msg-size-limit="{{t("uqErrTooLarge", "超出服务端提示的上限")}}"
+     data-uq-msg-empty="{{t("uqEmptyQueue", "尚未选择文件")}}">
+    <div class="uq-drop" data-uq-drop>
+        <label class="btn btn-sm uq-pick-label" for="{{id}}">{{if pickLabel != ""}}{{pickLabel}}{{else}}{{t("uqPickFiles", "选择文件")}}{{end}}</label>
+        <input type="file"
+               id="{{id}}"
+               name="{{name}}"
+               class="uq-input"
+               data-uq-input
+               {{if multiple}}multiple{{end}}
+               {{if accept != ""}}accept="{{accept}}"{{end}}>
+        <span class="uq-drop-hint">{{if dropLabel != ""}}{{dropLabel}}{{else}}{{t("uqDropHint", "或将文件拖拽至此处")}}{{end}}</span>
+    </div>
+    {{if accept != "" || maxSizeLabel != "" || hint != ""}}
+    <p class="hint uq-hint">{{if accept != ""}}{{t("uqAllowExt", "允许格式：")}}{{accept}}{{end}}{{if accept != "" && maxSizeLabel != ""}} · {{end}}{{if maxSizeLabel != ""}}{{t("uqMaxSize", "单文件上限：")}}{{maxSizeLabel}}{{end}}{{if (accept != "" || maxSizeLabel != "") && hint != ""}} · {{end}}{{if hint != ""}}{{hint}}{{end}}</p>
+    {{end}}
+    <ul class="uq-list" data-uq-list role="list" aria-live="polite" hidden></ul>
+</div>{{end}}
