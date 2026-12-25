@@ -57,7 +57,13 @@
             <tr>
                 <td data-label="{{ t("crtAdvVisitor", "访客") }}"><code>{{r.VisitorKey}}</code></td>
                 <td data-label="{{ t("crtAdvEmail", "邮箱") }}">{{if r.Email}}{{r.Email}}{{else}}—{{end}}</td>
-                <td data-label="{{ t("crtAdvStatus", "状态") }}">{{if r.Status == "abandoned"}}{{badge("warning", t("crtAdvAbandoned", "已弃购"))}}{{else if r.Status == "completed"}}{{badge("success", t("crtAdvCompleted", "已下单"))}}{{else}}{{badge("mute", t("crtAdvActive", "进行中"))}}{{end}}</td>
+                <td t:data-label="crtAdvStatus|状态">
+                    <template x-switch="r.Status">
+                        <template x-case="abandoned">{{badge("warning", t("crtAdvAbandoned", "已弃购"))}}</template>
+                        <template x-case="completed">{{badge("success", t("crtAdvCompleted", "已下单"))}}</template>
+                        <template x-default>{{badge("mute", t("crtAdvActive", "进行中"))}}</template>
+                    </template>
+                </td>
                 <td data-label="{{ t("crtAdvItems", "商品") }}">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
                 <td data-label="{{ t("crtAdvTotal", "金额") }}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td data-label="{{ t("crtAdvLast", "最后活跃") }}">{{dateTime(r.LastActiveAt)}}</td>
