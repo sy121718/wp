@@ -187,6 +187,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExportJson",
+      "value": "Export JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbFreezeAll",
       "value": "Freeze all bindings",
       "scope": "admin_ui",
@@ -351,6 +359,22 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbRewind",
+      "value": "Rewind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRewindOk",
+      "value": "Rewound the last turn",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbScopeAll",
       "value": "Global (all sites)",
       "scope": "admin_ui",
@@ -409,6 +433,30 @@
     {
       "key": "wbTaskList",
       "value": "Tasks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbTelCache",
+      "value": "Cache hit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbTelSteps",
+      "value": "steps",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbTelTurns",
+      "value": "turns",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",

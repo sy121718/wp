@@ -195,3 +195,81 @@ func TestContextStatusAndThreeCompactionModes(t *testing.T) {
 		t.Fatalf("expected compact stream event during passive recovery, got %v", events)
 	}
 }
+
+func TestRewindTelemetryAndExportSession(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	callPort := aiservice.NewCallLogPort(db)
+	toolPort := aiservice.NewToolCallLogPort(db)
+	sessSvc := aiservice.NewSessionService(db, &fakeWorkbenchChat{}, nil, callPort, toolPort, toolPort)
+
+	sess, err := sessSvc.EnsureSession(ctx, "wb-rewind-export", "deepseek", "deepseek-flash", "rewind test", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessSvc.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID: sess.ID, Kind: string(aienums.EventKindUser), Content: "第一轮提问",
+		UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessSvc.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID: sess.ID, Kind: string(aienums.EventKindAssistant), Content: "第一轮回答",
+		UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessSvc.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID: sess.ID, Kind: string(aienums.EventKindUser), Content: "（内部上下文）\n第二轮提问",
+		Meta: map[string]any{"userText": "第二轮提问"}, UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessSvc.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID: sess.ID, Kind: string(aienums.EventKindTool), Content: "调用 call_api",
+		Meta: map[string]any{"phase": "call", "tool": "call_api"}, UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessSvc.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID: sess.ID, Kind: string(aienums.EventKindAssistant), Content: "第二轮回答",
+		UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := callPort.Insert(ctx, &aimodel.AICallLogEntity{
+		SessionID: sess.ID, UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
+		Protocol: "openai_chat_completions", InputTokens: 1000, OutputTokens: 200, TotalTokens: 1200,
+		CachedTokens: 800, CachedReported: true, UsageReported: true, LatencyMs: 2000, Status: "ok",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	tel, err := sessSvc.SessionTelemetry(ctx, sess.ID, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tel.Turns != 2 || tel.ToolSteps != 1 || tel.CallCount != 1 || tel.CacheHitPct != 80 || tel.TokensPerSec != 100 {
+		t.Fatalf("unexpected telemetry: %+v", tel)
+	}
+
+	rw, err := sessSvc.RewindLastTurn(ctx, sess.ID, 7, "deepseek", "deepseek-flash", 1000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rw.Rewound || rw.RestoredInput != "第二轮提问" {
+		t.Fatalf("unexpected rewind resp: %+v", rw)
+	}
+	if len(rw.Items) != 2 || rw.Items[0].Content != "第一轮提问" || rw.Items[1].Content != "第一轮回答" {
+		t.Fatalf("rewind should hide last turn cleanly, got %+v", rw.Items)
+	}
+
+	exp, err := sessSvc.ExportSession(ctx, sess.ID, 7, nil, 1000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 原始审计日志不删库：5 条业务事件 + 1 条 rewind note = 6 条。
+	if len(exp.Events) != 6 || len(exp.Calls) != 1 || exp.Session.ID != sess.ID {
+		t.Fatalf("unexpected export payload: events=%d calls=%d", len(exp.Events), len(exp.Calls))
+	}
+}

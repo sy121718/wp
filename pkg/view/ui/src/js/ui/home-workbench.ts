@@ -70,6 +70,21 @@
         path?: string;
     }
 
+    interface TelemetryResp {
+        turns?: number;
+        toolSteps?: number;
+        callCount?: number;
+        totalInputTokens?: number;
+        totalOutputTokens?: number;
+        totalTokens?: number;
+        cachedTokens?: number;
+        cacheHitPct?: number;
+        hasCacheStats?: boolean;
+        tokensPerSec?: number;
+        totalLatencyMs?: number;
+        compactCount?: number;
+    }
+
     interface StreamChunk {
         kind: string;
         taskId?: string;
@@ -80,6 +95,7 @@
         actionConfirm?: ActionConfirmCard;
         preview?: PreviewCard;
         context?: ContextStatus;
+        telemetry?: TelemetryResp;
     }
 
     interface TaskRow {
@@ -167,6 +183,8 @@
         var streamURL = (shell && shell.getAttribute('data-wb-stream-url')) || '/admin/ai/workbench/stream';
         var contextURL = (shell && shell.getAttribute('data-wb-context-url')) || '/admin/ai/workbench/context';
         var compactURL = (shell && shell.getAttribute('data-wb-compact-url')) || '/admin/ai/workbench/compact';
+        var rewindURL = (shell && shell.getAttribute('data-wb-rewind-url')) || '/admin/ai/workbench/rewind';
+        var exportURL = (shell && shell.getAttribute('data-wb-export-url')) || '/admin/ai/workbench/export';
         var actionBase = (shell && shell.getAttribute('data-wb-action-base')) || '/admin/ai/actions';
         var tasksURL = host.getAttribute('data-tasks-url') || '/admin/ai/workbench/tasks';
 
@@ -174,6 +192,9 @@
         var labelStop = (shell && shell.getAttribute('data-wb-label-stop')) || '停止';
         var labelSend = (shell && shell.getAttribute('data-wb-label-send')) || '创建任务';
         var labelScopeAll = (shell && shell.getAttribute('data-wb-label-scope-all')) || '全局（全部站点）';
+        var labelTurns = (shell && shell.getAttribute('data-wb-label-turns')) || '轮';
+        var labelSteps = (shell && shell.getAttribute('data-wb-label-steps')) || '步';
+        var labelCache = (shell && shell.getAttribute('data-wb-label-cache')) || '缓存命中';
         var projectNameMap: Record<string, string> = {};
 
         var prefs = loadPrefs();
@@ -287,6 +308,12 @@
         // ── AI 工作台 DOM 引用 ──
         var stage = host.querySelector<HTMLElement>('[data-wb-stage]');
         var newTaskBtn = host.querySelector<HTMLButtonElement>('[data-wb-new-task]');
+        var exportJsonBtn = host.querySelector<HTMLButtonElement>('[data-wb-export-json]');
+        var rewindBtn = host.querySelector<HTMLButtonElement>('[data-wb-rewind]');
+        var telTurnsEl = host.querySelector<HTMLElement>('[data-wb-tel-turns]');
+        var telSpeedEl = host.querySelector<HTMLElement>('[data-wb-tel-speed]');
+        var telTokensEl = host.querySelector<HTMLElement>('[data-wb-tel-tokens]');
+        var telCacheEl = host.querySelector<HTMLElement>('[data-wb-tel-cache]');
         var listBox = host.querySelector<HTMLElement>('[data-wb-task-list]');
         var detailBox = host.querySelector<HTMLElement>('[data-wb-task-detail]');
         var turnsBox = host.querySelector<HTMLElement>('[data-wb-turns]');
@@ -310,6 +337,7 @@
         var modeLabelEl = host.querySelector<HTMLElement>('[data-wb-mode-label]');
         var refreshBootBtn = host.querySelector<HTMLButtonElement>('[data-wb-refresh-bootstrap]');
         var ctxRing = host.querySelector<SVGCircleElement>('[data-wb-ctx-ring]');
+        var ctxRingPct = host.querySelector<HTMLElement>('[data-wb-ctx-ring-pct]');
         var ctxPctEl = host.querySelector<HTMLElement>('[data-wb-ctx-pct]');
         var ctxRatioEl = host.querySelector<HTMLElement>('[data-wb-ctx-ratio]');
         var ctxBarSys = host.querySelector<HTMLElement>('[data-wb-ctx-bar-sys]');
@@ -336,6 +364,8 @@
         function setStageTask(hasTask: boolean) {
             if (stage) { stage.setAttribute('data-wb-has-task', hasTask ? '1' : '0'); }
             if (newTaskBtn) { newTaskBtn.hidden = !hasTask; }
+            if (exportJsonBtn) { exportJsonBtn.hidden = !hasTask; }
+            if (rewindBtn) { rewindBtn.hidden = !hasTask; }
         }
 
         function setStreaming(active: boolean) {
@@ -343,8 +373,37 @@
             if (taskCreateBtn) {
                 taskCreateBtn.classList.toggle('is-streaming', active);
             }
+            if (rewindBtn) {
+                rewindBtn.disabled = active;
+            }
             if (sendLabel) {
                 sendLabel.textContent = active ? labelStop : labelSend;
+            }
+        }
+
+        function resetTelemetry() {
+            if (telTurnsEl) { telTurnsEl.textContent = '0 ' + labelTurns + ' 0 ' + labelSteps; }
+            if (telSpeedEl) { telSpeedEl.textContent = '— tok/s'; }
+            if (telTokensEl) { telTokensEl.textContent = '0 tok'; }
+            if (telCacheEl) { telCacheEl.textContent = labelCache + ' —'; }
+        }
+
+        function applyTelemetry(tel: TelemetryResp | undefined) {
+            if (!tel) { return; }
+            var turns = tel.turns || 0;
+            var steps = tel.toolSteps || 0;
+            if (telTurnsEl) { telTurnsEl.textContent = turns + ' ' + labelTurns + ' ' + steps + ' ' + labelSteps; }
+            if (telSpeedEl) {
+                telSpeedEl.textContent = tel.tokensPerSec && tel.tokensPerSec > 0 ? (tel.tokensPerSec.toFixed(1).replace(/\.0$/, '') + ' tok/s') : '— tok/s';
+            }
+            if (telTokensEl) { telTokensEl.textContent = fmtTokens(tel.totalTokens || 0) + ' tok'; }
+            if (telCacheEl) {
+                if (tel.hasCacheStats) {
+                    var hit = typeof tel.cacheHitPct === 'number' ? tel.cacheHitPct : 0;
+                    telCacheEl.textContent = labelCache + ' ' + hit.toFixed(hit >= 10 || hit === 0 ? 0 : 1) + '%';
+                } else {
+                    telCacheEl.textContent = labelCache + ' —';
+                }
             }
         }
 
@@ -549,7 +608,9 @@
                 ctxRing.classList.toggle('is-warn', pct >= 75 && pct < 90);
                 ctxRing.classList.toggle('is-danger', pct >= 90);
             }
-            if (ctxPctEl) { ctxPctEl.textContent = pct.toFixed(pct >= 10 ? 0 : 1) + '%'; }
+            var pctText = pct.toFixed(pct >= 10 || pct === 0 ? 0 : 1) + '%';
+            if (ctxRingPct) { ctxRingPct.textContent = pctText; }
+            if (ctxPctEl) { ctxPctEl.textContent = pctText; }
             if (ctxRatioEl) { ctxRatioEl.textContent = fmtTokens(used) + ' / ' + fmtTokens(win); }
             if (ctxBarSys) { ctxBarSys.style.width = Math.min(100, (sys * 100) / win).toFixed(1) + '%'; }
             if (ctxBarConv) { ctxBarConv.style.width = Math.min(100, (conv * 100) / win).toFixed(1) + '%'; }
@@ -963,7 +1024,7 @@
             try {
                 var resp = await fetch(tasksURL + '/' + encodeURIComponent(id) + '/turns', { credentials: 'same-origin' });
                 if (!resp.ok) { return; }
-                var payload = await resp.json() as { data?: { task?: TaskRow; sessionId?: number; items?: SessionEventRow[]; context?: ContextStatus } };
+                var payload = await resp.json() as { data?: { task?: TaskRow; sessionId?: number; items?: SessionEventRow[]; context?: ContextStatus; telemetry?: TelemetryResp } };
                 var data = payload && payload.data;
                 if (!data || !data.task) { return; }
                 var t = data.task;
@@ -984,6 +1045,8 @@
                 renderHistoricalEvents(Array.isArray(data.items) ? data.items : []);
                 if (data.context) { applyContextStatus(data.context); }
                 else { void refreshContextStatus(); }
+                if (data.telemetry) { applyTelemetry(data.telemetry); }
+                else { resetTelemetry(); }
             } catch { /* ignore */ }
         }
 
@@ -1005,6 +1068,8 @@
             var turn = createAssistantTurn();
             var rawAnswer = '';
             var rawThink = '';
+            var liveToolSteps = 0;
+            var streamStartedAt = Date.now();
             var sentImages = attachedImages.map(function (im) { return im.data; });
             var sentLabels = attachedImages.map(function (im) { return im.name; });
             var sentSkill = selectedSkillKey;
@@ -1076,10 +1141,15 @@
                             rawAnswer += chunk.text;
                             turn.answerEl.textContent = rawAnswer;
                         } else if (chunk.kind === 'tool' && chunk.text) {
+                            liveToolSteps++;
                             var pill = document.createElement('div');
                             pill.className = 'ai-wb-tool-pill';
                             pill.textContent = chunk.text;
                             turn.toolsWrap.appendChild(pill);
+                            if (telTurnsEl) {
+                                var curTurns = turnsBox ? turnsBox.querySelectorAll('.ai-wb-msg--user').length : 1;
+                                telTurnsEl.textContent = curTurns + ' ' + labelTurns + ' ' + liveToolSteps + ' ' + labelSteps;
+                            }
                         } else if (chunk.kind === 'compact' && chunk.text) {
                             appendCompactBanner(chunk.text);
                         } else if (chunk.kind === 'action_confirm' && chunk.actionConfirm) {
@@ -1091,6 +1161,15 @@
                         } else if (chunk.kind === 'done') {
                             if (!rawAnswer && chunk.text) { turn.answerEl.textContent = chunk.text; }
                             if (chunk.context) { applyContextStatus(chunk.context); }
+                            if (chunk.telemetry) {
+                                applyTelemetry(chunk.telemetry);
+                            } else {
+                                var elapsedSec = Math.max(0.2, (Date.now() - streamStartedAt) / 1000);
+                                var estOut = Math.round((rawAnswer.length + rawThink.length) / 2);
+                                if (telSpeedEl && estOut > 0) {
+                                    telSpeedEl.textContent = (estOut / elapsedSec).toFixed(1).replace(/\.0$/, '') + ' tok/s';
+                                }
+                            }
                         } else if (chunk.kind === 'error') {
                             turn.answerEl.textContent = chunk.text || 'Error';
                         }
@@ -1122,6 +1201,7 @@
                 if (btwOut) { btwOut.textContent = ''; }
                 syncActiveTaskButtons();
                 setStageTask(false);
+                resetTelemetry();
                 void refreshContextStatus();
                 try {
                     var url = new URL(global.location.href);
@@ -1139,6 +1219,62 @@
                 taskInput.focus();
             });
         });
+
+        if (rewindBtn) {
+            rewindBtn.addEventListener('click', async function () {
+                if (isStreaming || (!activeSessionID && !activeTaskID)) { return; }
+                rewindBtn!.disabled = true;
+                try {
+                    var resp = await fetch(rewindURL, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+                        body: JSON.stringify({
+                            sessionId: activeSessionID,
+                            taskId: activeTaskID,
+                            providerKey: selectedProvider,
+                            model: selectedModel,
+                        }),
+                    });
+                    if (!resp.ok) { return; }
+                    var payload = await resp.json() as { data?: { rewound?: boolean; restoredInput?: string; items?: SessionEventRow[]; context?: ContextStatus; telemetry?: TelemetryResp } };
+                    var d = payload && payload.data;
+                    if (!d || !d.rewound) { return; }
+                    renderHistoricalEvents(Array.isArray(d.items) ? d.items : []);
+                    if (d.context) { applyContextStatus(d.context); }
+                    if (d.telemetry) { applyTelemetry(d.telemetry); }
+                    if (taskInput && d.restoredInput) {
+                        taskInput.value = d.restoredInput;
+                        taskInput.focus();
+                    }
+                    void refreshTaskList();
+                } catch { /* ignore */ } finally {
+                    rewindBtn!.disabled = isStreaming;
+                }
+            });
+        }
+
+        if (exportJsonBtn) {
+            exportJsonBtn.addEventListener('click', async function () {
+                if (!activeSessionID && !activeTaskID) { return; }
+                try {
+                    var url = new URL(exportURL, global.location.origin);
+                    if (activeSessionID > 0) { url.searchParams.set('sessionId', String(activeSessionID)); }
+                    if (activeTaskID) { url.searchParams.set('taskId', activeTaskID); }
+                    var resp = await fetch(url.toString(), { credentials: 'same-origin' });
+                    if (!resp.ok) { return; }
+                    var blob = await resp.blob();
+                    var dl = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = dl;
+                    a.download = 'ai-session-' + (activeSessionID || activeTaskID.slice(0, 8)) + '.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(dl); }, 1000);
+                } catch { /* ignore */ }
+            });
+        }
 
         if (taskCreateBtn) {
             taskCreateBtn.addEventListener('click', function () { void submitTask(); });

@@ -5,10 +5,16 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
+
+	"gorm.io/gorm"
 
 	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aimodel "go_wp/internal/module/ai/model"
 	aiprompt "go_wp/internal/module/ai/prompt"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/utils"
 )
 
 const (
@@ -234,4 +240,300 @@ func (s *SessionService) summarizeForFold(ctx context.Context, ownerID, sessionI
 		excerpt = string(runes[:1200]) + "…"
 	}
 	return fmt.Sprintf("（系统摘要 · %s）\n%s", trigger, excerpt)
+}
+
+type sessionCallLogLister interface {
+	ListBySession(ctx context.Context, sessionID int64, limit int) ([]aimodel.AICallLogEntity, error)
+}
+
+type sessionToolCallLogLister interface {
+	ListBySession(ctx context.Context, sessionID int64, limit int) ([]aimodel.AIToolCallLogEntity, error)
+}
+
+// VisibleEvents 返回经过压缩与回退（rewind）投影后的可见事件列表，供工作台恢复与回退刷新共用。
+func (s *SessionService) VisibleEvents(ctx context.Context, sessionID, ownerID int64) ([]aidto.SessionEventItem, error) {
+	if sessionID <= 0 || s == nil || s.model == nil {
+		return []aidto.SessionEventItem{}, nil
+	}
+	sess, err := s.model.FindSessionByID(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+		return nil, ErrSessionNotFound
+	}
+	raw, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
+	if err != nil {
+		return nil, err
+	}
+	projected := projectEvents(raw)
+	bySeq := make(map[int64]aimodel.AIEventEntity, len(raw))
+	for i := range raw {
+		bySeq[raw[i].Seq] = raw[i]
+	}
+	out := make([]aidto.SessionEventItem, 0, len(projected))
+	for _, it := range projected {
+		if it.Kind == string(aienums.EventKindCompactStart) || it.Kind == string(aienums.EventKindCompactEnd) {
+			continue
+		}
+		ev := bySeq[it.Seq]
+		if ev.Kind == string(aienums.EventKindNote) && strings.TrimSpace(ev.Content) == "" {
+			continue
+		}
+		out = append(out, sessionEventItemOf(ev))
+	}
+	return out, nil
+}
+
+// SessionTelemetry 聚合当前会话的轮次、工具步数、累计 token、缓存命中率与输出速率。
+func (s *SessionService) SessionTelemetry(ctx context.Context, sessionID, ownerID int64) (*aidto.SessionTelemetryResp, error) {
+	out := &aidto.SessionTelemetryResp{}
+	if sessionID <= 0 || s == nil || s.model == nil {
+		return out, nil
+	}
+	sess, err := s.model.FindSessionByID(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+		return nil, ErrSessionNotFound
+	}
+	out.CompactCount = sess.CompactCount
+
+	raw, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
+	if err != nil {
+		return nil, err
+	}
+	projected := projectEvents(raw)
+	bySeq := make(map[int64]aimodel.AIEventEntity, len(raw))
+	for i := range raw {
+		bySeq[raw[i].Seq] = raw[i]
+	}
+	for _, it := range projected {
+		switch it.Kind {
+		case string(aienums.EventKindUser):
+			out.Turns++
+		case string(aienums.EventKindTool):
+			ev := bySeq[it.Seq]
+			if ev.Meta == nil {
+				continue
+			}
+			if phase, _ := ev.Meta["phase"].(string); phase == toolPhaseCall {
+				out.ToolSteps++
+			}
+		}
+	}
+
+	if lister, ok := s.callLog.(sessionCallLogLister); ok && lister != nil {
+		if calls, cerr := lister.ListBySession(ctx, sessionID, 500); cerr == nil {
+			var cachedIn int64
+			for _, c := range calls {
+				out.CallCount++
+				out.TotalInputTokens += c.InputTokens
+				out.TotalOutputTokens += c.OutputTokens
+				out.TotalTokens += c.TotalTokens
+				out.TotalLatencyMs += c.LatencyMs
+				if c.CachedReported {
+					out.HasCacheStats = true
+					out.CachedTokens += c.CachedTokens
+					cachedIn += c.InputTokens
+				}
+			}
+			if out.HasCacheStats && cachedIn > 0 {
+				out.CacheHitPct = math.Round(float64(out.CachedTokens)*1000/float64(cachedIn)) / 10
+			}
+			if out.TotalLatencyMs > 0 && out.TotalOutputTokens > 0 {
+				out.TokensPerSec = math.Round(float64(out.TotalOutputTokens)*10000/float64(out.TotalLatencyMs)) / 10
+			}
+		}
+	}
+	return out, nil
+}
+
+// RewindLastTurn 通过 append-only 的 note+replace 事件隐藏最后一轮用户对话及其后续助手/工具事件，
+// 保留完整审计历史不删库，并返回上一轮原始用户输入以便回到输入框重发。
+func (s *SessionService) RewindLastTurn(ctx context.Context, sessionID, ownerID int64, providerKey, model string, contextWindow int64) (*aidto.WorkbenchRewindResp, error) {
+	if sessionID <= 0 || s == nil || s.model == nil {
+		return &aidto.WorkbenchRewindResp{Rewound: false, SessionID: sessionID, Items: []aidto.SessionEventItem{}}, nil
+	}
+	var restored string
+	var rewound bool
+	err := s.model.Transaction(ctx, func(tx *gorm.DB) error {
+		sess, err := s.model.LockSessionByIDTx(tx, sessionID)
+		if err != nil {
+			return err
+		}
+		if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+			return ErrSessionNotFound
+		}
+		raw, err := s.model.ListEventsFromTx(tx, sessionID, 1)
+		if err != nil {
+			return err
+		}
+		projected := projectEvents(raw)
+		if len(projected) == 0 {
+			return nil
+		}
+		var lastUserSeq, maxSeq int64
+		for _, it := range projected {
+			if it.Seq > maxSeq {
+				maxSeq = it.Seq
+			}
+			if it.Kind == string(aienums.EventKindUser) {
+				lastUserSeq = it.Seq
+			}
+		}
+		if lastUserSeq <= 0 || maxSeq < lastUserSeq {
+			return nil
+		}
+		for i := range raw {
+			if raw[i].Seq == lastUserSeq {
+				if v, ok := raw[i].Meta[eventMetaUserText].(string); ok && strings.TrimSpace(v) != "" {
+					restored = strings.TrimSpace(v)
+				} else {
+					restored = strings.TrimSpace(raw[i].Content)
+				}
+				break
+			}
+		}
+		// 覆盖范围包含本轮最后一条真实事件（若压缩摘要取代过旧区间，取 max(rawMaxSeq, maxSeq) 确保末尾新事件一并收起）。
+		seq, found, err := s.model.NextSeqTx(tx, sessionID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return ErrSessionNotFound
+		}
+		ev := &aimodel.AIEventEntity{
+			SessionID:      sessionID,
+			Seq:            seq,
+			Kind:           string(aienums.EventKindNote),
+			SurfaceOp:      string(aienums.SurfaceReplace),
+			ReplaceFromSeq: lastUserSeq,
+			ReplaceToSeq:   seq - 1,
+			Content:        "",
+			ContentTokens:  0,
+			Meta:           map[string]any{"rewind": true},
+			UserID:         ownerID,
+			ProviderKey:    strings.TrimSpace(providerKey),
+			ModelID:        strings.TrimSpace(model),
+		}
+		if err := s.model.InsertEventTx(tx, ev); err != nil {
+			return err
+		}
+		after, err := s.model.ListEventsFromTx(tx, sessionID, 1)
+		if err != nil {
+			return err
+		}
+		if err := s.model.RecalcAfterCompactTx(tx, sessionID, projectedTokens(after), ownerID); err != nil {
+			return err
+		}
+		rewound = true
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	items, _ := s.VisibleEvents(ctx, sessionID, ownerID)
+	ctxStatus, _ := s.ContextStatus(ctx, sessionID, ownerID, providerKey, model, contextWindow)
+	tel, _ := s.SessionTelemetry(ctx, sessionID, ownerID)
+	return &aidto.WorkbenchRewindResp{
+		Rewound:       rewound,
+		SessionID:     sessionID,
+		RestoredInput: restored,
+		Items:         items,
+		Context:       ctxStatus,
+		Telemetry:     tel,
+	}, nil
+}
+
+// ExportSession 汇总当前会话的完整原始事件、模型调用与工具调用流水，供能力复盘分析（不含任何密钥）。
+func (s *SessionService) ExportSession(ctx context.Context, sessionID, ownerID int64, task *aidto.TaskResp, contextWindow int64) (*aidto.WorkbenchExportResp, error) {
+	if sessionID <= 0 || s == nil || s.model == nil {
+		return nil, ErrSessionNotFound
+	}
+	sess, err := s.model.FindSessionByID(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+		return nil, ErrSessionNotFound
+	}
+	rawEvents, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
+	if err != nil {
+		return nil, err
+	}
+	events := make([]aidto.SessionEventItem, 0, len(rawEvents))
+	for i := range rawEvents {
+		events = append(events, sessionEventItemOf(rawEvents[i]))
+	}
+	calls := make([]aidto.WorkbenchExportCallItem, 0)
+	if lister, ok := s.callLog.(sessionCallLogLister); ok && lister != nil {
+		if rows, cerr := lister.ListBySession(ctx, sessionID, 1000); cerr == nil {
+			for _, c := range rows {
+				calls = append(calls, aidto.WorkbenchExportCallItem{
+					ID:             c.ID,
+					ProviderKey:    c.ProviderKey,
+					ModelID:        c.ModelID,
+					Protocol:       c.Protocol,
+					InputTokens:    c.InputTokens,
+					OutputTokens:   c.OutputTokens,
+					TotalTokens:    c.TotalTokens,
+					CachedTokens:   c.CachedTokens,
+					CachedReported: c.CachedReported,
+					UsageReported:  c.UsageReported,
+					LatencyMs:      c.LatencyMs,
+					Status:         c.Status,
+					ErrorKey:       c.ErrorKey,
+					CreateTime:     c.CreateTime.UTC().Format(time.RFC3339),
+				})
+			}
+		}
+	}
+	toolCalls := make([]aidto.WorkbenchExportToolCallItem, 0)
+	if lister, ok := s.toolLog.(sessionToolCallLogLister); ok && lister != nil {
+		if rows, terr := lister.ListBySession(ctx, sessionID, 1000); terr == nil {
+			for _, tc := range rows {
+				toolCalls = append(toolCalls, aidto.WorkbenchExportToolCallItem{
+					ID:               tc.ID,
+					ToolName:         tc.ToolName,
+					ArgumentsSummary: tc.ArgumentsSummary,
+					ResultSummary:    tc.ResultSummary,
+					ResultLen:        tc.ResultLen,
+					Truncated:        tc.Truncated,
+					Status:           tc.Status,
+					ErrorKey:         tc.ErrorKey,
+					LatencyMs:        tc.LatencyMs,
+					CreateTime:       tc.CreateTime.UTC().Format(time.RFC3339),
+				})
+			}
+		}
+	}
+	ctxStatus, _ := s.ContextStatus(ctx, sessionID, ownerID, sess.ProviderKey, sess.ModelID, contextWindow)
+	tel, _ := s.SessionTelemetry(ctx, sessionID, ownerID)
+	sessDTO := sessionDTO(sess)
+	return &aidto.WorkbenchExportResp{
+		ExportedAt: time.Now().UTC().Format(time.RFC3339),
+		Task:       task,
+		Session:    &sessDTO,
+		Context:    ctxStatus,
+		Telemetry:  tel,
+		Events:     events,
+		Calls:      calls,
+		ToolCalls:  toolCalls,
+	}, nil
+}
+
+func sessionEventItemOf(ev aimodel.AIEventEntity) aidto.SessionEventItem {
+	return aidto.SessionEventItem{
+		Seq:            ev.Seq,
+		Kind:           ev.Kind,
+		SurfaceOp:      ev.SurfaceOp,
+		ReplaceFromSeq: ev.ReplaceFromSeq,
+		ReplaceToSeq:   ev.ReplaceToSeq,
+		Content:        ev.Content,
+		ContentTokens:  ev.ContentTokens,
+		CreateTime:     utils.JSONTime(ev.CreateTime),
+		Meta:           ev.Meta,
+	}
 }

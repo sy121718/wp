@@ -65,7 +65,7 @@ func jsonString(s string) string {
 
 func sessionChatUpstreamSeq(t *testing.T, svc *aiservice.Service, payloads ...string) <-chan string {
 	t.Helper()
-	bodies := make(chan string, 16)
+	bodies := make(chan string, 64)
 	idx := 0
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
@@ -183,8 +183,8 @@ func TestSessionChatToolRoundsCapped(t *testing.T) {
 			toolEvents++
 		}
 	}
-	if toolEvents != 20 {
-		t.Fatalf("工具事件应为 10 轮 × 2 = 20 条，实际 %d 条（事件：%d）", toolEvents, len(events))
+	if toolEvents != 50 {
+		t.Fatalf("工具事件应为 25 轮 × 2 = 50 条，实际 %d 条（事件：%d）", toolEvents, len(events))
 	}
 
 	for _, e := range events {

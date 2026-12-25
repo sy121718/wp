@@ -32,3 +32,17 @@ type WorkbenchStreamReq struct {
 	Images              []string `json:"images,omitempty" form:"images"`
 	ImageLabels         []string `json:"imageLabels,omitempty" form:"imageLabels"`
 }
+
+// WorkbenchRewindReq 是回退当前会话最后一轮对话的请求体。
+type WorkbenchRewindReq struct {
+	SessionID   int64  `json:"sessionId" form:"sessionId"`
+	TaskID      string `json:"taskId" form:"taskId" binding:"max=64"`
+	ProviderKey string `json:"providerKey" form:"providerKey" binding:"max=50"`
+	Model       string `json:"model" form:"model" binding:"max=120"`
+}
+
+// WorkbenchExportQueryReq 是导出当前会话完整分析 JSON 的查询参数。
+type WorkbenchExportQueryReq struct {
+	SessionID int64  `form:"sessionId"`
+	TaskID    string `form:"taskId" binding:"max=64"`
+}

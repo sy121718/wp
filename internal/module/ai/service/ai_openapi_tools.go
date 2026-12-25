@@ -17,6 +17,7 @@ import (
 	aiprompt "go_wp/internal/module/ai/prompt"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
+	"github.com/google/uuid"
 )
 
 type toolSessionIDKey struct{}
@@ -289,11 +290,12 @@ func (p *OpenAPIToolProvider) runDiscover(ctx context.Context, userID int64, arg
 }
 
 type callAPIArgs struct {
-	Method    string         `json:"method"`
-	Path      string         `json:"path"`
-	ProjectID string         `json:"projectId"`
-	Query     map[string]any `json:"query"`
-	Body      map[string]any `json:"body"`
+	Method         string         `json:"method"`
+	Path           string         `json:"path"`
+	ProjectID      string         `json:"projectId"`
+	IdempotencyKey string         `json:"idempotencyKey"`
+	Query          map[string]any `json:"query"`
+	Body           map[string]any `json:"body"`
 }
 
 func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, arguments string) (ToolRunResult, error) {
@@ -347,10 +349,14 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 		}
 	case ExecModeFull:
 		// 完全权限模式：保留路径黑名单（sanitizeOpenAPIPath）与登录管理员自身 RBAC 鉴权，
-		// 跳过预演与人工确认卡片，直接执行真实写入并把真实 HTTP 回执交还模型。
+		// 自动补齐 Idempotency-Key HTTP 请求头，跳过预演与人工确认卡片，直接执行真实写入并把回执交还模型。
 		reqURL := buildURLWithQuery(cleanPath, queryMap, false)
 		bodyBytes, _ := json.Marshal(nonNilMap(args.Body))
-		code, respBody, derr := p.dispatchInProcess(ctx, userID, args.ProjectID, method, reqURL, bodyBytes)
+		idemKey := strings.TrimSpace(args.IdempotencyKey)
+		if idemKey == "" {
+			idemKey = "ai-full-" + uuid.NewString()
+		}
+		code, respBody, derr := p.dispatchInProcessWithIdem(ctx, userID, args.ProjectID, method, reqURL, bodyBytes, idemKey)
 		if derr != nil {
 			return ToolRunResult{Text: derr.Error(), Status: aienums.ToolCallStatusFailed}, nil
 		}
@@ -452,6 +458,10 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 }
 
 func (p *OpenAPIToolProvider) dispatchInProcess(ctx context.Context, userID int64, projectID, method, reqURL string, body []byte) (int, []byte, error) {
+	return p.dispatchInProcessWithIdem(ctx, userID, projectID, method, reqURL, body, "")
+}
+
+func (p *OpenAPIToolProvider) dispatchInProcessWithIdem(ctx context.Context, userID int64, projectID, method, reqURL string, body []byte, idempotencyKey string) (int, []byte, error) {
 	router := p.getRouter()
 	if router == nil || p.tokens == nil {
 		return 0, nil, fmt.Errorf("openapi runtime not linked")
@@ -474,6 +484,13 @@ func (p *OpenAPIToolProvider) dispatchInProcess(ctx context.Context, userID int6
 	req.Header.Set("Authorization", "Bearer "+plain)
 	if len(body) > 0 {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if method != http.MethodGet {
+		idem := strings.TrimSpace(idempotencyKey)
+		if idem == "" {
+			idem = "ai-idem-" + uuid.NewString()
+		}
+		req.Header.Set("Idempotency-Key", idem)
 	}
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)

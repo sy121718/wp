@@ -374,7 +374,10 @@ func projectEvents(events []aimodel.AIEventEntity) []aidto.SessionItem {
 		e := events[i]
 		switch {
 		case e.SurfaceOp == string(aienums.SurfaceReplace):
-
+			// 空内容的 note+replace 用于回退（rewind）隐藏被撤销轮次：区间照常屏蔽，但不产生可见占位条目。
+			if e.Kind == string(aienums.EventKindNote) && strings.TrimSpace(e.Content) == "" {
+				continue
+			}
 			placedItems = append(placedItems, placed{order: e.ReplaceFromSeq, item: sessionItemOf(e, true)})
 		case foldedAway(e.Seq):
 

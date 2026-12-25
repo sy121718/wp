@@ -277,6 +277,21 @@ func TestOpenAPITools_DryRunBypassAndPathSecurity(t *testing.T) {
 	})
 }
 
+type stubIdemStore struct {
+	claims   int
+	finished int
+}
+
+func (s *stubIdemStore) Claim(_ context.Context, _ int64, _, _, _, requestHash string) (mw.IdempotencyRecord, bool, error) {
+	s.claims++
+	return mw.IdempotencyRecord{ID: int64(s.claims), RequestHash: requestHash}, true, nil
+}
+
+func (s *stubIdemStore) Finish(_ context.Context, _ int64, _ int, _ []byte) error {
+	s.finished++
+	return nil
+}
+
 func TestExecutionModeFullBypassesDryRunAndExecutesDirectly(t *testing.T) {
 	_, db := newChatTestService(t)
 	issuer := &stubActingIssuer{token: "acting-full-123"}
@@ -284,15 +299,19 @@ func TestExecutionModeFullBypassesDryRunAndExecutesDirectly(t *testing.T) {
 	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
 
 	var seenDryRun string
+	var seenIdemKey string
 	var writeCalls int
+	idemStore := &stubIdemStore{}
 	r := web.New(nil)
 	r.Use(func(c *web.Ctx) {
 		c.Set("user_id", int64(10))
+		c.Set(mw.CtxKeyOpenAPIIdentity, &mw.OpenAPIIdentity{UserID: 10, TokenID: 1})
 		c.Next()
 	})
-	g := r.Group("/api/v1").JSON()
+	g := r.Group("/api/v1", mw.HTTPIdempotencyMiddleware(idemStore, true)).JSON()
 	g.POST("/products", func(c *web.Ctx) {
 		seenDryRun = c.QueryValue("dryRun")
+		seenIdemKey = c.Request().Header.Get("Idempotency-Key")
 		writeCalls++
 		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"id": "prod-1", "name": "Demo"}})
 	}).OpenAPI(web.APIMeta{Domain: "products", SupportsDryRun: true, RequiresIdem: true})
@@ -312,6 +331,12 @@ func TestExecutionModeFullBypassesDryRunAndExecutesDirectly(t *testing.T) {
 	}
 	if seenDryRun != "" {
 		t.Fatalf("full mode must not pass dryRun query param, got %q", seenDryRun)
+	}
+	if seenIdemKey == "" {
+		t.Fatalf("full mode must auto-inject Idempotency-Key header for write endpoints")
+	}
+	if idemStore.claims != 1 || idemStore.finished != 1 {
+		t.Fatalf("expected idempotency store claim/finish once, got claims=%d finished=%d", idemStore.claims, idemStore.finished)
 	}
 	if writeCalls != 1 || !strings.Contains(res.Text, `"prod-1"`) {
 		t.Fatalf("expected direct write execution, calls=%d text=%s", writeCalls, res.Text)

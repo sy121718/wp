@@ -18,7 +18,7 @@ import (
 
 const chatTitleRunes = 60
 
-const maxToolRounds = 10
+const maxToolRounds = 25
 
 const (
 	toolPhaseCall   = "call"
@@ -194,6 +194,10 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		roundSpecs := specs
 		if round == maxToolRounds-1 {
 			roundSpecs = nil
+			msgs = append(msgs, aidto.ChatMessage{
+				Role:    roleUser,
+				Content: "工具调用已达本轮上限，请停止发起任何工具调用，直接用简洁中文向用户总结已完成的操作、查到的结果以及剩余需要确认的问题，不要输出任何工具调用标签或 XML。",
+			})
 		}
 
 		chatReq := &aidto.ChatReq{
@@ -258,6 +262,9 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		}
 
 		// 同轮并行工具调用合并为一条 assistant 消息，并回传 reasoning_content 以满足 DeepSeek 等思考模型校验。
+		if emit != nil && strings.TrimSpace(chatRes.Output) != "" {
+			emit(StreamEvent{Kind: streamEventText, Text: "\n\n"})
+		}
 		rounds = append(rounds, aidto.ChatMessage{
 			Role:             roleAssistant,
 			Content:          strings.TrimSpace(chatRes.Output),

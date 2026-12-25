@@ -58,12 +58,83 @@ type WorkbenchCompactResp struct {
 	Context     *SessionContextStatusResp `json:"context,omitempty"`
 }
 
+// SessionTelemetryResp 汇总当前会话的实时运行遥测（轮/步/速率/token/缓存命中/压缩次数）。
+type SessionTelemetryResp struct {
+	Turns             int     `json:"turns"`
+	ToolSteps         int     `json:"toolSteps"`
+	CallCount         int     `json:"callCount"`
+	TotalInputTokens  int64   `json:"totalInputTokens"`
+	TotalOutputTokens int64   `json:"totalOutputTokens"`
+	TotalTokens       int64   `json:"totalTokens"`
+	CachedTokens      int64   `json:"cachedTokens"`
+	CacheHitPct       float64 `json:"cacheHitPct"`
+	HasCacheStats     bool    `json:"hasCacheStats"`
+	TokensPerSec      float64 `json:"tokensPerSec"`
+	TotalLatencyMs    int64   `json:"totalLatencyMs"`
+	CompactCount      int     `json:"compactCount"`
+}
+
+// WorkbenchRewindResp 是单轮回退后的最新会话投影与回填输入。
+type WorkbenchRewindResp struct {
+	Rewound       bool                      `json:"rewound"`
+	SessionID     int64                     `json:"sessionId"`
+	RestoredInput string                    `json:"restoredInput"`
+	Items         []SessionEventItem        `json:"items"`
+	Context       *SessionContextStatusResp `json:"context,omitempty"`
+	Telemetry     *SessionTelemetryResp     `json:"telemetry,omitempty"`
+}
+
+// WorkbenchExportCallItem 是导出 JSON 里的模型调用流水记录（不含任何密钥）。
+type WorkbenchExportCallItem struct {
+	ID             int64  `json:"id"`
+	ProviderKey    string `json:"providerKey"`
+	ModelID        string `json:"modelId"`
+	Protocol       string `json:"protocol"`
+	InputTokens    int64  `json:"inputTokens"`
+	OutputTokens   int64  `json:"outputTokens"`
+	TotalTokens    int64  `json:"totalTokens"`
+	CachedTokens   int64  `json:"cachedTokens"`
+	CachedReported bool   `json:"cachedReported"`
+	UsageReported  bool   `json:"usageReported"`
+	LatencyMs      int64  `json:"latencyMs"`
+	Status         string `json:"status"`
+	ErrorKey       string `json:"errorKey,omitempty"`
+	CreateTime     string `json:"createTime"`
+}
+
+// WorkbenchExportToolCallItem 是导出 JSON 里的工具调用审计记录。
+type WorkbenchExportToolCallItem struct {
+	ID               int64  `json:"id"`
+	ToolName         string `json:"toolName"`
+	ArgumentsSummary string `json:"argumentsSummary"`
+	ResultSummary    string `json:"resultSummary"`
+	ResultLen        int64  `json:"resultLen"`
+	Truncated        bool   `json:"truncated"`
+	Status           string `json:"status"`
+	ErrorKey         string `json:"errorKey,omitempty"`
+	LatencyMs        int64  `json:"latencyMs"`
+	CreateTime       string `json:"createTime"`
+}
+
+// WorkbenchExportResp 是供能力复盘分析使用的完整会话导出 JSON。
+type WorkbenchExportResp struct {
+	ExportedAt string                        `json:"exportedAt"`
+	Task       *TaskResp                     `json:"task,omitempty"`
+	Session    *Session                      `json:"session"`
+	Context    *SessionContextStatusResp     `json:"context,omitempty"`
+	Telemetry  *SessionTelemetryResp         `json:"telemetry,omitempty"`
+	Events     []SessionEventItem            `json:"events"`
+	Calls      []WorkbenchExportCallItem     `json:"calls"`
+	ToolCalls  []WorkbenchExportToolCallItem `json:"toolCalls"`
+}
+
 // WorkbenchTurnsResp 恢复某个任务的完整对话轮次与上下文窗口状态。
 type WorkbenchTurnsResp struct {
 	Task      *TaskResp                 `json:"task"`
 	SessionID int64                     `json:"sessionId"`
 	Items     []SessionEventItem        `json:"items"`
 	Context   *SessionContextStatusResp `json:"context,omitempty"`
+	Telemetry *SessionTelemetryResp     `json:"telemetry,omitempty"`
 }
 
 // WorkbenchStreamChunk 是首页 AI 工作台 SSE 流式帧。
@@ -78,5 +149,6 @@ type WorkbenchStreamChunk struct {
 	Preview       *PreviewCardResp          `json:"preview,omitempty"`
 	Compact       *WorkbenchCompactResp     `json:"compact,omitempty"`
 	Context       *SessionContextStatusResp `json:"context,omitempty"`
+	Telemetry     *SessionTelemetryResp     `json:"telemetry,omitempty"`
 	Note          string                    `json:"note,omitempty"`
 }

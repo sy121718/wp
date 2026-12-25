@@ -68,6 +68,10 @@
         {{end}}{{end}}
         {{if canAI}}
         <div class="dash-head-ai-actions">
+            <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-export-json{{if initTask == ""}} hidden{{end}}>
+                <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("download") }}</span>
+                <span>{{ t("wbExportJson", "导出 JSON") }}</span>
+            </button>
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-new-task{{if initTask == ""}} hidden{{end}}>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("plus") }}</span>
                 <span>{{ t("wbNewTask", "创建任务") }}</span>
@@ -84,7 +88,13 @@
              data-wb-stream-url="/admin/ai/workbench/stream"
              data-wb-context-url="/admin/ai/workbench/context"
              data-wb-compact-url="/admin/ai/workbench/compact"
+             data-wb-rewind-url="/admin/ai/workbench/rewind"
+             data-wb-export-url="/admin/ai/workbench/export"
              data-wb-action-base="/admin/ai/actions"
+             data-wb-label-turns="{{ t("wbTelTurns", "轮") }}"
+             data-wb-label-steps="{{ t("wbTelSteps", "步") }}"
+             data-wb-label-cache="{{ t("wbTelCache", "缓存命中") }}"
+             data-wb-label-rewind-ok="{{ t("wbRewindOk", "已回退上一轮对话") }}"
              data-wb-label-model-empty="{{ t("wbModelEmpty", "未配置模型") }}"
              data-wb-label-stop="{{ t("wbStopGen", "停止") }}"
              data-wb-label-send="{{ t("wbNewTask", "创建任务") }}"
@@ -269,12 +279,10 @@
                                 </button>
                             </div>
                             <div class="ai-wb-bar-right">
-                                <button type="button" class="ai-wb-ring-btn" data-wb-pop-trigger="context" aria-expanded="false"
-                                        title="{{ t("wbCtxTitle", "上下文窗口") }}" aria-label="{{ t("wbCtxTitle", "上下文窗口") }}">
-                                    <svg class="ai-wb-ring" viewBox="0 0 24 24" aria-hidden="true">
-                                        <circle class="ai-wb-ring-bg" cx="12" cy="12" r="9"></circle>
-                                        <circle class="ai-wb-ring-fg" cx="12" cy="12" r="9" data-wb-ctx-ring></circle>
-                                    </svg>
+                                <button type="button" class="ai-wb-rewind-btn" data-wb-rewind{{if initTask == ""}} hidden{{end}}
+                                        title="{{ t("wbRewind", "回退") }}" aria-label="{{ t("wbRewind", "回退") }}">
+                                    <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("undo-2") }}</span>
+                                    <span>{{ t("wbRewind", "回退") }}</span>
                                 </button>
                                 <button type="button" class="btn btn-primary ai-wb-send-btn" data-wb-task-create>
                                     <span class="ai-wb-send-ico" data-wb-send-ico aria-hidden="true">{{ icon("arrow-up") }}</span>
@@ -282,6 +290,30 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
+                    <div class="ai-wb-status-bar" data-wb-status-bar>
+                        <div class="ai-wb-telemetry" data-wb-telemetry>
+                            <span class="ai-wb-tel-group">
+                                <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("gauge") }}</span>
+                                <span data-wb-tel-turns>0 {{ t("wbTelTurns", "轮") }} 0 {{ t("wbTelSteps", "步") }}</span>
+                                <span class="ai-wb-tel-sep" aria-hidden="true">·</span>
+                                <span data-wb-tel-speed>— tok/s</span>
+                            </span>
+                            <span class="ai-wb-tel-group">
+                                <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("database") }}</span>
+                                <span data-wb-tel-tokens>0 tok</span>
+                                <span class="ai-wb-tel-sep" aria-hidden="true">·</span>
+                                <span data-wb-tel-cache>{{ t("wbTelCache", "缓存命中") }} —</span>
+                            </span>
+                        </div>
+                        <button type="button" class="ai-wb-ring-btn ai-wb-ring-btn--pill" data-wb-pop-trigger="context" aria-expanded="false"
+                                title="{{ t("wbCtxTitle", "上下文窗口") }}" aria-label="{{ t("wbCtxTitle", "上下文窗口") }}">
+                            <svg class="ai-wb-ring" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle class="ai-wb-ring-bg" cx="12" cy="12" r="9"></circle>
+                                <circle class="ai-wb-ring-fg" cx="12" cy="12" r="9" data-wb-ctx-ring></circle>
+                            </svg>
+                            <span class="ai-wb-ring-pct" data-wb-ctx-ring-pct>0%</span>
+                        </button>
                     </div>
                     <div class="ai-wb-chips">
                         <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskSales", "这两周卖得怎么样？") }}">{{ t("dashAskSales", "这两周卖得怎么样？") }}</button>

@@ -228,9 +228,11 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		wg.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
 		wg.GET("/ai/workbench/context", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Context).Name("admin.ai.workbenchContext")
 		wg.POST("/ai/workbench/compact", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Compact).Name("admin.ai.workbenchCompact")
+		wg.POST("/ai/workbench/rewind", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Rewind).Name("admin.ai.workbenchRewind")
 		if taskSvc != nil {
 			wg.GET("/ai/workbench/tasks/{id}/turns", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.TaskTurns).Name("admin.ai.workbenchTaskTurns")
 		}
+		adminPages.GET("/ai/workbench/export", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Export).Name("admin.ai.workbenchExport")
 		adminPages.POST("/ai/workbench/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.Stream).Name("admin.ai.workbenchStream")
 	}
 }
