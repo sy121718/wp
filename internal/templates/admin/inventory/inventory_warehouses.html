@@ -44,10 +44,10 @@
             </div>
             {{end}}
         {{end}}
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+        <table x-table class="data-table data-table-wide" key="warehouses" :selectable="canBulk" :actions="hasActions">
             <template x-slot="head">
-                <th t="invLabelName">仓库名称</th>
-                <th t="invLabelCode">短码</th>
+                <th data-col-key="name" t="invLabelName">仓库名称</th>
+                <th data-col-key="code" t="invLabelCode">短码</th>
             </template>
             {{if len(.Warehouses) == 0}}
             <tr x-empty-row :title='t("invEmptyHeading", "还没有仓库")'></tr>

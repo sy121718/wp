@@ -1,0 +1,251 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const chromePath = process.env.GOWP_CHROME || '/usr/bin/google-chrome';
+const puppeteerModule = process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core';
+const puppeteer = require(puppeteerModule);
+
+const repoRoot = path.resolve(__dirname, '../../../../..');
+const adminJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/admin.js'), 'utf8');
+const uiCss = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/css/ui.min.css'), 'utf8');
+const themeCss = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/css/theme.min.css'), 'utf8');
+
+function pageHtml({ withCheck = true, withActions = true, lang = 'zh' } = {}) {
+    const labels = lang === 'en'
+        ? { name: 'Product', status: 'Status', price: 'Price', stock: 'Stock', actions: 'Actions' }
+        : { name: '商品', status: '状态', price: '价格', stock: '库存', actions: '操作' };
+    return `<!doctype html><html><head><meta charset="utf-8">
+<style>${themeCss}\n${uiCss}</style></head>
+<body data-list-col-group="显示列" data-list-density-group="表格密度" data-list-density-comfort="舒适" data-list-density-compact="紧凑" data-list-col-reset="重置列设置" data-list-col-resize="调整列宽" data-list-filter-summary="已选条件" data-list-filter-clear-all="清空筛选" data-list-filter-remove="移除">
+<div class="stack">
+<section class="card filter-card"><div class="filter-bar">
+  <form method="get" action="/admin/products" data-auto-filter id="flt">
+    <input type="hidden" name="project" value="p-1">
+    <input type="hidden" name="attrKey" value="color" data-filter-label="属性" data-filter-clear-pair='input[name="attrValue"]'>
+    <input type="hidden" name="attrValue" value="red">
+    <div class="filter-field"><label for="kw">关键词</label><input id="kw" name="keyword" value="杯子"></div>
+    <div class="filter-field"><span class="filter-axis-label">状态</span><label><input type="checkbox" name="status" value="published" checked>已上架</label></div>
+    <div class="filter-actions"><a data-filter-reset href="/admin/products?project=p-1">重置</a></div>
+  </form>
+</div></section>
+<section class="card list-card">
+  <header class="card-header list-card-head"><div class="list-card-actions">
+    <div class="list-card-tools">
+      <button type="button" class="list-tool-btn" data-list-view-toggle><span class="list-tool-label">卡片</span></button>
+      <button type="button" class="list-tool-btn" data-list-columns-toggle>列</button>
+      <button type="button" class="list-tool-btn" data-list-refresh>刷新</button>
+    </div>
+  </div></header>
+  <div class="table-wrap table-scroll">
+    <table class="data-table" data-list-key="products" data-selectable data-list-view-table>
+      <thead><tr>
+        ${withCheck ? '<th class="col-check"><input type="checkbox" data-check-all aria-label="全选"></th>' : ''}
+        <th data-col-key="name">${labels.name}</th>
+        <th data-col-key="status">${labels.status}</th>
+        <th data-col-key="price">${labels.price}</th>
+        <th data-col-key="stock">${labels.stock}</th>
+        ${withActions ? `<th class="col-actions">${labels.actions}</th>` : ''}
+      </tr></thead>
+      <tbody>
+        <tr>
+          ${withCheck ? '<td class="col-check"><input type="checkbox" name="ids" value="1" data-check-item></td>' : ''}
+          <td>陶瓷杯</td><td>已上架</td><td>99</td><td>12</td>
+          ${withActions ? '<td class="col-actions"><a href="#1">编辑</a></td>' : ''}
+        </tr>
+        <tr>
+          ${withCheck ? '<td class="col-check"><input type="checkbox" name="ids" value="2" data-check-item></td>' : ''}
+          <td>玻璃杯</td><td>草稿</td><td>59</td><td>0</td>
+          ${withActions ? '<td class="col-actions"><a href="#2">编辑</a></td>' : ''}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card list-card" id="complex-card">
+  <div class="table-wrap table-scroll">
+    <table class="data-table" data-list-key="matrix" data-list-view-table>
+      <thead><tr><th colspan="2">分组</th><th data-col-key="s">状态</th></tr></thead>
+      <tbody><tr><td>A</td><td>B</td><td>OK</td></tr></tbody>
+    </table>
+  </div>
+</section>
+</div>
+<script>${adminJs}</script>
+</body></html>`;
+}
+
+test('Group A: 稳定列标识、权限/语言切换、列宽键盘/取消、密度、复位、存储不可用降级与筛选摘要', async () => {
+    let currentHtml = pageHtml({ withCheck: true, withActions: true, lang: 'zh' });
+    const server = http.createServer((req, res) => {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(currentHtml);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.setViewport({ width: 1440, height: 900 });
+        await page.goto(`${baseUrl}/admin/products`, { waitUntil: 'domcontentloaded' });
+
+        // 预先注入旧版位置索引缓存，确认新版严格忽略数字索引。
+        await page.evaluate(() => {
+            localStorage.setItem('admin_list_columns:/admin/products|products', JSON.stringify([1, 2]));
+            localStorage.setItem('admin_list_columns_v2:/admin/products|products', JSON.stringify([1, 2]));
+        });
+        await page.reload({ waitUntil: 'domcontentloaded' });
+
+        // 1. 旧位置索引被忽略，所有业务列均可见；控制列与复杂表头无调整手柄。
+        const initial = await page.evaluate(() => {
+            const table = document.querySelector('table[data-list-key="products"]');
+            const hiddenKeys = Array.from(table.querySelectorAll('thead th.is-col-hidden')).map(th => th.getAttribute('data-col-key'));
+            const ctrlHandles = table.querySelectorAll('th.col-check .col-resize-handle, th.col-actions .col-resize-handle').length;
+            const bizHandles = table.querySelectorAll('th[data-col-key] .col-resize-handle').length;
+            const complexHandles = document.querySelectorAll('#complex-card .col-resize-handle').length;
+            return { hiddenKeys, ctrlHandles, bizHandles, complexHandles };
+        });
+        assert.deepEqual(initial.hiddenKeys, []);
+        assert.equal(initial.ctrlHandles, 0, '控制列不得挂列宽手柄');
+        assert.equal(initial.bizHandles, 4, '4 个业务列应挂列宽手柄');
+        assert.equal(initial.complexHandles, 0, '复杂合并表头不得挂列宽手柄');
+
+        // 2. 隐藏 status 列，通过键盘调整 name 列宽，切换到紧凑密度。
+        await page.click('[data-list-columns-toggle]');
+        await page.click('[data-col-vis="status"]');
+        await page.click('[data-table-density-opt="compact"]');
+        await page.keyboard.press('Escape');
+
+        const nameHandle = await page.$('[data-col-resize="name"]');
+        await nameHandle.focus();
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.up('Shift');
+
+        const afterEdit = await page.evaluate(() => {
+            const table = document.querySelector('table[data-list-key="products"]');
+            return {
+                statusHidden: table.querySelector('th[data-col-key="status"]').classList.contains('is-col-hidden'),
+                statusCellHidden: table.querySelector('tbody tr td:nth-child(3)').classList.contains('is-col-hidden'),
+                density: table.getAttribute('data-table-density'),
+                nameWidth: parseInt(table.querySelector('th[data-col-key="name"]').style.width, 10),
+                savedCols: JSON.parse(localStorage.getItem('admin_list_columns_v2:/admin/products|products') || '[]'),
+            };
+        });
+        assert.equal(afterEdit.statusHidden, true);
+        assert.equal(afterEdit.statusCellHidden, true);
+        assert.equal(afterEdit.density, 'compact');
+        assert.ok(afterEdit.nameWidth >= 72 && afterEdit.nameWidth <= 640);
+        assert.deepEqual(afterEdit.savedCols, ['status']);
+
+        // 3. 模拟权限变化（去除多选列与操作列）+ 语言切换（中文 → 英文），验证偏好无错位。
+        currentHtml = pageHtml({ withCheck: false, withActions: false, lang: 'en' });
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        const afterPermLang = await page.evaluate(() => {
+            const table = document.querySelector('table[data-list-key="products"]');
+            return {
+                nameHidden: table.querySelector('th[data-col-key="name"]').classList.contains('is-col-hidden'),
+                statusHidden: table.querySelector('th[data-col-key="status"]').classList.contains('is-col-hidden'),
+                priceHidden: table.querySelector('th[data-col-key="price"]').classList.contains('is-col-hidden'),
+                density: table.getAttribute('data-table-density'),
+                nameWidth: parseInt(table.querySelector('th[data-col-key="name"]').style.width, 10),
+            };
+        });
+        assert.equal(afterPermLang.nameHidden, false);
+        assert.equal(afterPermLang.statusHidden, true, '权限与语言变化后隐藏列仍准确命中 status');
+        assert.equal(afterPermLang.priceHidden, false);
+        assert.equal(afterPermLang.density, 'compact');
+        assert.equal(afterPermLang.nameWidth, afterEdit.nameWidth);
+
+        // 4. 拖动列宽后按 Escape 取消，宽度恢复为拖动前数值。
+        const box = await (await page.$('[data-col-resize="name"]')).boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 120, box.y + box.height / 2);
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        const afterCancelWidth = await page.evaluate(() =>
+            parseInt(document.querySelector('table[data-list-key="products"] th[data-col-key="name"]').style.width, 10)
+        );
+        assert.equal(afterCancelWidth, afterEdit.nameWidth, 'Escape 取消拖动后应恢复拖动前宽度');
+
+        // 5. Home 键复位单列宽度；一键复位清空隐藏、密度、宽度偏好。
+        await (await page.$('[data-col-resize="name"]')).focus();
+        await page.keyboard.press('Home');
+        assert.equal(await page.evaluate(() =>
+            document.querySelector('table[data-list-key="products"] th[data-col-key="name"]').style.width
+        ), '');
+
+        await page.click('[data-list-columns-toggle]');
+        await page.click('[data-col-reset]');
+        const afterReset = await page.evaluate(() => {
+            const table = document.querySelector('table[data-list-key="products"]');
+            return {
+                hiddenCount: table.querySelectorAll('thead th.is-col-hidden').length,
+                density: table.getAttribute('data-table-density'),
+            };
+        });
+        assert.equal(afterReset.hiddenCount, 0);
+        assert.equal(afterReset.density, null);
+
+        // 6. 筛选摘要渲染 + 单项移除保留 project=p-1。
+        const summaryInfo = await page.evaluate(() => {
+            const chips = Array.from(document.querySelectorAll('.filter-chip')).map(el => el.textContent.replace('×', '').trim());
+            const clearHref = document.querySelector('.filter-summary-clear')?.getAttribute('href') || '';
+            return { chips, clearHref };
+        });
+        assert.ok(summaryInfo.chips.some(c => c.includes('杯子')));
+        assert.ok(summaryInfo.chips.some(c => c.includes('已上架')));
+        assert.ok(summaryInfo.chips.some(c => c.includes('color')));
+        assert.ok(summaryInfo.clearHref.includes('project=p-1'), '清空链接必须保留 project 范围');
+
+        // 拦截 form.submit 观察单项移除属性筛选时同时清 attrKey 和 attrValue 且保留 project。
+        const removedAttr = await page.evaluate(() => {
+            const form = document.getElementById('flt');
+            let submitted = false;
+            form.requestSubmit = () => { submitted = true; };
+            const btn = Array.from(document.querySelectorAll('.filter-chip-remove')).find(b => b.getAttribute('aria-label').includes('color'));
+            btn.click();
+            return {
+                submitted,
+                attrKey: form.querySelector('[name="attrKey"]').value,
+                attrValue: form.querySelector('[name="attrValue"]').value,
+                project: form.querySelector('[name="project"]').value,
+                keyword: form.querySelector('[name="keyword"]').value,
+            };
+        });
+        assert.equal(removedAttr.submitted, true);
+        assert.equal(removedAttr.attrKey, '');
+        assert.equal(removedAttr.attrValue, '');
+        assert.equal(removedAttr.project, 'p-1');
+        assert.equal(removedAttr.keyword, '杯子');
+
+        // 7. localStorage 不可用时本页仍可正常操作列显隐与密度。
+        currentHtml = pageHtml({ withCheck: true, withActions: true, lang: 'zh' });
+        const page2 = await browser.newPage();
+        await page2.evaluateOnNewDocument(() => {
+            Object.defineProperty(window, 'localStorage', {
+                get() { throw new DOMException('blocked', 'SecurityError'); }
+            });
+        });
+        await page2.goto(`${baseUrl}/admin/products`, { waitUntil: 'domcontentloaded' });
+        await page2.click('[data-list-columns-toggle]');
+        await page2.click('[data-col-vis="price"]');
+        await page2.click('[data-table-density-opt="compact"]');
+        const memFallback = await page2.evaluate(() => {
+            const table = document.querySelector('table[data-list-key="products"]');
+            return {
+                priceHidden: table.querySelector('th[data-col-key="price"]').classList.contains('is-col-hidden'),
+                density: table.getAttribute('data-table-density'),
+            };
+        });
+        assert.equal(memFallback.priceHidden, true, '存储不可用时本页仍可隐藏列');
+        assert.equal(memFallback.density, 'compact', '存储不可用时本页仍可切换密度');
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});

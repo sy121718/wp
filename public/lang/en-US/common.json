@@ -3323,6 +3323,62 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiColDensityGroup",
+      "value": "Table density",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensityComfort",
+      "value": "Comfortable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensityCompact",
+      "value": "Compact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColReset",
+      "value": "Reset columns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColResize",
+      "value": "Resize column",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiFilterSummary",
+      "value": "Active filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiFilterClearAll",
+      "value": "Clear all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiDelConfirm",
       "value": "Are you sure to delete?",
       "scope": "admin_ui",

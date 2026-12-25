@@ -3419,6 +3419,62 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiColDensityGroup",
+      "value": "表格密度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensityComfort",
+      "value": "舒适",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensityCompact",
+      "value": "紧凑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColReset",
+      "value": "重置列设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColResize",
+      "value": "调整列宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiFilterSummary",
+      "value": "已选条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiFilterClearAll",
+      "value": "清空筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiDelConfirm",
       "value": "确定要删除吗？",
       "scope": "admin_ui",

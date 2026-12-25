@@ -2321,6 +2321,87 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 }
 [data-list-view-table] .is-col-hidden { display: none !important; }
 
+/* 列宽调整手柄（仅简单单行可配置业务列）：支持指针拖拽与方向键调整，双击/Home 复位。 */
+[data-list-view-table] thead th.is-resizable-col { position: relative; padding-right: 16px; }
+.col-resize-handle {
+    position: absolute; top: 0; right: 0; bottom: 0;
+    width: 10px; padding: 0; border: 0; background: transparent;
+    cursor: col-resize; touch-action: none;
+}
+.col-resize-handle::after {
+    content: "";
+    position: absolute; top: 22%; bottom: 22%; right: 3px; width: 2px;
+    border-radius: 1px; background: transparent;
+    transition: background-color 120ms ease;
+}
+.col-resize-handle:hover::after,
+.col-resize-handle:focus-visible::after,
+.col-resize-handle.is-dragging::after {
+    background: var(--sky-c-primary, #3d444f);
+}
+.col-resize-handle:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: -2px; }
+
+/* 表格密度切换（舒适 / 紧凑） */
+[data-list-view-table][data-table-density="compact"] th,
+[data-list-view-table][data-table-density="compact"] td {
+    padding-top: 5px; padding-bottom: 5px;
+    font-size: 12.5px; line-height: 1.35;
+}
+.list-columns-density {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 4px 6px;
+}
+.list-density-btn {
+    height: 28px; padding: 0 8px;
+    font-size: 12px; font-weight: 500;
+    color: var(--sky-c-text, #1f2937);
+    background: transparent;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm);
+    cursor: pointer;
+}
+.list-density-btn.is-active {
+    background: var(--sky-c-primary, #3d444f);
+    border-color: var(--sky-c-primary, #3d444f);
+    color: #fff;
+}
+.list-columns-reset { width: 100%; justify-content: center; margin-top: 2px; }
+
+/* 已用筛选条件摘要条 */
+.filter-summary {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 8px 16px 10px;
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    font-size: 12.5px;
+}
+.filter-summary-label { color: var(--sky-c-text-mute, #6b7280); font-weight: 500; }
+.filter-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 4px 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--sky-c-border-input, #89898e);
+    background: var(--sky-c-surface, #fff);
+    color: var(--sky-c-text, #1f2937);
+    max-width: 100%;
+}
+.filter-chip-remove {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; padding: 0; border: 0; border-radius: 999px;
+    background: transparent; color: var(--sky-c-text-mute, #6b7280);
+    cursor: pointer; line-height: 1; font-size: 14px;
+}
+.filter-chip-remove:hover,
+.filter-chip-remove:focus-visible {
+    background: var(--sky-c-bg-hover, #ececec);
+    color: var(--sky-c-text, #1f2937);
+}
+.filter-summary-clear {
+    margin-inline-start: 4px;
+    font-size: 12.5px; font-weight: 500;
+    color: var(--sky-c-primary, #3d444f);
+    text-decoration: underline; text-underline-offset: 2px;
+}
+
 /* 筛选卡与列表卡分开：筛选是条件，列表是结果，两块各占一张卡。 */
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }

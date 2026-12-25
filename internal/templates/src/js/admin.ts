@@ -833,8 +833,18 @@
     var cardsClass = 'admin-list-view-cards';
     var listClass = 'admin-list-view-list';
     var storageKey = 'admin_list_view';
-    var columnsKey = 'admin_list_columns';
+    var columnsKey = 'admin_list_columns_v2';
+    var widthsKey = 'admin_list_widths_v1';
+    var densityKey = 'admin_list_density_v1';
     var pinsKey = 'admin_list_pins';
+    var COL_MIN_WIDTH = 72;
+    var COL_MAX_WIDTH = 640;
+    var COL_STEP_PX = 12;
+    var COL_STEP_FAST_PX = 32;
+    // 存储不可用（隐私模式、配额满或被浏览器禁用）时退回本页内存偏好，保证当前页操作不中断。
+    var memPrefs: Record<string, string> = Object.create(null);
+    // 未提供稳定 data-col-key 的旧表仅在当前页面会话内记录隐藏态，不落盘且不把旧位置索引误套给新列。
+    var ephemeralHidden = new WeakMap<HTMLTableElement, string[]>();
     var mobileQuery = window.matchMedia('(max-width: 720px)');
     var supportsScrollState = typeof window !== 'undefined' &&
         typeof (window as unknown as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS !== 'undefined' &&
@@ -849,6 +859,14 @@
         pinCheck: document.body.getAttribute('data-list-pin-check') || '悬浮左侧多选',
         pinActions: document.body.getAttribute('data-list-pin-actions') || '悬浮右侧操作',
         colGroup: document.body.getAttribute('data-list-col-group') || '显示列',
+        densityGroup: document.body.getAttribute('data-list-density-group') || '表格密度',
+        densityComfort: document.body.getAttribute('data-list-density-comfort') || '舒适',
+        densityCompact: document.body.getAttribute('data-list-density-compact') || '紧凑',
+        colReset: document.body.getAttribute('data-list-col-reset') || '重置列设置',
+        colResize: document.body.getAttribute('data-list-col-resize') || '调整列宽',
+        filterSummary: document.body.getAttribute('data-list-filter-summary') || '已选条件',
+        filterClearAll: document.body.getAttribute('data-list-filter-clear-all') || '清空筛选',
+        filterRemove: document.body.getAttribute('data-list-filter-remove') || '移除',
         filter: document.body.getAttribute('data-list-filter-label') || '筛选',
         close: document.body.getAttribute('data-list-close-label') || '关闭',
         columns: document.body.getAttribute('data-list-columns-label') || '字段显示',
@@ -989,51 +1007,370 @@
         scope.querySelectorAll<HTMLTableElement>('table[data-list-view-table]').forEach(t => decorateRows(t));
     }
 
-    /* ── 字段显示：按列序保存隐藏下标，表头与单元格一起隐藏 ───────────────── */
+    /* ── 字段显示 / 列宽 / 密度：统一使用稳定的非文案列标识 data-col-key ── */
+    function readPref(key: string): string | null {
+        try {
+            var v = localStorage.getItem(key);
+            if (v !== null) { return v; }
+        } catch (e) { /* 存储不可用时回退本页内存 */ }
+        return Object.prototype.hasOwnProperty.call(memPrefs, key) ? memPrefs[key] : null;
+    }
+
+    function writePref(key: string, value: string) {
+        memPrefs[key] = value;
+        try { localStorage.setItem(key, value); } catch (e) { /* 存储不可用时仍保留内存态 */ }
+    }
+
+    function removePref(key: string) {
+        delete memPrefs[key];
+        try {
+            if (typeof localStorage.removeItem === 'function') { localStorage.removeItem(key); }
+        } catch (e) { /* 忽略 */ }
+    }
+
     function tableKey(table: HTMLTableElement): string {
         return location.pathname + '|' + (table.getAttribute('data-list-key') || 'default');
     }
 
-    function storedColumns(table: HTMLTableElement): number[] {
+    function isComplexTable(table: HTMLTableElement): boolean {
+        if (typeof table.hasAttribute === 'function' && table.hasAttribute('data-matrix-table')) { return true; }
+        var rows = table.tHead && table.tHead.rows;
+        if (!rows || rows.length !== 1) { return true; }
+        var cells = headerCells(table);
+        for (var i = 0; i < cells.length; i++) {
+            var cs = Number(cells[i].colSpan) || 1;
+            var rs = Number(cells[i].rowSpan) || 1;
+            if (cs > 1 || rs > 1) { return true; }
+        }
+        return false;
+    }
+
+    function isControlCol(cell: Element): boolean {
+        return !!(cell.classList && (cell.classList.contains('col-check') || cell.classList.contains('col-actions')));
+    }
+
+    function colKeyOf(cell: Element): string {
+        if (typeof cell.getAttribute !== 'function') { return ''; }
+        return (cell.getAttribute('data-col-key') || '').trim();
+    }
+
+    function hasStableColKeys(table: HTMLTableElement): boolean {
+        var heads = headerCells(table);
+        for (var i = 0; i < heads.length; i++) {
+            if (!isControlCol(heads[i]) && colKeyOf(heads[i])) { return true; }
+        }
+        return false;
+    }
+
+    function storedColumns(table: HTMLTableElement): string[] {
+        if (!hasStableColKeys(table)) {
+            return ephemeralHidden.get(table) || [];
+        }
         try {
-            var saved = localStorage.getItem(columnsKey + ':' + tableKey(table));
+            var saved = readPref(columnsKey + ':' + tableKey(table));
             if (!saved) { return []; }
             var parsed = JSON.parse(saved);
-            return Array.isArray(parsed) ? parsed : [];
+            if (!Array.isArray(parsed)) { return []; }
+            // 严格只接受非空字符串列标识，绝不把旧版位置索引套到新列上。
+            return parsed.filter(function (v): v is string {
+                return typeof v === 'string' && v.trim() !== '';
+            });
         } catch (e) {
             return [];
         }
     }
 
-    function saveColumns(table: HTMLTableElement, hidden: number[]) {
-        try { localStorage.setItem(columnsKey + ':' + tableKey(table), JSON.stringify(hidden)); } catch (e) { /* 忽略 */ }
+    function saveColumns(table: HTMLTableElement, hidden: string[]) {
+        if (!hasStableColKeys(table)) {
+            ephemeralHidden.set(table, hidden.slice());
+            return;
+        }
+        writePref(columnsKey + ':' + tableKey(table), JSON.stringify(hidden));
     }
 
-    function applyHidden(table: HTMLTableElement, hidden: number[]) {
+    function applyHidden(table: HTMLTableElement, hidden: string[]) {
+        if (isComplexTable(table)) { return; }
         var heads = headerCells(table);
+        var stable = hasStableColKeys(table);
+        var hiddenIdx: number[] = [];
         heads.forEach(function (cell, index) {
-            var off = hidden.indexOf(index) >= 0;
+            if (isControlCol(cell)) {
+                cell.hidden = false;
+                if (cell.classList) { cell.classList.remove('is-col-hidden'); }
+                return;
+            }
+            var id = stable ? colKeyOf(cell) : String(index);
+            var off = !!(id && hidden.indexOf(id) >= 0);
+            if (off) { hiddenIdx.push(index); }
             cell.hidden = off;
-            cell.classList.toggle('is-col-hidden', off);
+            if (cell.classList) { cell.classList.toggle('is-col-hidden', off); }
         });
         tableRows(table).forEach(function (row) {
+            // 跨列空态行不逐格隐藏。
+            if (row.cells.length !== heads.length) { return; }
             Array.prototype.forEach.call(row.cells, function (cell: HTMLTableCellElement, index: number) {
-                var off = hidden.indexOf(index) >= 0;
+                if (isControlCol(cell)) { return; }
+                var off = hiddenIdx.indexOf(index) >= 0;
                 cell.hidden = off;
-                cell.classList.toggle('is-col-hidden', off);
+                if (cell.classList) { cell.classList.toggle('is-col-hidden', off); }
             });
         });
-        Array.prototype.forEach.call(table.querySelectorAll<HTMLElement>('form.hidden-form, .list-view-appended-forms'), function () { /* 保持表单可用 */ });
     }
 
-    function hideableColumns(table: HTMLTableElement): number[] {
-        var out: number[] = [];
+    interface HideableCol {
+        key: string;
+        index: number;
+        label: string;
+    }
+
+    function hideableColumns(table: HTMLTableElement): HideableCol[] {
+        if (isComplexTable(table)) { return []; }
+        var stable = hasStableColKeys(table);
+        var out: HideableCol[] = [];
         headerCells(table).forEach(function (cell, index) {
-            if (cell.classList.contains('col-check') || cell.classList.contains('col-actions')) { return; }
-            if (!(cell.textContent || '').trim()) { return; }
-            out.push(index);
+            if (isControlCol(cell)) { return; }
+            var label = (cell.textContent || '').trim();
+            if (!label) { return; }
+            var key = stable ? colKeyOf(cell) : String(index);
+            if (!key) { return; }
+            out.push({ key: key, index: index, label: label });
         });
         return out;
+    }
+
+    function clampWidth(px: number): number {
+        if (!isFinite(px)) { return COL_MIN_WIDTH; }
+        return Math.max(COL_MIN_WIDTH, Math.min(COL_MAX_WIDTH, Math.round(px)));
+    }
+
+    function storedWidths(table: HTMLTableElement): Record<string, number> {
+        var out: Record<string, number> = Object.create(null);
+        if (!hasStableColKeys(table)) { return out; }
+        try {
+            var saved = readPref(widthsKey + ':' + tableKey(table));
+            if (!saved) { return out; }
+            var parsed = JSON.parse(saved) as Record<string, unknown> | null;
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { return out; }
+            Object.keys(parsed).forEach(function (k) {
+                var val = parsed[k];
+                if (typeof val === 'number' && isFinite(val) && val > 0) {
+                    out[k] = clampWidth(val);
+                }
+            });
+        } catch (e) { /* 忽略 */ }
+        return out;
+    }
+
+    function saveWidths(table: HTMLTableElement, widths: Record<string, number>) {
+        if (!hasStableColKeys(table)) { return; }
+        if (Object.keys(widths).length === 0) {
+            removePref(widthsKey + ':' + tableKey(table));
+            return;
+        }
+        writePref(widthsKey + ':' + tableKey(table), JSON.stringify(widths));
+    }
+
+    function applyColumnWidthToHead(cell: HTMLTableCellElement, px: number | undefined) {
+        if (!cell.style) { return; }
+        if (px && px > 0) {
+            var clamped = clampWidth(px);
+            cell.style.width = clamped + 'px';
+            cell.style.minWidth = clamped + 'px';
+            var h = typeof cell.querySelector === 'function' ? cell.querySelector<HTMLElement>('.col-resize-handle') : null;
+            if (h) { h.setAttribute('aria-valuenow', String(clamped)); }
+        } else {
+            if (typeof cell.style.removeProperty === 'function') {
+                cell.style.removeProperty('width');
+                cell.style.removeProperty('min-width');
+            } else {
+                cell.style.width = '';
+                cell.style.minWidth = '';
+            }
+            var hr = typeof cell.querySelector === 'function' ? cell.querySelector<HTMLElement>('.col-resize-handle') : null;
+            if (hr) { hr.removeAttribute('aria-valuenow'); }
+        }
+    }
+
+    function applyWidths(table: HTMLTableElement) {
+        if (isComplexTable(table)) { return; }
+        var widths = storedWidths(table);
+        headerCells(table).forEach(function (cell) {
+            if (isControlCol(cell)) { return; }
+            var key = colKeyOf(cell);
+            if (!key) { return; }
+            applyColumnWidthToHead(cell, widths[key]);
+        });
+    }
+
+    function setColumnWidth(table: HTMLTableElement, cell: HTMLTableCellElement, key: string, px: number | undefined) {
+        var widths = storedWidths(table);
+        if (px && px > 0) {
+            widths[key] = clampWidth(px);
+            applyColumnWidthToHead(cell, widths[key]);
+        } else {
+            delete widths[key];
+            applyColumnWidthToHead(cell, undefined);
+        }
+        saveWidths(table, widths);
+        syncWrapScroll(table);
+    }
+
+    function bindColumnResizers(table: HTMLTableElement) {
+        if (isComplexTable(table) || !hasStableColKeys(table)) { return; }
+        if (typeof document.createElement !== 'function') { return; }
+        headerCells(table).forEach(function (cell) {
+            if (isControlCol(cell)) { return; }
+            var key = colKeyOf(cell);
+            if (!key) { return; }
+            if (typeof cell.hasAttribute === 'function' && cell.hasAttribute('data-col-resize-ready')) { return; }
+            if (typeof cell.setAttribute === 'function') { cell.setAttribute('data-col-resize-ready', '1'); }
+            if (cell.classList) { cell.classList.add('is-resizable-col'); }
+            var labelText = (cell.textContent || '').trim();
+            var handle = document.createElement('button');
+            handle.type = 'button';
+            handle.className = 'col-resize-handle';
+            handle.setAttribute('data-col-resize', key);
+            handle.setAttribute('role', 'separator');
+            handle.setAttribute('aria-orientation', 'vertical');
+            handle.setAttribute('aria-valuemin', String(COL_MIN_WIDTH));
+            handle.setAttribute('aria-valuemax', String(COL_MAX_WIDTH));
+            handle.setAttribute('aria-label', labels.colResize + (labelText ? '：' + labelText : ''));
+            handle.setAttribute('title', labels.colResize);
+
+            var currentWidth = function (): number {
+                var w = storedWidths(table)[key];
+                if (w) { return w; }
+                if (typeof cell.getBoundingClientRect === 'function') {
+                    return clampWidth(cell.getBoundingClientRect().width);
+                }
+                return 160;
+            };
+
+            if (storedWidths(table)[key]) {
+                handle.setAttribute('aria-valuenow', String(storedWidths(table)[key]));
+            }
+
+            if (typeof handle.addEventListener !== 'function') { return; }
+
+            handle.addEventListener('dblclick', function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                setColumnWidth(table, cell, key, undefined);
+            });
+
+            handle.addEventListener('keydown', function (ev: KeyboardEvent) {
+                var step = ev.shiftKey ? COL_STEP_FAST_PX : COL_STEP_PX;
+                if (ev.key === 'ArrowRight') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    setColumnWidth(table, cell, key, currentWidth() + step);
+                } else if (ev.key === 'ArrowLeft') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    setColumnWidth(table, cell, key, currentWidth() - step);
+                } else if (ev.key === 'Home' || ev.key === 'Enter') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    setColumnWidth(table, cell, key, undefined);
+                }
+            });
+
+            var dragState: { pointerId: number; startX: number; startW: number; hadSaved: boolean; prevW: number | undefined } | null = null;
+
+            var finishDrag = function (commit: boolean) {
+                if (!dragState) { return; }
+                var st = dragState;
+                dragState = null;
+                handle.classList.remove('is-dragging');
+                document.removeEventListener('keydown', onDragEsc, true);
+                if (!commit) {
+                    applyColumnWidthToHead(cell, st.hadSaved ? st.prevW : undefined);
+                    syncWrapScroll(table);
+                    return;
+                }
+                var finalW = storedWidths(table)[key];
+                var styleW = parseFloat(cell.style.width || '');
+                if (isFinite(styleW) && styleW > 0) {
+                    setColumnWidth(table, cell, key, styleW);
+                } else if (finalW) {
+                    setColumnWidth(table, cell, key, finalW);
+                }
+            };
+
+            var onDragEsc = function (ev: KeyboardEvent) {
+                if (ev.key !== 'Escape') { return; }
+                ev.preventDefault();
+                ev.stopPropagation();
+                finishDrag(false);
+            };
+
+            handle.addEventListener('pointerdown', function (ev: PointerEvent) {
+                if (ev.button !== 0) { return; }
+                ev.preventDefault();
+                ev.stopPropagation();
+                var saved = storedWidths(table);
+                dragState = {
+                    pointerId: ev.pointerId,
+                    startX: ev.clientX,
+                    startW: currentWidth(),
+                    hadSaved: Object.prototype.hasOwnProperty.call(saved, key),
+                    prevW: saved[key]
+                };
+                handle.classList.add('is-dragging');
+                if (typeof handle.setPointerCapture === 'function') {
+                    try { handle.setPointerCapture(ev.pointerId); } catch (_) { /* 忽略不支持的指针 */ }
+                }
+                document.addEventListener('keydown', onDragEsc, true);
+            });
+
+            handle.addEventListener('pointermove', function (ev: PointerEvent) {
+                if (!dragState || ev.pointerId !== dragState.pointerId) { return; }
+                var nextW = clampWidth(dragState.startW + (ev.clientX - dragState.startX));
+                applyColumnWidthToHead(cell, nextW);
+            });
+
+            handle.addEventListener('pointerup', function (ev: PointerEvent) {
+                if (!dragState || ev.pointerId !== dragState.pointerId) { return; }
+                finishDrag(true);
+            });
+
+            handle.addEventListener('pointercancel', function (ev: PointerEvent) {
+                if (!dragState || ev.pointerId !== dragState.pointerId) { return; }
+                finishDrag(false);
+            });
+
+            handle.addEventListener('lostpointercapture', function (ev: PointerEvent) {
+                if (!dragState || ev.pointerId !== dragState.pointerId) { return; }
+                finishDrag(false);
+            });
+
+            cell.appendChild(handle);
+        });
+    }
+
+    type TableDensity = 'comfortable' | 'compact';
+
+    function storedDensity(table: HTMLTableElement): TableDensity {
+        var raw = readPref(densityKey + ':' + tableKey(table));
+        return raw === 'compact' ? 'compact' : 'comfortable';
+    }
+
+    function saveDensity(table: HTMLTableElement, density: TableDensity) {
+        if (density === 'comfortable') {
+            removePref(densityKey + ':' + tableKey(table));
+        } else {
+            writePref(densityKey + ':' + tableKey(table), 'compact');
+        }
+    }
+
+    function applyDensity(table: HTMLTableElement) {
+        if (typeof table.setAttribute !== 'function') { return; }
+        var d = storedDensity(table);
+        if (d === 'compact') {
+            table.setAttribute('data-table-density', 'compact');
+        } else if (typeof table.removeAttribute === 'function') {
+            table.removeAttribute('data-table-density');
+        }
     }
 
     interface PinPrefs {
@@ -1059,7 +1396,7 @@
     function storedPins(table: HTMLTableElement): PinPrefs {
         var defs = defaultPinPrefs(table);
         try {
-            var saved = localStorage.getItem(pinsKey + ':' + tableKey(table));
+            var saved = readPref(pinsKey + ':' + tableKey(table));
             if (!saved) { return defs; }
             var parsed = JSON.parse(saved) as { check?: unknown; actions?: unknown } | null;
             if (!parsed || typeof parsed !== 'object') { return defs; }
@@ -1073,7 +1410,7 @@
     }
 
     function savePins(table: HTMLTableElement, pins: PinPrefs) {
-        try { localStorage.setItem(pinsKey + ':' + tableKey(table), JSON.stringify(pins)); } catch (e) { /* 忽略 */ }
+        writePref(pinsKey + ':' + tableKey(table), JSON.stringify(pins));
     }
 
     function applyPins(table: HTMLTableElement) {
@@ -1138,9 +1475,9 @@
     function columnPanel(table: HTMLTableElement, anchor: HTMLElement) {
         var existing = document.querySelector<HTMLElement>('[data-list-columns-panel]');
         if (existing) { existing.remove(); }
-        var heads = headerCells(table);
         var hidden = storedColumns(table);
         var pins = storedPins(table);
+        var density = storedDensity(table);
         var canPinCheck = hasPinCheckCol(table);
         var canPinActions = hasPinActionsCol(table);
         var cols = hideableColumns(table);
@@ -1179,37 +1516,103 @@
             panel.appendChild(pinGroup);
             if (canPinCheck) { addPinOption('check', labels.pinCheck, pins.check); }
             if (canPinActions) { addPinOption('actions', labels.pinActions, pins.actions); }
-            if (cols.length > 0) {
-                var sep = document.createElement('div');
-                sep.className = 'list-columns-sep';
-                panel.appendChild(sep);
-                var colGroup = document.createElement('div');
-                colGroup.className = 'list-columns-group';
-                colGroup.textContent = labels.colGroup;
-                panel.appendChild(colGroup);
-            }
         }
 
-        cols.forEach(function (index) {
+        // 密度切换：舒适 / 紧凑
+        if (typeof table.setAttribute === 'function') {
+            var densitySep = document.createElement('div');
+            densitySep.className = 'list-columns-sep';
+            panel.appendChild(densitySep);
+            var densityGroup = document.createElement('div');
+            densityGroup.className = 'list-columns-group';
+            densityGroup.textContent = labels.densityGroup;
+            panel.appendChild(densityGroup);
+            var densityRow = document.createElement('div');
+            densityRow.className = 'list-columns-density';
+            densityRow.setAttribute('role', 'radiogroup');
+            densityRow.setAttribute('aria-label', labels.densityGroup);
+            (['comfortable', 'compact'] as TableDensity[]).forEach(function (mode) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'list-density-btn' + (density === mode ? ' is-active' : '');
+                btn.setAttribute('role', 'radio');
+                btn.setAttribute('data-table-density-opt', mode);
+                btn.setAttribute('aria-checked', density === mode ? 'true' : 'false');
+                btn.textContent = mode === 'compact' ? labels.densityCompact : labels.densityComfort;
+                btn.addEventListener('click', function () {
+                    saveDensity(table, mode);
+                    applyDensity(table);
+                    Array.prototype.forEach.call(densityRow.querySelectorAll<HTMLElement>('[data-table-density-opt]'), function (el: HTMLElement) {
+                        var active = el.getAttribute('data-table-density-opt') === mode;
+                        el.classList.toggle('is-active', active);
+                        el.setAttribute('aria-checked', active ? 'true' : 'false');
+                    });
+                    syncWrapScroll(table);
+                });
+                densityRow.appendChild(btn);
+            });
+            panel.appendChild(densityRow);
+        }
+
+        if (cols.length > 0) {
+            var sep = document.createElement('div');
+            sep.className = 'list-columns-sep';
+            panel.appendChild(sep);
+            var colGroup = document.createElement('div');
+            colGroup.className = 'list-columns-group';
+            colGroup.textContent = labels.colGroup;
+            panel.appendChild(colGroup);
+        }
+
+        cols.forEach(function (col) {
             var label = document.createElement('label');
             label.className = 'list-columns-item';
             var box = document.createElement('input');
             box.type = 'checkbox';
-            box.checked = hidden.indexOf(index) < 0;
+            box.checked = hidden.indexOf(col.key) < 0;
+            box.setAttribute('data-col-vis', col.key);
             box.addEventListener('change', function () {
-                var next = storedColumns(table).filter(function (i) { return i !== index; });
-                if (!box.checked) { next.push(index); }
-                next.sort(function (a, b) { return a - b; });
+                var next = storedColumns(table).filter(function (k) { return k !== col.key; });
+                if (!box.checked) { next.push(col.key); }
+                next.sort();
                 saveColumns(table, next);
                 applyHidden(table, next);
                 syncWrapScroll(table);
             });
             var text = document.createElement('span');
-            text.textContent = (heads[index] && heads[index].textContent || '').trim();
+            text.textContent = col.label;
             label.appendChild(box);
             label.appendChild(text);
             panel.appendChild(label);
         });
+
+        // 一键复位列显隐、固定列、列宽与密度
+        var resetSep = document.createElement('div');
+        resetSep.className = 'list-columns-sep';
+        panel.appendChild(resetSep);
+        var resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'btn btn-sm btn-ghost list-columns-reset';
+        resetBtn.setAttribute('data-col-reset', '');
+        resetBtn.textContent = labels.colReset;
+        resetBtn.addEventListener('click', function () {
+            ephemeralHidden.delete(table);
+            removePref(columnsKey + ':' + tableKey(table));
+            removePref(widthsKey + ':' + tableKey(table));
+            removePref(densityKey + ':' + tableKey(table));
+            removePref(pinsKey + ':' + tableKey(table));
+            applyHidden(table, []);
+            applyWidths(table);
+            applyDensity(table);
+            applyPins(table);
+            syncWrapScroll(table);
+            panel.remove();
+            document.removeEventListener('click', close, true);
+            document.removeEventListener('keydown', onKey, true);
+            anchor.focus();
+        });
+        panel.appendChild(resetBtn);
+
         var wrap = anchor.closest('.list-card-tools') || anchor;
         wrap.appendChild(panel);
         function close(e: Event) {
@@ -1339,7 +1742,10 @@
         }
 
         applyHidden(st.table, storedColumns(st.table));
+        applyWidths(st.table);
         appended.forEach(broadcastRescan);
+        // 追加行后通知所属选择范围重算全选框/半选态与已选数量。
+        broadcastRescan(st.table);
 
         st.next = nextHref(doc);
         if (!st.next) { endInfinite(st); }
@@ -1823,6 +2229,9 @@
         card.setAttribute('data-list-view-ready', '1');
         table.setAttribute('data-list-view-table', '');
         applyHidden(table, storedColumns(table));
+        applyWidths(table);
+        applyDensity(table);
+        bindColumnResizers(table);
         applyPins(table);
         bindTableWrap(table);
 
@@ -2214,12 +2623,177 @@
         }
     }
 
+    /* ── 筛选条件摘要：已用条件标签、单项移除、清空筛选（保留工程/站点范围） ── */
+    var FILTER_SCOPE_KEYS = { project: true, projectId: true, site: true, siteId: true, page: true, size: true, limit: true, csrf_token: true };
+
+    function filterFieldLabel(form: HTMLFormElement, el: Element, fallback: string): string {
+        var explicit = el.getAttribute('data-filter-label');
+        if (explicit) { return explicit; }
+        var id = (el as HTMLElement).id;
+        if (id) {
+            var lbl = form.querySelector('label[for="' + id + '"]');
+            if (lbl && lbl.textContent) { return lbl.textContent.trim(); }
+        }
+        var box = typeof el.closest === 'function' ? el.closest('.filter-field') : null;
+        if (box) {
+            var lbl2 = box.querySelector('label, .filter-axis-label');
+            if (lbl2 && lbl2.textContent) { return lbl2.textContent.trim(); }
+        }
+        return fallback;
+    }
+
+    function submitFilterForm(form: HTMLFormElement) {
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    }
+
+    function renderFilterSummary(form: HTMLFormElement) {
+        if (typeof document.createElement !== 'function') { return; }
+        var bar = typeof form.closest === 'function' ? form.closest('.filter-bar') : null;
+        if (!bar) { return; }
+        var chips: Array<{ text: string; remove: () => void }> = [];
+
+        // 普通文本 / 搜索 / 日期输入
+        Array.prototype.forEach.call(form.querySelectorAll<HTMLInputElement>('input[name]'), function (inp: HTMLInputElement) {
+            var name = inp.name;
+            if (!name || (FILTER_SCOPE_KEYS as Record<string, boolean>)[name]) { return; }
+            var type = (inp.type || 'text').toLowerCase();
+            if (type === 'hidden') {
+                // 仅展示带 data-filter-label 的显式业务隐藏筛选（如 attrKey/attrValue）。
+                var hLabel = inp.getAttribute('data-filter-label');
+                if (hLabel && inp.value.trim()) {
+                    chips.push({
+                        text: hLabel + '：' + inp.value.trim(),
+                        remove: function () {
+                            inp.value = '';
+                            var pairSel = inp.getAttribute('data-filter-clear-pair');
+                            if (pairSel) {
+                                Array.prototype.forEach.call(form.querySelectorAll<HTMLInputElement>(pairSel), function (p: HTMLInputElement) {
+                                    p.value = '';
+                                });
+                            }
+                            submitFilterForm(form);
+                        }
+                    });
+                }
+                return;
+            }
+            if (type === 'checkbox' || type === 'radio') {
+                if (!inp.checked || !inp.value) { return; }
+                var lblText = '';
+                var wrapLbl = typeof inp.closest === 'function' ? inp.closest('label') : null;
+                if (wrapLbl && wrapLbl.textContent) { lblText = wrapLbl.textContent.trim(); }
+                var groupLabel = filterFieldLabel(form, inp, name);
+                chips.push({
+                    text: groupLabel + '：' + (lblText || inp.value),
+                    remove: function () {
+                        inp.checked = false;
+                        inp.dispatchEvent(new Event('change', { bubbles: true }));
+                        submitFilterForm(form);
+                    }
+                });
+                return;
+            }
+            var val = (inp.value || '').trim();
+            if (!val) { return; }
+            var label = filterFieldLabel(form, inp, name);
+            chips.push({
+                text: label + '：' + val,
+                remove: function () {
+                    inp.value = '';
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                    submitFilterForm(form);
+                }
+            });
+        });
+
+        // 原生 select（单选/多选）
+        Array.prototype.forEach.call(form.querySelectorAll<HTMLSelectElement>('select[name]'), function (sel: HTMLSelectElement) {
+            var name = sel.name;
+            if (!name || (FILTER_SCOPE_KEYS as Record<string, boolean>)[name]) { return; }
+            var label = filterFieldLabel(form, sel, name);
+            Array.prototype.forEach.call(sel.selectedOptions || [], function (opt: HTMLOptionElement) {
+                if (!opt.value) { return; }
+                chips.push({
+                    text: label + '：' + (opt.textContent || opt.value).trim(),
+                    remove: function () {
+                        opt.selected = false;
+                        sel.dispatchEvent(new Event('change', { bubbles: true }));
+                        submitFilterForm(form);
+                    }
+                });
+            });
+        });
+
+        var host = bar.querySelector<HTMLElement>('[data-filter-summary]');
+        if (chips.length === 0) {
+            if (host) { host.remove(); }
+            return;
+        }
+        if (!host) {
+            host = document.createElement('div');
+            host.className = 'filter-summary';
+            host.setAttribute('data-filter-summary', '');
+            host.setAttribute('role', 'status');
+            host.setAttribute('aria-live', 'polite');
+            bar.appendChild(host);
+        }
+        host.innerHTML = '';
+        var title = document.createElement('span');
+        title.className = 'filter-summary-label';
+        title.textContent = labels.filterSummary + '：';
+        host.appendChild(title);
+
+        chips.forEach(function (chip) {
+            var el = document.createElement('span');
+            el.className = 'filter-chip';
+            var txt = document.createElement('span');
+            txt.textContent = chip.text;
+            el.appendChild(txt);
+            var rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'filter-chip-remove';
+            rm.setAttribute('aria-label', labels.filterRemove + ' ' + chip.text);
+            rm.textContent = '×';
+            rm.addEventListener('click', function () { chip.remove(); });
+            el.appendChild(rm);
+            host!.appendChild(el);
+        });
+
+        var resetLink = form.querySelector<HTMLAnchorElement>('a[data-filter-reset]');
+        if (resetLink && resetLink.href) {
+            var clearAll = document.createElement('a');
+            clearAll.className = 'filter-summary-clear';
+            clearAll.href = resetLink.getAttribute('href') || resetLink.href;
+            clearAll.textContent = labels.filterClearAll;
+            host.appendChild(clearAll);
+        }
+    }
+
+    function initFilterSummaries() {
+        if (typeof document.querySelectorAll !== 'function') { return; }
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLFormElement>('.filter-card form[data-auto-filter]'), function (form: HTMLFormElement) {
+            renderFilterSummary(form);
+            if (!form.hasAttribute('data-filter-summary-bound')) {
+                form.setAttribute('data-filter-summary-bound', '1');
+                form.addEventListener('change', function () { renderFilterSummary(form); });
+            }
+        });
+    }
+
     function initAll(event?: Event) {
         pruneDetachedStates();
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.filter-card'), setupMobileFilter);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card'), initCard);
+        initFilterSummaries();
         decorateTables((event as CustomEvent<WBRescanDetail> | undefined)?.detail?.el || document);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLTableElement>('table.data-table'), function (table: HTMLTableElement) {
+            applyWidths(table);
+            applyDensity(table);
+            bindColumnResizers(table);
             applyPins(table);
             bindTableWrap(table);
         });

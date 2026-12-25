@@ -34,7 +34,7 @@
         <input type="hidden" name="project" value="{{selectedProject}}">
         {* 属性筛选来自概览页的带参跳转：保留在其它筛选条件里，清除走筛选条的重置。 *}
         {{if hasAttrFilter}}
-        <input type="hidden" name="attrKey" value="{{fAttrKey}}">
+        <input type="hidden" name="attrKey" value="{{fAttrKey}}" data-filter-label="{{ t("pAttrFilterOn", "已按属性筛选") }}" data-filter-clear-pair='input[name="attrValue"]'>
         <input type="hidden" name="attrValue" value="{{fAttrValue}}">
         {{end}}
         <input x-search type="search" class="form-input" id="products-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
@@ -116,20 +116,20 @@
             </div>
             {{end}}
             <div id="products-bulk-result" data-write-result role="status"></div>
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pActions", "操作")' :ariaLabel='t("pListTitle", "商品列表")'>
+        <table x-table class="data-table data-table-wide" key="products" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pActions", "操作")' :ariaLabel='t("pListTitle", "商品列表")'>
 <template x-slot="head">
-    <th t="pNameCol">商品</th>
-    <th t="pStatus">状态</th>
-    <th t="pVars">变体数</th>
-    <th t="pAvailCol">合计可售</th>
-    <th t="pPriceRange">价格区间</th>
-    <th t="pStock">库存</th>
-    <th t="pCats">分类</th>
-    <th t="pBrand">品牌</th>
-    <th t="pTagsTitle">标签</th>
-    <th t="pRating">评分</th>
-    <th t="pRatingHeader">评分数</th>
-    <th t="pViewsCol">浏览（30 天）</th>
+    <th data-col-key="name" t="pNameCol">商品</th>
+    <th data-col-key="status" t="pStatus">状态</th>
+    <th data-col-key="variants" t="pVars">变体数</th>
+    <th data-col-key="available" t="pAvailCol">合计可售</th>
+    <th data-col-key="price" t="pPriceRange">价格区间</th>
+    <th data-col-key="stock" t="pStock">库存</th>
+    <th data-col-key="category" t="pCats">分类</th>
+    <th data-col-key="brand" t="pBrand">品牌</th>
+    <th data-col-key="tags" t="pTagsTitle">标签</th>
+    <th data-col-key="rating" t="pRating">评分</th>
+    <th data-col-key="ratingCount" t="pRatingHeader">评分数</th>
+    <th data-col-key="views" t="pViewsCol">浏览（30 天）</th>
 </template>
 
                 {{if len(.Result.Items) == 0}}
