@@ -284,3 +284,62 @@ func TestRewindTelemetryAndExportSession(t *testing.T) {
 		t.Fatalf("unexpected export payload: events=%d calls=%d", len(exp.Events), len(exp.Calls))
 	}
 }
+
+func TestTaskSessionArchiveAndRestore(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	taskSvc := aiservice.NewTaskService(db)
+
+	created, err := taskSvc.Create(ctx, 42, &aidto.TaskCreateReq{Goal: "测试归档会话", Lang: "zh-CN"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	active, err := taskSvc.ListWithCounts(ctx, 42, "", "", "", "0", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(active.Tasks) != 1 || active.ArchivedCount != 0 || active.Tasks[0].Archived {
+		t.Fatalf("expected 1 active unarchived session, got %+v", active)
+	}
+
+	archResp, err := taskSvc.SetArchived(ctx, 42, created.ID, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !archResp.Archived || archResp.SessionID <= 0 {
+		t.Fatalf("expected archived=true and session created, got %+v", archResp)
+	}
+
+	afterArchActive, err := taskSvc.ListWithCounts(ctx, 42, "", "", "", "0", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(afterArchActive.Tasks) != 0 || afterArchActive.ArchivedCount != 1 {
+		t.Fatalf("archived session should leave active list, got %+v", afterArchActive)
+	}
+
+	archList, err := taskSvc.ListWithCounts(ctx, 42, "", "", "", "1", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(archList.Tasks) != 1 || !archList.Tasks[0].Archived {
+		t.Fatalf("expected 1 session in archived list, got %+v", archList)
+	}
+
+	restored, err := taskSvc.SetArchived(ctx, 42, created.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.Archived {
+		t.Fatalf("expected archived=false after restore, got %+v", restored)
+	}
+
+	afterRestore, err := taskSvc.ListWithCounts(ctx, 42, "", "", "", "0", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(afterRestore.Tasks) != 1 || afterRestore.ArchivedCount != 0 {
+		t.Fatalf("expected session restored to active list, got %+v", afterRestore)
+	}
+}

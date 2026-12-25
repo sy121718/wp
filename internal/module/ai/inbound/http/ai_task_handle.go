@@ -42,7 +42,23 @@ func (h *aiTaskHandle) List(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.ListWithCounts(c.Request().Context(), uid, strings.TrimSpace(q.ProjectID), strings.TrimSpace(q.SiteID), strings.TrimSpace(q.Status), q.Limit)
+	return h.tasks.ListWithCounts(c.Request().Context(), uid, strings.TrimSpace(q.ProjectID), strings.TrimSpace(q.SiteID), strings.TrimSpace(q.Status), strings.TrimSpace(q.Archived), q.Limit)
+}
+
+func (h *aiTaskHandle) Archive(c *web.Ctx) (any, error) {
+	uid := int64(builtin.CurrentUserID(c))
+	if uid <= 0 {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+	}
+	req, err := binding.JSON[aidto.TaskArchiveReq](c)
+	if err != nil {
+		return nil, err
+	}
+	archived := true
+	if req != nil && req.Archived != nil {
+		archived = *req.Archived
+	}
+	return h.tasks.SetArchived(c.Request().Context(), uid, c.Param("id"), archived)
 }
 
 func (h *aiTaskHandle) Get(c *web.Ctx) (any, error) {

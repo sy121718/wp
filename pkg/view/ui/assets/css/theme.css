@@ -4220,6 +4220,17 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     min-height: 0;
     align-items: stretch;
 }
+.stack.dash-page .ai-wb-shell[data-wb-rail-collapsed="1"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+.stack.dash-page .ai-wb-shell[data-wb-rail-collapsed="1"] > .ai-wb-rail {
+    display: none;
+}
+.stack.dash-page .dash-ai-rail-toggle.is-active {
+    background: var(--dash-accent-soft);
+    color: var(--dash-text);
+    border-color: color-mix(in srgb, var(--dash-accent) 28%, var(--dash-line));
+}
 @media (min-width: 961px) {
     /* 桌面端锁定 AI 工作台高度到视口内，仅消息流与任务栏内部滚动，防止输入区被压出底部。 */
     .admin-content:has(> .stack.dash-page[data-active-tab="ai"]) {
@@ -5110,8 +5121,71 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 13px 14px;
+    padding: 11px 12px 11px 14px;
     border-bottom: 1px solid var(--dash-line);
+}
+.stack.dash-page .ai-wb-rail-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.stack.dash-page .ai-wb-rail-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--dash-muted);
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .stack.dash-page .ai-wb-rail-close:hover {
+        color: var(--dash-text);
+        background: var(--dash-bg);
+        border-color: var(--dash-line);
+    }
+}
+.stack.dash-page .ai-wb-rail-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 10px 0;
+}
+.stack.dash-page .ai-wb-rail-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dash-muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .stack.dash-page .ai-wb-rail-tab:hover {
+        color: var(--dash-text);
+        background: var(--dash-bg);
+    }
+}
+.stack.dash-page .ai-wb-rail-tab.is-active {
+    color: var(--dash-text);
+    background: var(--dash-bg);
+    border-color: var(--dash-line);
+    font-weight: 600;
+}
+.stack.dash-page .ai-wb-rail-tab-count {
+    font-size: 11px;
+    color: var(--dash-muted);
+    font-variant-numeric: tabular-nums;
 }
 .stack.dash-page .ai-wb-rail-title {
     font-size: 13px;
@@ -5181,29 +5255,65 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     border: 1px solid var(--dash-line);
 }
 .stack.dash-page .ai-wb-empty-ico svg { width: 16px; height: 16px; display: block; }
+.stack.dash-page .ai-wb-task-row {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    transition: background .15s ease, border-color .15s ease;
+}
+@media (hover: hover) {
+    .stack.dash-page .ai-wb-task-row:hover {
+        background: var(--dash-bg);
+        border-color: var(--dash-line);
+    }
+}
+.stack.dash-page .ai-wb-task-row.is-active {
+    background: var(--dash-accent-soft);
+    border-color: color-mix(in srgb, var(--dash-accent) 26%, var(--dash-line));
+}
 .stack.dash-page .ai-wb-task-item {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    width: 100%;
-    padding: 10px 11px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 9px 6px 9px 11px;
     border-radius: 10px;
-    border: 1px solid transparent;
+    border: 0;
     background: transparent;
     text-align: left;
     cursor: pointer;
-    transition: background .15s ease, border-color .15s ease;
-}
-@media (hover: hover) {
-    .stack.dash-page .ai-wb-task-item:hover {
-        background: var(--dash-bg);
-        border-color: var(--dash-line);
-    }
 }
 .stack.dash-page .ai-wb-task-item.is-active {
-    background: var(--dash-accent-soft);
-    border-color: color-mix(in srgb, var(--dash-accent) 26%, var(--dash-line));
+    background: transparent;
+}
+.stack.dash-page .ai-wb-task-archive-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    margin: 4px 4px 4px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--dash-muted);
+    cursor: pointer;
+    opacity: 0.72;
+}
+.stack.dash-page .ai-wb-task-archive-btn svg { width: 14px; height: 14px; display: block; }
+@media (hover: hover) {
+    .stack.dash-page .ai-wb-task-archive-btn { opacity: 0.45; }
+    .stack.dash-page .ai-wb-task-row:hover .ai-wb-task-archive-btn,
+    .stack.dash-page .ai-wb-task-archive-btn:focus-visible { opacity: 1; }
+    .stack.dash-page .ai-wb-task-archive-btn:hover {
+        color: var(--dash-text);
+        background: color-mix(in srgb, var(--dash-text) 8%, transparent);
+    }
 }
 .stack.dash-page .ai-wb-task-goal {
     display: -webkit-box;

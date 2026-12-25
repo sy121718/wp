@@ -97,3 +97,44 @@ func TestPageCreateDefaultsNormalization(t *testing.T) {
 		t.Fatalf("kind=page 缺少 contentTargetId 应返回 ErrInvalidKind，实际 %v", err)
 	}
 }
+
+func TestPageListKeywordAndLimit(t *testing.T) {
+	_, svc, _, projectID := newPageService(t)
+	ctx := context.Background()
+	for _, p := range []string{"/alpha-one", "/alpha-two", "/beta-only"} {
+		if _, err := svc.Create(ctx, &pagedto.CreateReq{
+			ProjectID:         projectID,
+			SiteID:            defaultSiteIDOf(t, projectID),
+			Kind:              "home",
+			ContentTargetType: "none",
+			DraftPath:         p,
+			DraftDocument:     []byte(pageDocument),
+		}); err != nil {
+			t.Fatalf("创建页面 %s 失败: %v", p, err)
+		}
+	}
+
+	matched, err := svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, Keyword: "ALPHA"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matched) != 2 {
+		t.Fatalf("keyword=ALPHA 应返回 2 条，实际 %d", len(matched))
+	}
+
+	limited, err := svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, Keyword: "alpha", Page: 1, Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(limited) != 1 {
+		t.Fatalf("keyword=alpha&limit=1 应返回 1 条，实际 %d", len(limited))
+	}
+
+	beyond, err := svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, Keyword: "alpha", Page: 3, Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(beyond) != 0 {
+		t.Fatalf("超出页码应返回空切片，实际 %d", len(beyond))
+	}
+}

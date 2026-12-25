@@ -43,6 +43,30 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbActiveTab",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbArchive",
+      "value": "Archive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbArchivedTab",
+      "value": "Archived",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbAttachCtx",
       "value": "Attach context",
       "scope": "admin_ui",
@@ -179,6 +203,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbEmptyArchived",
+      "value": "No archived sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEmptySessions",
+      "value": "No sessions yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbEmptyTasks",
       "value": "No tasks yet",
       "scope": "admin_ui",
@@ -213,6 +253,14 @@
     {
       "key": "wbHeroTitle",
       "value": "What would you like to work on?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHideRail",
+      "value": "Collapse sessions",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -343,6 +391,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNewSession",
+      "value": "New session",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbNewTask",
       "value": "New task",
       "scope": "admin_ui",
@@ -383,8 +439,32 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSend",
+      "value": "Send",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSendHint",
       "value": "Enter to send · Shift+Enter for new line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSessionsTitle",
+      "value": "Sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbShowRail",
+      "value": "Show sessions",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -485,6 +565,14 @@
       "value": "Edit template: ",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbUnarchive",
+      "value": "Restore",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     }
   ]
 }

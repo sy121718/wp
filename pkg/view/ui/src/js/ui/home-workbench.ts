@@ -106,11 +106,13 @@
         sessionId?: number;
         sourceEntry?: string;
         stopReason?: string;
+        archived?: boolean;
     }
 
     interface TaskCountsResp {
         running?: number;
         waitingConfirm?: number;
+        archivedCount?: number;
         tasks?: TaskRow[];
     }
 
@@ -130,6 +132,7 @@
     }
 
     var PREFS_KEY = 'gowp.ai.wb.prefs.v1';
+    var RAIL_PREF_KEY = 'gowp.ai.wb.railCollapsed';
     var RING_CIRCUMFERENCE = 2 * Math.PI * 9;
 
     function csrfToken(): string {
@@ -195,7 +198,14 @@
         var labelTurns = (shell && shell.getAttribute('data-wb-label-turns')) || '轮';
         var labelSteps = (shell && shell.getAttribute('data-wb-label-steps')) || '步';
         var labelCache = (shell && shell.getAttribute('data-wb-label-cache')) || '缓存命中';
+        var labelArchive = (shell && shell.getAttribute('data-wb-label-archive')) || '归档';
+        var labelUnarchive = (shell && shell.getAttribute('data-wb-label-unarchive')) || '恢复';
+        var labelEmptySessions = (shell && shell.getAttribute('data-wb-label-empty-sessions')) || '暂无会话';
+        var labelEmptyArchived = (shell && shell.getAttribute('data-wb-label-empty-archived')) || '暂无已归档会话';
+        var labelShowRail = (shell && shell.getAttribute('data-wb-label-show-rail')) || '展开会话栏';
+        var labelHideRail = (shell && shell.getAttribute('data-wb-label-hide-rail')) || '收起会话栏';
         var projectNameMap: Record<string, string> = {};
+        var railFilter: 'active' | 'archived' = 'active';
 
         var prefs = loadPrefs();
         var selectedProvider = prefs.providerKey || '';
@@ -315,6 +325,10 @@
         var telTokensEl = host.querySelector<HTMLElement>('[data-wb-tel-tokens]');
         var telCacheEl = host.querySelector<HTMLElement>('[data-wb-tel-cache]');
         var listBox = host.querySelector<HTMLElement>('[data-wb-task-list]');
+        var railToggleBtn = host.querySelector<HTMLButtonElement>('[data-wb-rail-toggle]');
+        var railCloseBtn = host.querySelector<HTMLButtonElement>('[data-wb-rail-close]');
+        var railFilterBtns = Array.prototype.slice.call(host.querySelectorAll<HTMLButtonElement>('[data-wb-rail-filter]')) as HTMLButtonElement[];
+        var countArchived = host.querySelector<HTMLElement>('[data-wb-count="archived"]');
         var detailBox = host.querySelector<HTMLElement>('[data-wb-task-detail]');
         var turnsBox = host.querySelector<HTMLElement>('[data-wb-turns]');
         var eventsOut = host.querySelector<HTMLElement>('[data-wb-events]');
@@ -811,6 +825,53 @@
             return s.indexOf('https://') === 0 || s.indexOf('http://') === 0 || s.indexOf('/') === 0;
         }
 
+        function setRailCollapsed(collapsed: boolean, persist: boolean) {
+            if (shell) { shell.setAttribute('data-wb-rail-collapsed', collapsed ? '1' : '0'); }
+            if (railToggleBtn) {
+                railToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                railToggleBtn.classList.toggle('is-active', !collapsed);
+                railToggleBtn.title = collapsed ? labelShowRail : labelHideRail;
+            }
+            if (persist) {
+                try { global.localStorage.setItem(RAIL_PREF_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ }
+            }
+        }
+
+        function initRailState() {
+            var collapsed = true;
+            try {
+                var saved = global.localStorage.getItem(RAIL_PREF_KEY);
+                if (saved === '0') { collapsed = false; }
+            } catch { /* ignore */ }
+            setRailCollapsed(collapsed, false);
+        }
+
+        if (railToggleBtn) {
+            railToggleBtn.addEventListener('click', function () {
+                var currentlyCollapsed = !shell || shell.getAttribute('data-wb-rail-collapsed') !== '0';
+                setRailCollapsed(!currentlyCollapsed, true);
+                if (currentlyCollapsed) { void refreshTaskList(); }
+            });
+        }
+        if (railCloseBtn) {
+            railCloseBtn.addEventListener('click', function () {
+                setRailCollapsed(true, true);
+            });
+        }
+        railFilterBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var next: 'active' | 'archived' = btn.getAttribute('data-wb-rail-filter') === 'archived' ? 'archived' : 'active';
+                railFilter = next;
+                railFilterBtns.forEach(function (b) {
+                    var on = (b.getAttribute('data-wb-rail-filter') === next);
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-selected', on ? 'true' : 'false');
+                });
+                void refreshTaskList();
+            });
+        });
+        initRailState();
+
         function appendInlineMarkdown(parent: Node, text: string) {
             var re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g;
             var last = 0;
@@ -822,7 +883,22 @@
                 var tok = m[0];
                 if (tok.indexOf('**') === 0 && tok.lastIndexOf('**') === tok.length - 2 && tok.length > 4) {
                     var strong = document.createElement('strong');
-                    strong.textContent = tok.slice(2, -2);
+                    var inner = tok.slice(2, -2);
+                    if (inner.indexOf('`') >= 0) {
+                        var codeRe = /`([^`]+)`/g;
+                        var ci = 0;
+                        var cm: RegExpExecArray | null;
+                        while ((cm = codeRe.exec(inner)) !== null) {
+                            if (cm.index > ci) { strong.appendChild(document.createTextNode(inner.slice(ci, cm.index))); }
+                            var sc = document.createElement('code');
+                            sc.textContent = cm[1];
+                            strong.appendChild(sc);
+                            ci = cm.index + cm[0].length;
+                        }
+                        if (ci < inner.length) { strong.appendChild(document.createTextNode(inner.slice(ci))); }
+                    } else {
+                        strong.textContent = inner;
+                    }
                     parent.appendChild(strong);
                 } else if (tok.charAt(0) === '`' && tok.charAt(tok.length - 1) === '`' && tok.length > 2) {
                     var code = document.createElement('code');
@@ -836,10 +912,8 @@
                         var a = document.createElement('a');
                         a.href = href;
                         a.textContent = label;
-                        if (href.indexOf('http://') === 0 || href.indexOf('https://') === 0) {
-                            a.target = '_blank';
-                            a.rel = 'noopener noreferrer';
-                        }
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
                         parent.appendChild(a);
                     } else {
                         parent.appendChild(document.createTextNode(tok));
@@ -1201,9 +1275,38 @@
             scrollStreamToBottom();
         }
 
-        // ── 右侧任务栏 ──
+        // ── 右侧会话栏 ──
+        function makeArchiveSvg(archived: boolean): SVGSVGElement {
+            var ns = 'http://www.w3.org/2000/svg';
+            var svg = document.createElementNS(ns, 'svg') as SVGSVGElement;
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+            var rect = document.createElementNS(ns, 'rect');
+            rect.setAttribute('width', '20');
+            rect.setAttribute('height', '5');
+            rect.setAttribute('x', '2');
+            rect.setAttribute('y', '3');
+            rect.setAttribute('rx', '1');
+            svg.appendChild(rect);
+            var p1 = document.createElementNS(ns, 'path');
+            p1.setAttribute('d', 'M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8');
+            svg.appendChild(p1);
+            var p2 = document.createElementNS(ns, 'path');
+            p2.setAttribute('d', archived ? 'M12 17v-6m-3 3 3-3 3 3' : 'M10 12h4');
+            svg.appendChild(p2);
+            return svg;
+        }
+
         function syncActiveTaskButtons() {
             if (!listBox) { return; }
+            listBox.querySelectorAll<HTMLElement>('.ai-wb-task-row').forEach(function (row) {
+                row.classList.toggle('is-active', row.getAttribute('data-task-id') === activeTaskID);
+            });
             listBox.querySelectorAll<HTMLButtonElement>('.ai-wb-task-item').forEach(function (el) {
                 el.classList.toggle('is-active', el.getAttribute('data-task-id') === activeTaskID);
             });
@@ -1211,31 +1314,58 @@
 
         function renderEmptyTasks() {
             if (!listBox) { return; }
-            if (initialEmptyHTML) { listBox.innerHTML = initialEmptyHTML; return; }
+            if (railFilter === 'active' && initialEmptyHTML) { listBox.innerHTML = initialEmptyHTML; return; }
             var wrap = document.createElement('div');
             wrap.className = 'ai-wb-empty';
             var empty = document.createElement('p');
             empty.className = 'text-mute text-sm';
-            empty.textContent = host.getAttribute('data-empty-tasks') || '暂无任务';
+            empty.textContent = railFilter === 'archived' ? labelEmptyArchived : labelEmptySessions;
             wrap.appendChild(empty);
             listBox.appendChild(wrap);
+        }
+
+        function clearCurrentStage() {
+            if (streamAbort) { streamAbort.abort(); streamAbort = null; }
+            if (taskStreamAbort) { taskStreamAbort.abort(); taskStreamAbort = null; }
+            setStreaming(false);
+            activeTaskID = '';
+            activeSessionID = 0;
+            if (detailBox) { detailBox.textContent = ''; }
+            if (turnsBox) { turnsBox.textContent = ''; }
+            if (eventsOut) { eventsOut.textContent = ''; }
+            if (btwOut) { btwOut.textContent = ''; }
+            syncActiveTaskButtons();
+            setStageTask(false);
+            resetTelemetry();
+            void refreshContextStatus();
+            try {
+                var url = new URL(global.location.href);
+                url.searchParams.delete('task');
+                global.history.pushState({ homeTab: activeTab, task: '' }, '', url.toString());
+            } catch { /* ignore */ }
         }
 
         async function refreshTaskList() {
             if (!listBox) { return; }
             try {
                 var url = new URL(tasksURL, global.location.origin);
+                url.searchParams.set('archived', railFilter === 'archived' ? '1' : '0');
                 var resp = await fetch(url.toString(), { credentials: 'same-origin' });
                 if (!resp.ok) { return; }
                 var payload = await resp.json() as { data?: TaskCountsResp };
                 var data = payload && payload.data ? payload.data : {};
                 if (countRunning) { countRunning.textContent = String(data.running || 0); }
                 if (countConfirm) { countConfirm.textContent = String(data.waitingConfirm || 0); }
+                if (countArchived) { countArchived.textContent = String(data.archivedCount || 0); }
 
                 listBox.textContent = '';
                 var rows = Array.isArray(data.tasks) ? data.tasks : [];
                 if (!rows.length) { renderEmptyTasks(); return; }
                 rows.forEach(function (t) {
+                    var row = document.createElement('div');
+                    row.className = 'ai-wb-task-row' + (t.id === activeTaskID ? ' is-active' : '');
+                    row.setAttribute('data-task-id', t.id);
+
                     var item = document.createElement('button');
                     item.type = 'button';
                     item.className = 'ai-wb-task-item' + (t.id === activeTaskID ? ' is-active' : '');
@@ -1256,7 +1386,38 @@
                         syncActiveTaskButtons();
                         void openTask(t.id);
                     });
-                    listBox!.appendChild(item);
+
+                    var isArch = Boolean(t.archived);
+                    var archBtn = document.createElement('button');
+                    archBtn.type = 'button';
+                    archBtn.className = 'ai-wb-task-archive-btn';
+                    archBtn.setAttribute('data-task-archive', t.id);
+                    archBtn.title = isArch ? labelUnarchive : labelArchive;
+                    archBtn.setAttribute('aria-label', isArch ? labelUnarchive : labelArchive);
+                    archBtn.appendChild(makeArchiveSvg(isArch));
+                    archBtn.addEventListener('click', async function (ev) {
+                        ev.stopPropagation();
+                        archBtn.disabled = true;
+                        try {
+                            var ar = await fetch(tasksURL + '/' + encodeURIComponent(t.id) + '/archive', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+                                body: JSON.stringify({ archived: !isArch }),
+                            });
+                            if (!ar.ok) { archBtn.disabled = false; return; }
+                            if (!isArch && activeTaskID === t.id) {
+                                clearCurrentStage();
+                            }
+                            void refreshTaskList();
+                        } catch {
+                            archBtn.disabled = false;
+                        }
+                    });
+
+                    row.appendChild(item);
+                    row.appendChild(archBtn);
+                    listBox!.appendChild(row);
                 });
             } catch { /* ignore */ }
         }

@@ -187,6 +187,63 @@ func (m *TaskModel) ListByOwner(ctx context.Context, ownerID int64, projectID, s
 	return rows, err
 }
 
+func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, ownerID int64, projectID, siteID, status, archivedFilter string, limit int) ([]AITaskEntity, map[int64]bool, int64, error) {
+	if m == nil || m.db == nil {
+		return nil, nil, 0, errors.New("task db unavailable")
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 30
+	}
+	base := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
+		Joins("LEFT JOIN "+tableNameAISession+" AS s ON s.id = t.session_id").
+		Where("t.owner_id = ?", ownerID)
+	if projectID != "" {
+		base = base.Where("t.project_id = ?", projectID)
+	}
+	if siteID != "" {
+		base = base.Where("t.site_id = ?", siteID)
+	}
+
+	var archivedCount int64
+	if err := base.Session(&gorm.Session{}).
+		Where("COALESCE(s.status, 1) = 0").
+		Count(&archivedCount).Error; err != nil {
+		return nil, nil, 0, err
+	}
+
+	q := base.Session(&gorm.Session{})
+	switch archivedFilter {
+	case "1", "true", "archived":
+		q = q.Where("COALESCE(s.status, 1) = 0")
+	case "all":
+	default:
+		q = q.Where("COALESCE(s.status, 1) <> 0")
+	}
+	if status != "" {
+		q = q.Where("t.status = ?", status)
+	}
+	type taskWithArchive struct {
+		AITaskEntity
+		SessionStatus int16 `gorm:"column:session_status"`
+	}
+	var joined []taskWithArchive
+	if err := q.Select("t.*, COALESCE(s.status, 1) AS session_status").
+		Order("t.update_time DESC").
+		Limit(limit).
+		Scan(&joined).Error; err != nil {
+		return nil, nil, 0, err
+	}
+	rows := make([]AITaskEntity, 0, len(joined))
+	archivedMap := make(map[int64]bool, len(joined))
+	for i := range joined {
+		rows = append(rows, joined[i].AITaskEntity)
+		if joined[i].SessionID > 0 {
+			archivedMap[joined[i].SessionID] = joined[i].SessionStatus == 0
+		}
+	}
+	return rows, archivedMap, archivedCount, nil
+}
+
 func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, projectID, siteID string) (map[string]int64, error) {
 	if m == nil || m.db == nil {
 		return nil, errors.New("task db unavailable")
@@ -195,15 +252,18 @@ func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, proje
 		Status string `gorm:"column:status"`
 		Cnt    int64  `gorm:"column:cnt"`
 	}
-	q := m.db.WithContext(ctx).Model(&AITaskEntity{}).Select("status, count(*) AS cnt").Where("owner_id = ?", ownerID)
+	q := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
+		Joins("LEFT JOIN "+tableNameAISession+" AS s ON s.id = t.session_id").
+		Select("t.status, count(*) AS cnt").
+		Where("t.owner_id = ? AND COALESCE(s.status, 1) <> 0", ownerID)
 	if projectID != "" {
-		q = q.Where("project_id = ?", projectID)
+		q = q.Where("t.project_id = ?", projectID)
 	}
 	if siteID != "" {
-		q = q.Where("site_id = ?", siteID)
+		q = q.Where("t.site_id = ?", siteID)
 	}
 	var rows []row
-	if err := q.Group("status").Scan(&rows).Error; err != nil {
+	if err := q.Group("t.status").Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := make(map[string]int64, len(rows))
@@ -211,6 +271,56 @@ func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, proje
 		out[r.Status] = r.Cnt
 	}
 	return out, nil
+}
+
+// SetSessionArchivedTx 将任务对应的 ai_session 状态在活跃(1)与归档(0)间切换；若任务尚未挂接会话则先建一条会话。
+func (m *TaskModel) SetSessionArchivedTx(tx *gorm.DB, task *AITaskEntity, ownerID int64, archived bool) (int64, error) {
+	status := int16(1)
+	if archived {
+		status = 0
+	}
+	sid := task.SessionID
+	now := time.Now().UTC()
+	if sid <= 0 {
+		key := "wb-task:" + task.ID
+		var existing AISessionEntity
+		if err := tx.Where("session_key = ?", key).First(&existing).Error; err == nil && existing.ID > 0 {
+			sid = existing.ID
+		} else {
+			title := task.Goal
+			if r := []rune(title); len(r) > 80 {
+				title = string(r[:80])
+			}
+			sess := &AISessionEntity{
+				SessionKey: key,
+				Title:      title,
+				Status:     status,
+				NextSeq:    1,
+				Version:    1,
+				CreateBy:   ownerID,
+				UpdateBy:   ownerID,
+				CreateTime: now,
+				UpdateTime: now,
+			}
+			if err := tx.Create(sess).Error; err != nil {
+				return 0, err
+			}
+			sid = sess.ID
+		}
+		if err := tx.Model(&AITaskEntity{}).Where("id = ?", task.ID).
+			Updates(map[string]any{"session_id": sid, "update_time": now}).Error; err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Model(&AISessionEntity{}).Where("id = ?", sid).Updates(map[string]any{
+		"status":      status,
+		"version":     gorm.Expr("version + 1"),
+		"update_by":   ownerID,
+		"update_time": now,
+	}).Error; err != nil {
+		return 0, err
+	}
+	return sid, nil
 }
 
 // AttachSession 将会话 ID 绑定到指定归属人的任务。

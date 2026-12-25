@@ -115,6 +115,7 @@ type TaskResp struct {
 	Usage         TaskUsage        `json:"usage"`
 	ActiveRunID   string           `json:"activeRunId"`
 	NextSeq       int64            `json:"nextSeq"`
+	Archived      bool             `json:"archived"`
 	CreateTime    time.Time        `json:"createTime"`
 	UpdateTime    time.Time        `json:"updateTime"`
 }
@@ -137,6 +138,7 @@ type TaskListCountsResp struct {
 	Reconciling    int64      `json:"reconciling"`
 	Completed      int64      `json:"completed"`
 	Failed         int64      `json:"failed"`
+	ArchivedCount  int64      `json:"archivedCount"`
 	Tasks          []TaskResp `json:"tasks"`
 }
 
@@ -151,7 +153,13 @@ type TaskListQueryReq struct {
 	ProjectID string `form:"projectId"`
 	SiteID    string `form:"siteId"`
 	Status    string `form:"status"`
+	Archived  string `form:"archived"`
 	Limit     int    `form:"limit"`
+}
+
+// TaskArchiveReq 是工作台会话归档 / 恢复请求体；省略 archived 时默认归档（true）。
+type TaskArchiveReq struct {
+	Archived *bool `json:"archived"`
 }
 
 type TaskMetricsQueryReq struct {

@@ -218,6 +218,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		tg.GET("/ai/workbench/tasks/metrics", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.Metrics).Name("admin.ai.workbenchTasksMetrics")
 		tg.GET("/ai/workbench/tasks/{id}", mw.CasbinMiddlewareForPathAs("/api/ai/session/get", http.MethodGet), th.Get).Name("admin.ai.workbenchTasksGet")
 		tg.POST("/ai/workbench/tasks/{id}/control", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Control).Name("admin.ai.workbenchTasksControl")
+		tg.POST("/ai/workbench/tasks/{id}/archive", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Archive).Name("admin.ai.workbenchTasksArchive")
 		tg.POST("/ai/workbench/tasks/{id}/btw", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.SideQuestion).Name("admin.ai.workbenchTasksBtw")
 		adminPages.GET("/ai/workbench/tasks/{id}/events", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), mw.NoWriteTimeout, th.EventsStream).Name("admin.ai.workbenchTasksEvents")
 	}

@@ -25,5 +25,12 @@
    - 布局：`core.container`、`core.slot`、`core.divider`、`core.spacer`
    - 常用排版与内容：`core.heading`（`{"text":"...","level":"h1"}`）、`core.text`（`{"text":"..."}`）、`core.list`、`core.quote`、`core.card`、`core.faq`、`core.button`、`core.image`
    - 复用与动态：`core.globalref`（引用可复用区块）、`core.collectionLoop`、`core.productList`
-4. **验证与发布**：
+4. **构建、发布与预览链接**：
    - 写操作遵循当前会话执行模式：「预演确认」模式下自动带 `?dryRun=true` 预演校验并生成人工确认卡片，用户确认后才会写入新草稿版本；「完全权限」模式下直接写入，无需审批。若用户要求「不要发布」，仅创建/修改草稿即可，不要调用 `/publish`。
+   - **发布必须两步走**：
+     1. 先调 `POST /api/v1/pages/{id}/build`（body：`{"projectId":"...","expectedVersion":N}`）生成暂存产物；
+     2. 再调 `POST /api/v1/pages/{id}/publish`（body：`{"projectId":"..."}`）发布上线。
+   - **给用户的可点击链接**（用 Markdown `[文案](路径)` 输出，工作台会自动在新标签页打开）：
+     - 线上访问链接：`[打开页面](/your-path)`（发布成功后立即可访问）
+     - 草稿实时预览：`[打开草稿预览](/workbench/preview?id=<pageId>)`
+     - 画布编辑：`[在画布中编辑](/workbench?id=<pageId>)`

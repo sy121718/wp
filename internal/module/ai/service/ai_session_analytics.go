@@ -313,6 +313,9 @@ func (s *SessionService) SessionModelUsageOf(ctx context.Context, sessionIDs []i
 const (
 	toolResultLimit = 4000
 
+	// 开放 API 能力清单包含完整参数与动作说明（如 pages 域超过 8000 字），放宽裁剪上限避免丢失 /build、/publish。
+	discoverToolResultLimit = 16000
+
 	toolLogSummaryLimit = 400
 
 	toolCallLogTimeout = 5 * time.Second
@@ -397,14 +400,21 @@ func SummarizeForLog(s string) string {
 }
 
 func PruneToolResult(text string) (string, bool) {
-	if r := []rune(text); len(r) > toolResultLimit {
-		return string(r[:toolResultLimit]) + truncationNotice(len(r)), true
+	return PruneToolResultWithLimit(text, toolResultLimit)
+}
+
+func PruneToolResultWithLimit(text string, limit int) (string, bool) {
+	if limit <= 0 {
+		limit = toolResultLimit
+	}
+	if r := []rune(text); len(r) > limit {
+		return string(r[:limit]) + truncationNotice(len(r), limit), true
 	}
 	return text, false
 }
 
-func truncationNotice(fullLen int) string {
-	return "\n\n[结果过长已截断：完整结果共 " + strconv.Itoa(fullLen) + " 字，以上为前 " + strconv.Itoa(toolResultLimit) + " 字。需要更多请缩小查询范围后重新调用]"
+func truncationNotice(fullLen, limit int) string {
+	return "\n\n[结果过长已截断：完整结果共 " + strconv.Itoa(fullLen) + " 字，以上为前 " + strconv.Itoa(limit) + " 字。需要更多请缩小查询范围后重新调用]"
 }
 
 func truncateRunes(s string, limit int) string {

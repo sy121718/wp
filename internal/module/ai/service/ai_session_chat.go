@@ -581,7 +581,13 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 		status = aienums.ToolCallStatusFailed
 	}
 
-	text, truncated := PruneToolResult(res.Text)
+	var text string
+	var truncated bool
+	if call.Name == "discover_capabilities" {
+		text, truncated = PruneToolResultWithLimit(res.Text, discoverToolResultLimit)
+	} else {
+		text, truncated = PruneToolResult(res.Text)
+	}
 
 	if strings.TrimSpace(text) == "" {
 		logger.Scene("ai").With("tool", call.Name).Warn("工具返回了空结果")

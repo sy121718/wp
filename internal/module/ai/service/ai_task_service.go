@@ -163,8 +163,8 @@ func (s *TaskService) Get(ctx context.Context, ownerID int64, taskID string) (*a
 	return taskEntityToDTO(ent), nil
 }
 
-// ListWithCounts 返回当前账号按状态聚合角标与任务列表（H05/工作台左栏）。
-func (s *TaskService) ListWithCounts(ctx context.Context, ownerID int64, projectID, siteID, status string, limit int) (*aidto.TaskListCountsResp, error) {
+// ListWithCounts 返回当前账号按状态聚合角标与会话列表（默认排除已归档；archived=1 仅已归档，archived=all 全部）。
+func (s *TaskService) ListWithCounts(ctx context.Context, ownerID int64, projectID, siteID, status, archived string, limit int) (*aidto.TaskListCountsResp, error) {
 	if s == nil || s.model == nil {
 		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
 	}
@@ -172,13 +172,15 @@ func (s *TaskService) ListWithCounts(ctx context.Context, ownerID int64, project
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.model.ListByOwner(ctx, ownerID, strings.TrimSpace(projectID), strings.TrimSpace(siteID), strings.TrimSpace(status), limit)
+	rows, archivedMap, archivedCount, err := s.model.ListByOwnerWithArchive(ctx, ownerID, strings.TrimSpace(projectID), strings.TrimSpace(siteID), strings.TrimSpace(status), strings.ToLower(strings.TrimSpace(archived)), limit)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]aidto.TaskResp, 0, len(rows))
 	for i := range rows {
-		items = append(items, *taskEntityToDTO(&rows[i]))
+		dto := *taskEntityToDTO(&rows[i])
+		dto.Archived = archivedMap[rows[i].SessionID]
+		items = append(items, dto)
 	}
 	return &aidto.TaskListCountsResp{
 		Running:        counts[TaskStatusRunning] + counts[TaskStatusQueued],
@@ -188,8 +190,41 @@ func (s *TaskService) ListWithCounts(ctx context.Context, ownerID int64, project
 		Reconciling:    counts[TaskStatusReconciling],
 		Completed:      counts[TaskStatusCompleted] + counts[TaskStatusPartialCompleted],
 		Failed:         counts[TaskStatusFailed] + counts[TaskStatusTimedOut],
+		ArchivedCount:  archivedCount,
 		Tasks:          items,
 	}, nil
+}
+
+// SetArchived 将工作台会话归档或恢复（复用 ai_session.status：1 进行中 / 0 归档，零表结构变更）。
+func (s *TaskService) SetArchived(ctx context.Context, ownerID int64, taskID string, archived bool) (*aidto.TaskResp, error) {
+	if s == nil || s.model == nil {
+		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
+	}
+	var out *aidto.TaskResp
+	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		ent, err := s.model.GetForUpdateTx(tx, strings.TrimSpace(taskID))
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		if ent.OwnerID != ownerID {
+			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		}
+		sid, err := s.model.SetSessionArchivedTx(tx, ent, ownerID, archived)
+		if err != nil {
+			return err
+		}
+		ent.SessionID = sid
+		out = taskEntityToDTO(ent)
+		out.Archived = archived
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // EventsAfter 校验所有者后返回 seq > afterSeq 的单调事件切片，支持 SSE 断点续传与去重（T06）。

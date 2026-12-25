@@ -32,7 +32,7 @@
      data-initial-task-id="{{initTask}}"
      data-pref-url="/admin/my/home-pref"
      data-tasks-url="/admin/ai/workbench/tasks"
-     data-empty-tasks="{{ t("wbEmptyTasks", "暂无任务") }}">
+     data-empty-tasks="{{ t("wbEmptySessions", "暂无会话") }}">
     <header class="dash-head">
         <div class="dash-view-switch" role="tablist" aria-label="{{ t("dashHomeTabs", "首页视图") }}">
             <button type="button" class="{{ classList("dash-view-tab", "is-active", activeHome == "overview") }}"
@@ -74,7 +74,12 @@
             </button>
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-new-task{{if initTask == ""}} hidden{{end}}>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("plus") }}</span>
-                <span>{{ t("wbNewTask", "创建任务") }}</span>
+                <span>{{ t("wbNewSession", "新建会话") }}</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn dash-ai-rail-toggle" data-wb-rail-toggle aria-expanded="false"
+                    aria-controls="ai-wb-rail-panel" title="{{ t("wbShowRail", "展开会话栏") }}">
+                <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("panel-right-open") }}</span>
+                <span>{{ t("wbSessionsTitle", "会话") }}</span>
             </button>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.ai.aiSessions") }}">{{ t("aiFabHistory", "全部会话") }}</a>
         </div>
@@ -84,6 +89,7 @@
     {{if canAI}}
     <section class="dash-panel ai-wb-panel" data-home-panel="ai"{{if activeHome != "ai"}} hidden{{end}} aria-label="{{ t("dashTabAiWb", "AI 工作台") }}">
         <div class="ai-wb-shell"
+             data-wb-rail-collapsed="1"
              data-wb-bootstrap-url="/admin/ai/workbench/bootstrap"
              data-wb-stream-url="/admin/ai/workbench/stream"
              data-wb-context-url="/admin/ai/workbench/context"
@@ -95,9 +101,15 @@
              data-wb-label-steps="{{ t("wbTelSteps", "步") }}"
              data-wb-label-cache="{{ t("wbTelCache", "缓存命中") }}"
              data-wb-label-rewind-ok="{{ t("wbRewindOk", "已回退上一轮对话") }}"
+             data-wb-label-archive="{{ t("wbArchive", "归档") }}"
+             data-wb-label-unarchive="{{ t("wbUnarchive", "恢复") }}"
+             data-wb-label-empty-sessions="{{ t("wbEmptySessions", "暂无会话") }}"
+             data-wb-label-empty-archived="{{ t("wbEmptyArchived", "暂无已归档会话") }}"
+             data-wb-label-show-rail="{{ t("wbShowRail", "展开会话栏") }}"
+             data-wb-label-hide-rail="{{ t("wbHideRail", "收起会话栏") }}"
              data-wb-label-model-empty="{{ t("wbModelEmpty", "未配置模型") }}"
              data-wb-label-stop="{{ t("wbStopGen", "停止") }}"
-             data-wb-label-send="{{ t("wbNewTask", "创建任务") }}"
+             data-wb-label-send="{{ t("wbSend", "发送") }}"
              data-wb-label-effort-auto="{{ t("wbEffortAuto", "自动") }}"
              data-wb-label-effort-low="{{ t("wbEffortLow", "低") }}"
              data-wb-label-effort-medium="{{ t("wbEffortMed", "中") }}"
@@ -286,7 +298,7 @@
                                 </button>
                                 <button type="button" class="btn btn-primary ai-wb-send-btn" data-wb-task-create>
                                     <span class="ai-wb-send-ico" data-wb-send-ico aria-hidden="true">{{ icon("arrow-up") }}</span>
-                                    <span data-wb-send-label>{{ t("wbNewTask", "创建任务") }}</span>
+                                    <span data-wb-send-label>{{ t("wbSend", "发送") }}</span>
                                 </button>
                             </div>
                         </div>
@@ -323,24 +335,39 @@
                     </div>
                 </div>
             </div>
-            <aside class="ai-wb-rail" aria-label="{{ t("wbTaskList", "任务") }}">
+            <aside class="ai-wb-rail" id="ai-wb-rail-panel" aria-label="{{ t("wbSessionsTitle", "会话") }}">
                 <div class="ai-wb-rail-head">
-                    <span class="ai-wb-rail-title">{{ t("wbTaskList", "任务") }}</span>
-                    <div class="ai-wb-rail-stats">
-                        <span class="ai-wb-stat" title="{{ t("wbCountRun", "运行中") }}">
-                            <span class="ai-wb-dot ai-wb-dot--run" aria-hidden="true"></span>
-                            <span data-wb-count="running">0</span>
-                        </span>
-                        <span class="ai-wb-stat ai-wb-stat--warn" title="{{ t("wbCountConfirm", "待确认") }}">
-                            <span class="ai-wb-dot ai-wb-dot--warn" aria-hidden="true"></span>
-                            <span data-wb-count="confirm">0</span>
-                        </span>
+                    <span class="ai-wb-rail-title">{{ t("wbSessionsTitle", "会话") }}</span>
+                    <div class="ai-wb-rail-head-right">
+                        <div class="ai-wb-rail-stats">
+                            <span class="ai-wb-stat" title="{{ t("wbCountRun", "运行中") }}">
+                                <span class="ai-wb-dot ai-wb-dot--run" aria-hidden="true"></span>
+                                <span data-wb-count="running">0</span>
+                            </span>
+                            <span class="ai-wb-stat ai-wb-stat--warn" title="{{ t("wbCountConfirm", "待确认") }}">
+                                <span class="ai-wb-dot ai-wb-dot--warn" aria-hidden="true"></span>
+                                <span data-wb-count="confirm">0</span>
+                            </span>
+                        </div>
+                        <button type="button" class="ai-wb-rail-close" data-wb-rail-close
+                                title="{{ t("wbHideRail", "收起会话栏") }}" aria-label="{{ t("wbHideRail", "收起会话栏") }}">
+                            <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("panel-right-close") }}</span>
+                        </button>
                     </div>
+                </div>
+                <div class="ai-wb-rail-tabs" role="tablist" aria-label="{{ t("wbSessionsTitle", "会话") }}">
+                    <button type="button" class="ai-wb-rail-tab is-active" role="tab" aria-selected="true" data-wb-rail-filter="active">
+                        {{ t("wbActiveTab", "进行中") }}
+                    </button>
+                    <button type="button" class="ai-wb-rail-tab" role="tab" aria-selected="false" data-wb-rail-filter="archived">
+                        <span>{{ t("wbArchivedTab", "已归档") }}</span>
+                        <span class="ai-wb-rail-tab-count" data-wb-count="archived">0</span>
+                    </button>
                 </div>
                 <div class="ai-wb-rail-body" data-wb-task-list>
                     <div class="ai-wb-empty">
                         <span class="ai-wb-empty-ico" aria-hidden="true">{{ icon("inbox") }}</span>
-                        <p class="text-mute text-sm">{{ t("wbEmptyTasks", "暂无任务") }}</p>
+                        <p class="text-mute text-sm">{{ t("wbEmptySessions", "暂无会话") }}</p>
                     </div>
                 </div>
             </aside>

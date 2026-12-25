@@ -537,7 +537,7 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 		for i := range entities {
 			res = append(res, *pageResp(&entities[i]))
 		}
-		return res, nil
+		return filterAndSlicePages(res, req.Keyword, req.Page, req.Limit), nil
 	}
 
 	ids := make([]string, 0, len(entities))
@@ -590,7 +590,36 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 		row.Publications = publications[entities[i].ID]
 		res = append(res, *row)
 	}
-	return res, nil
+	return filterAndSlicePages(res, req.Keyword, req.Page, req.Limit), nil
+}
+
+func filterAndSlicePages(items []pagedto.PageResp, keyword string, page, limit int) []pagedto.PageResp {
+	out := items
+	if kw := strings.ToLower(strings.TrimSpace(keyword)); kw != "" {
+		filtered := make([]pagedto.PageResp, 0, len(items))
+		for _, item := range items {
+			if strings.Contains(strings.ToLower(item.DraftPath), kw) ||
+				(item.ActivePath != nil && strings.Contains(strings.ToLower(*item.ActivePath), kw)) {
+				filtered = append(filtered, item)
+			}
+		}
+		out = filtered
+	}
+	if limit > 0 {
+		if page < 1 {
+			page = 1
+		}
+		start := (page - 1) * limit
+		if start >= len(out) {
+			return []pagedto.PageResp{}
+		}
+		end := start + limit
+		if end > len(out) {
+			end = len(out)
+		}
+		out = out[start:end]
+	}
+	return out
 }
 
 // ListPaged 在数据库层完成页面管理列表的分页查询；带语言/动作目标筛选时回退到

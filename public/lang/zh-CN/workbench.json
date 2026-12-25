@@ -43,6 +43,30 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbActiveTab",
+      "value": "进行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbArchive",
+      "value": "归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbArchivedTab",
+      "value": "已归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbAttachCtx",
       "value": "附加上下文",
       "scope": "admin_ui",
@@ -179,6 +203,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbEmptyArchived",
+      "value": "暂无已归档会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEmptySessions",
+      "value": "暂无会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbEmptyTasks",
       "value": "暂无任务",
       "scope": "admin_ui",
@@ -213,6 +253,14 @@
     {
       "key": "wbHeroTitle",
       "value": "今天想先处理什么？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHideRail",
+      "value": "收起会话栏",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -343,6 +391,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNewSession",
+      "value": "新建会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbNewTask",
       "value": "创建任务",
       "scope": "admin_ui",
@@ -383,8 +439,32 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSend",
+      "value": "发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSendHint",
       "value": "Enter 发送 · Shift+Enter 换行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSessionsTitle",
+      "value": "会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbShowRail",
+      "value": "展开会话栏",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -485,6 +565,14 @@
       "value": "编辑模板：",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbUnarchive",
+      "value": "恢复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     }
   ]
 }
