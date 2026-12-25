@@ -52,8 +52,14 @@
                 <select x-segmented name="direction" :label='t("invMoveColDir", "方向")' :ariaLabel='t("invMoveColDir", "方向")'>
                     <option value="" t="invAllDirs" :selected='filterDirection == ""'>（全部）</option>
                     {{range _, d := .Directions}}
-                    {{dirLabel := d.Value}}{{if d.Value == "in"}}{{dirLabel = t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{dirLabel = t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{dirLabel = t("invDirectionAdj", "调整")}}{{end}}
-                    <option :value="d.Value" :selected="d.Value == filterDirection">{{dirLabel}}</option>
+                    <option :value="d.Value" :selected="d.Value == filterDirection">
+                        <template x-switch="d.Value">
+                            <template x-case="in">{{t("invDirectionIn", "入库")}}</template>
+                            <template x-case="out">{{t("invDirectionOut", "出库")}}</template>
+                            <template x-case="adjust">{{t("invDirectionAdj", "调整")}}</template>
+                            <template x-default>{{d.Value}}</template>
+                        </template>
+                    </option>
                     {{end}}
                 </select>
                 <select x-multiselect multiple name="reasonCode" id="mv-reason" :label='t("invChangeLblWhy", "变动原因")' :placeholder='t("invAllReasons", "（全部）")'>
@@ -130,7 +136,14 @@
                     </div>
                 </td>
                 <td data-label="{{t("invMoveColWh", "仓库")}}">{{m.WarehouseName}} <code>{{m.WarehouseCode}}</code></td>
-                <td data-label="{{t("invMoveColDir", "方向")}}">{{if m.Direction == "in"}}{{t("invDirectionIn", "入库")}}{{else if m.Direction == "out"}}{{t("invDirectionOut", "出库")}}{{else if m.Direction == "adjust"}}{{t("invDirectionAdj", "调整")}}{{else}}{{m.Direction}}{{end}}</td>
+                <td t:data-label="invMoveColDir|方向">
+                    <template x-switch="m.Direction">
+                        <template x-case="in">{{t("invDirectionIn", "入库")}}</template>
+                        <template x-case="out">{{t("invDirectionOut", "出库")}}</template>
+                        <template x-case="adjust">{{t("invDirectionAdj", "调整")}}</template>
+                        <template x-default>{{m.Direction}}</template>
+                    </template>
+                </td>
                 <td data-label="{{t("invMoveColDelta", "变动")}}">
                     {* 符号由 service 给（movementRowResp 的 Delta）——
                        模板不做算术（template_logic_test.go）。 *}

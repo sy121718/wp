@@ -71,7 +71,14 @@
             {{range _, r := .Reasons}}
             <tr>
                 <td x-row-check :value="r.ID" :selectable="!r.IsBuiltin"></td>
-                <td>{{if r.Direction == "in"}}{{ t("invDirectionIn", "入库") }}{{else if r.Direction == "out"}}{{ t("invDirectionOut", "出库") }}{{else if r.Direction == "adjust"}}{{ t("invDirectionAdj", "调整") }}{{else}}{{r.Direction}}{{end}}</td>
+                <td>
+                    <template x-switch="r.Direction">
+                        <template x-case="in">{{ t("invDirectionIn", "入库") }}</template>
+                        <template x-case="out">{{ t("invDirectionOut", "出库") }}</template>
+                        <template x-case="adjust">{{ t("invDirectionAdj", "调整") }}</template>
+                        <template x-default>{{r.Direction}}</template>
+                    </template>
+                </td>
                 <td>{{ t(r.Name, r.Code) }}</td>
                 <td><code>{{r.Code}}</code></td>
                 <td>{{if r.IsBuiltin}}{{ t("invWhyBuiltin", "内置") }}{{else}}{{ t("invWhyCustom", "自定义") }}{{end}}</td>
@@ -115,9 +122,9 @@
         {{if canDelete}}
         {{range _, r := .Reasons}}
         {{if !r.IsBuiltin}}
-        <form data-write id="reason-del-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
-              data-confirm="{{ t("invWhyDelAsk", "删除该变动原因？已被库存流水引用的原因会被拒绝。") }}" data-confirm-danger>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("reason-del-%s", r.ID)'
+              :action='sprintf("/admin/inventory/reason/delete?%s", .ListQuery)'
+              t:confirm="invWhyDelAsk|删除该变动原因？已被库存流水引用的原因会被拒绝。" reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
             <div data-write-result></div>

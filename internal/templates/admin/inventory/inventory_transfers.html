@@ -20,8 +20,17 @@
                 <select x-multiselect multiple name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
-                    {{stLabel := o.Value}}{{if o.Value == "requested"}}{{stLabel = t("invTrRequested", "待审批")}}{{else if o.Value == "pending"}}{{stLabel = t("invTrStatusPend", "待出货")}}{{else if o.Value == "in_transit"}}{{stLabel = t("invTrInTransit", "在途")}}{{else if o.Value == "completed"}}{{stLabel = t("invTrCompleted", "已完成")}}{{else if o.Value == "rejected"}}{{stLabel = t("invTrRejected", "已驳回")}}{{else if o.Value == "cancelled"}}{{stLabel = t("invTrCancelled", "已取消")}}{{end}}
-                    <option :value="o.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">{{stLabel}}</option>
+                    <option :value="o.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">
+                        <template x-switch="o.Value">
+                            <template x-case="requested">{{t("invTrRequested", "待审批")}}</template>
+                            <template x-case="pending">{{t("invTrStatusPend", "待出货")}}</template>
+                            <template x-case="in_transit">{{t("invTrInTransit", "在途")}}</template>
+                            <template x-case="completed">{{t("invTrCompleted", "已完成")}}</template>
+                            <template x-case="rejected">{{t("invTrRejected", "已驳回")}}</template>
+                            <template x-case="cancelled">{{t("invTrCancelled", "已取消")}}</template>
+                            <template x-default>{{o.Value}}</template>
+                        </template>
+                    </option>
                     {{end}}
                     {{end}}
                 </select>

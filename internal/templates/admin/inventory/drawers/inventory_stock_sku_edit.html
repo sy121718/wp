@@ -19,7 +19,13 @@
 <input x-field :label='t("skuColFreight", "运费")' class="form-input" id="sku-edit-freight" type="text" name="freightPrice" :value='r.FreightText' inputmode="decimal" autocomplete="off">
 <select x-field :label='t("invColStatus", "状态")' class="form-select" id="sku-edit-status" name="status">
                 {{range _, o := .StatusOptions}}
-                <option value="{{o.Value}}" {{if o.Value == r.Status}}selected{{end}}>{{if o.Value == "active"}}{{t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{t("invStatusOff", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
+                <option value="{{o.Value}}" {{if o.Value == r.Status}}selected{{end}}>
+                    <template x-switch="o.Value">
+                        <template x-case="active">{{t("invStatusActive", "启用中")}}</template>
+                        <template x-case="disabled">{{t("invStatusOff", "已停用")}}</template>
+                        <template x-default>{{o.Value}}</template>
+                    </template>
+                </option>
                 {{end}}
             </select>
         <textarea x-field :label='t("skuRemark", "备注")' wide class="form-textarea" id="sku-edit-remark" name="remark" rows="2" maxlength="500">{{r.Remark}}</textarea>

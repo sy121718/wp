@@ -16,7 +16,14 @@
         <input x-field :label='t("invLabelCode", "仓库短码")' class="form-input" id="wh-edit-code" type="text" name="code" :value='w.Code' required autocomplete="off">
         <select x-field :label='t("invColType", "类型")' class="form-select" id="wh-edit-type" name="type">
             {{range _, wtype := .WarehouseTypes}}
-            <option value="{{wtype.Value}}" {{if wtype.Value == w.Type}}selected{{end}}>{{if wtype.Value == "self"}}{{t("whTypeSelf", "自营仓")}}{{else if wtype.Value == "third_party"}}{{t("whThirdParty", "第三方仓")}}{{else if wtype.Value == "virtual"}}{{t("whTypeVirtual", "虚拟仓")}}{{else}}{{wtype.Value}}{{end}}</option>
+            <option value="{{wtype.Value}}" {{if wtype.Value == w.Type}}selected{{end}}>
+                <template x-switch="wtype.Value">
+                    <template x-case="self">{{t("whTypeSelf", "自营仓")}}</template>
+                    <template x-case="third_party">{{t("whThirdParty", "第三方仓")}}</template>
+                    <template x-case="virtual">{{t("whTypeVirtual", "虚拟仓")}}</template>
+                    <template x-default>{{wtype.Value}}</template>
+                </template>
+            </option>
             {{end}}
         </select>
         <select x-field :label='t("invColStatus", "状态")' class="form-select" id="wh-edit-status" name="status">

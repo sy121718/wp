@@ -98,8 +98,8 @@
         {{range _, w := .Warehouses}}
         {{if canUpdate}}
         {{if not w.IsDefault}}
-        <form data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("wh-default-%s", w.ID)'
+              :action='sprintf("/admin/inventory/warehouse/default?%s", .ListQuery)' reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{w.ID}}">
             <div data-write-result></div>
@@ -107,8 +107,8 @@
         {{end}}
         {{end}}
         {{if canDelete}}
-        <form data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("wh-del-%s", w.ID)'
+              :action='sprintf("/admin/inventory/warehouse/delete?%s", .ListQuery)' reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{w.ID}}">
             <div data-write-result></div>

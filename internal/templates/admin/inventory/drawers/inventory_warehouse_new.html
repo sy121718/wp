@@ -10,7 +10,14 @@
         <input x-field :label='t("invColName", "仓库名称")' class="form-input" id="wh-new-name" type="text" name="name" :placeholder='t("invPhName", "仓库名称（如 苏州仓）")' required>
         <select x-field :label='t("invColType", "类型")' class="form-select" id="wh-new-type" name="type" required>
             {{range _, wtype := .WarehouseTypes}}
-            <option value="{{wtype.Value}}">{{if wtype.Value == "self"}}{{t("whTypeSelf", "自营仓")}}{{else if wtype.Value == "third_party"}}{{t("whThirdParty", "第三方仓")}}{{else if wtype.Value == "virtual"}}{{t("whTypeVirtual", "虚拟仓")}}{{else}}{{wtype.Value}}{{end}}</option>
+            <option value="{{wtype.Value}}">
+                <template x-switch="wtype.Value">
+                    <template x-case="self">{{t("whTypeSelf", "自营仓")}}</template>
+                    <template x-case="third_party">{{t("whThirdParty", "第三方仓")}}</template>
+                    <template x-case="virtual">{{t("whTypeVirtual", "虚拟仓")}}</template>
+                    <template x-default>{{wtype.Value}}</template>
+                </template>
+            </option>
             {{end}}
         </select>
         <input x-field :label='t("invPhSort", "排序")' class="form-input" id="wh-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">

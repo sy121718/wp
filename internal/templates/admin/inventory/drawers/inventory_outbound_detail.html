@@ -5,7 +5,16 @@
     <dl class="kv">
         <div class="kv-item"><dt>{{ t("odColCode", "出库单号") }}</dt><dd><code>{{o.Code}}</code></dd></div>
         <div class="kv-item"><dt>{{ t("odColRef", "订单引用") }}</dt><dd>{{o.SourceRef}}</dd></div>
-        <div class="kv-item"><dt>{{ t("odColStatus", "状态") }}</dt><dd>{{if o.Status == "received"}}{{ t("odStReceived", "已验收") }}{{else if o.Status == "shipped"}}{{ t("odStatusShipped", "已发包") }}{{else}}{{ t("odStatusPending", "待处理") }}{{end}}</dd></div>
+        <div class="kv-item">
+            <dt t="odColStatus">状态</dt>
+            <dd>
+                <template x-switch="o.Status">
+                    <template x-case="received">{{ t("odStReceived", "已验收") }}</template>
+                    <template x-case="shipped">{{ t("odStatusShipped", "已发包") }}</template>
+                    <template x-default>{{ t("odStatusPending", "待处理") }}</template>
+                </template>
+            </dd>
+        </div>
         <div class="kv-item"><dt>{{ t("odColReceiver", "收件人") }}</dt><dd>{{o.ReceiverName}} {{o.ReceiverPhone}}</dd></div>
         <div class="kv-item kv-item--wide"><dt>{{ t("odColAddress", "收货地址") }}</dt><dd>{{o.ReceiverAddress}}</dd></div>
         {{if o.CarrierName}}<div class="kv-item"><dt>{{ t("odCarrier", "承运商") }}</dt><dd>{{o.CarrierName}}</dd></div>{{end}}

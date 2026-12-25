@@ -15,10 +15,9 @@
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">{{if isset(.ReturnURL) && .ReturnURL != ""}}{{ t("invBackList", "库存列表") }}{{else}}← {{ t("pdBack", "返回列表") }}{{end}}</a>
             {{if sku != ""}}{{if canAccess("/api/inventory/stock/change", "POST")}}
-            <button type="button" class="btn btn-primary"
-                    data-drawer-open data-drawer-size="wide"
-                    data-drawer-src="/admin/inventory/adjust?project={{selectedProject}}&amp;sku={{sku}}"
-                    data-drawer-title="{{ t("adjActionLabel", "库存调整（盘点 / 报损）") }}">{{ t("adjActionLabel", "库存调整（盘点 / 报损）") }}</button>
+            <button x-drawer-trigger type="button" class="btn btn-primary" size="wide"
+                    :src='queryURL("/admin/inventory/adjust", "project", selectedProject, "sku", sku)'
+                    t:title="adjActionLabel|库存调整（盘点 / 报损）" t="adjActionLabel">库存调整（盘点 / 报损）</button>
             {{end}}{{end}}
         </div>
     </header>
@@ -38,7 +37,19 @@
     <section class="card list-card">
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
-            <thead><tr><th>{{ t("skuColWarehouse", "仓库") }}</th><th>{{ t("skuCode", "短码") }}</th><th>SKU</th><th>{{ t("skuColExtSku", "外部编码") }}</th><th>{{ t("skuColQty", "数量") }}</th><th>{{ t("skuColReserved", "预占") }}</th><th>{{ t("skuColAvailable", "可售") }}</th><th>{{ t("stkColTracking", "跟踪与数量") }}</th><th>{{ t("skuColUpdatedAt", "更新时间") }}</th></tr></thead>
+            <thead>
+                <tr>
+                    <th t="skuColWarehouse">仓库</th>
+                    <th t="skuCode">短码</th>
+                    <th>SKU</th>
+                    <th t="skuColExtSku">外部编码</th>
+                    <th t="skuColQty">数量</th>
+                    <th t="skuColReserved">预占</th>
+                    <th t="skuColAvailable">可售</th>
+                    <th t="stkColTracking">跟踪与数量</th>
+                    <th t="skuColUpdatedAt">更新时间</th>
+                </tr>
+            </thead>
             <tbody>
             {{range _, r := .StockRows}}
             <tr>
@@ -60,9 +71,17 @@
                         <button data-requires-js hidden type="submit" class="btn btn-sm" :title='t("skuExtSkuHint", "登记这条货在该仓的外部编码；留空保存即撤销映射（改用我们自己的 SKU）")'>{{ t("skuExtSkuSave", "保存") }}</button>
                     </form>
                 </td>
-                <td data-label="{{ t("skuColQty", "数量") }}">{{if r.Present}}{{if r.TrackQuantity}}{{r.Quantity}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}{{else}}{{ t("stkNotStocked", "未入库") }}{{end}}</td>
-                <td data-label="{{ t("skuColReserved", "预占") }}">{{if isset(r.Present)}}{{if r.Present}}{{r.ReservedQuantity}}{{else}}—{{end}}{{else}}—{{end}}</td>
-                <td data-label="{{ t("skuColAvailable", "可售") }}">{{if isset(r.Present)}}{{if r.Present}}{{r.AvailableQuantity}}{{else}}—{{end}}{{else}}—{{end}}</td>
+                <td t:data-label="skuColQty|数量">
+                    {{if !r.Present}}
+                        {{ t("stkNotStocked", "未入库") }}
+                    {{else if r.TrackQuantity}}
+                        {{r.Quantity}}
+                    {{else}}
+                        ∞ {{ t("stkUnlimited", "无限") }}
+                    {{end}}
+                </td>
+                <td t:data-label="skuColReserved|预占">{{if isset(r.Present) && r.Present}}{{r.ReservedQuantity}}{{else}}—{{end}}</td>
+                <td t:data-label="skuColAvailable|可售">{{if isset(r.Present) && r.Present}}{{r.AvailableQuantity}}{{else}}—{{end}}</td>
                 <td data-label="{{ t("stkColTracking", "跟踪与数量") }}">
                     {{if isset(r.Present)}}{{if r.Present}}
                     <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/tracking?%s", (.ListQuery))) }}" class="form-inline" data-write-target="result" data-write-swap="innerHTML" data-write-reload>

@@ -9,7 +9,16 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            <span class="badge">{{if tr.Status == "completed"}}{{t("invTrCompleted", "已完成")}}{{else if tr.Status == "in_transit"}}{{t("invTrInTransit", "在途")}}{{else if tr.Status == "pending"}}{{t("invTrStatusPend", "待出货")}}{{else if tr.Status == "requested"}}{{t("invTrRequested", "待审批")}}{{else if tr.Status == "rejected"}}{{t("invTrRejected", "已驳回")}}{{else}}{{t("invTrCancelled", "已取消")}}{{end}}</span>
+            <span class="badge">
+                <template x-switch="tr.Status">
+                    <template x-case="completed">{{t("invTrCompleted", "已完成")}}</template>
+                    <template x-case="in_transit">{{t("invTrInTransit", "在途")}}</template>
+                    <template x-case="pending">{{t("invTrStatusPend", "待出货")}}</template>
+                    <template x-case="requested">{{t("invTrRequested", "待审批")}}</template>
+                    <template x-case="rejected">{{t("invTrRejected", "已驳回")}}</template>
+                    <template x-default>{{t("invTrCancelled", "已取消")}}</template>
+                </template>
+            </span>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
