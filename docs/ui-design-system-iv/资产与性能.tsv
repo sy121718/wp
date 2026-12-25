@@ -1,0 +1,15 @@
+指标或资产	基线HEAD	交付HEAD	开工Raw(B)	开工Gz(B)	交付Raw(B)	交付Gz(B)	净增Gz(B)	预算或口径	说明
+admin-ui.bundle.min.js	69368a8af	acbee260d	297720	88844	298920	89251	407	≤ +3072 B	远低于 3 KiB 预算（仅占 13.2%）
+theme-settings.js	69368a8af	acbee260d	9541	3147	9541	3147	0	参考基线	未改动
+select.js	69368a8af	acbee260d	15860	5146	15860	5146	0	参考基线	未改动
+daterange.js	69368a8af	acbee260d	13514	4816	14312	5097	281	主包内模块（勿重复计费）	locale 缓存隔离与非法顺序提示
+auto_filter.js	69368a8af	acbee260d	4594	1999	4675	2035	36	主包内模块（勿重复计费）	refreshSeq 防迟到响应覆盖
+dirty_guard.js	69368a8af	acbee260d	2617	1209	2819	1263	54	gz9 计算（无 .gz 文件）	reset 同步 dirty_guard 与增强 select
+order_lines.js	69368a8af	acbee260d	1988	927	2606	1146	219	gz9 计算（无 .gz 文件）	克隆行 ID/for/aria-describedby 唯一化
+lazy-controls.js	69368a8af	acbee260d	3095	980	3172	998	18	gz9 计算（无 .gz 文件）	登记 upload_queue.js 按需加载
+upload_queue.js	69368a8af	acbee260d	0	0	6706	2537	2537	按需懒加载（无控件页 0 B）	仅含 [data-upload-queue] 页面加载
+ui.min.css	69368a8af	acbee260d	91377	15865	100872	17239	1374	公共样式	A/B/C/D 新增令牌化样式，含浅色真值兜底 #3d444f
+theme.min.css	69368a8af	acbee260d	162815	28693	162815	28693	0	未改动	—
+editor.css	69368a8af	acbee260d	104642	23084	104884	23395	311	编辑器专用	焦点环 focus-visible 与边框令牌对齐
+showcase冷启动(/)	69368a8af	656a5bdcc	194.09ms中位	6 req	210.07ms中位	8 req	+15.98ms	Playwright Chromium 151 · 1440×900 · 5样本	开工:[330.56,205.85,193.67,194.09,176.82]；交付:[317.26,210.07,226.91,205.8,194.61]；多6场景与2个按需脚本
+showcase暖启动(/)	69368a8af	656a5bdcc	83.33ms中位	同上下文	99.78ms中位	同上下文	+16.45ms	Playwright Chromium 151 · 1440×900 · 5样本	开工:[116.4,82.85,83.34,83.22,83.33]；交付:[99.28,99.78,83.26,100.17,99.93]

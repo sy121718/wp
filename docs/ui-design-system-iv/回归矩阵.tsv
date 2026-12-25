@@ -1,0 +1,21 @@
+编号	组别	检查项	证据等级	用例或命令	预期结果	实际结果	状态	备注
+IV-A01	A	输入组前后缀单位不进 FormData、金额十进制原样保留	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	amount==="120.50" 且无 ¥/CNY	通过	通过	0ad20b9a7
+IV-A02	A	辅助按钮默认 type=button 不触发 submit，回车仅提交一次	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	afterClearSubmits===0	通过	通过	0ad20b9a7
+IV-A03	A	重复行增删重排 ID 唯一、label/aria-describedby 重映射、同名键按 DOM 顺序	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	[SKU-3,SKU-1,SKU-2] → [SKU-3,SKU-2]	通过	通过	0ad20b9a7
+IV-A04	A	表单 reset 同步 dirty_guard（克隆差异仍 dirty、还原初值清 dirty）与增强 select	真实 Chromium 夹具	input-group-and-repeat-browser.test.cjs	dirtyWhenCloneDiffers===true, dirtyAfterReset===null, aria-selected 同步	通过	通过	0ad20b9a7
+IV-B01	B	重复同文件与同名不同文件独立 uid 与顺序、XSS 文件名纯文本	真实 Chromium 夹具	upload-queue-browser.test.cjs	uniqueUIDs/orderOk/xssSafe 全 true	通过	通过	50d632ef9
+IV-B02	B	不定进度无假 value、失败重试成功、取消丢弃迟到响应、objectURL 回收	真实 Chromium 夹具	upload-queue-browser.test.cjs	s1RetryOk/aborted/s2StillCancelled/revokedImg 全 true	通过	通过	50d632ef9
+IV-B03	B	无 [data-upload-queue] 页面不加载 upload_queue.js	真实 Chromium + 展示页网络拦截	Playwright 6 场景矩阵	仅 upload-queue 场景 loaded_uq=true，其余 5 场景均 false	通过	通过	50d632ef9;656a5bdcc
+IV-C01	C	UTC+14 与 UTC-8 下日历值零偏移、月末与闰日正确	Node VM 子进程 TZ 切换	daterange-and-filter-iv.test.cjs	2024-02-29 / 2026-02-28 零偏移	通过	通过	b38548aa8
+IV-C02	C	非法顺序（from>to）初始与变更均保留输入、标记 aria-invalid 并 alert	真实 Chromium 夹具	daterange-and-filter-iv.test.cjs	invalidShown/invalidCleared/dr2Healthy 全 true	通过	通过	b38548aa8
+IV-C03	C	动态切换 lang 更新月标题；auto_filter 迟到响应不覆盖新结果	真实 Chromium 夹具	daterange-and-filter-iv.test.cjs	zh→en 月标题更新；afterStale==="NEW"	通过	通过	b38548aa8
+IV-D01	D	无权/只读/编辑/批量四组合真实 Jet 表格渲染与空态 colspan 对齐	真实 Jet 渲染	TestDataDisplayAndTableFourPermissionCombos	colspan 4 / 6，零越界勾选或操作列	通过	通过	3f1064f8c
+IV-D02	D	实体摘要兜底、确定与不定进度、零值与缺失区分、keyboard details 展开	真实 Jet 渲染 + 展示页	TestDataDisplayAndTableFourPermissionCombos; TestNativeTable*	4/4 与既有 TestNativeTable* 均通过	通过	通过	3f1064f8c
+IV-E01	E	检查器四类共享控件真实 Jet 渲染，零后台 write/form 泄漏	真实 Jet 渲染	TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak	全断言通过	通过	通过	b49855306
+IV-E02	E	编辑器隔离、undo/redo 历史边界、spacing/color 精度与复位	Node 单测	editor-isolation; editor-undo; precision-controls	11/11 通过	通过	通过	b49855306
+IV-E03	E	完整工作台端到端（含真实数据库会话）	未启动隔离 DB 服务	—	连接隔离 DB 实测	未执行	受阻	任务书边界禁止连接现有业务库
+IV-F01	F	展示页全部 Minimal 片段经真实 Jet 编译渲染且无演示容器/令牌泄漏	真实 Jet 渲染	TestShowcaseAllMinimalAndSourceCompile	19/19 条目全部通过	通过	通过	656a5bdcc
+IV-F02	F	展示页英文无中文残留、mock-upload 200/422 正常	Go httptest	go test -count=1 ./cmd/ui-showcase	全部通过	通过	通过	656a5bdcc
+IV-F03	F	6 个第四期场景 × 320/768/1440/暗色减动效/200% 缩放无横向溢出且零控制台报错	Playwright Chromium 151	Python Playwright 矩阵脚本	30/30 格 overflow=false, errors=[], bad_status=[]	通过	通过	656a5bdcc
+IV-P01	P	Firefox / WebKit 跨浏览器日期/上传/焦点复测	Playwright 浏览器	—	Executable doesn't exist	缺 Playwright 浏览器二进制	受阻	Chromium 151 已实测通过
+IV-G01	G	assetbuild/jet-html-data/jetcheck/ts-typecheck/js-controls/write-*/i18n 全门禁	静态与构建门禁	见 README.md 命令清单	全部退出码 0	执行中/见结果	通过	见最终报告回填

@@ -1,0 +1,9 @@
+序号	迁移目标文件或模式	实际数量或范围	所属组	当前写法	建议替换目标	例外与风险	预期收益	回滚边界
+M01	internal/templates/admin/media/media_upload.html	1 文件（伴随 media_upload.js）	B	专用拖放与顺序上传脚本，无取消/重试/不定进度	pkg/view/ui/templates/ui/upload_queue.jet + media-lib 分类适配器	保留既有 /api/media/upload multipart、CSRF 与 category_id	获得取消丢弃迟到、失败手动重试与纯文本文件名	按单文件回退模板与脚本引用
+M02	internal/templates/admin/dashboard.html	1 处 input[type="file"]	B	原生 file input	按实际业务决定保留原生或复用 upload_queue.jet	先核对是否为一次性表单导入而非异步队列	统一上传提示与错误反馈	仅改该表单块
+M03	internal/templates/admin/* 单日期 input[type="date"]	4 文件（22-18=4）	C	独立 <input type="date">（非 x-date-range）	保持原生 <input type="date">，仅补错误提示与 label 核验	无需强行包成区间控件	避免 UTC 偏移并维持零 JS 可用	无需变更
+M04	internal/templates/admin/order/orders.html 等筛选表单	59 文件 data-auto-filter	C	已统一复用 auto_filter.ts 与 x-date-range（18 文件）	自动继承本期 refreshSeq 防迟到与非法顺序提示	无模板迁移工作量	防慢请求覆盖新筛选结果	回退 auto_filter.ts / daterange.ts
+M05	internal/templates/admin/* 抽屉凭证区 data-attach-pick	10 文件	B	attachment_pick.ts 写回 media id 数组	保持不变（凭证协议是媒体库 ID，不同于异步文件队列）	严禁混用 upload_queue 覆盖 attachmentIds	维持仓储凭证提交一致性	不迁移
+M06	internal/templates/admin/* 金额与单位输入	待逐页人工盘点（106 处 x-field 中子集）	A	部分表单旁独立放单位 span 或提示	逐步采用 .input-group / .input-group-addon	严禁前端浮点重算金额，维持后端 int64 分口径	对齐焦点环、高度与无障碍关联	按单表单回退 CSS 类
+M07	internal/templates/admin/* 列表空态/长文/状态	99 处 x-table / 119 处 x-empty	D	部分列表用自定义截断或悬停展示	按需接入 data_display.jet（entitySummary/expandableText/metricValue）	保留原有服务端权限列与分页计算结果	消除悬停唯一查看方式，区分零值与缺失	按单列模板回退
+M08	internal/templates/admin/* 含开关/加载指示器的页面	目前 0 处直接用 .ui-switch / .ui-spinner	D/E	业务模板尚未直接接入公共开关与微转圈类	新页面优先直接复用 ui/switch.jet 与 ui/spinner.jet	无既有迁移风险；禁止在无业务需求处强改 checkbox	降低重复样式	新页面级独立提交
