@@ -817,7 +817,7 @@ func TestSugarNativeWrapper(t *testing.T) {
 	spec := SugarComponent{
 		Tag: "x-wrap", Import: "/frame.html", WrapElements: []string{"aside"},
 		Kind: SugarPair, Block: "frameOpen", CloseBlock: "frameClose",
-		Props: []string{"title"}, SharedProps: []string{"id"},
+		Props: []string{"title"}, SharedProps: []string{"id"}, BindProps: []string{"id"},
 	}
 	reg, err := NewSugarRegistry([]SugarComponent{spec})
 	if err != nil {

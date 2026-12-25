@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -60,7 +61,7 @@ type SugarComponent struct {
 	Content bool
 	// Element 非空时，Tag 只作为此原生元素上的布尔指令，不能再作为独立标签。
 	Element string
-	// WrapElements 指定保留原生元素的容器指令。SharedProps 和 BindProps 与元素共用，
+	// WrapElements 指定保留原生元素的容器指令。仅 BindProps 与元素共用，
 	// 其余块参数只传给容器，未声明的属性仍由原生元素处理。
 	WrapElements []string
 	WrappedAttrs []WrappedAttr
@@ -295,15 +296,18 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			cc.slotMap[sl.Name] = sl
 			cc.slotOrder = append(cc.slotOrder, sl.Name)
 		}
-		cc.bindProps = append(append([]string(nil), d.SharedProps...), d.BindProps...)
-		if len(d.WrappedAttrs) != 0 {
-			// 闭块与元素可能共用动态值，避免重复执行表达式。
-			cc.bindProps = append(cc.bindProps, d.CloseProps...)
-		}
+		cc.bindProps = append([]string(nil), d.SharedProps...)
 		for _, key := range d.BindProps {
 			if _, ok := cc.openProps[key]; !ok {
 				return nil, fmt.Errorf("%s 绑定的属性 %s 未声明", d.Tag, key)
 			}
+			if !slices.Contains(cc.bindProps, key) {
+				cc.bindProps = append(cc.bindProps, key)
+			}
+		}
+		if len(d.WrappedAttrs) != 0 {
+			// 闭块与元素可能共用动态值，避免重复执行表达式。
+			cc.bindProps = append(cc.bindProps, d.CloseProps...)
 		}
 		byTag[d.Tag] = cc
 	}

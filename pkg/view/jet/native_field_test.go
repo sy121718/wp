@@ -202,3 +202,42 @@ func TestNativeFieldConditionalContainer(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeFilterField(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/date_range.html"}), false, []string{"", ".html"})
+	set.AddGlobal("t", func(key, fallback string) string { return "译" + fallback })
+	calls := 0
+	set.AddGlobal("filterID", func() string { calls++; return "keyword" })
+	tpl, err := set.Parse("filters.html", `
+<input x-filter-field :id="filterID()" name="q" :label=".Text" :value=".Text" data-filter-input>
+<select x-filter-field sr-only id="project" name="project" label="工程" data-auto-submit><option value="1" selected>商城</option></select>
+<textarea x-filter-field id="memo" name="memo" label="备注" required>{{.Text}}</textarea>
+<div x-date-range>
+<input x-filter-field sr-only type="date" t:label="uiFilterFrom|开始" id="start" name="from" :value=".From">
+<input x-filter-field sr-only type="date" t:label="uiFilterTo|结束" id="end" name="to" :value=".To">
+<input type="hidden" name="preset" value="custom" data-wb-preset-value>
+</div>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]any{"Text": "<标题>", "From": "2026-01-01", "To": "2026-02-02"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{`<div class="filter-field"><label for="keyword">&lt;标题&gt;</label><input id="keyword" name="q" value="&lt;标题&gt;" data-filter-input></div>`, `<label class="sr-only" for="project">工程</label><select id="project" name="project" data-auto-submit><option value="1" selected>商城</option></select>`, `<textarea id="memo" name="memo" required>&lt;标题&gt;</textarea></div>`, `data-wb-daterange`, `for="start">译开始</label><input type="date" id="start" name="from" value="2026-01-01">`, `for="end">译结束</label><input type="date" id="end" name="to" value="2026-02-02">`, `data-wb-preset-value`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
+	}
+	if calls != 1 || strings.Count(got, `class="filter-field"`) != 2 || strings.Count(got, `class="sr-only"`) != 3 || strings.Contains(got, "form-error") || strings.Contains(got, "x-filter-field") {
+		t.Fatal(got)
+	}
+}
+func TestNativeFilterFieldContract(t *testing.T) {
+	for _, src := range []string{`<input x-filter-field label="名称">`, `<input x-filter-field id="name">`, `<button x-filter-field id="name" label="名称"></button>`, `<input x-filter-field x-field id="name" label="名称">`, `<input x-filter-field id="name" label="名称" sr-only="wrong">`} {
+		if _, err := ExpandAdminSugar("invalid.html", src); err == nil {
+			t.Errorf("应拒绝 %s", src)
+		}
+	}
+}

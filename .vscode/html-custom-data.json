@@ -269,6 +269,11 @@
           "valueSet": "v"
         },
         {
+          "name": "x-filter-field",
+          "description": "/admin/partials/filter_controls.html · filterFieldOpen。必填 id、label。可选 sr-only。筛选栏使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件",
+          "valueSet": "v"
+        },
+        {
           "name": "x-search",
           "description": "/admin/partials/filter_controls.html · searchField。type=\"search\"。可选 id、name、value、placeholder、aria-label、label、btn-mode、debounce、class-name。别名 class → class-name",
           "valueSet": "v"
@@ -326,6 +331,11 @@
         {
           "name": "x-field",
           "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、data-show-if-field、data-show-if-value、field-hidden、help、error。自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-filter-field",
+          "description": "/admin/partials/filter_controls.html · filterFieldOpen。必填 id、label。可选 sr-only。筛选栏使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件",
           "valueSet": "v"
         },
         {
@@ -390,7 +400,7 @@
         },
         {
           "name": "x-thumb",
-          "description": "/admin/partials/table_shell.html · tableThumb。必填 src。可选 alt、size",
+          "description": "/admin/partials/table_thumb.html · tableThumb。必填 src。可选 alt、size",
           "valueSet": "v"
         },
         {
@@ -405,7 +415,7 @@
       "attributes": [
         {
           "name": "x-table",
-          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、actions、actions-label、key、aria-label、pin-check、pin-actions。别名 class → cls。必填插槽 head。head 只写业务列，selectable 控制勾选列，actions 控制操作列。脚本从单行表头补齐普通单元格的 data-label，保留显式值",
+          "description": "/admin/partials/table_shell.html · tableOpen。可选 cls、wrap-cls、selectable、actions、actions-label、key、aria-label、pin-check、pin-actions、check-form。别名 class → cls。必填插槽 head。head 只写业务列，check-form 指定全选框关联的外部表单 ID，与行勾选框的 form 保持一致，selectable 控制勾选列，actions 控制操作列。脚本从单行表头补齐普通单元格的 data-label，保留显式值",
           "valueSet": "v"
         }
       ]
@@ -488,6 +498,11 @@
         {
           "name": "x-field",
           "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、data-show-if-field、data-show-if-value、field-hidden、help、error。自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件",
+          "valueSet": "v"
+        },
+        {
+          "name": "x-filter-field",
+          "description": "/admin/partials/filter_controls.html · filterFieldOpen。必填 id、label。可选 sr-only。筛选栏使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件",
           "valueSet": "v"
         }
       ]

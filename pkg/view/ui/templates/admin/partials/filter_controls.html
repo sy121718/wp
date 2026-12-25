@@ -57,3 +57,7 @@
     <noscript><button type="submit" class="btn btn-sm btn-primary">{{ t("uiFilterSubmit", "查询") }}</button></noscript>
     <a class="btn btn-sm btn-ghost" data-filter-reset href="{{ safeURL((href)) }}"{{if !active}} hidden{{end}}>{{ t("uiFilterReset", "重置") }}</a>
 </div>{{end}}
+
+{* 筛选字段只处理标签和布局。紧凑上下文已有容器，直接在原生控件前输出无障碍标签。 *}
+{{block filterFieldOpen(id, label, srOnly=false)}}{{if !srOnly}}<div class="filter-field">{{end}}<label{{if srOnly}} class="sr-only"{{end}} for="{{id}}">{{label}}</label>{{end}}
+{{block filterFieldClose(srOnly=false)}}{{if !srOnly}}</div>{{end}}{{end}}

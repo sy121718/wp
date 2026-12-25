@@ -707,7 +707,7 @@ func (p *sugarParser) splitWrapperAttrs(cc *compiledSugarComponent, attrs []pars
 			inner = append(inner, a)
 			continue
 		}
-		if slices.Contains(cc.bindProps, key) && !slices.Contains(cc.spec.CloseProps, key) {
+		if slices.Contains(cc.spec.BindProps, key) {
 			if strings.HasPrefix(a.rawName, "t:") {
 				return nil, nil, p.lineErr(a.line, "%s 的共用属性 %s 不支持取词", cc.spec.Tag, key)
 			}

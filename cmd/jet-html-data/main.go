@@ -165,6 +165,8 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "panel 对应面板 ID，正文可写文本、t 取词或子元素")
 	case "x-tab-panel":
 		parts = append(parts, "panel 与按钮一致，由最近的 x-tabs 指定初始选择")
+	case "x-filter-field":
+		parts = append(parts, "筛选栏使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件")
 	case "x-field":
 		parts = append(parts, "自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件")
 	case "x-date-range":
