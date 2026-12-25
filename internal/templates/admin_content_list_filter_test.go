@@ -280,7 +280,8 @@ func contentFilterTemplateUsesKey(t *testing.T, key string) bool {
 	for _, name := range []string{"articles.html", "pages.html", "blocks.html", "navigations.html"} {
 
 		src := adminTemplateSource(t, name)
-		if strings.Contains(src, `"`+key+`"`) {
+		// 原样取词：t("key","兜底") / t="key" / t:label="key|兜底" 三种写法都算真实取用。
+		if strings.Contains(src, `"`+key+`"`) || strings.Contains(src, `"`+key+`|`) {
 			return true
 		}
 	}
