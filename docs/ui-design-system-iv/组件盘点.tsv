@@ -57,7 +57,7 @@ U55	复杂交互	Date Picker	已实测复用	daterange.ts	pkg/view/ui/src/js/ui/
 U56	复杂交互	Carousel	不适用	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	不适用	后台无此类交互场景	—	check-js-controls.sh (73/390)	69368a8af
 U57	复杂交互	Resizable	专用能力	工作台分割条	工作台分割条	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	专用	应用布局或工作台专用，不抽公共通用控件	—	check-js-controls.sh (73/390)	69368a8af
 U58	复杂交互	Command	本期补齐	priority_toolbar.ts（[data-wb-cmd-trigger]）	priority_toolbar.ts（[data-wb-cmd-trigger]）	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	复用	已核对源文件与三期测试，可直接复用	—	check-js-controls.sh (73/390)	69368a8af
-U59	AI与消息组件	Attachment	暂缓	attachment_pick.ts（凭证场景）	pkg/view/ui/templates/ui/upload_queue.jet; upload_queue.ts; attachment_pick.ts	10 抽屉 data-attach-pick; upload_queue 按需待迁 media_upload	原生 file input + ul[data-uq-list] role=list aria-live=polite	media_upload 暂缓待真实适配器联调	新增	严格 JSON/同源/CSRF/redirect:error 校验，按需 3128 B gz	B	upload-queue-browser.test.cjs; upload.test.cjs	50d632ef9;4d50f9b83
+U59	AI与消息组件	Attachment	暂缓	attachment_pick.ts（凭证场景）	pkg/view/ui/templates/ui/upload_queue.jet; upload_queue.ts; attachment_pick.ts	10 抽屉 data-attach-pick; upload_queue 按需待迁 media_upload	原生 file input + ul[data-uq-list] role=list aria-live=polite	media_upload 暂缓待真实适配器联调	新增	严格 JSON/同源/CSRF/redirect:error 校验，按需 3139 B gz	B	upload-queue-browser.test.cjs; upload.test.cjs	50d632ef9;4d50f9b83
 U60	AI与消息组件	Bubble	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
 U61	AI与消息组件	Code Block	暂缓	原生 pre/code	原生 pre/code	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af
 U62	AI与消息组件	Marker	暂缓	无	无	后台/工作台既有消费者或展示页	沿用现有 DOM 与事件契约	无本期阻塞差距	暂缓	沿用三期暂缓条件；无新业务强需求不扩建	—	check-js-controls.sh (73/390)	69368a8af

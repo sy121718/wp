@@ -37,7 +37,7 @@
 - **复验上传脚本**：`node --test <解压目录>/upload.test.cjs`（针对 `127.0.0.1:18947` 已 **4/4 通过**）
 - **资产字节**：
   - `admin-ui.bundle.min.js.gz`：`88,844 B` → **`89,251 B`（+407 B，预算 ≤ +3,072 B，占比 13.2%）**
-  - `upload_queue.js.gz`（按需懒加载，无控件页 0 B）：`3,128 B`
+  - `upload_queue.js.gz`（按需懒加载，无控件页 0 B）：`3,139 B`
   - `ui.min.css.gz`：`15,865 B` → `17,239 B`（+1,374 B）
   - `editor.css.gz`：`23,084 B` → `23,395 B`（+311 B）
 - **迁移判断**：**修复上传并核对真实 `/api/media/upload` 适配器（`data.id` / `category_id` / CSRF）前，暂缓 `media_upload.html` 迁移**。其余 A/C/D/E 公共能力按单文件边界分批启动。
