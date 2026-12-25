@@ -7,6 +7,7 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	ordermodel "go_wp/internal/module/order/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
 )
 
@@ -45,9 +46,11 @@ func (s *Service) notifyOrderStatusMailHead(ctx context.Context, head *ordermode
 		return
 	}
 	vars := buildOrderMailVars(s.orderMailSiteName(ctx, head.ProjectID), head.OrderNo, head.CustomerName, head.CancelReason, nil)
-	_, _ = s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
+	if _, merr := s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
 		TemplateKey: key, To: to, Vars: vars, Purpose: "transactional",
-	})
+	}); merr != nil {
+		logger.Scene("order").With("project_id", head.ProjectID).With("order_id", head.ID).With("template_key", key).Error(merr, "发送订单状态通知邮件失败")
+	}
 }
 
 func (s *Service) orderMailSiteName(ctx context.Context, projectID string) string {
@@ -97,7 +100,9 @@ func (s *Service) sendOrderMail(ctx context.Context, projectID string, orderID u
 		return
 	}
 	vars := buildOrderMailVars(s.orderMailSiteName(ctx, projectID), e.OrderNo, e.CustomerName, e.CancelReason, extra)
-	_, _ = s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
+	if _, merr := s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
 		TemplateKey: key, To: to, Vars: vars, Purpose: "transactional",
-	})
+	}); merr != nil {
+		logger.Scene("order").With("project_id", projectID).With("order_id", orderID).With("template_key", key).Error(merr, "发送订单通知邮件失败")
+	}
 }

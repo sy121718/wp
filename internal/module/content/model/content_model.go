@@ -194,7 +194,17 @@ func (m *Model) CountArticleCategoryRefsTx(ctx context.Context, tx *gorm.DB, pro
 	for _, r := range rows {
 		var rowIDs []string
 		if len(r.CategoryIDs) > 0 && string(r.CategoryIDs) != "null" {
-			_ = json.Unmarshal(r.CategoryIDs, &rowIDs)
+			if err := json.Unmarshal(r.CategoryIDs, &rowIDs); err != nil {
+				var rawItems []any
+				if err2 := json.Unmarshal(r.CategoryIDs, &rawItems); err2 != nil {
+					return nil, err
+				}
+				for _, item := range rawItems {
+					if s, ok := item.(string); ok {
+						rowIDs = append(rowIDs, s)
+					}
+				}
+			}
 		}
 		seenRow := make(map[string]struct{}, len(rowIDs)+1)
 		if len(rowIDs) > 0 {

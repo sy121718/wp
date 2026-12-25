@@ -495,9 +495,11 @@ func (s *Service) resolveLineStockKey(ctx context.Context, projectID string, wh 
 	}
 
 	if bare == "" && variantID != "" && s.refs != nil {
-		if codes, cerr := s.refs.VariantSKUCodes(ctx, projectID, []string{variantID}); cerr == nil {
-			bare, _ = normalizeStockSKU(strings.TrimSpace(codes[variantID]), wh.Code)
+		codes, cerr := s.refs.VariantSKUCodes(ctx, projectID, []string{variantID})
+		if cerr != nil {
+			return stockKey{}, cerr
 		}
+		bare, _ = normalizeStockSKU(strings.TrimSpace(codes[variantID]), wh.Code)
 	}
 	if bare == "" {
 		return stockKey{}, inventoryenums.Err(inventoryenums.ErrStockSKURequired)

@@ -61,13 +61,22 @@ func (s *Service) SettingsPageData(ctx context.Context, q *fxdto.SettingsQuery) 
 		return nil, err
 	}
 	out.Settings = settings
-	out.Rates, _ = s.ListRates(ctx, &fxcontract.ListRatesReq{
+	out.Rates, err = s.ListRates(ctx, &fxcontract.ListRatesReq{
 		ProjectID: out.SelectedProject, Base: base, Quote: quote, Limit: 100,
 	})
-	out.SyncLogs, _ = s.ListSyncLogs(ctx, &fxcontract.ListSyncLogsReq{
+	if err != nil {
+		return nil, err
+	}
+	out.SyncLogs, err = s.ListSyncLogs(ctx, &fxcontract.ListSyncLogsReq{
 		ProjectID: out.SelectedProject, Limit: 50,
 	})
-	out.Audits, _ = s.ListSettingAudits(ctx, out.SelectedProject, "", 20)
+	if err != nil {
+		return nil, err
+	}
+	out.Audits, err = s.ListSettingAudits(ctx, out.SelectedProject, "", 20)
+	if err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

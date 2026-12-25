@@ -82,7 +82,11 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 		out.Amount.FeeTotal = 0
 	}
 
-	out.Packages = s.packageViews(ctx, pid, orderID, items)
+	packages, perr := s.packageViews(ctx, pid, orderID, items)
+	if perr != nil {
+		return nil, perr
+	}
+	out.Packages = packages
 	if slices.Contains(shippingWorkbenchStatuses, head.Status) {
 		remaining, err := s.DispatchItems(ctx, pid, orderID)
 		if err != nil {
@@ -125,13 +129,13 @@ func amountBreakdownOf(e *ordermodel.OrderEntity) *orderdto.OrderAmountBreakdown
 
 // packageViews 列分包与明细（同事务读方案 + 明细，再按订单行补展示名）。
 func (s *Service) packageViews(ctx context.Context, projectID string, orderID uint64,
-	items []*ordermodel.OrderItemEntity) []*orderdto.OrderPackageView {
+	items []*ordermodel.OrderItemEntity) ([]*orderdto.OrderPackageView, error) {
 	byItem := make(map[uint64]*ordermodel.OrderItemEntity, len(items))
 	for _, it := range items {
 		byItem[it.ID] = it
 	}
 	out := []*orderdto.OrderPackageView{}
-	_ = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, projectID, orderID)
 		if perr != nil {
 			return perr
@@ -168,7 +172,10 @@ func (s *Service) packageViews(ctx context.Context, projectID string, orderID ui
 		}
 		return nil
 	})
-	return out
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // feeViews 列订单费用（支付手续费 / 退货运费 / 退款 / 其他）。

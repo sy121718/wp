@@ -8,6 +8,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
 
@@ -96,8 +97,12 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 	}
 	estimateText := ""
 	if routeAllowed(c, "/admin/orders/profit", "GET") {
-		estimate, _ := h.svc.EstimateProfit(c.Request().Context(), projectID, orderID)
-		estimateText = formatCents(estimate)
+		estimate, err := h.svc.EstimateProfit(c.Request().Context(), projectID, orderID)
+		if err != nil {
+			logger.Scene(orderErrScene).With("project_id", projectID).With("order_id", orderID).Error(err, "预估利润计算失败")
+		} else {
+			estimateText = formatCents(estimate)
+		}
 	} else {
 		clearDetailFinance(detail)
 	}

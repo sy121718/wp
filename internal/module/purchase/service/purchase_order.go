@@ -78,7 +78,10 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		status = purchaseenums.PurchaseStatusDraft
 	}
 	shippingFee, taxFee, otherFee := feeOrZero(req.ShippingFee), feeOrZero(req.TaxFee), feeOrZero(req.OtherFee)
-	snapshot, _ := s.GetPurchaseSettings(ctx, projectID)
+	snapshot, err := s.GetPurchaseSettings(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if snapshot == nil {
 		snapshot = &PurchaseSettings{AllocMethod: "qty", MatchTolerancePct: 5}
 	}

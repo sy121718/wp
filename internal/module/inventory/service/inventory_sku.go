@@ -126,10 +126,12 @@ func (s *Service) GetSKU(ctx context.Context, projectID, skuCode string) (*inven
 		return nil, gerr
 	}
 	r := toSKUResp(e)
-	if agg, _ := s.aggregateSKUStock(ctx, pid, []string{code}); len(agg) > 0 {
-		if a := agg[code]; a != nil {
-			r.OnHand, r.Available, r.Reserved = a.OnHand, a.Available, a.Reserved
-		}
+	agg, aerr := s.aggregateSKUStock(ctx, pid, []string{code})
+	if aerr != nil {
+		return nil, aerr
+	}
+	if a := agg[code]; a != nil {
+		r.OnHand, r.Available, r.Reserved = a.OnHand, a.Available, a.Reserved
 	}
 	return r, nil
 }
@@ -163,7 +165,10 @@ func (s *Service) ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*
 	for _, e := range list {
 		codes = append(codes, e.SKUCode)
 	}
-	agg, _ := s.aggregateSKUStock(ctx, projectID, codes)
+	agg, aerr := s.aggregateSKUStock(ctx, projectID, codes)
+	if aerr != nil {
+		return nil, aerr
+	}
 	out := make([]*inventorydto.SKUResp, 0, len(list))
 	for _, e := range list {
 		r := toSKUResp(e)

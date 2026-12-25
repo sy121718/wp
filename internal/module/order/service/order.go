@@ -594,11 +594,22 @@ func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req 
 	in := guestAccountInputFromOrder(req, s.orderMailSiteName(ctx, req.ProjectID))
 	// 开号失败不应污染外层下单事务（PG 事务内任意 SQL 错误都会置为 25P02 aborted），用保存点隔离。
 	const sp = "sp_order_guest_provision"
-	hasSP := tx != nil && tx.SavePoint(sp).Error == nil
+	hasSP := false
+	if tx != nil {
+		if spErr := tx.SavePoint(sp).Error; spErr != nil {
+			logger.Scene("order").Error(spErr, "创建访客开号保存点失败")
+			return req.UserID, nil, spErr
+		}
+		hasSP = true
+	}
 	gres, gerr := s.guest.EnsureGuestAccountTx(ctx, tx, in)
 	if gerr != nil || gres == nil || gres.UserID == 0 {
 		if hasSP {
-			_ = tx.RollbackTo(sp).Error
+			if rbErr := tx.RollbackTo(sp).Error; rbErr != nil {
+				joined := errors.Join(gerr, rbErr)
+				logger.Scene("order").Error(joined, "回滚访客开号保存点失败")
+				return req.UserID, nil, joined
+			}
 		}
 		if gerr != nil {
 			logger.Scene("order").Error(gerr, "访客开号失败（不阻断下单）")

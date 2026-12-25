@@ -12,6 +12,8 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -52,8 +54,15 @@ func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	writeArticlesExport(c.Writer(), projectID, format, cols, rows)
-	return nil, nil
+	if err := writeArticlesExport(c.Writer(), projectID, format, cols, rows); err != nil {
+		if !c.Written() {
+			clearArticleDownloadHeaders(c.Writer())
+			return nil, err
+		}
+		logger.Scene("content").Error(err, "导出文章响应写入失败")
+		return nil, response.ErrHandled
+	}
+	return nil, response.ErrHandled
 }
 
 func (h *Handle) prepareArticlesExport(ctx context.Context, qs url.Values, origin string, q *contentdto.ArticleListQuery) (string, []export.Column[contentservice.ArticleExportRow], string, []contentservice.ArticleExportRow, error) {
@@ -69,15 +78,21 @@ func (h *Handle) prepareArticlesExport(ctx context.Context, qs url.Values, origi
 	return format, cols, q.ProjectID, rows, err
 }
 
-func writeArticlesExport(w http.ResponseWriter, projectID, format string, cols []export.Column[contentservice.ArticleExportRow], rows []contentservice.ArticleExportRow) {
+func clearArticleDownloadHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Del("Content-Type")
+	h.Del("Content-Disposition")
+	h.Del("Cache-Control")
+	h.Del("X-Content-Type-Options")
+}
+
+func writeArticlesExport(w http.ResponseWriter, projectID, format string, cols []export.Column[contentservice.ArticleExportRow], rows []contentservice.ArticleExportRow) error {
 	export.SetDownloadHeaders(w, fmt.Sprintf("articles-%s", projectID[:min(8, len(projectID))]), format)
 	if format == export.FormatCSV {
-		_ = export.WriteCSV(w, cols, rows)
-		return
+		return export.WriteCSV(w, cols, rows)
 	}
 	if format == export.FormatJSON {
-		_ = export.WriteJSON(w, cols, rows)
-		return
+		return export.WriteJSON(w, cols, rows)
 	}
-	_ = export.WriteXLSX(w, "文章", cols, rows)
+	return export.WriteXLSX(w, "文章", cols, rows)
 }

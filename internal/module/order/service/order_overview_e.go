@@ -13,6 +13,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
 
@@ -176,7 +177,10 @@ func (s *Service) ProductOverview(ctx context.Context, projectID, fromRaw, toRaw
 	if serr != nil {
 		return nil, serr
 	}
-	returned, _ := s.orders.ReturnedUnitsByProduct(ctx, pid, from, to)
+	returned, err := s.orders.ReturnedUnitsByProduct(ctx, pid, from, to)
+	if err != nil {
+		return nil, err
+	}
 	out := &orderdto.ProductOverviewPageResp{
 		SelectedProject: pid, From: fromRaw, To: toRaw, Currency: orderCurrency(),
 		Dim: normalizeOverviewKey(dim, productOverviewDims, "attr"),
@@ -256,13 +260,19 @@ func (s *Service) fillOverviewChanges(ctx context.Context, projectID string,
 	if err != nil {
 		return
 	}
-	prevReturned, _ := s.orders.ReturnedUnitsByProduct(ctx, projectID, prevFrom, prevTo)
+	prevReturned, err := s.orders.ReturnedUnitsByProduct(ctx, projectID, prevFrom, prevTo)
 	var prevUnits, prevReturnedUnits int64
 	for _, r := range prevRows {
 		prevUnits += r.Units
-		prevReturnedUnits += prevReturned[r.ProductID]
+		if err == nil {
+			prevReturnedUnits += prevReturned[r.ProductID]
+		}
 	}
 	out.UnitsChg = overviewChange(out.Units, prevUnits)
+	if err != nil {
+		logger.Scene("order").With("project_id", projectID).Error(err, "商品概览上期退货数读取失败，跳过退货率环比")
+		return
+	}
 	if prevUnits > 0 {
 		prevReturnRate := percentOf(prevReturnedUnits, prevUnits)
 		out.ReturnRateChg = orderdto.OverviewChange{HasPrev: true, Pct: out.ReturnRatePct - prevReturnRate}

@@ -912,7 +912,7 @@ func (s *Service) ensureReturnInboundForReceivedReturn(ctx context.Context, proj
 		return
 	}
 	var lines []inventorycontract.ReturnInboundLine
-	_ = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
+	terr := s.returns.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
@@ -924,6 +924,10 @@ func (s *Service) ensureReturnInboundForReceivedReturn(ctx context.Context, proj
 		_, lines, cerr = s.splitReturnLinesTx(ctx, tx, rt, items)
 		return cerr
 	})
+	if terr != nil {
+		logger.Scene("order").With("return_no", rt.ReturnNo).Error(terr, "补建退货入库单拆行失败")
+		return
+	}
 	if len(lines) > 0 {
 		s.createReturnInboundForReturn(ctx, projectID, rt.ID, lines)
 	}

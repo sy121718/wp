@@ -493,7 +493,10 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 	if cerr != nil {
 		return out, cerr
 	}
-	catCounts, _ := s.m.CountPublishedByCategory(ctx, projectID)
+	catCounts, err := s.m.CountPublishedByCategory(ctx, projectID)
+	if err != nil {
+		return out, err
+	}
 	for _, row := range categories {
 		parent := ""
 		if row.ParentID != nil {

@@ -63,7 +63,10 @@ func (m *Model) SKUOutOverviewRows(ctx context.Context, projectID string, from, 
 	for i := range out {
 		out[i].DailyAvg = float64(out[i].PeriodOut) / float64(days)
 	}
-	sums, _ := m.SKUStockSums(ctx, projectID)
+	sums, err := m.SKUStockSums(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	for i := range out {
 		if sum, ok := sums[strings.ToUpper(out[i].SKUCode)]; ok {
 			out[i].Available = sum.Available

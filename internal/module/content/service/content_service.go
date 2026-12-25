@@ -170,7 +170,10 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	if err != nil {
 		return nil, err
 	}
-	raw, _ := json.Marshal(data)
+	raw, merr := json.Marshal(data)
+	if merr != nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
 	now := time.Now().UTC()
 	e := &contentmodel.Entity{
 		ID: uuid.NewString(), ProjectID: req.ProjectID, EntityType: req.EntityType, Slug: slug,
@@ -1032,7 +1035,9 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 				return contentenums.Err(contentenums.ErrNotFound)
 			}
 			catData := map[string]any{}
-			_ = json.Unmarshal(cat.Data, &catData)
+			if uerr := json.Unmarshal(cat.Data, &catData); uerr != nil {
+				return uerr
+			}
 			catTitle, _ = catData["title"].(string)
 			catSlug = cat.Slug
 			catID = cat.ID

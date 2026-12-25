@@ -18,27 +18,30 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestWave2DRuleFloatAcceptsStringNumbers(t *testing.T) {
-	norm, err := normalizeTagRuleParams(productenums.TagRuleNewArrival, json.RawMessage(`{"days":"7"}`))
+func TestWave2DRuleFloatEnforcesStrictJSONNumbers(t *testing.T) {
+	norm, err := normalizeTagRuleParams(productenums.TagRuleNewArrival, json.RawMessage(`{"days":7}`))
 	if err != nil {
-		t.Fatalf("new_arrival 应接受字符串数字 days: %v", err)
+		t.Fatalf("new_arrival 应接受合法数字 days: %v", err)
 	}
 	if string(norm) != `{"days":7}` {
 		t.Fatalf("归一化结果应为数字 JSON，实际 %s", norm)
 	}
 
-	norm, err = normalizeTagRuleParams(productenums.TagRulePriceRange, json.RawMessage(`{"minPrice":"10","maxPrice":"99.5"}`))
+	norm, err = normalizeTagRuleParams(productenums.TagRulePriceRange, json.RawMessage(`{"minPrice":10,"maxPrice":99.5}`))
 	if err != nil {
-		t.Fatalf("price_range 应接受字符串数字: %v", err)
+		t.Fatalf("price_range 应接受合法数字: %v", err)
 	}
 	if string(norm) != `{"minPrice":10,"maxPrice":99.5}` {
 		t.Fatalf("归一化结果应为数字 JSON，实际 %s", norm)
 	}
 
-	for _, bad := range []string{`{"days":""}`, `{"days":"abc"}`, `{"days":"NaN"}`, `{"days":"Inf"}`, `{"days":"1.5"}`} {
+	for _, bad := range []string{`{"days":"7"}`, `{"days":""}`, `{"days":"abc"}`, `{"days":"NaN"}`, `{"days":"Inf"}`, `{"days":1.5}`} {
 		if _, err := normalizeTagRuleParams(productenums.TagRuleNewArrival, json.RawMessage(bad)); err == nil {
 			t.Errorf("应拒绝非法 days=%s", bad)
 		}
+	}
+	if _, err := normalizeTagRuleParams(productenums.TagRulePriceRange, json.RawMessage(`{"minPrice":"10","maxPrice":"99.5"}`)); err == nil {
+		t.Errorf("price_range 应拒绝字符串数字")
 	}
 }
 

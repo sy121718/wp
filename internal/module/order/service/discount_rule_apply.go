@@ -85,7 +85,9 @@ func (s *Service) evaluateDiscountRules(ctx context.Context, projectID string, r
 			}
 		}
 	}
-	c.OrderCount, c.TotalSpent, _ = s.orders.CustomerOrderStats(ctx, projectID, userID, req.CustomerEmail)
+	if c.OrderCount, c.TotalSpent, err = s.orders.CustomerOrderStats(ctx, projectID, userID, req.CustomerEmail); err != nil {
+		return nil, err
+	}
 	for _, it := range items {
 		if it == nil || it.ParentItemID != nil {
 			continue
