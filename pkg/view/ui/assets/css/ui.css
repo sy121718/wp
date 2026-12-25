@@ -724,18 +724,21 @@ body.drawer-open { overflow: hidden; }
 /* ===== 尺寸与动效的基础量（theme.css 缺失时的兜底）===== */
 :root {
     interpolate-size: allow-keywords;
-    --ui-sp-xxs: var(--sp-xxs, 4px);
-    --ui-sp-xs: var(--sp-xs, 6px);
+    --ui-sp-xxs: var(--sp-xxs, 2px);
+    --ui-sp-xs: var(--sp-xs, 4px);
     --ui-sp-sm: var(--sp-sm, 8px);
     --ui-sp-md: var(--sp-md, 12px);
     --ui-sp-lg: var(--sp-lg, 16px);
     --ui-sp-xl: var(--sp-xl, 24px);
-    /* --ui-sp-xxl 曾被 theme.css:982/994 引用（.empty-state 的内边距、表单后 h2 的上间距）
-       但本段漏了定义，且那两处**未写兜底** —— 按 CSS 规范，无兜底的未定义 var() 会让整条
-       声明在 computed-value 阶段失效。实测：`.empty-state` 的 computed padding = 0px
-       （84 处空态、51 个文件全部没有内边距），探针设 padding:var(--ui-sp-xxl) 同样解析成 0px。
-       兜底向上一层（--sp-xxl，theme.css:95 已定义 32px）；theme.css 缺失时仍是 32px。 */
     --ui-sp-xxl: var(--sp-xxl, 32px);
+    /* 统一控件尺度（紧凑 / 默认 / 大），确保同行按钮、输入、选择与步进器高度及基线一致。 */
+    --ui-control-h-sm: 28px;
+    --ui-control-h-md: 36px;
+    --ui-control-h-lg: 42px;
+    --ui-icon-sm: 14px;
+    --ui-icon-md: 16px;
+    --ui-icon-lg: 20px;
+    --ui-focus-offset: 2px;
     --ui-r-sm: var(--r-sm, 6px);
     --ui-r-md: var(--r-md, 8px);
     --ui-r-lg: var(--r-lg, 10px);
@@ -812,16 +815,19 @@ body.drawer-open { overflow: hidden; }
     align-items: center;
     justify-content: center;
     gap: var(--ui-sp-xs);
-    padding: var(--ui-sp-sm) var(--ui-sp-lg);
-    font-size: 14px;
+    box-sizing: border-box;
+    min-height: var(--ui-control-h-md);
+    padding: 0 var(--ui-sp-lg);
+    font-size: var(--ui-fs-md);
     font-family: inherit;
     font-weight: var(--ui-action-weight, 400);
     line-height: 20px;
-    border: 1px solid var(--sky-c-border-strong, #d1d5db);
+    border: 1px solid var(--sky-c-border-input, #89898e);
     border-radius: var(--ui-r-pill);
     background: var(--sky-c-surface, #fff);
     color: var(--sky-c-text, #1a1d21);
     cursor: pointer;
+    vertical-align: middle;
     transition: background var(--ui-tr-fast), border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast), color var(--ui-tr-fast), transform var(--ui-duration-fast) var(--ui-spring-snappy);
     white-space: nowrap;
     text-decoration: none;
@@ -850,7 +856,7 @@ body.drawer-open { overflow: hidden; }
     pointer-events: none;
 }
 .btn:focus-visible, .wb-btn:focus-visible, .wb-icon-btn:focus-visible {
-    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px;
+    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: var(--ui-focus-offset);
 }
 .btn-primary, .wb-btn-primary {
     background: var(--sky-c-primary, #3d444f);
@@ -866,7 +872,7 @@ body.drawer-open { overflow: hidden; }
 .btn-secondary, .wb-btn-secondary {
     background: var(--sky-c-bg, #fff);
     color: var(--sky-c-primary, #3d444f);
-    border-color: var(--sky-c-border, #e5e7eb);
+    border-color: var(--sky-c-border-input, #89898e);
 }
 @media (hover: hover) {
 .btn-secondary:hover:not(:disabled), .wb-btn-secondary:hover:not(:disabled) { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
@@ -883,7 +889,7 @@ body.drawer-open { overflow: hidden; }
 }
 }
 .btn-danger {
-    background: var(--sky-c-danger, #b34a4a);
+    background: var(--sky-c-danger, #b42328);
     border-color: transparent;
     color: var(--ui-on-danger, #fff);
 }
@@ -893,9 +899,11 @@ body.drawer-open { overflow: hidden; }
     border-color: transparent;
 }
 }
-.btn-sm { padding: var(--ui-sp-xs) var(--ui-sp-md); font-size: 13px; line-height: 18px; }
-.btn-icon { padding: var(--ui-sp-sm); width: 36px; height: 36px; }
-.btn-sm.btn-icon { padding: 0; width: 28px; height: 28px; }
+.btn-sm { min-height: var(--ui-control-h-sm); padding: 0 var(--ui-sp-md); font-size: var(--ui-fs-sm); line-height: 18px; }
+.btn-lg { min-height: var(--ui-control-h-lg); padding: 0 var(--ui-sp-xl); font-size: var(--ui-fs-base); line-height: 22px; }
+.btn-icon { padding: 0; width: var(--ui-control-h-md); height: var(--ui-control-h-md); min-height: 0; }
+.btn-sm.btn-icon { padding: 0; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); min-height: 0; }
+.btn-lg.btn-icon { padding: 0; width: var(--ui-control-h-lg); height: var(--ui-control-h-lg); min-height: 0; }
 /* 工作台紧凑规格：共用控件实现，只声明密度。 */
 .wb-btn { min-height: 32px; padding: 4px 12px; border-radius: var(--ui-r-sm); font-size: 13px; }
 .wb-btn-sm { min-height: 28px; padding: 4px 8px; font-size: 12px; }
@@ -971,9 +979,13 @@ body.drawer-open { overflow: hidden; }
     max-width: 100%;
     vertical-align: middle;
 }
-.wb-split-primary {
+.wb-split-btn .wb-split-primary {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
+}
+.wb-split-btn[data-split-single="1"] .wb-split-primary {
+    border-start-end-radius: var(--ui-r-pill);
+    border-end-end-radius: var(--ui-r-pill);
 }
 .wb-split-toggle {
     border-start-start-radius: 0;
@@ -983,10 +995,14 @@ body.drawer-open { overflow: hidden; }
     transition: transform var(--ui-duration-fast) var(--ui-spring-snappy),
         background var(--ui-tr-fast), border-color var(--ui-tr-fast);
 }
+.wb-split-toggle[hidden] { display: none; }
+.wb-split-btn .wb-split-primary:focus-visible,
+.wb-split-btn .wb-split-toggle:focus-visible { z-index: 1; }
 .wb-split-btn .btn-secondary.wb-split-toggle,
 .wb-split-btn .btn-ghost.wb-split-toggle {
-    border-inline-start-color: var(--sky-c-border, #e5e7eb);
+    border-inline-start-color: var(--sky-c-border-input, #89898e);
 }
+.wb-split-btn .btn-sm.wb-split-toggle { padding-inline: 8px; }
 @media (prefers-reduced-motion: no-preference) {
     .wb-split-btn[data-state="open"] .wb-split-toggle {
         transform: translateX(3px);
@@ -1431,15 +1447,20 @@ button.row-title-link {
 .wbd-trigger {
     width: 100%; min-width: 0; box-sizing: border-box;
     font-family: inherit; line-height: 1.4;
-    padding: var(--ui-sp-sm) var(--ui-sp-md);
+    padding: 6px var(--ui-sp-md);
     background: var(--sky-c-surface, #fff);
-    border: 1px solid var(--sky-c-border-input, #c6ccd4);
+    border: 1px solid var(--sky-c-border-input, #89898e);
     border-radius: var(--ui-r-sm);
     color: var(--sky-c-text, #1a1d21);
     /* 13px：与后台既有观感一致（此前 theme.css 各页写的是 13px，改基座比改十几个页面稳）。 */
     font-size: var(--ui-fs-sm);
     transition: border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast);
 }
+/* 同行默认高度独立成块，保持上方共享外观组仅承载纯外观真源。 */
+.form-input,
+.form-select,
+.wbs-trigger,
+.wbd-trigger { min-height: var(--ui-control-h-md); }
 @media (hover: hover) {
     .form-input:hover,
     .form-select:hover,
@@ -1482,12 +1503,6 @@ button.row-title-link {
     border-color: var(--sky-c-primary, #3d444f);
     box-shadow: var(--ui-field-focus, var(--ui-shadow-md), 0 0 0 3px var(--sky-c-primary-bg, #eceef1));
 }
-/* 原生输入框的焦点由边框 + 阴影光晕表达；不再叠一条实线 outline。 */
-.form-input:focus-visible,
-.form-select:focus-visible,
-.form-textarea:focus-visible {
-    outline: none;
-}
 /* 禁用态：五个触发面共用同一份反馈（两个自绘触发器此前各写了一遍一样的 opacity / cursor）。 */
 .form-input:disabled,
 .form-select:disabled,
@@ -1514,7 +1529,7 @@ button.row-title-link {
 }
 .form-input[readonly]:focus,
 .form-textarea[readonly]:focus {
-    border-color: var(--sky-c-border-strong, #d1d5db);
+    border-color: var(--sky-c-border-input, #89898e);
     box-shadow: none;
 }
 /* 校验失败（服务端回填 aria-invalid 时）：边框与提示同一套语义色。 */
@@ -1522,15 +1537,16 @@ button.row-title-link {
 .form-input[aria-invalid="true"],
 .form-select[aria-invalid="true"],
 .form-textarea[aria-invalid="true"] {
-    border-color: var(--sky-c-danger, #b34a4a);
+    border-color: var(--sky-c-danger, #b42328);
 }
 .wbs-trigger[aria-invalid="true"]:focus,
 .form-input[aria-invalid="true"]:focus,
 .form-select[aria-invalid="true"]:focus,
 .form-textarea[aria-invalid="true"]:focus {
-    box-shadow: var(--ui-field-error, 0 0 0 3px rgb(179 74 74 / 15%));
+    box-shadow: var(--ui-field-error, 0 0 0 3px rgb(180 35 40 / 15%));
 }
-.form-input::placeholder { color: var(--sky-c-text-faint, #9ca3af); }
+.form-input::placeholder,
+.form-textarea::placeholder { color: var(--sky-c-text-faint, #66666b); }
 /* 原生 select **专属**的那点差别：抹掉平台默认箭头（每个平台一个形状），换成与下拉 /
    折叠共用的 Lucide chevron。右侧留出「图标 + 间距 + 一点余量」，文字不会压到箭头上；
    RTL 下镜像到左侧 —— background-position 的 right/left 不会跟着书写方向走。
@@ -1566,21 +1582,49 @@ select.form-select {
      ③ 字号沿用基座的 13px（原语言下拉与基座本就一致），不为「看起来完整」重复一条等值声明。
    高度 36px 与后台外壳其它控件同节奏。 */
 .form-select.form-select--sm {
-    height: 36px;
+    height: var(--ui-control-h-md);
     padding-block: 0;
     padding-inline-start: 8px;
+}
+.form-select.form-select--compact,
+.wbs:has(> .form-select--compact) > .wbs-trigger {
+    height: var(--ui-control-h-sm);
+    min-height: var(--ui-control-h-sm);
+    padding-block: 0;
+    padding-inline-start: 8px;
+}
+.form-select.form-select--lg,
+.wbs:has(> .form-select--lg) > .wbs-trigger {
+    height: var(--ui-control-h-lg);
+    min-height: var(--ui-control-h-lg);
+    padding-block: 0;
+    padding-inline-start: var(--ui-sp-lg);
+}
+.form-input.form-input--sm {
+    height: var(--ui-control-h-sm);
+    min-height: var(--ui-control-h-sm);
+    padding-block: 0;
+    padding-inline: var(--ui-sp-sm);
+    font-size: var(--ui-fs-xs);
+}
+.form-input.form-input--lg {
+    height: var(--ui-control-h-lg);
+    min-height: var(--ui-control-h-lg);
+    padding-block: 0;
+    padding-inline: var(--ui-sp-lg);
+    font-size: var(--ui-fs-base);
 }
 /* 高对比模式交给系统自己画：appearance: none 会连系统箭头一起抹掉（同上，原生专属）。 */
 @media (forced-colors: active) {
     select.form-select { appearance: auto; -webkit-appearance: auto; background-image: none; }
 }
 .form-textarea { resize: vertical; min-height: 100px; }
-.form-hint { margin-top: var(--ui-sp-xs); font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
-[data-write-status][data-tone="error"] { color: var(--sky-c-danger, #b34a4a); }
+.form-hint { margin-top: var(--ui-sp-xs); font-size: 12px; color: var(--sky-c-text-mute, #59595e); }
+[data-write-status][data-tone="error"] { color: var(--sky-c-danger, #b42328); }
 [data-write-status] [role="listitem"] { overflow-wrap: anywhere; }
-.form-error { margin-top: var(--ui-sp-xs); font-size: 12px; color: var(--sky-c-danger, #b34a4a); }
+.form-error { margin-top: var(--ui-sp-xs); font-size: 12px; color: var(--sky-c-danger, #b42328); }
 /* 批量/多条拒绝的逐条明细（id / 名称 / 原因），由共享失败模板渲染。 */
-.form-error-list { margin: var(--ui-sp-xs) 0 0; padding-left: 1.1em; font-size: 12px; color: var(--sky-c-danger, #b34a4a); }
+.form-error-list { margin: var(--ui-sp-xs) 0 0; padding-left: 1.1em; font-size: 12px; color: var(--sky-c-danger, #b42328); }
 
 /* ===== 拖拽数值（ui/scrub.ts）、游标滑块（ui/vernier.ts）与改动提示点（ui/reset_dot.ts） ===== */
 html[data-wb-scrubbing="1"],
@@ -1697,11 +1741,14 @@ input[data-wb-scrub]:focus { cursor: text; }
 .wb-stepper {
     display: inline-flex;
     align-items: stretch;
+    box-sizing: border-box;
+    height: var(--ui-control-h-md);
     max-width: 100%;
-    border: 1px solid var(--sky-c-border-input, #c6ccd4);
+    border: 1px solid var(--sky-c-border-input, #89898e);
     border-radius: var(--ui-r-sm, 6px);
     background: var(--sky-c-surface, #fff);
     overflow: hidden;
+    vertical-align: middle;
 }
 .wb-stepper-btn {
     flex: none;
@@ -1715,6 +1762,10 @@ input[data-wb-scrub]:focus { cursor: text; }
     cursor: pointer;
     transition: background-color var(--ui-motion-fast), color var(--ui-motion-fast);
 }
+.wb-stepper-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: -2px;
+}
 @media (hover: hover) {
     .wb-stepper-btn:hover:not(:disabled) {
         background: var(--sky-c-bg-hover, rgba(16, 20, 26, .06));
@@ -1725,6 +1776,9 @@ input[data-wb-scrub]:focus { cursor: text; }
 .wb-stepper .wb-stepper-input {
     width: min(100%, 76px);
     min-width: 48px;
+    min-height: 0;
+    height: 100%;
+    padding-block: 0;
     border: 0;
     border-inline: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: 0;
@@ -1817,7 +1871,7 @@ input[data-wb-scrub]:focus { cursor: text; }
     width: 44px;
     height: 26px;
     border-radius: var(--ui-r-sm, 6px);
-    border: 1px solid var(--sky-c-border-strong, #d1d5db);
+    border: 1px solid var(--sky-c-border-input, #89898e);
     background: var(--sky-c-bg-soft, #f4f5f6);
     perspective: 220px;
 }
@@ -1859,9 +1913,30 @@ input[data-wb-scrub]:focus { cursor: text; }
     align-items: center;
     gap: 6px;
 }
-[data-wb-opt-switch][data-switch-pending="1"] { opacity: 0.72; }
+[data-wb-opt-switch][data-switch-pending="1"],
+[data-wb-opt-switch][aria-busy="true"] {
+    opacity: 0.78;
+    cursor: progress;
+}
+[data-wb-opt-switch][data-switch-pending="1"]::after {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--sky-c-primary, #3d444f);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: wb-busy-spin .6s linear infinite;
+}
+[data-wb-opt-switch][data-switch-state="ok"] {
+    color: var(--sky-c-success, #08633e);
+}
 [data-wb-opt-switch][data-switch-state="error"] {
+    color: var(--sky-c-danger, #b42328);
     animation: wb-invalid-shake 280ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-wb-opt-switch][data-switch-pending="1"]::after { animation: none; }
 }
 
 .wb-count-ring {
@@ -1912,8 +1987,8 @@ input[data-wb-scrub]:focus { cursor: text; }
 .wb-inline-edit.is-empty .wb-inline-display { color: var(--sky-c-text-faint, #9ca3af); }
 .wb-inline-input { min-width: 80px; width: min(100%, 160px); height: 28px; padding: 2px 8px; }
 .wb-inline-edit[data-inline-state="saved"] .wb-inline-display {
-    border-color: var(--sky-c-success, #059669);
-    color: var(--sky-c-success, #059669);
+    border-color: var(--sky-c-success, #08633e);
+    color: var(--sky-c-success, #08633e);
 }
 .wb-inline-edit[data-inline-state="reverted"] .wb-inline-display {
     border-color: var(--sky-c-warning, #d97706);
@@ -2698,8 +2773,8 @@ details[open] > summary::after { transform: rotate(0deg); }
     gap: var(--ui-sp-lg);
 }
 
-/* checkbox */
-.checkbox, .wb-check-field, .wb-field-check > label {
+/* checkbox / radio */
+.checkbox, .radio, .wb-check-field, .wb-field-check > label {
     display: inline-flex;
     align-items: center;
     gap: var(--ui-sp-xs);
@@ -2708,12 +2783,119 @@ details[open] > summary::after { transform: rotate(0deg); }
     color: var(--sky-c-text-secondary, #4b5563);
 }
 .wb-check-field, .wb-field-check > label { min-height: 28px; margin: 0; font-size: 12px; gap: 8px; }
-.checkbox input, .wb-check-field input, .wb-field-check input[type="checkbox"] {
+.checkbox input, .radio input, .wb-check-field input, .wb-field-check input[type="checkbox"] {
     width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; flex: none;
     accent-color: var(--sky-c-primary, #3d444f);
 }
-.checkbox input:focus-visible, .wb-check-field input:focus-visible, .wb-field-check input:focus-visible {
-    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px;
+.checkbox input:focus-visible, .radio input:focus-visible, .wb-check-field input:focus-visible, .wb-field-check input:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: var(--ui-focus-offset);
+}
+.checkbox:has(input:disabled), .radio:has(input:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* 原生开关（pure CSS checkbox + role="switch"，无 JS 依赖，完整保留 name/value/FormData） */
+.ui-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-sp-sm);
+    cursor: pointer;
+    font-size: var(--ui-fs-md);
+    color: var(--sky-c-text-secondary, #4b5563);
+    vertical-align: middle;
+}
+.ui-switch > input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--sky-c-border-input, #89898e);
+    border-radius: var(--ui-r-pill);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    cursor: pointer;
+    transition: background-color var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+.ui-switch > input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sky-c-text-mute, #59595e);
+    transition: transform var(--ui-motion-fast), background-color var(--ui-motion-fast);
+}
+.ui-switch > input[type="checkbox"]:checked {
+    background: var(--sky-c-primary, #3d444f);
+    border-color: var(--sky-c-primary, #3d444f);
+}
+.ui-switch > input[type="checkbox"]:checked::before {
+    background: var(--ui-on-primary, #fff);
+    transform: translateX(16px);
+}
+[dir="rtl"] .ui-switch > input[type="checkbox"]:checked::before {
+    transform: translateX(-16px);
+}
+.ui-switch > input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: var(--ui-focus-offset);
+}
+.ui-switch > input[type="checkbox"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.ui-switch > input[type="checkbox"][aria-invalid="true"] {
+    border-color: var(--sky-c-danger, #b42328);
+}
+.ui-switch:has(> input:disabled) {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+@media (forced-colors: active) {
+    .ui-switch > input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; }
+    .ui-switch > input[type="checkbox"]::before { content: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ui-switch > input[type="checkbox"],
+    .ui-switch > input[type="checkbox"]::before { transition: none; }
+}
+
+/* 分隔线（语义 <hr> 或 role="separator"） */
+.ui-separator {
+    border: 0;
+    margin: var(--ui-sp-md) 0;
+    height: 1px;
+    background: var(--sky-c-border, #e5e7eb);
+    flex: 0 0 auto;
+}
+.ui-separator.ui-separator--vertical {
+    display: inline-block;
+    width: 1px;
+    height: 1.25em;
+    margin: 0 var(--ui-sp-sm);
+    vertical-align: middle;
+}
+
+/* 加载指示器（纯 CSS，尊重 prefers-reduced-motion） */
+.ui-spinner {
+    display: inline-block;
+    width: var(--ui-icon-md);
+    height: var(--ui-icon-md);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -2px;
+    animation: wb-busy-spin .65s linear infinite;
+}
+.ui-spinner.ui-spinner--sm { width: var(--ui-icon-sm); height: var(--ui-icon-sm); border-width: 1.75px; }
+.ui-spinner.ui-spinner--lg { width: var(--ui-icon-lg); height: var(--ui-icon-lg); border-width: 2.5px; }
+@media (prefers-reduced-motion: reduce) {
+    .ui-spinner { animation: none; opacity: 0.7; border-right-color: currentColor; border-style: dashed; }
 }
 
 /* ==========================================================================
@@ -3240,9 +3422,14 @@ details[open] > summary::after { transform: rotate(0deg); }
     outline-offset: -2px;
     background: var(--sky-c-primary-bg, #eceef1);
 }
-.wb-menu-item.is-danger { color: var(--sky-c-danger, #dc2626); }
+.wb-menu-item:disabled,
+.wb-menu-item[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.wb-menu-item.is-danger { color: var(--sky-c-danger, #b42328); }
 @media (hover: hover) {
-    .wb-menu-item.is-danger:hover { background: var(--sky-c-danger-bg, #f7eded); }
+    .wb-menu-item.is-danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sky-c-danger-bg, #f7eded); }
 }
 .wb-menu-sep {
     height: 1px;

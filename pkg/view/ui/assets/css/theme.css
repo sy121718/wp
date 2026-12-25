@@ -60,7 +60,7 @@
     --c-primary: #7eb0f0; --c-primary-deep: #629be8; --c-primary-press: #4986d9; --c-primary-soft: #9dc5f6; --c-primary-bg: #1c2c44; --ui-on-primary: #0f1724;
 }
 [data-ui-surface="console"][data-theme="light"][data-ui-palette="amber"] {
-    --c-primary: #a85b22; --c-primary-deep: #864618; --c-primary-press: #693511; --c-primary-soft: #c47a43; --c-primary-bg: #f6ede4; --ui-on-primary: #fff;
+    --c-primary: #9a521d; --c-primary-deep: #7a3f15; --c-primary-press: #5e2f0f; --c-primary-soft: #b86c36; --c-primary-bg: #f6ede4; --ui-on-primary: #fff;
 }
 [data-ui-surface="console"][data-theme="dark"][data-ui-palette="amber"] {
     --c-primary: #e8a468; --c-primary-deep: #dc8e4c; --c-primary-press: #c77938; --c-primary-soft: #f0be90; --c-primary-bg: #362519; --ui-on-primary: #1c130c;
@@ -148,7 +148,7 @@ button.settings-summary-card:hover {
 }
 .settings-summary-sub {
     font-size: 12px;
-    color: var(--sky-c-text-faint, #7a7f87);
+    color: var(--sky-c-text-faint, #66666b);
 }
 .settings-panel-split {
     display: grid;
@@ -737,11 +737,11 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
     --sky-c-bg-elev: var(--c-bg-elev, #fff);
     --sky-c-text: var(--c-text, #1a1d21);
     --sky-c-text-secondary: var(--c-text-secondary, #4b5563);
-    --sky-c-text-mute: var(--c-text-mute, #6b7280);
-    --sky-c-text-faint: var(--c-text-faint, #5d656e);
+    --sky-c-text-mute: var(--c-text-mute, #59595e);
+    --sky-c-text-faint: var(--c-text-faint, #66666b);
     --sky-c-border: var(--c-border, #e5e7eb);
-    --sky-c-border-strong: var(--c-border-strong, #d1d5db);
-    --sky-c-border-input: var(--c-border-input, #c6ccd4);
+    --sky-c-border-strong: var(--c-border-strong, #c8c8cc);
+    --sky-c-border-input: var(--c-border-input, #89898e);
     --sky-c-success: var(--c-success, #059669);
     --sky-c-success-bg: var(--c-success-bg, #1b2820);
     --sky-c-warning: var(--c-warning, #c2a06a);
