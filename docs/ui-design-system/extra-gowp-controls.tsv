@@ -1,0 +1,10 @@
+# go_wp 额外自有控件与视觉基础项（独立于 shadcn-66-audit.tsv，避免混淆 66 项计数）
+序号	控件或主题项	判定	go_wp实际路径	消费者范围	运行入口	真实页面或夹具	测试	说明
+1	Typography	统一现有实现	pkg/view/ui/assets/css/{theme,ui}.css	全局高频	theme/ui.min.css	真实页面 + 展示夹具	check-contrast.py	保留既有字号层级，补齐 --ui-sp-xxs/xs 回退对齐
+2	Theme Tokens	统一现有实现	pkg/view/ui/assets/css/{theme,ui}.css	全局高频	theme/ui.min.css	真实页面 + 展示夹具	check-contrast.py; ui_css_test.go	修复 amber 浅色主色对比度(4.34→5.04)与控件边框边界(≥3:1)
+3	Input Number / Stepper	统一现有实现	pkg/view/ui/templates/ui/stepper.jet; scrub.ts	0处真实页	admin-ui.bundle.min.js	仅展示夹具	interaction-browser.test.cjs; design-system-browser.test.cjs	修复 min 偏移与拖动取消恢复初值
+4	Inline Edit	统一现有实现	pkg/view/ui/templates/ui/inline_edit.jet; inline_edit.ts	0处真实页	admin-ui.bundle.min.js	无	无	仅修复 saved 文本兜底色 #059669→#08633e
+5	Reset Dot	统一现有实现	pkg/view/ui/templates/ui/reset_dot.jet; reset_dot.ts	0处真实页（旧 grep 为模板声明）	admin-ui.bundle.min.js	仅展示夹具	design-system-browser.test.cjs	迁移 WBUI.mount + 声明式 data-reset-for/default
+6	Guarded Switch	统一现有实现	pkg/view/ui/templates/ui/guarded_switch.jet; guarded_switch.ts	0处真实页	admin-ui.bundle.min.js	仅展示夹具	design-system-browser.test.cjs	补齐 Esc 合盖恢复焦点、终态一次锁定与无序号拒绝
+7	Private Value	直接复用	pkg/view/ui/templates/ui/private_value.jet; privacy_mask.ts	真实页1处（mcp_token_created.html）	admin-ui.bundle.min.js	真实页面	native-write-browser.test.cjs	保留真实页面脱敏查看能力
+8	Bulk Bar / Check Count	统一现有实现	pkg/view/ui/templates/admin/partials/bulk_bar.html; check_count.ts	真实页（ui_kit/批量条）	admin-ui.bundle.min.js	真实页面 + 展示夹具	ui_micro_controls.test.cjs; design-system-browser.test.cjs	迁移 WBUI.mount，支持外部 form 关联并排除隐藏/禁用行

@@ -61,3 +61,41 @@ go run ./cmd/ui-showcase
 - 未对现有业务页面批量替换为新 `ui/*.jet` 块（任务书明确无需批量替换，且避免与并行会话冲突）。
 - 仅在 `cmd/ui-showcase` 与回归测试中验证了 4 个微交互场景（采用回环内存模拟端点，未连接真实业务数据库写入）。
 - 冷门目录项（Avatar / Breadcrumb / Command / Context Menu / Kbd / Charts / 3D 等）已按任务书要求在对照表中明确标为 `暂缓` 或 `不适用`。
+
+## 7. 第一期复验整改记录（基于 bb73c3026）
+
+1. **乐观开关终态锁定（`pkg/view/ui/src/js/ui/guarded_switch.ts`）**
+   - 复现：旧实现仅比对 `detail.seq !== activeSeq`，未记录 `inFlight` 状态，也未阻止显式序号请求被无序号回调结算，导致 `pending(31) -> cancel(31) -> ok(31, true)` 会重新选中并置 `data-switch-state="ok"`。
+   - 修复：新增 `inFlight` 与 `activeExplicitSeq` 状态；仅当前在途请求允许一次终态结算（`cancel`/`ok`/`fail` 或 `dispose` 后均置 `inFlight=false`）；显式序号请求拒绝无序号或非有限数值序号回调。
+   - 核查全仓发送方：仅 `cmd/ui-showcase/templates/showcase.js` 与测试文件派发 `wbui:switch-*`，无业务代码发送方；保留原生 checkbox 表单提交语义。
+   - 回归验证：已在 `pkg/view/ui/assets/js/ui/design-system-browser.test.cjs` 先复现失败再修复通过（覆盖 `cancel->ok` 同序号、A 慢 B 快、`ok->fail` 重复、显式序号拒无序号、销毁重挂、无序号重复及正常重试）。
+
+2. **`.gitignore` 受管区漂移（`/pkg/view/ui/assets/js/ui/vernier.js.gz`）**
+   - `vernier.ts` 改动后预压缩产物达到阈值，`go run ./cmd/assetbuild` 在 `# BEGIN assetbuild` / `# END assetbuild` 受管区新增 `/pkg/view/ui/assets/js/ui/vernier.js.gz`；已单独暂存提交该受管区改动，未提交任何 `.gz` 压缩产物。
+   - 通过隔离 `git archive` 新检出验证 `go run ./cmd/assetbuild && go run ./cmd/assetbuild -check && git status --short` 零漂移。
+
+3. **展示页英文补齐与最小/组合源码**
+   - `cmd/ui-showcase/{catalog.go,main.go}` 与全部 12 个 `demos/*.jet`、`drawer_demo.html`、`showcase.html`、`showcase.js` 完成中英文切换（`?lang=en-US` 经 `cmd/ui-showcase/main_test.go` 全项零中文泄漏验证，剔除源码展示块本身与语言切换选项“中文”）。
+   - 每项新增独立可复制的“最小写法”代码块（`Minimal`），与“实时组合源码（与上方示例同源）”并列展示。
+
+4. **对照表结构修订**
+   - `shadcn-66-audit.tsv` 严格按 66 项交回（含 `Direction`、`Toast` ← `Sonner` 显式映射，及 `Attachment`、`Bubble`、`Code Block`、`Marker`、`Message`、`Message Scroller`、`Questionnaire`、`Trace` 评估）；8 个额外自有控件拆至 [extra-gowp-controls.tsv](extra-gowp-controls.tsv)。
+   - `dawnui-audit.tsv` 明确区分“附表 8 模块”、“核心运行时”、“其余微模块”与“11 类”，补齐测试路径、真实生产消费者、加载入口，并区别真实页面与展示夹具。
+
+5. **性能夹具临时修正（本次复验未重跑性能基准）**
+   - 原始样本路径：`/home/sky/.gemini/antigravity/brain/80bd1a90-edd9-4e21-b97f-772cf3729f88/scratch/perf-before-real/raw.json` 与 `.../scratch/perf-after/raw.json`。
+   - 复现命令：`python3 .../scratch/measure-baseline.py` 与 `python3 .../scratch/measure-after.py`（通过 `go test -overlay=... ./internal/module/workbench/inbound/http -run '^TestBrowserPerf$' -v -count=1` 注入临时覆盖）。
+   - `scripts/browser-perf/fixture.go.tmpl` 临时修正差异：
+
+```diff
+--- scripts/browser-perf/fixture.go.tmpl
++++ fixture-fixed.go.tmpl
+@@ -82,7 +82,8 @@
+     r.GET("/api/content/collections", func(c *web.Ctx) {
+         c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"collections": []any{}}})
+     })
+-    r.POST("/workbench/outline", (&Handle{}).OutlineTree)
++    r.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
++    must(r.Group("/workbench").BindViews())
+     r.GET("/canvas", func(c *web.Ctx) {
+```
