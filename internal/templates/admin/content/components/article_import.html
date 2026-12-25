@@ -4,7 +4,7 @@
 <p class="hint">{{t("artImpResultNum", "转换结果：{count} 个组件", map("count", .NodeCount))}}</p>
 <div class="action-row">
     {{range _, typ := .Types}}
-    <span class="badge badge-mute">{{if typ.Type == "core.heading"}}{{t("artNodeHeading", "标题")}}
+    <span x-badge tone="mute">{{if typ.Type == "core.heading"}}{{t("artNodeHeading", "标题")}}
     {{else if typ.Type == "core.text"}}{{t("artNodeText", "正文")}}
     {{else if typ.Type == "core.list"}}{{t("artNodeList", "列表")}}
     {{else if typ.Type == "core.quote"}}{{t("artNodeQuote", "引用")}}
@@ -16,9 +16,9 @@
     {{end}}
 </div>
 {{if .Lossless}}
-<p class="badge badge-success">{{t("artImpLossless", "无损转换：这些内容都能在画布里继续编辑")}}</p>
+<p><span x-badge tone="success">{{t("artImpLossless", "无损转换：这些内容都能在画布里继续编辑")}}</span></p>
 {{else}}
-<p class="badge badge-warning">{{t("artImpLossy", "有损转换：下面这些内容在导入时发生了降级")}}</p>
+<p><span x-badge tone="warn">{{t("artImpLossy", "有损转换：下面这些内容在导入时发生了降级")}}</span></p>
 <ul class="hint">
     {{range _, w := .Warnings}}
     <li><code>{{w.Tag}}</code> · {{if w.Action == "unwrap"}}{{t("artImpActUnwrap", "去壳保留内容")}}
