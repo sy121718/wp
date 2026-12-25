@@ -2402,6 +2402,31 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     text-decoration: underline; text-underline-offset: 2px;
 }
 
+/* 长表单错误摘要与动态明细行操作 */
+.form-error-summary {
+    margin: 6px 0 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 4px;
+}
+.form-error-summary-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 0; border: 0; background: transparent;
+    color: inherit; font: inherit; text-align: start;
+    text-decoration: underline; text-underline-offset: 2px;
+    cursor: pointer;
+}
+.form-error-summary-link:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 2px; border-radius: 3px;
+}
+.form-error-summary-unmapped { font-weight: 500; }
+.order-line-actions { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.order-line-num {
+    display: inline-block; min-width: 18px;
+    text-align: center; font-size: 12px;
+    color: var(--sky-c-text-mute, #6b7280);
+    font-variant-numeric: tabular-nums;
+}
+
 /* 筛选卡与列表卡分开：筛选是条件，列表是结果，两块各占一张卡。 */
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }

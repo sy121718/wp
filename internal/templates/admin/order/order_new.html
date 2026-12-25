@@ -57,6 +57,14 @@
     {{end}}
     {{if .FormReady}}
     {{canCreate := .FormReady}}
+    <nav class="page-anchor-nav" aria-label="{{ t("ordNewJumpNav", "表单分组导航") }}">
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-customer">{{ t("ordNewCustomer", "客户") }}</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-items">{{ t("ordNewItems", "商品明细") }}</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-ship">{{ t("ordNewShipping", "收货地址") }}</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-bill">{{ t("ordNewBilling", "账单地址") }}</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-amount">{{ t("ordNewAmount", "金额与优惠") }}</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-submit">{{ t("ordNewActSubmit", "创建订单") }}</a>
+    </nav>
 
     <form data-dirty-guard class="stack" data-write
           method="post" action="/admin/orders/create" data-write-target="result" data-write-swap="innerHTML"
@@ -70,7 +78,7 @@
 
         <div class="grid-split">
             <div class="stack">
-                <section class="card card-body">
+                <section class="card card-body" id="ord-sec-customer">
                     <h2 class="card-title">{{ t("ordNewCustomer", "客户") }}</h2>
                     <div class="form-grid">
                         <input x-field :label='t("ordNewEmail", "客户邮箱（必填）")' wide class="form-input" type="email" id="order-new-email" name="customerEmail" :value='formValue(.Echo, "customerEmail", .Form.Email)' :placeholder='t("ordNewPhEmail", "客户联系用邮箱，如 customer@example.com")' autocomplete="off" required>
@@ -79,7 +87,7 @@
                     </div>
                 </section>
 
-                <section class="card card-body">
+                <section class="card card-body" id="ord-sec-items">
                     <h2 class="card-title">{{ t("ordNewItems", "商品明细") }}</h2>
                     <p class="hint">{{ t("ordPickSearch", "变体下拉支持键盘搜索：点开下拉后直接输入商品名或 SKU 即可筛选。") }}</p>
                     <div class="table-wrap" tabindex="0">
@@ -109,7 +117,10 @@
                                     <input class="form-input" type="number" name="quantity" min="1" max="100000" :value='row.Quantity' placeholder="1" :aria-label='t("ordNewColQty", "数量")'>
                                 </td>
                                 {{if canCreate}}
-                                <td class="col-actions">
+                                <td class="col-actions order-line-actions">
+                                    <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" :aria-label='t("ordLineMoveUp", "上移一行")'>↑</button>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" :aria-label='t("ordLineMoveDown", "下移一行")'>↓</button>
                                     <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</button>
                                 </td>
                                 {{end}}
@@ -140,7 +151,10 @@
                             <td data-label="{{t("ordNewColQty", "数量")}}">
                                 <input class="form-input" type="number" name="quantity" min="1" max="100000" placeholder="1" :aria-label='t("ordNewColQty", "数量")'>
                             </td>
-                            <td class="col-actions">
+                            <td class="col-actions order-line-actions">
+                                <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
+                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" :aria-label='t("ordLineMoveUp", "上移一行")'>↑</button>
+                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" :aria-label='t("ordLineMoveDown", "下移一行")'>↓</button>
                                 <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</button>
                             </td>
                         </tr>
@@ -148,7 +162,7 @@
                     {{end}}
                 </section>
 
-                <section class="card card-body">
+                <section class="card card-body" id="ord-sec-ship">
                     <h2 class="card-title">{{ t("ordNewShipping", "收货地址") }}</h2>
                     <div class="form-grid">
                         <div class="form-field">
@@ -171,7 +185,7 @@
                     </div>
                 </section>
 
-                <section class="card card-body">
+                <section class="card card-body" id="ord-sec-bill">
                     <h2 class="card-title">{{ t("ordNewBilling", "账单地址") }}</h2>
                     <label class="checkbox" for="order-new-same-billing">
                         <input type="checkbox" id="order-new-same-billing" name="sameBilling" value="1" {{if formChecked(.Echo, "sameBilling", .Form.SameBilling)}}checked{{end}}>
@@ -200,7 +214,7 @@
             </div>
 
             <aside class="stack">
-                <section class="card card-body">
+                <section class="card card-body" id="ord-sec-amount">
                     <h2 class="card-title">{{ t("ordNewAmount", "金额与优惠") }}</h2>
                     <div class="form-stack">
                         <div class="form-field">
@@ -236,7 +250,7 @@
                     </label>
                 </section>
 
-                <section class="card card-body">
+                <section class="card card-body" id="ord-sec-submit">
                     <div class="form-actions">
                         <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("ordNewActSubmit", "创建订单") }}</button>
                         <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}">{{ t("uiActionCancel", "取消") }}</a>

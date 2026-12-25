@@ -3881,6 +3881,30 @@
       "remark": "admin/order/order_new.html"
     },
     {
+      "key": "ordLineMoveUp",
+      "value": "上移一行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
+    },
+    {
+      "key": "ordLineMoveDown",
+      "value": "下移一行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
+    },
+    {
+      "key": "ordNewJumpNav",
+      "value": "表单分组导航",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
+    },
+    {
       "key": "ordLinesAddRow",
       "value": "添加明细行",
       "scope": "admin_ui",

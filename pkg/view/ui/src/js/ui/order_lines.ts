@@ -15,11 +15,35 @@
         return Array.prototype.slice.call(WBUI!.$$('[data-order-line]', root)) as HTMLElement[];
     }
 
+    function syncLines(root: HTMLElement): void {
+        var rows = lineEls(root);
+        rows.forEach(function (row, idx) {
+            row.setAttribute('data-order-line-pos', String(idx));
+            var badge = row.querySelector<HTMLElement>('[data-order-line-index]');
+            if (badge) { badge.textContent = String(idx + 1); }
+            var up = row.querySelector<HTMLButtonElement>('[data-order-line-move="up"]');
+            var down = row.querySelector<HTMLButtonElement>('[data-order-line-move="down"]');
+            if (up) { up.disabled = idx === 0; }
+            if (down) { down.disabled = idx === rows.length - 1; }
+        });
+    }
+
+    function notifyChange(root: HTMLElement): void {
+        syncLines(root);
+        root.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     function resetLine(row: HTMLElement): void {
         var inputs = row.querySelectorAll<HTMLInputElement>('input');
-        for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
+        for (var i = 0; i < inputs.length; i++) {
+            inputs[i].value = '';
+            inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
+        }
         var select = row.querySelector<HTMLSelectElement>('select');
-        if (select) { select.selectedIndex = 0; }
+        if (select) {
+            select.selectedIndex = 0;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     }
 
     function addLine(root: HTMLElement): void {
@@ -28,12 +52,14 @@
         root.appendChild(tpl.content.cloneNode(true) as DocumentFragment);
         // 新行里的 <select> 需要 select.js 重新接管（自绘控件）。
         WBUI!.scan(root);
+        notifyChange(root);
     }
 
     WBUI.register(function (scope) {
         WBUI!.$$('[data-order-lines]', scope).forEach(function (node) {
             var root = node as HTMLElement;
             if (!WBUI!.markOnce(root, 'OrderLines')) { return; }
+            syncLines(root);
             var host = (root.closest('form') || root) as HTMLElement;
             host.addEventListener('click', function (e) {
                 var target = e.target as HTMLElement | null;
@@ -43,17 +69,40 @@
                     addLine(root);
                     return;
                 }
+                var mv = target.closest<HTMLButtonElement>('[data-order-line-move]');
+                if (mv && !mv.disabled) {
+                    e.preventDefault();
+                    var moveRow = mv.closest('[data-order-line]') as HTMLElement | null;
+                    if (!moveRow || moveRow.parentElement !== root) { return; }
+                    var dir = mv.getAttribute('data-order-line-move');
+                    if (dir === 'up' && moveRow.previousElementSibling) {
+                        root.insertBefore(moveRow, moveRow.previousElementSibling);
+                        notifyChange(root);
+                        mv.focus();
+                    } else if (dir === 'down' && moveRow.nextElementSibling) {
+                        root.insertBefore(moveRow.nextElementSibling, moveRow);
+                        notifyChange(root);
+                        mv.focus();
+                    }
+                    return;
+                }
                 var rm = target.closest('[data-order-line-remove]');
                 if (!rm) { return; }
                 e.preventDefault();
                 var row = rm.closest('[data-order-line]') as HTMLElement | null;
                 if (!row) { return; }
+                // 清除将要删除行的字段错误关联，避免错误摘要残留失效跳转。
+                row.querySelectorAll<HTMLElement>('input, select, textarea').forEach(function (ctl) {
+                    ctl.dispatchEvent(new Event('input', { bubbles: true }));
+                });
                 // 至少留一行：全删光后提交只会换来一条「明细为空」的参数错误。
                 if (lineEls(root).length <= 1) {
                     resetLine(row);
+                    notifyChange(root);
                     return;
                 }
                 row.remove();
+                notifyChange(root);
             });
         });
     });

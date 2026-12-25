@@ -334,25 +334,105 @@
         return true;
     }
 
+    interface FieldSummaryItem {
+        key: string;
+        label: string;
+        message: string;
+        target?: HTMLElement;
+        remove?: () => void;
+    }
+
+    interface ShowFieldsResult {
+        focus?: HTMLElement;
+        items: FieldSummaryItem[];
+        unmapped: string[];
+    }
+
+    function isAuthzHidden(el: Element): boolean {
+        return el.hasAttribute('data-authz-hidden') || el.hasAttribute('data-permission-hidden');
+    }
+
+    // 展开目标控件所在的非权限折叠区（<details>）与页签面板（[role="tabpanel"]）。
+    // 若祖先标有权限隐藏标记，绝不自动展开。
+    function revealControl(el: HTMLElement): boolean {
+        const ancestors: HTMLElement[] = [];
+        let cur: HTMLElement | null = el;
+        while (cur && cur !== document.body) {
+            if (isAuthzHidden(cur)) return false;
+            ancestors.push(cur);
+            cur = cur.parentElement;
+        }
+        // 从外向内展开，确保嵌套折叠区/页签顺序正确。
+        for (let i = ancestors.length - 1; i >= 0; i--) {
+            const node = ancestors[i];
+            if (node.tagName === 'DETAILS' && !(node as HTMLDetailsElement).open) {
+                (node as HTMLDetailsElement).open = true;
+            }
+            if (node.getAttribute('role') === 'tabpanel' && node.hidden && node.id) {
+                const tabsRoot = node.closest('[data-tabs], .wb-tabs');
+                const tabBtn = (tabsRoot || document).querySelector<HTMLElement>('[role="tab"][aria-controls="' + node.id + '"]');
+                if (tabBtn && !isAuthzHidden(tabBtn)) {
+                    tabBtn.click();
+                }
+            }
+        }
+        return !el.closest('[data-authz-hidden], [data-permission-hidden]');
+    }
+
+    function controlLabel(form: HTMLFormElement, control: HTMLElement, fallback: string): string {
+        if (control.id) {
+            const lbl = form.querySelector('label[for="' + (window.CSS?.escape ? window.CSS.escape(control.id) : control.id) + '"]');
+            const txt = lbl?.textContent?.replace(/\*$/, '').trim();
+            if (txt) return txt;
+        }
+        const field = control.closest('.form-field');
+        const lbl2 = field?.querySelector('label, .form-label');
+        const txt2 = lbl2?.textContent?.replace(/\*$/, '').trim();
+        if (txt2) return txt2;
+        return control.getAttribute('aria-label')?.trim() || fallback;
+    }
+
+    // 解析动态行键名：支持 "name[1]"、"name.1"、"items.1.name" 等常见服务端索引形态。
+    function resolveIndexedControls(form: HTMLFormElement, key: string): HTMLElement[] {
+        const all = Array.from(form.elements).filter(
+            (el): el is HTMLElement => el instanceof HTMLElement && el.matches('input:not([type=hidden]), select, textarea')
+        );
+        const exact = all.filter(el => el.getAttribute('name') === key);
+        if (exact.length) return exact;
+        const m1 = key.match(/^([^.\[]+)\[(\d+)\]$/);
+        const m2 = key.match(/^([^.\[]+)\.(\d+)$/);
+        const m3 = key.match(/^[^.\[]+\.(\d+)\.([^.\[]+)$/);
+        const name = m1 ? m1[1] : m2 ? m2[1] : m3 ? m3[2] : '';
+        const idx = m1 ? Number(m1[2]) : m2 ? Number(m2[2]) : m3 ? Number(m3[1]) : -1;
+        if (!name || !Number.isInteger(idx) || idx < 0) return [];
+        const byName = all.filter(el => el.getAttribute('name') === name);
+        return byName[idx] ? [byName[idx]] : [];
+    }
+
     let fieldSequence = 0;
     const fieldErrors = new WeakMap<HTMLFormElement, Set<() => void>>();
-    function showFields(form: HTMLFormElement, fields: Record<string, string>, details: string[]) {
+    function showFields(form: HTMLFormElement, fields: Record<string, string>, _details: string[]): ShowFieldsResult {
         const pending = new Set<() => void>();
         fieldErrors.set(form, pending);
-        // 按文档顺序定位第一个可见错误，不依赖响应中字段的排列顺序。
-        const groups = new Map<string, HTMLElement[]>();
-        for (const el of Array.from(form.elements)) {
-            if (!(el instanceof HTMLElement) || !el.matches('input:not([type=hidden]), select, textarea')) continue;
-            const name = el.getAttribute('name');
-            if (!name || !Object.hasOwn(fields, name)) continue;
-            if (!groups.has(name)) groups.set(name, []);
-            groups.get(name)!.push(el);
+        const items: FieldSummaryItem[] = [];
+        const unmapped: string[] = [];
+        // 按文档顺序收集命中的字段组，支持动态行索引与普通同名字段。
+        const all = Array.from(form.elements).filter(
+            (el): el is HTMLElement => el instanceof HTMLElement && el.matches('input:not([type=hidden]), select, textarea')
+        );
+        const entries: Array<{ key: string; message: string; group: HTMLElement[]; order: number }> = [];
+        for (const [key, message] of Object.entries(fields)) {
+            const group = resolveIndexedControls(form, key);
+            if (!group.length) {
+                unmapped.push(message);
+                continue;
+            }
+            entries.push({ key, message, group, order: all.indexOf(group[0]) });
         }
-        for (const [name, message] of Object.entries(fields)) {
-            if (!groups.has(name)) details.push(message);
-        }
+        entries.sort((a, b) => a.order - b.order);
+
         let focus: HTMLElement | undefined;
-        for (const [name, group] of groups) {
+        for (const { key, message, group } of entries) {
             const first = group[0];
             const host = first.closest('.form-field');
             const slot = host?.querySelector<HTMLElement>('.form-error[hidden], [data-field-error][hidden]');
@@ -363,20 +443,32 @@
             }
             const prior = hint.textContent;
             hint.id ||= 'action-field-' + (++fieldSequence);
-            hint.textContent = fields[name];
+            hint.textContent = message;
             hint.hidden = false;
+            const summaryEntry: FieldSummaryItem = {
+                key,
+                label: controlLabel(form, first, key),
+                message,
+                target: first
+            };
+            items.push(summaryEntry);
             const undo: (() => void)[] = [];
             const clear = () => {
                 pending.delete(clear);
                 for (const restore of undo) restore();
                 if (slot) { hint.textContent = prior; hint.hidden = true; }
                 else hint.remove();
+                summaryEntry.remove?.();
             };
             pending.add(clear);
             for (const control of group) {
                 const trigger = control.matches('.wbs-native') && control.closest('.wbs')?.querySelector<HTMLElement>('.wbs-trigger');
                 const visible = trigger || control;
-                if (!visible.matches(':disabled') && visible.getClientRects().length) focus ||= visible;
+                if (!visible.matches(':disabled') && !control.closest('[data-authz-hidden], [data-permission-hidden]')) {
+                    if (visible.getClientRects().length || control.closest('details, [role="tabpanel"]')) {
+                        focus ||= visible;
+                    }
+                }
                 for (const el of trigger ? [control, trigger] : [control]) {
                     const invalid = el.getAttribute('aria-invalid');
                     const description = el.getAttribute('aria-describedby');
@@ -394,19 +486,50 @@
                 }
             }
         }
-        return focus;
+        return { focus, items, unmapped };
     }
 
-    function feedback(box: Element, message: string, details: string[], error: boolean) {
+    function feedback(box: Element, message: string, details: string[], error: boolean, summaryItems?: FieldSummaryItem[]) {
         box.textContent = message;
-        if (details.length) {
-            const list = document.createElement('span');
+        const hasSummary = error && summaryItems && summaryItems.length > 0;
+        if (hasSummary || details.length) {
+            const list = document.createElement('ul');
+            list.className = 'form-error-summary';
+            list.setAttribute('data-error-summary', '');
             list.setAttribute('role', 'list');
+            const syncEmpty = () => {
+                if (!list.children.length) list.remove();
+            };
+            if (hasSummary) {
+                for (const item of summaryItems!) {
+                    const li = document.createElement('li');
+                    const target = item.target;
+                    if (target) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'form-error-summary-link';
+                        btn.textContent = item.label ? `${item.label}：${item.message}` : item.message;
+                        btn.addEventListener('click', () => {
+                            if (!target.isConnected) return;
+                            if (!revealControl(target)) return;
+                            const trigger = target.matches('.wbs-native') && target.closest('.wbs')?.querySelector<HTMLElement>('.wbs-trigger');
+                            const dest = trigger || target;
+                            dest.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+                            dest.focus();
+                        });
+                        li.append(btn);
+                    } else {
+                        li.textContent = item.message;
+                    }
+                    item.remove = () => { li.remove(); syncEmpty(); };
+                    list.append(li);
+                }
+            }
             for (const detail of details) {
-                const row = document.createElement('span');
-                row.setAttribute('role', 'listitem');
-                row.textContent = detail;
-                list.append(document.createElement('br'), row);
+                const li = document.createElement('li');
+                li.className = 'form-error-summary-unmapped';
+                li.textContent = detail;
+                list.append(li);
             }
             box.append(list);
         }
@@ -431,16 +554,21 @@
                 state.done = true;
                 return false;
             }
-            const focus = result.data?.fields && showFields(options.form, result.data.fields, details);
+            const res = result.data?.fields ? showFields(options.form, result.data.fields, details) : undefined;
+            const focus = res?.focus;
+            const allDetails = res ? [...details, ...res.unmapped] : details;
             state.trace?.('failed', undefined, undefined, 'http');
             state.done = true;
-            if (state.errorBox) feedback(state.errorBox, result.message, details, true);
-            else if (details.length && ui.alert) {
-                ui.alert(details.join('\n'), {title: result.message, danger: true, onOk: () => focus?.focus()});
+            // 有可见错误区时直接渲染可点击摘要与未映射错误，不重复弹 toast。
+            if (state.errorBox) feedback(state.errorBox, result.message, allDetails, true, res?.items);
+            else if (allDetails.length && ui.alert) {
+                ui.alert(allDetails.join('\n'), {title: result.message, danger: true, onOk: () => { if (focus && revealControl(focus)) focus.focus(); }});
                 return false;
-            } else toast([result.message, ...details].join('\n'));
-            if (focus) focus.focus();
-            else state.errorBox?.scrollIntoView?.({block:'nearest'});
+            } else toast([result.message, ...allDetails].join('\n'));
+            if (focus && revealControl(focus)) {
+                focus.scrollIntoView?.({block:'nearest'});
+                focus.focus();
+            } else state.errorBox?.scrollIntoView?.({block:'nearest'});
             return false;
         }
         // 结构写入必须收到真正的 HTML。不能用一句成功消息替代行、面板、附加区域或动态链接。

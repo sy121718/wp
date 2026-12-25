@@ -28,6 +28,7 @@
 <nav class="page-anchor-nav" aria-label="{{ t("pEditNav", "页面导航") }}">
     <span x-badge tone="mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</span>
     <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-seo">SEO</a>
     <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pTaxMediaTitle", "分类与媒体") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-desc">{{ t("pDesc", "商品描述") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-attrs">{{ t("pSpecOnlyTitle", "规格参数") }}</a>
@@ -152,7 +153,7 @@
             {{yield richEditor(field="descriptionHtml", key="product", value=richText(p.Description))}}
         </div>
 
-        <details class="form-field form-field--wide article-seo-fold">
+        <details id="pd-seo" class="form-field form-field--wide article-seo-fold">
             <summary class="article-seo-summary">
                 <span>{{ t("artSeoLabel", "SEO 设置") }}</span>
                 <span class="form-hint">{{ t("artSeoAutoHint", "留空自动沿用标题、摘要与关键词") }}</span>
