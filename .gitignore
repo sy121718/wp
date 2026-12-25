@@ -370,6 +370,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/ai-fab.js
 /pkg/view/ui/assets/js/ui/ai-fab.js.gz
 /pkg/view/ui/assets/js/ui/ai-models.js
+/pkg/view/ui/assets/js/ui/ai-models.js.gz
 /pkg/view/ui/assets/js/ui/ai-trend.js
 /pkg/view/ui/assets/js/ui/analytics-view.js
 /pkg/view/ui/assets/js/ui/aspect_lock.js
@@ -396,6 +397,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/dropdown.js
 /pkg/view/ui/assets/js/ui/form-a11y.js
 /pkg/view/ui/assets/js/ui/guarded_switch.js
+/pkg/view/ui/assets/js/ui/home-workbench.js
+/pkg/view/ui/assets/js/ui/home-workbench.js.gz
 /pkg/view/ui/assets/js/ui/hovercard.js
 /pkg/view/ui/assets/js/ui/hovercard.js.gz
 /pkg/view/ui/assets/js/ui/iconfield.js
