@@ -46,13 +46,11 @@
         {* 币对切换器：下拉里的候选来自系统字典，不在模板里硬编码币种清单。 *}
         <form class="form-inline pair-switch" method="get" action="/admin/system/fx">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <label class="sr-only" for="fx-pair-base">{{ t("fxPairBase", "基准币种") }}</label>
-            <select class="form-select" id="fx-pair-base" name="base">
+            <select x-filter-field sr-only t:label="fxPairBase|基准币种" class="form-select" id="fx-pair-base" name="base">
                 {{range _, c := .Currencies}}<option value="{{c}}"{{if c == base}} selected{{end}}>{{c}}</option>{{end}}
             </select>
             <span aria-hidden="true">→</span>
-            <label class="sr-only" for="fx-pair-quote">{{ t("fxPairQuote", "对照币种") }}</label>
-            <select class="form-select" id="fx-pair-quote" name="quote">
+            <select x-filter-field sr-only t:label="fxPairQuote|对照币种" class="form-select" id="fx-pair-quote" name="quote">
                 {{range _, c := .Currencies}}<option value="{{c}}"{{if c == quote}} selected{{end}}>{{c}}</option>{{end}}
             </select>
             <button type="submit" class="btn btn-sm">{{ t("fxPairApply", "切换币对") }}</button>
