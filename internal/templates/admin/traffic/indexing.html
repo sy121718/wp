@@ -36,14 +36,14 @@
             </form>
             {{end}}
             {{if canSnapshotWrite}}
-            <button type="button" class="btn btn-sm" data-drawer-open
-                    data-drawer-title="{{t("trfIdxImport", "导入收录快照")}}"
-                    data-drawer-src="{{ route("admin.seo.trafficIndexSnapshotForm", "project", sel) }}">{{t("trfIdxImport", "导入收录快照")}}</button>
+            <button x-drawer-trigger type="button" class="btn btn-sm"
+                    :src='route("admin.seo.trafficIndexSnapshotForm", "project", sel)'
+                    t:title="trfIdxImport|导入收录快照" t="trfIdxImport">导入收录快照</button>
             {{end}}
             {{if canCrawlWrite}}
-            <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                    data-drawer-title="{{t("trfCrawl", "抓取体检")}}"
-                    data-drawer-src="{{ route("admin.seo.trafficIndexCrawlForm", "project", sel) }}">{{t("trfCrawl", "抓取体检")}}</button>
+            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    :src='route("admin.seo.trafficIndexCrawlForm", "project", sel)'
+                    t:title="trfCrawl|抓取体检" t="trfCrawl">抓取体检</button>
             {{end}}
         </div>
     </header>

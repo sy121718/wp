@@ -4,34 +4,44 @@
 {* @route GET /admin/traffic/search/pages *}
 {* @route GET /admin/traffic/search/countries *}
 {* @route GET /admin/traffic/search/devices *}
-<h2>{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else if .Kind == "page"}}{{t("trfTopP", "热门页面")}}{{else if .Kind == "country"}}{{t("trfTopC", "热门国家")}}{{else}}{{t("trfTopD", "热门设备")}}{{end}}</h2>
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else if .Kind == "page"}}{{t("trfTopP", "热门页面")}}{{else if .Kind == "country"}}{{t("trfTopC", "热门国家")}}{{else}}{{t("trfTopD", "热门设备")}}{{end}}">
-    <table class="data-table">
-        <thead><tr>
-            {* 第一列是维度名：热门查询/热门页面的键是关键词或 URL，国家/设备的键是名字，
-               统一写「查询/页面」在另两张表里就是错的表头。 *}
-            <th>{{if .Kind == "query"}}{{t("trfHdrQuery", "查询")}}{{else if .Kind == "page"}}{{t("trfHdrPage", "页面")}}{{else if .Kind == "country"}}{{t("trfHdrCountry", "国家/地区")}}{{else}}{{t("trfHdrDevice", "设备")}}{{end}}</th>
-            <th>{{t("trfClicks", "点击")}}</th>
-            <th>{{t("trfImpr", "曝光")}}</th>
-            <th>{{t("trfCtr", "点击率")}}</th>
-            <th>{{t("trfPos", "平均排名")}}</th>
-        </tr></thead>
-        <tbody>
-            {{if len(.Rows) == 0}}
-            <tr><td colspan="5" class="cell-wrap">
-                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
-            </td></tr>
-            {{else}}
-            {{range _, r := .Rows}}
-            <tr>
-                <td data-label="{{t("trfHdrQuery", "查询")}}">{{r.Key}}</td>
-                <td data-label="{{t("trfClicks", "点击")}}">{{fixed(r.Clicks, 0)}}</td>
-                <td data-label="{{t("trfImpr", "曝光")}}">{{fixed(r.Impressions, 0)}}</td>
-                <td data-label="{{t("trfCtr", "点击率")}}">{{percent(r.CTR * 100, 1)}}</td>
-                <td data-label="{{t("trfPos", "平均排名")}}">{{fixed(r.Position, 1)}}</td>
-            </tr>
-            {{end}}
-            {{end}}
-        </tbody>
-    </table>
-</div>
+<h2>
+    <template x-switch=".Kind">
+        <template x-case="query">{{t("trfTopQ", "热门查询")}}</template>
+        <template x-case="page">{{t("trfTopP", "热门页面")}}</template>
+        <template x-case="country">{{t("trfTopC", "热门国家")}}</template>
+        <template x-default>{{t("trfTopD", "热门设备")}}</template>
+    </template>
+</h2>
+<table x-table class="data-table">
+    <template x-slot="head">
+        {* 第一列是维度名：热门查询/热门页面的键是关键词或 URL，国家/设备的键是名字，
+           统一写「查询/页面」在另两张表里就是错的表头。 *}
+        <th>
+            <template x-switch=".Kind">
+                <template x-case="query">{{t("trfHdrQuery", "查询")}}</template>
+                <template x-case="page">{{t("trfHdrPage", "页面")}}</template>
+                <template x-case="country">{{t("trfHdrCountry", "国家/地区")}}</template>
+                <template x-default>{{t("trfHdrDevice", "设备")}}</template>
+            </template>
+        </th>
+        <th t="trfClicks">点击</th>
+        <th t="trfImpr">曝光</th>
+        <th t="trfCtr">点击率</th>
+        <th t="trfPos">平均排名</th>
+    </template>
+    {{if len(.Rows) == 0}}
+    <tr><td x-empty-cell>
+        <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
+    </td></tr>
+    {{else}}
+    {{range _, r := .Rows}}
+    <tr>
+        <td data-label="{{t("trfHdrQuery", "查询")}}">{{r.Key}}</td>
+        <td data-label="{{t("trfClicks", "点击")}}">{{fixed(r.Clicks, 0)}}</td>
+        <td data-label="{{t("trfImpr", "曝光")}}">{{fixed(r.Impressions, 0)}}</td>
+        <td data-label="{{t("trfCtr", "点击率")}}">{{percent(r.CTR * 100, 1)}}</td>
+        <td data-label="{{t("trfPos", "平均排名")}}">{{fixed(r.Position, 1)}}</td>
+    </tr>
+    {{end}}
+    {{end}}
+</table>

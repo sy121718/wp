@@ -157,7 +157,13 @@
         {{if s.Property != ""}}
         {{if i > 0}} · {{end}}
         {{if s.Provider == "gsc"}}GSC{{else}}GA4{{end}}:
-        {{if s.Status == "complete"}}{{t("trfOk", "已完成")}}{{else if s.Status == "partial"}}{{t("trfPartial", "部分完成")}}{{else if s.Status == "running"}}{{t("trfRunning", "同步中")}}{{else if s.Status == "error"}}{{t("trfError", "失败")}}{{else}}{{t("trfIdle", "未同步")}}{{end}}
+        <template x-switch="s.Status">
+            <template x-case="complete">{{t("trfOk", "已完成")}}</template>
+            <template x-case="partial">{{t("trfPartial", "部分完成")}}</template>
+            <template x-case="running">{{t("trfRunning", "同步中")}}</template>
+            <template x-case="error">{{t("trfError", "失败")}}</template>
+            <template x-default>{{t("trfIdle", "未同步")}}</template>
+        </template>
         {{if s.LastSyncAt}} · {{t("trfLastSync", "最近同步")}} {{s.LastSyncAt}}{{end}}
         {{end}}
         {{end}}

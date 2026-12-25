@@ -26,10 +26,9 @@ func TestTrafficIndexingUsesTabsAndDrawers(t *testing.T) {
 		`<button x-tab type="button" panel="ix-crawl"`,
 		`<div x-tab-panel panel="ix-overview">`,
 		`<div x-tab-panel panel="ix-crawl">`,
-		"data-drawer-open",
-		`data-drawer-src="`,
-		`route("admin.seo.trafficIndexSnapshotForm"`,
-		`route("admin.seo.trafficIndexCrawlForm"`,
+		"x-drawer-trigger",
+		`:src='route("admin.seo.trafficIndexSnapshotForm"`,
+		`:src='route("admin.seo.trafficIndexCrawlForm"`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("收录页缺 %q", want)

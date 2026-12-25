@@ -149,7 +149,12 @@
                             <tr><td x-empty-cell><div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div></td></tr>
                         {{else}}
                             {{range _, trail := .Trails}}
-                            <tr><td data-label="{{t("trfTrailLast", "最后浏览时间")}}">{{dateTimeSecond(trail.LastView)}}</td><td class="cell-wrap" data-label="{{t("trfTrailPages", "浏览顺序（最近 8 页）")}}">{{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}</td></tr>
+                            <tr>
+                                <td data-label="{{t("trfTrailLast", "最后浏览时间")}}">{{dateTimeSecond(trail.LastView)}}</td>
+                                <td class="cell-wrap" data-label="{{t("trfTrailPages", "浏览顺序（最近 8 页）")}}">
+                                    {{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}
+                                </td>
+                            </tr>
                             {{end}}
                         {{end}}
                         </table>
@@ -168,7 +173,11 @@
                             </td></tr>
                             {{else}}
                             {{range _, r := referrers}}
-                            <tr><td data-label="{{t("trfTabRef", "来源域")}}">{{if r.Value == ""}}<span class="muted">{{t("trfRefNone", "直接访问 / 无来源")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td></tr>
+                            <tr>
+                                <td data-label="{{t("trfTabRef", "来源域")}}">{{if r.Value == ""}}<span class="muted">{{t("trfRefNone", "直接访问 / 无来源")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
+                                <td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td>
+                                <td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td>
+                            </tr>
                             {{end}}
                             {{end}}
                         </table>
@@ -208,7 +217,11 @@
                             </td></tr>
                             {{else}}
                             {{range _, r := langs}}
-                            <tr><td data-label="{{t("trfTabLang", "语言")}}">{{if r.Value == ""}}<span class="muted">{{t("trfLangNone", "未上报")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td></tr>
+                            <tr>
+                                <td data-label="{{t("trfTabLang", "语言")}}">{{if r.Value == ""}}<span class="muted">{{t("trfLangNone", "未上报")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
+                                <td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td>
+                                <td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td>
+                            </tr>
                             {{end}}
                             {{end}}
                         </table>

@@ -21,20 +21,22 @@
 
     {{range _, tb := .Output.Tables}}
     <h3>{{t(tb.TitleKey, tb.TitleFallback)}}</h3>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t(tb.TitleKey, tb.TitleFallback)}}">
-        <table class="data-table">
-            <thead><tr>
-                {{range _, col := tb.Columns}}<th>{{t(col.LabelKey, col.LabelFallback)}}</th>{{end}}
-            </tr></thead>
-            <tbody>
-                {{range _, row := tb.Rows}}
-                <tr>{{range i, c := row.Cells}}<td data-label="{{if i < len(tb.Columns)}}{{t(tb.Columns[i].LabelKey, tb.Columns[i].LabelFallback)}}{{end}}">{{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}</td>{{end}}</tr>
-                {{else}}
-                <tr><td colspan="{{len(tb.Columns)}}"><div x-empty><p class="empty-title" t="kwNoResults">没有结果</p></div></td></tr>
-                {{end}}
-            </tbody>
-        </table>
-    </div>
+    <table x-table class="data-table" :ariaLabel='t(tb.TitleKey, tb.TitleFallback)'>
+        <template x-slot="head">
+            {{range _, col := tb.Columns}}<th>{{t(col.LabelKey, col.LabelFallback)}}</th>{{end}}
+        </template>
+        {{range _, row := tb.Rows}}
+        <tr>
+            {{range i, c := row.Cells}}
+            <td data-label="{{if i < len(tb.Columns)}}{{t(tb.Columns[i].LabelKey, tb.Columns[i].LabelFallback)}}{{end}}">
+                {{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}
+            </td>
+            {{end}}
+        </tr>
+        {{else}}
+        <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kwNoResults">没有结果</p></div></td></tr>
+        {{end}}
+    </table>
     {{end}}
 
     {{if len(.Output.Caveats) > 0}}
