@@ -49,10 +49,8 @@
                         <td data-label="{{t("kbChunks", "分块")}}">{{d.ChunkCount}}</td>
                         <td data-label="{{t("kbUpdated", "更新")}}">{{d.UpdatedAt}}</td>
                         <td x-row-actions>
-                            <form data-write method="post" action="/admin/knowledge/documents/delete"
-                                  data-write-target="result" data-write-swap="innerHTML" data-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
-                                  data-write-reload>
-                                {{csrfField()}}
+                            <form x-action method="post" action="/admin/knowledge/documents/delete"
+                                  t:confirm="kbDeleteConfirm|删除后检索立即不可见，确认删除？" reload>
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="document_id" value="{{d.ID}}">
                                 <div data-write-result hidden></div>

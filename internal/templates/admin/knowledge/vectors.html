@@ -59,7 +59,14 @@
                         <td data-label="{{t("kbSpaceName", "名称")}}">{{sp.Name}}<br><code>{{sp.SpaceKey}}</code></td>
                         <td data-label="{{t("kbModel", "Embedding 模型")}}">{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
                         <td data-label="{{t("kbEmbeddings", "向量数")}}">{{sp.Embeddings}}</td>
-                        <td data-label="{{t("kbSpaceStatus", "状态")}}">{{if sp.Status == "active"}}{{badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{badge("info", t("trfRunning", "运行中"))}}{{else}}{{badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
+                        <td t:data-label="kbSpaceStatus|状态">
+                            <template x-switch="sp.Status">
+                                <template x-case="active">{{badge("success", t("trfDone", "已完成"))}}</template>
+                                <template x-case="building">{{badge("info", t("trfRunning", "运行中"))}}</template>
+                                <template x-default>{{badge("mute", t("trfFailed", "未启用"))}}</template>
+                            </template>
+                            {{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}
+                        </td>
                         <td x-row-actions>
                             {{if sp.CanBuild}}
                             <form data-write method="post" action="/admin/knowledge/spaces/build"
