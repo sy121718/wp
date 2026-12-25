@@ -8,23 +8,27 @@
    （两处 key 集逐一相等 + 这里用到的每个 key 都在迁移里中英成对）。
    RefCount 为 -1 表示引用数读不到，必须与 0 引用区分：把「读不到」显示成「没人用」
    会让人以为这个块可以放心删。 *}
-{{block blockRow(b, tr, canBulk=false, canUpdate=false, canDelete=false, hasActions=false, canViewMeta=false)}}
-{{kind := t("blkKindBlock", "区块")}}
-{{if b.Kind == "header"}}{{kind = t("blkKindHeader", "页眉")}}
-{{else if b.Kind == "footer"}}{{kind = t("blkKindFooter", "页脚")}}
-{{else if b.Kind == "announcement"}}{{kind = t("blkKindAnn", "公告栏")}}
-{{else if b.Kind == "sidebar"}}{{kind = t("blkKindSidebar", "侧边栏")}}
-{{else if b.Kind == "breadcrumb"}}{{kind = t("blkKindCrumb", "面包屑")}}
-{{else if b.Kind == "drawer"}}{{kind = t("blkKindDrawer", "抽屉导航")}}
-{{else if b.Kind == "search"}}{{kind = t("blkKindSearch", "搜索框")}}
-{{else if b.Kind == "cta"}}{{kind = t("blkKindCta", "CTA 段")}}
-{{else if b.Kind == "trust"}}{{kind = t("blkKindTrust", "信任徽章")}}
-{{else if b.Kind == "brands"}}{{kind = t("blkKindBrands", "品牌墙")}}
-{{else if b.Kind == "contact"}}{{kind = t("blkKindContact", "联系方式")}}
-{{else if b.Kind == "about"}}{{kind = t("blkKindAbout", "关于我们")}}
-{{else if b.Kind == "banner"}}{{kind = t("blkKindBanner", "横幅")}}
-{{else if b.Kind == "grid"}}{{kind = t("blkKindGrid", "多栏布局")}}
-{{else if b.Kind == "snippet"}}{{kind = t("blkKindSnippet", "片段模板")}}{{end}}
+{{block blockRow(b, canBulk=false, canUpdate=false, canDelete=false, canViewMeta=false)}}
+{{hasActions := canUpdate || canDelete}}
+{{kind := ""}}
+<template x-switch="b.Kind">
+    <template x-case="header">{{kind = t("blkKindHeader", "页眉")}}</template>
+    <template x-case="footer">{{kind = t("blkKindFooter", "页脚")}}</template>
+    <template x-case="announcement">{{kind = t("blkKindAnn", "公告栏")}}</template>
+    <template x-case="sidebar">{{kind = t("blkKindSidebar", "侧边栏")}}</template>
+    <template x-case="breadcrumb">{{kind = t("blkKindCrumb", "面包屑")}}</template>
+    <template x-case="drawer">{{kind = t("blkKindDrawer", "抽屉导航")}}</template>
+    <template x-case="search">{{kind = t("blkKindSearch", "搜索框")}}</template>
+    <template x-case="cta">{{kind = t("blkKindCta", "CTA 段")}}</template>
+    <template x-case="trust">{{kind = t("blkKindTrust", "信任徽章")}}</template>
+    <template x-case="brands">{{kind = t("blkKindBrands", "品牌墙")}}</template>
+    <template x-case="contact">{{kind = t("blkKindContact", "联系方式")}}</template>
+    <template x-case="about">{{kind = t("blkKindAbout", "关于我们")}}</template>
+    <template x-case="banner">{{kind = t("blkKindBanner", "横幅")}}</template>
+    <template x-case="grid">{{kind = t("blkKindGrid", "多栏布局")}}</template>
+    <template x-case="snippet">{{kind = t("blkKindSnippet", "片段模板")}}</template>
+    <template x-default>{{kind = t("blkKindBlock", "区块")}}</template>
+</template>
 {{reuse := t("blkModeGlobal", "引用")}}
 {{if b.ReuseMode == "template"}}{{reuse = t("blkReuseModeTpl", "复制")}}{{end}}
 {{ref := "—"}}

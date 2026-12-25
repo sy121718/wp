@@ -12,6 +12,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -33,6 +34,13 @@ func blocksLayoutData(base map[string]any) map[string]any {
 			return true
 		}
 		return false
+	}
+	base["resource"] = func(path, method string) *pageview.Resource {
+		switch method + " " + path {
+		case "POST /api/block/create", "POST /api/block/delete", "POST /api/block/bulk-delete":
+			return &pageview.Resource{URL: path, Title: "区块"}
+		}
+		return nil
 	}
 	return base
 }
