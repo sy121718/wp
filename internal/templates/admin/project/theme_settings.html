@@ -41,17 +41,17 @@
         {{end}}
     </div>
     {{end}}{{end}}
-    <section class="card card-body theme-preview-card" data-theme-preview-card aria-label="{{ t("themePreviewAria", "主题实时预览（仅作用于预览区）") }}">
+    <section class="card card-body theme-preview-card" data-theme-preview-card aria-label="{{ t("thmPrevAria", "主题实时预览（仅作用于预览区）") }}">
         <div class="theme-preview-head">
-            <strong class="card-title">{{ t("themePreviewTitle", "实时预览") }}</strong>
-            <span class="hint">{{ t("themePreviewNote", "仅作用于下方样例卡片，不影响后台外壳及其他站点") }}</span>
+            <strong class="card-title">{{ t("thmPrevTitle", "实时预览") }}</strong>
+            <span class="hint">{{ t("thmPrevNote", "仅作用于下方样例卡片，不影响后台外壳及其他站点") }}</span>
         </div>
         <div class="theme-preview-stage" data-theme-preview-scope>
             <div class="theme-preview-surface">
                 <h3 class="theme-preview-heading">{{.ThemeName}}</h3>
-                <p class="theme-preview-body">{{ t("themePreviewBody", "预览颜色、字号、圆角对按钮、输入框与卡片的影响。") }} <a class="theme-preview-link" href="#theme-settings-form">{{ t("themePreviewLink", "示例链接") }}</a></p>
+                <p class="theme-preview-body">{{ t("thmPrevBody", "预览颜色、字号、圆角对按钮、输入框与卡片的影响。") }} <a class="theme-preview-link" href="#theme-settings-form">{{ t("thmPrevLink", "示例链接") }}</a></p>
                 <div class="theme-preview-controls">
-                    <input type="text" class="theme-preview-input" value="{{ t("themePreviewField", "示例输入框") }}" readonly aria-label="{{ t("themePreviewField", "示例输入框") }}">
+                    <input type="text" class="form-input theme-preview-input" value="{{ t("thmPrevField", "示例输入框") }}" readonly aria-label="{{ t("thmPrevField", "示例输入框") }}">
                     <button type="button" class="theme-preview-btn">{{ t("themePreviewBtn", "主按钮") }}</button>
                 </div>
             </div>

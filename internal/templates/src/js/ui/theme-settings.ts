@@ -102,8 +102,8 @@
 
         // 实时隔离预览 + 继承/覆盖标识 + 单项复位 + 放弃未保存变更。
         // 所有自定义属性只写入 [data-theme-preview-scope] 节点自身，绝不污染 :root 或后台外壳。
-        var previewScope = document.querySelector<HTMLElement>('[data-theme-preview-scope]');
-        var discardBtn = document.querySelector<HTMLButtonElement>('[data-theme-discard]');
+        var previewScope = typeof document.querySelector === 'function' ? document.querySelector<HTMLElement>('[data-theme-preview-scope]') : null;
+        var discardBtn = typeof document.querySelector === 'function' ? document.querySelector<HTMLButtonElement>('[data-theme-discard]') : null;
         var initialSnapshot: Record<string, string> = Object.create(null);
         var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name*="."]'));
 

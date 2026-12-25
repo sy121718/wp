@@ -3387,6 +3387,46 @@
       "remark": "157 user/order fragments"
     },
     {
+      "key": "uiActMore",
+      "value": "更多",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "uiCmdOpen",
+      "value": "快捷命令",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "uiColDensComf",
+      "value": "舒适",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensComp",
+      "value": "紧凑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensGrp",
+      "value": "表格密度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiColPinActions",
       "value": "悬浮右侧操作",
       "scope": "admin_ui",
@@ -3411,38 +3451,6 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
-      "key": "uiColVisGroup",
-      "value": "显示列",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiColDensityGroup",
-      "value": "表格密度",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiColDensityComfort",
-      "value": "舒适",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiColDensityCompact",
-      "value": "紧凑",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
       "key": "uiColReset",
       "value": "重置列设置",
       "scope": "admin_ui",
@@ -3459,28 +3467,12 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
-      "key": "uiFilterSummary",
-      "value": "已选条件",
+      "key": "uiColVisGroup",
+      "value": "显示列",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiFilterClearAll",
-      "value": "清空筛选",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiCmdOpen",
-      "value": "快捷命令",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/product/product_edit.html"
     },
     {
       "key": "uiDelConfirm",
@@ -3537,12 +3529,28 @@
       "remark": ""
     },
     {
+      "key": "uiFilterSummary",
+      "value": "已选条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiFilterTo",
       "value": "结束日期",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "uiFltClrAll",
+      "value": "清空筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
     },
     {
       "key": "uiOpSuccess",

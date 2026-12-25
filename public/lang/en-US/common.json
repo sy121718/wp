@@ -3291,6 +3291,46 @@
       "remark": "157 user/order fragments"
     },
     {
+      "key": "uiActMore",
+      "value": "More",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "uiCmdOpen",
+      "value": "Commands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "uiColDensComf",
+      "value": "Comfortable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensComp",
+      "value": "Compact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColDensGrp",
+      "value": "Table density",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiColPinActions",
       "value": "Pin actions",
       "scope": "admin_ui",
@@ -3315,38 +3355,6 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
-      "key": "uiColVisGroup",
-      "value": "Visible columns",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiColDensityGroup",
-      "value": "Table density",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiColDensityComfort",
-      "value": "Comfortable",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiColDensityCompact",
-      "value": "Compact",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
       "key": "uiColReset",
       "value": "Reset columns",
       "scope": "admin_ui",
@@ -3363,28 +3371,12 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
-      "key": "uiFilterSummary",
-      "value": "Active filters",
+      "key": "uiColVisGroup",
+      "value": "Visible columns",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiFilterClearAll",
-      "value": "Clear all",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/layout.html"
-    },
-    {
-      "key": "uiCmdOpen",
-      "value": "Commands",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/product/product_edit.html"
     },
     {
       "key": "uiDelConfirm",
@@ -3441,12 +3433,28 @@
       "remark": ""
     },
     {
+      "key": "uiFilterSummary",
+      "value": "Active filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiFilterTo",
       "value": "End date",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "uiFltClrAll",
+      "value": "Clear all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
     },
     {
       "key": "uiInternalErr",

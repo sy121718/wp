@@ -938,3 +938,14 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 - 运行期归属与安全兜底：`request.ts` 使用私有 `statusOf(owner)`，`native-form.ts` 使用私有 `statusBoxOf(form)`（保持 `WBUI.writeBase` 键集合契约不变），两者均跳过 `.hidden-form` 与隐藏祖先节点；同一宿主有多个候选状态区时不猜测归属而回退 `toast` 一次；共享反馈区通过独立 `statusGenerations` 分代保护，旧请求晚到（失败、成功或异步网络失败）或换宿主重挂不得覆盖/清空新提示、误滚动或抢焦点，同时不吞掉自身 `target` 内容交换。当 `errorBox === target` 时成功交换不再清空/隐藏新写入的 HTML。动态 `:confirm` 运行期为空/空白/缺失或手写仅 `data-confirm-danger` 时，`resource.html`（`uiDangerAsk`）与 `confirm.ts` 均强制弹出危险确认，绝不静默放行。
 - 回归测试：`pkg/view/jet`（`TestResourceActionA0ScenariosAndDiagnostics`、`TestResourceActionBodyDuplicateHooksDiagnostic`、`TestResourceActionDangerConfirmDynamicFallback`）、`internal/templates`（`-tags uitest -run '^TestXAction(A0Candidate|DangerConfirmSafety|SharedHostFeedbackRace|SixSampleParity)Browser$'`）、`pkg/builder`（`-tags uitest -run '^TestSiteThemeIsolationAndOfflineArtifactBrowser$'`）。二期三张工作表与对照报告见 [docs/ui-design-system-ii/](ui-design-system-ii/)。
 
+### 11.6 三期六组成熟组件能力与真实业务试点
+
+三期交付台账见 [docs/ui-design-system-iii/](ui-design-system-iii/)（`研究对照.tsv`、`组件与微交互.tsv`、`六组能力验收.tsv`、`回归与性能.tsv`）：
+
+- **A 高级表格**（`/admin/products`、`/admin/inventory/warehouses`、`/admin/menus`）：使用稳定非文案 `data-col-key`（忽略旧版数字位置索引）；提供指针/键盘列宽调整（`ArrowLeft/Right`、`Shift` 加速、`Home/Enter`/双击复位、`Escape`/取消恢复）与 `comfortable/compact` 密度切换及一键复位；存储不可用时回退本页内存；提供已用筛选条件摘要与单项移除（保留 `project`/`site` 范围）。
+- **B 长表单纠错与动态行**（`/admin/products/edit`、`/admin/orders/new`）：`request.ts` 从 422 Action JSON 渲染可点击错误摘要，自动展开非权限 `<details>` 与 `[role="tabpanel"]` 并聚焦首错（`data-authz-hidden`/`data-permission-hidden` 严禁展开），支持动态行索引错误键与逐字段清除，有可见错误区时不重复弹 toast；`order_lines.ts` 支持上下重排与删除清错。
+- **C 资源选择与搜索**（`select.ts`、`mediafield.ts`）：补齐 IME 组合输入保护、`AbortController` 取消过期请求、加载失败重试按钮、多选清空与取消焦点恢复；`ui.css` 为 `[data-closing]` 退出层增加 `pointer-events: none` 防止拦截紧随其后的点击。
+- **D 工具栏与命令入口**（`/admin/products/edit`）：`priority_toolbar.ts` 接入真实业务页，补齐方向键漫游、禁用项跳过、激活点透传与 `Esc` 焦点恢复，并提供仅搜索当前工具栏动作的快捷命令入口（`[data-wb-cmd-trigger]` / `Ctrl+K`，保护 IME，不劫持 `Ctrl+F`）。
+- **E 画布精调与复位**（`pkg/builder/editor`）：`spacingControl` 接入 `WBUI.scrub` 并区分 `zero`/`inherited`/`override`，四向联动与设备覆盖复位各自合并为 1 条语义历史；`colorControl` 仅在 `final=true` 提交历史并新增一键复位圆点。
+- **F 主题设置与隔离预览**（`/admin/themes/settings`）：新增仅写入 `[data-theme-preview-scope]` 的实时样例预览卡（安全值过滤，不污染后台外壳）、继承/覆盖标识、单项复位与「放弃未保存变更」。
+

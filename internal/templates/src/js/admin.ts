@@ -1151,8 +1151,9 @@
             if (!saved) { return out; }
             var parsed = JSON.parse(saved) as Record<string, unknown> | null;
             if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { return out; }
-            Object.keys(parsed).forEach(function (k) {
-                var val = parsed[k];
+            const map = parsed;
+            Object.keys(map).forEach(function (k) {
+                var val = map[k];
                 if (typeof val === 'number' && isFinite(val) && val > 0) {
                     out[k] = clampWidth(val);
                 }

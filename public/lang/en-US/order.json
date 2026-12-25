@@ -3873,8 +3873,8 @@
       "remark": "admin/order/order_new.html: 明细行上限提示 ②（拼接段，中英均以空格开头）"
     },
     {
-      "key": "ordLineRemove",
-      "value": "Remove this line",
+      "key": "ordLineMoveDown",
+      "value": "Move row down",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "admin.order",
@@ -3889,16 +3889,8 @@
       "remark": "admin/order/order_new.html"
     },
     {
-      "key": "ordLineMoveDown",
-      "value": "Move row down",
-      "scope": "admin_ui",
-      "httpCode": 0,
-      "category": "admin.order",
-      "remark": "admin/order/order_new.html"
-    },
-    {
-      "key": "ordNewJumpNav",
-      "value": "Form sections",
+      "key": "ordLineRemove",
+      "value": "Remove this line",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "admin.order",
@@ -4183,6 +4175,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/order_new.html: 表单区标题「商品明细」"
+    },
+    {
+      "key": "ordNewJumpNav",
+      "value": "Form sections",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
     },
     {
       "key": "ordNewOptAvail",

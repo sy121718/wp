@@ -1,0 +1,76 @@
+# 注意：任务书提及“随附 TSV”，本表保留一期 shadcn-66-audit.tsv 全部 66 项编号 + dawnui-audit.tsv 8 个模块与核心分类，按三期结论标注：已实测复用 / 本期补齐 / 专用能力 / 暂缓 / 不适用。
+类型	原始编号	名称	三期判定	所属组	实际路径与消费者	测试证据	备注/暂缓与重启条件
+shadcn66	1	Accordion	已实测复用	B	原生 <details>/<summary>（product_edit.html #pd-seo 等）	long-form-errors-browser.test.cjs	支持跨折叠区错误定位展开（非权限区）
+shadcn66	2	Alert	已实测复用	B	alert_shell.html	cmd/ui-showcase/main_test.go	—
+shadcn66	3	Alert Dialog	已实测复用	—	confirm.ts	TestXActionDangerConfirmSafetyBrowser	二期危险确认回归保留
+shadcn66	4	Aspect Ratio	暂缓	—	ui/aspect_lock.jet	ui_css_test.go	缺高频业务消费者；业务页提出需求时重启
+shadcn66	5	Attachment	已实测复用	C	attachment_pick.ts（调拨凭证多选）	—	展示名与 submitted attachmentIds 分离
+shadcn66	6	Avatar	暂缓	—	原生 img	—	低频；需要统一头像规范时重启
+shadcn66	7	Badge	已实测复用	A/F	badge.html / x-badge	TestNativeTableColumnPermissions	—
+shadcn66	8	Breadcrumb	暂缓	—	原生 nav	—	保持原生语义
+shadcn66	9	Bubble	不适用	—	无	—	本期不引入聊天平台
+shadcn66	10	Button	已实测复用	全组	ui.css .btn / ui/button.jet	design-system-browser.test.cjs	—
+shadcn66	11	Button Group	已实测复用	D	split_button.jet / split_button.ts	design-system-browser.test.cjs	无次操作自动隐藏空箭头
+shadcn66	12	Calendar	已实测复用	A	daterange.ts	daterange-browser.test.cjs	—
+shadcn66	13	Card	已实测复用	F	card_shell.html / theme-preview-card	theme-settings-browser.test.cjs	—
+shadcn66	14	Carousel	不适用	—	无	—	无后台需求
+shadcn66	15	Chart	暂缓	—	budget_gauge/spending_donut/dot_bars	—	任务书明确不引入新图表引擎
+shadcn66	16	Checkbox	已实测复用	A	checkbox.jet / x-row-check	tree-table.test.cjs	—
+shadcn66	17	Code Block	暂缓	—	原生 pre/code	—	不引入高亮库
+shadcn66	18	Collapsible	已实测复用	B	原生 <details>/<summary>	long-form-errors-browser.test.cjs	—
+shadcn66	19	Combobox	本期补齐	C	select.ts（搜索型单选/多选）	resource-picker-browser.test.cjs	补齐 IME 保护与 [data-closing] 防穿透
+shadcn66	20	Command	本期补齐	D	priority_toolbar.ts（[data-wb-cmd-trigger]）	toolbar-command-browser.test.cjs	仅收集当前工具栏动作，禁遍历路由
+shadcn66	21	Context Menu	暂缓	—	无	—	避免与原生右键菜单冲突
+shadcn66	22	Data Table	本期补齐	A	admin.ts + table_shell.html（products/warehouses/menus）	table-advanced-browser.test.cjs	稳定 col-key、列宽/键盘/复位、密度、筛选摘要
+shadcn66	23	Date Picker	已实测复用	A	原生 input[type=date] + daterange.ts	daterange-browser.test.cjs	—
+shadcn66	24	Dialog	已实测复用	C/D	modal.ts / media-pick-mask	resource-picker-browser.test.cjs	—
+shadcn66	25	Direction	已实测复用	—	CSS 逻辑属性	design-system-browser.test.cjs	—
+shadcn66	26	Drawer	已实测复用	—	drawer.ts / drawer_shell.html	write-base-browser.test.cjs	—
+shadcn66	27	Dropdown Menu	已实测复用	D	dropdown_menu_shell.html / dropdown.ts	design-system-browser.test.cjs	—
+shadcn66	28	Empty	已实测复用	A/C	empty_state_shell.html / mediafield.ts	resource-picker-browser.test.cjs	区分空结果与失败重试
+shadcn66	29	Field	本期补齐	B/F	form_field.html / request.ts / theme-settings.ts	long-form-errors-browser.test.cjs; theme-settings-browser.test.cjs	逐字段清除、可点击摘要、继承/覆盖标识
+shadcn66	30	Typography	已实测复用	F	theme.css / ui.css	theme-settings-browser.test.cjs	—
+shadcn66	31	Hover Card	已实测复用	A	hovercard.ts（products 变体/库存速览）	design-system-browser.test.cjs	—
+shadcn66	32	Input	已实测复用	B/E	ui.css .form-input	precision-controls.test.cjs	—
+shadcn66	33	Input Group	暂缓	—	stepper.jet	design-system-browser.test.cjs	展示夹具可用，业务表单暂无强制需求
+shadcn66	34	Input OTP	不适用	—	无	—	无需求
+shadcn66	35	Item	暂缓	—	原生列表语义	—	无需额外抽象
+shadcn66	36	Kbd	已实测复用	D	原生 <kbd class="wb-pbar-kbd">	toolbar-command-browser.test.cjs	命令入口与工具栏快捷键提示
+shadcn66	37	Label	已实测复用	B	原生 <label> + x-field	pkg/view/jet	—
+shadcn66	38	Marker	不适用	—	无	—	无需求
+shadcn66	39	Menubar	不适用	—	无	—	侧栏+顶栏布局
+shadcn66	40	Message	不适用	—	无	—	不建通用聊天平台
+shadcn66	41	Message Scroller	不适用	—	无	—	同上
+shadcn66	42	Native Select	已实测复用	A/C	.form-select	design-system-browser.test.cjs	—
+shadcn66	43	Navigation Menu	专用能力	—	sidebar.html	TestMenuTreeTableBrowser	后台导航专用
+shadcn66	44	Pagination	已实测复用	A	pagination.html（服务端分页事实）	table-advanced-browser.test.cjs	禁客户端全量替代
+shadcn66	45	Popover	本期补齐	C	primitives.ts + ui.css [data-closing]	primitives.test.cjs; resource-picker-browser.test.cjs	退出动画层不再拦截指针事件
+shadcn66	46	Progress	暂缓	—	scan_ring.jet / request-progress	—	现有够用
+shadcn66	47	Questionnaire	不适用	—	无	—	无需求
+shadcn66	48	Radio Group	已实测复用	A	radio.jet / 密度选择组	table-advanced-browser.test.cjs	—
+shadcn66	49	Resizable	专用能力	E	工作台分割条 / 表格列宽手柄	table-advanced-browser.test.cjs	—
+shadcn66	50	Scroll Area	已实测复用	A	.table-scroll	table-advanced-browser.test.cjs	—
+shadcn66	51	Select	本期补齐	C	select.ts（IME/Esc 焦点恢复）	resource-picker-browser.test.cjs	—
+shadcn66	52	Separator	已实测复用	A	ui.css / 列宽 role=separator	table-advanced-browser.test.cjs	—
+shadcn66	53	Sheet	已实测复用	—	drawer_shell.html	write-base-browser.test.cjs	—
+shadcn66	54	Sidebar	专用能力	—	sidebar.html	TestFollowupReviewPageBrowser	—
+shadcn66	55	Skeleton	已实测复用	—	skeleton.html	cmd/ui-showcase/main_test.go	—
+shadcn66	56	Slider	已实测复用	E	vernier_range.jet / vernier.ts	design-system-browser.test.cjs	—
+shadcn66	57	Spinner	已实测复用	—	spinner.jet	design-system-browser.test.cjs	—
+shadcn66	58	Switch	暂缓	—	switch.jet / guarded_switch.ts	design-system-browser.test.cjs	展示夹具已通过；待真实写开关试点
+shadcn66	59	Table	本期补齐	A	table_shell.html / products / warehouses / menus	table-advanced-browser.test.cjs	—
+shadcn66	60	Tabs	已实测复用	B	tabs_shell.html / tabs.ts	long-form-errors-browser.test.cjs	错误摘要可跨隐藏页签定位
+shadcn66	61	Textarea	已实测复用	B	ui.css .form-textarea	write-base-browser.test.cjs	—
+shadcn66	62	Toast	已实测复用	B	toast.ts	long-form-errors-browser.test.cjs	有可见错误区时不重复播报
+shadcn66	63	Toggle	暂缓	—	原生 button[aria-pressed]	—	低频
+shadcn66	64	Toggle Group	已实测复用	A	segmented.jet	segmented_and_feedback.test.cjs	—
+shadcn66	65	Tooltip	已实测复用	A	hovercard.ts	design-system-browser.test.cjs	—
+shadcn66	66	Trace	不适用	—	无	—	日志走列表/抽屉
+dawnui_mod	M1	split_button.ts	已实测复用	D	pkg/view/ui/src/js/ui/split_button.ts	design-system-browser.test.cjs	无次项隐藏空箭头
+dawnui_mod	M2	scrub.ts	本期补齐	E	spacing.ts / responsive.ts	precision-controls.test.cjs	四向间距输入已接入
+dawnui_mod	M3	vernier.ts	已实测复用	E	responsive.ts / base.ts	design-system-browser.test.cjs	—
+dawnui_mod	M4	reset_dot.ts	本期补齐	E	color.ts / responsive.ts	precision-controls.test.cjs	颜色覆盖一键复位
+dawnui_mod	M5	swipe_check.ts	已实测复用	A	table[data-selectable]	design-system-browser.test.cjs	跳过 touch 防误选
+dawnui_mod	M6	guarded_switch.ts	暂缓	—	展示夹具	design-system-browser.test.cjs	待真实危险开关场景
+dawnui_mod	M7	check_count.ts	已实测复用	A	批量条计数	ui_micro_controls.test.cjs	排除隐藏/禁用行
+dawnui_mod	M8	priority_toolbar.ts	本期补齐	D	product_edit.html（真实业务页）	toolbar-command-browser.test.cjs	0→1 真实业务消费者 + 命令面板

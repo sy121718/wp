@@ -1,0 +1,21 @@
+# 第三期回归与性能台账（起始提交 fe67acd85 → 最终提交 93abfb654 + 词条修复提交）
+编号	检查项	类型	结果	命令与核心数据	备注
+H01	交接反例1：x-action 正文 textarea 裸 JSON 花括号	交接复核	通过	go test -count=1 -v ./pkg/view/jet -run '^TestResourceAction' (0.014s)	fe67acd85 已包含修复，无死循环
+H02	交接反例2：独立 data-write-host 同名 div 嵌套边界	交接复核	通过	TestResourceActionBodyNestedHostBoundary PASS	同上
+H03	交接反例3：主表单含独立子宿主 422 归属隔离	交接复核	通过	TestXActionNestedHostFeedbackOwnershipBrowser PASS (0.58s)	子宿主状态/结果未被借用或清空
+H04	matrixdigits TS 诊断基线	TS 检查	基线保留	pkg/builder/components/matrixdigits/enhance.ts(139,29) & (140,29) TS18047	tsconfig.declarations.json 零错误，未关闭类型检查
+F07/X08	真实隔离业务库权限撤销直请求读回	受阻	受阻	未启动隔离业务库 debug 服务（scripts/ui-gate.sh 未跑）	已通过夹具渲染剪枝与模拟拒绝测试，不冒充真实 DB 撤权读回
+P01	admin-ui.bundle.min.js.gz 体积变化	资产成本	已记录	fe67acd85: 81,417 B → 第三期: 87,204 B (+5,787 B gz)	含 A(表列宽/密度/筛选摘要)+B(错误摘要/跨区定位)+C(IME/中止/重试)+D(溢出键盘/命令面板)
+P02	admin.js.gz 体积变化	资产成本	已记录	第三期: 16,879 B gz	A 组稳定列标识与列宽/密度/筛选摘要
+P03	theme-settings.js.gz 体积变化	资产成本	已记录	第三期: 2,158 B gz	F 组实时预览/继承覆盖/复位/放弃变更
+P04	theme.min.css.gz / ui.min.css.gz	资产成本	已记录	theme.min.css.gz: 28,693 B; ui.min.css.gz: 15,865 B	无新第三方字体/图标/依赖引入
+P05	无交互访客页离线产物	隔离成本	通过	TestSiteThemeIsolationAndOfflineArtifactBrowser PASS (0.47s)	零后台脚本、零外站请求
+R_UI	二期全量 uitest 浏览器回归	浏览器	通过	TestXAction*/TestReview*/TestBatch1*/TestFollowup*/TestMenuTreeTableBrowser/TestContentTableBrowser/TestBuilderThemeCombinationBrowser/TestSiteThemeIsolationAndOfflineArtifactBrowser 全绿	Chromium 158
+R_DS	展示页与微交互浏览器回归	浏览器	通过	design-system-browser.test.cjs PASS (6.76s)	含明暗、减动效、键盘、390px 触屏
+R_A	A 组高级表格浏览器验收	浏览器	通过	table-advanced-browser.test.cjs PASS (684ms); tree-table.test.cjs 5/5 PASS	权限/语言切换、旧索引忽略、列宽取消/复位、存储降级
+R_B	B 组长表单纠错浏览器验收	浏览器	通过	long-form-errors-browser.test.cjs PASS (489ms); write-base-browser.test.cjs 24/24 PASS	摘要跳转、权限禁展开、逐字段清除、无三重播报、行重排
+R_C	C 组资源选择与搜索浏览器验收	浏览器	通过	resource-picker-browser.test.cjs PASS (2.06s); primitives.test.cjs PASS; media-gallery.test.cjs PASS	IME、中止、重试、取消焦点、退出层防穿透
+R_D	D 组溢出工具栏与命令入口验收	浏览器	通过	toolbar-command-browser.test.cjs PASS (460ms)	窄屏折叠、激活点、禁用跳过、Ctrl+K、不劫持 Ctrl+F
+R_E	E 组画布精调与复位单测	单测	通过	precision-controls.test.cjs + nav-panel.test.cjs 3/3 PASS; pkg/builder/editor PASS	单条语义历史、零/继承/覆盖区分、切对象隔离
+R_F	F 组主题预览与隔离验收	浏览器+Go	通过	theme-settings-browser.test.cjs PASS (334ms); ThemeSettings* 4/4 PASS	作用域隔离、非法值拦截、单项复位、放弃变更
+G_C07	冷暖五样本浏览器基准（fe67acd85 vs HEAD）	性能	待补注	可运行 python3 scripts/browser-perf/run.py --out /tmp/gowp-perf-iii --samples 5 fe67acd85 HEAD	本次未跑五样本冷暖基准，已在资产字节列如实记录增量
