@@ -1,0 +1,389 @@
+package aihttp
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"go_wp/internal/middleware/builtin"
+	aicontract "go_wp/internal/module/ai/contract"
+	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/response"
+	"go_wp/pkg/web"
+)
+
+type aiWorkbenchHandle struct {
+	svc      *aiservice.Service
+	sessions *aiservice.SessionService
+	tasks    *aiservice.TaskService
+	tools    *aiservice.OpenAPIToolProvider
+	wbCtx    aicontract.WorkbenchContextPort
+}
+
+func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
+	ctx := c.Request().Context()
+	projectID := strings.TrimSpace(c.Request().URL.Query().Get("projectId"))
+
+	providers := []aidto.Provider{}
+	if h.svc != nil {
+		if list, err := h.svc.ListWorkbenchProviders(ctx); err == nil {
+			providers = list
+		}
+	}
+	defProv, defModel, _ := aicontract.PickDefaultChatModel(providers, "", "")
+
+	toolItems := []aidto.WorkbenchToolItem{}
+	if h.tools != nil {
+		for _, sp := range h.tools.Specs() {
+			toolItems = append(toolItems, aidto.WorkbenchToolItem{
+				Name:        sp.Name,
+				Description: sp.Description,
+			})
+		}
+	}
+
+	projects := []aidto.WorkbenchProjectItem{}
+	skills := []aidto.WorkbenchSkillItem{}
+	if h.wbCtx != nil {
+		if ps, err := h.wbCtx.ListProjects(ctx); err == nil {
+			for _, p := range ps {
+				projects = append(projects, aidto.WorkbenchProjectItem{ID: p.ID, Name: p.Name})
+			}
+			if projectID == "" && len(projects) > 0 {
+				projectID = projects[0].ID
+			}
+		}
+		if projectID != "" {
+			if sks, err := h.wbCtx.ListSkills(ctx, projectID); err == nil {
+				for _, sk := range sks {
+					skills = append(skills, aidto.WorkbenchSkillItem{
+						Key:         sk.Key,
+						Name:        sk.Name,
+						Description: sk.Description,
+						Tools:       sk.Tools,
+					})
+				}
+			}
+		}
+	}
+
+	return &aidto.WorkbenchBootstrapResp{
+		Providers:       providers,
+		DefaultProvider: defProv,
+		DefaultModel:    defModel,
+		Tools:           toolItems,
+		Skills:          skills,
+		Projects:        projects,
+		ReasoningLevels: []string{
+			aiservice.ReasoningEffortAuto,
+			aiservice.ReasoningEffortLow,
+			aiservice.ReasoningEffortMedium,
+			aiservice.ReasoningEffortHigh,
+			aiservice.ReasoningEffortXHigh,
+		},
+		ExecutionModes: []string{
+			aiservice.ExecModeReadOnly,
+			aiservice.ExecModeConfirm,
+			aiservice.ExecModeDraftOnly,
+		},
+	}, nil
+}
+
+func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
+	uid := int64(builtin.CurrentUserID(c))
+	if uid <= 0 {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+	}
+	q, err := binding.Query[aidto.WorkbenchContextQueryReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if h.sessions == nil {
+		return nil, facing.WithStatus(facing.New(aienums.ErrSessionChatUnavailable), http.StatusServiceUnavailable)
+	}
+	var win int64
+	if h.svc != nil && (strings.TrimSpace(q.ProviderKey) != "" || strings.TrimSpace(q.Model) != "") {
+		win = h.svc.ContextWindowOf(c.Request().Context(), q.ProviderKey, q.Model)
+	}
+	return h.sessions.ContextStatus(c.Request().Context(), q.SessionID, uid, q.ProviderKey, q.Model, win)
+}
+
+func (h *aiWorkbenchHandle) Compact(c *web.Ctx) (any, error) {
+	uid := int64(builtin.CurrentUserID(c))
+	if uid <= 0 {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+	}
+	req, err := binding.JSON[aidto.WorkbenchCompactReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if h.sessions == nil {
+		return nil, facing.WithStatus(facing.New(aienums.ErrSessionChatUnavailable), http.StatusServiceUnavailable)
+	}
+	var win int64
+	if h.svc != nil && (strings.TrimSpace(req.ProviderKey) != "" || strings.TrimSpace(req.Model) != "") {
+		win = h.svc.ContextWindowOf(c.Request().Context(), req.ProviderKey, req.Model)
+	}
+	return h.sessions.AutoCompactSession(c.Request().Context(), req.SessionID, uid, req.ProviderKey, req.Model, "manual", aiservice.DefaultKeepRecent, win)
+}
+
+func (h *aiWorkbenchHandle) TaskTurns(c *web.Ctx) (any, error) {
+	uid := int64(builtin.CurrentUserID(c))
+	if uid <= 0 {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+	}
+	taskID := strings.TrimSpace(c.Param("id"))
+	task, err := h.tasks.Get(c.Request().Context(), uid, taskID)
+	if err != nil {
+		return nil, err
+	}
+	items := []aidto.SessionEventItem{}
+	var ctxStatus *aidto.SessionContextStatusResp
+	if task.SessionID > 0 && h.sessions != nil {
+		if rows, _, lerr := h.sessions.ListEvents(c.Request().Context(), task.SessionID, 1, 200, uid); lerr == nil {
+			for _, it := range rows {
+				if it.Kind == string(aienums.EventKindCompactStart) || it.Kind == string(aienums.EventKindCompactEnd) {
+					continue
+				}
+				items = append(items, it)
+			}
+		}
+		if cs, cerr := h.sessions.ContextStatus(c.Request().Context(), task.SessionID, uid, "", "", 0); cerr == nil {
+			ctxStatus = cs
+		}
+	}
+	return &aidto.WorkbenchTurnsResp{
+		Task:      task,
+		SessionID: task.SessionID,
+		Items:     items,
+		Context:   ctxStatus,
+	}, nil
+}
+
+// Stream 是首页 AI 工作台的真实 SSE 流式执行入口（串联供应商/模型/思考力度/权限档位/上下文压缩/技能与任务状态）。
+func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
+	uid := int64(builtin.CurrentUserID(c))
+	if uid <= 0 {
+		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed}))
+		return
+	}
+	req, err := binding.JSON[aidto.WorkbenchStreamReq](c)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabEmptyInput}))
+		return
+	}
+	input := strings.TrimSpace(req.Input)
+	if input == "" {
+		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabEmptyInput}))
+		return
+	}
+	ctx := c.Request().Context()
+	if h.sessions == nil || h.svc == nil {
+		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabNoModel}))
+		return
+	}
+
+	providerKey := strings.TrimSpace(req.ProviderKey)
+	model := strings.TrimSpace(req.Model)
+	if providerKey == "" || model == "" {
+		list, _ := h.svc.ListWorkbenchProviders(ctx)
+		defP, defM, ok := aicontract.PickDefaultChatModel(list, providerKey, model)
+		if !ok {
+			writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabNoModel}))
+			return
+		}
+		providerKey, model = defP, defM
+	}
+
+	rawImgs, _ := json.Marshal(req.Images)
+	rawLabels, _ := json.Marshal(req.ImageLabels)
+	images, labels, imgErr := parseFabImages(string(rawImgs), string(rawLabels))
+	if imgErr != nil {
+		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: imgErr.Key}))
+		return
+	}
+
+	taskID := strings.TrimSpace(req.TaskID)
+	sessionID := req.SessionID
+	if taskID == "" && h.tasks != nil {
+		created, cerr := h.tasks.Create(ctx, uid, &aidto.TaskCreateReq{
+			SessionID:   sessionID,
+			ProjectID:   strings.TrimSpace(req.ProjectID),
+			SiteID:      strings.TrimSpace(req.SiteID),
+			SourceEntry: "home_workbench",
+			Goal:        input,
+		})
+		if cerr == nil && created != nil {
+			taskID = created.ID
+		}
+	} else if taskID != "" && h.tasks != nil {
+		task, gerr := h.tasks.Get(ctx, uid, taskID)
+		if gerr != nil {
+			writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed}))
+			return
+		}
+		if sessionID <= 0 && task.SessionID > 0 {
+			sessionID = task.SessionID
+		}
+	}
+
+	flush := workbenchStreamFlusher(c)
+	flush(aidto.WorkbenchStreamChunk{
+		Kind:        "meta",
+		TaskID:      taskID,
+		SessionID:   sessionID,
+		ProviderKey: providerKey,
+		Model:       model,
+	})
+
+	composedInput := h.composeWorkbenchInput(ctx, uid, req, input)
+	streamCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	hasPendingConfirm := false
+	sessionKey := ""
+	if sessionID <= 0 {
+		if taskID != "" {
+			sessionKey = "wb-task:" + taskID
+		} else {
+			sessionKey = fabSessionKeyOf(uid)
+		}
+	}
+
+	res, serr := h.sessions.SendMessageStream(streamCtx, aidto.SendMessageReq{
+		SessionID:           sessionID,
+		SessionKey:          sessionKey,
+		ProviderKey:         providerKey,
+		Model:               model,
+		AllowModelSwitch:    true,
+		Input:               composedInput,
+		UserText:            input,
+		Images:              images,
+		ImageLabels:         labels,
+		ReasoningEffort:     strings.TrimSpace(req.ReasoningEffort),
+		ExecutionMode:       aiservice.NormalizeExecutionMode(req.ExecutionMode),
+		AutoCompact:         req.AutoCompact,
+		CompactThresholdPct: req.CompactThresholdPct,
+		UserID:              uid,
+	}, func(ev aiservice.StreamEvent) {
+		if ev.ActionConfirm != nil {
+			hasPendingConfirm = true
+		}
+		if !flush(aidto.WorkbenchStreamChunk{
+			Kind:          ev.Kind,
+			TaskID:        taskID,
+			SessionID:     sessionID,
+			Text:          ev.Text,
+			ActionConfirm: ev.ActionConfirm,
+			Preview:       ev.Preview,
+			Compact:       ev.Compact,
+		}) {
+			cancel()
+		}
+	})
+
+	if serr != nil {
+		if h.tasks != nil && taskID != "" {
+			_ = h.tasks.MarkTurnOutcome(ctx, uid, taskID, aiservice.TaskStatusFailed, serr.Error())
+		}
+		msg := response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed})
+		if serr == aiservice.ErrContextLengthExceeded {
+			msg = "上下文超出当前模型窗口上限，且自动压缩未能释放足够空间。请新建任务或切换更大窗口模型。"
+		}
+		flush(aidto.WorkbenchStreamChunk{Kind: "error", TaskID: taskID, Text: msg})
+		return
+	}
+
+	finalSessionID := res.Session.ID
+	if h.tasks != nil && taskID != "" {
+		_ = h.tasks.AttachSession(ctx, uid, taskID, finalSessionID)
+		nextStatus := aiservice.TaskStatusCompleted
+		if hasPendingConfirm {
+			nextStatus = aiservice.TaskStatusWaitingConfirm
+		}
+		_ = h.tasks.MarkTurnOutcome(ctx, uid, taskID, nextStatus, res.AssistantEvent.Content)
+	}
+
+	var ctxStatus *aidto.SessionContextStatusResp
+	if cs, cerr := h.sessions.ContextStatus(ctx, finalSessionID, uid, providerKey, model, h.svc.ContextWindowOf(ctx, providerKey, model)); cerr == nil {
+		ctxStatus = cs
+		flush(aidto.WorkbenchStreamChunk{Kind: "context", TaskID: taskID, SessionID: finalSessionID, Context: cs})
+	}
+	flush(aidto.WorkbenchStreamChunk{
+		Kind:        "done",
+		TaskID:      taskID,
+		SessionID:   finalSessionID,
+		ProviderKey: providerKey,
+		Model:       model,
+		Text:        strings.TrimSpace(res.AssistantEvent.Content),
+		Context:     ctxStatus,
+	})
+}
+
+func (h *aiWorkbenchHandle) composeWorkbenchInput(ctx context.Context, uid int64, req *aidto.WorkbenchStreamReq, input string) string {
+	var b strings.Builder
+	proj := strings.TrimSpace(req.ProjectID)
+	site := strings.TrimSpace(req.SiteID)
+	note := strings.TrimSpace(req.ContextNote)
+	skillKey := strings.TrimSpace(req.SkillKey)
+	if proj != "" || site != "" {
+		b.WriteString("（作用域：")
+		if proj != "" {
+			b.WriteString("projectId=" + proj)
+		}
+		if site != "" {
+			if proj != "" {
+				b.WriteString(", ")
+			}
+			b.WriteString("siteId=" + site)
+		}
+		b.WriteString("）\n")
+	}
+	if note != "" {
+		b.WriteString("（附加上下文：" + note + "）\n")
+	}
+	if skillKey != "" {
+		b.WriteString(fmt.Sprintf("（优先使用技能：%s）\n", skillKey))
+		if skillKey == "knowledge_search" && h.wbCtx != nil && proj != "" {
+			params, _ := json.Marshal(map[string]any{"query": input, "limit": 5})
+			if out, err := h.wbCtx.RunSkill(ctx, proj, skillKey, string(params), uint64(uid)); err == nil && strings.TrimSpace(out) != "" {
+				b.WriteString("（知识检索结果：\n" + out + "\n）\n")
+			}
+		}
+	}
+	b.WriteString(input)
+	return b.String()
+}
+
+func workbenchStreamFlusher(c *web.Ctx) func(aidto.WorkbenchStreamChunk) bool {
+	c.Writer().Header().Set("Content-Type", "text/event-stream")
+	c.Writer().Header().Set("Cache-Control", "no-cache")
+	c.Writer().Header().Set("Connection", "keep-alive")
+	c.Writer().Header().Set("X-Accel-Buffering", "no")
+	c.Writer().WriteHeader(http.StatusOK)
+	_ = web.Flush(c.Writer())
+
+	return func(chunk aidto.WorkbenchStreamChunk) bool {
+		payload, err := json.Marshal(chunk)
+		if err != nil {
+			return true
+		}
+		if _, werr := c.Writer().Write([]byte("data: " + string(payload) + "\n\n")); werr != nil {
+			return false
+		}
+		_ = web.Flush(c.Writer())
+		return true
+	}
+}
+
+func writeWorkbenchStreamError(c *web.Ctx, text string) {
+	flush := workbenchStreamFlusher(c)
+	flush(aidto.WorkbenchStreamChunk{Kind: "error", Text: text})
+}

@@ -2,6 +2,7 @@ package aiservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -38,6 +39,8 @@ type StreamEvent struct {
 	ActionConfirm *aidto.ActionConfirmCardResp
 
 	Preview *aidto.PreviewCardResp
+
+	Compact *aidto.WorkbenchCompactResp
 }
 
 const (
@@ -50,6 +53,8 @@ const (
 	streamEventActionConfirm = "action_confirm"
 
 	streamEventPreview = "preview"
+
+	streamEventCompact = "compact"
 )
 
 type ToolRunResult struct {
@@ -141,12 +146,41 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 	if err != nil {
 		return nil, err
 	}
+	contextWindow := s.contextWindowOf(ctx, providerKey, model)
+	// 自动压缩：当默认或用户开启自动压缩且上下文达到阈值时，先折叠旧轮次再发请求。
+	autoCompact := req.AutoCompact == nil || *req.AutoCompact
+	if autoCompact && contextWindow > 0 {
+		var convTokens int64
+		for i := range items {
+			tk := items[i].Tokens
+			if tk <= 0 {
+				tk = estimateTokens(items[i].Content)
+			}
+			convTokens += tk
+		}
+		threshold := normalizeCompactThresholdPct(req.CompactThresholdPct)
+		if (s.systemToolsTokens()+convTokens)*100 >= contextWindow*int64(threshold) {
+			if cres, cerr := s.AutoCompactSession(ctx, sessionID, req.UserID, providerKey, model, "auto", DefaultKeepRecent, contextWindow); cerr == nil && cres != nil && cres.Compacted {
+				if emit != nil {
+					emit(StreamEvent{
+						Kind:    streamEventCompact,
+						Text:    fmt.Sprintf("已自动压缩上下文，释放约 %d token", cres.SavedTokens),
+						Compact: cres,
+					})
+				}
+				if reItems, rerr := s.project(ctx, sessionID); rerr == nil {
+					items = reItems
+				}
+			}
+		}
+	}
 	history := buildChatInput(items, input)
 
 	rounds := make([]aidto.ChatMessage, 0, 8)
 	toolEvents := make([]aidto.SessionEventItem, 0, 4)
 
 	var reasonings []string
+	passiveCompacted := false
 	specs := s.toolSpecs()
 	for round := 0; round < maxToolRounds; round++ {
 
@@ -168,12 +202,33 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			Messages:        msgs,
 			Tools:           roundSpecs,
 			MaxOutputTokens: req.MaxOutputTokens,
+			ReasoningEffort: req.ReasoningEffort,
 			SessionID:       sessionID,
 			UserID:          req.UserID,
 		}
 
 		chatRes, err := s.chatWithEmit(ctx, chatReq, emit)
 		if err != nil {
+			// 被动压缩：上游明确返回上下文超窗时，紧急压缩历史并重试一次。
+			if errors.Is(err, ErrContextLengthExceeded) && !passiveCompacted {
+				passiveCompacted = true
+				if cres, cerr := s.AutoCompactSession(ctx, sessionID, req.UserID, providerKey, model, "passive", passiveKeepRecentEvents, contextWindow); cerr == nil && cres != nil && cres.Compacted {
+					if emit != nil {
+						emit(StreamEvent{
+							Kind:    streamEventCompact,
+							Text:    fmt.Sprintf("上下文超出模型窗口，已自动压缩历史（释放约 %d token）并重试", cres.SavedTokens),
+							Compact: cres,
+						})
+					}
+					if reItems, rerr := s.project(ctx, sessionID); rerr == nil {
+						items = reItems
+						history = buildChatInput(items, input)
+						rounds = rounds[:0]
+						round--
+						continue
+					}
+				}
+			}
 			s.markRoundFailed(ctx, sessionID, userRes, req, err)
 			return nil, err
 		}
@@ -209,7 +264,7 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			if err != nil {
 				return nil, err
 			}
-			runRes := s.runTool(ctx, sessionID, req.UserID, call)
+			runRes := s.runTool(WithToolExecutionMode(ctx, req.ExecutionMode), sessionID, req.UserID, call)
 			if emit != nil {
 				if runRes.ActionConfirm != nil {
 					emit(StreamEvent{Kind: streamEventActionConfirm, ActionConfirm: runRes.ActionConfirm})

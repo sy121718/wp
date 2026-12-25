@@ -22,6 +22,7 @@ type AIDeps struct {
 	PermDirectory admincontract.AuthzContextService
 	Admins        admincontract.AdminBasicReader
 	AdminStates   admincontract.AdminStatusReader
+	WorkbenchCtx  aicontract.WorkbenchContextPort
 }
 
 // AIModule 是 ai 模块的装配结果；工具幂等存储供其他模块共享。
@@ -84,12 +85,13 @@ func (m *AIModule) Setup() {
 		return
 	}
 	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens, m.PendingActions, m.TaskService,
-		m.deps.Settings, m.deps.PermDirectory, m.Recorder)
+		m.OpenAPITools, m.deps.WorkbenchCtx, m.deps.Settings, m.deps.PermDirectory, m.Recorder)
 }
 
 // setupAIRoutes 只建 Handle 并注册路由：服务、令牌与权限目录都由启动层传入。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
 	tokenSvc *aiservice.AccessTokenService, pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
+	openAPITools *aiservice.OpenAPIToolProvider, wbCtx aicontract.WorkbenchContextPort,
 	cfg sysconfigcontract.Service, dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder) {
 	if p == nil || p.API == nil {
 		return
@@ -141,7 +143,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
 	gJSON.GET("/toolcall/list", auditHandle.List)
 
-	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, cfg, dir)
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, openAPITools, wbCtx, cfg, dir)
 }
 
 // RegisterSessionSendRoute 在明确 JSON 组上注册会话发送入口，供生产与集成测试共用。
@@ -155,7 +157,9 @@ func RegisterSessionSendRoute(g *web.Router, h *SessionHandle) {
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
 func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
-	pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService, aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
+	pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
+	openAPITools *aiservice.OpenAPIToolProvider, wbCtx aicontract.WorkbenchContextPort,
+	aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
 	if adminPages == nil {
 		return
 	}
@@ -215,6 +219,18 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		tg.POST("/ai/workbench/tasks/{id}/control", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Control).Name("admin.ai.workbenchTasksControl")
 		tg.POST("/ai/workbench/tasks/{id}/btw", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.SideQuestion).Name("admin.ai.workbenchTasksBtw")
 		adminPages.GET("/ai/workbench/tasks/{id}/events", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), mw.NoWriteTimeout, th.EventsStream).Name("admin.ai.workbenchTasksEvents")
+	}
+
+	if fullSvc, ok := svc.(*aiservice.Service); ok {
+		wh := &aiWorkbenchHandle{svc: fullSvc, sessions: sessionSvc, tasks: taskSvc, tools: openAPITools, wbCtx: wbCtx}
+		wg := adminPages.Group("").JSON()
+		wg.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
+		wg.GET("/ai/workbench/context", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Context).Name("admin.ai.workbenchContext")
+		wg.POST("/ai/workbench/compact", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Compact).Name("admin.ai.workbenchCompact")
+		if taskSvc != nil {
+			wg.GET("/ai/workbench/tasks/{id}/turns", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.TaskTurns).Name("admin.ai.workbenchTaskTurns")
+		}
+		adminPages.POST("/ai/workbench/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.Stream).Name("admin.ai.workbenchStream")
 	}
 }
 

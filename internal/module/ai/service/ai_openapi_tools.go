@@ -20,6 +20,52 @@ import (
 )
 
 type toolSessionIDKey struct{}
+type toolExecutionModeKey struct{}
+
+// AI 工作台执行权限档位（服务端强制校验，前端不可绕过）。
+const (
+	ExecModeReadOnly  = "readonly"
+	ExecModeConfirm   = "confirm"
+	ExecModeDraftOnly = "draft_only"
+)
+
+// NormalizeExecutionMode 归一执行模式；空值或非法值安全回退为默认「预演后确认」。
+func NormalizeExecutionMode(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case ExecModeReadOnly:
+		return ExecModeReadOnly
+	case ExecModeDraftOnly:
+		return ExecModeDraftOnly
+	default:
+		return ExecModeConfirm
+	}
+}
+
+// WithToolExecutionMode 将执行权限档位注入工具上下文。
+func WithToolExecutionMode(ctx context.Context, mode string) context.Context {
+	return context.WithValue(ctx, toolExecutionModeKey{}, NormalizeExecutionMode(mode))
+}
+
+func toolExecutionModeFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ExecModeConfirm
+	}
+	mode, _ := ctx.Value(toolExecutionModeKey{}).(string)
+	return NormalizeExecutionMode(mode)
+}
+
+func isRestrictedInDraftOnly(method, cleanPath string) bool {
+	if method == http.MethodDelete {
+		return true
+	}
+	lower := strings.ToLower(cleanPath)
+	for _, seg := range []string{"/publish", "/unpublish", "/delete", "/cancel", "/refund", "/ship", "/revoke", "/purge"} {
+		if strings.Contains(lower, seg) {
+			return true
+		}
+	}
+	return false
+}
 
 // WithToolSessionID 将当前会话 ID 注入上下文，供三元工具签发会话级代调令牌与落盘待确认记录。
 func WithToolSessionID(ctx context.Context, sessionID int64) context.Context {
@@ -279,6 +325,22 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	case http.MethodPost, http.MethodPatch, http.MethodPut, http.MethodDelete:
 	default:
 		return ToolRunResult{Text: "unsupported HTTP method: " + method, Status: aienums.ToolCallStatusArgsError}, nil
+	}
+
+	// 执行权限档位拦截（服务端强制生效）。
+	switch toolExecutionModeFromContext(ctx) {
+	case ExecModeReadOnly:
+		return ToolRunResult{
+			Text:   fmt.Sprintf("READONLY_MODE: write route %s %s blocked in read-only mode", method, cleanPath),
+			Status: aienums.ToolCallStatusForbidden,
+		}, nil
+	case ExecModeDraftOnly:
+		if isRestrictedInDraftOnly(method, cleanPath) {
+			return ToolRunResult{
+				Text:   fmt.Sprintf("DRAFT_ONLY_MODE: publish/destructive route %s %s blocked in draft-only mode; only draft/preview edits are allowed", method, cleanPath),
+				Status: aienums.ToolCallStatusForbidden,
+			}, nil
+		}
 	}
 
 	// R07 写前拦截红线：调度任何非 GET 请求前，必须匹配已注册 Open API 路由且声明 SupportsDryRun=true。

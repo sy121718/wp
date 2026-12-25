@@ -43,6 +43,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAttachCtx",
+      "value": "Attach context",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAutoCompact",
+      "value": "Auto-compact (at 80%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbBtwHint",
       "value": "Side question /btw (read-only snapshot)",
       "scope": "admin_ui",
@@ -59,6 +75,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCompactNow",
+      "value": "Compact context now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbCountConfirm",
       "value": "Pending approval",
       "scope": "admin_ui",
@@ -69,6 +93,86 @@
     {
       "key": "wbCountRun",
       "value": "Running",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxAvail",
+      "value": "Available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxConv",
+      "value": "Conversation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxSys",
+      "value": "Instructions & tools",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxTitle",
+      "value": "Context window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortAuto",
+      "value": "Auto",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortHigh",
+      "value": "High",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortLabel",
+      "value": "Thinking effort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortLow",
+      "value": "Low",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortMed",
+      "value": "Medium",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortXHigh",
+      "value": "Max",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -107,6 +211,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbInputPh",
+      "value": "Describe a task or ask a question, type / for skills...",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbInstMore",
       "value": "Instance options",
       "scope": "admin_ui",
@@ -115,16 +227,96 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbManageProv",
+      "value": "Manage providers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeConfirm",
+      "value": "Preview & confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeConfirmD",
+      "value": "Read & write tools; every write previews for your confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeDoc",
       "value": "Independent document (this product only)",
       "scope": "admin_ui",
       "category": "ui"
     },
     {
+      "key": "wbModeDraft",
+      "value": "Draft only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeDraftD",
+      "value": "Allow draft/preview edits; block publish and destructive actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeFollow",
       "value": "Following template updates",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbModeRead",
+      "value": "Read only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeReadD",
+      "value": "Read-only queries only; all writes disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeTitle",
+      "value": "Execution mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModelEmpty",
+      "value": "No model configured",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModelTitle",
+      "value": "Model & thinking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbNewTask",
@@ -145,6 +337,22 @@
     {
       "key": "wbSendHint",
       "value": "Enter to send · Shift+Enter for new line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSkillTitle",
+      "value": "Skills & tools",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStopGen",
+      "value": "Stop",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",

@@ -213,6 +213,25 @@ func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, proje
 	return out, nil
 }
 
+// AttachSession 将会话 ID 绑定到指定归属人的任务。
+func (m *TaskModel) AttachSession(ctx context.Context, ownerID int64, taskID string, sessionID int64) error {
+	if m == nil || m.db == nil {
+		return errors.New("task db unavailable")
+	}
+	return m.db.WithContext(ctx).
+		Model(&AITaskEntity{}).
+		Where("id = ? AND owner_id = ?", taskID, ownerID).
+		Updates(map[string]any{"session_id": sessionID, "update_time": time.Now().UTC()}).Error
+}
+
+// UpdateTaskStatusTx 在事务内更新任务状态与更新时间。
+func (m *TaskModel) UpdateTaskStatusTx(tx *gorm.DB, taskID, status string) error {
+	return tx.Model(&AITaskEntity{}).Where("id = ?", taskID).Updates(map[string]any{
+		"status":      status,
+		"update_time": time.Now().UTC(),
+	}).Error
+}
+
 // AppendEventTx 在事务内锁任务行并分配单调递增序号写入 ai_task_event（纯 GORM 无裸 SQL）。
 func (m *TaskModel) AppendEventTx(tx *gorm.DB, taskID, kind, stepUID string, planVersion int, payloadJSON, sensitiveRef string) (*AITaskEventEntity, error) {
 	ent, err := m.GetForUpdateTx(tx, taskID)

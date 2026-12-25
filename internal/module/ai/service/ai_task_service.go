@@ -551,6 +551,47 @@ func (s *TaskService) Metrics(ctx context.Context, projectID, siteID string) (*a
 	}, nil
 }
 
+// AttachSession 将实际对话会话 ID 绑定到工作台任务（幂等，仅归属人可操作）。
+func (s *TaskService) AttachSession(ctx context.Context, ownerID int64, taskID string, sessionID int64) error {
+	if s == nil || s.model == nil || sessionID <= 0 {
+		return nil
+	}
+	id := strings.TrimSpace(taskID)
+	if id == "" || ownerID <= 0 {
+		return nil
+	}
+	return s.model.AttachSession(ctx, ownerID, id, sessionID)
+}
+
+// MarkTurnOutcome 在一轮流式对话结束或需要确认时同步更新任务状态与简洁事件。
+func (s *TaskService) MarkTurnOutcome(ctx context.Context, ownerID int64, taskID, status, summary string) error {
+	if s == nil || s.model == nil || s.model.DB() == nil {
+		return nil
+	}
+	id := strings.TrimSpace(taskID)
+	if id == "" || ownerID <= 0 {
+		return nil
+	}
+	return s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		ent, err := s.model.GetForUpdateTx(tx, id)
+		if err != nil {
+			return err
+		}
+		if ent.OwnerID != ownerID {
+			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		}
+		if err := s.model.UpdateTaskStatusTx(tx, id, status); err != nil {
+			return err
+		}
+		payload, _ := json.Marshal(map[string]any{
+			"status":  status,
+			"summary": RedactSensitiveText(strings.TrimSpace(summary)),
+		})
+		_, err = s.model.AppendEventTx(tx, id, "turn_"+status, "", ent.PlanVersion, string(payload), "")
+		return err
+	})
+}
+
 // RecoverStaleSteps 回收租约已过期的步骤供单一调度器重新领取（T07/T08）。
 func (s *TaskService) RecoverStaleSteps(ctx context.Context, workerID string, now time.Time) (int, error) {
 	if s == nil || s.model == nil {

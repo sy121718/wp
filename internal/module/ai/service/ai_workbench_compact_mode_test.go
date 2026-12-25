@@ -1,0 +1,197 @@
+package aiservice_test
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aimodel "go_wp/internal/module/ai/model"
+	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/public/test/support"
+)
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestChatEffortFallbackAndContextLengthDetection(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+
+	svc := aiservice.NewService(db, "test-secret-0123456789abcdef", nil)
+	if _, err := svc.SaveProvider(ctx, &aidto.SaveProviderReq{
+		ProviderKey: "openai",
+		DisplayName: "OpenAI",
+		BaseURL:     "https://93.184.216.34",
+		Protocol:    aienums.ProtocolOpenAIChatCompletions,
+		APIKey:      "sk-test",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	calls := 0
+	var seenBodies []string
+	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		raw, _ := io.ReadAll(r.Body)
+		seenBodies = append(seenBodies, string(raw))
+		if calls == 1 {
+			return &http.Response{
+				StatusCode: 400,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(`{"error":{"message":"Unknown parameter: 'reasoning_effort'"}}`)),
+			}, nil
+		}
+		return &http.Response{
+			StatusCode: 200,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"choices":[{"message":{"role":"assistant","content":"ok"}}],"usage":{"prompt_tokens":10,"completion_tokens":2,"total_tokens":12}}`)),
+		}, nil
+	})}})
+
+	res, err := svc.Chat(ctx, &aidto.ChatReq{
+		ProviderKey:     "openai",
+		Model:           "deepseek-chat",
+		Messages:        []aidto.ChatMessage{{Role: "user", Content: "ping"}},
+		ReasoningEffort: "high",
+	})
+	if err != nil {
+		t.Fatalf("expected fallback retry to succeed, got %v", err)
+	}
+	if calls != 2 || res.Output != "ok" {
+		t.Fatalf("unexpected fallback result: calls=%d output=%q", calls, res.Output)
+	}
+	if !strings.Contains(seenBodies[0], "reasoning_effort") || strings.Contains(seenBodies[1], "reasoning_effort") {
+		t.Fatalf("expected 1st call with reasoning_effort and 2nd without: %v", seenBodies)
+	}
+
+	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: 400,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"error":{"code":"context_length_exceeded","message":"maximum context length exceeded"}}`)),
+		}, nil
+	})}})
+	_, err = svc.Chat(ctx, &aidto.ChatReq{
+		ProviderKey: "openai",
+		Model:       "deepseek-chat",
+		Messages:    []aidto.ChatMessage{{Role: "user", Content: "huge"}},
+	})
+	if !errors.Is(err, aiservice.ErrContextLengthExceeded) {
+		t.Fatalf("expected ErrContextLengthExceeded, got %v", err)
+	}
+
+	var prov aimodel.AIProviderEntity
+	if err := db.First(&prov).Error; err != nil {
+		t.Fatal(err)
+	}
+	if win := svc.ContextWindowOf(ctx, "nonexistent", "m"); win != 128000 {
+		t.Fatalf("expected default 128000 window, got %d", win)
+	}
+}
+
+type fakeWorkbenchChat struct {
+	calls        int
+	failFirstCtx bool
+	summary      string
+}
+
+func (f *fakeWorkbenchChat) Chat(_ context.Context, _ *aidto.ChatReq) (*aidto.ChatResult, error) {
+	f.calls++
+	if f.summary != "" {
+		return &aidto.ChatResult{Output: f.summary, Protocol: aienums.ProtocolOpenAIChatCompletions}, nil
+	}
+	if f.failFirstCtx {
+		f.failFirstCtx = false
+		return nil, aiservice.ErrContextLengthExceeded
+	}
+	return &aidto.ChatResult{Output: "recovered answer", Protocol: aienums.ProtocolOpenAIChatCompletions}, nil
+}
+
+func (f *fakeWorkbenchChat) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta func(aiservice.StreamDelta)) (*aidto.ChatResult, error) {
+	res, err := f.Chat(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if onDelta != nil {
+		onDelta(aiservice.StreamDelta{Text: res.Output})
+	}
+	return res, nil
+}
+
+func (f *fakeWorkbenchChat) ContextWindowOf(context.Context, string, string) int64 { return 2000 }
+
+func TestContextStatusAndThreeCompactionModes(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	fakeChat := &fakeWorkbenchChat{summary: "摘要：保留了订单与商品关键 ID"}
+	sessSvc := aiservice.NewSessionService(db, fakeChat, nil, nil, nil, nil)
+
+	sess, err := sessSvc.EnsureSession(ctx, "wb-compact-test", "openai", "gpt-5", "compact test", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 16; i++ {
+		if _, err := sessSvc.AppendEvent(ctx, aidto.AppendEventReq{
+			SessionID:   sess.ID,
+			Kind:        string(aienums.EventKindUser),
+			Content:     strings.Repeat("业务事实记录", 400),
+			UserID:      1,
+			ProviderKey: "openai",
+			ModelID:     "gpt-5",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cs, err := sessSvc.ContextStatus(ctx, sess.ID, 1, "openai", "gpt-5", 100000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cs.ConversationTokens <= 0 || cs.UsedTokens != cs.SystemToolsTokens+cs.ConversationTokens {
+		t.Fatalf("unexpected context breakdown: %+v", cs)
+	}
+
+	man, err := sessSvc.AutoCompactSession(ctx, sess.ID, 1, "openai", "gpt-5", "manual", 6, 100000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !man.Compacted || man.Trigger != "manual" || man.Context.CompactCount != 1 {
+		t.Fatalf("expected manual compact to succeed, got %+v", man)
+	}
+
+	passiveChat := &fakeWorkbenchChat{failFirstCtx: true}
+	sessSvc2 := aiservice.NewSessionService(db, passiveChat, nil, nil, nil, nil)
+	autoOff := false
+	var events []string
+	res, err := sessSvc2.SendMessageStream(ctx, aidto.SendMessageReq{
+		SessionID:   sess.ID,
+		ProviderKey: "openai",
+		Model:       "gpt-5",
+		Input:       "继续分析刚才的结果",
+		AutoCompact: &autoOff,
+		UserID:      1,
+	}, func(ev aiservice.StreamEvent) {
+		events = append(events, ev.Kind)
+	})
+	if err != nil {
+		t.Fatalf("expected passive compact retry to succeed, got %v", err)
+	}
+	if res.AssistantEvent.Content != "recovered answer" {
+		t.Fatalf("unexpected assistant answer: %q", res.AssistantEvent.Content)
+	}
+	sawCompact := false
+	for _, k := range events {
+		if k == "compact" {
+			sawCompact = true
+		}
+	}
+	if !sawCompact {
+		t.Fatalf("expected compact stream event during passive recovery, got %v", events)
+	}
+}

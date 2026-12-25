@@ -43,6 +43,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAttachCtx",
+      "value": "附加上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAutoCompact",
+      "value": "自动压缩（≥80% 触发）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbBtwHint",
       "value": "旁问 /btw（仅读快照，不改主任务）",
       "scope": "admin_ui",
@@ -59,6 +75,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCompactNow",
+      "value": "立即压缩上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbCountConfirm",
       "value": "待确认",
       "scope": "admin_ui",
@@ -69,6 +93,86 @@
     {
       "key": "wbCountRun",
       "value": "运行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxAvail",
+      "value": "可用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxConv",
+      "value": "对话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxSys",
+      "value": "指令与工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCtxTitle",
+      "value": "上下文窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortAuto",
+      "value": "自动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortHigh",
+      "value": "高",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortLabel",
+      "value": "思考力度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortLow",
+      "value": "低",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortMed",
+      "value": "中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbEffortXHigh",
+      "value": "极高",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -107,6 +211,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbInputPh",
+      "value": "输入任务或问题，输入 / 可调用技能…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbInstMore",
       "value": "实例选项",
       "scope": "admin_ui",
@@ -115,16 +227,96 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbManageProv",
+      "value": "管理供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeConfirm",
+      "value": "预演确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeConfirmD",
+      "value": "支持读写工具，写操作均先预演并由你确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeDoc",
       "value": "独立文档（只影响这个商品）",
       "scope": "admin_ui",
       "category": "ui"
     },
     {
+      "key": "wbModeDraft",
+      "value": "仅草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeDraftD",
+      "value": "允许草稿与预览写入，禁止发布和删除操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeFollow",
       "value": "跟随模板中（模板更新会同步到这里）",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbModeRead",
+      "value": "仅查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeReadD",
+      "value": "仅启用只读查询工具，禁止任何写入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeTitle",
+      "value": "执行权限模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModelEmpty",
+      "value": "未配置模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModelTitle",
+      "value": "模型与思考",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbNewTask",
@@ -145,6 +337,22 @@
     {
       "key": "wbSendHint",
       "value": "Enter 发送 · Shift+Enter 换行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSkillTitle",
+      "value": "技能与工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStopGen",
+      "value": "停止",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",

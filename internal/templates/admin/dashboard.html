@@ -79,7 +79,23 @@
 
     {{if canAI}}
     <section class="dash-panel ai-wb-panel" data-home-panel="ai"{{if activeHome != "ai"}} hidden{{end}} aria-label="{{ t("dashTabAiWb", "AI 工作台") }}">
-        <div class="ai-wb-shell">
+        <div class="ai-wb-shell"
+             data-wb-bootstrap-url="/admin/ai/workbench/bootstrap"
+             data-wb-stream-url="/admin/ai/workbench/stream"
+             data-wb-context-url="/admin/ai/workbench/context"
+             data-wb-compact-url="/admin/ai/workbench/compact"
+             data-wb-action-base="/admin/ai/actions"
+             data-wb-label-model-empty="{{ t("wbModelEmpty", "未配置模型") }}"
+             data-wb-label-stop="{{ t("wbStopGen", "停止") }}"
+             data-wb-label-send="{{ t("wbNewTask", "创建任务") }}"
+             data-wb-label-effort-auto="{{ t("wbEffortAuto", "自动") }}"
+             data-wb-label-effort-low="{{ t("wbEffortLow", "低") }}"
+             data-wb-label-effort-medium="{{ t("wbEffortMed", "中") }}"
+             data-wb-label-effort-high="{{ t("wbEffortHigh", "高") }}"
+             data-wb-label-effort-xhigh="{{ t("wbEffortXHigh", "极高") }}"
+             data-wb-label-mode-readonly="{{ t("wbModeRead", "仅查询") }}"
+             data-wb-label-mode-confirm="{{ t("wbModeConfirm", "预演确认") }}"
+             data-wb-label-mode-draft_only="{{ t("wbModeDraft", "仅草稿") }}">
             <div class="ai-wb-stage" data-wb-stage data-wb-has-task="{{if initTask != ""}}1{{else}}0{{end}}">
                 <div class="ai-wb-hero">
                     <div class="ai-wb-emblem" aria-hidden="true">{{ icon("sparkles") }}</div>
@@ -88,9 +104,128 @@
                 </div>
                 <div class="ai-wb-stream">
                     <div class="ai-wb-task-detail" data-wb-task-detail></div>
+                    <div class="ai-wb-turns" data-wb-turns aria-live="polite"></div>
                     <pre class="ai-wb-events text-mono text-sm" data-wb-events aria-live="polite"></pre>
                 </div>
                 <div class="ai-wb-composer-wrap">
+                    {* ── 四个上弹控制浮层（仅一次打开一个，点外部 / Esc 关闭） ── *}
+                    <div class="ai-wb-popover ai-wb-popover--attach" data-wb-popover="attach" hidden>
+                        <div class="ai-wb-pop-head">
+                            <span class="ai-wb-pop-title">{{ t("wbAttachCtx", "附加上下文") }}</span>
+                            <button type="button" class="btn btn-sm btn-ghost ai-wb-pop-action" data-wb-pick-images>
+                                <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("image") }}</span>
+                                <span>{{ t("wbAttachCtx", "附加上下文") }}</span>
+                            </button>
+                        </div>
+                        <div class="ai-wb-pop-body">
+                            <select class="form-select ai-wb-pop-select" data-wb-project-select aria-label="{{ t("dashColProject", "所属工程") }}">
+                                <option value="">{{ t("dashColProject", "所属工程") }}</option>
+                            </select>
+                            <input type="text" class="form-input ai-wb-pop-input" data-wb-ctx-note
+                                   placeholder="{{ t("wbAttachCtx", "附加上下文") }}"
+                                   aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
+                            <div class="ai-wb-pop-sec">
+                                <div class="ai-wb-pop-sec-title">{{ t("wbSkillTitle", "技能与工具") }}</div>
+                                <div class="ai-wb-skill-list" data-wb-skill-list></div>
+                            </div>
+                            <details class="ai-wb-tools-fold">
+                                <summary class="ai-wb-tools-sum">
+                                    <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("wrench") }}</span>
+                                    <span data-wb-tools-count>0</span>
+                                </summary>
+                                <div class="ai-wb-tool-catalog" data-wb-tool-list></div>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="ai-wb-popover ai-wb-popover--model" data-wb-popover="model" hidden>
+                        <div class="ai-wb-pop-head">
+                            <span class="ai-wb-pop-title">{{ t("wbModelTitle", "模型与思考") }}</span>
+                            <button type="button" class="btn btn-sm btn-ghost ai-wb-pop-ico-btn" data-wb-refresh-bootstrap title="{{ t("wbModelTitle", "模型与思考") }}" aria-label="{{ t("wbModelTitle", "模型与思考") }}">
+                                <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("refresh-cw") }}</span>
+                            </button>
+                        </div>
+                        <div class="ai-wb-pop-body">
+                            <div class="ai-wb-model-list" data-wb-model-list></div>
+                            <div class="ai-wb-effort-sec">
+                                <div class="ai-wb-pop-sec-title">{{ t("wbEffortLabel", "思考力度") }}</div>
+                                <div class="ai-wb-effort-seg" data-wb-effort-seg>
+                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="auto">{{ t("wbEffortAuto", "自动") }}</button>
+                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="low">{{ t("wbEffortLow", "低") }}</button>
+                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="medium">{{ t("wbEffortMed", "中") }}</button>
+                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="high">{{ t("wbEffortHigh", "高") }}</button>
+                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="xhigh">{{ t("wbEffortXHigh", "极高") }}</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ai-wb-pop-foot">
+                            <a class="ai-wb-pop-link" href="{{ route("admin.ai.aiProviders") }}">{{ t("wbManageProv", "管理供应商") }}</a>
+                        </div>
+                    </div>
+
+                    <div class="ai-wb-popover ai-wb-popover--mode" data-wb-popover="mode" hidden>
+                        <div class="ai-wb-pop-head">
+                            <span class="ai-wb-pop-title">{{ t("wbModeTitle", "执行权限模式") }}</span>
+                        </div>
+                        <div class="ai-wb-pop-body ai-wb-mode-list">
+                            <button type="button" class="ai-wb-mode-item" data-wb-mode="readonly">
+                                <span class="ai-wb-mode-info">
+                                    <span class="ai-wb-mode-name">{{ t("wbModeRead", "仅查询") }}</span>
+                                    <span class="ai-wb-mode-desc">{{ t("wbModeReadD", "仅启用只读查询工具，禁止任何写入") }}</span>
+                                </span>
+                                <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
+                            </button>
+                            <button type="button" class="ai-wb-mode-item" data-wb-mode="confirm">
+                                <span class="ai-wb-mode-info">
+                                    <span class="ai-wb-mode-name">{{ t("wbModeConfirm", "预演确认") }}</span>
+                                    <span class="ai-wb-mode-desc">{{ t("wbModeConfirmD", "支持读写工具，写操作均先预演并由你确认") }}</span>
+                                </span>
+                                <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
+                            </button>
+                            <button type="button" class="ai-wb-mode-item" data-wb-mode="draft_only">
+                                <span class="ai-wb-mode-info">
+                                    <span class="ai-wb-mode-name">{{ t("wbModeDraft", "仅草稿") }}</span>
+                                    <span class="ai-wb-mode-desc">{{ t("wbModeDraftD", "允许草稿与预览写入，禁止发布和删除操作") }}</span>
+                                </span>
+                                <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ai-wb-popover ai-wb-popover--ctx" data-wb-popover="context" hidden>
+                        <div class="ai-wb-pop-head">
+                            <span class="ai-wb-pop-title">{{ t("wbCtxTitle", "上下文窗口") }}</span>
+                            <span class="ai-wb-ctx-pct" data-wb-ctx-pct>0%</span>
+                        </div>
+                        <div class="ai-wb-pop-body">
+                            <div class="ai-wb-ctx-ratio" data-wb-ctx-ratio>0 / 128K</div>
+                            <div class="ai-wb-ctx-bar">
+                                <span class="ai-wb-ctx-seg ai-wb-ctx-seg--sys" data-wb-ctx-bar-sys></span>
+                                <span class="ai-wb-ctx-seg ai-wb-ctx-seg--conv" data-wb-ctx-bar-conv></span>
+                            </div>
+                            <div class="ai-wb-ctx-rows">
+                                <div class="ai-wb-ctx-row">
+                                    <span class="ai-wb-ctx-key"><span class="ai-wb-dot ai-wb-dot--sys" aria-hidden="true"></span>{{ t("wbCtxSys", "指令与工具") }}</span>
+                                    <span class="ai-wb-ctx-val" data-wb-ctx-sys>0</span>
+                                </div>
+                                <div class="ai-wb-ctx-row">
+                                    <span class="ai-wb-ctx-key"><span class="ai-wb-dot ai-wb-dot--conv" aria-hidden="true"></span>{{ t("wbCtxConv", "对话") }}</span>
+                                    <span class="ai-wb-ctx-val" data-wb-ctx-conv>0</span>
+                                </div>
+                                <div class="ai-wb-ctx-row">
+                                    <span class="ai-wb-ctx-key"><span class="ai-wb-dot ai-wb-dot--avail" aria-hidden="true"></span>{{ t("wbCtxAvail", "可用") }}</span>
+                                    <span class="ai-wb-ctx-val" data-wb-ctx-avail>128K</span>
+                                </div>
+                            </div>
+                            <label class="ai-wb-ctx-toggle">
+                                <input type="checkbox" class="form-check-input" data-wb-auto-compact checked>
+                                <span>{{ t("wbAutoCompact", "自动压缩（≥80% 触发）") }}</span>
+                            </label>
+                            <button type="button" class="btn btn-sm ai-wb-compact-btn" data-wb-compact-now>{{ t("wbCompactNow", "立即压缩上下文") }}</button>
+                            <p class="ai-wb-compact-msg text-sm" data-wb-compact-msg aria-live="polite"></p>
+                        </div>
+                    </div>
+
                     <div class="ai-wb-btw">
                         <p class="ai-wb-btw-out text-sm" data-wb-btw-out aria-live="polite"></p>
                         <div class="ai-wb-btw-bar">
@@ -100,16 +235,43 @@
                             <button type="button" class="btn btn-sm ai-wb-btw-btn" data-wb-btw-send>{{ t("wbBtwSend", "旁问") }}</button>
                         </div>
                     </div>
+
                     <div class="ai-wb-composer">
+                        <div class="ai-wb-attached" data-wb-attached></div>
+                        <input type="file" class="sr-only" accept="image/*" multiple data-wb-file-input aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
                         <textarea class="form-textarea ai-wb-input" rows="3" data-wb-task-input
-                                  placeholder="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？（Enter 发送，Shift+Enter 换行）") }}"
-                                  aria-label="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？（Enter 发送，Shift+Enter 换行）") }}"></textarea>
+                                  placeholder="{{ t("wbInputPh", "输入任务或问题，输入 / 可调用技能…") }}"
+                                  aria-label="{{ t("wbInputPh", "输入任务或问题，输入 / 可调用技能…") }}"></textarea>
                         <div class="ai-wb-composer-foot">
-                            <span class="ai-wb-shortcut">{{ t("wbSendHint", "Enter 发送 · Shift+Enter 换行") }}</span>
-                            <button type="button" class="btn btn-primary ai-wb-send-btn" data-wb-task-create>
-                                <span class="ai-wb-send-ico" aria-hidden="true">{{ icon("arrow-up") }}</span>
-                                <span>{{ t("wbNewTask", "创建任务") }}</span>
-                            </button>
+                            <div class="ai-wb-bar-left">
+                                <button type="button" class="ai-wb-bar-ico-btn" data-wb-pop-trigger="attach" aria-expanded="false"
+                                        title="{{ t("wbAttachCtx", "附加上下文") }}" aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
+                                    <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("plus") }}</span>
+                                </button>
+                                <button type="button" class="ai-wb-bar-pill" data-wb-pop-trigger="model" aria-expanded="false">
+                                    <span class="ai-wb-pill-label" data-wb-model-label>{{ t("wbModelEmpty", "未配置模型") }}</span>
+                                    <span class="ai-wb-effort-tag" data-wb-effort-label>{{ t("wbEffortAuto", "自动") }}</span>
+                                    <span class="ai-wb-chev" aria-hidden="true">{{ icon("chevron-down") }}</span>
+                                </button>
+                                <button type="button" class="ai-wb-bar-pill" data-wb-pop-trigger="mode" aria-expanded="false">
+                                    <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("shield") }}</span>
+                                    <span class="ai-wb-pill-label" data-wb-mode-label>{{ t("wbModeConfirm", "预演确认") }}</span>
+                                    <span class="ai-wb-chev" aria-hidden="true">{{ icon("chevron-down") }}</span>
+                                </button>
+                            </div>
+                            <div class="ai-wb-bar-right">
+                                <button type="button" class="ai-wb-ring-btn" data-wb-pop-trigger="context" aria-expanded="false"
+                                        title="{{ t("wbCtxTitle", "上下文窗口") }}" aria-label="{{ t("wbCtxTitle", "上下文窗口") }}">
+                                    <svg class="ai-wb-ring" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle class="ai-wb-ring-bg" cx="12" cy="12" r="9"></circle>
+                                        <circle class="ai-wb-ring-fg" cx="12" cy="12" r="9" data-wb-ctx-ring></circle>
+                                    </svg>
+                                </button>
+                                <button type="button" class="btn btn-primary ai-wb-send-btn" data-wb-task-create>
+                                    <span class="ai-wb-send-ico" data-wb-send-ico aria-hidden="true">{{ icon("arrow-up") }}</span>
+                                    <span data-wb-send-label>{{ t("wbNewTask", "创建任务") }}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div class="ai-wb-chips">

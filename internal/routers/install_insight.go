@@ -1,6 +1,9 @@
 package routers
 
 import (
+	"context"
+
+	aicontract "go_wp/internal/module/ai/contract"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	l10ntranslator "go_wp/internal/module/ai/outbound/l10ntranslator"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
@@ -10,11 +13,72 @@ import (
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	projectcontract "go_wp/internal/module/project/contract"
 	seohttp "go_wp/internal/module/seo/inbound/http"
+	skillcontract "go_wp/internal/module/skill/contract"
+	skillservice "go_wp/internal/module/skill/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/pkg/web"
 )
+
+type aiWorkbenchContextAdapter struct {
+	projects projectcontract.ProjectLister
+	skills   *skillservice.Service
+}
+
+func (a *aiWorkbenchContextAdapter) ListProjects(ctx context.Context) ([]aicontract.WorkbenchProject, error) {
+	if a == nil || a.projects == nil {
+		return nil, nil
+	}
+	rows, err := a.projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]aicontract.WorkbenchProject, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, aicontract.WorkbenchProject{ID: r.ID, Name: r.Name})
+	}
+	return out, nil
+}
+
+func (a *aiWorkbenchContextAdapter) ListSkills(ctx context.Context, projectID string) ([]aicontract.WorkbenchSkill, error) {
+	if a == nil || a.skills == nil {
+		return nil, nil
+	}
+	page, err := a.skills.Page(ctx, projectID)
+	if err != nil || page == nil {
+		return nil, err
+	}
+	out := make([]aicontract.WorkbenchSkill, 0, len(page.Skills))
+	for _, s := range page.Skills {
+		if !s.Enabled {
+			continue
+		}
+		out = append(out, aicontract.WorkbenchSkill{
+			Key:         s.Key,
+			Name:        s.Name,
+			Description: s.Description,
+		})
+	}
+	return out, nil
+}
+
+func (a *aiWorkbenchContextAdapter) RunSkill(ctx context.Context, projectID, skillKey, params string, actorID uint64) (string, error) {
+	if a == nil || a.skills == nil {
+		return "", nil
+	}
+	res, err := a.skills.RunForJob(ctx, skillcontract.RunRequest{
+		ProjectID: projectID,
+		SkillKey:  skillKey,
+		Params:    params,
+		ActorID:   actorID,
+	})
+	if err != nil || res == nil {
+		return "", err
+	}
+	return string(res.Result), nil
+}
 
 func (a *assembly) installInsight(w *moduleWiring) {
 	products := w.products.Service
@@ -57,6 +121,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		PermDirectory: w.admin.Service,
 		Admins:        w.admin.Service,
 		AdminStates:   w.admin.Service,
+		WorkbenchCtx:  &aiWorkbenchContextAdapter{projects: w.projects.Service, skills: w.skill.Service},
 	})
 	w.imbot = imbothttp.NewImbotModule(imbothttp.ImbotDeps{
 		Platform:      w.platform,

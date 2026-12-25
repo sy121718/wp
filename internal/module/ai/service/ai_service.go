@@ -287,11 +287,15 @@ func protocolPath(protocol string) (string, error) {
 }
 
 func buildProtocolBody(protocol, model string, msgs []aidto.ChatMessage, tools []aidto.ToolSpec, maxOutputTokens int64, stream bool) ([]byte, error) {
+	return buildProtocolBodyWithEffort(protocol, model, msgs, tools, maxOutputTokens, stream, "")
+}
+
+func buildProtocolBodyWithEffort(protocol, model string, msgs []aidto.ChatMessage, tools []aidto.ToolSpec, maxOutputTokens int64, stream bool, reasoningEffort string) ([]byte, error) {
 	switch protocol {
 	case aienums.ProtocolOpenAIChatCompletions:
-		return buildChatCompletionsBody(model, msgs, tools, maxOutputTokens, stream)
+		return buildChatCompletionsBodyWithEffort(model, msgs, tools, maxOutputTokens, stream, reasoningEffort)
 	case aienums.ProtocolOpenAIResponses:
-		return buildResponsesBody(model, msgs, tools, maxOutputTokens, stream)
+		return buildResponsesBodyWithEffort(model, msgs, tools, maxOutputTokens, stream, reasoningEffort)
 	default:
 		return nil, ErrProtocolUnsupported
 	}
@@ -391,8 +395,58 @@ type protocolRequestInput struct {
 	Messages        []aidto.ChatMessage
 	Tools           []aidto.ToolSpec
 	MaxOutputTokens int64
+	ReasoningEffort string
 
 	Stream bool
+}
+
+// ContextWindowOf 查询指定供应商下某个模型的上下文窗口大小；未登记时回退内置预设，再回退 128000。
+func (s *Service) ContextWindowOf(ctx context.Context, providerKey, model string) int64 {
+	const defaultWindow = 128000
+	if s == nil || s.m == nil {
+		return defaultWindow
+	}
+	pk := strings.TrimSpace(providerKey)
+	mid := strings.TrimSpace(model)
+	if pk == "" || mid == "" {
+		return defaultWindow
+	}
+	if provider, err := s.m.FindByKey(ctx, pk); err == nil && provider != nil {
+		for _, m := range parseModels(provider.ConfigData) {
+			if m.ID == mid && m.ContextWindow > 0 {
+				return m.ContextWindow
+			}
+		}
+	}
+	if builtin, ok := BuiltinModels(pk); ok {
+		for _, m := range builtin {
+			if m.ID == mid && m.ContextWindow > 0 {
+				return m.ContextWindow
+			}
+		}
+	}
+	return defaultWindow
+}
+
+// ListWorkbenchProviders 返回所有已启用供应商及其可用模型列表（未手填目录时自动回退内置预设模型）。
+func (s *Service) ListWorkbenchProviders(ctx context.Context) ([]aidto.Provider, error) {
+	all, err := s.ListProviders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]aidto.Provider, 0, len(all))
+	for _, p := range all {
+		if p.Status != aienums.StatusEnabled {
+			continue
+		}
+		if len(p.Models) == 0 {
+			if builtin, ok := BuiltinModels(p.ProviderKey); ok && len(builtin) > 0 {
+				p.Models = builtin
+			}
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 func (s *Service) buildProtocolRequest(ctx context.Context, provider *aimodel.AIProviderEntity, in protocolRequestInput) (*http.Request, error) {
@@ -414,7 +468,7 @@ func (s *Service) buildProtocolRequest(ctx context.Context, provider *aimodel.AI
 	if verr := validateURL(ctx, endpoint); verr != nil {
 		return nil, verr
 	}
-	body, berr := buildProtocolBody(provider.Protocol, in.Model, in.Messages, in.Tools, in.MaxOutputTokens, in.Stream)
+	body, berr := buildProtocolBodyWithEffort(provider.Protocol, in.Model, in.Messages, in.Tools, in.MaxOutputTokens, in.Stream, in.ReasoningEffort)
 	if berr != nil {
 		return nil, berr
 	}

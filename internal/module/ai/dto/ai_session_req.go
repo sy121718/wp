@@ -84,5 +84,10 @@ type SendMessageReq struct {
 
 	ImageLabels     []string `json:"imageLabels,omitempty" form:"imageLabels"`
 	MaxOutputTokens int64    `json:"maxOutputTokens" form:"maxOutputTokens"`
-	UserID          int64    `json:"-"`
+
+	ReasoningEffort     string `json:"reasoningEffort,omitempty" form:"reasoningEffort"`
+	ExecutionMode       string `json:"executionMode,omitempty" form:"executionMode"`
+	AutoCompact         *bool  `json:"autoCompact,omitempty" form:"autoCompact"`
+	CompactThresholdPct int    `json:"compactThresholdPct,omitempty" form:"compactThresholdPct"`
+	UserID              int64  `json:"-"`
 }

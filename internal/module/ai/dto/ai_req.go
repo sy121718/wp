@@ -100,6 +100,7 @@ type ChatReq struct {
 	Model           string `json:"model"        form:"model"        binding:"required,max=120"`
 	Input           string `json:"input"        form:"input"        binding:"required,max=200000"`
 	MaxOutputTokens int64  `json:"max_output_tokens" form:"max_output_tokens"`
+	ReasoningEffort string `json:"reasoning_effort,omitempty" form:"reasoning_effort"`
 
 	SessionID int64 `json:"session_id" form:"session_id"`
 	UserID    int64 `json:"user_id"    form:"user_id"`

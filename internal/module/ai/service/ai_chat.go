@@ -18,6 +18,82 @@ import (
 
 const defaultChatMaxOutputTokens = 4096
 
+// ErrContextLengthExceeded 表示上游明确拒绝请求：上下文超出模型窗口上限。
+var ErrContextLengthExceeded = errors.New("ai: context length exceeded")
+
+const (
+	ReasoningEffortAuto   = "auto"
+	ReasoningEffortLow    = "low"
+	ReasoningEffortMedium = "medium"
+	ReasoningEffortHigh   = "high"
+	ReasoningEffortXHigh  = "xhigh"
+)
+
+func normalizeReasoningEffort(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", ReasoningEffortAuto:
+		return ""
+	case ReasoningEffortLow:
+		return ReasoningEffortLow
+	case ReasoningEffortMedium:
+		return ReasoningEffortMedium
+	case ReasoningEffortHigh:
+		return ReasoningEffortHigh
+	case ReasoningEffortXHigh, "max":
+		return ReasoningEffortXHigh
+	default:
+		return ""
+	}
+}
+
+func isContextLengthError(status int, body []byte) bool {
+	if status != 400 && status != 413 && status != 422 {
+		return false
+	}
+	s := strings.ToLower(string(body))
+	for _, needle := range []string{
+		"context_length_exceeded",
+		"maximum context length",
+		"context length",
+		"too many tokens",
+		"token limit",
+		"prompt is too long",
+		"exceeds the context window",
+		"input is too long",
+	} {
+		if strings.Contains(s, needle) {
+			return true
+		}
+	}
+	return false
+}
+
+func isUnsupportedReasoningParam(status int, body []byte) bool {
+	if status != 400 && status != 422 {
+		return false
+	}
+	s := strings.ToLower(string(body))
+	hasReasoning := strings.Contains(s, "reasoning_effort") || strings.Contains(s, "reasoning")
+	if !hasReasoning {
+		return false
+	}
+	for _, needle := range []string{
+		"unsupported",
+		"unknown",
+		"unrecognized",
+		"invalid",
+		"not supported",
+		"extra_forbidden",
+		"unexpected",
+		"cannot be used",
+	} {
+		if strings.Contains(s, needle) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.ChatResult, err error) {
 	if req == nil {
 		return nil, ErrInvalidParam
@@ -70,12 +146,15 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 	if len(msgs) == 0 {
 		msgs = []aidto.ChatMessage{{Role: roleUser, Content: req.Input}}
 	}
-	httpReq, berr := s.buildProtocolRequest(reqCtx, provider, protocolRequestInput{
+	effort := normalizeReasoningEffort(req.ReasoningEffort)
+	protoIn := protocolRequestInput{
 		Model:           model,
 		Messages:        msgs,
 		Tools:           req.Tools,
 		MaxOutputTokens: maxTokens,
-	})
+		ReasoningEffort: effort,
+	}
+	httpReq, berr := s.buildProtocolRequest(reqCtx, provider, protoIn)
 	if berr != nil {
 		return nil, berr
 	}
@@ -85,11 +164,39 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 		log.Error(derr, "对话失败：请求未发出")
 		return nil, ErrInternal
 	}
-	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		log.With("status", resp.StatusCode).Error(ErrInternal, "对话失败：上游非 2xx")
-		return nil, ErrInternal
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		_ = resp.Body.Close()
+		if effort != "" && isUnsupportedReasoningParam(resp.StatusCode, errBody) {
+			log.With("status", resp.StatusCode).With("effort", effort).Warn("上游不支持 reasoning_effort 参数，自动回退重试")
+			protoIn.ReasoningEffort = ""
+			retryReq, rberr := s.buildProtocolRequest(reqCtx, provider, protoIn)
+			if rberr != nil {
+				return nil, rberr
+			}
+			resp, derr = s.client.Do(retryReq)
+			if derr != nil {
+				log.Error(derr, "对话回退重试失败：请求未发出")
+				return nil, ErrInternal
+			}
+			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+				retryErrBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+				_ = resp.Body.Close()
+				if isContextLengthError(resp.StatusCode, retryErrBody) {
+					return nil, ErrContextLengthExceeded
+				}
+				log.With("status", resp.StatusCode).Error(ErrInternal, "对话失败：上游非 2xx")
+				return nil, ErrInternal
+			}
+		} else {
+			if isContextLengthError(resp.StatusCode, errBody) {
+				return nil, ErrContextLengthExceeded
+			}
+			log.With("status", resp.StatusCode).Error(ErrInternal, "对话失败：上游非 2xx")
+			return nil, ErrInternal
+		}
 	}
+	defer func() { _ = resp.Body.Close() }()
 	body, rerr := io.ReadAll(io.LimitReader(resp.Body, MaxModelsRead))
 	if rerr != nil {
 		log.Error(rerr, "对话失败：读取响应中断")
@@ -250,13 +357,16 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	if len(msgs) == 0 {
 		msgs = []aidto.ChatMessage{{Role: roleUser, Content: req.Input}}
 	}
-	httpReq, berr := s.buildProtocolRequest(reqCtx, provider, protocolRequestInput{
+	effort := normalizeReasoningEffort(req.ReasoningEffort)
+	protoIn := protocolRequestInput{
 		Model:           modelName,
 		Messages:        msgs,
 		Tools:           req.Tools,
 		MaxOutputTokens: maxTokens,
+		ReasoningEffort: effort,
 		Stream:          true,
-	})
+	}
+	httpReq, berr := s.buildProtocolRequest(reqCtx, provider, protoIn)
 	if berr != nil {
 		return fail(berr)
 	}
@@ -270,11 +380,39 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		log.Error(derr, "流式对话失败：请求未发出")
 		return fail(ErrInternal)
 	}
-	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		log.With("status", resp.StatusCode).Error(ErrInternal, "流式对话失败：上游非 2xx")
-		return fail(ErrInternal)
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		_ = resp.Body.Close()
+		if effort != "" && isUnsupportedReasoningParam(resp.StatusCode, errBody) {
+			log.With("status", resp.StatusCode).With("effort", effort).Warn("上游不支持 reasoning_effort 参数，流式请求自动回退重试")
+			protoIn.ReasoningEffort = ""
+			retryReq, rberr := s.buildProtocolRequest(reqCtx, provider, protoIn)
+			if rberr != nil {
+				return fail(rberr)
+			}
+			resp, derr = streamCli.Do(retryReq)
+			if derr != nil {
+				log.Error(derr, "流式对话回退重试失败：请求未发出")
+				return fail(ErrInternal)
+			}
+			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+				retryErrBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+				_ = resp.Body.Close()
+				if isContextLengthError(resp.StatusCode, retryErrBody) {
+					return fail(ErrContextLengthExceeded)
+				}
+				log.With("status", resp.StatusCode).Error(ErrInternal, "流式对话失败：上游非 2xx")
+				return fail(ErrInternal)
+			}
+		} else {
+			if isContextLengthError(resp.StatusCode, errBody) {
+				return fail(ErrContextLengthExceeded)
+			}
+			log.With("status", resp.StatusCode).Error(ErrInternal, "流式对话失败：上游非 2xx")
+			return fail(ErrInternal)
+		}
 	}
+	defer func() { _ = resp.Body.Close() }()
 
 	acc := newStreamAccumulator()
 
@@ -464,6 +602,10 @@ func chatMessageContent(m aidto.ChatMessage) any {
 }
 
 func buildChatCompletionsBody(model string, msgs []aidto.ChatMessage, tools []aidto.ToolSpec, maxOutputTokens int64, stream bool) ([]byte, error) {
+	return buildChatCompletionsBodyWithEffort(model, msgs, tools, maxOutputTokens, stream, "")
+}
+
+func buildChatCompletionsBodyWithEffort(model string, msgs []aidto.ChatMessage, tools []aidto.ToolSpec, maxOutputTokens int64, stream bool, reasoningEffort string) ([]byte, error) {
 	model = strings.TrimSpace(model)
 	if model == "" {
 		return nil, ErrInvalidParam
@@ -497,6 +639,12 @@ func buildChatCompletionsBody(model string, msgs []aidto.ChatMessage, tools []ai
 	}
 	if maxOutputTokens > 0 {
 		payload["max_tokens"] = maxOutputTokens
+	}
+	if eff := normalizeReasoningEffort(reasoningEffort); eff != "" {
+		if eff == ReasoningEffortXHigh {
+			eff = ReasoningEffortHigh
+		}
+		payload["reasoning_effort"] = eff
 	}
 	return json.Marshal(payload)
 }
@@ -647,6 +795,10 @@ const (
 )
 
 func buildResponsesBody(model string, msgs []aidto.ChatMessage, tools []aidto.ToolSpec, maxOutputTokens int64, stream bool) ([]byte, error) {
+	return buildResponsesBodyWithEffort(model, msgs, tools, maxOutputTokens, stream, "")
+}
+
+func buildResponsesBodyWithEffort(model string, msgs []aidto.ChatMessage, tools []aidto.ToolSpec, maxOutputTokens int64, stream bool, reasoningEffort string) ([]byte, error) {
 	model = strings.TrimSpace(model)
 	if model == "" {
 		return nil, ErrInvalidParam
@@ -673,6 +825,12 @@ func buildResponsesBody(model string, msgs []aidto.ChatMessage, tools []aidto.To
 	}
 	if maxOutputTokens > 0 {
 		payload["max_output_tokens"] = maxOutputTokens
+	}
+	if eff := normalizeReasoningEffort(reasoningEffort); eff != "" {
+		if eff == ReasoningEffortXHigh {
+			eff = ReasoningEffortHigh
+		}
+		payload["reasoning"] = map[string]any{"effort": eff}
 	}
 	return json.Marshal(payload)
 }
