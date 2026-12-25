@@ -9,7 +9,14 @@
     <ul class="l10n-progress-status">
         {{range _, row := .Rows}}
         <li>
-            {{if row.Status == "pending"}}{{ t("aiJobReady", "待开始") }}{{else if row.Status == "running"}}{{ t("aiJobRunning", "运行中") }}{{else if row.Status == "done"}}{{ t("aiJobSucceeded", "已完成") }}{{else if row.Status == "failed"}}{{ t("aiJobFailed", "失败") }}{{else if row.Status == "skipped"}}{{ t("l10nAiSkipped", "已跳过") }}{{else}}{{ t("aiJobCancelled", "已取消") }}{{end}}
+            <template x-switch="row.Status">
+                <template x-case="pending">{{ t("aiJobReady", "待开始") }}</template>
+                <template x-case="running">{{ t("aiJobRunning", "运行中") }}</template>
+                <template x-case="done">{{ t("aiJobSucceeded", "已完成") }}</template>
+                <template x-case="failed">{{ t("aiJobFailed", "失败") }}</template>
+                <template x-case="skipped">{{ t("l10nAiSkipped", "已跳过") }}</template>
+                <template x-default>{{ t("aiJobCancelled", "已取消") }}</template>
+            </template>
             <strong>{{row.Count}}</strong>
         </li>
         {{end}}

@@ -21,7 +21,17 @@
         </select>
         <select name="type" class="form-select" aria-label="{{ t("l10nLblType", "内容类型") }}">
             {{range _, t2 := types}}
-            <option value="{{t2}}"{{if t2 == etype}} selected{{end}}>{{if t2 == "page"}}{{t("l10nTypePage", "页面")}}{{else if t2 == "block"}}{{t("l10nTypeBlock", "全局区块")}}{{else if t2 == "product"}}{{t("l10nTypeProduct", "商品")}}{{else if t2 == "category"}}{{t("l10nTypeCat", "商品分类")}}{{else if t2 == "article"}}{{t("l10nTypeArticle", "文章")}}{{else if t2 == "navigation"}}{{t("l10nTypeNav", "导航")}}{{else}}{{t2}}{{end}}</option>
+            <option value="{{t2}}"{{if t2 == etype}} selected{{end}}>
+                <template x-switch="t2">
+                    <template x-case="page">{{t("l10nTypePage", "页面")}}</template>
+                    <template x-case="block">{{t("l10nTypeBlock", "全局区块")}}</template>
+                    <template x-case="product">{{t("l10nTypeProduct", "商品")}}</template>
+                    <template x-case="category">{{t("l10nTypeCat", "商品分类")}}</template>
+                    <template x-case="article">{{t("l10nTypeArticle", "文章")}}</template>
+                    <template x-case="navigation">{{t("l10nTypeNav", "导航")}}</template>
+                    <template x-default>{{t2}}</template>
+                </template>
+            </option>
             {{end}}
         </select>
         <select name="lang" class="form-select" aria-label="{{ t("l10nLblLang", "目标语种") }}">
