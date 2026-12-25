@@ -124,22 +124,28 @@
   {{if hasActions}}
   {{range _, a := .Accounts}}
   {{if canDefaultAccount && !a.IsDefault}}
-  <form x-action method="post" :id='sprintf("account-default-%s", a.ID)' action="/admin/mail/account/default" reload>
+  <form data-dirty-guard id="account-default-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/default"
+        data-write-target="result" data-write-swap="innerHTML" data-write-reload>
     <div data-write-result></div>
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
   {{if canSaveAccount && a.PauseReason != ""}}
-  <form x-action method="post" :id='sprintf("account-resume-%s", a.ID)' action="/admin/mail/account/resume"
-        t:confirm="mailAccResumeOk|恢复该账号的发送？请确认退信率已回落。" reload>
+  <form data-dirty-guard id="account-resume-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/resume"
+        data-write-target="result" data-write-swap="innerHTML" data-write-reload
+        data-confirm="{{t("mailAccResumeOk", "恢复该账号的发送？请确认退信率已回落。")}}">
     <div data-write-result></div>
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
   {{if canDeleteAccount}}
-  <form x-action method="post" :id='sprintf("account-del-%s", a.ID)' action="/admin/mail/account/delete"
-        t:confirm="mlAccAskDelete|删除该发信账号？正在用它发信的邮件会失败。" reload>
+  <form data-dirty-guard id="account-del-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/delete"
+        data-write-target="result" data-write-swap="innerHTML" data-write-reload
+        data-confirm="{{t("mlAccAskDelete", "删除该发信账号？正在用它发信的邮件会失败。")}}">
     <div data-write-result></div>
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}

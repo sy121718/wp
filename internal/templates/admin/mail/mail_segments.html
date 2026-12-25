@@ -66,9 +66,10 @@
     {{if canSegDelete}}
     <div data-write-host>
     {{range _, sg := .Items}}
-    <form x-action method="post" :id='sprintf("seg-del-%s", sg.ID)' action="/admin/mail/segment/delete"
-          target="#seg-write-result"
-          t:confirm="mailSegDelAsk|删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。" reload>
+    <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write method="post" action="/admin/mail/segment/delete"
+          data-write-target="#seg-write-result" data-write-swap="innerHTML" data-write-reload
+          data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
+      {{csrfField()}}
       <input type="hidden" name="id" value="{{sg.ID}}">
     </form>
     {{end}}
