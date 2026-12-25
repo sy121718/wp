@@ -122,9 +122,9 @@
         {{if canDelete}}
         {{range _, r := .Reasons}}
         {{if !r.IsBuiltin}}
-        <form x-action method="post" :id='sprintf("reason-del-%s", r.ID)'
-              :action='sprintf("/admin/inventory/reason/delete?%s", .ListQuery)'
-              t:confirm="invWhyDelAsk|删除该变动原因？已被库存流水引用的原因会被拒绝。" reload>
+        <form data-write id="reason-del-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
+              data-confirm="{{ t("invWhyDelAsk", "删除该变动原因？已被库存流水引用的原因会被拒绝。") }}" data-confirm-danger>
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
             <div data-write-result></div>
