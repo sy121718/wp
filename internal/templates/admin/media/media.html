@@ -13,7 +13,12 @@
 {{canDelete := canAccess("/api/media/delete", "POST")}}
 {{canBulk := canBatchDl || canDelete}}
 <div class="stack">
-<div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"{{if canBulk}} data-can-bulk="1"{{end}}{{if canDelete}} data-can-delete="1"{{end}}{{if canCatCreate}} data-can-cat-create="1"{{end}}{{if canCatUpdate}} data-can-cat-update="1"{{end}}{{if canCatDelete}} data-can-cat-delete="1"{{end}}>
+<div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"
+     {{if canBulk}} data-can-bulk="1"{{end}}
+     {{if canDelete}} data-can-delete="1"{{end}}
+     {{if canCatCreate}} data-can-cat-create="1"{{end}}
+     {{if canCatUpdate}} data-can-cat-update="1"{{end}}
+     {{if canCatDelete}} data-can-cat-delete="1"{{end}}>
     {* ===== 左侧：分类树 ===== *}
     <aside class="media-tree-panel">
         <div class="media-tree-head">

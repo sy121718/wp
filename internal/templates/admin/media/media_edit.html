@@ -10,7 +10,16 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            <span class="page-sub">{{if fileType == "image"}}{{t("medTypeImage", "图片")}}{{else if fileType == "video"}}{{t("medTypeVideo", "视频")}}{{else if fileType == "audio"}}{{t("medTypeAudio", "音频")}}{{else if fileType == "document"}}{{t("medTypeDoc", "文档")}}{{else}}{{t("medTypeOther", "其他")}}{{end}}{{if .FileSizeText}} · {{.FileSizeText}}{{end}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}</span>
+            <span class="page-sub">
+                <template x-switch="fileType">
+                    <template x-case="image">{{t("medTypeImage", "图片")}}</template>
+                    <template x-case="video">{{t("medTypeVideo", "视频")}}</template>
+                    <template x-case="audio">{{t("medTypeAudio", "音频")}}</template>
+                    <template x-case="document">{{t("medTypeDoc", "文档")}}</template>
+                    <template x-default>{{t("medTypeOther", "其他")}}</template>
+                </template>
+                {{if .FileSizeText}} · {{.FileSizeText}}{{end}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}
+            </span>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.media.media") }}">{{t("medHeading", "媒体库")}}</a>
