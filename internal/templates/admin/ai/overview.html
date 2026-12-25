@@ -44,41 +44,13 @@
     </div>
     {{end}}
 
-    <div class="stat-grid stat-grid-six">
-        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
-            <div class="stat-label">{{t("aiStatSessions", "会话数")}}</div>
-            <div class="stat-value">{{u.Sessions}}</div>
-        </a>
-        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
-            <div class="stat-label">{{t("aiStatEvents", "事件数")}}</div>
-            <div class="stat-value">{{u.Events}}</div>
-        </a>
-        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
-            <div class="stat-label">{{t("aiStatTokens", "累计 token")}}</div>
-            <div class="stat-value">{{tokens(u.Tokens)}}</div>
-            <div class="stat-note">{{t("aiTokenStatNote", "按事件正文估算，非当前上下文")}}</div>
-        </a>
-        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
-            <div class="stat-label">{{t("aiStatHitRate", "前缀缓存命中率")}}</div>
-            <div class="stat-value">{{if u.HitRateReady}}{{percent(u.HitRatePct, 1)}}{{else}}—{{end}}</div>
-            <div class="stat-note">
-                {{if u.HitRateReady}}
-                {{t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%")}}
-                {{else}}
-                {{t("aiHitRateEmpty", "供应商没有上报缓存字段，算不出命中率")}}
-                {{end}}
-            </div>
-        </a>
-        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
-            <div class="stat-label">{{t("aiStatCtxCost", "摘要占用上下文")}}</div>
-            <div class="stat-value">{{if u.Tokens > 0}}{{percent(u.CompactCostPct, 1)}}{{else}}—{{end}}</div>
-            <div class="stat-note">{{t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")}}</div>
-        </a>
-        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
-            <div class="stat-label">{{t("aiStatCacheHits", "上报缓存的调用")}}</div>
-            <div class="stat-value">{{u.CachedCalls}}</div>
-            <div class="stat-note">{{t("aiCacheHitsNote", "分母：命中率只在这些调用上成立，未上报的不计入")}}</div>
-        </a>
+    <div x-stat-grid cols="six">
+        <div x-stat :label='t("aiStatSessions", "会话数")' :value='u.Sessions' :href='sessionsHref'></div>
+        <div x-stat :label='t("aiStatEvents", "事件数")' :value='u.Events' :href='sessionsHref'></div>
+        <div x-stat :label='t("aiStatTokens", "累计 token")' :value='tokens(u.Tokens)' :note='t("aiTokenStatNote", "按事件正文估算，非当前上下文")' :href='sessionsHref'></div>
+        <div x-stat :label='t("aiStatHitRate", "前缀缓存命中率")' :value='u.HitRateReady ? percent(u.HitRatePct, 1) : "—"' :note='u.HitRateReady ? t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%") : t("aiHitRateEmpty", "供应商没有上报缓存字段，算不出命中率")' :href='sessionsHref'></div>
+        <div x-stat :label='t("aiStatCtxCost", "摘要占用上下文")' :value='u.Tokens > 0 ? percent(u.CompactCostPct, 1) : "—"' :note='t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")' :href='sessionsHref'></div>
+        <div x-stat :label='t("aiStatCacheHits", "上报缓存的调用")' :value='u.CachedCalls' :note='t("aiCacheHitsNote", "分母：命中率只在这些调用上成立，未上报的不计入")' :href='sessionsHref'></div>
     </div>
 
     <section class="card card-body">

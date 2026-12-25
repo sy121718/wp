@@ -149,6 +149,7 @@
         data-write-target="result" data-write-swap="innerHTML" data-write-reload
         data-confirm="{{t("mlCtDelAsk", "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">
     <div data-write-result></div>
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{c.ID}}">
   </form>
   {{end}}

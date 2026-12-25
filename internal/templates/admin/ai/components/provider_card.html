@@ -37,40 +37,22 @@
             <input type="hidden" name="id" value="{{p.ID}}">
             <input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}">
             <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label req">{{t("aiFieldDispName", "显示名称")}}</label>
-                    <input class="form-input" type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">{{t("aiFieldStatus", "状态")}}</label>
-                    <select class="form-select" name="status">
-                        <option value="1" {{if p.Status == 1}}selected{{end}}>{{t("aiStatusEnabled", "启用")}}</option>
-                        <option value="0" {{if p.Status == 0}}selected{{end}}>{{t("aiStDisabled", "停用")}}</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">{{t("aiFieldSort", "排序")}}</label>
-                    <input class="form-input" type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1">
-                </div>
+                <input x-field :label='t("aiFieldDispName", "显示名称")' class="form-input" :id='sprintf("ai-prov-name-%s", p.ID)' type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
+                <select x-field :label='t("aiFieldStatus", "状态")' class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status">
+                    <option value="1" {{if p.Status == 1}}selected{{end}}>{{t("aiStatusEnabled", "启用")}}</option>
+                    <option value="0" {{if p.Status == 0}}selected{{end}}>{{t("aiStDisabled", "停用")}}</option>
+                </select>
+                <input x-field :label='t("aiFieldSort", "排序")' class="form-input" :id='sprintf("ai-prov-sort-%s", p.ID)' type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1">
             </div>
-            <div class="form-group">
-                <label class="form-label">{{t("aiFieldApiKey", "API 密钥")}}</label>
-                <input type="password" class="form-input" name="apiKey" autocomplete="new-password"
-                       placeholder="{{if p.HasAPIKey}}{{t("aiPhApiKeySet", "已配置 —— 输入新值可替换")}}{{else}}{{t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")}}{{end}}">
-            </div>
+            <input x-field :label='t("aiFieldApiKey", "API 密钥")' type="password" class="form-input" :id='sprintf("ai-prov-key-%s", p.ID)' name="apiKey" autocomplete="new-password"
+                   :placeholder='p.HasAPIKey ? t("aiPhApiKeySet", "已配置 —— 输入新值可替换") : t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")'>
             <details class="section-fold">
                 <summary>{{t("aiSectionCustom", "自定义设置")}}</summary>
                 <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">{{t("aiFieldBaseUrl", "API 地址")}}</label>
-                        <input class="form-input" type="text" name="baseUrl" :value='p.BaseURL' :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">{{t("aiFieldProtocol", "API 协议")}}</label>
-                        <select class="form-select" name="protocol">
-                            {{range _, o := .ProtocolOptions}}<option value="{{o.Value}}" {{if o.Value == p.Protocol}}selected{{end}}>{{o.Label}}</option>{{end}}
-                        </select>
-                    </div>
+                    <input x-field :label='t("aiFieldBaseUrl", "API 地址")' class="form-input" :id='sprintf("ai-prov-url-%s", p.ID)' type="text" name="baseUrl" :value='p.BaseURL' :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off">
+                    <select x-field :label='t("aiFieldProtocol", "API 协议")' class="form-select" :id='sprintf("ai-prov-proto-%s", p.ID)' name="protocol">
+                        {{range _, o := .ProtocolOptions}}<option value="{{o.Value}}" {{if o.Value == p.Protocol}}selected{{end}}>{{o.Label}}</option>{{end}}
+                    </select>
                 </div>
             </details>
             <p class="form-hint" data-write-status role="status" hidden></p>

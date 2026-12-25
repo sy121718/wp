@@ -47,7 +47,7 @@
                 {{range _, e := .Events}}
                 <article class="event-item">
                     <header class="event-head">
-                        <span class="badge{{if e.Kind == "user"}} badge-info{{else if e.Kind == "assistant"}} badge-ok{{else if e.Kind == "tool"}} badge-warn{{end}}">
+                        <span x-badge :tone='e.Kind == "user" ? "info" : (e.Kind == "assistant" ? "ok" : (e.Kind == "tool" ? "warn" : "mute"))'>
                             <template x-switch="e.Kind">
                                 <template x-case="user">{{t("aiKindUser", "用户")}}</template>
                                 <template x-case="assistant">{{t("aiKindAssistant", "助手")}}</template>

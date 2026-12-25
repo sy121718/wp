@@ -154,7 +154,6 @@
     <form data-write data-dirty-guard method="post" action="/admin/mail/account/test" data-write-target="result"
           data-write-swap="innerHTML" class="form-stack">
       <div data-write-result></div>
-      <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       <input type="hidden" name="id" value="{{a.ID}}">
       <input x-field :label='t("mlAccPhRcpt", "收件人")' class="form-input" :id='sprintf("acc-test-%s", a.ID)' type="email" name="to_email" placeholder="you@example.com" required>

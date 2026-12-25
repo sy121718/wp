@@ -27,43 +27,33 @@
      撑满视口的滚动区留给下面的时间线。 *}
   <section class="card card-body">
     <h2>{{ t("mlRunBasicHead", "基本信息") }}</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t("mlRunBasicHead", "基本信息") }}">
-      <table class="data-table">
-      <tbody>
-        <tr><th>{{ t("mlRunUIRowCt", "联系人") }}</th><td>{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</td></tr>
-        <tr><th>{{ t("mlRunUIRowAuto", "流程") }}</th><td>{{d.AutomationName}}</td></tr>
-        <tr><th>{{ t("mlRunUIRowSt", "状态") }}</th><td>
-          {{if d.Run.Status == "failed"}}{{badge("warning", d.Run.Status)}}
-          {{else if d.Run.Status == "completed"}}{{badge("success", d.Run.Status)}}
-          {{else}}{{badge("mute", d.Run.Status)}}{{end}}
-        </td></tr>
-        <tr><th>{{ t("mlRunUIRowNode", "当前 / 下一节点") }}</th><td>{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</td></tr>
-        <tr><th>{{ t("mlRunNextAt", "下次继续") }}</th><td>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</td></tr>
-        <tr><th>{{ t("mlRunUIRowTrig", "由什么触发") }}</th><td>{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</td></tr>
-        <tr>
-          <th t="mlRunUIRowSpan">开始 / 结束</th>
-          <td>
-            {{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}}
-            →
-            {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}
-          </td>
-        </tr>
-        <tr>
-          <th t="mlRunUIRowError">错误</th>
-          <td>
-            {{if d.Run.ErrorMessage == ""}}
-              <span class="text-mute">—</span>
-            {{else if d.Run.Failure.Key}}
-              {{t(d.Run.Failure.Key, d.Run.Failure.Fallback, d.Run.Failure.Args)}}
-            {{else}}
-              {{d.Run.Failure.Fallback}}
-            {{end}}
-          </td>
-        </tr>
-        <tr><th>{{ t("mlRunUIRowProg", "进度") }}</th><td>{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</td></tr>
-      </tbody>
-      </table>
-    </div>
+    <dl x-data-list density="compact" bordered>
+      <div x-data-cell :label='t("mlRunUIRowCt", "联系人")'>{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
+      <div x-data-item :label='t("mlRunUIRowAuto", "流程")' :value='d.AutomationName'></div>
+      <div x-data-cell :label='t("mlRunUIRowSt", "状态")'>
+        {{if d.Run.Status == "failed"}}{{badge("warning", d.Run.Status)}}
+        {{else if d.Run.Status == "completed"}}{{badge("success", d.Run.Status)}}
+        {{else}}{{badge("mute", d.Run.Status)}}{{end}}
+      </div>
+      <div x-data-cell :label='t("mlRunUIRowNode", "当前 / 下一节点")'>{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</div>
+      <div x-data-cell :label='t("mlRunNextAt", "下次继续")'>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</div>
+      <div x-data-cell :label='t("mlRunUIRowTrig", "由什么触发")'>{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</div>
+      <div x-data-cell :label='t("mlRunUIRowSpan", "开始 / 结束")'>
+        {{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}}
+        →
+        {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}
+      </div>
+      <div x-data-cell :label='t("mlRunUIRowError", "错误")'>
+        {{if d.Run.ErrorMessage == ""}}
+          <span class="text-mute">—</span>
+        {{else if d.Run.Failure.Key}}
+          {{t(d.Run.Failure.Key, d.Run.Failure.Fallback, d.Run.Failure.Args)}}
+        {{else}}
+          {{d.Run.Failure.Fallback}}
+        {{end}}
+      </div>
+      <div x-data-cell :label='t("mlRunUIRowProg", "进度")'>{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</div>
+    </dl>
   </section>
 
   <section x-list-card :title='t("mlRunTimeHead", "节点时间线")'>

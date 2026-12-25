@@ -26,15 +26,11 @@
           <input class="form-input" id="cn-tags" type="text" name="tags" {{if isset(.TagOptions)}}list="cn-tag-options"{{end}} placeholder="{{ t("mlImportTagsPh", "vip,华南") }}">
           {{if isset(.TagOptions)}}<datalist id="cn-tag-options">{{range _, tg := .TagOptions}}<option value="{{tg}}"></option>{{end}}</datalist>{{end}}
         </div>
-        <div class="form-field">
-          <label class="form-label" for="cn-status">{{t("mlCtFormStatus", "同意状态") }}</label>
-          <select class="form-select" id="cn-status" name="status">
-            <option value="pending" selected>{{t("mlMktStatusPend", "待确认")}}</option>
-            <option value="subscribed">{{t("mlMktStatusSub", "已订阅")}}</option>
-            <option value="unsubscribed">{{t("mlMktStUnsub", "已退订")}}</option>
-          </select>
-          <p class="form-hint">{{t("mlCtFormStHint", "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。")}}</p>
-        </div>
+        <select x-field :label='t("mlCtFormStatus", "同意状态")' :help='t("mlCtFormStHint", "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。")' class="form-select" id="cn-status" name="status">
+          <option value="pending" selected>{{t("mlMktStatusPend", "待确认")}}</option>
+          <option value="subscribed">{{t("mlMktStatusSub", "已订阅")}}</option>
+          <option value="unsubscribed">{{t("mlMktStUnsub", "已退订")}}</option>
+        </select>
         <input x-field :label='t("mlCtFormConsSrc", "同意来源")' class="form-input" id="cn-consent" type="text" name="consent_source" :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")'>
       </div>
       <div x-form-actions form="contact-new-form" :cancel-href="cancel" :allowed='canAccess("/api/mail/contact/save", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="mlCtFormSave|保存"></div>

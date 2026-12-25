@@ -43,7 +43,7 @@
                     <label class="var-value ai-picker-row" data-filter-text="{{id}}">
                         <input type="checkbox" name="modelIds" value="{{id}}" data-check-item{{if has(.Existing, id)}} disabled{{end}}>
                         <code>{{id}}</code>
-                        {{if has(.Existing, id)}}<span class="badge">{{t("aiPickInCatalog", "已在目录")}}</span>{{end}}
+                        {{if has(.Existing, id)}}<span x-badge tone="mute" t="aiPickInCatalog">已在目录</span>{{end}}
                     </label>
                     {{end}}
                     {{end}}

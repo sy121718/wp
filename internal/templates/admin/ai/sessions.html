@@ -48,7 +48,7 @@
 
             <section x-list-card>
                 <template x-slot="actions">
-                    <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
+                    <span x-badge tone="mute">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                     <a x-if="!mineOnly" class="btn btn-sm btn-ghost" :href='queryURL("/admin/ai/overview", "from", f.From, "to", f.To)' t="aiOverviewLink">用量概览</a>
                 </template>
                 <table x-table class="data-table" :ariaLabel='t("aiSessListTitle", "会话列表")'>
