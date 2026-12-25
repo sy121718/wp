@@ -1,0 +1,23 @@
+{* data_display.jet — 第四期 D 组公共数据展示部件（零业务计算、零 JS 必需）。
+   提供：实体摘要（图片或稳定兜底）、确定/不定进度条、可键盘展开长文、零值与缺失区分。 *}
+{{block entitySummary(title, sub="", img="", fallback="", alt="")}}<div class="ui-entity">
+    <span class="ui-entity-media"{{if img == ""}} aria-hidden="true"{{end}}>
+        {{if img != ""}}<img src="{{safeURL(img)}}" alt="{{if alt != ""}}{{alt}}{{else}}{{title}}{{end}}" loading="lazy" decoding="async">{{else}}<span class="ui-entity-fallback">{{fallback}}</span>{{end}}
+    </span>
+    <span class="ui-entity-body">
+        <span class="ui-entity-title">{{title}}</span>
+        {{if sub != ""}}<span class="ui-entity-sub">{{sub}}</span>{{end}}
+    </span>
+</div>{{end}}
+
+{{block progressBar(label, value=-1, max=100, className="")}}<progress class="ui-progress{{if className != ""}} {{className}}{{end}}"{{if value >= 0}} value="{{value}}" max="{{max}}"{{end}} aria-label="{{label}}"></progress>{{end}}
+
+{{block expandableText(preview, full, expandLabel="")}}<details class="ui-text-expand">
+    <summary>
+        <span class="ui-text-expand-preview">{{preview}}</span>
+        <span class="ui-text-expand-toggle">{{if expandLabel != ""}}{{expandLabel}}{{else}}{{t("uiExpandFullText", "查看全文")}}{{end}}</span>
+    </summary>
+    <p class="ui-text-expand-full">{{full}}</p>
+</details>{{end}}
+
+{{block metricValue(valid, text, missingLabel="")}}{{if valid}}{{if text == "0"}}<span class="ui-val-zero">{{text}}</span>{{else}}<span>{{text}}</span>{{end}}{{else}}<span class="ui-val-missing" aria-label="{{if missingLabel != ""}}{{missingLabel}}{{else}}{{t("uiValueMissing", "缺失")}}{{end}}">—</span>{{end}}{{end}}
