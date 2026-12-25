@@ -9,6 +9,8 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -17,6 +19,12 @@ const (
 	mailTrackLinkInvalidText       = "链接无效或已过期"
 	mailUnsubscribeLinkInvalidText = "退订链接无效或已过期"
 )
+
+// visitorBadRequest 只接收公开错误事实。内部诊断留在日志，访客端仍返回原有的 400 消息片段。
+func visitorBadRequest(c *web.Ctx, key, fallback string) web.Result {
+	failure := response.ResolveFailure(c, http.StatusBadRequest, "mail", facing.NewMessage(key, fallback))
+	return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, failure)
+}
 
 // trackingHandle 是邮件追踪与退订的访客面控制器。
 type trackingHandle struct {
@@ -51,7 +59,7 @@ func (h *trackingHandle) Click(c *web.Ctx) (web.Result, error) {
 	p, err := h.svc.ParseTrackToken(c.Param("token"))
 	if err != nil || p.Purpose != maildto.TrackPurposeClick || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrTrackLinkInvalid, Fallback: mailTrackLinkInvalidText}), nil
+		return visitorBadRequest(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText), nil
 	}
 	h.svc.RecordClickEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
 	return web.Redirect(http.StatusFound, p.URL), nil
@@ -80,7 +88,7 @@ func (h *trackingHandle) Unsubscribe(c *web.Ctx) (web.Result, error) {
 		mailVisitorLogError(c, err, "邮件退订链路处理失败")
 		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
 		// 该端点与点击端点同形：访客拿到纯文本结论，不是 HTML 片段也不是 JSON。
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
+		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil
 	}
 	// 退订成功是提示类响应：文案、结构与语言归公共成功组件与 Jet 取词，
 	// 控制器只交明确的消息事实（收件地址作为参数）。
@@ -91,12 +99,12 @@ func (h *trackingHandle) Unsubscribe(c *web.Ctx) (web.Result, error) {
 // 无二次确认页，直接退订并以 200 结束；缺少参数或令牌无效返回 4xx 且不泄漏内部信息。
 func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) (web.Result, error) {
 	if !hasOneClickBody(c.Request()) {
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeOneClickMissing, Fallback: mailUnsubscribeOneClickMissingText}), nil
+		return visitorBadRequest(c, mailenums.ErrUnsubscribeOneClickMissing, mailUnsubscribeOneClickMissingText), nil
 	}
 	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
+		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil
 	}
 	return web.Bytes("text/plain; charset=utf-8", []byte(email)), nil
 }

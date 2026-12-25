@@ -1,7 +1,6 @@
 package mailhttp
 
 import (
-	"net/http"
 	"strings"
 
 	mailcontract "go_wp/internal/module/mail/contract"
@@ -33,7 +32,7 @@ func (h *preferenceHandle) Page(c *web.Ctx) (web.Result, error) {
 	data, err := h.svc.PreferenceCenter(c.Request().Context(), c.Param("token"))
 	if err != nil {
 		mailVisitorLogError(c, err, "偏好中心读取失败")
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
+		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil
 	}
 	return c.View(PreferencePageTemplate, data), nil
 }
@@ -42,11 +41,11 @@ func (h *preferenceHandle) Page(c *web.Ctx) (web.Result, error) {
 func (h *preferenceHandle) Save(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[maildto.PreferenceSaveForm](c)
 	if err != nil {
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrInvalidParam, Fallback: "请求不合法"}), nil
+		return visitorBadRequest(c, mailenums.ErrInvalidParam, "请求不合法"), nil
 	}
 	if serr := h.svc.UpdatePreferences(c.Request().Context(), preferenceToken(c, form.Token), form.ListIDs, preferenceAction(form.Action)); serr != nil {
 		mailVisitorLogError(c, serr, "偏好中心保存失败")
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText}), nil
+		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil
 	}
 	return web.SuccessMessage(mailPreferenceDoneKey, "偏好已保存。"), nil
 }
@@ -72,7 +71,7 @@ func (h *preferenceHandle) Confirm(c *web.Ctx) (web.Result, error) {
 	email, err := h.svc.ConfirmDoubleOptIn(c.Request().Context(), c.Param("token"))
 	if err != nil {
 		mailVisitorLogError(c, err, "订阅确认失败")
-		return c.FragmentStatus(http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: "确认链接无效或已过期"}), nil
+		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, "确认链接无效或已过期"), nil
 	}
 	return web.SuccessMessage("mailOptInDone", "%s 的订阅已确认。", email), nil
 }
