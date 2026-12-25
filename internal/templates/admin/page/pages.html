@@ -49,27 +49,21 @@
         <section x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
-                <div class="filter-field">
-                    <label for="project-filter">{{t("pgListFilterPrj", "站点工程")}}</label>
-                    <select class="form-select" id="project-filter" name="project">
+                <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
                         {{end}}
                     </select>
-                </div>
                 {{else}}
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{end}}
                 {{if isset(.Sites) && len(.Sites) > 0}}
-                <div class="filter-field">
-                    <label for="site-filter">{{t("siteFilterLabel", "站点")}}</label>
-                    <select class="form-select" id="site-filter" name="siteId">
+                <select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId">
                         <option value="">{{t("siteFilterAll", "全部站点")}}</option>
                         {{range _, s := .Sites}}
                         <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                         {{end}}
                     </select>
-                </div>
                 {{end}}
                 <input x-search type="search" class="form-input" id="page-keyword-filter" name="keyword" :value="filterKeyword" :label='t("pgFilterKwLbl", "路径关键字")' :placeholder='t("pgFilterKwPh", "路径 / 类型")' :aria-label='t("pgFilterKwLbl", "路径关键字")'>
                 <select x-multiselect multiple name="status" id="page-status-filter" :label='t("pgListColStatus", "状态")' :placeholder='t("pgFilterStAll", "全部状态")'>
@@ -79,23 +73,17 @@
                     <option value="draft" t="pgListDraft" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "draft"))'>草稿</option>
                 </select>
                 {{if langFilter}}
-                <div class="filter-field">
-                    <label for="lang-filter">{{t("pgListFltLang", "语言")}}</label>
-                    <select class="form-select" id="lang-filter" name="lang">
+                <select x-filter-field t:label="pgListFltLang|语言" class="form-select" id="lang-filter" name="lang">
                         <option value="">{{t("pgListLangAll", "全部语言")}}</option>
                         {{range _, o := .LangOptions}}
                         <option value="{{o.Value}}"{{if o.Active}} selected{{end}}>{{o.Label}}</option>
                         {{end}}
                     </select>
-                </div>
-                <div class="filter-field">
-                    <label for="lang-state-filter">{{t("pgListLangState", "产出状态")}}</label>
-                    <select class="form-select" id="lang-state-filter" name="state">
+                <select x-filter-field t:label="pgListLangState|产出状态" class="form-select" id="lang-state-filter" name="state">
                         {{range _, o := .LangStateOptions}}
                         <option value="{{o.Value}}"{{if o.Active}} selected{{end}}>{{t(o.Key, o.Fallback)}}</option>
                         {{end}}
                     </select>
-                </div>
                 {{end}}
                 <a x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>

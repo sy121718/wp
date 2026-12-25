@@ -21,21 +21,15 @@
             <input type="hidden" name="pageId" value="{{box.PageID}}">
             <input type="hidden" name="locale" value="{{box.Locale}}">
             {{if hasForms}}
-            <div class="filter-field">
-                <label for="inbox-form">{{t("formInstance", "发布表单实例")}}</label>
-                <select id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
-            </div>
+            <select x-filter-field t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
             {{end}}
         {{else if hasProjects}}
             {{if len(box.Projects) > 1}}
-            <div class="filter-field">
-                <label for="inbox-project">{{t("pgListFilterPrj", "站点工程")}}</label>
-                <select id="inbox-project" class="form-select" name="project">
+            <select x-filter-field t:label="pgListFilterPrj|站点工程" id="inbox-project" class="form-select" name="project">
                     {{range _, prj := box.Projects}}
                     <option value="{{prj.ID}}"{{if prj.ID == box.ProjectID}} selected{{end}}>{{prj.Name}}</option>
                     {{end}}
                 </select>
-            </div>
             {{else}}
             <input type="hidden" name="project" value="{{box.ProjectID}}">
             {{end}}

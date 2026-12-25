@@ -18,14 +18,11 @@
     {{if len(.Projects) > 1}}
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-translation-misses" data-auto-filter>
-            <div class="filter-field">
-                <label for="miss-project">{{t("pgMissFilterPrj", "站点工程")}}</label>
-                <select class="form-select" id="miss-project" name="project">
+            <select x-filter-field t:label="pgMissFilterPrj|站点工程" class="form-select" id="miss-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == projectID}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-            </div>
             <noscript><div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary">{{t("pgMissFltSubmit", "查询")}}</button>
             </div></noscript>

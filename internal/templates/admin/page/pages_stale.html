@@ -23,15 +23,12 @@
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <div class="filter-field">
-                <label for="stale-project-filter">{{t("pgListFilterPrj", "站点工程")}}</label>
-                <select class="form-select" id="stale-project-filter" name="project">
+            <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="stale-project-filter" name="project">
                     <option value="">{{t("pgStaleAllPrj", "全部工程")}}</option>
                     {{range _, prj := .Projects}}
                     <option value="{{prj.ID}}"{{if prj.ID == selectedProj}} selected{{end}}>{{prj.Name}}</option>
                     {{end}}
                 </select>
-            </div>
             {{else}}
             <input type="hidden" name="project" value="{{selectedProj}}">
             {{end}}
