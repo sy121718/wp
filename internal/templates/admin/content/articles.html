@@ -239,11 +239,12 @@
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}
     {{if !.Empty && canDelete}}
     {{range _, r := rows}}
-    <form x-action method="post" :id='sprintf("article-del-%s", r.ID)'
-          :action='sprintf("/admin/articles/delete?%s", (.FilterQuery ?? ""))'
-          t:confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。" reload>
+    <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action="{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}" data-write-target="result" data-write-swap="innerHTML" data-write-reload
+          data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}
