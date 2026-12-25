@@ -26,9 +26,9 @@
             <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)) }}">{{t("artsComments", "评论")}}</a>
             {{end}}
             {{if canScore}}
-            <button type="button" class="btn"
-                    data-drawer-open data-drawer-src="/admin/articles/seo/drawer?id={{form.ID}}&amp;projectId={{form.ProjectID}}"
-                    data-drawer-title="{{t("artSeoScoreHead", "SEO 评测")}}">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
+            <button x-drawer-trigger type="button" class="btn"
+                    :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
+                    t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((listURL)) }}">{{t("uiActionCancel", "取消")}}</a>
             {{if !.EditUnavailable}}<button data-requires-js hidden disabled type="submit" form="article-form" class="btn btn-primary">{{t("artSave", "保存")}}</button>{{end}}
@@ -93,10 +93,9 @@
                             <label class="form-label" for="article-category">{{t("medColCategory", "分类")}}</label>
                             <div class="article-field-actions">
                                 {{if canAccess("/api/content/create", "POST")}}
-                                <button type="button" class="article-field-action-btn text-sm"
-                                        data-drawer-open
-                                        data-drawer-src="{{ queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline") }}"
-                                        data-drawer-title="{{t("artCatNewBtn", "新建分类")}}">＋ {{t("artCatNewBtn", "新建分类")}}</button>
+                                <button x-drawer-trigger type="button" class="article-field-action-btn text-sm"
+                                        :src='queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline")'
+                                        t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
                                 {{end}}
                                 <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>
                             </div>

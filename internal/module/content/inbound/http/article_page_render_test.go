@@ -57,7 +57,7 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			if method == http.MethodGet {
 				switch path {
-				case "/api/content/list", "/admin/article-categories/new":
+				case "/api/content/list", "/admin/article-categories/new", "/admin/articles/stale/drawer", "/admin/articles/seo/drawer":
 					return true
 				}
 				return false
@@ -68,6 +68,7 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
 				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url",
+				"/admin/articles/delete",
 				"/admin/article-categories/create", "/admin/article-categories/update", "/admin/article-categories/delete":
 				return true
 			}
@@ -162,10 +163,14 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 			}
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/admin/articles/delete",
 				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
 				return true
 			}
 			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -193,7 +198,7 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	for _, want := range []string{`name="keyword" value="needle"`, `name="limit" value="1"`, `href="/admin/articles?keyword=needle&amp;page=1&amp;limit=1"`, `href="/admin/articles?limit=1"`, "第二篇匹配",
 
 		`method="post" action='/admin/articles/bulk-delete?keyword=needle&amp;limit=1'`,
-		`method="post" action='/admin/articles/delete?keyword=needle&amp;limit=1'`,
+		`method="post" action="/admin/articles/delete?keyword=needle&amp;limit=1"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("搜索列表缺少 %q", want)
@@ -215,6 +220,7 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 			}
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/admin/articles/delete",
 				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
 				return true
 			}
@@ -265,7 +271,7 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 		t.Fatal("没有 GET /api/content/list 权限时不应渲染评分入口或表单")
 	}
 	layout["canAccess"] = func(path string, methods ...string) bool {
-		return path == "/api/content/list" && (len(methods) == 0 || methods[0] == http.MethodGet) ||
+		return (path == "/api/content/list" || path == "/admin/articles/seo/drawer") && (len(methods) == 0 || methods[0] == http.MethodGet) ||
 			path == "/api/content/update" && len(methods) == 1 && methods[0] == http.MethodPost
 	}
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", layout)
@@ -443,6 +449,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 			}
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/admin/articles/delete",
 				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
 				return true
 			}
@@ -579,6 +586,7 @@ func TestArticlesPageStatusFilterInForm(t *testing.T) {
 			}
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/admin/articles/delete",
 				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
 				return true
 			}

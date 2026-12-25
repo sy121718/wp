@@ -22,7 +22,8 @@ func TestArticlesListRenderWithStaleImpactPages(t *testing.T) {
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 	for _, want := range []string{
 		"待重建影响面",
-		`data-drawer-open data-drawer-src="/admin/articles/stale/drawer"`,
+		`data-drawer-open`,
+		`data-drawer-src="/admin/articles/stale/drawer"`,
 		"第一篇",
 		"/admin/articles/new",
 	} {

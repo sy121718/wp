@@ -33,7 +33,6 @@
 {{canBulk := canUpdate || canDelete || canBulkPublish || canBulkUnpublish}}
 {{canExport := canAccess("/api/content/export", "GET")}}
 {{hasActions := canUpdate || canDelete || canComments}}
-{{dataCols := 7 + (hasActions ? 1 : 0)}}
 <div class="stack articles-page" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 有 stale 时**什么都不渲染**：清单在抽屉里，列表卡头部徽章就是入口 ——
@@ -97,9 +96,9 @@
     <template x-slot="actions">
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
-        <button type="button" class="badge badge-warning badge-btn"
-                data-drawer-open data-drawer-src="/admin/articles/stale/drawer"
-                data-drawer-title="{{ t("artsStaleHead", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
+        <button x-drawer-trigger type="button" class="badge badge-warning badge-btn"
+                src="/admin/articles/stale/drawer"
+                t:title="artsStaleHead|待重建影响面">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
         {{end}}{{end}}{{end}}
         <a class="btn btn-sm" href="{{ route("admin.content.settings") }}">{{ t("aSetTitle", "文章设置") }}</a>
         {{if canCreate}}
@@ -150,18 +149,18 @@
             {{end}}
         </div>
         {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artsTableAria", "文章列表")'>
-<template x-slot="head"><th>{{ t("artsColTitle", "标题") }}</th>
-                    <th>{{ t("artsColSlug", "路径") }}</th>
-                    <th>{{ t("artsColCategory", "分类") }}</th>
-                    <th>{{ t("artsColExcerpt", "摘要") }}</th>
-                    <th>{{ t("artsColState", "状态") }}</th>
-                    <th>{{ t("artsColRevision", "版本") }}</th>
-                    <th>{{ t("artsUpdatedAt", "更新时间") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</template>
+        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("artsColActions", "操作")' :ariaLabel='t("artsTableAria", "文章列表")'>
+            <template x-slot="head">
+                <th t="artsColTitle">标题</th>
+                <th t="artsColSlug">路径</th>
+                <th t="artsColCategory">分类</th>
+                <th t="artsColExcerpt">摘要</th>
+                <th t="artsColState">状态</th>
+                <th t="artsColRevision">版本</th>
+                <th t="artsUpdatedAt">更新时间</th>
+            </template>
                 {{if .Empty}}
-                {* 空态整行：7 个业务列（有操作列时 +1） + selectable=canBulk 自动扩展勾选列。 *}
-                <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                <tr><td x-empty-cell>
                     <div x-empty>
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
@@ -180,7 +179,12 @@
                 {{range _, r := rows}}
                 <tr>
                     <td x-row-check :value='r.ID' :selectable='canBulk'></td>
-                    <td><a class="row-title-link" href="{{if canUpdate}}{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}{{else}}{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}{{end}}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
+                    <td>
+                        <a class="row-title-link"
+                           href="{{if canUpdate}}{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}{{else}}{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}{{end}}">
+                            {{if r.Title}}{{r.Title}}{{else}}—{{end}}
+                        </a>
+                    </td>
                     <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
                     <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
                     <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
@@ -189,8 +193,7 @@
                     </td>
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         <a class="btn btn-sm" href="{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}">{{ t("pRowDetail", "详情") }}</a>
                         {{if canUpdate}}
                         <a class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}">{{ t("artsEdit", "编辑") }}</a>
@@ -205,7 +208,6 @@
                         <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
@@ -237,12 +239,11 @@
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}
     {{if !.Empty && canDelete}}
     {{range _, r := rows}}
-    <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("article-del-%s", r.ID)'
+          :action='sprintf("/admin/articles/delete?%s", (.FilterQuery ?? ""))'
+          t:confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。" reload>
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}
