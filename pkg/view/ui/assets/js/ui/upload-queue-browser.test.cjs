@@ -266,6 +266,142 @@ test('B 组：默认传输严格校验响应协议（拒 HTML/空体/畸形 JSON
     }
 });
 
+test('B 组：同一上传宿主初始加十轮重挂双 scan 单次 POST，在途销毁取消旧请求且迟到响应不污染新实例，缺结构不占挂载资格', async () => {
+    const browser = await puppeteer.launch({
+        executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+        headless: true,
+        args: ['--no-sandbox']
+    });
+    try {
+        const page = await browser.newPage();
+        await page.setContent(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="csrf-token" content="t-csrf"></head><body>
+            <div class="uq" id="uq-host" data-upload-queue data-uq-action="/upload">
+                <input type="file" id="uq-in" name="file" data-uq-input>
+                <ul data-uq-list hidden></ul>
+            </div>
+        </body></html>`);
+        for (const f of ['_util.js', 'upload_queue.js']) {
+            await page.addScriptTag({ path: path.join(UI_DIR, f) });
+        }
+
+        const res = await page.evaluate(async () => {
+            const revoked = [];
+            const origCreate = URL.createObjectURL.bind(URL);
+            const origRevoke = URL.revokeObjectURL.bind(URL);
+            let urlSeq = 0;
+            URL.createObjectURL = () => 'blob:remount/' + (++urlSeq);
+            URL.revokeObjectURL = (u) => revoked.push(u);
+
+            const calls = [];
+            WBUI.uploadQueue.setTransport((file, ctx) => {
+                return new Promise((resolve) => {
+                    calls.push({ name: file.name, signal: ctx.signal, resolve });
+                });
+            });
+
+            // 1. 缺 [data-uq-list] 的初始化失败不得占用挂载资格。
+            const partial = document.createElement('div');
+            partial.setAttribute('data-upload-queue', '');
+            const partialInput = document.createElement('input');
+            partialInput.type = 'file';
+            partialInput.setAttribute('data-uq-input', '');
+            partial.appendChild(partialInput);
+            document.body.appendChild(partial);
+            WBUI.scan(partial);
+            const notEnhancedWhenIncomplete = !partial.hasAttribute('data-uq-enhanced');
+            const partialList = document.createElement('ul');
+            partialList.setAttribute('data-uq-list', '');
+            partial.appendChild(partialList);
+            WBUI.scan(partial);
+            const enhancedAfterComplete = partial.hasAttribute('data-uq-enhanced');
+            WBUI.dispose(partial);
+            partial.remove();
+
+            // 2. 初始 + 10 轮同一节点 dispose → 摘除 → 放回 → 双 scan → 选文件，每轮恰发 1 次请求并成功。
+            const root = document.getElementById('uq-host');
+            WBUI.scan(root);
+            const rounds = [];
+            for (let i = 0; i <= 10; i++) {
+                const before = calls.length;
+                if (i > 0) {
+                    const parent = root.parentElement;
+                    const next = root.nextSibling;
+                    WBUI.dispose(root);
+                    root.remove();
+                    parent.insertBefore(root, next);
+                    WBUI.scan(root);
+                    WBUI.scan(root);
+                }
+                const inp = root.querySelector('[data-uq-input]');
+                const dt = new DataTransfer();
+                dt.items.add(new File(['img'], 'file' + i + '.png', { type: 'image/png' }));
+                inp.files = dt.files;
+                inp.dispatchEvent(new Event('change', { bubbles: true }));
+                await new Promise(r => setTimeout(r, 10));
+                const reqs = calls.length - before;
+                // 偶数轮在 resolve 前测下一轮? 这里先完整完成，在途销毁单独在下面测。
+                calls[calls.length - 1].resolve({ ok: true });
+                await new Promise(r => setTimeout(r, 10));
+                const ok = Array.from(root.querySelectorAll('[data-uq-status="success"]')).some(el => el.textContent.includes('file' + i + '.png'));
+                const rowsCount = root.querySelectorAll('[data-uq-uid]').length;
+                rounds.push({ i, reqs, ok, rowsCount });
+            }
+
+            // 3. 在途上传销毁后，新实例重挂；释放旧响应不得污染新实例，且旧 objectURL 已回收。
+            const inflightStart = calls.length;
+            const inp = root.querySelector('[data-uq-input]');
+            const dtOld = new DataTransfer();
+            dtOld.items.add(new File(['old'], 'stale-old.png', { type: 'image/png' }));
+            inp.files = dtOld.files;
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 10));
+            const oldCall = calls[inflightStart];
+
+            WBUI.dispose(root);
+            const oldAborted = oldCall.signal.aborted === true;
+            const cleanedAfterDispose = root.querySelectorAll('[data-uq-uid]').length === 0 && !root.hasAttribute('data-uq-enhanced');
+            WBUI.scan(root);
+
+            const dtNew = new DataTransfer();
+            dtNew.items.add(new File(['new'], 'fresh-new.png', { type: 'image/png' }));
+            inp.files = dtNew.files;
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 10));
+            // 释放旧响应（迟到成功），应被完全忽略。
+            oldCall.resolve({ ok: true });
+            await new Promise(r => setTimeout(r, 15));
+            const staleIgnored = !root.textContent.includes('stale-old.png');
+            calls[calls.length - 1].resolve({ ok: true });
+            await new Promise(r => setTimeout(r, 15));
+            const freshSucceeded = Array.from(root.querySelectorAll('[data-uq-status="success"]')).some(el => el.textContent.includes('fresh-new.png'));
+
+            URL.createObjectURL = origCreate;
+            URL.revokeObjectURL = origRevoke;
+            return {
+                notEnhancedWhenIncomplete,
+                enhancedAfterComplete,
+                allRoundsOk: rounds.every(r => r.reqs === 1 && r.ok && r.rowsCount === 1),
+                oldAborted,
+                cleanedAfterDispose,
+                staleIgnored,
+                freshSucceeded,
+                revokedCount: revoked.length
+            };
+        });
+
+        assert.equal(res.notEnhancedWhenIncomplete, true);
+        assert.equal(res.enhancedAfterComplete, true);
+        assert.equal(res.allRoundsOk, true);
+        assert.equal(res.oldAborted, true);
+        assert.equal(res.cleanedAfterDispose, true);
+        assert.equal(res.staleIgnored, true);
+        assert.equal(res.freshSucceeded, true);
+        assert.ok(res.revokedCount >= 11, 'expected objectURLs revoked, got ' + res.revokedCount);
+    } finally {
+        await browser.close();
+    }
+});
+
 test('B 组：未含上传队列的页面不会通过 lazy-controls 请求 upload_queue.js', () => {
     const repoRoot = path.join(__dirname, '../../../../../..');
     const lazySrc = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/src/js/ui/lazy-controls.ts'), 'utf8');

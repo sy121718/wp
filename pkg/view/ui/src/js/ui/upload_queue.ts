@@ -166,261 +166,127 @@
     }
 
     function initQueue(root: HTMLElement): void {
-        if (!WBUI || !WBUI.markOnce(root, 'UploadQueue')) { return; }
+        if (!WBUI) { return; }
         var input = root.querySelector<HTMLInputElement>('[data-uq-input]');
         var drop = root.querySelector<HTMLElement>('[data-uq-drop]');
         var list = root.querySelector<HTMLUListElement>('[data-uq-list]');
+        // 初始化校验失败不得占用挂载资格。
         if (!input || !list) { return; }
 
-        root.setAttribute('data-uq-enhanced', '1');
-        var items: QueueItem[] = [];
-        var lifecycle = new AbortController();
+        WBUI.mount(root, 'UploadQueue', function (signal) {
+            root.setAttribute('data-uq-enhanced', '1');
+            var items: QueueItem[] = [];
 
-        function currentMaxBytes(): number {
-            var n = Number(root.getAttribute('data-uq-max-bytes') || '0');
-            return Number.isFinite(n) && n > 0 ? n : 0;
-        }
-
-        function currentAction(): string {
-            return (root.getAttribute('data-uq-action') || '').trim();
-        }
-
-        function currentField(): string {
-            var explicit = (root.getAttribute('data-uq-field') || '').trim();
-            if (explicit) { return explicit; }
-            return (input!.getAttribute('name') || '').trim() || 'file';
-        }
-
-        function currentRequireId(): boolean {
-            return root.getAttribute('data-uq-require-id') === '1';
-        }
-
-        function validateFile(file: File): string | null {
-            var maxBytes = currentMaxBytes();
-            if (maxBytes > 0 && file.size > maxBytes) {
-                return msg(root, 'size-limit', '超出服务端提示的上限') + ' (' + formatSize(maxBytes) + ')';
+            function currentMaxBytes(): number {
+                var n = Number(root.getAttribute('data-uq-max-bytes') || '0');
+                return Number.isFinite(n) && n > 0 ? n : 0;
             }
-            return null;
-        }
 
-        function syncListVisibility(): void {
-            list!.hidden = items.length === 0;
-        }
-
-        function revokeItemURL(item: QueueItem): void {
-            if (item.objectURL && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-                try { URL.revokeObjectURL(item.objectURL); } catch (_) { /* ignore */ }
-                item.objectURL = null;
+            function currentAction(): string {
+                return (root.getAttribute('data-uq-action') || '').trim();
             }
-        }
 
-        function renderItem(item: QueueItem): void {
-            item.row.setAttribute('data-uq-status', item.status);
-            var text = msg(root, item.status, item.status);
-            if (item.status === 'error' && item.error) {
-                text = text + ': ' + item.error;
+            function currentField(): string {
+                var explicit = (root.getAttribute('data-uq-field') || '').trim();
+                if (explicit) { return explicit; }
+                return (input!.getAttribute('name') || '').trim() || 'file';
             }
-            item.statusEl.textContent = text;
-            item.progressEl.hidden = item.status !== 'uploading';
 
-            item.actionsEl.replaceChildren();
-            if (item.status === 'uploading') {
-                var cancelBtn = document.createElement('button');
-                cancelBtn.type = 'button';
-                cancelBtn.className = 'btn btn-sm btn-ghost';
-                cancelBtn.setAttribute('data-uq-cancel', item.uid);
-                cancelBtn.setAttribute('aria-label', msg(root, 'cancel', '取消') + ' ' + item.file.name);
-                cancelBtn.textContent = msg(root, 'cancel', '取消');
-                cancelBtn.addEventListener('click', function () { cancelItem(item); });
-                item.actionsEl.appendChild(cancelBtn);
-            } else if ((item.status === 'error' && item.retryable) || item.status === 'cancelled') {
-                var retryBtn = document.createElement('button');
-                retryBtn.type = 'button';
-                retryBtn.className = 'btn btn-sm';
-                retryBtn.setAttribute('data-uq-retry', item.uid);
-                retryBtn.setAttribute('aria-label', msg(root, 'retry', '重试') + ' ' + item.file.name);
-                retryBtn.textContent = msg(root, 'retry', '重试');
-                retryBtn.addEventListener('click', function () { startItem(item); });
-                item.actionsEl.appendChild(retryBtn);
+            function currentRequireId(): boolean {
+                return root.getAttribute('data-uq-require-id') === '1';
             }
-            var rmBtn = document.createElement('button');
-            rmBtn.type = 'button';
-            rmBtn.className = 'btn btn-sm btn-ghost';
-            rmBtn.setAttribute('data-uq-remove', item.uid);
-            rmBtn.setAttribute('aria-label', msg(root, 'remove', '移除') + ' ' + item.file.name);
-            rmBtn.textContent = msg(root, 'remove', '移除');
-            rmBtn.addEventListener('click', function () { removeItem(item); });
-            item.actionsEl.appendChild(rmBtn);
-        }
 
-        function cancelItem(item: QueueItem): void {
-            item.attempt++;
-            if (item.controller) {
-                item.controller.abort();
-                item.controller = null;
+            function validateFile(file: File): string | null {
+                var maxBytes = currentMaxBytes();
+                if (maxBytes > 0 && file.size > maxBytes) {
+                    return msg(root, 'size-limit', '超出服务端提示的上限') + ' (' + formatSize(maxBytes) + ')';
+                }
+                return null;
             }
-            item.status = 'cancelled';
-            item.error = '';
-            item.progressEl.removeAttribute('value');
-            renderItem(item);
-        }
 
-        function removeItem(item: QueueItem): void {
-            if (item.controller) {
+            function syncListVisibility(): void {
+                list!.hidden = items.length === 0;
+            }
+
+            function revokeItemURL(item: QueueItem): void {
+                if (item.objectURL && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+                    try { URL.revokeObjectURL(item.objectURL); } catch (_) { /* ignore */ }
+                    item.objectURL = null;
+                }
+            }
+
+            function renderItem(item: QueueItem): void {
+                if (signal.aborted) { return; }
+                item.row.setAttribute('data-uq-status', item.status);
+                var text = msg(root, item.status, item.status);
+                if (item.status === 'error' && item.error) {
+                    text = text + ': ' + item.error;
+                }
+                item.statusEl.textContent = text;
+                item.progressEl.hidden = item.status !== 'uploading';
+
+                item.actionsEl.replaceChildren();
+                if (item.status === 'uploading') {
+                    var cancelBtn = document.createElement('button');
+                    cancelBtn.type = 'button';
+                    cancelBtn.className = 'btn btn-sm btn-ghost';
+                    cancelBtn.setAttribute('data-uq-cancel', item.uid);
+                    cancelBtn.setAttribute('aria-label', msg(root, 'cancel', '取消') + ' ' + item.file.name);
+                    cancelBtn.textContent = msg(root, 'cancel', '取消');
+                    cancelBtn.addEventListener('click', function () { cancelItem(item); }, { signal: signal });
+                    item.actionsEl.appendChild(cancelBtn);
+                } else if ((item.status === 'error' && item.retryable) || item.status === 'cancelled') {
+                    var retryBtn = document.createElement('button');
+                    retryBtn.type = 'button';
+                    retryBtn.className = 'btn btn-sm';
+                    retryBtn.setAttribute('data-uq-retry', item.uid);
+                    retryBtn.setAttribute('aria-label', msg(root, 'retry', '重试') + ' ' + item.file.name);
+                    retryBtn.textContent = msg(root, 'retry', '重试');
+                    retryBtn.addEventListener('click', function () { startItem(item); }, { signal: signal });
+                    item.actionsEl.appendChild(retryBtn);
+                }
+                var rmBtn = document.createElement('button');
+                rmBtn.type = 'button';
+                rmBtn.className = 'btn btn-sm btn-ghost';
+                rmBtn.setAttribute('data-uq-remove', item.uid);
+                rmBtn.setAttribute('aria-label', msg(root, 'remove', '移除') + ' ' + item.file.name);
+                rmBtn.textContent = msg(root, 'remove', '移除');
+                rmBtn.addEventListener('click', function () { removeItem(item); }, { signal: signal });
+                item.actionsEl.appendChild(rmBtn);
+            }
+
+            function cancelItem(item: QueueItem): void {
+                if (signal.aborted) { return; }
                 item.attempt++;
-                item.controller.abort();
-                item.controller = null;
+                if (item.controller) {
+                    item.controller.abort();
+                    item.controller = null;
+                }
+                item.status = 'cancelled';
+                item.error = '';
+                item.progressEl.removeAttribute('value');
+                renderItem(item);
             }
-            revokeItemURL(item);
-            item.row.remove();
-            var idx = items.indexOf(item);
-            if (idx >= 0) { items.splice(idx, 1); }
-            syncListVisibility();
-            root.dispatchEvent(new CustomEvent('wb:upload:change', { bubbles: true, detail: { count: items.length } }));
-        }
 
-        function startItem(item: QueueItem): void {
-            if (lifecycle.signal.aborted) { return; }
-            // 所有入口（含程序化重试）统一校验；不可重试错误禁止发出任何请求。
-            var limitErr = validateFile(item.file);
-            if (limitErr) {
-                item.status = 'error';
-                item.retryable = false;
-                item.error = limitErr;
-                renderItem(item);
-                return;
-            }
-            var reqAction = currentAction();
-            var reqField = currentField();
-            var reqRequireId = currentRequireId();
-            var myAttempt = ++item.attempt;
-            if (item.controller) { item.controller.abort(); }
-            var ctrl = new AbortController();
-            item.controller = ctrl;
-            item.status = 'uploading';
-            item.retryable = true;
-            item.error = '';
-            // 默认不定进度（不设 value，避免伪造百分比）。
-            item.progressEl.removeAttribute('value');
-            renderItem(item);
-
-            var transport = customTransport || defaultTransport;
-            Promise.resolve().then(function () {
-                return transport(item.file, {
-                    root: root,
-                    action: reqAction,
-                    field: reqField,
-                    signal: ctrl.signal,
-                    requireId: reqRequireId,
-                    onProgress: function (loaded: number, total: number) {
-                        if (item.attempt !== myAttempt || item.status !== 'uploading') { return; }
-                        if (Number.isFinite(total) && total > 0 && Number.isFinite(loaded) && loaded >= 0) {
-                            item.progressEl.max = total;
-                            item.progressEl.value = Math.min(loaded, total);
-                        }
-                    }
-                });
-            }).then(function (result) {
-                // 取消/重试后的迟到响应一律丢弃，不得回写覆盖当前状态。
-                if (lifecycle.signal.aborted || item.attempt !== myAttempt) { return; }
-                item.controller = null;
-                if (result && result.ok) {
-                    item.status = 'success';
-                    item.retryable = false;
-                    item.error = '';
-                } else {
-                    item.status = 'error';
-                    item.retryable = result && result.retryable === false ? false : true;
-                    item.error = (result && result.message) || '';
+            function removeItem(item: QueueItem): void {
+                if (signal.aborted) { return; }
+                if (item.controller) {
+                    item.attempt++;
+                    item.controller.abort();
+                    item.controller = null;
                 }
-                renderItem(item);
-                root.dispatchEvent(new CustomEvent('wb:upload:settled', {
-                    bubbles: true,
-                    detail: { uid: item.uid, name: item.file.name, status: item.status }
-                }));
-            }).catch(function (err: unknown) {
-                if (lifecycle.signal.aborted || item.attempt !== myAttempt) { return; }
-                item.controller = null;
-                if (err && (err as { name?: string }).name === 'AbortError') { return; }
-                item.status = 'error';
-                item.retryable = true;
-                item.error = err instanceof Error ? err.message : '';
-                renderItem(item);
-            });
-        }
-
-        function enqueue(files: FileList | File[] | null): void {
-            if (!files) { return; }
-            Array.prototype.slice.call(files).forEach(function (file: File) {
-                var uid = 'uq-' + (++uidSeq);
-                var row = document.createElement('li');
-                row.className = 'uq-item';
-                row.setAttribute('data-uq-uid', uid);
-
-                var previewWrap = document.createElement('span');
-                previewWrap.className = 'uq-thumb';
-                previewWrap.setAttribute('aria-hidden', 'true');
-                var objectURL: string | null = null;
-                if (file.type && /^image\//i.test(file.type) && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-                    try {
-                        objectURL = URL.createObjectURL(file);
-                        var img = document.createElement('img');
-                        img.src = objectURL;
-                        img.alt = '';
-                        previewWrap.appendChild(img);
-                    } catch (_) { objectURL = null; }
-                }
-                if (!objectURL) {
-                    previewWrap.textContent = (file.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
-                }
-
-                var meta = document.createElement('div');
-                meta.className = 'uq-meta';
-                var nameEl = document.createElement('span');
-                nameEl.className = 'uq-name';
-                nameEl.textContent = file.name;
-                var infoEl = document.createElement('span');
-                infoEl.className = 'uq-size';
-                infoEl.textContent = formatSize(file.size);
-                var statusEl = document.createElement('span');
-                statusEl.className = 'uq-status';
-                statusEl.setAttribute('role', 'status');
-                var progressEl = document.createElement('progress');
-                progressEl.className = 'ui-progress uq-progress';
-                progressEl.setAttribute('aria-label', file.name);
-                progressEl.hidden = true;
-
-                meta.appendChild(nameEl);
-                meta.appendChild(infoEl);
-                meta.appendChild(statusEl);
-                meta.appendChild(progressEl);
-
-                var actionsEl = document.createElement('div');
-                actionsEl.className = 'uq-actions';
-
-                row.appendChild(previewWrap);
-                row.appendChild(meta);
-                row.appendChild(actionsEl);
-                list!.appendChild(row);
-
-                var item: QueueItem = {
-                    uid: uid,
-                    file: file,
-                    status: 'pending',
-                    retryable: true,
-                    attempt: 0,
-                    error: '',
-                    controller: null,
-                    objectURL: objectURL,
-                    row: row,
-                    statusEl: statusEl,
-                    progressEl: progressEl,
-                    actionsEl: actionsEl
-                };
-                items.push(item);
+                revokeItemURL(item);
+                item.row.remove();
+                var idx = items.indexOf(item);
+                if (idx >= 0) { items.splice(idx, 1); }
                 syncListVisibility();
+                root.dispatchEvent(new CustomEvent('wb:upload:change', { bubbles: true, detail: { count: items.length } }));
+            }
 
-                var limitErr = validateFile(file);
+            function startItem(item: QueueItem): void {
+                if (signal.aborted) { return; }
+                // 所有入口（含程序化重试）统一校验；不可重试错误禁止发出任何请求。
+                var limitErr = validateFile(item.file);
                 if (limitErr) {
                     item.status = 'error';
                     item.retryable = false;
@@ -428,49 +294,192 @@
                     renderItem(item);
                     return;
                 }
+                var reqAction = currentAction();
+                var reqField = currentField();
+                var reqRequireId = currentRequireId();
+                var myAttempt = ++item.attempt;
+                if (item.controller) { item.controller.abort(); }
+                var ctrl = new AbortController();
+                item.controller = ctrl;
+                item.status = 'uploading';
+                item.retryable = true;
+                item.error = '';
+                // 默认不定进度（不设 value，避免伪造百分比）。
+                item.progressEl.removeAttribute('value');
                 renderItem(item);
-                if (currentAction() || customTransport) {
-                    startItem(item);
-                }
-            });
-            root.dispatchEvent(new CustomEvent('wb:upload:change', { bubbles: true, detail: { count: items.length } }));
-        }
 
-        input.addEventListener('change', function () {
-            if (input!.files && input!.files.length) {
-                enqueue(input!.files);
-                input!.value = '';
+                var transport = customTransport || defaultTransport;
+                Promise.resolve().then(function () {
+                    if (signal.aborted || item.attempt !== myAttempt) {
+                        throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+                    }
+                    return transport(item.file, {
+                        root: root,
+                        action: reqAction,
+                        field: reqField,
+                        signal: ctrl.signal,
+                        requireId: reqRequireId,
+                        onProgress: function (loaded: number, total: number) {
+                            if (signal.aborted || item.attempt !== myAttempt || item.status !== 'uploading') { return; }
+                            if (Number.isFinite(total) && total > 0 && Number.isFinite(loaded) && loaded >= 0) {
+                                item.progressEl.max = total;
+                                item.progressEl.value = Math.min(loaded, total);
+                            }
+                        }
+                    });
+                }).then(function (result) {
+                    // 取消/销毁/重试后的迟到响应一律丢弃，不得回写覆盖新实例。
+                    if (signal.aborted || item.attempt !== myAttempt) { return; }
+                    item.controller = null;
+                    if (result && result.ok) {
+                        item.status = 'success';
+                        item.retryable = false;
+                        item.error = '';
+                    } else {
+                        item.status = 'error';
+                        item.retryable = result && result.retryable === false ? false : true;
+                        item.error = (result && result.message) || '';
+                    }
+                    renderItem(item);
+                    root.dispatchEvent(new CustomEvent('wb:upload:settled', {
+                        bubbles: true,
+                        detail: { uid: item.uid, name: item.file.name, status: item.status }
+                    }));
+                }).catch(function (err: unknown) {
+                    if (signal.aborted || item.attempt !== myAttempt) { return; }
+                    item.controller = null;
+                    if (err && (err as { name?: string }).name === 'AbortError') { return; }
+                    item.status = 'error';
+                    item.retryable = true;
+                    item.error = err instanceof Error ? err.message : '';
+                    renderItem(item);
+                });
             }
-        }, { signal: lifecycle.signal });
 
-        if (drop) {
-            drop.addEventListener('dragover', function (e) {
-                e.preventDefault();
-                drop!.classList.add('is-dragover');
-            }, { signal: lifecycle.signal });
-            drop.addEventListener('dragleave', function () {
-                drop!.classList.remove('is-dragover');
-            }, { signal: lifecycle.signal });
-            drop.addEventListener('drop', function (e) {
-                e.preventDefault();
-                drop!.classList.remove('is-dragover');
-                if (e.dataTransfer && e.dataTransfer.files) {
-                    enqueue(e.dataTransfer.files);
+            function enqueue(files: FileList | File[] | null): void {
+                if (signal.aborted || !files) { return; }
+                Array.prototype.slice.call(files).forEach(function (file: File) {
+                    var uid = 'uq-' + (++uidSeq);
+                    var row = document.createElement('li');
+                    row.className = 'uq-item';
+                    row.setAttribute('data-uq-uid', uid);
+
+                    var previewWrap = document.createElement('span');
+                    previewWrap.className = 'uq-thumb';
+                    previewWrap.setAttribute('aria-hidden', 'true');
+                    var objectURL: string | null = null;
+                    if (file.type && /^image\//i.test(file.type) && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                        try {
+                            objectURL = URL.createObjectURL(file);
+                            var img = document.createElement('img');
+                            img.src = objectURL;
+                            img.alt = '';
+                            previewWrap.appendChild(img);
+                        } catch (_) { objectURL = null; }
+                    }
+                    if (!objectURL) {
+                        previewWrap.textContent = (file.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase();
+                    }
+
+                    var meta = document.createElement('div');
+                    meta.className = 'uq-meta';
+                    var nameEl = document.createElement('span');
+                    nameEl.className = 'uq-name';
+                    nameEl.textContent = file.name;
+                    var infoEl = document.createElement('span');
+                    infoEl.className = 'uq-size';
+                    infoEl.textContent = formatSize(file.size);
+                    var statusEl = document.createElement('span');
+                    statusEl.className = 'uq-status';
+                    statusEl.setAttribute('role', 'status');
+                    var progressEl = document.createElement('progress');
+                    progressEl.className = 'ui-progress uq-progress';
+                    progressEl.setAttribute('aria-label', file.name);
+                    progressEl.hidden = true;
+
+                    meta.appendChild(nameEl);
+                    meta.appendChild(infoEl);
+                    meta.appendChild(statusEl);
+                    meta.appendChild(progressEl);
+
+                    var actionsEl = document.createElement('div');
+                    actionsEl.className = 'uq-actions';
+
+                    row.appendChild(previewWrap);
+                    row.appendChild(meta);
+                    row.appendChild(actionsEl);
+                    list!.appendChild(row);
+
+                    var item: QueueItem = {
+                        uid: uid,
+                        file: file,
+                        status: 'pending',
+                        retryable: true,
+                        attempt: 0,
+                        error: '',
+                        controller: null,
+                        objectURL: objectURL,
+                        row: row,
+                        statusEl: statusEl,
+                        progressEl: progressEl,
+                        actionsEl: actionsEl
+                    };
+                    items.push(item);
+                    syncListVisibility();
+
+                    var limitErr = validateFile(file);
+                    if (limitErr) {
+                        item.status = 'error';
+                        item.retryable = false;
+                        item.error = limitErr;
+                        renderItem(item);
+                        return;
+                    }
+                    renderItem(item);
+                    if (currentAction() || customTransport) {
+                        startItem(item);
+                    }
+                });
+                root.dispatchEvent(new CustomEvent('wb:upload:change', { bubbles: true, detail: { count: items.length } }));
+            }
+
+            input!.addEventListener('change', function () {
+                if (input!.files && input!.files.length) {
+                    enqueue(input!.files);
+                    input!.value = '';
                 }
-            }, { signal: lifecycle.signal });
-        }
+            }, { signal: signal });
 
-        WBUI.mount(root, 'UploadQueueLifecycle', function (owner) {
-            owner.addEventListener('abort', function () {
-                lifecycle.abort();
+            if (drop) {
+                drop.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    drop!.classList.add('is-dragover');
+                }, { signal: signal });
+                drop.addEventListener('dragleave', function () {
+                    drop!.classList.remove('is-dragover');
+                }, { signal: signal });
+                drop.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    drop!.classList.remove('is-dragover');
+                    if (e.dataTransfer && e.dataTransfer.files) {
+                        enqueue(e.dataTransfer.files);
+                    }
+                }, { signal: signal });
+            }
+
+            signal.addEventListener('abort', function () {
                 items.forEach(function (it) {
                     it.attempt++;
                     if (it.controller) { it.controller.abort(); it.controller = null; }
                     revokeItemURL(it);
                 });
                 items.length = 0;
+                list!.replaceChildren();
+                list!.hidden = true;
+                if (drop) { drop.classList.remove('is-dragover'); }
+                root.removeAttribute('data-uq-enhanced');
             }, { once: true });
-        }, lifecycle.signal);
+        });
     }
 
     WBUI.uploadQueue = {
