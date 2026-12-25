@@ -1,0 +1,4 @@
+{* 通用按钮块；提供 sm（28px）/ md（36px）/ lg（42px）与语义变体，优先仍可直接在原生 <button> 上写类。 *}
+{{block uiButton(label, type="button", variant="", size="md", disabled=false, id="", name="", value="", className="")}}
+<button type="{{type}}" class="{{classList("btn", "btn-primary", variant == "primary", "btn-secondary", variant == "secondary", "btn-ghost", variant == "ghost", "btn-danger", variant == "danger", "btn-sm", size == "sm", "btn-lg", size == "lg", className, className != "")}}"{{if id != ""}} id="{{id}}"{{end}}{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if disabled}} disabled{{end}}>{{label}}</button>
+{{end}}

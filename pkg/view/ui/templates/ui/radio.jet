@@ -1,0 +1,4 @@
+{* 原生单选框；保留完整 name / value / id / required / disabled 语义与 FormData。 *}
+{{block nativeRadio(name, label, value, id="", checked=false, disabled=false, required=false, className="radio")}}
+<label class="{{className}}"><input type="radio" name="{{name}}" value="{{value}}"{{if id != ""}} id="{{id}}"{{end}}{{if checked}} checked{{end}}{{if disabled}} disabled{{end}}{{if required}} required{{end}}> {{label}}</label>
+{{end}}

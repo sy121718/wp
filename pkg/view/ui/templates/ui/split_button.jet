@@ -1,10 +1,13 @@
-{* 拆分按钮（ui/split_button.js 的 [data-wb-split-btn]）。 *}
-{{block splitButtonOpen(label, type="button", className="btn btn-primary", name="", value="", disabled=false, toggleLabel="更多操作")}}<div class="wb-split-btn" data-wb-split-btn="1" data-state="closed">
+{* 拆分按钮（ui/split_button.js 的 [data-wb-split-btn]）。
+   主动作按钮与下拉菜单各自独立；无可用菜单项时传 showToggle=false（或由 JS 运行时隐藏空箭头按钮）。 *}
+{{block splitButtonOpen(label, type="button", className="btn btn-primary", name="", value="", disabled=false, toggleLabel="更多操作", showToggle=true)}}<div class="wb-split-btn" data-wb-split-btn="1" data-state="closed"{{if !showToggle}} data-split-single="1"{{end}}>
     <button type="{{type}}" class="{{className}} wb-split-primary" data-split-primary{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if disabled}} disabled{{end}}>{{label}}</button>
-    <button type="button" class="{{className}} wb-split-toggle" data-split-toggle aria-haspopup="menu" aria-expanded="false" aria-label="{{toggleLabel}}"{{if disabled}} disabled{{end}}><span class="wbs-caret" aria-hidden="true"></span></button>
+    <button type="button" class="{{className}} wb-split-toggle" data-split-toggle aria-haspopup="menu" aria-expanded="false" aria-label="{{toggleLabel}}"{{if disabled}} disabled{{end}}{{if !showToggle}} hidden{{end}}><span class="wbs-caret" aria-hidden="true"></span></button>
     <div class="wb-menu-panel wb-split-menu" data-split-menu role="menu" hidden>{{end}}
 
-{{block splitButtonItem(label, value="", promote=false, danger=false)}}<button type="button" class="wb-menu-item{{if danger}} is-danger{{end}}" role="menuitem" data-split-value="{{value}}" data-split-label="{{label}}"{{if promote}} data-split-promote="1"{{end}}>{{label}}</button>{{end}}
+{{block splitButtonItem(label, value="", promote=false, danger=false, disabled=false)}}<button type="button" class="wb-menu-item{{if danger}} is-danger{{end}}" role="menuitem" data-split-value="{{value}}" data-split-label="{{label}}"{{if promote}} data-split-promote="1"{{end}}{{if disabled}} disabled aria-disabled="true"{{end}}>{{label}}</button>{{end}}
+
+{{block splitButtonLink(label, href, danger=false)}}<a class="wb-menu-item{{if danger}} is-danger{{end}}" role="menuitem" href="{{safeURL(href)}}">{{label}}</a>{{end}}
 
 {{block splitButtonClose()}}</div>
 </div>{{end}}

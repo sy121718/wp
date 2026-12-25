@@ -1,0 +1,2 @@
+{* 加载指示器；独立提示传 label 输出 role="status"，按钮内部装饰省略 label 保持 aria-hidden。 *}
+{{block uiSpinner(size="md", label="", className="")}}{{if label != ""}}<span class="{{classList("ui-spinner", "ui-spinner--sm", size == "sm", "ui-spinner--lg", size == "lg", className, className != "")}}" role="status" aria-label="{{label}}"></span>{{else}}<span class="{{classList("ui-spinner", "ui-spinner--sm", size == "sm", "ui-spinner--lg", size == "lg", className, className != "")}}" aria-hidden="true"></span>{{end}}{{end}}

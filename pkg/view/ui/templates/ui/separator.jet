@@ -1,0 +1,2 @@
+{* 语义分隔线；horizontal 使用 <hr>，vertical 使用 role="separator"。 *}
+{{block uiSeparator(orientation="horizontal", className="")}}{{if orientation == "vertical"}}<div class="ui-separator ui-separator--vertical{{if className != ""}} {{className}}{{end}}" role="separator" aria-orientation="vertical"></div>{{else}}<hr class="ui-separator{{if className != ""}} {{className}}{{end}}">{{end}}{{end}}

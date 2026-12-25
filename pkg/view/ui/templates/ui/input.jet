@@ -1,0 +1,8 @@
+{* 尺寸一致的原生输入与选择块；sm=28px，md=36px，lg=42px（form-select--sm 保持 36px 顶栏历史契约）。 *}
+{{block uiInput(name, id="", type="text", value="", placeholder="", size="md", required=false, disabled=false, readonly=false, ariaInvalid=false, ariaDescribedby="", className="")}}
+<input type="{{type}}" name="{{name}}" class="{{classList("form-input", "form-input--sm", size == "sm", "form-input--lg", size == "lg", className, className != "")}}"{{if id != ""}} id="{{id}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if placeholder != ""}} placeholder="{{placeholder}}"{{end}}{{if required}} required{{end}}{{if disabled}} disabled{{end}}{{if readonly}} readonly{{end}}{{if ariaInvalid}} aria-invalid="true"{{end}}{{if ariaDescribedby != ""}} aria-describedby="{{ariaDescribedby}}"{{end}}>
+{{end}}
+{{block uiSelectOpen(name, id="", size="md", required=false, disabled=false, ariaInvalid=false, ariaDescribedby="", className="")}}
+<select name="{{name}}" class="{{classList("form-select", "form-select--compact", size == "sm", "form-select--lg", size == "lg", className, className != "")}}"{{if id != ""}} id="{{id}}"{{end}}{{if required}} required{{end}}{{if disabled}} disabled{{end}}{{if ariaInvalid}} aria-invalid="true"{{end}}{{if ariaDescribedby != ""}} aria-describedby="{{ariaDescribedby}}"{{end}}>
+{{end}}
+{{block uiSelectClose()}}</select>{{end}}

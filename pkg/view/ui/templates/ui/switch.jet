@@ -1,0 +1,4 @@
+{* 原生开关（pure CSS checkbox + role="switch"），保留 name / value / FormData；optimistic=true 时接入 WBUI 异步状态流转钩子。 *}
+{{block nativeSwitch(name, label, id="", checked=false, value="1", disabled=false, required=false, optimistic=false, ariaInvalid=false, ariaDescribedby="", className="ui-switch")}}
+<label class="{{className}}"{{if optimistic}} data-wb-opt-switch="1"{{end}}><input type="checkbox" role="switch" name="{{name}}"{{if value != ""}} value="{{value}}"{{end}}{{if id != ""}} id="{{id}}"{{end}}{{if checked}} checked{{end}}{{if disabled}} disabled{{end}}{{if required}} required{{end}}{{if ariaInvalid}} aria-invalid="true"{{end}}{{if ariaDescribedby != ""}} aria-describedby="{{ariaDescribedby}}"{{end}}> <span>{{label}}</span></label>
+{{end}}
