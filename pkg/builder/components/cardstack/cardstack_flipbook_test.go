@@ -123,6 +123,20 @@ func TestFlipbookViewFeature(t *testing.T) {
 	if !found {
 		t.Errorf("DeclareFeatures 缺少 data-cardstack-flipbook，实际: %v", attrs)
 	}
+	if !v.Zoom {
+		t.Errorf("默认 zoom 应为 true")
+	}
+	pOff := &Props{Trigger: TriggerHover, Shape: ShapeFlipbook, FlipStyle: FlipStyleDefault, Zoom: "off", Count: 5}
+	if err := (&Component{}).Validate(nodeOf(pOff, 0), map[string]bool{}); err != nil {
+		t.Errorf("FlipStyleDefault(%q) 校验失败: %v", FlipStyleDefault, err)
+	}
+	vOff, err := BuildView(nodeOf(pOff, 0), pOff, &core.RenderContext{})
+	if err != nil {
+		t.Fatalf("BuildView(zoom=off) 失败: %v", err)
+	}
+	if vOff.Zoom {
+		t.Errorf("Zoom=off 时 BuildView 应将 Zoom 置为 false")
+	}
 }
 
 func TestFlipbookNotAffectOtherShapes(t *testing.T) {

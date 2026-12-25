@@ -75,7 +75,8 @@
   font-weight: 700;
   line-height: 62px;
   text-align: center;
-  color: var(--md-dot);
+  color: color-mix(in srgb, var(--md-dot) 72%, #fff);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 0 12px color-mix(in srgb, var(--md-dot) 38%, transparent);
   transform-style: preserve-3d;
 }
 & .sky-md-flap::after {

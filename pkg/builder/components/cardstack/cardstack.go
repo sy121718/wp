@@ -49,7 +49,7 @@ const (
 )
 
 const (
-	FlipStyleDefault      = "default"
+	FlipStyleDefault      = "plain"
 	FlipStyleSkeuomorphic = "skeuomorphic"
 	FlipStyleMinimal      = "minimal"
 )
@@ -128,7 +128,7 @@ type Props struct {
 
 	Shape string `json:"shape,omitempty" ct:"select,fan=扇形展开,line=直线排开,book=翻开的书,flipbook=叠页翻书,folder=档案袋抽拉,sleeve=卡套滑出,accordion=风琴折页,expand=弹性手风琴,default=fan,sec=content,label=展开形态,showif=trigger:hover" l10n:"-"`
 
-	FlipStyle string `json:"flipStyle,omitempty" ct:"select,default=普通,skeuomorphic=拟物,minimal=极简,default=default,sec=style,label=叠页风格,showif=trigger:hover,showif=shape:flipbook" l10n:"-"`
+	FlipStyle string `json:"flipStyle,omitempty" ct:"select,plain=普通,skeuomorphic=拟物,minimal=极简,default=plain,sec=style,label=叠页风格,showif=trigger:hover,showif=shape:flipbook" l10n:"-"`
 
 	FlipAngle int `json:"flipAngle,omitempty" ct:"slider,min=10,max=75,step=1,sec=motion,label=首层翻角(deg),showif=trigger:hover,showif=shape:flipbook" l10n:"-"`
 

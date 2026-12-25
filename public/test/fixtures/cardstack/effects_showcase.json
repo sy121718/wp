@@ -1,0 +1,457 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "boxed",
+      "maxWidth": "1200px",
+      "safePadding": {
+        "desktop": "24px",
+        "tablet": "16px",
+        "mobile": "12px"
+      }
+    },
+    "base": {
+      "backgroundColor": "#f4f2ec"
+    },
+    "seo": {
+      "title": "新动态特效全景展示",
+      "description": "叠页翻书、档案袋抽拉、卡套滑出、风琴折页、弹性手风琴、3D 倾角光斑、折角卷边、聚光灯网格、滚动景深、机械翻牌、磁吸按钮与遮罩揭开"
+    }
+  },
+  "root": [
+    {
+      "id": "fx-hero",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "align": "flex-start",
+            "gap": "16px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": { "top": "72px", "right": "24px", "bottom": "40px", "left": "24px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fx-hero-h",
+          "type": "core.heading",
+          "props": {
+            "text": "物理质感与微交互特效集",
+            "tag": "h1",
+            "clipReveal": true
+          }
+        },
+        {
+          "id": "fx-hero-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "覆盖 5 种触感叠卡形态、3D 倾角光斑与折角、聚光灯 Bento 网格、滚动景深、机械翻牌与磁吸按钮。全部遵循精细指针守卫、键盘聚焦可达与 prefers-reduced-motion 降级。"
+          }
+        },
+        {
+          "id": "fx-hero-btn",
+          "type": "core.button",
+          "props": {
+            "text": "体验磁吸按钮",
+            "action": "anchor",
+            "value": "flipbook-anchor",
+            "variant": "solid",
+            "size": "lg",
+            "magnetic": true,
+            "pressEffect": "jelly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec-flipbook",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "anchorId": "flipbook-anchor",
+        "layout": {
+          "engine": "flex",
+          "flex": { "direction": "column", "gap": "20px" }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": { "top": "40px", "right": "24px", "bottom": "48px", "left": "24px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "flip-h",
+          "type": "core.heading",
+          "props": { "text": "1. 叠页翻书（三种风格 · angle=42°×0.7ⁿ, delay=28ms×n）", "tag": "h2", "clipReveal": true }
+        },
+        {
+          "id": "flip-row",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 3, "tablet": 2, "mobile": 1 },
+                "columnGap": { "desktop": "24px" },
+                "rowGap": { "desktop": "24px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "flip-def",
+              "type": "core.cardstack",
+              "props": {
+                "trigger": "hover",
+                "shape": "flipbook",
+                "flipStyle": "plain",
+                "count": 5,
+                "width": "240px",
+                "height": "220px",
+                "flipAngle": 42,
+                "flipDecay": 70,
+                "flipDelay": 28,
+                "zoom": "off"
+              }
+            },
+            {
+              "id": "flip-skeu",
+              "type": "core.cardstack",
+              "props": {
+                "trigger": "hover",
+                "shape": "flipbook",
+                "flipStyle": "skeuomorphic",
+                "count": 5,
+                "width": "240px",
+                "height": "220px",
+                "flipAngle": 42,
+                "flipDecay": 70,
+                "flipDelay": 28,
+                "zoom": "off"
+              }
+            },
+            {
+              "id": "flip-min",
+              "type": "core.cardstack",
+              "props": {
+                "trigger": "hover",
+                "shape": "flipbook",
+                "flipStyle": "minimal",
+                "count": 5,
+                "width": "240px",
+                "height": "220px",
+                "flipAngle": 42,
+                "flipDecay": 70,
+                "flipDelay": 28,
+                "zoom": "off"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sec-tactile",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": { "direction": "column", "gap": "28px" }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": { "top": "40px", "right": "24px", "bottom": "48px", "left": "24px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "tac-h",
+          "type": "core.heading",
+          "props": { "text": "2. 档案袋抽拉 / 卡套滑出 / 风琴折页 / 弹性手风琴", "tag": "h2", "clipReveal": true }
+        },
+        {
+          "id": "tac-grid",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 2, "tablet": 1, "mobile": 1 },
+                "columnGap": { "desktop": "28px" },
+                "rowGap": { "desktop": "28px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "cs-folder",
+              "type": "core.cardstack",
+              "props": {
+                "trigger": "hover",
+                "shape": "folder",
+                "count": 4,
+                "width": "240px",
+                "height": "180px",
+                "zoom": "off"
+              }
+            },
+            {
+              "id": "cs-sleeve",
+              "type": "core.cardstack",
+              "props": {
+                "trigger": "hover",
+                "shape": "sleeve",
+                "count": 4,
+                "width": "220px",
+                "height": "180px",
+                "zoom": "off"
+              }
+            }
+          ]
+        },
+        {
+          "id": "cs-accordion",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "hover",
+            "shape": "accordion",
+            "count": 5,
+            "height": "180px",
+            "zoom": "off"
+          }
+        },
+        {
+          "id": "cs-expand",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "hover",
+            "shape": "expand",
+            "count": 5,
+            "height": "200px",
+            "zoom": "off"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec-bento",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": { "direction": "column", "gap": "20px" }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": { "top": "40px", "right": "24px", "bottom": "48px", "left": "24px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "bento-h",
+          "type": "core.heading",
+          "props": { "text": "3. 聚光灯 Bento 网格 + 3D 倾角光斑 + 悬停折角", "tag": "h2", "clipReveal": true }
+        },
+        {
+          "id": "bento-grid",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 3, "tablet": 2, "mobile": 1 },
+                "columnGap": { "desktop": "20px" },
+                "rowGap": { "desktop": "20px" }
+              }
+            },
+            "styleEx": {
+              "spotlight": true
+            }
+          },
+          "children": [
+            {
+              "id": "card-tilt",
+              "type": "core.card",
+              "props": {
+                "layout": "vertical",
+                "badgeText": "3D Tilt",
+                "title": "倾角 + 镜面光斑",
+                "text": "指针驱动 --sky-rx/--sky-ry 与柔和径向高光，触屏自动平放。",
+                "label": "了解更多",
+                "buttonLink": "#sec-flipbook",
+                "shadow": "sm",
+                "tiltGlare": true
+              }
+            },
+            {
+              "id": "card-peel",
+              "type": "core.card",
+              "props": {
+                "layout": "vertical",
+                "badgeText": "Corner Peel",
+                "title": "右下角折角卷边",
+                "text": "悬停或聚焦时右下角自然翘起，适合新品与限时提示卡。",
+                "label": "了解更多",
+                "buttonLink": "#sec-tactile",
+                "shadow": "sm",
+                "cornerPeel": true
+              }
+            },
+            {
+              "id": "card-both",
+              "type": "core.card",
+              "props": {
+                "layout": "vertical",
+                "badgeText": "Combo",
+                "title": "聚光灯 + 倾角 + 折角",
+                "text": "三种特效同时叠加在同一个 Bento 网格里协同工作。",
+                "label": "了解更多",
+                "buttonLink": "#digits-anchor",
+                "shadow": "sm",
+                "tiltGlare": true,
+                "cornerPeel": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sec-digits",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "anchorId": "digits-anchor",
+        "layout": {
+          "engine": "flex",
+          "flex": { "direction": "column", "gap": "20px" }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": { "top": "40px", "right": "24px", "bottom": "48px", "left": "24px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "dig-h",
+          "type": "core.heading",
+          "props": { "text": "4. 机械翻牌板 vs LED 点阵屏", "tag": "h2", "clipReveal": true }
+        },
+        {
+          "id": "dig-row",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 2, "tablet": 1, "mobile": 1 },
+                "columnGap": { "desktop": "24px" },
+                "rowGap": { "desktop": "24px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "md-flap",
+              "type": "core.matrixdigits",
+              "props": {
+                "readings": "20:26\n99.9%\n60FPS",
+                "caption": "机械翻牌模式（点击切换）",
+                "displayMode": "splitflap",
+                "autoPlay": false,
+                "intervalMs": 3000
+              }
+            },
+            {
+              "id": "md-led",
+              "type": "core.matrixdigits",
+              "props": {
+                "readings": "99.9%\n18MS\n60FPS",
+                "caption": "LED 点阵模式（点击切换）",
+                "displayMode": "led",
+                "autoPlay": false,
+                "intervalMs": 3000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sec-depth",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": { "direction": "column", "gap": "20px" }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": { "top": "40px", "right": "24px", "bottom": "96px", "left": "24px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "depth-h",
+          "type": "core.heading",
+          "props": { "text": "5. 滚动景深视差（原生 CSS view() 时间线）", "tag": "h2", "clipReveal": true }
+        },
+        {
+          "id": "depth-grid",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 3, "tablet": 3, "mobile": 1 },
+                "columnGap": { "desktop": "20px" },
+                "rowGap": { "desktop": "20px" }
+              }
+            },
+            "styleEx": {
+              "scrollDepth": true
+            }
+          },
+          "children": [
+            {
+              "id": "dp-1",
+              "type": "core.card",
+              "props": { "title": "慢速前景层", "text": "18px → -18px 视差位移", "shadow": "sm" }
+            },
+            {
+              "id": "dp-2",
+              "type": "core.card",
+              "props": { "title": "中速主题层", "text": "34px → -34px 视差位移", "shadow": "md" }
+            },
+            {
+              "id": "dp-3",
+              "type": "core.card",
+              "props": { "title": "快速远景层", "text": "52px → -52px 视差位移", "shadow": "lg" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

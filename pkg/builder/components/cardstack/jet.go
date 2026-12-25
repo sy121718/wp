@@ -76,6 +76,7 @@ type View struct {
 	DeckClickNext bool
 
 	ZoomGroup string
+	Zoom      bool
 
 	ListSemantics bool
 
@@ -118,7 +119,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 			Empty: len(cards) == 0, EmptyText: emptyText(p), HideEmpty: p.CollectionEmpty == "hide",
 			LinkText: linkText(p), Slide: slide, PageTotal: len(cards),
 			DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
-			ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), ListSemantics: !deck,
+			ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), Zoom: zoomEnabled(p), ListSemantics: !deck,
 			HasListPageLink: action.URL != "", ListPageLinkHref: action.URL, ListPageLinkText: listText, ListPageNewTab: action.NewTab,
 		}, nil
 	}
@@ -133,7 +134,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
 		Slide: slide, PageTotal: len(cards),
 		DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
-		ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), ListSemantics: !deck,
+		ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), Zoom: zoomEnabled(p), ListSemantics: !deck,
 	}, nil
 }
 
