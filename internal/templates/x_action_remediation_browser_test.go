@@ -734,7 +734,7 @@ func TestXActionSixSampleParityBrowser(t *testing.T) {
 
 // TestXActionNestedHostFeedbackOwnershipBrowser 验证父表单内含合法独立子 [data-write-host] 与
 // 子 [data-widget] 且子状态节点位于父状态节点之前时，父表单的 422、网络失败、缺目标配置错误、
-// 成功清除与 result 交换均不得落入子宿主/子 widget；外部按钮归属同样准确。
+// 成功清除与 result 交换均不得落入子宿主/子组件。反馈节点也可以是子宿主或组件根本身。
 func TestXActionNestedHostFeedbackOwnershipBrowser(t *testing.T) {
 	const pageTpl = `<!doctype html>
 <html lang="zh-CN" data-theme="light">
@@ -749,6 +749,10 @@ func TestXActionNestedHostFeedbackOwnershipBrowser(t *testing.T) {
 
   <button type="submit" id="btn-parent-ext" form="parent-form" class="btn btn-sm">外部提交</button>
   <form x-action method="post" id="parent-form" action="/api/parent-422">
+    <div>
+      <span id="host-root" data-write-host data-write-status role="status">宿主根初值</span>
+      <span id="widget-root" data-widget data-write-result>组件根初值</span>
+    </div>
     <div data-write-host id="child-host">
       <div class="note">子宿主说明</div>
       <span id="child-result" data-write-result>子结果初值</span>
@@ -826,8 +830,10 @@ func TestXActionNestedHostFeedbackOwnershipBrowser(t *testing.T) {
 			cr: document.getElementById('child-result').textContent.trim(),
 			cs: document.getElementById('child-status').textContent.trim(),
 			ws: document.getElementById('widget-status').textContent.trim(),
+			host: document.getElementById('host-root').textContent.trim(),
+			widget: document.getElementById('widget-root').textContent.trim(),
 		})`)
-		want := `{"cr":"子结果初值","cs":"子状态初值","ws":"组件状态初值"}`
+		want := `{"cr":"子结果初值","cs":"子状态初值","ws":"组件状态初值","host":"宿主根初值","widget":"组件根初值"}`
 		if err != nil || got != want {
 			t.Fatalf("%s 子宿主/子组件被父表单污染: got %s want %s err=%v", step, got, want, err)
 		}

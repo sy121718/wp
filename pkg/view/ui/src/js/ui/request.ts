@@ -67,8 +67,8 @@
     }
 
     function insideOwnerScope(el: Element, owner: Element): boolean {
-        // 沿 parentElement 检查至 owner，排除独立子宿主、子组件与子表单，同时兼容最小测试 mock。
-        for (var cur = el.parentElement; cur && cur !== owner; cur = cur.parentElement) {
+        // 从候选节点自身查到 owner 之前，独立子宿主、组件或表单的根节点也归子级。
+        for (var cur: Element | null = el; cur && cur !== owner; cur = cur.parentElement) {
             if (cur.tagName === 'FORM' ||
                 (typeof cur.hasAttribute === 'function' && (cur.hasAttribute('data-write-host') || cur.hasAttribute('data-widget')))) {
                 return false;

@@ -6,7 +6,7 @@
     const replacing = new WeakMap<Element, AbortController>();
 
     function insideOwnerScope(el: Element, owner: Element): boolean {
-        for (let cur = el.parentElement; cur && cur !== owner; cur = cur.parentElement) {
+        for (let cur: Element | null = el; cur && cur !== owner; cur = cur.parentElement) {
             if (cur.tagName === 'FORM' ||
                 (typeof cur.hasAttribute === 'function' && (cur.hasAttribute('data-write-host') || cur.hasAttribute('data-widget')))) {
                 return false;
