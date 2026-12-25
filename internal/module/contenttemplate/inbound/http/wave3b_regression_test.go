@@ -89,7 +89,13 @@ func TestWave3BContentTemplatesHTMLFixes(t *testing.T) {
 			"t":               templates.TranslateFunc("zh-CN"),
 			"langs":           templates.LanguageOptions("zh-CN"),
 			"lang_redirect":   "/admin/content-templates",
-			"canAccess":       func(string, ...string) bool { return true },
+			"canAccess": func(string, ...string) bool { return true },
+			"resource": func(u, m string) *pageview.Resource {
+				if m == "GET" || m == "POST" {
+					return &pageview.Resource{URL: u, Title: u}
+				}
+				return nil
+			},
 			"Ready":           true,
 			"EntityType":      "",
 			"Category":        "",

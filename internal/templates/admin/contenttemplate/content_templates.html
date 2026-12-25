@@ -122,7 +122,12 @@
                 <tr data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
                     <td x-row-check-for form="ct-bulk-form" :value='tpl.ID'></td>
                     <td class="col-truncate-280" data-label="{{t("tplColName", "名称")}}">
-                        {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{if canUpdate}}{{ safeURL((tpl.EditURL)) }}{{else}}{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}{{end}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
+                        {{if tpl.EditURL != ""}}
+                            {{editHref := canUpdate ? safeURL(tpl.EditURL) : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject)}}
+                            <a class="row-title-link" href="{{editHref}}">{{tpl.Name}}</a>
+                        {{else}}
+                            {{tpl.Name}}
+                        {{end}}
                         {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
                     </td>
                     <td data-label="{{t("tplColType", "类型")}}">
@@ -156,10 +161,25 @@
                                 <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     {{range _, p := tpl.RefPages}}
-                                    <li><a href="{{ safeURL((p.URL)) }}">{{p.Label}}</a>{{if len(p.Slots) > 0}} <span x-badge tone="mute">{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
+                                    <li>
+                                        <a href="{{ safeURL((p.URL)) }}">{{p.Label}}</a>
+                                        {{if len(p.Slots) > 0}}
+                                        <span x-badge tone="mute">
+                                            {{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}
+                                        </span>
+                                        {{end}}
+                                        {{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}
+                                    </li>
                                     {{end}}
                                     {{range _, i := tpl.RefInstances}}
-                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} <span x-badge tone="mute">{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}</li>
+                                    <li>
+                                        {{i.Entity}} <code>{{i.Path}}</code>
+                                        {{if len(i.Slots) > 0}}
+                                        <span x-badge tone="mute">
+                                            {{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}
+                                        </span>
+                                        {{end}}
+                                    </li>
                                     {{end}}
                                 </ul>
                             </details>
@@ -181,14 +201,14 @@
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("tplNoVisualEdit", "无可视化编辑入口")}}</span>
                         {{end}}
                         {{if canAssign}}
-                        <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                                data-drawer-src="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
-                                data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
+                        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                                :src='queryURL("/admin/content-templates/assign-form", "projectId", selectedProject, "recordId", tpl.ID)'
+                                t:title="asnTitle|分配" t="asnAction">分配</button>
                         {{end}}
                         {{if canUpdate && !tpl.IsStructure}}
-                        <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                                data-drawer-src="/admin/content-templates/conditions-form?projectId={{selectedProject}}&amp;id={{tpl.ID}}"
-                                data-drawer-title="{{t("tplCondEdit", "分发条件")}}">{{t("tplCondEdit", "分发条件")}}</button>
+                        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                                :src='queryURL("/admin/content-templates/conditions-form", "projectId", selectedProject, "id", tpl.ID)'
+                                t:title="tplCondEdit|分发条件" t="tplCondEdit">分发条件</button>
                         {{end}}
                     </td>
                 </tr>
