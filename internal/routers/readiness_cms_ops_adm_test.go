@@ -50,7 +50,6 @@ import (
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/webtest"
 	"go_wp/public/test/support"
 )
 
@@ -229,6 +228,7 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 	r.Use(func(c *web.Ctx) { setHostScope(c); c.Next() })
 	r.Scene("content").JSON().GET("/api/public/search", searchHandle.Search)
 	r.Scene("comment").JSON().GET("/api/public/comments", cmtHandle.PublicList)
+	r.Scene("comment").JSON().POST("/api/public/comments", cmtHandle.PublicSubmit)
 	{
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/public/search?q=hi&projectId="+projB, nil))
@@ -270,9 +270,7 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/public/comments", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
-		c := webtest.Context(req, rec)
-		setHostScope(c)
-		cmtHandle.PublicSubmit(c)
+		r.ServeHTTP(rec, req)
 		if rec.Code != http.StatusForbidden || cmtStub.submitCalls != 0 {
 			t.Fatalf("评论提交跨站应返回 403 且不调服务，实际 code=%d calls=%d", rec.Code, cmtStub.submitCalls)
 		}
@@ -282,9 +280,7 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/public/comments", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
-		c := webtest.Context(req, rec)
-		setHostScope(c)
-		cmtHandle.PublicSubmit(c)
+		r.ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK || cmtStub.submitProj != projA {
 			t.Fatalf("评论提交未传 projectId 应自动绑定 A(%s)，实际 code=%d got=%s body=%s", projA, rec.Code, cmtStub.submitProj, rec.Body.String())
 		}
@@ -821,7 +817,7 @@ func TestCMS005CanceledRunningJobDropsLateDraft(t *testing.T) {
 		DB:         db,
 		Registry:   reg,
 		Translator: tr,
-		Locales:    func(context.Context, string) ([]string, string) { return []string{"zh-CN", "en-US"}, "zh-CN" },
+		Locales:    func(context.Context, string) ([]string, string, error) { return []string{"zh-CN", "en-US"}, "zh-CN", nil },
 		ProjectIDs: func(context.Context) ([]string, error) { return []string{projID}, nil },
 	})
 	if _, err := svc.SaveSettings(ctx, l10nservice.SettingsInput{

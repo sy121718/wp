@@ -25,6 +25,7 @@ import (
 	publicationservice "go_wp/internal/module/publication/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/web"
@@ -58,7 +59,11 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 func (a *assembly) installPublishing(w *moduleWiring) {
 	// 实时广播中心：AI 预译进度的 worker 写点推送与在线客服/后台进度条共用同一个 Hub。
 	// 工程命名空间由 realtime.Scope.ProjectID 承担，不按模块各建一个 Hub。
-	hub := realtime.New(realtime.Config{})
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		logger.Scene("init").Error(err, "初始化实时广播中心失败")
+		panic(err)
+	}
 	w.hub = hub
 	settings := w.sysconfig.Service
 	registry := l10n.NewRegistry()
@@ -79,10 +84,16 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			rule := pipeline.LangURLRuleForProjectWithDefault(ctx, w.projects.Service, projectID, defaultLang)
 			return publish.SlugPolicy{Rule: rule, Langs: langs}, nil
 		},
-		Locales: func(ctx context.Context, projectID string) ([]string, string) {
-			langs, _ := w.projects.Service.EnabledLangs(ctx, projectID)
-			defaultLang, _ := w.projects.Service.DefaultLocale(ctx, projectID)
-			return langs, defaultLang
+		Locales: func(ctx context.Context, projectID string) ([]string, string, error) {
+			langs, err := w.projects.Service.EnabledLangs(ctx, projectID)
+			if err != nil {
+				return nil, "", err
+			}
+			defaultLang, err := w.projects.Service.DefaultLocale(ctx, projectID)
+			if err != nil {
+				return nil, "", err
+			}
+			return langs, defaultLang, nil
 		},
 		// worker 重启后恢复 pending 作业：工程清单来自 project 模块读口。
 		ProjectIDs: func(ctx context.Context) ([]string, error) {

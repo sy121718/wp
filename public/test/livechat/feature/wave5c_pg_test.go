@@ -127,12 +127,15 @@ func TestWave5C_LivechatPG_LatestMessagesTokensAndUniqueOpenSession(t *testing.T
 
 // 复用已建会话，验证只有本站的会话所有人可以完成 SSE 握手。
 func testVisitorStream(t *testing.T, svc *livechatservice.Service, pid, convID, owner string) {
-	hub := realtime.New(realtime.Config{Authorizer: realtime.AuthorizerFunc(func(_ context.Context, scope realtime.Scope, channel string, _ realtime.Visibility) error {
+	hub, err := realtime.New(realtime.Config{Authorizer: realtime.AuthorizerFunc(func(_ context.Context, scope realtime.Scope, channel string, _ realtime.Visibility) error {
 		if scope.ProjectID != pid || scope.UserID != owner || channel != "livechat-conv-"+convID {
 			return realtime.ErrNotAuthorized
 		}
 		return nil
 	})})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	defer hub.Close()
 	h := livechathttp.NewHandle(svc, nil, hub)
 	r := web.New(nil)

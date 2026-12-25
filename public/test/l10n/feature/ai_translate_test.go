@@ -88,8 +88,8 @@ func newAISvc(t *testing.T, db *gorm.DB, reg *l10n.Registry, tr l10n.SlotTransla
 	t.Helper()
 	return l10nservice.New(l10nservice.Deps{
 		DB: db, Registry: reg, Translator: tr, Invalidator: inv,
-		Locales: func(ctx context.Context, projectID string) ([]string, string) {
-			return []string{"zh-CN", "en-US"}, "zh-CN"
+		Locales: func(ctx context.Context, projectID string) ([]string, string, error) {
+			return []string{"zh-CN", "en-US"}, "zh-CN", nil
 		},
 		ProjectIDs: func(ctx context.Context) ([]string, error) { return projectIDs, nil },
 		SlugPolicy: func(ctx context.Context, projectID string) (publish.SlugPolicy, error) {

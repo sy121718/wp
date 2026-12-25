@@ -177,9 +177,14 @@ func buildCrossOriginProtectionMiddleware() web.Middleware {
 	})
 	if err != nil {
 		logger.Scene("init").With("err", err).Warn("CrossOriginProtection 装载可信源失败，已回退默认严格模式")
-		mid, _ = mw.CrossOriginProtectionMiddleware(mw.CrossOriginConfig{
+		var fallbackErr error
+		mid, fallbackErr = mw.CrossOriginProtectionMiddleware(mw.CrossOriginConfig{
 			BypassPatterns: crossOriginBypassPatterns,
 		})
+		if fallbackErr != nil {
+			logger.Scene("init").Error(fallbackErr, "CrossOriginProtection 回退默认严格模式失败")
+			panic(fallbackErr)
+		}
 	}
 	return mid
 }
