@@ -683,3 +683,56 @@ func TestResourceActionDangerConfirmDynamicFallback(t *testing.T) {
 		t.Errorf("d-ok 应保留有效动态确认文案：%s", seg)
 	}
 }
+
+func TestResourceActionBodyBraceAndRawText(t *testing.T) {
+	// 裸左花括号、textarea 内 JSON、CSS 文本、后接 Jet 分支均不得卡死扫描器，且后续非法钩子仍需准确定位行号。
+	okCases := []string{
+		`<form x-action method="post" action="/save"><p>示例 {普通}</p><button type="submit">ok</button></form>`,
+		`<form x-action method="post" action="/save"><textarea name="cfg">{"a":1,"b":"<span data-write-status></span>"}</textarea><button type="submit">ok</button></form>`,
+		`<form x-action method="post" action="/save"><style>.x{color:red}</style><button type="submit">ok</button></form>`,
+		"<form x-action method=\"post\" action=\"/save\">\n<textarea name=\"cfg\">{\"k\":1}</textarea>\n{{if .Flag}}<span>{ok}</span>{{end}}\n<button type=\"submit\">ok</button>\n</form>",
+	}
+	for i, src := range okCases {
+		if _, err := ExpandAdminSugar("brace_ok.html", src); err != nil {
+			t.Errorf("case %d 合法普通花括号/原始文本不应报错: %v", i, err)
+		}
+	}
+	bad := "<form x-action method=\"post\" action=\"/save\">\n<textarea name=\"cfg\">{\"k\":1}</textarea>\n<p>{plain}</p>\n{{if .Flag}}\n<span data-write-status></span>\n{{end}}\n</form>"
+	_, err := ExpandAdminSugar("brace_bad.html", bad)
+	if err == nil || !strings.Contains(err.Error(), "data-write-status") || !strings.Contains(err.Error(), ":5:") {
+		t.Fatalf("普通花括号后的非法钩子应精准报第 5 行 data-write-status，实际: %v", err)
+	}
+}
+
+func TestResourceActionBodyNestedHostBoundary(t *testing.T) {
+	// 外层 data-write-host 内含普通同名 div 说明、多层嵌套、void 与多个兄弟宿主时，不得提前退出边界误判。
+	valid := `
+<form x-action method="post" action="/save">
+	<button type="submit">主提交</button>
+	<div data-write-host>
+		<div>说明第一层<div>说明第二层</div><br></div>
+		<p>段落</p>
+		<span data-write-status role="status" hidden></span>
+	</div>
+	<section data-write-host>
+		<div class="inner"><span>文本</span><hr></div>
+		<div data-write-result></div>
+		<div data-write-status role="status" hidden></div>
+	</section>
+</form>`
+	if _, err := ExpandAdminSugar("nested_ok.html", valid); err != nil {
+		t.Fatalf("合法独立宿主内的普通同名标签不应误判为直属重复钩子: %v", err)
+	}
+	// 边界结束后出现直属非法钩子仍必须编译报错并精确定位行号。
+	badAfter := "<form x-action method=\"post\" action=\"/save\">\n" +
+		"\t<div data-write-host>\n" +
+		"\t\t<div>说明</div>\n" +
+		"\t\t<span data-write-status></span>\n" +
+		"\t</div>\n" +
+		"\t<span data-write-status></span>\n" +
+		"</form>"
+	_, err := ExpandAdminSugar("nested_bad.html", badAfter)
+	if err == nil || !strings.Contains(err.Error(), "data-write-status") || !strings.Contains(err.Error(), ":6:") {
+		t.Fatalf("边界结束后的直属重复钩子应精准报第 6 行 data-write-status，实际: %v", err)
+	}
+}

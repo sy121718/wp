@@ -11,6 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
+
 	"go_wp/pkg/test/browser"
 	pageview "go_wp/pkg/view"
 	engine "go_wp/pkg/view/engine"
@@ -148,7 +151,7 @@ func TestXActionDangerConfirmSafetyBrowser(t *testing.T) {
 					t.Fatal(tc.name, err)
 				}
 			case "enter":
-				if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { const b = document.querySelector(%q); b.focus(); b.click(); return true; })()`, btnID)); err != nil {
+				if err := s.Do(chromedp.Focus(chromedp.CSS(btnID)), chromedp.KeyEvent(kb.Enter)); err != nil {
 					t.Fatal(tc.name, err)
 				}
 			case "requestSubmit":
@@ -727,4 +730,154 @@ func TestXActionSixSampleParityBrowser(t *testing.T) {
 	if err := s.WaitFor(`document.getElementById('mail-res-orig').textContent.includes('已删除分群') && document.getElementById('mail-res-cand').textContent.includes('已删除分群')`, 3*time.Second); err != nil {
 		t.Fatalf("mail 原/候成功去向不一致: %v", err)
 	}
+}
+
+// TestXActionNestedHostFeedbackOwnershipBrowser 验证父表单内含合法独立子 [data-write-host] 与
+// 子 [data-widget] 且子状态节点位于父状态节点之前时，父表单的 422、网络失败、缺目标配置错误、
+// 成功清除与 result 交换均不得落入子宿主/子 widget；外部按钮归属同样准确。
+func TestXActionNestedHostFeedbackOwnershipBrowser(t *testing.T) {
+	const pageTpl = `<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="csrf-token" content="tok-nest">
+  <link rel="stylesheet" href="/static/css/theme.min.css">
+  <link rel="stylesheet" href="/static/css/ui.min.css">
+</head>
+<body>
+  <div data-request-progress hidden data-msg-error="请求失败" data-msg-network="网络错误"></div>
+
+  <button type="submit" id="btn-parent-ext" form="parent-form" class="btn btn-sm">外部提交</button>
+  <form x-action method="post" id="parent-form" action="/api/parent-422">
+    <div data-write-host id="child-host">
+      <div class="note">子宿主说明</div>
+      <span id="child-result" data-write-result>子结果初值</span>
+      <span id="child-status" data-write-status role="status">子状态初值</span>
+    </div>
+    <div data-widget id="child-widget">
+      <span id="widget-status" data-write-status role="status">组件状态初值</span>
+    </div>
+    <input type="hidden" name="id" value="p1">
+    <button type="submit" id="btn-parent-422" formaction="/api/parent-422" formmethod="post" data-write-target="result" data-write-swap="innerHTML" class="btn btn-sm">父422</button>
+    <button type="submit" id="btn-parent-net" formaction="/api/parent-net" formmethod="post" data-write-target="result" data-write-swap="innerHTML" class="btn btn-sm">父网络失败</button>
+    <button type="submit" id="btn-parent-missing" formaction="/api/parent-422" formmethod="post" data-write-target="#missing-target" data-write-swap="innerHTML" class="btn btn-sm">父缺目标</button>
+    <button type="submit" id="btn-parent-ok" formaction="/api/parent-ok" formmethod="post" data-write-target="result" data-write-swap="innerHTML" class="btn btn-sm">父成功</button>
+  </form>
+
+  <script src="/static/js/ui/admin-ui.bundle.min.js" defer></script>
+</body>
+</html>`
+
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("nested_owner.html", pageTpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("resource", func(u, m string) *pageview.Resource { return &pageview.Resource{URL: u, Title: u} })
+	vars.Set("t", func(_, fb string, _ ...any) string { return fb })
+	vars.Set("csrf_token", "tok-nest")
+	var pageBuf strings.Builder
+	if err := tpl.Execute(&pageBuf, vars, map[string]any{"csrf_token": "tok-nest"}); err != nil {
+		t.Fatal(err)
+	}
+	pageHTML := pageBuf.String()
+
+	staticFS, err := EmbeddedStaticFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(staticFS)))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(pageHTML))
+	})
+	mux.HandleFunc("/api/parent-422", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("X-UI-Action", "1")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_, _ = w.Write([]byte(`{"code":422,"message":"父表单校验失败"}`))
+	})
+	mux.HandleFunc("/api/parent-net", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Content-Length", "999")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"truncated":`))
+	})
+	mux.HandleFunc("/api/parent-ok", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<span data-parent-ok>父交换结果</span>`))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	s := openRound2Browser(t, srv.URL)
+	if err := s.Navigate(srv.URL + "/"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`!!document.getElementById('parent-form')`, 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	checkChildrenUntouched := func(step string) {
+		t.Helper()
+		got, err := browser.Eval[string](s, `JSON.stringify({
+			cr: document.getElementById('child-result').textContent.trim(),
+			cs: document.getElementById('child-status').textContent.trim(),
+			ws: document.getElementById('widget-status').textContent.trim(),
+		})`)
+		want := `{"cr":"子结果初值","cs":"子状态初值","ws":"组件状态初值"}`
+		if err != nil || got != want {
+			t.Fatalf("%s 子宿主/子组件被父表单污染: got %s want %s err=%v", step, got, want, err)
+		}
+	}
+
+	// 1) 父表单 422（内部按钮）
+	if err := s.Click("#btn-parent-422", 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`Array.from(document.querySelectorAll('#parent-form > [data-write-status]')).some(el => el.textContent.includes('父表单校验失败'))`, 3*time.Second); err != nil {
+		t.Fatalf("父表单 422 未写入自身直属状态节点: %v", err)
+	}
+	checkChildrenUntouched("422")
+
+	// 2) 父表单外部提交按钮 422
+	if _, err := browser.Eval[bool](s, `document.querySelector('#parent-form > [data-write-status]').textContent = ''; true`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Click("#btn-parent-ext", 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.querySelector('#parent-form > [data-write-status]').textContent.includes('父表单校验失败')`, 3*time.Second); err != nil {
+		t.Fatalf("外部按钮 422 未写入父表单直属状态节点: %v", err)
+	}
+	checkChildrenUntouched("external-422")
+
+	// 3) 缺目标本地配置错误（native-form.ts statusBoxOf）
+	if err := s.Click("#btn-parent-missing", 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.querySelector('#parent-form > [data-write-status]').textContent.includes('表单配置无效')`, 3*time.Second); err != nil {
+		t.Fatalf("缺目标本地错误未写入父表单直属状态节点: %v", err)
+	}
+	checkChildrenUntouched("missing-target")
+
+	// 4) 网络异常
+	if err := s.Click("#btn-parent-net", 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.querySelector('#parent-form > [data-write-status]').textContent.includes('请求失败') || document.querySelector('#parent-form > [data-write-status]').textContent.includes('网络错误')`, 3*time.Second); err != nil {
+		t.Fatalf("网络异常未写入父表单直属状态节点: %v", err)
+	}
+	checkChildrenUntouched("network-error")
+
+	// 5) 成功交换 result 与清除父状态节点（不触碰子结果与子状态）
+	if err := s.Click("#btn-parent-ok", 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`!!document.querySelector('#parent-form > [data-write-result] [data-parent-ok]') && document.querySelector('#parent-form > [data-write-status]').hidden`, 3*time.Second); err != nil {
+		t.Fatalf("父表单成功交换或状态清除未落在自身节点: %v", err)
+	}
+	checkChildrenUntouched("success-swap")
 }
