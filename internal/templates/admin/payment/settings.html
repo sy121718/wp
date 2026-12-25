@@ -14,12 +14,9 @@
     {{if len(.Projects) > 1}}
     <section x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
-        <div class="filter-field">
-            <label for="payment-settings-project">{{t("payProject", "工程")}}</label>
-            <select class="form-select" id="payment-settings-project" name="project">
+        <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-settings-project" name="project">
                 {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>{{end}}
             </select>
-        </div>
         <noscript><div class="filter-actions">
             <button class="btn btn-sm" type="submit">{{t("payFilter", "筛选")}}</button>
         </div></noscript>

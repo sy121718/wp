@@ -5,18 +5,13 @@
 <section x-list-filter>
 <form method="get" action="/admin/payments/transactions" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
-    <div class="filter-field">
-        <label for="payment-tx-project">{{t("payProject", "工程")}}</label>
-        <select class="form-select" id="payment-tx-project" name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
-    </div>
+    <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-tx-project" name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
     {{else}}
     <input type="hidden" name="project" value="{{.Query.ProjectID}}">
     {{end}}
     <input x-search type="search" class="form-input" id="payment-tx-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")'>
     <input x-search type="search" class="form-input" id="payment-tx-code" name="code" :value=".Query.Code" :label='t("payChannel", "通道")'>
-    <div class="filter-field">
-        <label for="payment-tx-status">{{t("payStatus", "状态")}}</label>
-        <select class="form-select" id="payment-tx-status" name="status">
+    <select x-filter-field t:label="payStatus|状态" class="form-select" id="payment-tx-status" name="status">
             <option value="">{{t("formStAll", "全部状态")}}</option>
             <option value="pending"{{if .Query.Status == "pending"}} selected{{end}}>{{t("payStPending", "处理中")}}</option>
             <option value="requires_action"{{if .Query.Status == "requires_action"}} selected{{end}}>{{t("payStAction", "待操作")}}</option>
@@ -24,7 +19,6 @@
             <option value="failed"{{if .Query.Status == "failed"}} selected{{end}}>{{t("payStFail", "失败")}}</option>
             <option value="cancelled"{{if .Query.Status == "cancelled"}} selected{{end}}>{{t("payStCancel", "已取消")}}</option>
         </select>
-    </div>
     <a x-filter-reset :href='queryURL("/admin/payments/transactions", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != "")'></a>
 </form>
 </section>
