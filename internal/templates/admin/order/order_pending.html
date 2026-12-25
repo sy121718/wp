@@ -59,8 +59,8 @@
                         <td data-label="{{t("owPaid", "实付金额")}}">{{money(row.Total, currencyPrefix(row.Currency))}}</td>
                         <td data-label="{{t("owStatus", "状态")}}">{{t(label.Key, label.Fallback)}}
                             {{if row.Packages > 0}}<div>{{t("owPackageStatus", "包裹进度")}} {{row.ShippedPackages}} / {{row.Packages}}</div>{{end}}
-                            {{if row.Overdue && !row.AftersaleActive}}{{badge(t("owOverdue", "超期可完结"), "warning")}}{{end}}
-                            {{if row.AftersaleActive}}{{badge(t("owAsActive", "售后中"), "warning")}}{{end}}
+                            <span x-if="row.Overdue && !row.AftersaleActive" x-badge tone="warn" t="owOverdue">超期可完结</span>
+                            <span x-if="row.AftersaleActive" x-badge tone="warn" t="owAsActive">售后中</span>
                         </td>
                         <td class="row-actions" data-label="{{t("owActions", "当前操作")}}">
                             {{if row.Status == "pending" && .CanPay}}
@@ -122,7 +122,7 @@
                             {{if .CanAftersale && row.AftersaleActive}}<a href="{{ route("admin.order.returns", "project", project, "orderId", row.ID) }}">{{t("owAftersale", "售后单")}}</a>{{end}}
                         </td>
                     </tr>
-                {{else}}<tr><td x-empty-cell>{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}
+                {{else}}<tr x-empty-row t:title="owNoOrders|没有符合条件的订单"></tr>{{end}}
                 </table>
     </form>
     {{pagerBar(.Pagination, .["req_path"])}}

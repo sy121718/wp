@@ -64,22 +64,15 @@
     </table>
     </div>
 
-    <div class="form-group">
-        <label class="form-label">{{t("shipCarrier", "承运商")}}</label>
-        <select class="form-select" name="carrierId">
+    <div class="form-grid">
+        <select x-field :label='t("shipCarrier", "承运商")' class="form-select" id="ship-carrier" name="carrierId">
             <option value="">{{t("shipCarrierNone", "（不填：自营配送 / 客户自提）")}}</option>
             {{range _, c := form.Carriers}}
             <option value="{{c.ID}}">{{c.Name}}</option>
             {{end}}
         </select>
-    </div>
-    <div class="form-group">
-        <label class="form-label">{{t("shipTrackingNo", "运单号")}}</label>
-        <input class="form-input" type="text" name="trackingNo" maxlength="128" autocomplete="off" :placeholder='t("shipTrackNoPh", "承运商给的运单号（客户会看到）")'>
-    </div>
-    <div class="form-group">
-        <label class="form-label">{{t("shipRemark", "备注")}}</label>
-        <input class="form-input" type="text" name="remark" maxlength="200" autocomplete="off">
+        <input x-field :label='t("shipTrackingNo", "运单号")' class="form-input" id="ship-tracking-no" type="text" name="trackingNo" maxlength="128" autocomplete="off" :placeholder='t("shipTrackNoPh", "承运商给的运单号（客户会看到）")'>
+        <input x-field :label='t("shipRemark", "备注")' wide class="form-input" id="ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="action-row">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>

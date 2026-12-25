@@ -65,5 +65,5 @@
                     <td t:data-label="owNetProfit|真实净利">{{money(p.NetProfit, cur)}}</td>
                     <td t:data-label="owMargin|毛利率">{{percent(p.Margin, 2)}}</td>
                 </tr>
-            {{else}}<tr><td x-empty-cell>{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}</table>
+            {{else}}<tr x-empty-row t:title="owNoOrders|没有符合条件的订单"></tr>{{end}}</table>
 </section>

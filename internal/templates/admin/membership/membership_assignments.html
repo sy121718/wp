@@ -79,9 +79,7 @@
 </template>
 
             {{if len(.Rows) == 0}}
-            <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="mbrAsnEmptyHead">还没有会员归属</p></div>
-            </td></tr>
+            <tr x-empty-row t:title="mbrAsnEmptyHead|还没有会员归属"></tr>
             {{end}}
             {{range _, r := .Rows}}
             <tr>

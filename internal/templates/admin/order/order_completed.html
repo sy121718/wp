@@ -38,7 +38,7 @@
     <th t="owSales">销售额</th>
 </template>
 {{range _, item := .Products}}<tr><th scope="row">{{item.ProductName}}</th><td data-label="{{t("owUnits", "件数")}}">{{item.Units}}</td><td data-label="{{t("owSales", "销售额")}}">{{money(item.Sales, cur)}}</td></tr>
-            {{else}}<tr><td x-empty-cell>{{emptyState(t("owNoProducts", "没有符合条件的商品"))}}</td></tr>{{end}}</table>
+            {{else}}<tr x-empty-row t:title="owNoProducts|没有符合条件的商品"></tr>{{end}}</table>
         </section>
     </div>
     </div>
@@ -76,7 +76,7 @@
                         t="owPostAs">发起完结后售后</button>
                 {{end}}
                 {{if .CanCorrect}}<a href="{{ safeURL(sprintf("/admin/orders/detail?from=completed&project=%s&orderId=%s#order-correction", (p), (row.ID))) }}">{{t("corrTitle", "更正")}}</a>{{end}}</td></tr>
-            {{else}}<tr><td x-empty-cell>{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}</table>
+            {{else}}<tr x-empty-row t:title="owNoOrders|没有符合条件的订单"></tr>{{end}}</table>
         {{pagerBar(.Pagination, .["req_path"])}}
         </section>
     </div>

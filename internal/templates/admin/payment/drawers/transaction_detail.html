@@ -22,6 +22,7 @@
                 <template x-switch="tx.Status">
                     <template x-case="succeeded">{{t("payStOk", "成功")}}</template>
                     <template x-case="pending">{{t("payStPending", "处理中")}}</template>
+                    <template x-case="requires_action">{{t("payStAction", "待操作")}}</template>
                     <template x-case="failed">{{t("payStFail", "失败")}}</template>
                     <template x-case="cancelled">{{t("payStCancel", "已取消")}}</template>
                     <template x-default>{{tx.Status}}</template>

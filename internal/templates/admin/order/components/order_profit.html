@@ -7,7 +7,7 @@
             <div class="kv-item"><dt>{{ t("oeProfitShip", "实际运费") }}</dt><dd>{{ money(profit.ShipCostTotal, cur) }}</dd></div>
             <div class="kv-item"><dt>{{ t("oeProfitFee", "手续费及其他") }}</dt><dd>{{ money(profit.FeeTotal, cur) }}</dd></div>
             <div class="kv-item"><dt>{{ t("oeProfitRefund", "退款合计") }}</dt><dd>{{ money(profit.RefundTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt>{{ t("oeProfitAmount", "利润") }}</dt><dd><strong>{{ money(profitprofitAmount, cur) }}</strong></dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitAmount", "利润") }}</dt><dd><strong>{{ money(profit.ProfitAmount, cur) }}</strong></dd></div>
         </dl>
         {{end}}
 {{end}}

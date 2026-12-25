@@ -16,14 +16,10 @@
         <input x-field :label='t("payName", "名称")' class="form-input" id="pay-ch-title" name="title" value="{{ch.Title}}" required maxlength="80">
         <input x-field :label='t("payDesc", "描述")' wide class="form-input" id="pay-ch-desc" name="description" value="{{ch.Description}}" maxlength="300">
         <input x-field :label='t("payIcon", "图标地址")' class="form-input" id="pay-ch-icon" name="iconUrl" value="{{ch.IconURL}}" maxlength="255">
-        <div class="form-field">
-            <label class="form-label" for="pay-ch-mode">{{t("payMode", "模式")}}</label>
-            <select class="form-select" id="pay-ch-mode" name="mode">
-                <option value="sandbox" {{if ch.Mode != "live"}}selected{{end}}>{{t("payModeSandbox", "沙箱")}}</option>
-                <option value="live" {{if ch.Mode == "live"}}selected{{end}}>{{t("payModeLive", "生产")}}</option>
-            </select>
-            {{if ch.Driver == "mock"}}<p class="hint">{{t("payMockLiveOff", "模拟支付仅支持沙箱模式，已自动锁定为沙箱。")}}</p>{{end}}
-        </div>
+        <select x-field :label='t("payMode", "模式")' :help='ch.Driver == "mock" ? t("payMockLiveOff", "模拟支付仅支持沙箱模式，已自动锁定为沙箱。") : ""' class="form-select" id="pay-ch-mode" name="mode">
+            <option value="sandbox" {{if ch.Mode != "live"}}selected{{end}}>{{t("payModeSandbox", "沙箱")}}</option>
+            <option value="live" {{if ch.Mode == "live"}}selected{{end}}>{{t("payModeLive", "生产")}}</option>
+        </select>
         <div class="form-field">
             <span class="form-label">{{t("payEnabled", "已启用")}}</span>
             <label class="checkbox" for="pay-ch-enabled">

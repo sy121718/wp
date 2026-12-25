@@ -40,12 +40,9 @@
             <input type="checkbox" name="freeShipping" value="1" {{if isEdit}}{{if tier.FreeShipping}}checked{{end}}{{end}}>
             {{ t("mbrFreeShipOn", "该等级结算时免运费") }}
         </label>
-        <div class="form-field">
-            <label class="form-label" for="tier-discount">{{ t("mbrEntPercent", "折扣（%）") }}</label>
-            {* 没有折扣权益时留空（取值域 1..100，回填 0 会被当成越界）。 *}
-            <input class="form-input" type="number" id="tier-discount" name="discountPercent" min="1" max="100" step="1" inputmode="numeric"
-                   value="{{if isEdit}}{{if tier.HasDiscount}}{{tier.DiscountPercent}}{{end}}{{end}}"
-                   placeholder="{{ t("mbrPctShortHint", "留空 = 不设折扣") }}">
-        </div>
+        {* 没有折扣权益时留空（取值域 1..100，回填 0 会被当成越界）。 *}
+        <input x-field :label='t("mbrEntPercent", "折扣（%）")' class="form-input" type="number" id="tier-discount" name="discountPercent" min="1" max="100" step="1" inputmode="numeric"
+               value="{{if isEdit}}{{if tier.HasDiscount}}{{tier.DiscountPercent}}{{end}}{{end}}"
+               placeholder="{{ t("mbrPctShortHint", "留空 = 不设折扣") }}">
     </div>
 </form>

@@ -87,7 +87,8 @@
                 <td data-label="{{t("carrierColCode", "代码")}}"><code>{{c.Code}}</code></td>
                 <td data-label="{{t("carrierStatus", "状态")}}">
                     {* 停用是「不再可选」而不是错误态：用 mute 而不是 danger（badge partial 的档位由模板选）。 *}
-                    {{if c.Status == "disabled"}}{{badge("mute", t("carrierDisabled", "已停用"))}}{{else}}{{badge("success", t("carrierActive", "启用中"))}}{{end}}
+                    <span x-if='c.Status == "disabled"' x-badge tone="mute" t="carrierDisabled">已停用</span>
+                    <span x-if='c.Status != "disabled"' x-badge tone="success" t="carrierActive">启用中</span>
                 </td>
                 <td data-label="{{t("carrierTrackUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{t("carrierColSort", "排序")}}">{{c.Sort}}</td>

@@ -52,9 +52,7 @@
 </template>
 
             {{if !.HasTiers}}
-            <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="tierNilHeading">这个工程还没有等级</p></div>
-            </td></tr>
+            <tr x-empty-row t:title="tierNilHeading|这个工程还没有等级"></tr>
             {{end}}
             {{range _, r := .Tiers}}
             <tr>

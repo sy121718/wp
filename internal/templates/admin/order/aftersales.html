@@ -83,7 +83,7 @@
                 {{if row.CanRefund}}{{yield aftersaleAction(project=p, id=row.ID, refund=true)}}{{end}}
                 {{if row.CanCancel}}{{yield aftersaleAction(project=p, id=row.ID, refund=false)}}{{end}}
             </td></tr>
-        {{else}}<tr><td x-empty-cell>{{emptyState(t("owNoAftersales", "没有符合条件的售后单"))}}</td></tr>{{end}}</table>
+        {{else}}<tr x-empty-row t:title="owNoAftersales|没有符合条件的售后单"></tr>{{end}}</table>
     {{pagerBar(.Page, .["req_path"])}}
     </section>
 </div>
