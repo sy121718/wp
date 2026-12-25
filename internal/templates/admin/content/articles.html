@@ -57,14 +57,11 @@
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" value="{{limit}}">
         {{if len(projects) > 1}}
-        <div class="filter-field">
-            <label for="article-filter-project">{{ t("artsProject", "工程") }}</label>
-            <select class="form-select" id="article-filter-project" name="projectId">
+        <select x-filter-field t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId">
                 {{range _, p := projects}}
                 <option value="{{p.ID}}" {{if p.ID == projectID}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-        </div>
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
@@ -85,8 +82,7 @@
         <div class="filter-field">
             <span class="filter-axis-label">{{ t("artsUpdatedAt", "更新时间") }}</span>
             <div x-date-range>
-                <label class="sr-only" for="article-filter-from" t="uiFilterFrom">开始日期</label>
-                <input type="date" class="form-input date-filter-date" id="article-filter-from" name="dateFrom" :value="dateFrom">
+                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="article-filter-from" name="dateFrom" :value="dateFrom">
                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                 <input type="date" class="form-input date-filter-date" id="article-filter-to" name="dateTo" :value="dateTo">
                 <label class="sr-only" for="article-filter-to" t="uiFilterTo">结束日期</label>
