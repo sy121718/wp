@@ -7,10 +7,9 @@
         {{badge("mute", sprintf("%v%v", t("prPrevSumRule", "规则："), preview.RuleType))}}
         {{badge("mute", sprintf("%v%v", t("prPrevSumRound", "尾数："), preview.Rounding))}}
         {{badge("mute", sprintf("%v%v", t("prPrevSumScope", "范围："), preview.Scope))}}
-        <span class="badge">{{t("prPrevSummary", "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）", map("target", preview.TargetCount, "changed", preview.ChangedCount, "same", preview.UnchangedCount, "skipped", preview.SkippedCount))}}</span>
+        <span x-badge tone="mute">{{t("prPrevSummary", "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）", map("target", preview.TargetCount, "changed", preview.ChangedCount, "same", preview.UnchangedCount, "skipped", preview.SkippedCount))}}</span>
     </div>
-    <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("prPrevTableAria", "试算明细（可横向滚动查看）")}}">
-        <table x-table class="data-table data-table-wide pricing-page-table">
+    <table x-table wrapCls="pricing-table-wrap table-scroll" class="data-table data-table-wide pricing-page-table" :ariaLabel='t("prPrevTableAria", "试算明细（可横向滚动查看）")'>
 <template x-slot="head">
     <th t="prProd">商品</th>
     <th>SKU</th>
@@ -33,13 +32,12 @@
                 <td t:data-label="prNewPrice|新价"><strong>{{amount(line.NewPrice)}}</strong></td>
                 <td t:data-label="prDiff|差值">{{if line.Diff > 0}}+{{end}}{{amount(line.Diff)}}</td>
                 <td t:data-label="prResult|结果">
-                    <span class="badge {{if line.Status == "changed"}}badge-ok{{else}}badge-mute{{end}}">
+                    <span x-badge :tone='(line.Status == "changed") ? "ok" : "mute"'>
                         {{if line.Status == "changed"}}{{t("prLineChange", "改价")}}{{else}}{{t("prLineSame", "不变")}}{{end}}
                     </span>
                     <span class="hint">{{line.Reason}}</span>
                 </td>
             </tr>
             {{end}}
-            </table>
-    </div>
+    </table>
 </section>

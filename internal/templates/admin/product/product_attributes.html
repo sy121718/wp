@@ -17,8 +17,7 @@
 {{baseHref := route("admin.product.attributes", "project", selectedProject)}}
 
 <div class="stack">
-    <div class="stack">
-        <section x-list-filter>
+    <section x-list-filter>
         <form method="get" action="/admin/product-attributes" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
             <input x-search type="search" class="form-input" id="attributes-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("attrFltKw", "名称 / 标识")' :label='t("uiFieldKw", "关键词")'>
@@ -125,6 +124,5 @@
         </form>
         {{end}}
         {{end}}
-</div>
 </div>
 {{end}}

@@ -36,18 +36,14 @@
             {{if !isset(.TopProducts) || len(.TopProducts) == 0}}
             <p class="hint">{{ t("poNoData", "这段时间还没有销量数据。") }}</p>
             {{else}}
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead>
-                    <tr>
-                        <th class="col-num">#</th>
-                        <th>{{ t("poOvProduct", "商品") }}</th>
-                        <th class="col-num">{{ t("poOvUnits", "销量") }}</th>
-                        <th>{{ t("poShare", "占比") }}</th>
-                        <th></th>
-                    </tr>
-                    </thead>
-                    <tbody>
+            <table x-table class="data-table">
+<template x-slot="head">
+    <th class="col-num">#</th>
+    <th t="poOvProduct">商品</th>
+    <th class="col-num" t="poOvUnits">销量</th>
+    <th t="poShare">占比</th>
+    <th></th>
+</template>
                     {{range _, p := .TopProducts}}
                     <tr>
                         <td class="col-num" data-label="#">{{p.Rank}}</td>
@@ -57,9 +53,7 @@
                         <td><a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "productId", p.Sub, "from", .From, "to", .To) }}">{{ t("poOrdersLink", "订单 →") }}</a></td>
                     </tr>
                     {{end}}
-                    </tbody>
-                </table>
-            </div>
+            </table>
             {{end}}
         </section>
 
@@ -85,16 +79,12 @@
             {{else}}
             {{range _, g := .DimGroups}}
             {{if g.Name != ""}}<p class="stat-label">{{g.Name}}</p>{{end}}
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead>
-                    <tr>
-                        <th>{{ t("poDimValue", "值") }}</th>
-                        <th class="col-num">{{ t("poOvUnits", "销量") }}</th>
-                        <th>{{ t("poShare", "占比") }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
+            <table x-table class="data-table">
+<template x-slot="head">
+    <th t="poDimValue">值</th>
+    <th class="col-num" t="poOvUnits">销量</th>
+    <th t="poShare">占比</th>
+</template>
                     {{range _, r := g.Rows}}
                     <tr>
                         {* 行可点：带各自的维度 id 进商品列表筛选（属性用 attrKey + attrValue）。 *}
@@ -117,9 +107,7 @@
                         <td data-label="{{ t("poShare", "占比") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
                     </tr>
                     {{end}}
-                    </tbody>
-                </table>
-            </div>
+            </table>
             {{end}}
             {{if dimKey == "category" || dimKey == "tag"}}
             <p class="form-hint">{{ t("poDimMulti", "一个商品可属多个分类/标签，各值合计会大于总额。") }}</p>

@@ -13,8 +13,8 @@
             {{if len(cfWarehouses) == 0}}
             <p class="form-hint">{{t("errNoDefaultWh", "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓")}} {{if canAccess("/api/inventory/warehouse/create", "POST")}}<a href="{{ queryURL("/admin/inventory/warehouses", "project", cfProject) }}" target="_blank" rel="noopener">{{t("whTitle", "仓库管理")}}</a>{{end}}</p>
             {{end}}
-            <input class="form-input" type="text" name="name" :placeholder='t("pNamePh", "商品名称")' required>
-            <input class="form-input" type="text" name="slug" :placeholder='t("pSlugPh", "URL 段（留空自动生成）")'>
+            <input x-field :label='t("pNameCol", "商品名称")' class="form-input" id="create-name" type="text" name="name" :placeholder='t("pNamePh", "商品名称")' required>
+            <input x-field :label='t("pSlugCol", "URL 段")' class="form-input" id="create-slug" type="text" name="slug" :placeholder='t("pSlugPh", "URL 段（留空自动生成）")'>
 
             <label class="form-label" for="create-sku">{{ t("pSkuLabel", "SKU 编码") }}</label>
             <div class="form-inline">
@@ -35,8 +35,7 @@
                 {{end}}
             </datalist>
 
-            <label class="form-label" for="create-product-type">{{ t("pProductType", "商品类型") }}</label>
-            <select class="form-select" id="create-product-type" name="productType">
+            <select x-field :label='t("pProductType", "商品类型")' class="form-select" id="create-product-type" name="productType">
                 <option value="variable">{{ t("pTypeVariable", "可变商品") }}</option>
                 <option value="simple">{{ t("pTypeSimple", "简单商品") }}</option>
                 <option value="bundle">{{ t("pTypeBundle", "套装") }}</option>

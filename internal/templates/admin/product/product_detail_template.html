@@ -55,7 +55,7 @@
 
     {{if not .Available}}
     <section class="card card-body">
-        <p class="badge badge-warning">{{ t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）") }}</p>
+        <div x-alert tone="warning">{{ t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）") }}</div>
     </section>
     {{end}}
 

@@ -30,51 +30,57 @@
             <summary class="card-header">
                 <strong>
                     {{rt := a.RuleType}}{{rv := a.RuleValues}}
-                    {{if rt == "cost_multiple"}}
-                        {{if rv.HasValue}}{{t("prMultipleDesc", "成本 × {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}
-                    {{else if rt == "cost_markup"}}
-                        {{if rv.HasValue}}{{t("prMarkupDesc", "成本 + {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}
-                    {{else if rt == "target_margin"}}
-                        {{if rv.HasValue}}{{t("prMarginDesc", "目标毛利率 {value}", map("value", percent(rv.Value * 100, 0)))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}
-                    {{else if rt == "fixed_price"}}
-                        {{if rv.HasValue}}{{t("prFixedDesc", "统一售价 {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}
-                    {{else}}
-                        {{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}
-                    {{end}}
+                    <template x-switch="rt">
+                        <template x-case="cost_multiple">{{if rv.HasValue}}{{t("prMultipleDesc", "成本 × {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
+                        <template x-case="cost_markup">{{if rv.HasValue}}{{t("prMarkupDesc", "成本 + {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
+                        <template x-case="target_margin">{{if rv.HasValue}}{{t("prMarginDesc", "目标毛利率 {value}", map("value", percent(rv.Value * 100, 0)))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
+                        <template x-case="fixed_price">{{if rv.HasValue}}{{t("prFixedDesc", "统一售价 {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
+                        <template x-default>{{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}</template>
+                    </template>
                 </strong>
                 {{scope := a.Scope}}<span x-badge tone="mute">
-                    {{if scope == "sku"}}{{t("prScopeSku", "单个 SKU")}}
-                    {{else if scope == "product"}}{{t("prScopeProd", "单个商品的全部变体")}}
-                    {{else if scope == "filter"}}{{t("prScopeFlt", "筛选出的商品集")}}
-                    {{else}}{{t("prScopeUnknown", "未知作用范围")}}{{end}}
+                    <template x-switch="scope">
+                        <template x-case="sku">{{t("prScopeSku", "单个 SKU")}}</template>
+                        <template x-case="product">{{t("prScopeProd", "单个商品的全部变体")}}</template>
+                        <template x-case="filter">{{t("prScopeFlt", "筛选出的商品集")}}</template>
+                        <template x-default>{{t("prScopeUnknown", "未知作用范围")}}</template>
+                    </template>
                 </span>
                 {{rounding := a.Rounding}}<span x-badge tone="mute">
-                    {{if rounding == "none"}}{{t("prRoundNone", "不舍入（四舍五入到分）")}}
-                    {{else if rounding == "integer"}}{{t("prRoundInt", "向上取整到元")}}
-                    {{else if rounding == "end_9"}}{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}
-                    {{else if rounding == "end_99"}}{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}
-                    {{else}}{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", rounding))}}{{end}}
+                    <template x-switch="rounding">
+                        <template x-case="none">{{t("prRoundNone", "不舍入（四舍五入到分）")}}</template>
+                        <template x-case="integer">{{t("prRoundInt", "向上取整到元")}}</template>
+                        <template x-case="end_9">{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}</template>
+                        <template x-case="end_99">{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}</template>
+                        <template x-default>{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", rounding))}}</template>
+                    </template>
                 </span>
                 <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt)))}}{{end}}</span>
             </summary>
             {{if len(a.FilterParts) > 0}}<p class="hint">{{t("prFilterLabel", "筛选条件：")}}
                 {{range i, f := a.FilterParts}}{{if i > 0}}；{{end}}
-                    {{if f.Key == "status"}}{{t("prFltStatus", "状态")}}
-                    {{else if f.Key == "keyword"}}{{t("prFltKw", "关键词")}}
-                    {{else if f.Key == "categoryId"}}{{t("prFltCatId", "分类")}}
-                    {{else if f.Key == "brandId"}}{{t("prFltBrandId", "品牌")}}
-                    {{else if f.Key == "tagId"}}{{t("prFltTagId", "标签")}}
-                    {{else}}{{f.Key}}{{end}}={{f.Value}}
+                    <template x-switch="f.Key">
+                        <template x-case="status">{{t("prFltStatus", "状态")}}</template>
+                        <template x-case="keyword">{{t("prFltKw", "关键词")}}</template>
+                        <template x-case="categoryId">{{t("prFltCatId", "分类")}}</template>
+                        <template x-case="brandId">{{t("prFltBrandId", "品牌")}}</template>
+                        <template x-case="tagId">{{t("prFltTagId", "标签")}}</template>
+                        <template x-default>{{f.Key}}</template>
+                    </template>={{f.Value}}
                 {{end}}
             </p>{{end}}
             {{if a.Note != ""}}<p class="hint">{{t("prNoteLabel", "备注：")}}{{a.Note}}</p>{{end}}
             {{if len(a.Items) == 0}}
             <p class="hint">{{ t("prHistNoItems", "这一批没有逐变体明细。") }}</p>
             {{else}}
-            <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("prHistTableAria", "调价明细（可横向滚动查看）") }}">
-                <table class="data-table data-table-wide pricing-page-table">
-                    <thead><tr><th>{{ t("prProd", "商品") }}</th><th>SKU</th><th>{{ t("prOldPrice", "原价") }}</th><th>{{ t("prNewPrice", "新价") }}</th><th>{{ t("prDiff", "差值") }}</th></tr></thead>
-                    <tbody>
+            <table x-table wrapCls="pricing-table-wrap table-scroll" class="data-table data-table-wide pricing-page-table" :ariaLabel='t("prHistTableAria", "调价明细（可横向滚动查看）")'>
+<template x-slot="head">
+    <th t="prProd">商品</th>
+    <th>SKU</th>
+    <th t="prOldPrice">原价</th>
+    <th t="prNewPrice">新价</th>
+    <th t="prDiff">差值</th>
+</template>
                     {{range _, it := a.Items}}
                     <tr>
                         <td data-label="{{ t("prProd", "商品") }}">{{it.ProductName}}</td>
@@ -84,9 +90,7 @@
                         <td data-label="{{ t("prDiff", "差值") }}">{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
                     </tr>
                     {{end}}
-                    </tbody>
-                </table>
-            </div>
+            </table>
             {{end}}
         </details>
         {{end}}

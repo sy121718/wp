@@ -26,7 +26,13 @@
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" aria-label="{{ t("pEditNav", "页面导航") }}">
-    <span x-badge tone="mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</span>
+    <span x-badge tone="mute">
+        <template x-switch="typeKey">
+            <template x-case="simple">{{ t("pTypeSimple", "简单商品") }}</template>
+            <template x-case="bundle">{{ t("pTypeBundle", "套装") }}</template>
+            <template x-default>{{ t("pTypeVariable", "可变商品") }}</template>
+        </template>
+    </span>
     <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-seo">SEO</a>
     <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pTaxMediaTitle", "分类与媒体") }}</a>
@@ -75,7 +81,7 @@
 {{else}}
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
-    <span class="badge">{{curLang}}</span>
+    <span x-badge tone="mute">{{curLang}}</span>
 </div>
 {{end}}
 {{end}}

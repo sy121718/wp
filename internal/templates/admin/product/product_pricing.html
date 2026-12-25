@@ -102,9 +102,12 @@
             <span class="fold-note">{{ t("prRulesNote", "四种规则与各自要填的参数（只读）") }}</span>
         </summary>
         <div class="fold-body">
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("prRulesAria", "内置定价规则") }}"><table class="data-table data-table-wide pricing-page-table pricing-rule-table">
-                <thead><tr><th>{{ t("prType", "类型") }}</th><th>{{ t("prDesc", "说明") }}</th><th>{{ t("prArgs", "参数") }}</th></tr></thead>
-                <tbody>
+            <table x-table class="data-table data-table-wide pricing-page-table pricing-rule-table" :ariaLabel='t("prRulesAria", "内置定价规则")'>
+<template x-slot="head">
+    <th t="prType">类型</th>
+    <th t="prDesc">说明</th>
+    <th t="prArgs">参数</th>
+</template>
                 {{range _, r := rules}}
                 <tr>
                     <td data-label="{{ t("prType", "类型") }}"><code>{{r.Type}}</code></td>
@@ -112,8 +115,7 @@
                     <td data-label="{{ t("prArgs", "参数") }}">{{yield pricingRuleArgs(rt=r.Type)}}</td>
                 </tr>
                 {{end}}
-                </tbody>
-            </table></div>
+            </table>
             <p class="hint">{{ t("prRoundHint", "尾数处理一律「向上取」：只抬不降，保证按规则算出的售价不会被凑尾数压低。") }}</p>
         </div>
     </details>

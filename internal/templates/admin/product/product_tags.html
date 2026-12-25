@@ -25,9 +25,7 @@
     </form>
     {{end}}
 
-    <div class="stack">
-    <div class="stack">
-            <section x-list-filter>
+    <section x-list-filter>
             <form method="get" action="/admin/product-tags" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <input x-search type="search" class="form-input" id="tags-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("tagFltKw", "标签名 / URL 段")' :label='t("uiFieldKw", "关键词")'>
@@ -172,8 +170,6 @@
                             </table>
                 </div>
             </details>
-        </div>
-    </div>
 
     {{if hasActions}}
     {{range _, tag := .Result.Items}}
