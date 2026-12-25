@@ -29,7 +29,10 @@
             <code id="seo-google-callback">{{ .CallbackURI }}</code>
             <button type="button" class="btn btn-sm btn-ghost" data-copy="#seo-google-callback" :data-copy-done='t("uiCopied", "已复制")'>{{t("uiCopy", "复制")}}</button>
         </p>
-        <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}{{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}</p>
+        <p class="form-hint">
+            {{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}
+            {{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}
+        </p>
 
         {{if .Configured && canSaveGoogle}}
         <div class="action-row">

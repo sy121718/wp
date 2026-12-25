@@ -20,8 +20,15 @@
     {{if .Appearance.Data["login_style"]}}{{curSty = .Appearance.Data["login_style"]}}{{end}}
     {{if .Appearance.Data["brand_domain"]}}{{curDom = .Appearance.Data["brand_domain"]}}{{end}}
 {{end}}
-{{curPalLabel := t("sysPalMono", "黑白")}}
-{{if curPal == "olive"}}{{curPalLabel = t("sysPalOlive", "橄榄绿")}}{{else if curPal == "cobalt"}}{{curPalLabel = t("sysPalCobalt", "钴蓝")}}{{else if curPal == "amber"}}{{curPalLabel = t("sysPalAmber", "琥珀")}}{{else if curPal == "violet"}}{{curPalLabel = t("sysPalViolet", "暮紫")}}{{else if curPal == "custom"}}{{curPalLabel = t("sysPalCustom", "自定义")}}{{end}}
+{{curPalLabel := ""}}
+<template x-switch="curPal">
+    <template x-case="olive">{{curPalLabel = t("sysPalOlive", "橄榄绿")}}</template>
+    <template x-case="cobalt">{{curPalLabel = t("sysPalCobalt", "钴蓝")}}</template>
+    <template x-case="amber">{{curPalLabel = t("sysPalAmber", "琥珀")}}</template>
+    <template x-case="violet">{{curPalLabel = t("sysPalViolet", "暮紫")}}</template>
+    <template x-case="custom">{{curPalLabel = t("sysPalCustom", "自定义")}}</template>
+    <template x-default>{{curPalLabel = t("sysPalMono", "黑白")}}</template>
+</template>
 {{curModeLabel := t("sysModeLight", "浅色")}}
 {{if curMode == "dark"}}{{curModeLabel = t("sysModeDark", "深色")}}{{else if curMode == "system"}}{{curModeLabel = t("sysModeSys", "跟随系统")}}{{end}}
 {{curCdnAge := "0"}}{{curCfEn := false}}{{curCfHasTok := false}}{{curCfZone := ""}}{{curCfZMap := ""}}{{curCfScheme := ""}}{{curCfDeb := "1s"}}

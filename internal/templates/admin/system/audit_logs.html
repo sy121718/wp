@@ -101,23 +101,18 @@
                 {{badge("mute", t("auditTotal", "共") + " " + sprintf("%v", .Ops.Page.Total))}}
             </template>
             <span hidden data-export-url="/admin/system/audit-logs/export" data-export-fields='[{"key":"time","label":"时间"},{"key":"operator","label":"操作人"},{"key":"operatorId","label":"操作人ID"},{"key":"method","label":"HTTP方法"},{"key":"module","label":"模块"},{"key":"action","label":"动作"},{"key":"path","label":"请求路径"},{"key":"status","label":"状态码"},{"key":"latencyMs","label":"耗时(ms)"},{"key":"ip","label":"客户端IP"},{"key":"query","label":"脱敏参数"},{"key":"userAgent","label":"User-Agent"}]'></span>
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table" data-selectable>
-                    <thead>
-                        <tr>
-                            <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelAll", "全选") }}"></th>
-                            <th>{{ t("auditColTime", "时间") }}</th>
-                            <th>{{ t("auditColOp", "操作人") }}</th>
-                            <th>{{ t("auditColAct", "动作") }}</th>
-                            <th>{{ t("auditColMod", "模块") }}</th>
-                            <th>{{ t("auditColPath", "请求路径") }}</th>
-                            <th>{{ t("auditColRes", "状态 / 耗时") }}</th>
-                            <th>{{ t("auditColDet", "详情") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <table x-table class="data-table" :selectable="true">
+                <template x-slot="head">
+                    <th t="auditColTime">时间</th>
+                    <th t="auditColOp">操作人</th>
+                    <th t="auditColAct">动作</th>
+                    <th t="auditColMod">模块</th>
+                    <th t="auditColPath">请求路径</th>
+                    <th t="auditColRes">状态 / 耗时</th>
+                    <th t="auditColDet">详情</th>
+                </template>
                         {{if len(.Ops.Rows) == 0}}
-                        <tr><td colspan="8" class="cell-wrap">
+                        <tr><td x-empty-cell>
                             <div x-empty><p class="empty-title" t="auditOpsEmpty">没有匹配的操作记录</p></div>
                         </td></tr>
                         {{else}}
@@ -135,7 +130,7 @@
                         {{else if row.ActionKind == "disable"}}{{actTone = "warning"}}{{actLabel = t("auditActDisable", "停用")}}
                         {{else if row.ActionKind == "verify"}}{{actTone = "info"}}{{actLabel = t("auditActVerify", "验证")}}{{end}}
                         <tr>
-                            <td class="col-check"><input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{row.Path}}"></td>
+                            <td x-row-check :value="row.ID"></td>
                             <td class="text-mute text-sm tabular-nums" data-label="{{ t("auditColTime", "时间") }}">{{dateTimeSecond(row.CreateTime)}}</td>
                             <td data-label="{{ t("auditColOp", "操作人") }}">
                                 {{if row.OperatorName}}{{row.OperatorName}}{{else if row.OperatorID > 0}}#{{row.OperatorID}}{{else}}<span class="text-mute">{{ t("auditAnon", "未登录") }}</span>{{end}}
@@ -177,9 +172,7 @@
                         </tr>
                         {{end}}
                         {{end}}
-                    </tbody>
-                </table>
-            </div>
+            </table>
             {{if len(.Ops.Rows) > 0}}
             <nav x-pagination :page='.Ops.Page' :path='.["req_path"]'></nav>
             {{end}}
@@ -224,20 +217,16 @@
             <template x-slot="actions">
                 {{badge("mute", t("auditTotal", "共") + " " + sprintf("%v", .Sets.Page.Total))}}
             </template>
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>{{ t("auditColTime", "时间") }}</th>
-                            <th>{{ t("auditColOp", "操作人") }}</th>
-                            <th>{{ t("auditColMod", "模块") }}</th>
-                            <th>{{ t("auditColKey", "设置键") }}</th>
-                            <th>{{ t("auditColDiff", "变更内容（旧值 → 新值）") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <table x-table class="data-table">
+                <template x-slot="head">
+                    <th t="auditColTime">时间</th>
+                    <th t="auditColOp">操作人</th>
+                    <th t="auditColMod">模块</th>
+                    <th t="auditColKey">设置键</th>
+                    <th t="auditColDiff">变更内容（旧值 → 新值）</th>
+                </template>
                         {{if len(.Sets.Rows) == 0}}
-                        <tr><td colspan="5" class="cell-wrap">
+                        <tr><td x-empty-cell>
                             <div x-empty><p class="empty-title" t="auditSetEmpty">没有匹配的设置变更记录</p></div>
                         </td></tr>
                         {{else}}
@@ -256,9 +245,7 @@
                         </tr>
                         {{end}}
                         {{end}}
-                    </tbody>
-                </table>
-            </div>
+            </table>
             {{if len(.Sets.Rows) > 0}}
             <nav x-pagination :page='.Sets.Page' :path='.["req_path"]' page-param="setPage" limit-param=""></nav>
             {{end}}

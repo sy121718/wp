@@ -8,7 +8,6 @@
 {{canAddRate := canAccess("/api/fx/rate/add", "POST")}}
 {{canResolvePending := canAccess("/api/fx/pending/resolve", "POST")}}
 {{hasLogActions := canResolvePending}}
-{{logCols := 5 + (hasLogActions ? 1 : 0)}}
 {{selectedProject := .SelectedProject}}
 {{base := .BaseCurrency}}
 {{quote := .QuoteCurrency}}
@@ -91,9 +90,9 @@
         <div class="list-card-head">
             <h2 class="card-title">{{ t("fxHistory", "汇率历史") }} · {{base}} → {{quote}}</h2>
             {{if canAddRate}}
-            <button type="button" class="btn btn-sm btn-primary"
-                    data-drawer-open data-drawer-src="/admin/system/fx/rate-form?project={{selectedProject}}&amp;base={{base}}&amp;quote={{quote}}"
-                    data-drawer-title="{{ t("fxAddRate", "手工新增汇率") }}">＋ {{ t("fxAddRate", "手工新增汇率") }}</button>
+            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    :src='queryURL("/admin/system/fx/rate-form", "project", selectedProject, "base", base, "quote", quote)'
+                    t:title="fxAddRate|手工新增汇率">＋ <span t="fxAddRate">手工新增汇率</span></button>
             {{end}}
         </div>
         <p class="page-sub">{{ t("fxHistoryHint", "只读：汇率不可编辑或删除，新值只能追加。") }}</p>
@@ -133,7 +132,7 @@
 </template>
 
                 {{if len(.SyncLogs) == 0}}
-                <tr><td colspan="{{logCols}}" class="cell-wrap">{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
+                <tr><td x-empty-cell>{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
                 {{else}}
                 {{range _, l := .SyncLogs}}
                 <tr>

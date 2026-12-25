@@ -38,11 +38,21 @@
     <div class="perm-node" data-perm-row="{{n.ID}}" data-depth="{{n.Depth}}" data-parent="{{n.ParentID}}">
         {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" :aria-label='t("rolePermToggle", "展开 / 收起子项")'><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
         <label class="perm-label">
-            {{if n.Grantable}}<input type="checkbox" class="perm-box" name="menu_ids" value="{{n.ID}}" data-perm-node data-id="{{n.ID}}" data-parent="{{n.ParentID}}" data-depth="{{n.Depth}}"{{if n.Checked}} checked{{end}}{{if showInherited}}{{if n.Inherited}} disabled{{end}}{{end}}>{{end}}
+            {{if n.Grantable}}
+            <input type="checkbox" class="perm-box" name="menu_ids" value="{{n.ID}}"
+                   data-perm-node data-id="{{n.ID}}" data-parent="{{n.ParentID}}" data-depth="{{n.Depth}}"
+                   {{if n.Checked}} checked{{end}}
+                   {{if showInherited && n.Inherited}} disabled{{end}}>
+            {{end}}
             <span class="perm-title">{{n.Title}}</span>
             {{if n.Grantable}}<code class="perm-code">{{n.Method}} {{n.Path}}</code>{{end}}
-            <span class="perm-type">{{if n.Type == 1}}{{t("menuTypeDir", "目录")}}{{else if n.Type == 2}}{{t("menuTypeMenu", "内部路由")}}{{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}{{else}}{{t("menuTypeUnknown", "未知")}}{{end}}</span>
-            {{if showInherited}}{{if n.Inherited}}{{badge("mute", t("admMenuInherit", "来自角色"))}}{{end}}{{end}}
+            <span class="perm-type">
+                {{if n.Type == 1}}{{t("menuTypeDir", "目录")}}
+                {{else if n.Type == 2}}{{t("menuTypeMenu", "内部路由")}}
+                {{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}
+                {{else}}{{t("menuTypeUnknown", "未知")}}{{end}}
+            </span>
+            {{if showInherited && n.Inherited}}{{badge("mute", t("admMenuInherit", "来自角色"))}}{{end}}
         </label>
     </div>
     {{end}}

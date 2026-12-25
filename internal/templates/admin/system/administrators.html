@@ -26,8 +26,9 @@
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
-                data-drawer-src="{{ route("admin.system.administratorsNew") }}">＋ {{ t("admActionCreate", "新建管理员") }}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='route("admin.system.administratorsNew")'
+                t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
         {{end}}
     </template>
 
@@ -55,34 +56,58 @@
                         <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
-                                    data-drawer-src="{{ route("admin.system.administratorsNew") }}">＋ {{ t("admActionCreate", "新建管理员") }}</button>
+                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                                    :src='route("admin.system.administratorsNew")'
+                                    t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
                         </div>
                         {{end}}
                     </div>
                 </td></tr>
                 {{else}}
                 {{range _, a := .Rows}}
-                <tr data-filter-text="{{a.ID}} {{a.Username}} {{if a.Name}}{{a.Name}}{{end}} {{if a.Email}}{{a.Email}}{{end}} {{if a.Phone}}{{a.Phone}}{{end}}">
+                <tr data-filter-text='{{a.ID}} {{a.Username}} {{a.Name ?? ""}} {{a.Email ?? ""}} {{a.Phone ?? ""}}'>
                 <td x-row-check :value='a.ID'></td>
                 <td class="text-mute" data-label="ID">{{a.ID}}</td>
-                <td data-label="{{ t("admColUsername", "用户名") }}">{{if canEdit}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
-                        data-drawer-src="{{ route("admin.system.administratorsEdit", "id", a.ID) }}">{{a.Username}}</button>{{else}}{{a.Username}}{{end}}</td>
-                <td data-label="{{ t("admColName", "姓名") }}">{{if a.Name}}{{a.Name}}{{end}}</td>
-                <td data-label="{{ t("admColEmail", "邮箱") }}">{{if a.Email}}{{a.Email}}{{end}}</td>
-                <td data-label="{{ t("admColPhone", "手机号") }}">{{if a.Phone}}{{a.Phone}}{{end}}</td>
-                <td data-label="{{ t("admColStatus", "状态") }}">
+                <td t:data-label="admColUsername|用户名">
+                    {{if canEdit}}
+                    <button x-drawer-trigger type="button" class="row-title-link"
+                            :src='route("admin.system.administratorsEdit", "id", a.ID)'
+                            :title='sprintf("%s%s", t("admEditTitle", "编辑管理员："), a.Username)'>{{a.Username}}</button>
+                    {{else}}
+                    {{a.Username}}
+                    {{end}}
+                </td>
+                <td t:data-label="admColName|姓名">{{if a.Name}}{{a.Name}}{{end}}</td>
+                <td t:data-label="admColEmail|邮箱">{{if a.Email}}{{a.Email}}{{end}}</td>
+                <td t:data-label="admColPhone|手机号">{{if a.Phone}}{{a.Phone}}{{end}}</td>
+                <td t:data-label="admColStatus|状态">
                     {{if a.Status == 1}}{{badge("success", t("admStatusOn", "启用"))}}
                     {{else if a.Status == 2}}{{badge("danger", t("admStatusOff", "禁用"))}}
                     {{else if a.Status == 3}}{{badge("danger", t("admStatusBanned", "封禁"))}}
                     {{else}}{{badge("mute", t("admStatusUnk", "未知"))}}{{end}}
                 </td>
                 <td x-row-actions>
-                    {{if canRoleList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-src="/admin/administrators/roles/drawer?user_id={{a.ID}}" data-drawer-title="{{t("admRoleTitle", "分配角色：")}}{{a.Username}}">{{t("admRoleAction", "分配角色")}}</button>{{end}}
-                    {{if canMenuList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-src="/admin/administrators/menus/drawer?user_id={{a.ID}}" data-drawer-title="{{t("admMenuTitle", "资源授权：")}}{{a.Username}}">{{t("admMenuAction", "资源授权")}}</button>{{end}}
-                    {{if canEdit}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
-                            data-drawer-src="{{ route("admin.system.administratorsEdit", "id", a.ID) }}">{{t("admActionEdit", "编辑")}}</button>{{end}}
-                    {{if canDelete}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admActionDelete", "删除")}}</button>{{end}}
+                    {{if canRoleList}}
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/administrators/roles/drawer", "user_id", a.ID)'
+                            :title='sprintf("%s%s", t("admRoleTitle", "分配角色："), a.Username)'
+                            t="admRoleAction">分配角色</button>
+                    {{end}}
+                    {{if canMenuList}}
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/administrators/menus/drawer", "user_id", a.ID)'
+                            :title='sprintf("%s%s", t("admMenuTitle", "资源授权："), a.Username)'
+                            t="admMenuAction">资源授权</button>
+                    {{end}}
+                    {{if canEdit}}
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='route("admin.system.administratorsEdit", "id", a.ID)'
+                            :title='sprintf("%s%s", t("admEditTitle", "编辑管理员："), a.Username)'
+                            t="admActionEdit">编辑</button>
+                    {{end}}
+                    {{if canDelete}}
+                    <button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admActionDelete", "删除")}}</button>
+                    {{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -94,11 +119,9 @@
 
     {{range _, a := .Rows}}
     {{if canDelete}}
-    <form data-write id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          data-confirm="{{t("admConfirmDel", "确认删除？")}}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("admin-del-%s", a.ID)' action="/admin/administrators/delete"
+          t:confirm="admConfirmDel|确认删除？" reload>
         <input type="hidden" name="id" value="{{a.ID}}">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

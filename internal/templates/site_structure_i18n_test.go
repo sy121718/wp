@@ -197,7 +197,22 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				},
 				"Parents": []map[string]any{{"ID": "m0", "Title": "根", "Type": 1, "Indent": ""}},
 				"canAccess": func(path string, method ...string) bool {
-					return path == "/api/menu/create" || path == "/api/menu/update" || path == "/api/menu/delete"
+					switch path {
+					case "/api/menu/create", "/api/menu/update", "/api/menu/delete",
+						"/admin/menus/new", "/admin/menus/edit", "/admin/menus/delete":
+						return true
+					default:
+						return false
+					}
+				},
+				"resource": func(u, m string) *pageview.Resource {
+					if m == "GET" && (u == "/admin/menus/new" || strings.HasPrefix(u, "/admin/menus/edit")) {
+						return &pageview.Resource{URL: u, Title: "资源"}
+					}
+					if m == "POST" && u == "/admin/menus/delete" {
+						return &pageview.Resource{URL: u, Title: "删除资源"}
+					}
+					return nil
 				},
 			},
 

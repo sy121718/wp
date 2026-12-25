@@ -108,7 +108,16 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 	t.Run("menus/有新建权限→空态抽屉新建入口", func(t *testing.T) {
 		useResourceRoutes(t)
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
-			"Rows": []any{}, "Parents": []any{}, "canAccess": func(path string, method ...string) bool { return path == "/api/menu/create" },
+			"Rows": []any{}, "Parents": []any{},
+			"canAccess": func(path string, method ...string) bool {
+				return path == "/api/menu/create" || path == "/admin/menus/new"
+			},
+			"resource": func(u, m string) *view.Resource {
+				if u == "/admin/menus/new" && m == "GET" {
+					return &view.Resource{URL: u, Title: "新建资源"}
+				}
+				return nil
+			},
 		})
 		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有资源"})
 		assertEmptyActions(t, "menus", out, 1, "")

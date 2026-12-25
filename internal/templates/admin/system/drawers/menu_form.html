@@ -10,7 +10,9 @@
             <select x-field :label='t("menuFieldParent", "上级资源")' id="menu-parent" name="parent_id" class="form-select">
                     <option value="0"{{if .Detail}}{{if m.ParentID == 0}} selected{{end}}{{end}}>{{ t("menuParentRoot", "顶层") }}</option>
                     {{range _, p := .Parents}}
-                    <option value="{{p.ID}}" data-type="{{p.Type}}"{{if p.Disabled}} disabled{{end}}{{if .Detail}}{{if p.ID == m.ParentID}} selected{{end}}{{end}}>{{p.Indent}}{{p.Title}}</option>
+                    <option value="{{p.ID}}" data-type="{{p.Type}}"
+                            {{if p.Disabled}} disabled{{end}}
+                            {{if .Detail && p.ID == m.ParentID}} selected{{end}}>{{p.Indent}}{{p.Title}}</option>
                     {{end}}
                 </select>
             <select x-field :label='t("menuFieldType", "类型")' id="menu-type" name="type" required class="form-select">
@@ -28,7 +30,9 @@
                     <option value="">{{t("resNoJump", "不跳转")}}</option>
                     {{if .RouteMissing}}<option value="{{m.Method}} {{m.Path}}" selected>{{m.Method}} {{m.Path}} · {{t("resRouteGone", "路由已失效")}}</option>{{end}}
                     {{range _, r := .Routes}}
-                    <option value="{{r.Method}} {{r.Path}}"{{if m && m.Path == r.Path && m.Method == r.Method}} selected{{end}}>{{r.Method}} {{r.Path}}{{if !r.Navigable}} · {{t("resAction", "仅授权")}}{{end}}</option>
+                    <option value="{{r.Method}} {{r.Path}}"{{if m && m.Path == r.Path && m.Method == r.Method}} selected{{end}}>
+                        {{r.Method}} {{r.Path}}{{if !r.Navigable}} · {{t("resAction", "仅授权")}}{{end}}
+                    </option>
                     {{end}}
                 </select>
                 {{if .RouteMissing}}<p class="form-hint" role="alert">{{t("resGoneHint", "原路由已失效。请重新选择路由或明确选择不跳转。")}}</p>{{end}}

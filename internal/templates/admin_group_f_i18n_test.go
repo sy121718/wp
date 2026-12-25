@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/i18n"
+	pageview "go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
 )
@@ -193,7 +194,19 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	admins["title"] = "管理员列表"
 	admins["Total"] = 2
 	admins["canAccess"] = func(path string, method ...string) bool {
-		return path == "/api/admin/create" || path == "/api/admin/update" || path == "/api/admin/delete"
+		switch path {
+		case "/api/admin/create", "/api/admin/update", "/api/admin/edit", "/api/admin/delete",
+			"/admin/administrators/new", "/admin/administrators/edit", "/admin/administrators/delete":
+			return true
+		default:
+			return false
+		}
+	}
+	admins["resource"] = func(u, m string) *pageview.Resource {
+		if m == "GET" || m == "POST" {
+			return &pageview.Resource{URL: u, Title: u}
+		}
+		return nil
 	}
 	admins["Rows"] = []adminRow{
 		{ID: 1, Username: "admin", Name: "甲", Email: "a@example.com", Phone: "138", Status: 1},

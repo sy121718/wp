@@ -28,8 +28,11 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if canCreate}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
-                    data-drawer-src="{{ route("admin.system.datarulesNew") }}">＋ {{ t("ruleCreateShort", "新建规则") }}</button>{{end}}
+        {{if canCreate}}
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='route("admin.system.datarulesNew")'
+                t:title="ruleActCreate|新建数据规则">＋ <span t="ruleCreateShort">新建规则</span></button>
+        {{end}}
     </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
@@ -63,8 +66,9 @@
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
-                                    data-drawer-src="{{ route("admin.system.datarulesNew") }}">＋ {{ t("ruleCreateShort", "新建规则") }}</button>
+                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                                    :src='route("admin.system.datarulesNew")'
+                                    t:title="ruleActCreate|新建数据规则">＋ <span t="ruleCreateShort">新建规则</span></button>
                         </div>
                         {{end}}
                     </div>
@@ -73,17 +77,30 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
                 <td x-row-check :value='r.ID'></td>
-                <td data-label="{{ t("ruleColName", "规则名称") }}">{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
-                        data-drawer-src="{{ route("admin.system.datarulesEdit", "id", r.ID) }}">{{r.RuleName}}</button>{{else}}{{r.RuleName}}{{end}}</td>
+                <td t:data-label="ruleColName|规则名称">
+                    {{if canUpdate}}
+                    <button x-drawer-trigger type="button" class="row-title-link"
+                            :src='route("admin.system.datarulesEdit", "id", r.ID)'
+                            :title='sprintf("%s%s", t("ruleEditPageTtl", "编辑数据规则 #"), r.ID)'>{{r.RuleName}}</button>
+                    {{else}}
+                    {{r.RuleName}}
+                    {{end}}
+                </td>
                 <td class="text-mute" data-label="{{ t("ruleColDomain", "数据域") }}">{{r.Domain}}</td>
                 <td data-label="{{ t("ruleColStatus", "状态") }}">{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
                 <td data-label="{{ t("ruleColAssigned", "已分配") }}">{{r.Assigned}}</td>
                 <td data-label="{{ t("ruleColRemark", "备注") }}">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" data-label="{{ t("ruleUpdatedAt", "更新时间") }}">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td x-row-actions>
-                    {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
-                            data-drawer-src="{{ route("admin.system.datarulesEdit", "id", r.ID) }}">{{t("ruleActionEdit", "编辑")}}</button>{{end}}
-                    {{if canDelete}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>{{end}}
+                    {{if canUpdate}}
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='route("admin.system.datarulesEdit", "id", r.ID)'
+                            :title='sprintf("%s%s", t("ruleEditPageTtl", "编辑数据规则 #"), r.ID)'
+                            t="ruleActionEdit">编辑</button>
+                    {{end}}
+                    {{if canDelete}}
+                    <button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>
+                    {{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -96,11 +113,9 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}
     {{if canDelete}}
-    <form data-write id="rule-del-{{r.ID}}" method="post" action="/admin/datarules/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          data-confirm="{{t("ruleConfirmDel", "确认删除？")}}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("rule-del-%s", r.ID)' action="/admin/datarules/delete"
+          t:confirm="ruleConfirmDel|确认删除？" reload>
         <input type="hidden" name="id" value="{{r.ID}}">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

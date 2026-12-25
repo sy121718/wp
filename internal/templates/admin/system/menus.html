@@ -39,8 +39,9 @@
         {* 标题行右侧的「新建资源」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
-                data-drawer-src="{{ route("admin.system.menusNew") }}">＋ {{t("menuCreate", "新建资源")}}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='route("admin.system.menusNew")'
+                t:title="menuNewTitle|新建资源">＋ <span t="menuCreate">新建资源</span></button>
         {{end}}
     </template>
 
@@ -81,8 +82,9 @@
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
-                                    data-drawer-src="{{ route("admin.system.menusNew") }}">＋ {{t("menuCreate", "新建资源")}}</button>
+                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                                    :src='route("admin.system.menusNew")'
+                                    t:title="menuNewTitle|新建资源">＋ <span t="menuCreate">新建资源</span></button>
                         </div>
                         {{end}}
                     </div>
@@ -96,21 +98,64 @@
                 {{rowHidden := m.Hidden ?? false}}
                 {{rowHasKids := m.HasChildren ?? false}}
                 {{rowExpanded := m.Expanded ?? false}}
-                <tr data-filter-text="{{m.Title}} {{m.Path}} {{m.Remark}}" data-tree-id="{{m.ID}}" data-tree-parent="{{m.ParentID}}" data-tree-depth="{{rowDepth}}" aria-level="{{rowDepth + 1}}"{{if rowHidden}} hidden{{end}}>
+                <tr data-filter-text="{{m.Title}} {{m.Path}} {{m.Remark}}"
+                    data-tree-id="{{m.ID}}" data-tree-parent="{{m.ParentID}}"
+                    data-tree-depth="{{rowDepth}}" aria-level="{{rowDepth + 1}}"{{if rowHidden}} hidden{{end}}>
                 <td x-row-check :value='m.ID'></td>
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}
-                <td class="col-icon" data-label="{{ t("menuColIcon", "图标") }}"><span class="menu-icon{{if !m.Icon}} is-empty{{end}}"{{if m.Icon}} data-icon-name="{{m.Icon}}" data-icon-static="1"{{end}}>{{if m.Icon}}{{ icon(m.Icon) }}{{end}}</span></td>
-                <td data-label="{{ t("menuColTitle", "标题") }}"><div class="tree-cell" data-tree-depth="{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
-                        data-drawer-src="{{ route("admin.system.menusEdit", "id", m.ID) }}">{{m.Title}}</button>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}{{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
-                <td data-label="{{ t("menuColType", "类型") }}">{{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}{{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "内部路由")}}</span>{{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}{{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}</td>
-                <td data-label="{{t("resNav", "导航")}}">{{if (m.IsHidden ?? 0) == 1}}{{t("resHidden", "隐藏")}}{{else}}{{t("resShown", "显示")}}{{end}}</td>
-                <td class="text-mute" data-label="{{t("menuColPath", "路径")}}">{{if m.Type == 5 && m.ExternalURL}}{{m.ExternalURL}}{{else if m.Type == 2 && m.Path}}<code>{{m.Method ?? ""}} {{m.Path}}</code>{{else if m.Type == 1}}—{{else}}{{t("resNoJump", "不跳转")}}{{end}}</td>
-                <td data-label="{{ t("menuColStatus", "状态") }}">{{if m.Status == 1}}{{badge("success", t("menuStatusOn", "启用"))}}{{else}}{{badge("mute", t("menuStatusOff", "禁用"))}}{{end}}</td>
-                <td data-label="{{ t("menuColSort", "排序") }}">{{m.SortOrder}}</td>
+                <td class="col-icon" t:data-label="menuColIcon|图标">
+                    <span class="menu-icon{{if !m.Icon}} is-empty{{end}}"{{if m.Icon}} data-icon-name="{{m.Icon}}" data-icon-static="1"{{end}}>
+                        {{if m.Icon}}{{ icon(m.Icon) }}{{end}}
+                    </span>
+                </td>
+                <td t:data-label="menuColTitle|标题">
+                    <div class="tree-cell" data-tree-depth="{{rowDepth}}">
+                        {{if rowHasKids}}
+                        <button type="button" class="perm-toggle" data-tree-toggle
+                                aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}"
+                                aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>
+                        {{else}}
+                        <span class="perm-toggle is-leaf" aria-hidden="true"></span>
+                        {{end}}
+                        {{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}
+                        {{if canUpdate}}
+                        <button x-drawer-trigger type="button" class="row-title-link"
+                                :src='route("admin.system.menusEdit", "id", m.ID)'
+                                :title='sprintf("%s%s", t("menuEditPrefix", "编辑资源："), m.Title)'>{{m.Title}}</button>
+                        {{else}}
+                        {{m.Title}}
+                        {{end}}
+                        {{if isset(.SearchMode) && .SearchMode && isset(m.Matched)}}
+                            {{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}
+                            {{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}
+                        {{end}}
+                    </div>
+                </td>
+                <td t:data-label="menuColType|类型">
+                    {{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}
+                    {{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "内部路由")}}</span>
+                    {{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}
+                    {{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}
+                </td>
+                <td t:data-label="resNav|导航">{{if (m.IsHidden ?? 0) == 1}}{{t("resHidden", "隐藏")}}{{else}}{{t("resShown", "显示")}}{{end}}</td>
+                <td class="text-mute" t:data-label="menuColPath|路径">
+                    {{if m.Type == 5 && m.ExternalURL}}{{m.ExternalURL}}
+                    {{else if m.Type == 2 && m.Path}}<code>{{m.Method ?? ""}} {{m.Path}}</code>
+                    {{else if m.Type == 1}}—
+                    {{else}}{{t("resNoJump", "不跳转")}}{{end}}
+                </td>
+                <td t:data-label="menuColStatus|状态">{{if m.Status == 1}}{{badge("success", t("menuStatusOn", "启用"))}}{{else}}{{badge("mute", t("menuStatusOff", "禁用"))}}{{end}}</td>
+                <td t:data-label="menuColSort|排序">{{m.SortOrder}}</td>
                 <td x-row-actions>
-                    {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
-                            data-drawer-src="{{ route("admin.system.menusEdit", "id", m.ID) }}">{{t("menuActionEdit", "编辑")}}</button>{{end}}
-                    {{if canDelete}}<button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("menuActDelete", "删除")}}</button>{{end}}
+                    {{if canUpdate}}
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='route("admin.system.menusEdit", "id", m.ID)'
+                            :title='sprintf("%s%s", t("menuEditPrefix", "编辑资源："), m.Title)'
+                            t="menuActionEdit">编辑</button>
+                    {{end}}
+                    {{if canDelete}}
+                    <button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("menuActDelete", "删除")}}</button>
+                    {{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -123,10 +168,8 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, m := .Rows}}
     {{if canDelete}}
-    <form id="menu-del-{{m.ID}}" class="hidden-form" data-write method="post" action="/admin/menus/delete"
-          data-write-target="#menu-write-result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("menuConfirmDel", "确认删除？")}}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("menu-del-%s", m.ID)' action="/admin/menus/delete"
+          target="#menu-write-result" t:confirm="menuConfirmDel|确认删除？" reload>
         <input type="hidden" name="id" value="{{m.ID}}">
     </form>
     {{end}}
