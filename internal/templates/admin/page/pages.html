@@ -26,17 +26,17 @@
     <div data-write-status role="alert" hidden></div>
 
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{t("pgListLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <div x-alert tone="warning" live="assertive"><p>{{t("pgListLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
     {{end}}{{end}}
 
     {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
     {{if isset(.ReceiptKnown) && .ReceiptKnown}}{{if .ReceiptAlert}}
-    <p class="badge badge-warning" role="status">
+    <div x-alert tone="warning" live="polite"><p>
         {{t("pgRcptPending", "待收敛发布回执")}}：{{if isset(.ReceiptPending)}}{{.ReceiptPending}}{{end}}
         {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{t("pgRcptOldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}{{end}}
         {{if isset(.ReceiptLastConverge)}}{{if .ReceiptLastConverge}}· {{t("pgRcptLastSync", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}{{end}}
         · {{t("pgRcptAction", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
-    </p>
+    </p></div>
     {{end}}{{end}}
 
     {{if isset(stale)}}{{if stale.Available}}{{if stale.Total}}
@@ -169,10 +169,10 @@
                     </td>
                     <td data-label="{{t("pgListColStatus", "状态")}}">
                         {{if p.Active}}
-                        {{badge("success", t("pgListStatusPub", "已发布"))}}
-                        {{if p.Stale}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{end}}
-                        {{else if p.Staged}}{{badge("info", t("pgListStaged", "已暂存待发布"))}}
-                        {{else}}{{badge("mute", t("pgListDraft", "草稿"))}}{{end}}
+                        <span x-badge tone="success" t="pgListStatusPub">已发布</span>
+                        <span x-if="p.Stale" x-badge tone="warn" t="pgListStale">有更新未发布</span>
+                        {{else if p.Staged}}<span x-badge tone="info" t="pgListStaged">已暂存待发布</span>
+                        {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
                         {{if isset(p.LangScope) && p.LangScope != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
                         {{badge(langBadge, selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb))}}

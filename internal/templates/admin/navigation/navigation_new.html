@@ -52,11 +52,13 @@
         <h2>{{t("navSourceHead", "从已有内容添加")}}</h2>
         {{range _, g := .SourceGroups}}
         {{sourceLabel := g.Type}}
-        {{if g.Type == "page"}}{{sourceLabel = t("navSourcePage", "页面")}}
-        {{else if g.Type == "article"}}{{sourceLabel = t("navSrcArticle", "文章")}}
-        {{else if g.Type == "product"}}{{sourceLabel = t("navSourceProd", "产品")}}
-        {{else if g.Type == "category"}}{{sourceLabel = t("navSrcCategory", "分类")}}
-        {{else}}{{sourceLabel = t(g.Title, g.Type)}}{{end}}
+        <template x-switch="g.Type">
+            <template x-case="page">{{sourceLabel = t("navSourcePage", "页面")}}</template>
+            <template x-case="article">{{sourceLabel = t("navSrcArticle", "文章")}}</template>
+            <template x-case="product">{{sourceLabel = t("navSourceProd", "产品")}}</template>
+            <template x-case="category">{{sourceLabel = t("navSrcCategory", "分类")}}</template>
+            <template x-default>{{sourceLabel = t(g.Title, g.Type)}}</template>
+        </template>
         <details class="nav-source-group" open>
             <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>
             <form id="nav-add-source-{{g.Type}}" method="post" data-write

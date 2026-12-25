@@ -30,7 +30,7 @@
             {{if backEditURL != ""}}
             <a class="btn btn-sm btn-ghost" href="{{safeURL(backEditURL)}}">← {{ t("l10nBackEdit", "返回编辑") }}</a>
             {{end}}
-            {{badge("mute", t(.TypeKey, .TypeFallb))}}
+            <span x-badge tone="mute">{{t(.TypeKey, .TypeFallb)}}</span>
             <h2 class="l10n-head-title">{{.Title}}</h2>
             {{if .Path}}<code class="l10n-head-path">{{.Path}}</code>{{end}}
         </div>
@@ -87,7 +87,7 @@
                         <option value="csv">CSV</option>
                     </select>
                 <div class="form-field">
-                    <textarea class="form-textarea" name="payload" rows="5" placeholder="{{ t("l10nImportHint", "粘贴 JSON 或两列 CSV") }}"></textarea>
+                    <textarea class="form-textarea" name="payload" rows="5" :aria-label='t("l10nImportHint", "粘贴 JSON 或两列 CSV")' placeholder="{{ t("l10nImportHint", "粘贴 JSON 或两列 CSV") }}"></textarea>
                 </div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="action-row">

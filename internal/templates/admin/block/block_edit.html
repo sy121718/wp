@@ -46,10 +46,10 @@
     </form>
     {{else}}
     <section class="card card-body">
-        <dl class="detail-grid">
-            <div><dt>{{t("blkColName", "名称")}}</dt><dd>{{.Name}}</dd></div>
-            <div><dt>{{t("blkColKind", "类型")}}</dt><dd>{{.Kind}}</dd></div>
-            <div><dt>{{t("blkColReuse", "复用方式")}}</dt><dd>{{if .ReuseMode == "global"}}{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}{{else}}{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}{{end}}</dd></div>
+        <dl x-data-list>
+            <div x-data-item :label='t("blkColName", "名称")' :value=".Name"></div>
+            <div x-data-item :label='t("blkColKind", "类型")' :value=".Kind"></div>
+            <div x-data-cell :label='t("blkColReuse", "复用方式")'>{{if .ReuseMode == "global"}}{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}{{else}}{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}{{end}}</div>
         </dl>
     </section>
     {{end}}

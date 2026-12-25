@@ -23,7 +23,7 @@
 
 {{if totalCount == 0}}
 <div class="card card-body">
-    <p class="empty-state">{{ t("l10nNoSlot", "该实体没有可翻译槽位") }}</p>
+    <div x-empty><p class="empty-title" t="l10nNoSlot">该实体没有可翻译槽位</p></div>
 </div>
 {{else}}
 <div class="card l10n-sheet">
@@ -64,11 +64,11 @@
             {* 命中中文显示名时只显示名称；未登记的槽位才退回原始路径，两者不并列。 *}
             <h2 class="card-title">{{if slotLabel}}{{t(slotLabel, r.Path)}}{{else}}{{r.Path}}{{end}}</h2>
             <div class="l10n-row-badges">
-                {{if r.Missing}}{{badge("warning", t("l10nStateMiss", "缺译"))}}{{end}}
-                {{if r.Stale}}{{badge("danger", t("l10nStateStale", "原文已改"))}}{{end}}
-                {{if r.Synced}}{{badge("success", t("l10nStateSynced", "已同步"))}}{{end}}
-                {{if r.Draft}}{{if draftEngine == "ai"}}{{badge("info", t("l10nDraftAI", "AI 草稿"))}}{{else}}{{badge("info", t("l10nStateDraft", "有草稿"))}}{{end}}{{end}}
-                {{if r.DraftStale}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}}{{end}}
+                <span x-if="r.Missing" x-badge tone="warn" t="l10nStateMiss">缺译</span>
+                <span x-if="r.Stale" x-badge tone="danger" t="l10nStateStale">原文已改</span>
+                <span x-if="r.Synced" x-badge tone="success" t="l10nStateSynced">已同步</span>
+                {{if r.Draft}}<span x-if='draftEngine == "ai"' x-badge tone="info" t="l10nDraftAI">AI 草稿</span><span x-if='draftEngine != "ai"' x-badge tone="info" t="l10nStateDraft">有草稿</span>{{end}}
+                <span x-if="r.DraftStale" x-badge tone="warn" t="l10nOptDraftSt">草稿过期</span>
             </div>
         </div>
 

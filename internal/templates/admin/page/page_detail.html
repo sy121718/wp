@@ -18,54 +18,36 @@
     </header>
 
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
     {{end}}{{end}}
 
     <section class="card card-body">
         <h2 class="card-title">{{t("pRowDetail", "详情")}}</h2>
-        <div class="form-grid">
-            <div class="form-field">
-                <span class="form-label">{{t("pgListColPath", "路径")}}</span>
-                <p class="text-mono">{{.DraftPath}}</p>
+        <dl x-data-list>
+            <div x-data-cell :label='t("pgListColPath", "路径")'><span class="text-mono">{{.DraftPath}}</span></div>
+            <div x-data-cell :label='t("pgListColKind", "类型")'>
+                <template x-switch=".Kind">
+                    <template x-case="home">{{t("pgKindHome", "首页")}}</template>
+                    <template x-case="page">{{t("pgKindPage", "页面")}}</template>
+                    <template x-case="article">{{t("pgKindArticle", "文章页")}}</template>
+                    <template x-case="tag">{{t("pgKindTag", "标签页")}}</template>
+                    <template x-case="archive">{{t("pgKindArchive", "归档页")}}</template>
+                    <template x-case="search">{{t("pgKindSearch", "搜索页")}}</template>
+                    <template x-case="notFound">{{t("pgKindNotFound", "404 页")}}</template>
+                    <template x-default>{{.Kind}}</template>
+                </template>
             </div>
-            <div class="form-field">
-                <span class="form-label">{{t("pgListColKind", "类型")}}</span>
-                <p>
-                    <template x-switch=".Kind">
-                        <template x-case="home">{{t("pgKindHome", "首页")}}</template>
-                        <template x-case="page">{{t("pgKindPage", "页面")}}</template>
-                        <template x-case="article">{{t("pgKindArticle", "文章页")}}</template>
-                        <template x-case="tag">{{t("pgKindTag", "标签页")}}</template>
-                        <template x-case="archive">{{t("pgKindArchive", "归档页")}}</template>
-                        <template x-case="search">{{t("pgKindSearch", "搜索页")}}</template>
-                        <template x-case="notFound">{{t("pgKindNotFound", "404 页")}}</template>
-                        <template x-default>{{.Kind}}</template>
-                    </template>
-                </p>
+            <div x-data-cell :label='t("pgListColVer", "草稿版本")'>v{{.Version}}</div>
+            <div x-data-item :label='t("pgListUpdatedAt", "更新时间")' :value='dateTime(.UpdatedAt)'></div>
+            <div x-data-cell :label='t("pgListColStatus", "状态")'>
+                {{if .Active}}
+                <span x-badge tone="success" t="pgListStatusPub">已发布</span>
+                <span x-if=".Stale" x-badge tone="warn" t="pgListStale">有更新未发布</span>
+                {{else if .Staged}}<span x-badge tone="info" t="pgListStaged">已暂存待发布</span>
+                {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
             </div>
-            <div class="form-field">
-                <span class="form-label">{{t("pgListColVer", "草稿版本")}}</span>
-                <p>v{{.Version}}</p>
-            </div>
-            <div class="form-field">
-                <span class="form-label">{{t("pgListUpdatedAt", "更新时间")}}</span>
-                <p>{{dateTime(.UpdatedAt)}}</p>
-            </div>
-            <div class="form-field">
-                <span class="form-label">{{t("pgListColStatus", "状态")}}</span>
-                <p>
-                    {{if .Active}}
-                    {{badge("success", t("pgListStatusPub", "已发布"))}}
-                    {{if .Stale}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{end}}
-                    {{else if .Staged}}{{badge("info", t("pgListStaged", "已暂存待发布"))}}
-                    {{else}}{{badge("mute", t("pgListDraft", "草稿"))}}{{end}}
-                </p>
-            </div>
-            <div class="form-field">
-                <span class="form-label">{{t("pgListActLive", "线上")}}</span>
-                <p>{{if .ActivePath != ""}}<a class="text-mono" href="{{ safeURL((.ActivePath)) }}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</p>
-            </div>
-        </div>
+            <div x-data-cell :label='t("pgListActLive", "线上")'>{{if .ActivePath != ""}}<a class="text-mono" href="{{ safeURL((.ActivePath)) }}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</div>
+        </dl>
     </section>
 
     <section class="card list-card">
@@ -78,7 +60,7 @@
 </template>
 
                 {{if len(.LangStates) == 0}}
-                <tr><td x-empty-cell>{{t("pgLangsEmpty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
+                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="pgLangsEmpty">这个页面还没有可展示的语言（站点语言清单为空）。</p></div></td></tr>
                 {{else}}
                 {{range _, r := .LangStates}}
                 <tr>
@@ -103,7 +85,7 @@
 </template>
 
                 {{if len(.Publications) == 0}}
-                <tr><td x-empty-cell>{{t("pgImpactUnpub", "未上线")}}</td></tr>
+                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="pgImpactUnpub">未上线</p></div></td></tr>
                 {{else}}
                 {{range _, pub := .Publications}}
                 <tr>

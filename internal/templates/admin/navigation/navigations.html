@@ -19,7 +19,7 @@
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
+        <div x-alert tone="danger" live="assertive"><p>{{loadError}}</p></div>
         <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
     </section>
     {{else if len(.Projects) == 0}}

@@ -40,7 +40,7 @@
 <tr data-filter-text="{{b.Name}} {{kind}} {{reuse}} {{ref}}">
     {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
     <td>{{if canViewMeta}}<a class="row-title-link" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}">{{b.Name}}</a>{{else}}{{b.Name}}{{end}}</td>
-    <td>{{badge("mute", kind)}}</td>
+    <td><span x-badge tone="mute">{{kind}}</span></td>
     <td>{{reuse}}</td>
     <td class="text-mute text-sm">{{dateTime(b.UpdatedAt)}}</td>
     <td class="text-mute text-sm">{{ref}}</td>

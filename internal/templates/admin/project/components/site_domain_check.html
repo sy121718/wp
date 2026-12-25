@@ -6,16 +6,16 @@
         <span class="sites-dns-label">{{t("sitesChkPoint", "解析指向")}}</span>
         <div class="sites-dns-val">
             {{if ck.LookupErr}}
-                {{badge("danger", t("sitesChkFail", "解析失败"))}}
+                <span x-badge tone="danger" t="sitesChkFail">解析失败</span>
                 <span class="text-mute text-sm">{{ck.LookupErr}}</span>
             {{else if ck.MatchedServer}}
-                {{badge("success", t("sitesChkMatch", "已指向本服务器"))}}
+                <span x-badge tone="success" t="sitesChkMatch">已指向本服务器</span>
             {{else if ck.IsLoopback}}
-                {{badge("warning", t("sitesChkLoop", "指向本地回环"))}}
+                <span x-badge tone="warn" t="sitesChkLoop">指向本地回环</span>
             {{else if len(ck.ResolvedIPs) > 0}}
-                {{badge("warning", t("sitesChkDiff", "未匹配本机 IP"))}}
+                <span x-badge tone="warn" t="sitesChkDiff">未匹配本机 IP</span>
             {{else}}
-                {{badge("mute", t("sitesChkNone", "未查到解析记录"))}}
+                <span x-badge tone="mute" t="sitesChkNone">未查到解析记录</span>
             {{end}}
         </div>
     </div>
@@ -41,11 +41,11 @@
         <span class="sites-dns-label">{{t("sitesChkTxt", "TXT 归属验证")}}</span>
         <div class="sites-dns-val">
             {{if ck.TXTMatched}}
-                {{badge("success", t("sitesChkTxtOk", "已匹配"))}}
+                <span x-badge tone="success" t="sitesChkTxtOk">已匹配</span>
             {{else if ck.TXTErr}}
-                {{badge("warning", t("sitesChkTxtMiss", "未查到记录"))}}
+                <span x-badge tone="warn" t="sitesChkTxtMiss">未查到记录</span>
             {{else}}
-                {{badge("warning", t("sitesChkTxtBad", "记录值不匹配"))}}
+                <span x-badge tone="warn" t="sitesChkTxtBad">记录值不匹配</span>
             {{end}}
             <span class="text-mute text-sm"><code>{{ck.TXTHost}}</code></span>
         </div>

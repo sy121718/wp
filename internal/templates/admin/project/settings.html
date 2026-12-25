@@ -54,28 +54,21 @@
        所以这条只由 buildSiteSettingsData 的取数失败填充。
        与下面语言清单的 LocaleError 分工不同 —— 那是就地回渲（回显用户输入的那几行）。 *}
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
     {{end}}{{end}}
 
     {{if .Selected != ""}}
     {* 基础站点信息编辑（走 project Update，保存 SiteSettings）。 *}
     <form data-write method="post" action='{{safeURL(sprintf("/admin/settings/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
-        <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{.Selected}}">
         <div data-write-status role="alert" hidden></div>
         <div data-write-result hidden></div>
 
         <h2>{{ t("cfgSectionSite", "工程信息") }}</h2>
         <div class="form-grid">
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-name">{{ t("cfgFieldName", "工程名称") }}</label></div>
-                <input class="form-input" type="text" id="set-name" name="name" :value='.Name' maxlength="200" required>
-            </div>
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-site-name">{{ t("cfgSiteName", "默认前台站名") }}</label>
-                                    </div>
-                <input class="form-input" type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" :placeholder='t("cfgPhSiteName", "前台站名")'>
-            </div>
+            <input x-field :label='t("cfgFieldName", "工程名称")' class="form-input" type="text" id="set-name" name="name" :value='.Name' maxlength="200" required>
+            <input x-field :label='t("cfgSiteName", "默认前台站名")' class="form-input" type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" :placeholder='t("cfgPhSiteName", "前台站名")'>
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-site-desc">{{ t("cfgSiteDesc", "工程简介") }}</label></div>
                 <textarea x-bind name="siteDesc" :value=".SiteDesc" id="set-site-desc" class="form-textarea" rows="2" :placeholder='t("cfgPhSiteDesc", "一句话描述站点")'></textarea>
@@ -88,40 +81,22 @@
                     <a class="btn btn-sm" href="{{queryURL("/admin/sites", "projectId", .Selected)}}">{{ t("cfgGoSites", "管理域名") }}</a>
                 </div>
             </div>
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-contact-email">{{ t("cfgFieldCtEmail", "联系邮箱") }}</label></div>
-                <input class="form-input" type="email" id="set-contact-email" name="contactEmail" :value='.ContactEmail' maxlength="200" placeholder="business@example.com">
-            </div>
+            <input x-field :label='t("cfgFieldCtEmail", "联系邮箱")' class="form-input" type="email" id="set-contact-email" name="contactEmail" :value='.ContactEmail' maxlength="200" placeholder="business@example.com">
         </div>
 
         <h2>{{ t("cfgSectionInteg", "搜索引擎与统计集成") }}</h2>
         <div class="form-grid">
             {* 统计代码（BIZ-8）：GA4 测量 ID 留空即不注入 —— 产物里一个字节都不多。
                 形状不合法的值在保存时就被拒绝（构建期注入是同一份判据，不会出现「存了却不生效」）。 *}
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-ga4">{{ t("cfgGa4MeasureId", "Google Analytics 4 测量 ID") }}</label>
-                                    </div>
-                <input type="text" class="form-input" id="set-ga4" name="ga4MeasurementId" value="{{.GA4MeasurementID}}" maxlength="32" pattern="[Gg]-[A-Za-z0-9]{4,20}" placeholder="G-XXXXXXXXXX">
-            </div>
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-indexnow">{{ t("cfgIndexnowKey", "IndexNow 密钥") }}</label>
-                                    </div>
-                <input class="form-input" type="text" id="set-indexnow" name="indexNowKey" :value='.IndexNowKey' maxlength="128" :placeholder='t("cfgIndexNowHint", "留空则不 ping")'>
-            </div>
+            <input x-field :label='t("cfgGa4MeasureId", "Google Analytics 4 测量 ID")' type="text" class="form-input" id="set-ga4" name="ga4MeasurementId" :value='.GA4MeasurementID' maxlength="32" pattern="[Gg]-[A-Za-z0-9]{4,20}" placeholder="G-XXXXXXXXXX">
+            <input x-field :label='t("cfgIndexnowKey", "IndexNow 密钥")' class="form-input" type="text" id="set-indexnow" name="indexNowKey" :value='.IndexNowKey' maxlength="128" :placeholder='t("cfgIndexNowHint", "留空则不 ping")'>
             {* 站点验证（SEO-009）：GSC 的 HTML 标记验证 token 留空即不注入 —— 产物里一个字节都不多。
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
-            <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-sitemap-mode">{{ t("cfgSitemapMode", "Sitemap 方案") }}</label></div>
-                <select class="form-select" id="set-sitemap-mode" name="sitemapMode">
-                    <option value="default"{{if isset(.SitemapMode)}}{{if .SitemapMode == "default"}} selected{{end}}{{else}} selected{{end}}>{{ t("cfgSitemapDef", "默认：单个 sitemap.xml，超过 1 万条自动分片") }}</option>
-                    <option value="split"{{if isset(.SitemapMode)}}{{if .SitemapMode == "split"}} selected{{end}}{{end}}>{{ t("cfgSitemapSplit", "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引") }}</option>
-                </select>
-            </div>
-            <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-gsc">{{ t("cfgGscToken", "Google Search Console 验证 token") }}</label>
-                                    </div>
-                <input type="text" class="form-input" id="set-gsc" name="searchConsoleVerification" value="{{.SearchConsoleVerification}}" maxlength="128" pattern="[A-Za-z0-9_-]{8,128}" placeholder="{{ t("cfgPhGscToken", "Search Console 给的 content 值（约 43 位）") }}">
-            </div>
+            <select x-field :label='t("cfgSitemapMode", "Sitemap 方案")' wide class="form-select" id="set-sitemap-mode" name="sitemapMode">
+                <option value="default"{{if isset(.SitemapMode)}}{{if .SitemapMode == "default"}} selected{{end}}{{else}} selected{{end}}>{{ t("cfgSitemapDef", "默认：单个 sitemap.xml，超过 1 万条自动分片") }}</option>
+                <option value="split"{{if isset(.SitemapMode)}}{{if .SitemapMode == "split"}} selected{{end}}{{end}}>{{ t("cfgSitemapSplit", "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引") }}</option>
+            </select>
+            <input x-field :label='t("cfgGscToken", "Google Search Console 验证 token")' wide type="text" class="form-input" id="set-gsc" name="searchConsoleVerification" :value='.SearchConsoleVerification' maxlength="128" pattern="[A-Za-z0-9_-]{8,128}" :placeholder='t("cfgPhGscToken", "Search Console 给的 content 值（约 43 位）")'>
         </div>
 
         {* 运费（站点级基础运费 + 满额免运费门槛）。库内单位是**分**，这一页进出的都是**元** ——
@@ -130,16 +105,8 @@
             真源现算，这个值碰不到小计。 *}
         <h2>{{ t("cfgSectionShip", "运费") }}</h2>
         <div class="form-grid">
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-shipping-base-fee">{{ t("cfgShipBaseFee", "基础运费（元）") }}</label>
-                                    </div>
-                <input class="form-input" type="text" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" :value='.ShippingBaseFeeYuan' maxlength="12" :placeholder='t("cfgBaseShipHint", "留空或 0 = 不收运费")' autocomplete="off">
-            </div>
-            <div class="form-field">
-                <div class="field-label-row"><label for="set-shipping-free-threshold">{{ t("cfgFreeShipMin", "满额免运费门槛（元）") }}</label>
-                                    </div>
-                <input class="form-input" type="text" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" :value='.ShippingFreeThresholdYuan' maxlength="12" :placeholder='t("cfgFreeShipHint", "留空或 0 = 不启用")' autocomplete="off">
-            </div>
+            <input x-field :label='t("cfgShipBaseFee", "基础运费（元）")' class="form-input" type="text" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" :value='.ShippingBaseFeeYuan' maxlength="12" :placeholder='t("cfgBaseShipHint", "留空或 0 = 不收运费")' autocomplete="off">
+            <input x-field :label='t("cfgFreeShipMin", "满额免运费门槛（元）")' class="form-input" type="text" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" :value='.ShippingFreeThresholdYuan' maxlength="12" :placeholder='t("cfgFreeShipHint", "留空或 0 = 不启用")' autocomplete="off">
         </div>
 
         {* 高级项：自定义 404 与 URL 结构都是「配一次就不再动」的，默认收起。 *}
@@ -152,39 +119,46 @@
                 {* 自定义 404 页（SEO-013）：内容随站点级产物一起发布到站点根 404.html，
                     访问面未命中任何路径时以 404 状态码返回它。留空即不配置（并删除既有 404.html）。
                     存的是一份完整 HTML 文档，不套页面构建管线。 *}
-                <div class="form-field">
-                    <div class="field-label-row"><label for="set-404">{{ t("cfgNotFoundHtml", "自定义 404 页（HTML）") }}</label>
-                                            </div>
-                    <textarea class="form-textarea" id="set-404" name="notFoundHtml" rows="6" maxlength="32768" placeholder="{{ t("cfg404HTMLHint", "留空即不配置。粘贴一份完整的 404 页面 HTML，例如以 &lt;!doctype html&gt; 开头。") }}">{{.NotFoundHTML}}</textarea>
-                </div>
+                <textarea x-field :label='t("cfgNotFoundHtml", "自定义 404 页（HTML）")' class="form-textarea" id="set-404" name="notFoundHtml" rows="6" maxlength="32768" :placeholder='t("cfg404HTMLHint", "留空即不配置。粘贴一份完整的 404 页面 HTML，例如以 <!doctype html> 开头。")'>{{.NotFoundHTML}}</textarea>
                 {* URL 规则（WP 固定链接的等价物）：各实体类型详情页的路径模式。
                     留空 = 用默认模式（placeholder 里显示默认值）；派生值只是表单预填，
                     发布时显式填的路径优先，且路径一旦发布就独立于内容。 *}
                 <div class="form-field form-field--wide">
                     <div class="field-label-row"><label>{{ t("cfgUrlStructure", "URL 结构（详情页路径）") }}</label>
                                             </div>
-                    <div class="table-wrap" tabindex="0">
-                    <table class="data-table">
-                        <thead><tr><th>{{ t("cfgColKind", "类型") }}</th><th>{{ t("cfgColPattern", "路径模式") }}</th><th>{{ t("cfgColDefault", "默认") }}</th></tr></thead>
-                        <tbody>
+                    <table x-table class="data-table">
+                        <template x-slot="head">
+                            <th t="cfgColKind">类型</th>
+                            <th t="cfgColPattern">路径模式</th>
+                            <th t="cfgColDefault">默认</th>
+                        </template>
                         {{range _, p := .URLPatterns}}
                         <tr>
-                            <td data-label="{{ t("cfgColKind", "类型") }}">{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "article_category"}}{{ t("urlKindArtCat", "文章分类页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
+                            <td data-label="{{ t("cfgColKind", "类型") }}">
+                                <template x-switch="p.Kind">
+                                    <template x-case="article">{{ t("urlKindArticle", "文章详情页") }}</template>
+                                    <template x-case="article_category">{{ t("urlKindArtCat", "文章分类页") }}</template>
+                                    <template x-case="product">{{ t("urlKindProduct", "商品详情页") }}</template>
+                                    <template x-case="product_category">{{ t("urlKindCategory", "商品分类页") }}</template>
+                                    <template x-case="product_brand">{{ t("urlKindBrand", "品牌页") }}</template>
+                                    <template x-default>{{ t("urlKindTag", "标签页") }}</template>
+                                </template>
+                            </td>
                             <td data-label="{{ t("cfgColPattern", "路径模式") }}">
                                 {* 控件名必须是字面量：门禁与契约按精确 name 对账，动态拼键会退化成「未检查」。 *}
-                                {{if p.Kind == "article"}}<input class="form-input" type="text" name="urlPattern_article" :value='p.Value' maxlength="120" :placeholder='p.Default'>
-                                {{else if p.Kind == "article_category"}}<input class="form-input" type="text" name="urlPattern_article_category" :value='p.Value' maxlength="120" :placeholder='p.Default'>
-                                {{else if p.Kind == "product"}}<input class="form-input" type="text" name="urlPattern_product" :value='p.Value' maxlength="120" :placeholder='p.Default'>
-                                {{else if p.Kind == "product_category"}}<input class="form-input" type="text" name="urlPattern_product_category" :value='p.Value' maxlength="120" :placeholder='p.Default'>
-                                {{else if p.Kind == "product_brand"}}<input class="form-input" type="text" name="urlPattern_product_brand" :value='p.Value' maxlength="120" :placeholder='p.Default'>
-                                {{else}}<input class="form-input" type="text" name="urlPattern_product_tag" :value='p.Value' maxlength="120" :placeholder='p.Default'>{{end}}
+                                <template x-switch="p.Kind">
+                                    <template x-case="article"><input class="form-input" type="text" name="urlPattern_article" :value='p.Value' maxlength="120" :placeholder='p.Default'></template>
+                                    <template x-case="article_category"><input class="form-input" type="text" name="urlPattern_article_category" :value='p.Value' maxlength="120" :placeholder='p.Default'></template>
+                                    <template x-case="product"><input class="form-input" type="text" name="urlPattern_product" :value='p.Value' maxlength="120" :placeholder='p.Default'></template>
+                                    <template x-case="product_category"><input class="form-input" type="text" name="urlPattern_product_category" :value='p.Value' maxlength="120" :placeholder='p.Default'></template>
+                                    <template x-case="product_brand"><input class="form-input" type="text" name="urlPattern_product_brand" :value='p.Value' maxlength="120" :placeholder='p.Default'></template>
+                                    <template x-default><input class="form-input" type="text" name="urlPattern_product_tag" :value='p.Value' maxlength="120" :placeholder='p.Default'></template>
+                                </template>
                             </td>
                             <td class="text-mono text-mute" data-label="{{ t("cfgColDefault", "默认") }}">{{p.Default}}</td>
                         </tr>
                         {{end}}
-                        </tbody>
                     </table>
-                    </div>
                 </div>
             </div>
         </details>
@@ -207,26 +181,20 @@
     {{hsErr := .HeadScriptsError ?? ""}}
     {{bsErr := .BodyScriptsError ?? ""}}
     <form data-write method="post" action='{{safeURL(sprintf("/admin/settings/scripts/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
-        <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{.Selected}}">
         <div data-write-status role="alert" hidden></div>
         <div data-write-result hidden></div>
         <h2>{{ t("cfgScriptsSec", "自定义脚本（高级）") }}</h2>
         <div class="form-grid">
-            <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-head-scripts">{{ t("cfgHeadScripts", "自定义 Head 代码（高级）") }}</label></div>
-                <textarea class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgHeadCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;") }}">{{.HeadScripts ?? ""}}</textarea>
-                {{if hsErr}}
-                <p class="badge badge-warning" role="alert">{{ t(hsErr, "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
-                {{end}}
-            </div>
-            <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-body-scripts">{{ t("cfgBodyScripts", "自定义 Body 代码（高级）") }}</label></div>
-                <textarea class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgBodyCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;") }}">{{.BodyScripts ?? ""}}</textarea>
-                {{if bsErr}}
-                <p class="badge badge-warning" role="alert">{{ t(bsErr, "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
-                {{end}}
-            </div>
+            <textarea x-field :label='t("cfgHeadScripts", "自定义 Head 代码（高级）")' wide class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgHeadCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;") }}">{{.HeadScripts ?? ""}}</textarea>
+            {{if hsErr}}
+            <p class="badge badge-warning" role="alert">{{ t(hsErr, "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
+            {{end}}
+            <textarea x-field :label='t("cfgBodyScripts", "自定义 Body 代码（高级）")' wide class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgBodyCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;") }}">{{.BodyScripts ?? ""}}</textarea>
+            {{if bsErr}}
+            <p class="badge badge-warning" role="alert">{{ t(bsErr, "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
+            {{end}}
         </div>
         <div class="action-row">
             <button type="submit" class="btn btn-primary">{{ t("cfgSaveScripts", "保存脚本") }}</button>
@@ -248,13 +216,13 @@
         </summary>
         <div class="fold-body">
         {{if isset(.LocaleError)}}{{if .LocaleError}}
-        <p class="badge badge-warning" role="alert">{{ t(.LocaleError, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符") }}</p>
+        <div x-alert tone="warning" live="assertive"><p>{{ t(.LocaleError, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符") }}</p></div>
         {{end}}{{end}}
         {{if isset(.LangURLOffWarning)}}{{if .LangURLOffWarning}}
-        <p class="badge badge-warning" role="alert">{{ t("langUrlOffWarn", "当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存") }}</p>
+        <div x-alert tone="warning" live="assertive"><p>{{ t("langUrlOffWarn", "当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存") }}</p></div>
         {{end}}{{end}}
         <form id="locale-form" data-write method="post" action='{{safeURL(sprintf("/admin/settings/locales/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
-            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{.Selected}}">
             <div data-write-status role="alert" hidden></div>
             <div data-write-result hidden></div>
@@ -287,7 +255,7 @@
     {{end}}
 </datalist>{{end}}
             {{if isset(.LocaleImpactTotal)}}{{if .LocaleImpactTotal > 0}}
-            <div class="badge badge-warning" role="alert">{{ sprintf(t("cfgRetireWarn", "当前站点有 %s 条已激活路径；禁用对应语言会下线这些 URL 并撤回发布产物，需勾选下方确认框后提交。"), .LocaleImpactTotal) }}</div>
+            <div x-alert tone="warning" live="assertive"><p>{{ sprintf(t("cfgRetireWarn", "当前站点有 %s 条已激活路径；禁用对应语言会下线这些 URL 并撤回发布产物，需勾选下方确认框后提交。"), .LocaleImpactTotal) }}</p></div>
             <label class="locale-flag">
                 <input type="checkbox" name="confirmRetire" value="true">
                 {{ t("cfgConfirmRet", "确认下线被禁用语言的已激活路径") }}

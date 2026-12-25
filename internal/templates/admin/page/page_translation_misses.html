@@ -5,7 +5,6 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("pgMissTitle", "内容缺译报告")}}{{end}}
 {{block body()}}
-{{csrfToken := .["csrf_token"]}}
 {{projectID := .SelectedProject}}
 {{canTranslate := canAccess("/api/translations/save", "POST")}}
 {{canCancel := canAccess("/api/page/publish", "POST")}}
@@ -13,7 +12,7 @@
 {{hasActions := canTranslate || canCancel}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
+    {{if .Err.Key != "" || .Err.Fallback != ""}}<div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>{{end}}
 
     {{if len(.Projects) > 1}}
     <section x-list-filter>
@@ -43,7 +42,7 @@
 
                 {{if len(.Rows) == 0}}
                 <tr>
-                    <td x-empty-cell>{{t("pgMissEmpty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
+                    <td x-empty-cell><div x-empty><p class="empty-title" t="pgMissEmpty">没有缺译的页面：所有已产出的语言都取到了译文。</p></div></td>
                 </tr>
                 {{else}}
                 {{range _, r := .Rows}}
@@ -59,7 +58,7 @@
                         <form data-write method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
                               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                             <div data-write-result hidden></div>
-                            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+                            {{csrfField()}}
                             <input type="hidden" name="pageId" value="{{r.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">
                             <button type="submit" class="btn btn-sm btn-danger">{{t("pgMissActCancel", "取消该语言")}}</button>

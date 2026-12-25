@@ -80,11 +80,11 @@
                                     <span class="l10n-list-ratio">{{r.Synced}}/{{r.Slots}}</span>
                                 </div>
                                 <div class="l10n-list-badges">
-                                    {{if r.Missing > 0}}{{badge("warning", t("l10nOptMissing", "缺译"))}} {{r.Missing}}{{end}}
-                                    {{if r.Stale > 0}}{{badge("danger", t("l10nOptStale", "原文已改"))}} {{r.Stale}}{{end}}
-                                    {{if r.Synced > 0}}{{badge("success", t("l10nOptSynced", "已同步"))}} {{r.Synced}}{{end}}
-                                    {{if r.DraftReady > 0}}{{badge("info", t("l10nOptDraftRd", "待审草稿"))}} {{r.DraftReady}}{{end}}
-                                    {{if r.DraftStale > 0}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}} {{r.DraftStale}}{{end}}
+                                    {{if r.Missing > 0}}<span x-badge tone="warn" t="l10nOptMissing">缺译</span> {{r.Missing}}{{end}}
+                                    {{if r.Stale > 0}}<span x-badge tone="danger" t="l10nOptStale">原文已改</span> {{r.Stale}}{{end}}
+                                    {{if r.Synced > 0}}<span x-badge tone="success" t="l10nOptSynced">已同步</span> {{r.Synced}}{{end}}
+                                    {{if r.DraftReady > 0}}<span x-badge tone="info" t="l10nOptDraftRd">待审草稿</span> {{r.DraftReady}}{{end}}
+                                    {{if r.DraftStale > 0}}<span x-badge tone="warn" t="l10nOptDraftSt">草稿过期</span> {{r.DraftStale}}{{end}}
                                 </div>
                             </div>
                         </td>

@@ -10,8 +10,9 @@
     <div class="sites-drawer-summary">
         <strong>{{s.Name}}</strong>
         <code>{{s.Code}}</code>
-        {{if s.IsDefault}}{{badge("info", t("sitesDefMark", "默认站"))}}{{end}}
-        {{if .CaddyBuiltIn}}{{badge("success", t("sitesCaddyOn", "内嵌 Caddy"))}}{{else}}{{badge("mute", t("sitesCaddyOff", "外部托管"))}}{{end}}
+        <span x-if="s.IsDefault" x-badge tone="info" t="sitesDefMark">默认站</span>
+        <span x-if=".CaddyBuiltIn" x-badge tone="success" t="sitesCaddyOn">内嵌 Caddy</span>
+        <span x-if="!.CaddyBuiltIn" x-badge tone="mute" t="sitesCaddyOff">外部托管</span>
     </div>
 
     <div class="sites-domains">
@@ -23,15 +24,19 @@
             <div class="sites-domain-row">
                 <div class="sites-domain-info">
                     <code class="sites-domain-name">{{d.Domain}}</code>
-                    {{if d.IsPrimary}}{{badge("info", t("sitesPri", "主域"))}}{{end}}
-                    {{if d.VerifyStatus == "verified"}}{{badge("success", t("sitesDnsOk", "DNS 已验证"))}}
-                    {{else if d.VerifyStatus == "pending"}}{{badge("warning", t("sitesDnsPend", "待验证 DNS"))}}
-                    {{else if d.VerifyStatus == "disabled"}}{{badge("mute", t("sitesDnsDis", "已停用"))}}{{end}}
-                    {{if d.CertStatus == "ready"}}{{badge("success", t("sitesCertReady", "证书有效"))}}
-                    {{else if d.CertStatus == "pending"}}{{badge("warning", t("sitesCertPend", "签发中"))}}
-                    {{else if d.CertStatus == "error"}}{{badge("danger", t("sitesCertErr", "证书异常"))}}
-                    {{else if d.CertStatus == "external"}}{{badge("info", t("sitesCertExt", "外部托管"))}}
-                    {{else}}{{badge("mute", t("sitesCertUnm", "未签发"))}}{{end}}
+                    <span x-if="d.IsPrimary" x-badge tone="info" t="sitesPri">主域</span>
+                    <template x-switch="d.VerifyStatus">
+                        <template x-case="verified"><span x-badge tone="success" t="sitesDnsOk">DNS 已验证</span></template>
+                        <template x-case="pending"><span x-badge tone="warn" t="sitesDnsPend">待验证 DNS</span></template>
+                        <template x-case="disabled"><span x-badge tone="mute" t="sitesDnsDis">已停用</span></template>
+                    </template>
+                    <template x-switch="d.CertStatus">
+                        <template x-case="ready"><span x-badge tone="success" t="sitesCertReady">证书有效</span></template>
+                        <template x-case="pending"><span x-badge tone="warn" t="sitesCertPend">签发中</span></template>
+                        <template x-case="error"><span x-badge tone="danger" t="sitesCertErr">证书异常</span></template>
+                        <template x-case="external"><span x-badge tone="info" t="sitesCertExt">外部托管</span></template>
+                        <template x-default><span x-badge tone="mute" t="sitesCertUnm">未签发</span></template>
+                    </template>
                     {{if d.CertExpiresAt}}<span class="text-mute text-sm" title="{{t("sitesCertExpTip", "证书到期时间")}}">{{dateTimeSecond(d.CertExpiresAt)}}</span>{{end}}
                 </div>
                 <div class="sites-domain-actions">

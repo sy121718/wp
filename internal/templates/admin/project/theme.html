@@ -67,7 +67,7 @@
        整页提示（见 project_jump.go），所以这条只由工程 / 主题列表取数失败填充。
        放在页头之后、列表之前：用户一眼看到「是这一页没读出来」，列表本身照常可读。 *}
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p role="alert">{{badge("warning", t(.Err.Key, .Err.Fallback, .Err.Args))}}</p>
+    <div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
     {{end}}{{end}}
 
     <section x-list-card :title='t("themeHeading", "主题管理")'>
@@ -101,7 +101,7 @@
                 <tr>
                     <td data-label="{{ t("themeColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
                     <td data-label="{{ t("themeColStatus", "状态") }}">
-                        {{badge("mute", t("themeSkinPreset", "皮肤样板"))}}
+                        <span x-badge tone="mute" t="themeSkinPreset">皮肤样板</span>
                     </td>
                     <td class="text-mute text-sm" data-label="{{ t("themeCreatedAt", "创建时间") }}">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm" data-label="{{ t("themeUpdatedAt", "更新时间") }}">{{theme.UpdatedAt}}</td>
@@ -138,10 +138,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div data-write-status role="alert" hidden></div>
             <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label req">{{ t("themeNameLabel", "主题名称") }}</label>
-                    <input class="form-input" type="text" name="name" :placeholder='t("themeNameHint", "主题名称，如：春季促销版")' required>
-                </div>
+                <input x-field :label='t("themeNameLabel", "主题名称")' class="form-input" id="theme-create-name" type="text" name="name" :placeholder='t("themeNameHint", "主题名称，如：春季促销版")' required>
             </div>
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>

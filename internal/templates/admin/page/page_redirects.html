@@ -3,7 +3,6 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
-{{csrfToken := .["csrf_token"]}}
 {{canCreate := canAccess("/api/page/redirect/create", "POST")}}
 {{canUpdate := canCreate}}
 {{canMerge := canAccess("/api/page/redirect/merge", "POST")}}
@@ -22,10 +21,10 @@
     <div data-write-status role="alert" hidden></div>
 
     {{if errKey != ""}}
-    <p class="badge badge-danger" role="alert">{{t(errKey, "操作未完成")}}</p>
+    <div x-alert tone="danger" live="assertive"><p>{{t(errKey, "操作未完成")}}</p></div>
     {{end}}
     {{if len(projects) == 0}}
-    <p class="badge badge-warning">{{t("redirNoProject", "还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。")}}</p>
+    <div x-alert tone="warning"><p>{{t("redirNoProject", "还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。")}}</p></div>
     {{end}}
 
     {{if selectedProject != ""}}
@@ -73,16 +72,16 @@
             {{badge(tone, sprintf("%v %v", t("redirStatLoop", "成环"), .LoopCount))}}
         </div>
         {{if .MultiHopCount > 0}}
-        <p class="badge badge-warning">{{t("redirChainNote", "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。")}}</p>
+        <div x-alert tone="warning"><p>{{t("redirChainNote", "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。")}}</p></div>
         {{end}}
         {{if .LoopCount > 0}}
-        <p class="badge badge-danger">{{t("redirLoopNotice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p>
+        <div x-alert tone="danger"><p>{{t("redirLoopNotice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p></div>
         {{end}}
 
         <form data-write method="post" action='{{safeURL(sprintf("/admin/page-redirects/bulk-delete?project=%s", (selectedProject)))}}'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload
               data-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}">
-            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <div data-write-result hidden></div>
@@ -125,7 +124,7 @@
                         {{targetHref := ""}}{{if isExternal}}{{targetHref = it.TargetPath}}{{else}}{{targetHref = sprintf("/site%s", (it.TargetPath))}}{{end}}
                         <a href="{{ safeURL((targetHref)) }}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
                         {{if it.MultiHop}}
-                        <span x-badge tone="warning">{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
+                        <span x-badge tone="warn">{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
                         {{end}}
                         {{else}}
                         <span class="text-mute text-sm">{{t("redirTargetNone", "访问面上没有重定向产物")}}</span>
@@ -133,13 +132,13 @@
                     </td>
                     <td data-label="{{t("redirColStatus", "状态")}}">
                         {{if !isEnabled}}
-                        {{badge("mute", t("redirStateOff", "停用"))}}
+                        <span x-badge tone="mute" t="redirStateOff">停用</span>
                         {{else if it.Loop}}
-                        {{badge("danger", t("redirLoop", "成环"))}}
+                        <span x-badge tone="danger" t="redirLoop">成环</span>
                         {{else if it.Effective}}
-                        {{badge("success", sprintf("%v %v", t("redirEffective", "生效"), it.StatusCode))}}
+                        <span x-badge tone="success">{{t("redirEffective", "生效")}} {{it.StatusCode}}</span>
                         {{else}}
-                        {{badge("warning", t("redirInactive", "未生效"))}}
+                        <span x-badge tone="warn" t="redirInactive">未生效</span>
                         {{end}}
                     </td>
                     <td data-label="{{t("redirColOwner", "归属")}}">
@@ -180,7 +179,7 @@
     <form data-write id="redirect-del-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/delete?project=%s", (selectedProject)))}}'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("MsgDelConfirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}">
-        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+        {{csrfField()}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">
         <div data-write-result hidden></div>
@@ -189,7 +188,7 @@
     {{if canUpdate}}
     <form data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/page-redirects/toggle?project=%s", (selectedProject)))}}'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+        {{csrfField()}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">
         <input type="hidden" name="enabled" value="{{if isEnabled}}0{{else}}1{{end}}">
@@ -199,7 +198,7 @@
     {{if canMerge && it.MultiHop}}
     <form data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/merge?project=%s", (selectedProject)))}}'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+        {{csrfField()}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">
         <div data-write-result hidden></div>
