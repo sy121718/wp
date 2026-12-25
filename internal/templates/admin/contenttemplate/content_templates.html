@@ -46,20 +46,15 @@
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
         {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
         {{if len(.Projects) > 1}}
-        <div class="filter-field">
-            <label for="ct-project">{{t("tplProjectLabel", "工程")}}</label>
-            <select class="form-select" id="ct-project" name="project">
+        <select x-filter-field t:label="tplProjectLabel|工程" class="form-select" id="ct-project" name="project">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-        </div>
         {{else}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         {{end}}
-        <div class="filter-field">
-            <label for="ct-entity-type">{{t("tplEntityLabel", "实体类型")}}</label>
-            <select class="form-select" id="ct-entity-type" name="entityType">
+        <select x-filter-field t:label="tplEntityLabel|实体类型" class="form-select" id="ct-entity-type" name="entityType">
                 <option value="" {{if .EntityType == ""}}selected{{end}}>{{ t("tplEntityAll", "全部") }}</option>
                 <optgroup label="{{ t("tplEntityStruct", "结构模板") }}">
                     <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("tplEntityHeader", "页眉（结构模板）") }}</option>
@@ -78,11 +73,7 @@
                     <option value="system" {{if .EntityType == "system"}}selected{{end}}>{{ t("tplEntSys", "系统功能页") }}</option>
                 </optgroup>
             </select>
-        </div>
-        <div class="filter-field">
-            <label for="ct-filter-keyword">{{t("tplFltKw", "关键词")}}</label>
-            <input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input :placeholder='t("tplFltKwPh", "模板名称 / 实体类型")' autocomplete="off">
-        </div>
+        <input x-filter-field t:label="tplFltKw|关键词" type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input :placeholder='t("tplFltKwPh", "模板名称 / 实体类型")' autocomplete="off">
     </form>
     </section>
 
