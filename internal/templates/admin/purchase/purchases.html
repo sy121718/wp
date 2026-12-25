@@ -19,8 +19,18 @@
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <select x-multiselect multiple name="status" id="po-status" :label='t("purColStatus", "单据状态")' :placeholder='t("purOptionAll", "（全部）")'>
                     {{range _, s := .StatusOptions}}
-                    {{statusLabel := s.Value}}{{if s.Value == "draft"}}{{statusLabel = t("purStatDraft", "草稿")}}{{else if s.Value == "ordered"}}{{statusLabel = t("purStatOrdered", "已下单")}}{{else if s.Value == "partial"}}{{statusLabel = t("purStatPartial", "部分到货")}}{{else if s.Value == "received"}}{{statusLabel = t("purStatReceived", "已到货")}}{{else if s.Value == "exception"}}{{statusLabel = t("purHasException", "异常")}}{{else if s.Value == "finished"}}{{statusLabel = t("purStatFinished", "已完结")}}{{else if s.Value == "cancelled"}}{{statusLabel = t("purStatCanceled", "已取消")}}{{end}}
-                    <option :value="s.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">{{statusLabel}}</option>
+                    <option :value="s.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">
+                        <template x-switch="s.Value">
+                            <template x-case="draft">{{t("purStatDraft", "草稿")}}</template>
+                            <template x-case="ordered">{{t("purStatOrdered", "已下单")}}</template>
+                            <template x-case="partial">{{t("purStatPartial", "部分到货")}}</template>
+                            <template x-case="received">{{t("purStatReceived", "已到货")}}</template>
+                            <template x-case="exception">{{t("purHasException", "异常")}}</template>
+                            <template x-case="finished">{{t("purStatFinished", "已完结")}}</template>
+                            <template x-case="cancelled">{{t("purStatCanceled", "已取消")}}</template>
+                            <template x-default>{{s.Value}}</template>
+                        </template>
+                    </option>
                     {{end}}
                 </select>
                 <select x-multiselect multiple name="sourceId" id="po-source" :label='t("purColSource", "货源")' :placeholder='t("purFltOptSrcAll", "（全部）")'>
@@ -42,7 +52,6 @@
     {{canSources := canAccess("/api/inventory/source/list")}}
     {{canBulk := canUpdate}}
     {{hasActions := canReceipt}}
-    {{dataCols := 7 + (hasActions ? 1 : 0)}}
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
@@ -76,17 +85,18 @@
         {{end}}
         {{end}}
 
-        <table x-table class="data-table data-table-wide purchase-page-table" :selectable='canBulk'>
-<template x-slot="head"><th>{{ t("purColCode", "采购单号") }}</th>
-                <th>{{ t("purColSource", "货源") }}</th>
-                <th>{{ t("srcStatsColType", "类型") }}</th>
-                <th>{{ t("purColWarehouse", "收货仓") }}</th>
-                <th>{{ t("purColStatus", "单据状态") }}</th>
-                <th>{{ t("purColProgress", "收货进度") }}</th>
-                <th>{{ t("purColOrderedAt", "下单时间") }}</th>
-                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</template>
+        <table x-table class="data-table data-table-wide purchase-page-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("uiColActions", "操作")'>
+<template x-slot="head">
+    <th t="purColCode">采购单号</th>
+    <th t="purColSource">货源</th>
+    <th t="srcStatsColType">类型</th>
+    <th t="purColWarehouse">收货仓</th>
+    <th t="purColStatus">单据状态</th>
+    <th t="purColProgress">收货进度</th>
+    <th t="purColOrderedAt">下单时间</th>
+</template>
             {{if len(.Sources) == 0}}
-            <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
+            <tr><td x-empty-cell>
                 <div x-empty>
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
@@ -99,7 +109,7 @@
                 </div>
             </td></tr>
             {{else if len(orders) == 0}}
-            <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
+            <tr><td x-empty-cell>
                 <div x-empty>
                     <p class="empty-title">{{ t("purEmptyHeading", "没有符合条件的采购单") }}</p>
                     {{if canCreate}}
@@ -112,15 +122,28 @@
             {{else}}
             {{range _, o := .Orders}}
             <tr>
-                <td x-row-check :value='o.ID' :selectable='canBulk'></td>
+                <td x-row-check :value='o.ID'></td>
                 <td data-label="{{ t("purColCode", "采购单号") }}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
                 <td data-label="{{ t("purColSource", "货源") }}">{{o.SourceName}}</td>
-                <td data-label="{{ t("srcStatsColType", "类型") }}">{{if o.SourceType == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
+                <td t:data-label="srcStatsColType|类型">
+                    <template x-switch="o.SourceType">
+                        <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
+                        <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                        <template x-default>{{o.SourceType}}</template>
+                    </template>
+                </td>
                 <td data-label="{{ t("purColWarehouse", "收货仓") }}">{{o.WarehouseName}}</td>
-                <td data-label="{{ t("purColStatus", "单据状态") }}">
-                    {{tone := "mute"}}{{if o.Status == "received"}}{{tone = "success"}}{{else if o.Status == "partial"}}{{tone = "warning"}}{{else if o.Status == "exception"}}{{tone = "danger"}}{{end}}
-                    {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("purStatDraft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("purStatOrdered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("purStatPartial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("purStatReceived", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("purHasException", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("purStatFinished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("purStatCanceled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
-                    {{badge(tone, statusText)}}
+                <td t:data-label="purColStatus|单据状态">
+                    <template x-switch="o.Status">
+                        <template x-case="draft">{{badge("mute", t("purStatDraft", "草稿"))}}</template>
+                        <template x-case="ordered">{{badge("mute", t("purStatOrdered", "已下单"))}}</template>
+                        <template x-case="partial">{{badge("warning", t("purStatPartial", "部分到货"))}}</template>
+                        <template x-case="received">{{badge("success", t("purStatReceived", "已到货"))}}</template>
+                        <template x-case="exception">{{badge("danger", t("purHasException", "异常"))}}</template>
+                        <template x-case="finished">{{badge("mute", t("purStatFinished", "已完结"))}}</template>
+                        <template x-case="cancelled">{{badge("mute", t("purStatCanceled", "已取消"))}}</template>
+                        <template x-default>{{badge("mute", o.Status)}}</template>
+                    </template>
                 </td>
                 <td data-label="{{ t("purColProgress", "收货进度") }}">
                     {{receivedText := t("purColReceived", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
@@ -130,16 +153,16 @@
                     {{badge("mute", sprintf("%v%%", o.ProgressPercent))}}
                 </td>
                 <td data-label="{{ t("purColOrderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                <td x-row-actions>
                     {{if canViewDetail}}
                     <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}">{{ t("ordActionView", "查看详情") }}</a>
                     {{end}}
                     {{if canReceipt && (o.Status == "ordered" || o.Status == "partial")}}
-                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" data-drawer-src="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary" size="wide"
+                            :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
+                            t:title="purReceiptOpen|登记入库" t="purReceiptOpen">登记入库</button>
                     {{end}}
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{end}}

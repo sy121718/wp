@@ -11,15 +11,25 @@
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-nav">
-            {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("purStatDraft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("purStatOrdered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("purStatPartial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("purStatReceived", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("purHasException", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("purStatFinished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("purStatCanceled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
-            <span class="badge">{{statusText}}</span>
+            <span class="badge">
+                <template x-switch="o.Status">
+                    <template x-case="draft">{{t("purStatDraft", "草稿")}}</template>
+                    <template x-case="ordered">{{t("purStatOrdered", "已下单")}}</template>
+                    <template x-case="partial">{{t("purStatPartial", "部分到货")}}</template>
+                    <template x-case="received">{{t("purStatReceived", "已到货")}}</template>
+                    <template x-case="exception">{{t("purHasException", "异常")}}</template>
+                    <template x-case="finished">{{t("purStatFinished", "已完结")}}</template>
+                    <template x-case="cancelled">{{t("purStatCanceled", "已取消")}}</template>
+                    <template x-default>{{o.Status}}</template>
+                </template>
+            </span>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if canAccess("/admin/inventory/purchases/assign", "POST")}}
-            <button type="button" class="btn btn-ghost" data-drawer-open
-                    data-drawer-src="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"
-                    data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
+            <button x-drawer-trigger type="button" class="btn btn-ghost"
+                    :src='queryURL("/admin/inventory/purchases/assign-form", "projectId", selectedProject, "recordId", o.ID)'
+                    t:title="asnTitle|分配" t="asnAction">分配</button>
             {{end}}
         </div>
     </header>

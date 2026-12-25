@@ -21,7 +21,13 @@
                 <select x-filter-field t:label="srcFltLabelType|类型" class="form-select" id="src-type" name="type">
                         <option value="">{{ t("srcOptionAll", "（全部）") }}</option>
                         {{range _, typeOpt := .TypeOptions}}
-                        <option value="{{typeOpt.Value}}" {{if typeOpt.Value == filterType}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("srcStatsExt", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
+                        <option value="{{typeOpt.Value}}" {{if typeOpt.Value == filterType}}selected{{end}}>
+                            <template x-switch="typeOpt.Value">
+                                <template x-case="internal">{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}</template>
+                                <template x-case="external">{{t("srcStatsExt", "外部供应商")}}</template>
+                                <template x-default>{{typeOpt.Value}}</template>
+                            </template>
+                        </option>
                         {{end}}
                     </select>
                 <select x-segmented name="relatedParty" :label='t("srcRelated", "关联方")'>
@@ -32,7 +38,13 @@
                 <select x-filter-field t:label="srcFltLblStatus|状态" class="form-select" id="src-status" name="status">
                         <option value="">{{ t("srcOptionActive", "（启用中）") }}</option>
                         {{range _, s := .StatusOptions}}
-                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "active"}}{{t("srcStatusActive", "启用中")}}{{else if s.Value == "disabled"}}{{t("srcStatusOff", "已停用")}}{{else}}{{s.Value}}{{end}}</option>
+                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>
+                            <template x-switch="s.Value">
+                                <template x-case="active">{{t("srcStatusActive", "启用中")}}</template>
+                                <template x-case="disabled">{{t("srcStatusOff", "已停用")}}</template>
+                                <template x-default>{{s.Value}}</template>
+                            </template>
+                        </option>
                         {{end}}
                         <option value="{{.FilterStatusAll}}" {{if filterStatus == .FilterStatusAll}}selected{{end}}>{{ t("srcAllWithOff", "全部（含停用）") }}</option>
                     </select>
@@ -49,9 +61,9 @@
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
-                data-drawer-src="{{ route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("srcNewTitle", "新建货源") }}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1")'
+                t:title="srcNewTitle|新建货源">＋ <span t="srcNewTitle">新建货源</span></button>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/inventory/sources">
@@ -100,9 +112,9 @@
                     <p class="empty-title">{{ t("srcListEmptyTtl", "还没有货源") }}</p>
                     {{if canCreate}}
                     <div class="empty-actions">
-                        <button type="button" class="btn btn-primary" data-drawer-open
-                                data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
-                                data-drawer-src="{{ route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1") }}">＋ {{ t("srcNewTitle", "新建货源") }}</button>
+                        <button x-drawer-trigger type="button" class="btn btn-primary"
+                                :src='route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1")'
+                                t:title="srcNewTitle|新建货源">＋ <span t="srcNewTitle">新建货源</span></button>
                     </div>
                     {{end}}
                     {{end}}
@@ -114,7 +126,15 @@
                 <td x-row-check :value='s.ID'></td>
                 <td data-label="{{ t("srcColName", "名称") }}"><strong>{{s.Name}}</strong></td>
                 <td data-label="{{ t("srcColCode", "编码") }}"><code>{{s.Code}}</code></td>
-                <td data-label="{{ t("srcStatsColType", "类型") }}"><span x-badge tone="mute">{{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</span></td>
+                <td t:data-label="srcStatsColType|类型">
+                    <span x-badge tone="mute">
+                        <template x-switch="s.Type">
+                            <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
+                            <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                            <template x-default>{{s.Type}}</template>
+                        </template>
+                    </span>
+                </td>
                 <td data-label="{{ t("srcStatsRelated", "关联方") }}">
                     {{if s.RelatedParty}}{{badge("info", t("srcHasRelation", "关联方"))}}
                     {{else}}{{badge("mute", t("srcNoRelation", "非关联方"))}}{{end}}
@@ -126,9 +146,10 @@
                 <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td x-row-actions>
                     {{if canUpdate}}
-                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                            data-drawer-title="{{s.Name}}"
-                            data-drawer-src="{{ route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID, "drawer", "1") }}">{{ t("uiActionEdit", "编辑") }}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID, "drawer", "1")'
+                            :title="s.Name"
+                            t="uiActionEdit">编辑</button>
                     {{end}}
                     {{if canDelete}}
                     <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"
@@ -144,12 +165,12 @@
         {{end}}
         {{range _, s := .Sources}}
         {{if canDelete}}
-        <form data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" data-write-target="result" action='{{safeURL(sprintf("/admin/inventory/sources/delete?%s", (.ListQuery)))}}' data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("src-del-%s", s.ID)'
+              :action='sprintf("/admin/inventory/sources/delete?%s", .ListQuery)' reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{s.ID}}">
-        <div data-write-result></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
         {{end}}
@@ -180,7 +201,14 @@
 
             {{range _, g := summary.Groups}}
             <tr>
-                <td data-label="{{ t("srcStatsColType", "类型") }}">{{if g.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if g.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{g.Type}}{{end}} <span class="source-meta">{{g.Type}}</span></td>
+                <td t:data-label="srcStatsColType|类型">
+                    <template x-switch="g.Type">
+                        <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
+                        <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                        <template x-default>{{g.Type}}</template>
+                    </template>
+                    <span class="source-meta">{{g.Type}}</span>
+                </td>
                 <td data-label="{{ t("srcStatsRelated", "关联方") }}">{{if g.RelatedParty}}{{ t("srcHasRelation", "关联方") }}{{else}}{{ t("srcNoRelation", "非关联方") }}{{end}}</td>
                 <td data-label="{{ t("srcStatsColNum", "数量") }}">{{g.Count}}</td>
             </tr>

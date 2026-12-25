@@ -33,7 +33,9 @@
             <select x-field :label='t("purProdLabelSku", "SKU 编码")' class="form-select" id="prod-sku" name="lineSku" required>
                 <option value="">{{ t("purProdOptSku", "（选择 SKU）") }}</option>
                 {{range _, o := .VariantOptions}}
-                <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">{{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}</option>
+                <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">
+                    {{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
+                </option>
                 {{end}}
             </select>
             <select x-field :label='t("purCreateOptWh", "收货仓")' class="form-select" id="prod-warehouse" name="warehouseId">

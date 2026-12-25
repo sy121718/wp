@@ -27,7 +27,14 @@
         <input x-field :label='t("payBillApply", "核销金额（账单币种，仅跨币种）")' class="form-input" id="pay-apply" type="text" name="billAppliedAmount" inputmode="decimal" autocomplete="off">
         <select x-field :label='t("payMethod", "支付方式")' class="form-select" id="pay-method" name="method">
             {{range _, m := .Methods}}
-            <option value="{{m.Value}}">{{if m.Value == "bank_transfer"}}{{ t("payMethodBank", "银行转账") }}{{else if m.Value == "cash"}}{{ t("payMethodCash", "现金") }}{{else if m.Value == "cheque"}}{{ t("payMethodCheque", "支票") }}{{else}}{{ t("payMethodOther", "其他") }}{{end}}</option>
+            <option value="{{m.Value}}">
+                <template x-switch="m.Value">
+                    <template x-case="bank_transfer">{{ t("payMethodBank", "银行转账") }}</template>
+                    <template x-case="cash">{{ t("payMethodCash", "现金") }}</template>
+                    <template x-case="cheque">{{ t("payMethodCheque", "支票") }}</template>
+                    <template x-default>{{ t("payMethodOther", "其他") }}</template>
+                </template>
+            </option>
             {{end}}
         </select>
         <div class="form-field form-field--wide">

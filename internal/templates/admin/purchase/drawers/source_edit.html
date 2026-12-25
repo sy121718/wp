@@ -11,7 +11,13 @@
         <input x-field :label='t("srcLabelCode", "货源编码")' class="form-input" id="src-edit-code" type="text" name="code" :value='s.Code' required autocomplete="off">
         <select x-field :label='t("srcStatsColType", "类型")' class="form-select" id="src-edit-type" name="type">
             {{range _, typeOpt := .TypeOptions}}
-            <option value="{{typeOpt.Value}}" {{if typeOpt.Value == s.Type}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if typeOpt.Value == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{typeOpt.Value}}{{end}}</option>
+            <option value="{{typeOpt.Value}}" {{if typeOpt.Value == s.Type}}selected{{end}}>
+                <template x-switch="typeOpt.Value">
+                    <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
+                    <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                    <template x-default>{{typeOpt.Value}}</template>
+                </template>
+            </option>
             {{end}}
         </select>
         <select x-field :label='t("srcStatsRelated", "关联方")' class="form-select" id="src-edit-related" name="relatedParty">
@@ -21,7 +27,13 @@
         </select>
         <select x-field :label='t("srcColStatus", "状态")' class="form-select" id="src-edit-status" name="status">
             {{range _, st := .StatusOptions}}
-            <option value="{{st.Value}}" {{if st.Value == s.Status}}selected{{end}}>{{if st.Value == "active"}}{{ t("srcStatusActive", "启用中") }}{{else if st.Value == "disabled"}}{{ t("srcStatusOff", "已停用") }}{{else}}{{st.Value}}{{end}}</option>
+            <option value="{{st.Value}}" {{if st.Value == s.Status}}selected{{end}}>
+                <template x-switch="st.Value">
+                    <template x-case="active">{{ t("srcStatusActive", "启用中") }}</template>
+                    <template x-case="disabled">{{ t("srcStatusOff", "已停用") }}</template>
+                    <template x-default>{{st.Value}}</template>
+                </template>
+            </option>
             {{end}}
         </select>
         <input x-field :label='t("srcEditSettlePh", "内部结算价（留空 = 无）")' class="form-input" id="src-edit-price" type="number" name="settlePrice" value="{{if s.HasSettlePrice}}{{s.SettlePrice}}{{end}}" inputmode="decimal" step="0.01" min="0">
