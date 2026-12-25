@@ -103,12 +103,14 @@ func TestSiteSwitchGuardAndGzip(t *testing.T) {
 			}
 			r := web.New(nil)
 			chain := (&assembly{}).siteFaceChain(prefix)
-			guard := chain[3]
+			// AccessGuardMiddleware 在下标 2 先锁定本请求产物版本，再在下标 3（SiteRedirectMiddleware）前切换目录，
+			// 验证权限检查、重定向与压缩正文全程锁定同一版本，绝不跨代混用。
+			nextMW := chain[3]
 			chain[3] = func(c *web.Ctx) {
 				if err := fs.Switch(t.Context(), []publish.PathChange{{Path: "/en/a", Before: old, After: next}}); err != nil {
 					t.Fatal(err)
 				}
-				guard(c)
+				nextMW(c)
 			}
 			r.Group(prefix, chain...).GET("/{path...}", func(c *web.Ctx) { c.AbortWithStatus(404) })
 			get := func(router *web.Router, method, path, header, value string) *httptest.ResponseRecorder {

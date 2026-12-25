@@ -149,7 +149,7 @@ func (a *assembly) setupStaticFace(router *web.Router) {
 	noRoute := make([]web.Middleware, 0, len(chain)+1)
 	noRoute = append(noRoute, controlPlaneNotFoundShortCircuit)
 	noRoute = append(noRoute, chain...)
-	router.NoRoute(web.Chain(noRoute, notFoundHandler())...)
+	router.NoRoute(web.Chain(noRoute, a.notFoundHandler())...)
 }
 
 // controlPlaneNotFoundShortCircuit 在进入访客静态链之前拦截控制面 404，
@@ -170,8 +170,8 @@ func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 	return []web.Middleware{
 		allowVisitorPaymentSDK,
 		a.hostSpaceMiddleware(),
-		builtin.SiteRedirectMiddleware(prefix),
 		builtin.AccessGuardMiddleware(prefix),
+		builtin.SiteRedirectMiddleware(prefix),
 		siteCanonicalRedirectMiddleware(prefix),
 		builtin.SiteCacheMiddlewareWithProvider(func() int { return int(a.cdnEdgeMaxAge.Load()) }),
 		builtin.PrecompressedAssetMiddleware(prefix),
@@ -180,11 +180,11 @@ func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 	}
 }
 
-// hostSpaceMiddleware 在 HostRegistry 存在且已完成首次快照装载后按请求 Host 解析不可变站点空间。
-// 未知/停用/撤销 Host 返回 404，绝不回落默认站。
+// hostSpaceMiddleware 在 HostRegistry 存在时按请求 Host 解析不可变站点空间。
+// 快照未就绪（Generation()==0）或未知/停用/撤销 Host 均返回 404 fail-closed，绝不回落默认站。
 func (a *assembly) hostSpaceMiddleware() web.Middleware {
 	return func(c *web.Ctx) {
-		if a == nil || a.hostRegistry == nil || a.hostRegistry.Generation() == 0 {
+		if a == nil || a.hostRegistry == nil {
 			c.Next()
 			return
 		}
@@ -241,16 +241,71 @@ func (a *assembly) hostScopeMiddleware() web.Middleware {
 	return HostScopeMiddleware(a.hostRegistry)
 }
 
-// allowVisitorPaymentSDK 把托管支付组件的来源限制在发布访问面。
+// allowVisitorPaymentSDK 把托管支付组件的来源限制在发布访问面，并按指令结构化去重合并（可幂等重入）。
 func allowVisitorPaymentSDK(c *web.Ctx) {
-	const widget = " https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com"
-	const shield = " https://js.cartadicreditopay.com"
+	const (
+		widget1 = "https://widget.cartadicreditopay.com"
+		widget2 = "https://stg-gateway.wintopay.com"
+		shield  = "https://js.cartadicreditopay.com"
+		api     = "https://api.cartadicreditopay.com"
+	)
 	headers := c.Writer().Header()
 	if policy := headers.Get("Content-Security-Policy"); policy != "" {
-		policy = strings.Replace(policy, "script-src 'self' 'unsafe-inline';", "script-src 'self' 'unsafe-inline'"+widget+shield+";", 1)
-		headers.Set("Content-Security-Policy", policy+"; frame-src 'self'"+widget+"; connect-src 'self'"+widget+shield+" https://api.cartadicreditopay.com")
+		policy = mergeCSPDirectiveSources(policy, "script-src", "'self'", "'unsafe-inline'", widget1, widget2, shield)
+		policy = mergeCSPDirectiveSources(policy, "frame-src", "'self'", widget1, widget2)
+		policy = mergeCSPDirectiveSources(policy, "connect-src", "'self'", widget1, widget2, shield, api)
+		headers.Set("Content-Security-Policy", policy)
 	}
 	c.Next()
+}
+
+func mergeCSPDirectiveSources(policy, name string, extras ...string) string {
+	parts := strings.Split(policy, ";")
+	out := make([]string, 0, len(parts)+1)
+	found := false
+	for _, raw := range parts {
+		d := strings.TrimSpace(raw)
+		if d == "" {
+			continue
+		}
+		fields := strings.Fields(d)
+		if fields[0] == name {
+			found = true
+			seen := make(map[string]struct{}, len(fields)+len(extras))
+			merged := make([]string, 0, len(fields)+len(extras))
+			merged = append(merged, fields[0])
+			for _, tok := range fields[1:] {
+				if _, ok := seen[tok]; ok {
+					continue
+				}
+				seen[tok] = struct{}{}
+				merged = append(merged, tok)
+			}
+			for _, tok := range extras {
+				if _, ok := seen[tok]; ok {
+					continue
+				}
+				seen[tok] = struct{}{}
+				merged = append(merged, tok)
+			}
+			d = strings.Join(merged, " ")
+		}
+		out = append(out, d)
+	}
+	if !found {
+		seen := make(map[string]struct{}, len(extras))
+		merged := make([]string, 0, len(extras)+1)
+		merged = append(merged, name)
+		for _, tok := range extras {
+			if _, ok := seen[tok]; ok {
+				continue
+			}
+			seen[tok] = struct{}{}
+			merged = append(merged, tok)
+		}
+		out = append(out, strings.Join(merged, " "))
+	}
+	return strings.Join(out, "; ")
 }
 
 // siteCanonicalRedirectMiddleware 在缓存与预压缩响应之前处理 /site 下目录与显式 index.html 的规范 301，
@@ -318,14 +373,13 @@ const siteFacePath = "/site"
 
 const siteFaceRootPath = ""
 
-func notFoundHandler() web.Middleware {
+func (a *assembly) notFoundHandler() web.Middleware {
 	return func(c *web.Ctx) {
-
 		if isControlPlanePath(c.Request().URL.Path) {
 			view.FailStatus(c, 404, "router", facing.New(enums.ErrNotFound))
 			return
 		}
-		if serveSiteNotFoundPage(c, siteFaceRootPath) {
+		if a.serveSiteNotFoundPage(c, siteFaceRootPath) {
 			return
 		}
 		view.FailStatus(c, 404, "router", facing.New(enums.ErrNotFound))
@@ -356,7 +410,7 @@ func isControlPlanePath(p string) bool {
 	return false
 }
 
-func serveSiteNotFoundPage(c *web.Ctx, prefix string) bool {
+func (a *assembly) serveSiteNotFoundPage(c *web.Ctx, prefix string) bool {
 	if _, inFace := builtin.SiteFaceRel(prefix, c.Request().URL.Path); !inFace {
 		return false
 	}
@@ -366,7 +420,11 @@ func serveSiteNotFoundPage(c *web.Ctx, prefix string) bool {
 			root = s
 		}
 	}
+	// 多站模式（配置了 HostRegistry）下未解析到站点空间时严禁回落全局 ActiveRoot。
 	if root == "" {
+		if a != nil && a.hostRegistry != nil {
+			return false
+		}
 		root = publish.ActiveRoot()
 	}
 	body, ok := publish.ReadNotFoundPage(root)

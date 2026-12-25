@@ -12,6 +12,7 @@ import (
 
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactservice "go_wp/internal/module/artifact/service"
+	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contentservice "go_wp/internal/module/content/service"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -24,6 +25,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
 	pageservice "go_wp/internal/module/page/service"
+	presentationservice "go_wp/internal/module/presentation/service"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/routers"
 	"go_wp/pkg/rls"
@@ -116,15 +118,22 @@ func TestPUB001CompositeTemplateRefReaderCoversAllFKs(t *testing.T) {
 	}
 
 	pageSvc := pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil)
-	reader := routers.NewCompositeTemplateRefReader(pageSvc)
+	presSvc := presentationservice.NewService(db, nil, nil, nil, nil, nil)
+	projSvc := projectservice.NewService(db)
+	reader := routers.NewCompositeTemplateRefReader(pageSvc, presSvc, projSvc)
 
 	var rows []contenttemplatecontract.TemplateReferenceRow
+	var bindRefs []contenttemplatemodel.SiteTemplateBindingEntity
 	err := db.Transaction(func(tx *gorm.DB) error {
 		var qerr error
 		rows, qerr = reader.ListTemplateReferencesTx(ctx, tx, projID, &contenttemplatecontract.TemplateRefQuery{
 			TemplateIDs: []string{tplBinding, tplInst, tplPage, tplFree},
 			VersionIDs:  []string{verInst},
 		})
+		if qerr != nil {
+			return qerr
+		}
+		bindRefs, qerr = contenttemplatemodel.NewModel(db).SiteTemplateBindingRefsTx(ctx, tx, projID, []string{tplBinding, tplInst, tplPage, tplFree})
 		return qerr
 	})
 	if err != nil {
@@ -134,8 +143,8 @@ func TestPUB001CompositeTemplateRefReaderCoversAllFKs(t *testing.T) {
 	for _, r := range rows {
 		byTpl[r.TemplateID] = append(byTpl[r.TemplateID], r)
 	}
-	if len(byTpl[tplBinding]) == 0 {
-		t.Fatalf("site_template_bindings 引用未被检出：%v", rows)
+	if len(bindRefs) == 0 || bindRefs[0].TemplateID != tplBinding {
+		t.Fatalf("site_template_bindings 引用未被 contenttemplate 属主检出：%v", bindRefs)
 	}
 	if len(byTpl[tplInst]) < 2 {
 		t.Fatalf("presentation_instances + document_snapshots 引用应至少 2 条，实际 %v", byTpl[tplInst])
@@ -169,8 +178,8 @@ func TestPUB002PresentationExternalContentRefsProtectsGC(t *testing.T) {
 			return err
 		}
 		for _, h := range []string{hashActive, hashDeleted, hashOrphan} {
-			if err := tx.Exec(`INSERT INTO content_objects (content_hash, provider, object_key, byte_size, create_time)
-				VALUES (?, 'local', ?, 128, ?)`, h, "obj/"+h, oldTime).Error; err != nil {
+			if err := tx.Exec(`INSERT INTO content_objects (content_hash, provider, object_key, create_time)
+				VALUES (?, 'local', ?, ?)`, h, "obj/"+h, oldTime).Error; err != nil {
 				return err
 			}
 		}
@@ -215,8 +224,10 @@ func TestPUB002PresentationExternalContentRefsProtectsGC(t *testing.T) {
 	}
 
 	artSvc := artifactservice.NewService(db)
+	presSvc := presentationservice.NewService(db, nil, nil, nil, nil, nil)
 	artSvc.Link(artifactservice.ArtifactLinkDeps{
-		ExternalContent: routers.PresentationExternalContentRefs(db),
+		ExternalContent:   presSvc.ListReferencedArtifactHashes,
+		ExternalContentTx: presSvc.ListReferencedArtifactHashesTx,
 	})
 	dryRun := false
 	res, err := artSvc.GarbageCollectContentObjects(ctx, &artifactdto.ContentObjectGCReq{

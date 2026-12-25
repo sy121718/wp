@@ -31,7 +31,10 @@ func TestBuildGuardEntriesPublicIsNoop(t *testing.T) {
 		{},
 		{Type: builder.AccessPublic},
 	} {
-		files, meta := BuildGuardEntries(access, "zh-CN")
+		files, meta, err := BuildGuardEntries(access, "zh-CN")
+		if err != nil {
+			t.Fatalf("意外错误: %v", err)
+		}
 		if files != nil || meta != nil {
 			t.Fatalf("公开设置 %+v 期望不生成守卫产物，实际 files=%v meta=%+v", access, files, meta)
 		}
@@ -40,7 +43,10 @@ func TestBuildGuardEntriesPublicIsNoop(t *testing.T) {
 
 func TestBuildGuardEntriesPasswordCarriesHashAndFingerprint(t *testing.T) {
 	access := &builder.AccessGuardSettings{Type: builder.AccessPassword, PasswordHash: "$2a$10$abcdefghijklmnopqrstuv"}
-	files, meta := BuildGuardEntries(access, "en-US")
+	files, meta, err := BuildGuardEntries(access, "en-US")
+	if err != nil {
+		t.Fatalf("意外错误: %v", err)
+	}
 	if meta == nil || meta.Type != builder.AccessPassword {
 		t.Fatalf("期望 password 标记，实际 %+v", meta)
 	}
@@ -87,7 +93,10 @@ func TestBuildGuardEntriesPasswordCarriesHashAndFingerprint(t *testing.T) {
 }
 
 func TestBuildGuardEntriesMembersHasNoPasswordForm(t *testing.T) {
-	files, meta := BuildGuardEntries(&builder.AccessGuardSettings{Type: builder.AccessMembers}, "zh-CN")
+	files, meta, err := BuildGuardEntries(&builder.AccessGuardSettings{Type: builder.AccessMembers}, "zh-CN")
+	if err != nil {
+		t.Fatalf("意外错误: %v", err)
+	}
 	if meta == nil || meta.Type != builder.AccessMembers {
 		t.Fatalf("期望 members 标记，实际 %+v", meta)
 	}
@@ -102,9 +111,12 @@ func TestBuildGuardEntriesMembersHasNoPasswordForm(t *testing.T) {
 
 func TestGuardPasswordChangeChangesArtifactHash(t *testing.T) {
 	hashOf := func(hash string) string {
-		files, meta := BuildGuardEntries(&builder.AccessGuardSettings{
+		files, meta, err := BuildGuardEntries(&builder.AccessGuardSettings{
 			Type: builder.AccessPassword, PasswordHash: hash,
 		}, "zh-CN")
+		if err != nil {
+			t.Fatalf("意外错误: %v", err)
+		}
 		m := testManifest("/about")
 		m.Access = meta
 		a, err := publish.NewArtifactWithEntries([]byte("<html>page</html>"), m, files)
@@ -142,9 +154,12 @@ func TestGuardDoNotChangePublicArtifactHash(t *testing.T) {
 
 func TestLocalStorePersistsGuardFiles(t *testing.T) {
 	store := &publish.LocalStore{Root: t.TempDir()}
-	files, meta := BuildGuardEntries(&builder.AccessGuardSettings{
+	files, meta, err := BuildGuardEntries(&builder.AccessGuardSettings{
 		Type: builder.AccessPassword, PasswordHash: "$2a$10$abcdefghijklmnopqrstuv",
 	}, "zh-CN")
+	if err != nil {
+		t.Fatalf("意外错误: %v", err)
+	}
 	m := testManifest("/about")
 	m.Access = meta
 	a, err := publish.NewArtifactWithEntries([]byte("<html>page</html>"), m, files)
@@ -319,7 +334,10 @@ func TestPageGuardEntriesFromDocument(t *testing.T) {
 }
 
 func TestBuildGuardEntriesUnknownTypeFailsClosed(t *testing.T) {
-	files, meta := BuildGuardEntries(&builder.AccessGuardSettings{Type: "sso"}, "zh-CN")
+	files, meta, err := BuildGuardEntries(&builder.AccessGuardSettings{Type: "sso"}, "zh-CN")
+	if err != nil {
+		t.Fatalf("意外错误: %v", err)
+	}
 	if meta == nil || files == nil {
 		t.Fatal("未知类型不能当作公开放行")
 	}

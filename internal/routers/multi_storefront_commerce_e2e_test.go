@@ -675,7 +675,7 @@ func TestMultiStorefrontAnalyticsAndSEO(t *testing.T) {
 
 		// 重复汇总两次验证幂等
 		for i := 0; i < 2; i++ {
-			if err := anModel.RollupSiteDay(ctx, proj.ID, dayStart, dayStart, dayEnd); err != nil {
+			if err := anModel.RollupSiteDay(ctx, proj.ID, []string{siteA.ID, siteB.ID}, dayStart, dayStart, dayEnd); err != nil {
 				t.Fatalf("RollupSiteDay iteration %d failed: %v", i, err)
 			}
 			if err := anModel.RollupDay(ctx, proj.ID, dayStart, dayStart, dayEnd); err != nil {

@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"go_wp/internal/middleware/adminctx"
@@ -18,6 +19,7 @@ import (
 	buildhttp "go_wp/internal/module/build/inbound/http"
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
+	contentcontract "go_wp/internal/module/content/contract"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
@@ -36,14 +38,20 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediaservice "go_wp/internal/module/media/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
+	navigationcontract "go_wp/internal/module/navigation/contract"
+	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navigationservice "go_wp/internal/module/navigation/service"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderservice "go_wp/internal/module/order/service"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
+	pagecontract "go_wp/internal/module/page/contract"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
+	productcontract "go_wp/internal/module/product/contract"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
@@ -59,6 +67,7 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/captcha"
+	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/realtime"
@@ -155,14 +164,52 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	pageSvc := w.pageSvc
 
 	w.inventories.Link(inventoryhttp.InventoryDeps{
-		Products:               products,
+		VariantOptions: func(ctx context.Context, projectID string) ([]inventoryhttp.VariantOptionItem, error) {
+			opts, err := products.ListAllVariantOptions(ctx, projectID)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]inventoryhttp.VariantOptionItem, 0, len(opts))
+			for _, o := range opts {
+				out = append(out, inventoryhttp.VariantOptionItem{
+					VariantID:   o.VariantID,
+					ProductID:   o.ProductID,
+					SKUCode:     o.SKUCode,
+					ProductName: o.ProductName,
+				})
+			}
+			return out, nil
+		},
 		VariantWarehouseStocks: products,
 	})
 	w.media.Link(mediaservice.MediaLinkDeps{
 		Page: pageSvc, Presentation: instances,
 	})
 	w.blocks.Link(blockhttp.BlockDeps{
-		Pages:           pageSvc,
+		ListStalePages: func(ctx context.Context, limit int) (*blockhttp.StalePageSummary, error) {
+			res, err := pageSvc.ListStalePages(ctx, &pagecontract.StalePageListReq{Limit: limit, Descending: true})
+			if err != nil || res == nil {
+				return nil, err
+			}
+			pages := make([]blockhttp.StalePageItem, 0, len(res.Pages))
+			for i := range res.Pages {
+				p := res.Pages[i]
+				pages = append(pages, blockhttp.StalePageItem{
+					ID:                 p.ID,
+					Path:               p.Path,
+					ProjectID:          p.ProjectID,
+					ProjectName:        p.ProjectName,
+					Published:          p.Published,
+					RebuildFailedStage: p.RebuildFailedStage,
+					RebuildFailedAt:    p.RebuildFailedAt,
+				})
+			}
+			return &blockhttp.StalePageSummary{
+				Pages:     pages,
+				Total:     res.Total,
+				Truncated: res.Truncated,
+			}, nil
+		},
 		StalePropagator: pageSvc.PropagateBlockStale,
 		ReferenceSources: &blockservice.BlockReferenceSources{
 			Projects: projects,
@@ -211,22 +258,75 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
 		Invalidator:     a.fanout,
 		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc, instances},
-		ReferencePort:   NewCompositeTemplateRefReader(pageSvc),
-		Products:        products,
-		Contents:        w.content.Service,
-		Assignables:     w.assignables,
+		ReferencePort:   NewCompositeTemplateRefReader(pageSvc, instances, projects),
+		SampleProductID: products.SampleProductID,
+		SampleArticleID: func(ctx context.Context, projectID string) (string, error) {
+			list, err := w.content.Service.List(ctx, &contentcontract.ListReq{ProjectID: projectID, EntityType: "article", Limit: 1})
+			if err != nil || len(list) == 0 {
+				return "", err
+			}
+			return list[0].ID, nil
+		},
+		Assignables: w.assignables,
 	})
 	w.artifacts.Service.Link(artifactservice.ArtifactLinkDeps{
-		ExternalContent:   PresentationExternalContentRefs(w.platform.DB),
-		ExternalContentTx: PresentationExternalContentRefsTx(w.platform.DB),
+		ExternalContent:   instances.ListReferencedArtifactHashes,
+		ExternalContentTx: instances.ListReferencedArtifactHashesTx,
 	})
+	if w.projects != nil && w.projects.Sites != nil {
+		w.projects.Sites.SetOnAppearanceChanged(func(ctx context.Context, projectID, siteID string) error {
+			pageIDs, err := pageSvc.MarkStaleForSite(ctx, projectID, siteID)
+			if err != nil {
+				return err
+			}
+			instIDs, err := instances.MarkStaleForSite(ctx, projectID, siteID)
+			if err != nil {
+				return err
+			}
+			if len(pageIDs) > 0 {
+				batch := append([]string(nil), pageIDs...)
+				go func() {
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
+								Error(nil, "站点外观变更后页面重建协程 panic")
+						}
+					}()
+					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+					defer cancel()
+					if rerr := pageSvc.RebuildStale(rctx, batch); rerr != nil {
+						logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
+							Error(rerr, "站点外观变更后页面重建失败")
+					}
+				}()
+			}
+			if len(instIDs) > 0 {
+				batch := append([]string(nil), instIDs...)
+				go func() {
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
+								Error(nil, "站点外观变更后实例重建协程 panic")
+						}
+					}()
+					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+					defer cancel()
+					if rerr := instances.RebuildStale(rctx, batch); rerr != nil {
+						logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
+							Error(rerr, "站点外观变更后实例重建失败")
+					}
+				}()
+			}
+			return nil
+		})
+	}
+	w.orders.Service.Link(orderservice.OrderLinkDeps{Customers: w.users.Service})
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: templates,
 		TemplateExistence:  templates,
 		LocaleRetire:       pageSvc,
 		Pages:              pageSvc,
 		Presentations:      instances,
-		Blocks:             blocks,
 		Dict:               w.sysconfig.Service,
 	})
 	w.users.Link(userhttp.UserDeps{
@@ -246,7 +346,13 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	})
 	if err := w.navigation.Link(navigationhttp.NavigationDeps{
 		Pages: pageSvc, Instances: instances,
-		Blocks: blocks, Contents: w.content.Service, Builds: w.builds.Service,
+		Blocks: blocks, Contents: w.content.Service,
+		PageStalePort:         pageSvc,
+		PresentationStalePort: instances,
+		MenuStaleEnqueuePort:  w.builds.Service,
+		ExtraSources: map[string]navigationservice.SourceKindProvider{
+			"product": productNavSourceProvider{products: products, instances: instances},
+		},
 	}); err != nil {
 		return err
 	}
@@ -321,6 +427,8 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	w.webhooks.RegisterTaskHandlers()
 	w.mail.RegisterTaskHandlers()
 	w.knowledge.RegisterTaskHandlers()
+	w.inventories.RegisterTaskHandlers()
+	w.comments.Service.RegisterTaskHandlers()
 	a.tasks = append(a.tasks, w.projects.Tasks()...)
 	a.tasks = append(a.tasks, w.analytics.Tasks()...)
 	a.tasks = append(a.tasks, w.ai.Tasks()...)
@@ -333,7 +441,6 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.media.Tasks()...)
 	a.tasks = append(a.tasks, w.page.Tasks()...)
 	a.tasks = append(a.tasks, w.presentations.Tasks()...)
-	a.tasks = append(a.tasks, w.inventories.Tasks()...)
 	a.tasks = append(a.tasks, w.orders.Tasks()...)
 	a.tasks = append(a.tasks, w.carts.Tasks()...)
 	a.tasks = append(a.tasks, w.fx.Tasks()...)
@@ -374,4 +481,85 @@ func (c compositeActionTargetRefReader) ListActionTargetReferences(ctx context.C
 		out = append(out, items...)
 	}
 	return out, nil
+}
+
+// productNavSourceProvider 在组合根向 navigation 的中性 SourceRegistry 注册商品来源（F018-f），
+// 避免 navigation 反向依赖 product 业务模块。
+type productNavSourceProvider struct {
+	products  productcontract.ProductService
+	instances presentationcontract.PresentationService
+}
+
+func (p productNavSourceProvider) urlMap(ctx context.Context, projectID string) map[string]string {
+	out := make(map[string]string)
+	if p.instances == nil || strings.TrimSpace(projectID) == "" {
+		return out
+	}
+	list, err := p.instances.List(ctx, &presentationcontract.ListReq{ProjectID: strings.TrimSpace(projectID), EntityType: "product"})
+	if err != nil {
+		return out
+	}
+	for _, ins := range list {
+		if ins != nil && ins.EntityID != "" && ins.URLPath != "" {
+			if _, ok := out[ins.EntityID]; !ok {
+				out[ins.EntityID] = ins.URLPath
+			}
+		}
+	}
+	return out
+}
+
+func (p productNavSourceProvider) ResolveBatch(ctx context.Context, projectID string, ids []string) (map[string]navigationcontract.ResolvedSource, error) {
+	out := make(map[string]navigationcontract.ResolvedSource, len(ids))
+	if p.products == nil || len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := p.products.ByIDs(ctx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
+	urls := p.urlMap(ctx, projectID)
+	for _, id := range ids {
+		r := rows[id]
+		if r == nil {
+			continue
+		}
+		out[id] = navigationcontract.ResolvedSource{Title: strings.TrimSpace(r.Name), URL: urls[id]}
+	}
+	return out, nil
+}
+
+func (p productNavSourceProvider) Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error) {
+	group := navigationcontract.SourceGroup{Type: "product", Title: navigationenums.SourceProduct}
+	if p.products == nil || strings.TrimSpace(projectID) == "" {
+		return group, nil
+	}
+	const pageSize = 100
+	urls := p.urlMap(ctx, projectID)
+	for page := 1; page <= 10; page++ {
+		res, err := p.products.List(ctx, &productcontract.ListReq{ProjectID: strings.TrimSpace(projectID), Page: page, Size: pageSize})
+		if err != nil || len(res) == 0 {
+			break
+		}
+		for _, it := range res {
+			if it == nil {
+				continue
+			}
+			label := strings.TrimSpace(it.Slug)
+			if label == "" {
+				label = it.ID
+			}
+			title := strings.TrimSpace(it.Name)
+			if title == "" {
+				title = label
+			}
+			group.Items = append(group.Items, navigationcontract.SourceCandidate{
+				ID: it.ID, Label: label, Title: title, URL: urls[it.ID],
+			})
+		}
+		if len(res) < pageSize {
+			break
+		}
+	}
+	return group, nil
 }

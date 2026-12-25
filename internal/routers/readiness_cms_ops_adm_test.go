@@ -91,7 +91,8 @@ func TestOPS005AnalyticsSummaryCanceledCtxAndInsertFailureReplay(t *testing.T) {
 		return n
 	}
 
-	// 场景 1：双工程缓冲后，用已取消 ctx 调 Summary(projA) → A、B 事件都应安全落库。
+	// 场景 1：双工程缓冲后，用已取消 ctx 调 Summary(projA) → FlushProject 立即持久化工程 A，
+	// 不拖慢工程 A 也不丢弃工程 B 缓冲（随后显式 Flush 确认 B 仍完整落库）。
 	_ = svc.Collect(ctx, &analyticsdto.CollectReq{ProjectID: projA, SiteID: siteA, Path: "/sum-a", Visitor: "v1"})
 	_ = svc.Collect(ctx, &analyticsdto.CollectReq{ProjectID: projB, SiteID: siteB, Path: "/sum-b", Visitor: "v2"})
 	canceledCtx, cancel := context.WithCancel(ctx)
@@ -100,16 +101,22 @@ func TestOPS005AnalyticsSummaryCanceledCtxAndInsertFailureReplay(t *testing.T) {
 	if got := countViews(projA, "/sum-a"); got != 1 {
 		t.Fatalf("Summary(canceledCtx) 后工程 A 应落库 1 条，实际 %d", got)
 	}
+	if err := svc.Flush(ctx); err != nil {
+		t.Fatalf("Flush after Summary(canceledCtx): %v", err)
+	}
 	if got := countViews(projB, "/sum-b"); got != 1 {
 		t.Fatalf("Summary(canceledCtx) 不得丢弃工程 B 事件，实际落库 %d", got)
 	}
 
-	// 场景 2：PathViews 同样不能因调用方 ctx 已取消而丢弃共享缓冲。
+	// 场景 2：PathViews 同样走 FlushProject(projA)，不因调用方 ctx 已取消而丢弃工程 A 或工程 B 缓冲。
 	_ = svc.Collect(ctx, &analyticsdto.CollectReq{ProjectID: projA, SiteID: siteA, Path: "/pv-a", Visitor: "v3"})
 	_ = svc.Collect(ctx, &analyticsdto.CollectReq{ProjectID: projB, SiteID: siteB, Path: "/pv-b", Visitor: "v4"})
 	_, _ = svc.PathViews(canceledCtx, &analyticsdto.PathViewsReq{ProjectID: projA, Paths: []string{"/pv-a"}})
 	if got := countViews(projA, "/pv-a"); got != 1 {
 		t.Fatalf("PathViews(canceledCtx) 后工程 A 应落库 1 条，实际 %d", got)
+	}
+	if err := svc.Flush(ctx); err != nil {
+		t.Fatalf("Flush after PathViews(canceledCtx): %v", err)
 	}
 	if got := countViews(projB, "/pv-b"); got != 1 {
 		t.Fatalf("PathViews(canceledCtx) 不得丢弃工程 B 事件，实际落库 %d", got)
@@ -216,7 +223,7 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 	searchStub := &captureSearchReader{}
 	searchHandle := contenthttp.NewContentPublicHandle(searchStub)
 	cmtStub := &captureCommentSvc{}
-	cmtHandle := commenthttp.NewHandle(cmtStub, nil, nil)
+	cmtHandle := commenthttp.NewHandle(cmtStub, nil)
 	r := web.New(nil)
 	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { setHostScope(c); c.Next() })

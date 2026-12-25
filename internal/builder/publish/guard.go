@@ -11,9 +11,9 @@ import (
 
 const guardMetaVersion = 1
 
-func BuildGuardEntries(access *builder.AccessGuardSettings, lang string) (files map[string][]byte, meta *publish.ManifestAccess) {
+func BuildGuardEntries(access *builder.AccessGuardSettings, lang string) (files map[string][]byte, meta *publish.ManifestAccess, err error) {
 	if access.IsPublic() {
-		return nil, nil
+		return nil, nil, nil
 	}
 	kind := access.TypeOrDefault()
 	gm := publish.GuardMeta{
@@ -28,13 +28,12 @@ func BuildGuardEntries(access *builder.AccessGuardSettings, lang string) (files 
 
 	metaJSON, err := json.Marshal(gm)
 	if err != nil {
-
-		return nil, nil
+		return nil, nil, fmt.Errorf("序列化访问守卫元数据失败: %w", err)
 	}
 	return map[string][]byte{
 		publish.GuardPageFileName: publish.RenderGuardPage(gm, publish.GuardBackPlaceholder, false),
 		publish.GuardMetaFileName: metaJSON,
-	}, &publish.ManifestAccess{Type: kind}
+	}, &publish.ManifestAccess{Type: kind}, nil
 }
 
 func PageGuardEntries(docJSON []byte, lang string) (map[string][]byte, *publish.ManifestAccess, error) {
@@ -45,6 +44,5 @@ func PageGuardEntries(docJSON []byte, lang string) (map[string][]byte, *publish.
 	if page == nil {
 		return nil, nil, fmt.Errorf("页面文档为空")
 	}
-	files, meta := BuildGuardEntries(page.Settings.Access, lang)
-	return files, meta, nil
+	return BuildGuardEntries(page.Settings.Access, lang)
 }

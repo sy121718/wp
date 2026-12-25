@@ -4,7 +4,6 @@ import (
 	"context"
 
 	adminhttp "go_wp/internal/module/admin/inbound/http"
-	"go_wp/internal/module/admin/outbound/assignables"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
 	blueprinthttp "go_wp/internal/module/blueprint/inbound/http"
 	buildhttp "go_wp/internal/module/build/inbound/http"
@@ -29,7 +28,7 @@ import (
 func (a *assembly) installFoundation(w *moduleWiring) {
 	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Platform: w.platform, DevMode: w.debug})
 	a.attachAdminGroups(w)
-	w.assignables = assignables.New(w.admin.Service)
+	w.assignables = w.admin.Service
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
 	a.hostRegistry = w.projects.HostRegistry

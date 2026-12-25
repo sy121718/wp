@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"strings"
 	mailservice "go_wp/internal/module/mail/service"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
@@ -42,8 +43,28 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{
 		Platform: w.platform, Projects: w.projects.Service,
-		// 会员归属页把 userId 显示成可读客户：跨模块只读走 user 的 contract 端口。
-		Customers: w.users.Service,
+		// 会员归属页把 userId 显示成可读客户：通过组合根回调避免 membership 反向依赖 user 模块。
+		Customers: func(ctx context.Context, ids []uint64) (map[uint64]membershiphttp.CustomerLabel, error) {
+			got, err := w.users.Service.ByIDs(ctx, ids)
+			if err != nil {
+				return nil, err
+			}
+			out := make(map[uint64]membershiphttp.CustomerLabel, len(got))
+			for id, basic := range got {
+				if basic == nil {
+					continue
+				}
+				name := strings.TrimSpace(basic.DisplayName)
+				if name == "" {
+					name = strings.TrimSpace(basic.Nickname)
+				}
+				if name == "" {
+					name = strings.TrimSpace(basic.Username)
+				}
+				out[id] = membershiphttp.CustomerLabel{Name: name, Email: basic.Email}
+			}
+			return out, nil
+		},
 	})
 	members := w.membership.Service
 

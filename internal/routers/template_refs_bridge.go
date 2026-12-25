@@ -8,17 +8,30 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/rls"
 )
 
-// compositeTemplateRefReader 在组合根汇总所有引用 content_templates / content_template_versions
-// 的事务内读口（页面草稿/历史/依赖、展示实例、站点默认绑定、文档快照），供模板删除保护使用。
+// compositeTemplateRefReader 在组合根汇总外部模块引用 content_templates / content_template_versions
+// 的事务内契约读口（页面草稿/历史/依赖、展示实例、文档快照、工程主题），供模板删除保护使用。
+// site_template_bindings 属 contenttemplate 自表，已下沉至其 delete 事务内直接校验。
 type compositeTemplateRefReader struct {
-	pages pagecontract.TemplateRefTxReader
+	pages         pagecontract.TemplateRefTxReader
+	presentations presentationcontract.TemplateRefTxReader
+	projects      projectcontract.ThemeTemplateRefTxReader
 }
 
-func NewCompositeTemplateRefReader(pages pagecontract.TemplateRefTxReader) contenttemplatecontract.TemplateReferenceTxReader {
-	return &compositeTemplateRefReader{pages: pages}
+func NewCompositeTemplateRefReader(
+	pages pagecontract.TemplateRefTxReader,
+	presentations presentationcontract.TemplateRefTxReader,
+	projects projectcontract.ThemeTemplateRefTxReader,
+) contenttemplatecontract.TemplateReferenceTxReader {
+	return &compositeTemplateRefReader{
+		pages:         pages,
+		presentations: presentations,
+		projects:      projects,
+	}
 }
 
 func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Context, tx *gorm.DB, projectID string,
@@ -51,57 +64,25 @@ func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Contex
 		}
 	}
 
-	if len(query.TemplateIDs) > 0 {
-		// 硬外键未设 ON DELETE，即使展示实例已软删仍会阻塞模板删除，因此不按 deleted_at 过滤（BUG-063）。
-		var instances []struct {
-			ID         string
-			TemplateID string
-			URLPath    string
-			EntityType string
-		}
-		if err := tx.WithContext(ctx).Table("presentation_instances").
-			Select("id, template_id, url_path, entity_type").
-			Where("project_id = ? AND template_id IN ?", projectID, query.TemplateIDs).
-			Order("id ASC").Scan(&instances).Error; err != nil {
+	if r.presentations != nil && (len(query.TemplateIDs) > 0 || len(query.VersionIDs) > 0) {
+		presRefs, err := r.presentations.ListTemplateRefsTx(ctx, tx, projectID, query.TemplateIDs, query.VersionIDs)
+		if err != nil {
 			return nil, err
 		}
-		for _, inst := range instances {
+		for _, ref := range presRefs {
 			out = append(out, contenttemplatecontract.TemplateReferenceRow{
-				TemplateID: inst.TemplateID,
+				TemplateID: ref.TemplateID,
 				Kind:       contenttemplatecontract.TemplateReferenceKindInstance,
-				EntityID:   inst.ID,
-				Label:      inst.URLPath,
-				Detail:     inst.EntityType,
+				EntityID:   ref.EntityID,
+				Label:      ref.Label,
+				Detail:     ref.Detail,
 			})
 		}
+	}
 
-		// 检查工程主题 settings 中绑定的结构模板（headerTemplateId / footerTemplateId / slotTemplates.*）（BUG-062）。
-		var themeRefs []struct {
-			ID         string
-			Name       string
-			Slot       string
-			TemplateID string
-		}
-		if err := tx.WithContext(ctx).Raw(`
-			SELECT t.id, t.name, ref.slot, ref.template_id
-			FROM public.themes t
-			CROSS JOIN LATERAL (
-				SELECT 'headerTemplateId' AS slot, t.settings->>'headerTemplateId' AS template_id
-				UNION ALL
-				SELECT 'footerTemplateId' AS slot, t.settings->>'footerTemplateId' AS template_id
-				UNION ALL
-				SELECT kv.key AS slot, kv.value AS template_id
-				FROM jsonb_each_text(
-					CASE WHEN jsonb_typeof(t.settings->'slotTemplates') = 'object'
-						THEN t.settings->'slotTemplates' ELSE '{}'::jsonb END
-				) AS kv(key, value)
-			) AS ref
-			WHERE t.project_id = ?
-			  AND ref.template_id IS NOT NULL
-			  AND ref.template_id <> ''
-			  AND ref.template_id IN ?
-			ORDER BY t.id ASC, ref.slot ASC
-		`, projectID, query.TemplateIDs).Scan(&themeRefs).Error; err != nil {
+	if r.projects != nil && len(query.TemplateIDs) > 0 {
+		themeRefs, err := r.projects.ListThemeTemplateRefsTx(ctx, tx, projectID, query.TemplateIDs)
+		if err != nil {
 			return nil, err
 		}
 		for _, tr := range themeRefs {
@@ -111,53 +92,6 @@ func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Contex
 				EntityID:   tr.ID,
 				Label:      tr.Name,
 				Detail:     tr.Slot,
-			})
-		}
-
-		var bindings []struct {
-			SiteID       string
-			TemplateID   string
-			EntityType   string
-			TemplateRole string
-		}
-		if err := tx.WithContext(ctx).Table("site_template_bindings").
-			Select("site_id, template_id, entity_type, template_role").
-			Where("project_id = ? AND template_id IN ?", projectID, query.TemplateIDs).
-			Order("site_id ASC, entity_type ASC, template_role ASC").Scan(&bindings).Error; err != nil {
-			return nil, err
-		}
-		for _, b := range bindings {
-			out = append(out, contenttemplatecontract.TemplateReferenceRow{
-				TemplateID: b.TemplateID,
-				Kind:       contenttemplatecontract.TemplateReferenceKindTheme,
-				EntityID:   b.SiteID,
-				Label:      b.EntityType + "/" + b.TemplateRole,
-				Detail:     "site_template_bindings",
-			})
-		}
-	}
-
-	if len(query.VersionIDs) > 0 {
-		var snaps []struct {
-			ID                     string
-			PresentationInstanceID string
-			TemplateID             string
-		}
-		if err := tx.WithContext(ctx).Table("document_snapshots AS s").
-			Select("s.id, s.presentation_instance_id, v.template_id").
-			Joins("JOIN content_template_versions AS v ON v.id = s.source_template_version_id").
-			Where("s.source_template_version_id IN ?", query.VersionIDs).
-			Where("EXISTS (SELECT 1 FROM presentation_instances AS p WHERE p.id = s.presentation_instance_id AND p.project_id = ?)", projectID).
-			Order("s.id ASC").Scan(&snaps).Error; err != nil {
-			return nil, err
-		}
-		for _, s := range snaps {
-			out = append(out, contenttemplatecontract.TemplateReferenceRow{
-				TemplateID: s.TemplateID,
-				Kind:       contenttemplatecontract.TemplateReferenceKindInstance,
-				EntityID:   s.PresentationInstanceID,
-				Label:      "document_snapshot",
-				Detail:     s.ID,
 			})
 		}
 	}

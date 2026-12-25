@@ -262,7 +262,7 @@ func TestMultiStorefrontEndToEndDB(t *testing.T) {
 		}
 	}
 	for i := 0; i < 2; i++ { // 连续执行两次验证幂等
-		if err := anModel.RollupSiteDay(ctx, projA.ID, dayStart, dayStart, dayEnd); err != nil {
+		if err := anModel.RollupSiteDay(ctx, projA.ID, []string{siteA.ID, siteB.ID}, dayStart, dayStart, dayEnd); err != nil {
 			t.Fatalf("RollupSiteDay iteration %d failed: %v", i, err)
 		}
 	}

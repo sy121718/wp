@@ -16,6 +16,7 @@ func TestPaymentSDKPolicyOnlyAppliesToVisitorResponse(t *testing.T) {
 	router.Use(middleware.SecurityHeadersMiddleware())
 	handler := func(c *web.Ctx) { c.WriteHeader(http.StatusOK) }
 	router.GET("/", allowVisitorPaymentSDK, handler)
+	router.GET("/double", allowVisitorPaymentSDK, allowVisitorPaymentSDK, handler)
 	router.GET("/admin", handler)
 
 	for _, tc := range []struct {
@@ -23,6 +24,7 @@ func TestPaymentSDKPolicyOnlyAppliesToVisitorResponse(t *testing.T) {
 		visitor bool
 	}{
 		{"/", true},
+		{"/double", true},
 		{"/admin", false},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
