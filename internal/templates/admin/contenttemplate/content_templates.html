@@ -106,7 +106,7 @@
         {{end}}
         </form>
         {{end}}
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("tplColActions", "操作")' :ariaLabel='t("tplTableAria", "内容模板列表")'>
+        <table x-table check-form="ct-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("tplColActions", "操作")' :ariaLabel='t("tplTableAria", "内容模板列表")'>
 <template x-slot="head">
     <th t="tplColName">名称</th>
     <th t="tplColType">类型</th>

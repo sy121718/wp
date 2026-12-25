@@ -11,6 +11,10 @@ import (
 func TestTableScopeDiagnostics(t *testing.T) {
 	for _, src := range []string{
 		`<table x-table></table>`,
+		`<table x-table check-form=""><template x-slot="head"><th>A</th></template></table>`,
+		`<table x-table check-form="bad id"><template x-slot="head"><th>A</th></template></table>`,
+		`<table x-table :check-form=".ID"><template x-slot="head"><th>A</th></template></table>`,
+		`<table x-table check-form="{{.ID}}"><template x-slot="head"><th>A</th></template></table>`,
 		`<table x-table actions="off"><template x-slot="head"><th>A</th></template></table>`,
 		`<td x-row-actions></td>`,
 		`<td x-row-check value="1" name=""></td>`,

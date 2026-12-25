@@ -326,7 +326,8 @@ func TestCouponPageRendersLabelsForNumberAndRemarkFields(t *testing.T) {
 	}
 }
 
-func TestContentTemplatesPageRendersGroupedEntitySelect(t *testing.T) {
+func contentTableFixture(t *testing.T) string {
+	t.Helper()
 	data := groupDData(map[string]any{
 		"Ready": true, "SelectedProject": "pr1", "Projects": groupDProjects(),
 		"EntityType": "", "Err": facing.Msg{}, "ImpactNote": facing.Msg{}, "ImpactAvailable": true,
@@ -341,7 +342,11 @@ func TestContentTemplatesPageRendersGroupedEntitySelect(t *testing.T) {
 			RefInstances: []contenttemplatedto.TemplateInstanceRefResp{},
 		}},
 	})
-	out := renderAdminPage(t, "content_templates.html", data)
+	return renderAdminPage(t, "content_templates.html", data)
+}
+
+func TestContentTemplatesPageRendersGroupedEntitySelect(t *testing.T) {
+	out := contentTableFixture(t)
 
 	if got := strings.Count(out, "<optgroup"); got != 2 {
 		t.Fatalf("渲染后应有 2 个 optgroup，实际 %d", got)

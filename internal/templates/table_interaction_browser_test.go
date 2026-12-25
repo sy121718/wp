@@ -52,3 +52,21 @@ func TestMenuTreeTableBrowser(t *testing.T) {
 	}
 	assertNoRuntimeIssues(t, s)
 }
+
+func TestContentTableBrowser(t *testing.T) {
+	s := openTablePage(t, contentTableFixture(t))
+	issue, err := browser.Eval[string](s, `(()=>{
+ const form=document.getElementById('ct-bulk-form'),all=document.querySelector('[data-check-all]'),item=document.querySelector('[data-check-item]');
+ if(!form||all.form!==form||item.form!==form)return '全选或勾选没有绑定批量删除表单';
+ const ids=()=>new FormData(form).getAll('ids');
+ all.click();
+ if(!item.checked||ids().join()!=='t1')return '全选未正确提交模板 ID';
+ item.click();
+ if(all.checked||ids().length)return '取消勾选未同步全选';
+ return '';
+ })()`)
+	if err != nil || issue != "" {
+		t.Fatalf("模板批量选择失败 %s %v", issue, err)
+	}
+	assertNoRuntimeIssues(t, s)
+}
