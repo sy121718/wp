@@ -16,8 +16,7 @@
             <form class="filter-fields" method="get" action="{{ safeURL((baseHref)) }}" data-auto-filter>
                 <div class="filter-field">
                     <div x-date-range>
-                        <label class="sr-only" for="ai-audit-from" t="uiFilterFrom">开始日期</label>
-                        <input type="date" class="form-input date-filter-date" id="ai-audit-from" name="from" :value="f.From">
+                        <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-audit-from" name="from" :value="f.From">
                         <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                         <input type="date" class="form-input date-filter-date" id="ai-audit-to" name="to" :value="f.To">
                         <label class="sr-only" for="ai-audit-to" t="uiFilterTo">结束日期</label>

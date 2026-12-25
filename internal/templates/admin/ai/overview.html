@@ -17,8 +17,7 @@
         <div class="filter-bar">
             <form method="get" action="/admin/ai/overview" class="filter-fields" data-auto-filter>
                 <div x-date-range>
-                    <label class="sr-only" for="ai-overview-from" t="uiFilterFrom">开始日期</label>
-                    <input type="date" class="form-input date-filter-date" id="ai-overview-from" name="from" :value="f.From">
+                    <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-overview-from" name="from" :value="f.From">
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                     <input type="date" class="form-input date-filter-date" id="ai-overview-to" name="to" :value="f.To">
                     <label class="sr-only" for="ai-overview-to" t="uiFilterTo">结束日期</label>

@@ -17,8 +17,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/tasks">
-                <label class="sr-only" for="task-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="task-project" name="project">
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="task-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
