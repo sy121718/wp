@@ -180,13 +180,13 @@ html[data-showcase-reduced="1"] {
     cursor: pointer;
 }
 .sc-dual-host--inspector .wb-seg-btn.is-active {
-    background: var(--sky-c-primary, #1f2937);
+    background: var(--sky-c-primary, #3d444f);
     color: #fff;
-    border-color: var(--sky-c-primary, #1f2937);
+    border-color: var(--sky-c-primary, #3d444f);
 }
 .sc-dual-host--inspector .wb-seg-btn:focus-visible,
 .sc-dual-host--inspector .wb-field input:focus-visible {
-    outline: 2px solid var(--sky-c-primary, #1f2937);
+    outline: 2px solid var(--sky-c-primary, #3d444f);
     outline-offset: 1px;
 }
 .sc-dual-host--inspector .wb-range-row {
