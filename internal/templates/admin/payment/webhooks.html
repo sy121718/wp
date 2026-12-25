@@ -36,7 +36,15 @@
                 <td data-label="{{t("payTime", "时间")}}">{{formatTime(row.CreateTime)}}</td>
                 <td data-label="{{t("payOrder", "订单号")}}"><code>{{row.OrderNo}}</code></td>
                 <td data-label="{{t("payChannel", "通道")}}">{{row.Driver}}</td>
-                <td data-label="{{t("payDirection", "方向")}}">{{if row.Direction == "webhook"}}{{t("payDirWebhook", "回调")}}{{else if row.Direction == "external_report"}}{{t("payDirReport", "外部上报")}}{{else if row.Direction == "return"}}{{t("payDirReturn", "支付回跳")}}{{else if row.Direction == "outbound_api"}}{{t("payDirApi", "主动调用")}}{{else}}{{row.Direction}}{{end}}</td>
+                <td t:data-label="payDirection|方向">
+                    <template x-switch="row.Direction">
+                        <template x-case="webhook">{{t("payDirWebhook", "回调")}}</template>
+                        <template x-case="external_report">{{t("payDirReport", "外部上报")}}</template>
+                        <template x-case="return">{{t("payDirReturn", "支付回跳")}}</template>
+                        <template x-case="outbound_api">{{t("payDirApi", "主动调用")}}</template>
+                        <template x-default>{{row.Direction}}</template>
+                    </template>
+                </td>
                 <td data-label="{{t("payStatus", "状态")}}">
                     {* 只有网关打进来的回调 / 上报才有「验签」；主动调用看 HTTP 状态，回跳单看是否成功返回。 *}
                     {{if row.Direction == "webhook" || row.Direction == "external_report"}}
@@ -50,9 +58,9 @@
                 </td>
                 <td data-label="{{t("payLatency", "耗时（毫秒）")}}">{{row.LatencyMS}}</td>
                 <td x-row-actions>
-                    <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
-                            data-drawer-src="{{ safeURL(sprintf("/admin/payments/webhooks/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
-                            data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost" type="button" size="wide"
+                            :src='queryURL("/admin/payments/webhooks/detail", "project", .Query.ProjectID, "id", row.ID)'
+                            t:title="payDetail|详情" t="payDetail">详情</button>
                 </td>
             </tr>
             {{end}}

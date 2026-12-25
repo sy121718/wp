@@ -20,7 +20,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		{
 			file: "settings.html",
 			contains: []string{
-				`/admin/payments/settings/form?project=`,
+				`queryURL("/admin/payments/settings/form", "project"`,
 				`/admin/payments/settings/test`,
 				`data-write`, `{{csrfField()}}`,
 				`{{t(ch.LabelKey, ch.Title)}}`,
@@ -32,7 +32,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 				`<table x-table`, `x-row-actions`, `x-empty-cell`,
 				`{{row.Currency}} {{row.AmountText}}`,
 				`{{formatTime(row.CreateTime)}}`,
-				`/admin/payments/transactions/detail?project=`,
+				`queryURL("/admin/payments/transactions/detail", "project"`,
 			},
 			absent: []string{`money(row.AmountMinor`},
 		},
@@ -40,7 +40,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 			file: "webhooks.html",
 			contains: []string{
 				`<table x-table`, `x-empty-cell`, `{{formatTime(row.CreateTime)}}`,
-				`/admin/payments/webhooks/detail?project=`,
+				`queryURL("/admin/payments/webhooks/detail", "project"`,
 			},
 			// 列表页不再铺报文原文：原文只在详情抽屉里展示。
 			absent: []string{`{{row.PayloadText}}`},

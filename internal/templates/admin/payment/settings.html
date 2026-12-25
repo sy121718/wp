@@ -46,15 +46,24 @@
             <p class="hint">{{badge("warning", t("mockpay", "模拟支付"))}} {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
             {{end}}
             <dl class="payment-channel-facts">
-                <div><dt>{{t("payCurrencies", "支持币种")}}</dt><dd>{{if len(ch.Currencies) > 0}}{{range i, cur := ch.Currencies}}{{if i > 0}}, {{end}}{{cur}}{{end}}{{else}}{{t("payCurrAll", "全部（币种未限制）")}}{{end}}</dd></div>
+                <div>
+                    <dt t="payCurrencies">支持币种</dt>
+                    <dd>
+                        {{if len(ch.Currencies) > 0}}
+                            {{range i, cur := ch.Currencies}}{{if i > 0}}, {{end}}{{cur}}{{end}}
+                        {{else}}
+                            {{t("payCurrAll", "全部（币种未限制）")}}
+                        {{end}}
+                    </dd>
+                </div>
                 <div><dt>{{t("payBps", "费率（万分比）")}}</dt><dd>{{ch.FeeRateBPS}}</dd></div>
                 <div><dt>{{t("payFixed", "固定手续费")}}</dt><dd>{{money(ch.FeeFixedCents, "")}}</dd></div>
                 <div><dt>{{t("payLimits", "金额区间")}}</dt><dd>{{money(ch.MinAmount, "")}} ~ {{if ch.MaxAmount > 0}}{{money(ch.MaxAmount, "")}}{{else}}{{t("payNoLimit", "不限")}}{{end}}</dd></div>
             </dl>
             <div class="payment-channel-actions">
-                <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&code=%s", selectedProject, ch.Code)) }}"
-                        data-drawer-title="{{t(ch.LabelKey, ch.Title)}}">{{t("payConfigure", "配置")}}</button>
+                <button x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
+                        :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "code", ch.Code)'
+                        :title='t(ch.LabelKey, ch.Title)' t="payConfigure">配置</button>
                 {{if canAccess("/admin/payments/settings/test", "POST")}}
                 <form method="post" action="/admin/payments/settings/test" data-write
                       data-write-target="result" data-write-swap="innerHTML">
@@ -83,9 +92,9 @@
                     <span class="payment-channel-name">{{t(driver.LabelKey, driver.Title)}}</span>
                     <code class="payment-channel-code">{{driver.Driver}}</code>
                 </header>
-                <button class="btn btn-sm" type="button" data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&driver=%s", selectedProject, driver.Driver)) }}"
-                        data-drawer-title="{{t(driver.LabelKey, driver.Title)}}">{{t("payConfigure", "配置")}}</button>
+                <button x-drawer-trigger class="btn btn-sm" type="button" size="wide"
+                        :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "driver", driver.Driver)'
+                        :title='t(driver.LabelKey, driver.Title)' t="payConfigure">配置</button>
             </article>
             {{end}}
         </div>

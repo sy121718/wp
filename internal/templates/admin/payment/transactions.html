@@ -42,13 +42,29 @@
                 <td data-label="{{t("payTime", "时间")}}">{{formatTime(row.CreateTime)}}</td>
                 <td data-label="{{t("payOrder", "订单号")}}"><code>{{row.OrderNo}}</code></td>
                 <td data-label="{{t("payChannel", "通道")}}">{{row.ChannelCode}} <span class="hint">{{row.Driver}}</span></td>
-                <td data-label="{{t("payKind", "类型")}}">{{if row.Kind == "charge"}}{{t("payKindCharge", "支付")}}{{else if row.Kind == "refund"}}{{t("payKindRefund", "退款")}}{{else}}{{row.Kind}}{{end}}</td>
-                <td data-label="{{t("payStatus", "状态")}}">{{if row.Status == "succeeded"}}{{badge("success", t("payStOk", "成功"))}}{{else if row.Status == "pending"}}{{badge("info", t("payStPending", "处理中"))}}{{else if row.Status == "requires_action"}}{{badge("warning", t("payStAction", "待操作"))}}{{else if row.Status == "failed"}}{{badge("danger", t("payStFail", "失败"))}}{{else if row.Status == "cancelled"}}{{badge("mute", t("payStCancel", "已取消"))}}{{else}}{{row.Status}}{{end}}{{if row.ErrorCode}} <span class="hint">{{row.ErrorCode}}</span>{{end}}</td>
+                <td t:data-label="payKind|类型">
+                    <template x-switch="row.Kind">
+                        <template x-case="charge">{{t("payKindCharge", "支付")}}</template>
+                        <template x-case="refund">{{t("payKindRefund", "退款")}}</template>
+                        <template x-default>{{row.Kind}}</template>
+                    </template>
+                </td>
+                <td t:data-label="payStatus|状态">
+                    <template x-switch="row.Status">
+                        <template x-case="succeeded">{{badge("success", t("payStOk", "成功"))}}</template>
+                        <template x-case="pending">{{badge("info", t("payStPending", "处理中"))}}</template>
+                        <template x-case="requires_action">{{badge("warning", t("payStAction", "待操作"))}}</template>
+                        <template x-case="failed">{{badge("danger", t("payStFail", "失败"))}}</template>
+                        <template x-case="cancelled">{{badge("mute", t("payStCancel", "已取消"))}}</template>
+                        <template x-default>{{row.Status}}</template>
+                    </template>
+                    {{if row.ErrorCode}} <span class="hint">{{row.ErrorCode}}</span>{{end}}
+                </td>
                 <td data-label="{{t("payAmount", "金额")}}">{{row.Currency}} {{row.AmountText}}</td>
                 <td x-row-actions>
-                    <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
-                            data-drawer-src="{{ safeURL(sprintf("/admin/payments/transactions/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
-                            data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost" type="button" size="wide"
+                            :src='queryURL("/admin/payments/transactions/detail", "project", .Query.ProjectID, "id", row.ID)'
+                            t:title="payDetail|详情" t="payDetail">详情</button>
                 </td>
             </tr>
             {{end}}
