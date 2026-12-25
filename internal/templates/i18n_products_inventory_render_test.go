@@ -58,6 +58,12 @@ func groupDData(extra map[string]any) map[string]any {
 		"canAccess": func(path string, method ...string) bool {
 			return true
 		},
+		"resource": func(u, m string) *view.Resource {
+			if m == "GET" || m == "POST" {
+				return &view.Resource{URL: u, Title: u}
+			}
+			return nil
+		},
 
 		"FilterKeyword": "", "FilterStatus": "", "Page": 1, "Limit": 20, "Total": 0,
 
