@@ -158,10 +158,12 @@ func TestArticleCategoriesPageTableDrawerAndFormOwnership(t *testing.T) {
 	for _, want := range []string{
 		`data-drawer-open`, `data-drawer-src="/admin/article-categories/new?projectId=pr1"`,
 		`class="col-actions">操作<`,
+		`data-drawer-title="新建分类"`,
 		`id="artcat-del-cat-1"`, `action="/admin/article-categories/delete"`, `data-confirm=`,
 		`form="artcat-del-cat-1"`,
 		`name="ids" value="cat-1"`, `data-check-all`,
-		`data-write-target="result"`,
+		`data-write-target="result"`, `data-write-swap="innerHTML"`, `data-write-reload`,
+		`data-write-result`, `data-write-status`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("文章分类页（全权限）缺少 %q", want)
