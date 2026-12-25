@@ -16,8 +16,7 @@
             {{end}}
             {{if len(.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/imbot/reports">
-                <label class="sr-only" for="imbot-report-project">{{ t("imRptProject", "所属站点") }}</label>
-                <select class="form-select" id="imbot-report-project" name="project" data-auto-submit>
+                <select x-filter-field sr-only t:label="imRptProject|所属站点" class="form-select" id="imbot-report-project" name="project" data-auto-submit>
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}
