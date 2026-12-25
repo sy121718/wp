@@ -105,7 +105,15 @@
                 {* 判据用契约里的显式布尔 HasOrders（0 单 + 0 元与「查不到」在数字上无法区分），
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
                    （订单页靠这个参数展开详情，不新开路由）。 *}
-                <dd>{{if .HasOrders}}<a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID) }}"><code>{{.LastOrderNo}}</code></a> · {{if isset(.LastOrderStatusKey)}}{{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}} · {{dateTime(.LastOrderTime)}}{{else}}{{ t("custOrdNoOrder", "这个客户在当前工程里还没有下过单。") }}{{end}}</dd>
+                <dd>
+                    {{if .HasOrders}}
+                        <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID) }}"><code>{{.LastOrderNo}}</code></a>
+                        · {{if isset(.LastOrderStatusKey)}}{{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}}
+                        · {{dateTime(.LastOrderTime)}}
+                    {{else}}
+                        {{ t("custOrdNoOrder", "这个客户在当前工程里还没有下过单。") }}
+                    {{end}}
+                </dd>
             </div>
         </dl>
         {{end}}

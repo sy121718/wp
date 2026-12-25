@@ -52,7 +52,12 @@
                         {{range _, c := r.Cells}}
                         {* 未到达的月份留空：0% 会被读成「这个月一个人都没回来」，那是另一回事。 *}
                         {{if c.Reached}}
-                        <td class="col-num{{if c.RetentionRatePct >= 40}} cohort-heat-4{{else if c.RetentionRatePct >= 20}} cohort-heat-3{{else if c.RetentionRatePct >= 10}} cohort-heat-2{{else if c.RetentionRatePct > 0}} cohort-heat-1{{end}}" title="{{c.Month}}" data-label="{{c.Month}}">{{ fixed(c.RetentionRatePct, 1) }}%<div class="text-mute text-sm">{{c.ActiveCustomers}}</div></td>
+                        {{heatClass := ""}}
+                        {{if c.RetentionRatePct >= 40}}{{heatClass = " cohort-heat-4"}}
+                        {{else if c.RetentionRatePct >= 20}}{{heatClass = " cohort-heat-3"}}
+                        {{else if c.RetentionRatePct >= 10}}{{heatClass = " cohort-heat-2"}}
+                        {{else if c.RetentionRatePct > 0}}{{heatClass = " cohort-heat-1"}}{{end}}
+                        <td class="col-num{{heatClass}}" title="{{c.Month}}" data-label="{{c.Month}}">{{ fixed(c.RetentionRatePct, 1) }}%<div class="text-mute text-sm">{{c.ActiveCustomers}}</div></td>
                         {{else}}
                         <td class="col-num text-mute" title="{{c.Month}}" data-label="{{c.Month}}">—</td>
                         {{end}}

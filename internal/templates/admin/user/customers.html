@@ -149,8 +149,8 @@
  <template x-slot="actions">
  <p data-write-status role="status" aria-live="polite"></p>
         {{if canCreate}}
-        <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
-                data-drawer-src="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
+        <button x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
+                src="/admin/customers/new" t:title="custCreate|新建客户">＋ <span t="custCreate">新建客户</span></button>
         {{end}}
  </template>
         {{if canAccess("/api/user/customer/export", "GET")}}
