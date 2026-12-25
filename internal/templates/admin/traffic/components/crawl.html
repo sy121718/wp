@@ -31,8 +31,6 @@
                               t:confirm="trfCrawlCnlAsk|中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。" reload>
                             <input type="hidden" name="project" value="{{pid}}">
                             <input type="hidden" name="run_id" value="{{r.ID}}">
-                            <div data-write-result hidden></div>
-                            <p class="form-hint" data-write-status role="status" hidden></p>
                             <button type="submit" class="btn btn-ghost">{{t("trfCrawlCancel", "取消")}}</button>
                         </form>
                         {{end}}
