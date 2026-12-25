@@ -191,10 +191,12 @@ func newShowcaseHandler() (http.Handler, error) {
 			}
 			title := spec.TitleZH
 			summary := spec.SummaryZH
+			composed := spec.ComposedZH
 			keyboard := spec.KeyboardZH
 			if lang == "en-US" {
 				title = spec.TitleEN
 				summary = spec.SummaryEN
+				composed = spec.ComposedEN
 				keyboard = spec.KeyboardEN
 			}
 			items = append(items, renderedItem{
@@ -204,8 +206,9 @@ func newShowcaseHandler() (http.Handler, error) {
 				Title:     title,
 				Summary:   summary,
 				HTML:      buf.String(),
+				Minimal:   spec.Minimal,
 				Source:    strings.TrimSpace(string(raw)),
-				Composed:  spec.Composed,
+				Composed:  composed,
 				States:    strings.Join(spec.States, " · "),
 				Attrs:     strings.Join(spec.Attrs, ", "),
 				Keyboard:  keyboard,
@@ -268,6 +271,11 @@ func newShowcaseHandler() (http.Handler, error) {
 	mux.HandleFunc("POST /showcase/mock-write", func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		hit := writeHits.Add(1)
+		lang := r.PostFormValue("lang")
+		if lang == "" {
+			lang = r.URL.Query().Get("lang")
+		}
+		isEN := lang == "en-US"
 		mode := r.PostFormValue("mode")
 		if mode == "" {
 			mode = r.URL.Query().Get("mode")
@@ -279,34 +287,43 @@ func newShowcaseHandler() (http.Handler, error) {
 		w.Header().Set("X-UI-Action", "1")
 		switch mode {
 		case "403":
+			msg := "模拟 403：无权保存，当前输入已保留"
+			if isEN {
+				msg = "Simulated 403: forbidden, current input preserved"
+			}
 			w.WriteHeader(http.StatusForbidden)
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"code":    403,
-				"message": "模拟 403：无权保存，当前输入已保留",
-			})
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 403, "message": msg})
 		case "field-error":
+			msg := "模拟校验失败，请修正标红字段"
+			fieldMsg := "标题至少需要 4 个字符"
+			if isEN {
+				msg = "Simulated validation error, please check highlighted fields"
+				fieldMsg = "Title must be at least 4 characters"
+			}
 			w.WriteHeader(http.StatusUnprocessableEntity)
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"code":    422,
-				"message": "模拟校验失败，请修正标红字段",
+				"message": msg,
 				"data": map[string]any{
 					"fields": map[string]string{
-						"title": "标题至少需要 4 个字符",
+						"title": fieldMsg,
 					},
 				},
 			})
 		default:
+			msg := fmt.Sprintf("模拟保存成功（第 %d 次请求，未写入数据库）", hit)
+			if isEN {
+				msg = fmt.Sprintf("Simulated save succeeded (request #%d, no DB write)", hit)
+			}
 			w.WriteHeader(http.StatusOK)
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"code":    200,
-				"message": fmt.Sprintf("模拟保存成功（第 %d 次请求，未写入数据库）", hit),
-			})
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": msg})
 		}
 	})
 
 	// 模拟开关异步端点（供场景④演示等待、成功、失败回滚与迟到响应）。
 	mux.HandleFunc("POST /showcase/switch-demo", func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
+		isEN := r.PostFormValue("lang") == "en-US" || r.URL.Query().Get("lang") == "en-US"
 		delayMs, _ := strconv.Atoi(r.PostFormValue("delayMs"))
 		if delayMs > 0 && delayMs <= 2000 {
 			time.Sleep(time.Duration(delayMs) * time.Millisecond)
@@ -314,11 +331,19 @@ func newShowcaseHandler() (http.Handler, error) {
 		fail := r.PostFormValue("fail") == "1"
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		if fail {
+			msg := "模拟状态冲突，已回滚"
+			if isEN {
+				msg = "Simulated conflict, rolled back"
+			}
 			w.WriteHeader(http.StatusConflict)
-			_ = json.NewEncoder(w).Encode(map[string]any{"code": 409, "message": "模拟状态冲突，已回滚"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 409, "message": msg})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": "模拟切换成功"})
+		msg := "模拟切换成功"
+		if isEN {
+			msg = "Simulated switch succeeded"
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": msg})
 	})
 
 	mux.HandleFunc("GET /showcase/hits", func(w http.ResponseWriter, _ *http.Request) {
@@ -343,17 +368,27 @@ func serveEmbedded(fsys fs.FS, name, contentType string) http.HandlerFunc {
 
 func demoData(lang string) map[string]any {
 	pg := pagination.NewPage(1, 10, 42)
+	rows := []map[string]any{
+		{"ID": "r1", "Name": "根分类 · 站点设置", "Depth": 0, "Expanded": true, "Locked": false},
+		{"ID": "r2", "Name": "子分类 · 外观与主题", "Depth": 1, "Expanded": true, "Locked": false},
+		{"ID": "r3", "Name": "子分类 · 锁定系统项", "Depth": 1, "Expanded": true, "Locked": true},
+		{"ID": "r4", "Name": "根分类 · 内容管理", "Depth": 0, "Expanded": false, "Locked": false},
+		{"ID": "r5", "Name": "子分类 · 默认折叠项", "Depth": 1, "Expanded": true, "Locked": false},
+	}
+	if lang == "en-US" {
+		rows = []map[string]any{
+			{"ID": "r1", "Name": "Root · Site Settings", "Depth": 0, "Expanded": true, "Locked": false},
+			{"ID": "r2", "Name": "Child · Appearance & Theme", "Depth": 1, "Expanded": true, "Locked": false},
+			{"ID": "r3", "Name": "Child · Locked System Item", "Depth": 1, "Expanded": true, "Locked": true},
+			{"ID": "r4", "Name": "Root · Content", "Depth": 0, "Expanded": false, "Locked": false},
+			{"ID": "r5", "Name": "Child · Collapsed by Default", "Depth": 1, "Expanded": true, "Locked": false},
+		}
+	}
 	return map[string]any{
 		"Lang":       lang,
 		"Pagination": pg,
 		"ReqPath":    "/",
-		"Rows": []map[string]any{
-			{"ID": "r1", "Name": "根分类 · 站点设置", "Depth": 0, "Expanded": true, "Locked": false},
-			{"ID": "r2", "Name": "子分类 · 外观与主题", "Depth": 1, "Expanded": true, "Locked": false},
-			{"ID": "r3", "Name": "子分类 · 锁定系统项", "Depth": 1, "Expanded": true, "Locked": true},
-			{"ID": "r4", "Name": "根分类 · 内容管理", "Depth": 0, "Expanded": false, "Locked": false},
-			{"ID": "r5", "Name": "子分类 · 默认折叠项", "Depth": 1, "Expanded": true, "Locked": false},
-		},
+		"Rows":       rows,
 	}
 }
 
@@ -382,10 +417,178 @@ func makeTranslator(lang string) func(key, fallback string, args ...any) string 
 		"discOn":          "Active",
 		"discOff":         "Paused",
 		"uiDefault":       "Default",
-		"uiPagePrev":      "Previous",
-		"uiPageNext":      "Next",
-		"uiPageTotal":     "Total {total}",
-		"uiPageInfo":      "Showing {from}–{to} of {total}",
+		"pagerLabel":      "Pagination",
+		"pagerPageInfo":   "Total %s, showing %s–%s",
+		"pagerPrevPage":   "Previous",
+		"pagerNextPage":   "Next",
+
+		"scTierCompact":        "Compact 28px",
+		"scTierDefault":        "Default 36px",
+		"scTierLarge":          "Large 42px",
+		"scPrimaryBtn":         "Primary",
+		"scCompactInput":       "Compact input",
+		"scDefaultInput":       "Default input",
+		"scLargeInput":         "Large input",
+		"scCompactSelect":      "Compact select",
+		"scDefaultSelect":      "Default select",
+		"scLargeSelect":        "Large select",
+		"scOptA":               "Option A",
+		"scOptB":               "Option B",
+		"scAlignStepper":       "Aligned stepper",
+		"scDateFrom":           "Start date",
+		"scDateTo":             "End date",
+		"scBtnDefault":         "Default",
+		"scBtnPrimary":         "Primary",
+		"scBtnSecondary":       "Secondary",
+		"scBtnGhost":           "Ghost",
+		"scBtnDanger":          "Danger",
+		"scBtnAddAria":         "Add",
+		"scBtnSm":              "Compact sm",
+		"scBtnMd":              "Default md",
+		"scBtnLg":              "Large lg",
+		"scBtnDisabled":        "Disabled",
+		"scBtnBusy":            "Saving…",
+		"scInpTitle":           "Site title",
+		"scInpTitleVal":        "go_wp Demo Site",
+		"scInpTitleHelp":       "Shown in browser title bar and header",
+		"scInpSlug":            "Readonly slug",
+		"scInpLocked":          "Disabled field",
+		"scInpLockedVal":       "Not editable",
+		"scInpDomain":          "Invalid domain",
+		"scInpDomainErr":       "Enter a valid domain without spaces",
+		"scInpDesc":            "Description",
+		"scInpDescHelp":        "Textarea preserves native resize and Enter newline",
+		"scInpDescVal":         "Offline shared design system sample text.",
+		"scSelCompact":         "Compact native select",
+		"scSelCompactOpt":      "Compact (28px)",
+		"scSelSm":              "Legacy sm select",
+		"scSelSmOpt":           "Topbar sm (36px)",
+		"scSelMd":              "Default native select",
+		"scSelMdOpt":           "Default md (36px)",
+		"scSelLg":              "Large native select",
+		"scSelLgOpt":           "Large lg (42px)",
+		"scSelOpt2":            "Option 2",
+		"scSelDisabled":        "Disabled native select",
+		"scSelDisabledOpt":     "Disabled option",
+		"scSelInvalid":         "Invalid native select",
+		"scSelInvalidOpt":      "Invalid selection",
+		"scSelEnhanced":        "Enhanced searchable select",
+		"scSelCityHZ":          "Hangzhou",
+		"scSelCitySH":          "Shanghai",
+		"scSelCityBJ":          "Beijing",
+		"scSelCitySZ":          "Shenzhen",
+		"scSelCitySG":          "Singapore",
+		"scChkUnchecked":       "Unchecked",
+		"scChkChecked":         "Checked",
+		"scChkDisabled":        "Disabled",
+		"scChkInvalid":         "Invalid required box",
+		"scRadioGroupAria":     "Release channel",
+		"scRadioStable":        "Stable",
+		"scRadioCanary":        "Canary",
+		"scRadioLegacy":        "Disabled",
+		"scSwOff":              "Off by default",
+		"scSwOn":               "Enabled",
+		"scSwDisOff":           "Disabled off",
+		"scSwDisOn":            "Disabled on",
+		"scBadgeSuccess":       "Success / Published",
+		"scBadgeWarning":       "Warning / Pending",
+		"scBadgeDanger":        "Danger / Failed",
+		"scBadgeInfo":          "Info / Draft",
+		"scBadgeMute":          "Neutral / Inactive",
+		"scBadgeActive":        "Active",
+		"scLoading":            "Loading",
+		"scSpinnerHint":        "Static dashed ring under reduced motion",
+		"scAlertTitle":         "Alert sample",
+		"scAlertBody":          "Semantic state uses both text and border color, never color alone.",
+		"scOpenModal":          "Open Dialog",
+		"scOpenRemoteDrawer":   "Open remote Drawer",
+		"scRemoteDrawerTitle":  "Remote Drawer (dirty guard)",
+		"scOpenLocalDrawer":    "Open local Drawer",
+		"scLocalDrawerTitle":   "Local Drawer",
+		"scMenuLabel":          "Dropdown menu",
+		"scMenuEdit":           "Edit item",
+		"scMenuDisabled":       "Disabled (skipped by arrows)",
+		"scMenuDanger":         "Danger link",
+		"scPopoverLabel":       "Popover info",
+		"scPopoverTitle":       "Metric note",
+		"scPopoverBody":        "Top-Layer popover escapes overflow:hidden; Esc closes and restores focus.",
+		"scTooltipTrigger":     "Tooltip trigger",
+		"scTooltipText":        "Tooltip: visible on hover or keyboard focus, Esc closes",
+		"scTooltipDesc":        "Shows hint on hover or keyboard focus",
+		"scToastOkBtn":         "Toast success",
+		"scToastOkMsg":         "Draft saved (simulated)",
+		"scToastErrBtn":        "Toast error",
+		"scToastErrMsg":        "Network error, please retry (simulated)",
+		"scTabOverview":        "Overview",
+		"scTabProps":           "Props",
+		"scTabKeyboard":        "Keyboard",
+		"scTabOverviewBody":    "Tabs switch via ArrowLeft/Right/Home/End with native tablist/tab/tabpanel roles.",
+		"scTabPropsBody":       "Each panel wires aria-labelledby and aria-controls automatically.",
+		"scTabKeyboardBody":    "Tab leaves the tablist straight into focusable content inside the active panel.",
+		"scModalTitle":         "Standard Dialog",
+		"scModalBody":          "Focuses first control on open; Esc closes only the topmost layer and restores focus.",
+		"scModalMenu":          "Menu in dialog",
+		"scModalMenuAct":       "Dialog action",
+		"scModalMenuDis":       "Disabled dialog item",
+		"scModalClose":         "Close",
+		"scModalOk":            "Confirm",
+		"scNestedModalTitle":   "Nested Dialog in Drawer",
+		"scNestedModalBody":    "First Esc closes this dialog; second Esc closes the drawer below.",
+		"scNestedModalBack":    "Back to drawer",
+		"scLocalTitle":         "Local drawer name",
+		"scLocalTitleVal":      "Initial name",
+		"scLocalOpenModal":     "Open nested Dialog",
+		"scDrwTitle":           "Drawer title",
+		"scDrwTitleVal":        "Sample title",
+		"scDrwMode":            "Mock response",
+		"scDrwHint":            "Remote drawer fragment (loopback mock, zero DB writes).",
+		"scDrwOpenModal":       "Open modal inside drawer",
+		"scWriteTitle":         "Title",
+		"scWriteTitleVal":      "Sample item",
+		"scWriteMode":          "Mock response",
+		"scModeOk":             "200 OK (single submit)",
+		"scMode403":            "403 Forbidden (keep input)",
+		"scMode422":            "422 Field error",
+		"scWriteSave":          "Submit demo",
+		"scConfirmBtn":         "Trigger cancel confirm",
+		"scConfirmMsg":         "Run demo action? (Cancel submits nothing)",
+		"scEmptyTitle":         "No matching demo records",
+		"scDetailsSummary":     "Native <details>/<summary> collapse (zero JS)",
+		"scDetailsBody":        "Avoid extra collapse scripts when native disclosure suffices.",
+		"scSplitPrimary":       "Publish site",
+		"scSplitToggleAria":    "More publish actions",
+		"scSplitDraft":         "Save draft only",
+		"scSplitSchedule":      "Schedule (no permission)",
+		"scSplitLogLink":       "View publish log",
+		"scSplitSingle":        "Primary only (reduced perms)",
+		"scSplitEmpty":         "Empty menu auto-collapse",
+		"scSplitReady":         "Ready: primary and menu are independent; disabled items are skipped.",
+		"scNumLabel":           "Threshold (step 0.5, 0–100):",
+		"scNumAria":            "Numeric threshold",
+		"scResetLabel":         "Reset default",
+		"scResetAria":          "Reset to default 42",
+		"scVernierLabel":       "Vernier range:",
+		"scVernierAria":        "Vernier ratio",
+		"scNumHint":            "Esc or pointercancel during drag restores the start value without firing change; input supports Arrow keys and arithmetic + Enter.",
+		"scBulkSubmit":         "Submit external bulk form",
+		"scTreeExpandAll":      "Expand all",
+		"scTreeCollapseAll":    "Collapse all",
+		"scTreeTableAria":      "Tree table bulk selection sample",
+		"scColName":            "Name",
+		"scColStatus":          "Status",
+		"scRowLocked":          "Locked / Disabled",
+		"scRowHidden":          "Collapsed hidden",
+		"scRowSelectable":      "Selectable",
+		"scBulkReady":          "External form FormData output appears here (excludes disabled r3 and hidden r5).",
+		"scOptSwitchLabel":     "Optimistic state switch (async)",
+		"scOptModeAria":        "Switch mock mode",
+		"scOptModeSlow":        "Slow success (450ms)",
+		"scOptModeFail":        "Mock 409 rollback",
+		"scOptModeStale":       "Out-of-order stale response",
+		"scOptReady":           "Ready: click to observe aria-busy, delayed spinner, rollback, terminal lock, and stale discard.",
+		"scGuardLabel":         "Guarded lid switch (Esc closes lid)",
+		"scGuardLidAria":       "Open protective lid",
+		"scGuardNote":          "Note: lids and motion only prevent misclicks; they never replace server authz or confirmations.",
 	}
 	return func(key, fallback string, args ...any) string {
 		text := fallback

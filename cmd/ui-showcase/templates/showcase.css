@@ -86,7 +86,7 @@
     color: var(--sky-c-text-secondary, #434347);
     padding: 4px 0;
 }
-.sc-source-bar { display: flex; justify-content: flex-end; margin: 8px 0 4px; }
+.sc-source-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 4px; }
 .sc-code {
     margin: 0;
     padding: 12px;

@@ -1,22 +1,22 @@
 {{import "/ui/split_button.jet"}}
 <div class="sc-row">
     <div id="sc-split-full-wrap">
-        {{yield splitButtonOpen(label="发布站点", type="button", className="btn btn-primary", value="publish", toggleLabel="更多发布动作")}}
-            {{yield splitButtonItem(label="发布站点", value="publish", promote=true)}}
-            {{yield splitButtonItem(label="仅保存草稿", value="draft", promote=true)}}
-            {{yield splitButtonItem(label="定时发布（无权限）", value="schedule", disabled=true)}}
-            {{yield splitButtonLink(label="查看发布日志", href="#item-scenario-split-button")}}
+        {{yield splitButtonOpen(label=t("scSplitPrimary", "发布站点"), type="button", className="btn btn-primary", value="publish", toggleLabel=t("scSplitToggleAria", "更多发布动作"))}}
+            {{yield splitButtonItem(label=t("scSplitPrimary", "发布站点"), value="publish", promote=true)}}
+            {{yield splitButtonItem(label=t("scSplitDraft", "仅保存草稿"), value="draft", promote=true)}}
+            {{yield splitButtonItem(label=t("scSplitSchedule", "定时发布（无权限）"), value="schedule", disabled=true)}}
+            {{yield splitButtonLink(label=t("scSplitLogLink", "查看发布日志"), href="#item-scenario-split-button")}}
         {{yield splitButtonClose()}}
     </div>
 
     <div id="sc-split-single-wrap">
-        {{yield splitButtonOpen(label="仅主操作（权限收敛）", type="button", className="btn btn-secondary", value="only", showToggle=false)}}
+        {{yield splitButtonOpen(label=t("scSplitSingle", "仅主操作（权限收敛）"), type="button", className="btn btn-secondary", value="only", toggleLabel=t("scSplitToggleAria", "更多发布动作"), showToggle=false)}}
         {{yield splitButtonClose()}}
     </div>
 
     <div id="sc-split-empty-wrap">
-        {{yield splitButtonOpen(label="空菜单自动收敛", type="button", className="btn btn-secondary", value="empty")}}
+        {{yield splitButtonOpen(label=t("scSplitEmpty", "空菜单自动收敛"), type="button", className="btn btn-secondary", value="empty", toggleLabel=t("scSplitToggleAria", "更多发布动作"))}}
         {{yield splitButtonClose()}}
     </div>
 </div>
-<p class="sc-status-log" id="sc-split-log" role="status">等待操作：主按钮与菜单相互独立，无权限项自动跳过。</p>
+<p class="sc-status-log" id="sc-split-log" role="status">{{t("scSplitReady", "等待操作：主按钮与菜单相互独立，无权限项自动跳过。")}}</p>

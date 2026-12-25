@@ -1,32 +1,32 @@
 <div class="sc-row" data-align-row="sm">
-    <span class="sc-row-label">紧凑 28px</span>
-    <button type="button" class="btn btn-sm btn-primary">主按钮</button>
-    <input type="text" class="form-input form-input--sm" value="紧凑输入" aria-label="紧凑输入" style="width: 140px;">
-    <select class="form-select form-select--compact" aria-label="紧凑下拉" style="width: 140px;">
-        <option>选项 A</option>
-        <option>选项 B</option>
+    <span class="sc-row-label">{{t("scTierCompact", "紧凑 28px")}}</span>
+    <button type="button" class="btn btn-sm btn-primary">{{t("scPrimaryBtn", "主按钮")}}</button>
+    <input type="text" class="form-input form-input--sm" value='{{t("scCompactInput", "紧凑输入")}}' aria-label='{{t("scCompactInput", "紧凑输入")}}' style="width: 140px;">
+    <select class="form-select form-select--compact" aria-label='{{t("scCompactSelect", "紧凑下拉")}}' style="width: 140px;">
+        <option>{{t("scOptA", "选项 A")}}</option>
+        <option>{{t("scOptB", "选项 B")}}</option>
     </select>
 </div>
 <div class="sc-row" data-align-row="md">
-    <span class="sc-row-label">默认 36px</span>
-    <button type="button" class="btn btn-primary">主按钮</button>
-    <input type="text" class="form-input" value="默认输入" aria-label="默认输入" style="width: 140px;">
-    <select class="form-select" aria-label="默认下拉" style="width: 140px;">
-        <option>选项 A</option>
-        <option>选项 B</option>
+    <span class="sc-row-label">{{t("scTierDefault", "默认 36px")}}</span>
+    <button type="button" class="btn btn-primary">{{t("scPrimaryBtn", "主按钮")}}</button>
+    <input type="text" class="form-input" value='{{t("scDefaultInput", "默认输入")}}' aria-label='{{t("scDefaultInput", "默认输入")}}' style="width: 140px;">
+    <select class="form-select" aria-label='{{t("scDefaultSelect", "默认下拉")}}' style="width: 140px;">
+        <option>{{t("scOptA", "选项 A")}}</option>
+        <option>{{t("scOptB", "选项 B")}}</option>
     </select>
-    <div x-stepper id="sc-align-stepper" name="alignQty" value="10" min="0" max="99" step="1" ariaLabel="对齐步进器"></div>
+    <div x-stepper id="sc-align-stepper" name="alignQty" value="10" min="0" max="99" step="1" :ariaLabel='t("scAlignStepper", "对齐步进器")'></div>
     <div x-date-range>
-        <input type="date" name="alignFrom" value="2026-12-01" aria-label="开始日期">
-        <input type="date" name="alignTo" value="2026-12-15" aria-label="结束日期">
+        <input type="date" name="alignFrom" value="2026-12-01" aria-label='{{t("scDateFrom", "开始日期")}}'>
+        <input type="date" name="alignTo" value="2026-12-15" aria-label='{{t("scDateTo", "结束日期")}}'>
     </div>
 </div>
 <div class="sc-row" data-align-row="lg">
-    <span class="sc-row-label">大号 42px</span>
-    <button type="button" class="btn btn-lg btn-primary">主按钮</button>
-    <input type="text" class="form-input form-input--lg" value="大号输入" aria-label="大号输入" style="width: 140px;">
-    <select class="form-select form-select--lg" aria-label="大号下拉" style="width: 140px;">
-        <option>选项 A</option>
-        <option>选项 B</option>
+    <span class="sc-row-label">{{t("scTierLarge", "大号 42px")}}</span>
+    <button type="button" class="btn btn-lg btn-primary">{{t("scPrimaryBtn", "主按钮")}}</button>
+    <input type="text" class="form-input form-input--lg" value='{{t("scLargeInput", "大号输入")}}' aria-label='{{t("scLargeInput", "大号输入")}}' style="width: 140px;">
+    <select class="form-select form-select--lg" aria-label='{{t("scLargeSelect", "大号下拉")}}' style="width: 140px;">
+        <option>{{t("scOptA", "选项 A")}}</option>
+        <option>{{t("scOptB", "选项 B")}}</option>
     </select>
 </div>

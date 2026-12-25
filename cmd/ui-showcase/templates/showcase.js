@@ -58,6 +58,8 @@
         }
     });
 
+    var isEN = document.documentElement.lang === 'en-US';
+
     // 3. 场景① 拆分按钮演示日志。
     document.addEventListener('click', function (ev) {
         var t = ev.target instanceof Element ? ev.target : null;
@@ -65,13 +67,15 @@
         var primary = t.closest('#sc-split-full-wrap [data-split-primary]');
         if (primary) {
             var log = document.getElementById('sc-split-log');
-            if (log) { log.textContent = '主操作触发：' + (primary.value || primary.textContent.trim()); }
+            if (log) {
+                log.textContent = (isEN ? 'Primary action: ' : '主操作触发：') + (primary.value || primary.textContent.trim());
+            }
         }
     });
     document.addEventListener('wbui:split-change', function (ev) {
         var log = document.getElementById('sc-split-log');
         if (log && ev.detail) {
-            log.textContent = '菜单切换主操作：' + ev.detail.label + ' (' + ev.detail.value + ')';
+            log.textContent = (isEN ? 'Menu promoted primary: ' : '菜单切换主操作：') + ev.detail.label + ' (' + ev.detail.value + ')';
         }
     });
 
@@ -87,6 +91,7 @@
         if (swLog) { swLog.textContent = 'seq=' + mySeq + ' pending (' + mode + ')…'; }
         swHost.dispatchEvent(new CustomEvent('wbui:switch-pending', { detail: { seq: mySeq } }));
         var body = new URLSearchParams();
+        body.set('lang', document.documentElement.lang || 'zh-CN');
         body.set('delayMs', mode === 'stale' ? '600' : (mode === 'slow-ok' ? '450' : '300'));
         body.set('fail', mode === 'fail' ? '1' : '0');
         fetch('/showcase/switch-demo', { method: 'POST', body: body })
@@ -98,9 +103,15 @@
                 }));
                 if (swLog) {
                     var active = swHost.getAttribute('data-switch-seq');
-                    swLog.textContent = active === String(mySeq)
-                        ? 'seq=' + mySeq + (ok ? ' 已确认' : ' 失败已回滚')
-                        : 'seq=' + mySeq + ' 迟到响应已丢弃（当前 seq=' + active + '）';
+                    if (active === String(mySeq)) {
+                        swLog.textContent = isEN
+                            ? ('seq=' + mySeq + (ok ? ' confirmed' : ' failed & rolled back'))
+                            : ('seq=' + mySeq + (ok ? ' 已确认' : ' 失败已回滚'));
+                    } else {
+                        swLog.textContent = isEN
+                            ? ('seq=' + mySeq + ' stale response ignored (active seq=' + active + ')')
+                            : ('seq=' + mySeq + ' 迟到响应已丢弃（当前 seq=' + active + '）');
+                    }
                 }
             })
             .catch(function () {
@@ -131,7 +142,9 @@
             var ids = fd.getAll('ids');
             var log = document.getElementById('sc-bulk-log');
             if (log) {
-                log.textContent = 'FormData ids = [' + ids.join(', ') + ']（共 ' + ids.length + ' 项）';
+                log.textContent = isEN
+                    ? ('FormData ids = [' + ids.join(', ') + '] (' + ids.length + ' items)')
+                    : ('FormData ids = [' + ids.join(', ') + ']（共 ' + ids.length + ' 项）');
             }
         });
     }

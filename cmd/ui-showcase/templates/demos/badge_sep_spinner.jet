@@ -1,22 +1,22 @@
 {{import "/ui/separator.jet"}}
 {{import "/ui/spinner.jet"}}
 <div class="sc-row">
-    <span x-badge tone="success">成功 / 已发布</span>
-    <span x-badge tone="warning">警告 / 待处理</span>
-    <span x-badge tone="danger">危险 / 失败</span>
-    <span x-badge tone="info">信息 / 草稿</span>
-    <span x-badge tone="mute">中性 / 停用</span>
-    <span class="badge badge-active">高亮激活</span>
+    <span x-badge tone="success">{{t("scBadgeSuccess", "成功 / 已发布")}}</span>
+    <span x-badge tone="warning">{{t("scBadgeWarning", "警告 / 待处理")}}</span>
+    <span x-badge tone="danger">{{t("scBadgeDanger", "危险 / 失败")}}</span>
+    <span x-badge tone="info">{{t("scBadgeInfo", "信息 / 草稿")}}</span>
+    <span x-badge tone="mute">{{t("scBadgeMute", "中性 / 停用")}}</span>
+    <span class="badge badge-active">{{t("scBadgeActive", "高亮激活")}}</span>
 </div>
 <div class="sc-row">
-    {{yield uiSpinner(size="sm", label="加载中")}}
-    {{yield uiSpinner(size="md", label="加载中")}}
-    {{yield uiSpinner(size="lg", label="加载中")}}
+    {{yield uiSpinner(size="sm", label=t("scLoading", "加载中"))}}
+    {{yield uiSpinner(size="md", label=t("scLoading", "加载中"))}}
+    {{yield uiSpinner(size="lg", label=t("scLoading", "加载中"))}}
     {{yield uiSeparator(orientation="vertical")}}
-    <span class="form-hint">减少动态效果模式下静止显示虚环</span>
+    <span class="form-hint">{{t("scSpinnerHint", "减少动态效果模式下静止显示虚环")}}</span>
 </div>
 {{yield uiSeparator(orientation="horizontal")}}
-<div x-alert tone="warning" title="提示条示例">
-    <p>语义状态同时具备文字说明与边界色，不单靠颜色传递信息。</p>
+<div x-alert tone="warning" :title='t("scAlertTitle", "提示条示例")'>
+    <p>{{t("scAlertBody", "语义状态同时具备文字说明与边界色，不单靠颜色传递信息。")}}</p>
 </div>
 <div x-skeleton :lines="3"></div>

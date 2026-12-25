@@ -97,8 +97,14 @@
                         <div class="kv-item kv-item--wide"><dt>{{if isEN}}Composition{{else}}组合说明{{end}}</dt><dd>{{it.Composed}} · <code>{{it.TestRef}}</code></dd></div>
                     </dl>
                     <details class="sc-source-details">
-                        <summary>{{if isEN}}HTML / Jet Source (single source with live preview){{else}}HTML / Jet 源码（与上方实时示例同源）{{end}}</summary>
+                        <summary>{{if isEN}}HTML / Jet Source (minimal + live composed source){{else}}HTML / Jet 源码（最小写法 + 上方实时同源）{{end}}</summary>
                         <div class="sc-source-bar">
+                            <span class="sc-row-label">{{if isEN}}Minimal{{else}}最小写法{{end}}</span>
+                            <button type="button" class="btn btn-sm" data-sc-copy-code="min-{{it.ID}}">{{if isEN}}Copy minimal{{else}}复制最小写法{{end}}</button>
+                        </div>
+                        <pre class="sc-code"><code id="min-{{it.ID}}">{{it.Minimal}}</code></pre>
+                        <div class="sc-source-bar">
+                            <span class="sc-row-label">{{if isEN}}Composed (same file rendered above){{else}}实时组合源码（与上方示例同源）{{end}}</span>
                             <button type="button" class="btn btn-sm" data-sc-copy-code="code-{{it.ID}}">{{if isEN}}Copy source{{else}}复制源码{{end}}</button>
                         </div>
                         <pre class="sc-code"><code id="code-{{it.ID}}">{{it.Source}}</code></pre>
@@ -110,7 +116,7 @@
         {{end}}
     </main>
 
-    <!-- 全局唯一抽屉壳，与 admin/layout.html 契约一致 -->
+    {* 全局唯一抽屉壳，与 admin/layout.html 契约一致 *}
     <div class="drawer-mask" data-drawer-mask hidden></div>
     <aside class="drawer" data-drawer data-write-host hidden aria-hidden="true">
         <div class="drawer-head">

@@ -1,18 +1,18 @@
 {{import "/ui/button.jet"}}
 <div class="sc-row">
-    {{yield uiButton(label="默认按钮")}}
-    {{yield uiButton(label="主操作", variant="primary")}}
-    {{yield uiButton(label="次操作", variant="secondary")}}
-    {{yield uiButton(label="幽灵", variant="ghost")}}
-    {{yield uiButton(label="危险操作", variant="danger")}}
-    <button type="button" class="btn btn-icon" aria-label="添加">+</button>
+    {{yield uiButton(label=t("scBtnDefault", "默认按钮"))}}
+    {{yield uiButton(label=t("scBtnPrimary", "主操作"), variant="primary")}}
+    {{yield uiButton(label=t("scBtnSecondary", "次操作"), variant="secondary")}}
+    {{yield uiButton(label=t("scBtnGhost", "幽灵"), variant="ghost")}}
+    {{yield uiButton(label=t("scBtnDanger", "危险操作"), variant="danger")}}
+    <button type="button" class="btn btn-icon" aria-label='{{t("scBtnAddAria", "添加")}}'>+</button>
 </div>
 <div class="sc-row">
-    {{yield uiButton(label="紧凑 sm", size="sm", variant="secondary")}}
-    {{yield uiButton(label="默认 md", size="md", variant="secondary")}}
-    {{yield uiButton(label="大号 lg", size="lg", variant="secondary")}}
-    {{yield uiButton(label="禁用态", variant="primary", disabled=true)}}
+    {{yield uiButton(label=t("scBtnSm", "紧凑 sm"), size="sm", variant="secondary")}}
+    {{yield uiButton(label=t("scBtnMd", "默认 md"), size="md", variant="secondary")}}
+    {{yield uiButton(label=t("scBtnLg", "大号 lg"), size="lg", variant="secondary")}}
+    {{yield uiButton(label=t("scBtnDisabled", "禁用态"), variant="primary", disabled=true)}}
     <button type="button" class="btn btn-primary" aria-busy="true" disabled>
-        <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span> 处理中
+        <span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span> {{t("scBtnBusy", "处理中")}}
     </button>
 </div>

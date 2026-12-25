@@ -1,11 +1,11 @@
 <div class="sc-row">
-    <label for="sc-num-val">阈值（step 0.5，范围 0–100）：</label>
-    <div x-stepper id="sc-num-val" name="threshold" value="42" min="0" max="100" step="0.5" ariaLabel="数值阈值"></div>
-    <button type="button" class="wb-reset-dot" id="sc-num-reset" data-wb-reset-dot="1" data-reset-for="sc-num-val" data-reset-default="42" data-dirty="0" hidden aria-label="恢复默认值 42">恢复默认</button>
+    <label for="sc-num-val">{{t("scNumLabel", "阈值（step 0.5，范围 0–100）：")}}</label>
+    <div x-stepper id="sc-num-val" name="threshold" value="42" min="0" max="100" step="0.5" :ariaLabel='t("scNumAria", "数值阈值")'></div>
+    <button type="button" class="wb-reset-dot" id="sc-num-reset" data-wb-reset-dot="1" data-reset-for="sc-num-val" data-reset-default="42" data-dirty="0" hidden aria-label='{{t("scResetAria", "恢复默认值 42")}}'>{{t("scResetLabel", "恢复默认")}}</button>
 </div>
 <div class="sc-row">
-    <label for="sc-vernier-val">游标精调：</label>
-    <input type="range" x-vernier id="sc-vernier-val" name="ratio" value="42" min="0" max="100" step="0.5" unit="%" ariaLabel="游标比例">
+    <label for="sc-vernier-val">{{t("scVernierLabel", "游标精调：")}}</label>
+    <input type="range" x-vernier id="sc-vernier-val" name="ratio" value="42" min="0" max="100" step="0.5" unit="%" :ariaLabel='t("scVernierAria", "游标比例")'>
     <output for="sc-vernier-val" id="sc-vernier-out">42%</output>
 </div>
-<p class="form-hint">拖动过程中按 Esc 或触发 pointercancel 会恢复拖动前初值且不派发 change；输入框支持 ↑/↓ 与四则算式回车。</p>
+<p class="form-hint">{{t("scNumHint", "拖动过程中按 Esc 或触发 pointercancel 会恢复拖动前初值且不派发 change；输入框支持 ↑/↓ 与四则算式回车。")}}</p>

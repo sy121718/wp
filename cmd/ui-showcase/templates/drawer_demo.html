@@ -1,12 +1,12 @@
-<form x-drawer id="sc-remote-drawer-form" action="/showcase/mock-write" target="result" swap="innerHTML" :reload="false" :close='""' dirtyGuard :allowed="true" :saveLabel='t("uiActionSave", "保存")'>
-    <p class="form-hint">{{if .Lang == "en-US"}}Remote drawer fragment (mock loopback endpoint, zero DB write).{{else}}远程抽屉片段（回环模拟端点，零数据库写入）。{{end}}</p>
-    <input x-field id="sc-drw-title" name="title" :label='t("scDrwTitle", "抽屉标题")' value="示例标题" required>
+<form x-drawer id="sc-remote-drawer-form" action="/showcase/mock-write?lang={{.Lang}}" target="result" swap="innerHTML" :reload="false" :close='""' dirtyGuard :allowed="true" :saveLabel='t("uiActionSave", "保存")'>
+    <p class="form-hint">{{t("scDrwHint", "远程抽屉片段（回环模拟端点，零数据库写入）。")}}</p>
+    <input x-field id="sc-drw-title" name="title" :label='t("scDrwTitle", "抽屉标题")' :value='t("scDrwTitleVal", "示例标题")' required>
     <select x-field id="sc-drw-mode" name="mode" :label='t("scDrwMode", "模拟结果")' class="form-select">
-        <option value="ok">200 OK</option>
-        <option value="403">403 拒绝（保留输入）</option>
-        <option value="field-error">422 字段错误</option>
+        <option value="ok">{{t("scModeOk", "200 成功（单次提交）")}}</option>
+        <option value="403">{{t("scMode403", "403 拒绝（保留输入）")}}</option>
+        <option value="field-error">{{t("scMode422", "422 字段错误")}}</option>
     </select>
     <div class="sc-row">
-        <button type="button" class="btn btn-sm" id="sc-drawer-open-modal" data-modal-open="sc-nested-modal">{{if .Lang == "en-US"}}Open modal inside drawer{{else}}抽屉内再开弹窗{{end}}</button>
+        <button type="button" class="btn btn-sm" id="sc-drawer-open-modal" data-modal-open="sc-nested-modal">{{t("scDrwOpenModal", "抽屉内再开弹窗")}}</button>
     </div>
 </form>
