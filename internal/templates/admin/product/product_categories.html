@@ -117,8 +117,9 @@
         <div data-write-host>
         {{range _, row := .Result.Items}}
         {{if canDelete}}
-        <form x-action method="post" :id='sprintf("category-del-%s", row.ID)' action="/api/product/category/delete"
-              t:confirm="catDelConfirm|删除该分类？有子分类或被商品引用时会被拒绝。" reload>
+        <form data-write data-dirty-guard method="post" action="/api/product/category/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="category-del-{{row.ID}}" class="hidden-form"
+              data-confirm="{{ t("catDelConfirm", "删除该分类？有子分类或被商品引用时会被拒绝。") }}">
+            <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{row.ID}}">
         </form>

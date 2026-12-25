@@ -185,8 +185,9 @@
     </form>
     {{end}}
     {{if canDelete}}
-    <form x-action method="post" :id='sprintf("tag-del-%s", tag.ID)' action="/api/product/tag/delete"
-          t:confirm="tagDelConfirm|删除该标签？商品上的这个标签会被一并解绑。" reload>
+    <form data-write data-dirty-guard method="post" action="/api/product/tag/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-del-{{tag.ID}}" class="hidden-form"
+          data-confirm="{{ t("tagDelConfirm", "删除该标签？商品上的这个标签会被一并解绑。") }}">
+        <div data-write-result></div>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{tag.ID}}">
     </form>
