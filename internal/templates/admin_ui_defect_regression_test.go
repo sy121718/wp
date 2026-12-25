@@ -506,3 +506,30 @@ func TestPurchaseActionsRespectEligibilityAndRoute(t *testing.T) {
 		}
 	}
 }
+
+func TestPurchaseReturnDrawerTable(t *testing.T) {
+	page := &purchasedto.PurchaseReturnPageResp{OrderID: "po1", SelectedProject: "pr1", WarehouseID: "wh1"}
+	check := func(allowed bool, want ...string) {
+		t.Helper()
+		data := defectPageData(page)
+		data["canAccess"] = func(path string, methods ...string) bool {
+			return allowed && path == "/admin/inventory/purchases/return" && len(methods) == 1 && methods[0] == "POST"
+		}
+		out, err := render(t, groupDSet(t), "admin/purchase/drawers/purchase_return_form.html", data, groupDRenderScope())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out, "<template") || strings.Contains(out, `type="submit"`) != allowed ||
+			strings.Count(out, "<th>") != 5 || strings.Count(out, "data-drawer-fragment") != 1 {
+			t.Fatalf("采购退货抽屉结构或权限错误：%s", out)
+		}
+		for _, value := range want {
+			if !strings.Contains(out, value) {
+				t.Errorf("退货抽屉缺少 %s", value)
+			}
+		}
+	}
+	check(false, `colspan="5"`, "本单还没有已收的 SKU")
+	page.Rows = []purchasedto.PurchaseReturnRow{{SKUCode: "A", ReturnableQty: 3}}
+	check(true, `name="warehouseId" value="wh1"`, `name="skuCode" value="A"`, `name="quantity"`, `max="3"`)
+}
