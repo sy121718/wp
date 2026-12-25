@@ -120,9 +120,11 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}
     {{if canDelete}}
-    <form x-action method="post" :id='sprintf("role-del-%s", r.ID)' action="/admin/roles/delete"
-          t:confirm="roleConfirmDel|确认删除？" reload>
+    <form data-write id="role-del-{{r.ID}}" method="post" action="/admin/roles/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+          data-confirm="{{t("roleConfirmDel", "确认删除？")}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

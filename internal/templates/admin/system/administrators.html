@@ -119,9 +119,11 @@
 
     {{range _, a := .Rows}}
     {{if canDelete}}
-    <form x-action method="post" :id='sprintf("admin-del-%s", a.ID)' action="/admin/administrators/delete"
-          t:confirm="admConfirmDel|确认删除？" reload>
+    <form data-write id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+          data-confirm="{{t("admConfirmDel", "确认删除？")}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{a.ID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}
