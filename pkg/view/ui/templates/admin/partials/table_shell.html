@@ -4,10 +4,10 @@
    表单外的行勾选框使用 tableRowCheckFor 并指定 form。 *}
 
 {* tableOpen：滚动容器 + <table> + <thead><tr> + 可选全选列。 *}
-{{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true, actions=false, actionsLabel="")}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
+{{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true, actions=false, actionsLabel="", checkForm="")}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
     <table class="{{cls}}"{{if selectable}} data-selectable{{end}}{{if key != ""}} data-list-key="{{key}}"{{end}}{{if !pinCheck}} data-pin-check="false"{{end}}{{if !pinActions}} data-pin-actions="false"{{end}} data-list-view-table{{yield content}}>
         <thead>
-            <tr>{{if selectable}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}{{yieldSlot("head")}}{{if actions}}<th class="col-actions">{{actionsLabel}}</th>{{end}}{{end}}
+            <tr>{{if selectable}}<th class="col-check"><input type="checkbox" data-check-all{{if checkForm}} form="{{checkForm}}"{{end}} aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}{{yieldSlot("head")}}{{if actions}}<th class="col-actions">{{actionsLabel}}</th>{{end}}{{end}}
 
 {* tableHeadClose：闭合表头行与 thead，进入 tbody。 *}
 {{block tableHeadClose()}}</tr>

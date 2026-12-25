@@ -85,7 +85,7 @@ func TestNativeAttributes(t *testing.T) {
 	_, params, _ := strings.Cut(table.Description, "可选 ")
 	params, _, _ = strings.Cut(params, "。")
 	fields := strings.Split(params, "、")
-	for _, field := range []string{"selectable", "actions", "actions-label"} {
+	for _, field := range []string{"selectable", "actions", "actions-label", "check-form"} {
 		if !slices.Contains(fields, field) {
 			t.Errorf("表格缺少 %s 提示", field)
 		}

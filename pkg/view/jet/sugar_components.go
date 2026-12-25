@@ -169,10 +169,11 @@ func adminSugarComponents() []engine.SugarComponent {
 			Block:      "tableOpen",
 			CloseBlock: "tableClose",
 			OpenSuffix: "{{yield tableHeadClose()}}",
-			Props:      []string{"cls", "wrapCls", "selectable", "actions", "actionsLabel", "key", "ariaLabel", "pinCheck", "pinActions"},
+			Props:      []string{"cls", "wrapCls", "selectable", "actions", "actionsLabel", "key", "ariaLabel", "pinCheck", "pinActions", "checkForm"},
 			BoolProps:  []string{"selectable", "actions", "pinCheck", "pinActions"},
 			Defaults:   map[string]string{"selectable": "false", "actions": "false", "actionsLabel": `t("uiColActions","操作")`},
 			BindScope:  bindTableLayout,
+			InScope:    validateCheckForm,
 			Slots: []engine.SugarSlotSpec{
 				{Name: "head", Placement: engine.SlotBeforeOpen, Required: true},
 			},

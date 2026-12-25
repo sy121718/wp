@@ -10,6 +10,17 @@ import (
 	"golang.org/x/net/html"
 )
 
+// 外部全选归属必须是静态表单 ID，便于逐表核对行勾选框和批量提交入口。
+func validateCheckForm(_ string, props map[string]string) (string, error) {
+	if expr, ok := props["checkForm"]; ok {
+		id, err := strconv.Unquote(strings.TrimSpace(expr))
+		if err != nil || id == "" || strings.ContainsAny(id, " \t\n\r\f") || strings.Contains(id, "{{") {
+			return "", fmt.Errorf("check-form 需要非空静态表单 ID")
+		}
+	}
+	return "", nil
+}
+
 func bindTableLayout(props map[string]string) (string, string) {
 	expr := fmt.Sprintf("tableLayout(%s,%s,%s)", props["selectable"], props["actions"], props["actionsLabel"])
 	props["selectable"], props["actions"], props["actionsLabel"] = "__table.Selectable", "__table.Actions", "__table.Label"
