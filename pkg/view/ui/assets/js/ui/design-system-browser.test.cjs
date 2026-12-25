@@ -229,6 +229,101 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
     assert.equal(staleRes.seq, '101');
     assert.equal(staleRes.checked, true);
 
+    // 取消后同序号成功、重复成功后失败、显式序号不被无序号结束、销毁重挂与正常重试
+    const switchEdge = await page.evaluate(() => {
+        const makeSwitch = () => {
+            const label = document.createElement('label');
+            label.className = 'ui-switch';
+            label.setAttribute('data-wb-opt-switch', '1');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.setAttribute('role', 'switch');
+            label.appendChild(cb);
+            document.body.appendChild(label);
+            window.WBUI.scan(label.parentNode);
+            return { host: label, input: cb };
+        };
+        const send = (host, name, seq, checked) => {
+            const detail = {};
+            if (seq !== undefined) detail.seq = seq;
+            if (checked !== undefined) detail.checked = checked;
+            host.dispatchEvent(new CustomEvent('wbui:switch-' + name, {
+                detail: Object.keys(detail).length ? detail : undefined,
+            }));
+        };
+
+        // (a) 复现用例：取消后同序号迟到成功不得改值或显示 ok
+        const s1 = makeSwitch();
+        s1.input.checked = true;
+        send(s1.host, 'pending', 31);
+        send(s1.host, 'cancel', 31);
+        const afterCancel = s1.input.checked;
+        send(s1.host, 'ok', 31, true);
+        const afterLateOk = { checked: s1.input.checked, state: s1.host.getAttribute('data-switch-state'), busy: s1.host.getAttribute('aria-busy') };
+        // 正常重试应可成功
+        s1.input.checked = true;
+        send(s1.host, 'pending', 32);
+        send(s1.host, 'ok', 32, true);
+        const afterRetry = { checked: s1.input.checked, state: s1.host.getAttribute('data-switch-state'), busy: s1.host.getAttribute('aria-busy') };
+        window.WBUI.dispose(s1.host);
+        s1.host.remove();
+
+        // (b) 重复成功后同序号迟到失败不得回滚或置 error
+        const s2 = makeSwitch();
+        s2.input.checked = true;
+        send(s2.host, 'pending', 40);
+        send(s2.host, 'ok', 40, true);
+        send(s2.host, 'fail', 40);
+        const afterDupFail = { checked: s2.input.checked, state: s2.host.getAttribute('data-switch-state'), busy: s2.host.getAttribute('aria-busy') };
+        window.WBUI.dispose(s2.host);
+        s2.host.remove();
+
+        // (c) 显式序号请求不能被无序号回调结束
+        const s3 = makeSwitch();
+        s3.input.checked = true;
+        send(s3.host, 'pending', 50);
+        send(s3.host, 'ok');
+        send(s3.host, 'fail');
+        send(s3.host, 'cancel');
+        const afterNoSeq = { checked: s3.input.checked, busy: s3.host.getAttribute('aria-busy'), state: s3.host.getAttribute('data-switch-state'), seq: s3.host.getAttribute('data-switch-seq') };
+        send(s3.host, 'ok', 50, true);
+        const afterRealOk = { checked: s3.input.checked, busy: s3.host.getAttribute('aria-busy'), state: s3.host.getAttribute('data-switch-state') };
+        // 销毁重挂后旧请求不得生效、新请求正常生效
+        window.WBUI.dispose(s3.host);
+        window.WBUI.scan(s3.host.parentNode);
+        s3.input.checked = false;
+        send(s3.host, 'fail', 50);
+        const afterRemountStale = s3.input.checked;
+        send(s3.host, 'pending', 60);
+        send(s3.host, 'ok', 60, false);
+        const afterRemountOk = { checked: s3.input.checked, state: s3.host.getAttribute('data-switch-state') };
+        window.WBUI.dispose(s3.host);
+        s3.host.remove();
+
+        // (d) 无序号请求允许无序号终态，且结束后重复无序号回调被忽略
+        const s4 = makeSwitch();
+        s4.input.checked = true;
+        send(s4.host, 'pending');
+        send(s4.host, 'ok');
+        send(s4.host, 'fail');
+        const noSeqRepeat = { checked: s4.input.checked, state: s4.host.getAttribute('data-switch-state') };
+        window.WBUI.dispose(s4.host);
+        s4.host.remove();
+
+        return { afterCancel, afterLateOk, afterRetry, afterDupFail, afterNoSeq, afterRealOk, afterRemountStale, afterRemountOk, noSeqRepeat };
+    });
+    assert.equal(switchEdge.afterCancel, false, 'cancel 后应恢复未选中');
+    assert.equal(switchEdge.afterLateOk.checked, false, 'cancel 后同序号迟到 ok 不得重新选中');
+    assert.equal(switchEdge.afterLateOk.state, null, 'cancel 后同序号迟到 ok 不得置 ok');
+    assert.equal(switchEdge.afterLateOk.busy, null);
+    assert.deepEqual(switchEdge.afterRetry, { checked: true, state: 'ok', busy: null }, 'cancel 后正常重试应成功');
+    assert.deepEqual(switchEdge.afterDupFail, { checked: true, state: 'ok', busy: null }, 'ok 后同序号迟到 fail 不得回滚或置 error');
+    assert.deepEqual(switchEdge.afterNoSeq, { checked: true, busy: 'true', state: null, seq: '50' }, '显式序号请求不能被无序号回调结束');
+    assert.deepEqual(switchEdge.afterRealOk, { checked: true, busy: null, state: 'ok' });
+    assert.equal(switchEdge.afterRemountStale, false, '重挂后旧序号不得生效');
+    assert.deepEqual(switchEdge.afterRemountOk, { checked: false, state: 'ok' });
+    assert.deepEqual(switchEdge.noSeqRepeat, { checked: true, state: 'ok' });
+
     // 保护盖 Esc 合盖并恢复焦点
     await page.click('.wb-guarded-lid');
     assert.equal(await page.$eval('[data-wb-guarded-switch]', el => el.getAttribute('data-lid')), 'open');
@@ -305,7 +400,41 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
         assert.ok(overflow <= 1, `视口 ${width}px 出现页面横向溢出: +${overflow}px`);
     }
 
+    // 中文代表项（#sc-split-log / button）断言
+    const zhCheck = await page.evaluate(() => ({
+        buttonPrimary: document.querySelector('#item-button .btn-primary')?.textContent.trim(),
+        badge: document.querySelector('.sc-brand .badge')?.textContent.trim(),
+    }));
+    assert.equal(zhCheck.buttonPrimary, '主操作');
+    assert.equal(zhCheck.badge, '离线开发专用');
+
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.setViewport({ width: 390, height: 844 });
+    await page.goto(baseURL + '/?lang=en-US&item=button&theme=dark&palette=amber&motion=reduce', { waitUntil: 'networkidle0' });
+    const enBtnCheck = await page.evaluate(() => {
+        const preview = document.querySelector('#item-button .sc-preview');
+        const specs = document.querySelector('#item-button .sc-specs');
+        return {
+            lang: document.documentElement.lang,
+            theme: document.documentElement.getAttribute('data-theme'),
+            palette: document.documentElement.getAttribute('data-ui-palette'),
+            reduced: document.documentElement.getAttribute('data-showcase-reduced'),
+            spinnerAnim: getComputedStyle(document.querySelector('.ui-spinner')).animationName,
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+            primary: preview?.querySelector('.btn-primary')?.textContent.trim(),
+            hasHanInPreview: /[\u4e00-\u9fff]/.test(preview?.textContent || ''),
+            hasHanInSpecs: /[\u4e00-\u9fff]/.test(specs?.textContent || ''),
+            hasMinimalCode: (document.querySelector('#min-button')?.textContent || '').includes('btn-primary'),
+        };
+    });
+    assert.equal(enBtnCheck.lang, 'en-US');
+    assert.equal(enBtnCheck.primary, 'Primary');
+    assert.equal(enBtnCheck.hasHanInPreview, false, '英文 /?lang=en-US&item=button 预览不得含中文');
+    assert.equal(enBtnCheck.hasHanInSpecs, false, '英文 /?lang=en-US&item=button 组合说明不得含中文');
+    assert.equal(enBtnCheck.hasMinimalCode, true, '最小写法源码必须可复制');
+    assert.equal(enBtnCheck.spinnerAnim, 'none', '减少动态效果模式下加载环必须静止');
+    assert.ok(enBtnCheck.overflow <= 1, `英文暗色 button 390px 溢出: +${enBtnCheck.overflow}px`);
+
     await page.goto(baseURL + '/?lang=en-US&theme=dark&palette=amber&motion=reduce', { waitUntil: 'networkidle0' });
     const enState = await page.evaluate(() => ({
         lang: document.documentElement.lang,
@@ -314,11 +443,13 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
         reduced: document.documentElement.getAttribute('data-showcase-reduced'),
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         spinnerAnim: getComputedStyle(document.querySelector('.ui-spinner')).animationName,
+        badge: document.querySelector('.sc-brand .badge')?.textContent.trim(),
     }));
     assert.equal(enState.lang, 'en-US');
     assert.equal(enState.theme, 'dark');
     assert.equal(enState.palette, 'amber');
     assert.equal(enState.reduced, '1');
+    assert.equal(enState.badge, 'Offline Dev Only');
     assert.equal(enState.spinnerAnim, 'none', '减少动态效果模式下加载环必须静止');
     assert.ok(enState.overflow <= 1, `英文暗色 390px 溢出: +${enState.overflow}px`);
 

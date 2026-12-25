@@ -95,6 +95,8 @@
         var committed = input.checked;
         var reqSeq = 0;
         var activeSeq = 0;
+        var inFlight = false;
+        var activeExplicitSeq = false;
         var pendingTimer = 0;
         var okTimer = 0;
         var resetErrTimer = 0;
@@ -113,22 +115,38 @@
             if (resetErrTimer) { global.clearTimeout(resetErrTimer); resetErrTimer = 0; }
         };
 
-        var isStale = function (ev: Event): boolean {
+        var readSeq = function (ev: Event): number | null {
             var detail = (ev as CustomEvent<{ seq?: number }>).detail;
-            return detail !== null && typeof detail === 'object' && typeof detail.seq === 'number' && detail.seq !== activeSeq;
+            if (detail !== null && typeof detail === 'object' && typeof detail.seq === 'number' && Number.isFinite(detail.seq)) {
+                return detail.seq;
+            }
+            return null;
+        };
+
+        var canSettle = function (ev: Event): boolean {
+            if (!inFlight) { return false; }
+            var seq = readSeq(ev);
+            if (activeExplicitSeq) {
+                return seq !== null && seq === activeSeq;
+            }
+            return seq === null || seq === activeSeq;
         };
 
         if (signal) {
             signal.addEventListener('abort', function () {
+                inFlight = false;
+                activeExplicitSeq = false;
                 clearPending();
                 clearStateTimers();
             }, { once: true });
         }
 
         host.addEventListener('wbui:switch-pending', function (ev: Event) {
-            var detail = (ev as CustomEvent<{ seq?: number }>).detail;
-            reqSeq = (detail && typeof detail.seq === 'number') ? detail.seq : (reqSeq + 1);
+            var seq = readSeq(ev);
+            activeExplicitSeq = seq !== null;
+            reqSeq = seq !== null ? seq : (reqSeq + 1);
             activeSeq = reqSeq;
+            inFlight = true;
             clearPending();
             clearStateTimers();
             host.setAttribute('aria-busy', 'true');
@@ -137,13 +155,15 @@
             // 超过 220ms 未完成才显示加载微转圈，防止快接口闪一下。
             pendingTimer = global.setTimeout(function () {
                 pendingTimer = 0;
-                if (signal && signal.aborted) { return; }
+                if ((signal && signal.aborted) || !inFlight) { return; }
                 host.setAttribute('data-switch-pending', '1');
             }, 220);
         }, signal ? { signal: signal } : undefined);
 
         host.addEventListener('wbui:switch-ok', function (ev: Event) {
-            if (isStale(ev)) { return; }
+            if (!canSettle(ev)) { return; }
+            inFlight = false;
+            activeExplicitSeq = false;
             var detail = (ev as CustomEvent<{ checked?: boolean }>).detail;
             clearPending();
             clearStateTimers();
@@ -159,7 +179,9 @@
         }, signal ? { signal: signal } : undefined);
 
         host.addEventListener('wbui:switch-fail', function (ev: Event) {
-            if (isStale(ev)) { return; }
+            if (!canSettle(ev)) { return; }
+            inFlight = false;
+            activeExplicitSeq = false;
             clearPending();
             clearStateTimers();
             input.checked = committed;
@@ -173,7 +195,9 @@
         }, signal ? { signal: signal } : undefined);
 
         host.addEventListener('wbui:switch-cancel', function (ev: Event) {
-            if (isStale(ev)) { return; }
+            if (!canSettle(ev)) { return; }
+            inFlight = false;
+            activeExplicitSeq = false;
             clearPending();
             clearStateTimers();
             input.checked = committed;
