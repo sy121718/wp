@@ -38,7 +38,14 @@
             <div class="kv-item"><dt>{{t("cpnColMinSubtot", "最低消费")}}</dt><dd>{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</dd></div>
             <div class="kv-item"><dt>{{t("cpnColUsed", "已用 / 上限")}}</dt><dd>{{cp.UsedCount}} / {{if cp.MaxUses}}{{cp.MaxUses}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{t("cpnColPerUser", "每人限用")}}</dt><dd>{{if cp.PerUserLimit}}{{cp.PerUserLimit}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("cpnColWindow", "有效期")}}</dt><dd>{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
+            <div class="kv-item">
+                <dt>{{t("cpnColWindow", "有效期")}}</dt>
+                <dd>
+                    {{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}}
+                    ~
+                    {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}
+                </dd>
+            </div>
             <div class="kv-item kv-item--wide"><dt>{{t("cpnColRemark", "备注")}}</dt><dd>{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</dd></div>
         </dl>
     </section>

@@ -1,1 +1,7 @@
-{{if . == "return_refund"}}{{t("owReturnRefund", "退货退款")}}{{else if . == "refund_only"}}{{t("owRefundOnly", "仅退款 / 补差价")}}{{else if . == "exchange"}}{{t("owExchange", "换货")}}{{else if . == "reship"}}{{t("owReship", "补发")}}{{else if . == "gift"}}{{t("owGift", "赠送")}}{{end}}
+<template x-switch=".">
+    <template x-case="return_refund">{{t("owReturnRefund", "退货退款")}}</template>
+    <template x-case="refund_only">{{t("owRefundOnly", "仅退款 / 补差价")}}</template>
+    <template x-case="exchange">{{t("owExchange", "换货")}}</template>
+    <template x-case="reship">{{t("owReship", "补发")}}</template>
+    <template x-case="gift">{{t("owGift", "赠送")}}</template>
+</template>

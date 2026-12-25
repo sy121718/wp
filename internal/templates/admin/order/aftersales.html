@@ -69,7 +69,16 @@
             <tr><td data-label="{{t("owAftersale", "售后单")}}"><a href="{{ route("admin.order.returnDetail", "project", p, "returnId", row.ID) }}">{{row.ReturnNo}}</a></td><td data-label="{{t("owOrderNo", "订单号")}}">{{row.OrderNo}}</td><td data-label="{{t("owCustomer", "客户 / 收件人")}}">{{row.CustomerName}}</td>
             <td data-label="{{t("owAsType", "售后类型")}}">{{include "components/aftersale_type.html" row.ServiceType}}</td>
             <td data-label="{{t("owAsStage", "来源阶段")}}">{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
-            <td data-label="{{t("owStatus", "状态")}}">{{if row.Status == "approved"}}{{t("owAwaitStock", "待仓库处理")}}{{else if row.Status == "received"}}{{t("owAwaitRefund", "待退款")}}{{else if row.Status == "completed"}}{{t("owDone", "已完成")}}{{else if row.Status == "cancelled"}}{{t("owVoided", "已作废")}}{{else if row.Status == "requested"}}{{t("owAwaitReview", "待确认")}}{{else}}{{t("owRejected", "已拒绝")}}{{end}}</td>
+            <td t:data-label="owStatus|状态">
+                <template x-switch="row.Status">
+                    <template x-case="approved">{{t("owAwaitStock", "待仓库处理")}}</template>
+                    <template x-case="received">{{t("owAwaitRefund", "待退款")}}</template>
+                    <template x-case="completed">{{t("owDone", "已完成")}}</template>
+                    <template x-case="cancelled">{{t("owVoided", "已作废")}}</template>
+                    <template x-case="requested">{{t("owAwaitReview", "待确认")}}</template>
+                    <template x-default>{{t("owRejected", "已拒绝")}}</template>
+                </template>
+            </td>
             <td class="row-actions" data-label="{{t("owActions", "当前操作")}}">
                 {{if row.CanRefund}}{{yield aftersaleAction(project=p, id=row.ID, refund=true)}}{{end}}
                 {{if row.CanCancel}}{{yield aftersaleAction(project=p, id=row.ID, refund=false)}}{{end}}

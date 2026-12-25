@@ -98,7 +98,10 @@
                                     <select class="form-select" name="variantId" aria-label="{{ t("ordNewColVar", "变体（商品 · SKU）") }}">
                                         <option value="">{{t("ordNewOptChoose", "请选择 SKU")}}</option>
                                         {{range _, o := candidates}}
-                                        <option value="{{o.ID}}" {{if o.ID == row.VariantID}}selected{{end}}>{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
+                                        <option value="{{o.ID}}" {{if o.ID == row.VariantID}}selected{{end}}>
+                                            {{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}
+                                            {{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}
+                                        </option>
                                         {{end}}
                                     </select>
                                 </td>
@@ -151,7 +154,11 @@
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-country">{{ t("ordNewCountry", "国家 / 地区") }}</label>
                             {{if isset(.ShipCountries)}}<select class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
-                                {{range .ShipCountries}}<option value="{{.Code}}"{{if .Selected}} selected{{end}}>{{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}</option>{{end}}
+                                {{range .ShipCountries}}
+                                <option value="{{.Code}}"{{if .Selected}} selected{{end}}>
+                                    {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
+                                </option>
+                                {{end}}
                             </select>{{end}}
                         </div>
                         <input x-field :label='t("ordNewShipName", "收货人")' class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off">
@@ -174,7 +181,11 @@
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-country">{{ t("ordNewCountry", "国家 / 地区") }}</label>
                             {{if isset(.BillCountries)}}<select class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
-                                {{range .BillCountries}}<option value="{{.Code}}"{{if .Selected}} selected{{end}}>{{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}</option>{{end}}
+                                {{range .BillCountries}}
+                                <option value="{{.Code}}"{{if .Selected}} selected{{end}}>
+                                    {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
+                                </option>
+                                {{end}}
                             </select>{{end}}
                         </div>
                         <input x-field :label='t("ordNewBillName", "账单联系人")' class="form-input" type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off">
@@ -195,7 +206,11 @@
                         <div class="form-field">
                             <label class="form-label" for="order-new-currency">{{ t("ordNewCurrency", "订单币种") }}</label>
                             {{if isset(.CurrencyOptions)}}<select class="form-select" id="order-new-currency" name="currency">
-                                {{range .CurrencyOptions}}<option value="{{.Code}}"{{if .Selected}} selected{{end}}>{{if .IsDefault}}{{t("ordNewCurrDef", "用站点默认币")}}（{{.Label}}）{{else}}{{.Label}}{{end}}</option>{{end}}
+                                {{range .CurrencyOptions}}
+                                <option value="{{.Code}}"{{if .Selected}} selected{{end}}>
+                                    {{if .IsDefault}}{{t("ordNewCurrDef", "用站点默认币")}}（{{.Label}}）{{else}}{{.Label}}{{end}}
+                                </option>
+                                {{end}}
                             </select>{{end}}
                         </div>
                         <input x-field :label='t("ordNewShipYuan", "运费（元）")' :help='t("ordShipYuanHint", "按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。")' class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' :placeholder='t("ordPhShipYuan", "如 15 或 15.50；留空按 0")' autocomplete="off">

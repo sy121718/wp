@@ -48,12 +48,39 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("circle-check") }}</span>{{ t("oeOvSettled", "已结算（完结 · 冻结利润）") }}</div>
             <div class="stat-main">
-                <div class="stat-value">{{ money(.SettledRevenue, cur) }}{{ if .SettledRevenueChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .SettledRevenueChg.Pct >= 0, "is-down", .SettledRevenueChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .SettledRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledRevenueChg.Pct, 1) }}%</span>{{ end }}</div>
+                <div class="stat-value">
+                    {{ money(.SettledRevenue, cur) }}
+                    {{ if .SettledRevenueChg.HasPrev }}
+                    <span class="{{ classList("stat-delta", "is-up", .SettledRevenueChg.Pct >= 0, "is-down", .SettledRevenueChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                        {{ if .SettledRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledRevenueChg.Pct, 1) }}%
+                    </span>
+                    {{ end }}
+                </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Sales", "c1") }}{{end}}
             </div>
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .SettledOrderCount }}{{ if .SettledOrderCountChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .SettledOrderCountChg.Pct >= 0, "is-down", .SettledOrderCountChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .SettledOrderCountChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledOrderCountChg.Pct, 1) }}%</span>{{ end }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvProfit", "利润") }}</div><div class="stat-value-sm">{{ money(.SettledProfit, cur) }}{{ if .SettledProfitChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .SettledProfitChg.Pct >= 0, "is-down", .SettledProfitChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .SettledProfitChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledProfitChg.Pct, 1) }}%</span>{{ end }}</div></div>
+                <div class="stat-card-inline">
+                    <div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div>
+                    <div class="stat-value-sm">
+                        {{ .SettledOrderCount }}
+                        {{ if .SettledOrderCountChg.HasPrev }}
+                        <span class="{{ classList("stat-delta", "is-up", .SettledOrderCountChg.Pct >= 0, "is-down", .SettledOrderCountChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                            {{ if .SettledOrderCountChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledOrderCountChg.Pct, 1) }}%
+                        </span>
+                        {{ end }}
+                    </div>
+                </div>
+                <div class="stat-card-inline">
+                    <div class="stat-label">{{ t("oeOvProfit", "利润") }}</div>
+                    <div class="stat-value-sm">
+                        {{ money(.SettledProfit, cur) }}
+                        {{ if .SettledProfitChg.HasPrev }}
+                        <span class="{{ classList("stat-delta", "is-up", .SettledProfitChg.Pct >= 0, "is-down", .SettledProfitChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                            {{ if .SettledProfitChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledProfitChg.Pct, 1) }}%
+                        </span>
+                        {{ end }}
+                    </div>
+                </div>
                 <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvMargin", "毛利率") }}</div><div class="stat-value-sm">{{ fixed(.MarginPct, 1) }}%</div></div>
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poOvUnits", "销量") }}</div><div class="stat-value-sm">{{ .SettledUnits }}</div></div>
             </div>
@@ -61,7 +88,14 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("clock") }}</span>{{ t("oeOvEstimated", "预估（未完结 · 不相加）") }}</div>
             <div class="stat-main">
-                <div class="stat-value">{{ money(.EstimatedRevenue, cur) }}{{ if .EstimatedRevenueChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .EstimatedRevenueChg.Pct >= 0, "is-down", .EstimatedRevenueChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .EstimatedRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.EstimatedRevenueChg.Pct, 1) }}%</span>{{ end }}</div>
+                <div class="stat-value">
+                    {{ money(.EstimatedRevenue, cur) }}
+                    {{ if .EstimatedRevenueChg.HasPrev }}
+                    <span class="{{ classList("stat-delta", "is-up", .EstimatedRevenueChg.Pct >= 0, "is-down", .EstimatedRevenueChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                        {{ if .EstimatedRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.EstimatedRevenueChg.Pct, 1) }}%
+                    </span>
+                    {{ end }}
+                </div>
             </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .EstimatedOrderCount }}</div></div>

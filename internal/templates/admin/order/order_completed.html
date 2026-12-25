@@ -62,7 +62,11 @@
 {{range _, row := .Orders}}
                 <tr><th scope="row">{{row.OrderNo}}</th><td data-label="{{t("owCompletedAt", "完结时间")}}">{{row.CompletedAt.Format("2006-01-02 15:04")}}</td><td data-label="{{t("owCustomer", "客户 / 收件人")}}">{{row.CustomerName}}</td>
                 <td data-label="{{t("owProducts", "商品")}}">{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>
-                <td data-label="{{t("owNetSales", "净销售额")}}">{{money(row.Revenue, cur)}}</td><td data-label="{{t("owNetCost", "净出库成本")}}">{{money(row.OutboundCost, cur)}}</td><td data-label="{{t("owShipCost", "实际运费")}}">{{money(row.ShippingCost, cur)}}</td><td data-label="{{t("owProfit", "订单利润")}}">{{money(row.Profit, cur)}}</td><td data-label="{{t("owMargin", "毛利率")}}">{{percent(row.Margin, 2)}}</td>
+                <td t:data-label="owNetSales|净销售额">{{money(row.Revenue, cur)}}</td>
+                <td t:data-label="owNetCost|净出库成本">{{money(row.OutboundCost, cur)}}</td>
+                <td t:data-label="owShipCost|实际运费">{{money(row.ShippingCost, cur)}}</td>
+                <td t:data-label="owProfit|订单利润">{{money(row.Profit, cur)}}</td>
+                <td t:data-label="owMargin|毛利率">{{percent(row.Margin, 2)}}</td>
                 <td class="row-actions" data-label="{{t("owActions", "当前操作")}}"><a href="{{ safeURL(sprintf("/admin/orders/detail?from=completed&project=%s&orderId=%s", (p), (row.ID))) }}">{{t("owViewDetail", "查看详情")}}</a>
                 {{if .CanAftersale}}
                 <button type="button" class="btn btn-sm"

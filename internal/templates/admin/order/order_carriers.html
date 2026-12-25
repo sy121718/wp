@@ -22,7 +22,6 @@
 {{canManage := canAccess("/api/order/carrier/update", "POST")}}
 {{canBulk := canManage}}
 {{hasActions := canManage}}
-{{dataCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -33,9 +32,9 @@
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
-                data-drawer-title="{{t("carrierCreate", "新建承运商")}}">＋ {{t("carrierCreate", "新建承运商")}}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='queryURL("/admin/order-carriers/new", "project", selectedProject)'
+                t:title="carrierCreate|新建承运商">＋ <span t="carrierCreate">新建承运商</span></button>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/order-carriers">
@@ -62,24 +61,25 @@
         </div>
         {{end}}
         {{end}}
-        <table x-table class="data-table data-table-wide" :selectable='canBulk'>
-<template x-slot="head"><th>{{t("carrierColName", "名称")}}</th>
-                <th>{{t("carrierColCode", "代码")}}</th>
-                <th>{{t("carrierStatus", "状态")}}</th>
-                <th>{{t("carrierTrackUrl", "跟踪页模板")}}</th>
-                <th>{{t("carrierColSort", "排序")}}</th>
-                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</template>
+        <table x-table class="data-table data-table-wide" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("uiColActions", "操作")'>
+            <template x-slot="head">
+                <th t="carrierColName">名称</th>
+                <th t="carrierColCode">代码</th>
+                <th t="carrierStatus">状态</th>
+                <th t="carrierTrackUrl">跟踪页模板</th>
+                <th t="carrierColSort">排序</th>
+            </template>
             {{if len(carriers) == 0}}
-            <tr x-empty-row :cols='dataCols' :title='t("carrierNilHead", "还没有承运商")' :selectable='canBulk'></tr>
+            <tr x-empty-row :title='t("carrierNilHead", "还没有承运商")'></tr>
             {{else}}
             {{range _, c := carriers}}
             <tr>
-                <td x-row-check :value='c.ID' :selectable='canBulk'></td>
+                <td x-row-check :value='c.ID'></td>
                 <td data-label="{{t("carrierColName", "名称")}}">
                     {{if canManage}}
-                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                            data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
-                            data-drawer-title="{{c.Name}}">{{c.Name}}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
+                            :title="c.Name">{{c.Name}}</button>
                     {{else}}
                     {{c.Name}}
                     {{end}}
@@ -91,11 +91,10 @@
                 </td>
                 <td data-label="{{t("carrierTrackUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{t("carrierColSort", "排序")}}">{{c.Sort}}</td>
-                {{if hasActions}}
-                <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
-                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                            data-drawer-src="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
-                            data-drawer-title="{{c.Name}}">{{t("uiActionEdit", "编辑")}}</button>
+                <td x-row-actions>
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
+                            :title="c.Name" t="uiActionEdit">编辑</button>
                     {* 停用 / 启用：一个表单一个端点（update），按钮只切 status。 *}
                     <button type="submit" form="carrier-toggle-{{c.ID}}" class="btn btn-sm">
                         {{if c.Status == "disabled"}}{{t("carrierEnable", "启用")}}{{else}}{{t("carrierDisable", "停用")}}{{end}}
@@ -103,7 +102,6 @@
                     {* 删除只对没人用过的承运商可行：有历史发货单引用时 service 会拒绝并提示「改停用」。 *}
                     <button type="submit" form="carrier-del-{{c.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                 </td>
-                {{end}}
             </tr>
             {{end}}
             {{end}}

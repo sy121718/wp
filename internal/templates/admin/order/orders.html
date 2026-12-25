@@ -48,7 +48,9 @@
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 {{sl := statusLabels[sv]}}
-                <a class="{{yield enumBadgeClass(statusKind="orderStatus", statusValue=sv, active=(sv == .FilterStatus))}}" href="{{ safeURL(sprintf("%s?%s&status=%s", (base), (listQuery), (sv))) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sv}}{{end}} {{cnt}}</a>
+                <a class="{{yield enumBadgeClass(statusKind="orderStatus", statusValue=sv, active=(sv == .FilterStatus))}}"
+                   href="{{ safeURL(sprintf("%s?%s&status=%s", (base), (listQuery), (sv))) }}"
+                   {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sv}}{{end}} {{cnt}}</a>
                 {{end}}
             </div>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
@@ -73,7 +75,9 @@
                 <select x-filter-field t:label="ordCreatedVia|来源" class="form-select" id="orders-filter-created-via" name="createdVia">
                     {{range _, cv := .CreatedViaValues}}
                     {{cvFact := .CreatedViaLabels[cv]}}
-                    <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>{{if cv == ""}}{{t("ordAllSources", "全部来源")}}{{else}}{{t(cvFact.Key, cvFact.Fallback)}}{{end}}</option>
+                    <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>
+                        {{if cv == ""}}{{t("ordAllSources", "全部来源")}}{{else}}{{t(cvFact.Key, cvFact.Fallback)}}{{end}}
+                    </option>
                     {{end}}
                 </select>
                 <select x-filter-field t:label="ordSrcSite|来源站点" class="form-select" id="orders-filter-source-site" name="sourceSiteId">
@@ -207,12 +211,22 @@
                     {{sl := statusLabels[o.Status]}}
                     {{enumBadge("orderStatus", o.Status, sl.Key ? t(sl.Key, sl.Fallback) : o.Status)}}
                     {{if o.PackageCount > 0 && (o.Status == "ready_to_ship" || o.Status == "partial_shipped" || o.Status == "reshipping" || (o.Status == "shipped" && o.PackageCount > 1))}}
-                    <div class="hint">{{o.ShippedPackageCount}}/{{o.PackageCount}}{{t("ordUnitPkg", "包")}}{{if o.Status == "partial_shipped" && o.ItemQty > 0}} · {{o.ShippedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}</div>
+                    <div class="hint">
+                        {{o.ShippedPackageCount}}/{{o.PackageCount}}{{t("ordUnitPkg", "包")}}
+                        {{if o.Status == "partial_shipped" && o.ItemQty > 0}} · {{o.ShippedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}
+                    </div>
                     {{else if o.Status == "partial_shipped" && o.ItemQty > 0}}
                     <div class="hint">{{o.ShippedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}</div>
                     {{end}}
                     {{if o.ReturnedQty > 0}}
-                    <div class="hint">{{if o.ItemQty > 0 && o.ReturnedQty < o.ItemQty}}{{badge("info", t("ordPartReturn", "部分退货"))}} {{o.ReturnedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{else}}{{badge("info", t("ordReturned", "退货"))}}{{if o.ItemQty > 0}} {{o.ReturnedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}{{end}}</div>
+                    <div class="hint">
+                        {{if o.ItemQty > 0 && o.ReturnedQty < o.ItemQty}}
+                            {{badge("info", t("ordPartReturn", "部分退货"))}} {{o.ReturnedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}
+                        {{else}}
+                            {{badge("info", t("ordReturned", "退货"))}}
+                            {{if o.ItemQty > 0}} {{o.ReturnedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}
+                        {{end}}
+                    </div>
                     {{end}}
                     {{if o.Status == "refunded" && o.RefundedAmount > 0}}
                     <div class="hint">{{money(o.RefundedAmount, currencyPrefix(o.Currency))}}</div>
@@ -220,10 +234,21 @@
                     <div class="hint">{{if o.Total > 0 && o.RefundedAmount < o.Total}}{{badge("warn", t("ordPartRefund", "部分退款"))}} {{money(o.RefundedAmount, currencyPrefix(o.Currency))}}{{else}}{{badge("danger", t("ordFullRefund", "全额退款"))}} {{money(o.RefundedAmount, currencyPrefix(o.Currency))}}{{end}}</div>
                     {{end}}
                 </td>
-                <td data-label="{{t("ordCreatedVia", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
-                <td data-label="{{t("ordColCustomer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
-                <td data-label="{{t("ordColAmount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
-                <td data-label="{{t("ordColPayment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
+                <td t:data-label="ordCreatedVia|来源">
+                    {{cvfact := .CreatedViaLabels[o.CreatedVia]}}
+                    {{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}
+                </td>
+                <td t:data-label="ordColCustomer|客户">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
+                <td t:data-label="ordColAmount|金额"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
+                <td t:data-label="ordColPayment|支付方式">
+                    {{if o.PaymentMethodTitle}}
+                        {{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}
+                    {{else if o.PaymentMethod}}
+                        {{o.PaymentMethod}}
+                    {{else}}
+                        —
+                    {{end}}
+                </td>
                 <td data-label="{{t("ordColCreatedAt", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
                 <td x-row-actions>
                     <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", listQuery, o.ID)) }}">{{t("ordActionView", "查看详情")}}</a>

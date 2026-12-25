@@ -38,22 +38,21 @@
         {{end}}
         <div id="pending-finish-result" data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <table x-table class="data-table data-table-wide">
-<template x-slot="head">
-    <th>{{if .CanBulkFinish}}<input type="checkbox" data-check-all aria-label="{{t("owSelectAll", "全选")}}">{{end}}</th>
-    <th t="owOrderNo">订单号</th>
-    <th t="owPlacedAt">下单时间</th>
-    <th t="owCustomer">客户 / 收件人</th>
-    <th t="owProducts">商品</th>
-    <th t="owPaid">实付金额</th>
-    <th t="owStatus">状态</th>
-    <th t="owActions">当前操作</th>
-</template>
+        <table x-table class="data-table data-table-wide" :selectable=".CanBulkFinish">
+            <template x-slot="head">
+                <th t="owOrderNo">订单号</th>
+                <th t="owPlacedAt">下单时间</th>
+                <th t="owCustomer">客户 / 收件人</th>
+                <th t="owProducts">商品</th>
+                <th t="owPaid">实付金额</th>
+                <th t="owStatus">状态</th>
+                <th t="owActions">当前操作</th>
+            </template>
 
                 {{range _, row := .Orders}}
                     {{label := .StatusLabels[row.Status]}}
                     <tr>
-                        <td data-label="{{t("owSelectAll", "全选")}}">{{if .CanBulkFinish && row.Status == "shipped" && !row.AftersaleActive}}<input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{row.OrderNo}}">{{end}}</td>
+                        <td x-row-check :value="row.ID" :selectable='row.Status == "shipped" && !row.AftersaleActive'></td>
                         <td data-label="{{t("owOrderNo", "订单号")}}"><a href="{{ safeURL(sprintf("/admin/orders/detail?from=pending&project=%s&orderId=%s", (project), (row.ID))) }}">{{row.OrderNo}}</a></td>
                         <td data-label="{{t("owPlacedAt", "下单时间")}}">{{dateTime(row.CreateTime)}}</td><td data-label="{{t("owCustomer", "客户 / 收件人")}}">{{joinNonEmpty(" / ", row.CustomerName, row.ReceiverName)}}</td>
                         <td data-label="{{t("owProducts", "商品")}}">{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>

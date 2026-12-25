@@ -3,7 +3,14 @@
     <p>{{t("owBulkSuccess", "成功")}} {{.Succeeded}} · {{t("owBulkFailed", "失败")}} {{len(.Failed)}}</p>
     {{if len(.Failed) > 0}}<ul>
         {{range _, item := .Failed}}
-        <li>{{item.OrderID}} · {{if item.Reason.Key == "owFinishUnship"}}{{t("owFinishUnship", "未全包发货")}}{{else if item.Reason.Key == "owActiveCase"}}{{t("owActiveCase", "存在进行中的售后单")}}{{else}}{{t(item.Reason.Key, "处理失败")}}{{end}}</li>
+        <li>
+            {{item.OrderID}} ·
+            <template x-switch="item.Reason.Key">
+                <template x-case="owFinishUnship">{{t("owFinishUnship", "未全包发货")}}</template>
+                <template x-case="owActiveCase">{{t("owActiveCase", "存在进行中的售后单")}}</template>
+                <template x-default>{{t(item.Reason.Key, "处理失败")}}</template>
+            </template>
+        </li>
         {{end}}
     </ul>{{end}}
     <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/pending?project=%s&status=shipped", (.ProjectID))) }}">{{t("owRefresh", "刷新列表")}}</a>

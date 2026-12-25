@@ -52,7 +52,26 @@
                 <thead><tr><th>{{ t("oeOvSource", "来源") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
                 <tbody>
                 {{range _, r := .BySource}}
-                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("ordViaCheckout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("ordViaAdmin", "后台自建") }}{{else if r.Key == "api"}}{{ t("ordViaApi", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(r.Sales, cur) }}</span></span></td></tr>
+                <tr>
+                    <td t:data-label="oeOvSource|来源">
+                        <template x-switch="r.Key">
+                            <template x-case="checkout">{{ t("ordViaCheckout", "访客结算") }}</template>
+                            <template x-case="admin">{{ t("ordViaAdmin", "后台自建") }}</template>
+                            <template x-case="api">{{ t("ordViaApi", "接口") }}</template>
+                            <template x-default>{{r.Label}}</template>
+                        </template>
+                    </td>
+                    <td t:data-label="oeOvOrders|订单数">{{r.Orders}}</td>
+                    <td t:data-label="oeOvSales|销售额">
+                        <span class="hbar-cell">
+                            <svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                                <rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/>
+                                <rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/>
+                            </svg>
+                            <span>{{ money(r.Sales, cur) }}</span>
+                        </span>
+                    </td>
+                </tr>
                 {{end}}
                 </tbody>
             </table>
