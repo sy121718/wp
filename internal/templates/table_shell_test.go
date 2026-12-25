@@ -515,7 +515,7 @@ func TestAdminLayoutBodyNoActionAttrCollision(t *testing.T) {
 }
 
 func TestTableThumbRender(t *testing.T) {
-	withSrc := renderShell(t, "admin/partials/table_shell.html",
+	withSrc := renderShell(t, "admin/partials/table_thumb.html",
 		`{{import "shell.html"}}{{yield tableThumb(src="/storage/demo.png", alt="示例主图")}}`)
 	for _, want := range []string{
 		`data-wb-hover="preview"`,
@@ -531,7 +531,7 @@ func TestTableThumbRender(t *testing.T) {
 		}
 	}
 
-	emptySrc := renderShell(t, "admin/partials/table_shell.html",
+	emptySrc := renderShell(t, "admin/partials/table_thumb.html",
 		`{{import "shell.html"}}{{yield tableThumb(src="", alt="空图", size="sm")}}`)
 	for _, want := range []string{
 		`class="list-thumb list-thumb--sm list-thumb--empty"`,

@@ -3464,7 +3464,7 @@ dialog.export-dialog::backdrop {
     .peek-foot a:hover { color: var(--sky-c-primary, #161617); }
 }
 
-/* 列表通用缩略图 + 悬浮四向自适应大图预览（partials/table_shell.html 的 tableThumb） */
+/* 列表通用缩略图 + 悬浮四向自适应大图预览（partials/table_thumb.html 的 tableThumb） */
 .list-row-media {
     display: inline-flex;
     align-items: center;

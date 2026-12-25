@@ -1,0 +1,4 @@
+{* tableThumb：列表通用缩略图 + 悬浮自适应大图预览（无图时渲染等尺寸占位框，保持列对齐）。
+   size 支持 "sm"（28px，如品牌 Logo）与 "md"（默认 36px，如商品主图；卡片态自动放大为 44px）。 *}
+{* @component x-thumb tableThumb +on:span *}
+{{block tableThumb(src, alt="", size="md")}}{{thumbCls := "list-thumb--md"}}{{if size == "sm"}}{{thumbCls = "list-thumb--sm"}}{{end}}{{if src != ""}}<span class="list-thumb-host" data-wb-hover="preview" data-wb-hover-placement="auto-x"><button type="button" class="wb-hover-trigger list-thumb {{thumbCls}}" aria-label="{{if alt != ""}}{{alt}}{{else}}{{ t("pRowView", "查看") }}{{end}}"><img src="{{ safeURL(src) }}" alt="{{alt}}" loading="lazy" decoding="async"></button><template class="wb-hover-panel"><div class="list-thumb-preview"><img src="{{ safeURL(src) }}" alt="{{alt}}" decoding="async">{{if alt != ""}}<div class="list-thumb-caption">{{alt}}</div>{{end}}</div></template></span>{{else}}<span class="list-thumb {{thumbCls}} list-thumb--empty" aria-hidden="true">{{ icon("image") }}</span>{{end}}{{end}}

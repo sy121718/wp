@@ -383,6 +383,28 @@ func drawerViolations(source fs.FS, files []string) []string {
 	return bad
 }
 
+// 表格与悬浮预览使用各自的隐式依赖。只有实际导入缩略图才会引入运行时模板。
+func TestDrawerTableDependencies(t *testing.T) {
+	const root = "admin/example/drawers/table.html"
+	const src = `<table x-table><template x-slot="head"><th>商品</th></template>
+	<tr><td>名称</td></tr></table>`
+	violations := func(body string) []string {
+		t.Helper()
+		source, err := newUICompositeFS(fstest.MapFS{root: {Data: []byte(body)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return drawerViolations(source, []string{root})
+	}
+	if bad := violations(src); len(bad) != 0 {
+		t.Fatalf("普通表格不能引入缩略图预览：%v", bad)
+	}
+	withThumb := strings.Replace(src, "名称", `<span x-thumb :src=".Image"></span>`, 1)
+	if bad := violations(withThumb); len(bad) != 1 || !strings.Contains(bad[0], "禁止标签 <template") {
+		t.Fatalf("漏检缩略图依赖中的运行时模板：%v", bad)
+	}
+}
+
 func TestDrawerFragmentsAfterJetExpansion(t *testing.T) {
 	const root = "admin/example/drawers/new.html"
 	const part = "admin/example/components/part.html"
