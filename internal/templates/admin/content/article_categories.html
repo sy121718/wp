@@ -15,7 +15,6 @@
 {{canDelete := canAccess("/api/content/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
-{{dataCols := 6 + (hasActions ? 1 : 0)}}
 {{newDrawerURL := queryURL("/admin/article-categories/new", "projectId", projectID)}}
 
 <div class="stack">
@@ -23,9 +22,8 @@
     <section x-list-filter>
     <div class="filter-fields">
         {{if len(projects) > 1}}
-        <form class="filter-field" method="get" action="/admin/article-categories" data-auto-filter>
-            <label for="artcat-filter-project">{{ t("artsProject", "工程") }}</label>
-            <select class="form-select" id="artcat-filter-project" name="projectId">
+        <form method="get" action="/admin/article-categories" data-auto-filter>
+            <select x-filter-field t:label="artsProject|工程" class="form-select" id="artcat-filter-project" name="projectId">
                 {{range _, p := projects}}
                 <option value="{{p.ID}}" {{if p.ID == projectID}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
@@ -46,10 +44,9 @@
     <template x-slot="actions">
         <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}">{{ t("artBackToList", "← 返回列表") }}</a>
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-ghost"
-                data-drawer-open
-                data-drawer-src="{{ newDrawerURL }}"
-                data-drawer-title="{{ t("artCatNewBtn", "新建分类") }}">＋ {{ t("artCatNewBtn", "新建分类") }}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                :src="newDrawerURL"
+                t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
         {{end}}
     </template>
         {{if canDelete}}
@@ -64,16 +61,17 @@
         </div>
         {{end}}
         {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("artCatHeading", "文章分类")'>
-<template x-slot="head"><th>{{ t("artCatColName", "分类名称") }}</th>
-                    <th>{{ t("artCatColParent", "上级分类") }}</th>
-                    <th>{{ t("artCatColPath", "归档路径") }}</th>
-                    <th>{{ t("artCatColCount", "文章数") }}</th>
-                    <th>{{ t("artCatColMode", "落地页形态") }}</th>
-                    <th>{{ t("artsColState", "状态") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</template>
+        <table x-table class="data-table" :selectable='canBulk' :actions="hasActions" :actionsLabel='t("artsColActions", "操作")' :ariaLabel='t("artCatHeading", "文章分类")'>
+            <template x-slot="head">
+                <th t="artCatColName">分类名称</th>
+                <th t="artCatColParent">上级分类</th>
+                <th t="artCatColPath">归档路径</th>
+                <th t="artCatColCount">文章数</th>
+                <th t="artCatColMode">落地页形态</th>
+                <th t="artsColState">状态</th>
+            </template>
                 {{if len(rows) == 0}}
-                <tr><td x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                <tr><td x-empty-cell>
                     <div x-empty>
                         <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，点右上角新建分类。") }}</p>
                     </div>
@@ -81,7 +79,7 @@
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    <td x-row-check :value='r.ID' :selectable='canBulk'></td>
+                    <td x-row-check :value='r.ID'></td>
                     <td>
                         <span class="tree-cell-label" data-depth="{{r.Depth}}"><strong>{{r.Title}}</strong></span>
                         {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}
@@ -103,8 +101,7 @@
                         {{badge("mute", t("artStateUnpub", "未发布"))}}
                         {{end}}
                     </td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID, "siteId", siteID) }}">{{ t("artsEdit", "编辑") }}</a>
                         {{end}}
@@ -112,7 +109,6 @@
                         <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
@@ -125,13 +121,10 @@
     {{if len(rows) > 0}}
     {{if canDelete}}
     {{range _, r := rows}}
-    <form id="artcat-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/delete"
-          data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("artcat-del-%s", r.ID)' action="/admin/article-categories/delete"
+          t:confirm="artCatDelAsk|确定删除该文章分类？" reload>
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
-        <div data-write-result></div>
     </form>
     {{end}}
     {{end}}

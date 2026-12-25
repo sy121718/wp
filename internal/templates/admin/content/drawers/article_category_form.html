@@ -12,7 +12,7 @@
     {{drawerReload = false}}
     {{drawerTarget = "#article-category-select-wrap"}}
 {{end}}
-<form x-drawer method="post" id="article-category-form" :action='formAction' :reload='drawerReload' :target='drawerTarget' :saveLabel='t("artSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="article-category-form" :action='formAction' :reload='drawerReload' :target='drawerTarget' :saveLabel='t("artSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{form.ProjectID}}">
     {{if inlineSelect}}<input type="hidden" name="mode" value="inline">{{end}}
     {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}

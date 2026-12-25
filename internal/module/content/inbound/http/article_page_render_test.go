@@ -55,18 +55,26 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			if method == http.MethodGet && path == "/api/content/list" {
-				return true
+			if method == http.MethodGet {
+				switch path {
+				case "/api/content/list", "/admin/article-categories/new":
+					return true
+				}
+				return false
 			}
 			if method != http.MethodPost {
 				return false
 			}
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
-				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url",
+				"/admin/article-categories/create", "/admin/article-categories/update", "/admin/article-categories/delete":
 				return true
 			}
 			return false
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
