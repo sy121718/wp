@@ -7,7 +7,12 @@
 {{block body()}}
 {{f := .Echo}}
 {{siteID := f.SiteID}}{{if siteID == "" && isset(.SelectedSiteID)}}{{siteID = .SelectedSiteID}}{{end}}
-{{siteLabel := siteID}}{{if isset(.Sites)}}{{range _, s := .Sites}}{{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}{{end}}{{end}}
+{{siteLabel := siteID}}
+{{if isset(.Sites)}}
+    {{range _, s := .Sites}}
+        {{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}
+    {{end}}
+{{end}}
 {{backURL := "/admin/navigations?project=" + f.ProjectID + "&kind=" + f.Kind}}
 {{if siteID != ""}}{{backURL = backURL + "&siteId=" + siteID}}{{end}}
 {{updateAction := sprintf("/admin/navigations/update?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)}}

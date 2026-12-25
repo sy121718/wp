@@ -27,7 +27,7 @@
             {{if isset(.Sites) && len(.Sites) > 0}}
             <select x-field :label='t("siteFilterLabel", "站点")' id="nav-new-site" name="siteId" class="form-select">
                 {{range _, s := .Sites}}
-                <option value="{{s.ID}}" {{if selectedSiteID != ""}}{{if s.ID == selectedSiteID}}selected{{end}}{{else if s.IsDefault}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                <option value="{{s.ID}}"{{if selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
             {{end}}

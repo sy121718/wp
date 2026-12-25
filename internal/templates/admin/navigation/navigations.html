@@ -100,7 +100,15 @@
                 {{if r.Target == "blank"}}{{targetLabel = t("navTargetBlank", "新标签页")}}{{end}}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
                     <td x-row-check :value='r.ID'></td>
-                    <td data-label="{{t("navColItem", "菜单项")}}"><div class="tree-cell" data-tree-depth="{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
+                    <td t:data-label="navColItem|菜单项">
+                        <div class="tree-cell" data-tree-depth="{{r.Depth}}">
+                            {{if canUpdate}}
+                            <a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>
+                            {{else}}
+                            {{if r.Depth > 0}}↳ {{end}}{{r.Title}}
+                            {{end}}
+                        </div>
+                    </td>
                     <td data-label="{{t("navColLink", "链接")}}"><code>{{r.Path}}</code></td>
                     <td data-label="{{t("navColTarget", "打开方式")}}">{{targetLabel}}</td>
                     <td data-label="{{t("navColSort", "排序")}}">
