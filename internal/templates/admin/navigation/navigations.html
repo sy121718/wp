@@ -34,10 +34,7 @@
     {{else}}
     <section x-list-filter>
     <div class="filter-fields">
-        <div class="filter-field">
-            <label for="nav-filter-keyword">{{t("navFltKeyword", "关键词")}}</label>
-            <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off">
-        </div>
+        <input x-filter-field t:label="navFltKeyword|关键词" type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off">
     </div>
     </section>
 
@@ -52,8 +49,7 @@
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
-            <label class="sr-only" for="nav-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="nav-project" name="project" data-auto-submit>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="nav-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
@@ -62,16 +58,14 @@
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{end}}
             {{if isset(.Sites) && len(.Sites) > 0}}
-            <label class="sr-only" for="nav-site">{{t("siteFilterLabel", "站点")}}</label>
-            <select class="form-select" id="nav-site" name="siteId" data-auto-submit>
+            <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="nav-site" name="siteId" data-auto-submit>
                 <option value="">{{t("siteFilterAll", "全部站点")}}</option>
                 {{range _, s := .Sites}}
                 <option value="{{s.ID}}" {{if s.ID == selectedSiteID}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
             {{end}}
-            <label class="sr-only" for="nav-kind">{{t("navColPosition", "导航位置")}}</label>
-            <select class="form-select" id="nav-kind" name="kind" data-auto-submit>
+            <select x-filter-field sr-only t:label="navColPosition|导航位置" class="form-select" id="nav-kind" name="kind" data-auto-submit>
                 <option value="header" {{if kind == "header"}}selected{{end}}>{{t("navKindHeader", "页眉导航（桌面）")}}</option>
                 <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("navMobHeader", "页眉导航（移动端）")}}</option>
                 <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("navKindFooter", "页脚导航（桌面）")}}</option>
