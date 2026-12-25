@@ -31,6 +31,7 @@ function pageHtml() {
   <div class="form-field"><label class="form-label" for="p">主色</label><input id="p" name="colors.primary" type="text"></div>
   <div class="form-field"><label class="form-label" for="b">背景</label><input id="b" name="colors.background" type="text"></div>
   <div class="form-field"><label class="form-label" for="r">按钮圆角</label><select id="r" name="button.radius"><option value="">默认</option><option value="4px">4px</option><option value="8px">8px</option><option value="999px">胶囊</option></select></div>
+  <div class="form-field"><label class="form-label" for="header">页头模板</label><select id="header" name="headerTemplateId"><option value="">默认</option><option value="h1">页头</option></select></div>
 </form>
 <script>${themeSettingsJs}</script>
 </body></html>`;
@@ -116,6 +117,46 @@ test('Group F: 主题设置实时预览作用域隔离、继承/覆盖区分、�
         assert.equal(afterDiscard.discardDisabled, true);
         assert.equal(afterDiscard.scopePrimary, '#114488');
         assert.equal(afterDiscard.scopeRadius, '8px');
+
+        // 5. 全表单基线（headerTemplateId + submit 在途新改动 + write:success/write:error）。
+        const flow = await page.evaluate(() => {
+            const form = document.getElementById('theme-settings-form');
+            const p = document.getElementById('p');
+            const h = document.getElementById('header');
+            const d = document.querySelector('[data-theme-discard]');
+            h.value = 'h1';
+            h.dispatchEvent(new Event('change', { bubbles: true }));
+            const headerOnlyDiscardDisabled = d.disabled;
+
+            // 模拟提交 #123456 期间用户又改成了 #778899，随后 write:success 返回确认。
+            p.value = '#123456';
+            p.dispatchEvent(new Event('input', { bubbles: true }));
+            form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            p.value = '#778899';
+            p.dispatchEvent(new Event('input', { bubbles: true }));
+            form.dispatchEvent(new CustomEvent('write:success', { bubbles: true }));
+            const dirtyAfterInflightEdit = !d.disabled;
+            const valKeptAfterSave = p.value;
+
+            // 放弃应回到已确认提交的 #123456 与 h1，而不是旧基线 #114488。
+            d.click();
+            const afterDiscardSaved = { primary: p.value, header: h.value, disabled: d.disabled };
+
+            // 模拟保存失败：基线不得推进。
+            p.value = '#abcdef';
+            p.dispatchEvent(new Event('input', { bubbles: true }));
+            form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            form.dispatchEvent(new CustomEvent('write:error', { bubbles: true }));
+            d.click();
+            const afterErrorDiscard = p.value;
+
+            return { headerOnlyDiscardDisabled, dirtyAfterInflightEdit, valKeptAfterSave, afterDiscardSaved, afterErrorDiscard };
+        });
+        assert.equal(flow.headerOnlyDiscardDisabled, false, '仅改 headerTemplateId 也必须启用放弃按钮');
+        assert.equal(flow.dirtyAfterInflightEdit, true, '提交期间新改动必须保持未保存态');
+        assert.equal(flow.valKeptAfterSave, '#778899', '保存成功后不得覆盖提交期间的新改动');
+        assert.deepEqual(flow.afterDiscardSaved, { primary: '#123456', header: 'h1', disabled: true });
+        assert.equal(flow.afterErrorDiscard, '#123456', '保存失败不得推进基线');
     } finally {
         await browser.close();
         server.close();

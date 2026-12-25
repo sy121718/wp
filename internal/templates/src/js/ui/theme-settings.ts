@@ -100,17 +100,72 @@
         }
         for (var k = 0; k < slotSelects.length; k++) syncCustomize(slotSelects[k]);
 
-        // 实时隔离预览 + 继承/覆盖标识 + 单项复位 + 放弃未保存变更。
+        // 实时隔离预览 + 继承/覆盖标识 + 单项复位 + 全表单基线/放弃未保存变更。
         // 所有自定义属性只写入 [data-theme-preview-scope] 节点自身，绝不污染 :root 或后台外壳。
         var previewScope = typeof document.querySelector === 'function' ? document.querySelector<HTMLElement>('[data-theme-preview-scope]') : null;
         var discardBtn = typeof document.querySelector === 'function' ? document.querySelector<HTMLButtonElement>('[data-theme-discard]') : null;
-        var initialSnapshot: Record<string, string> = Object.create(null);
-        var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name*="."]'));
+        var tokenSelector = 'input[name*="."], select[name*="."]';
+        var trackedSelector = 'input[name]:not([name="csrf_token"]):not([type="hidden"]), select[name], textarea[name]';
+
+        function isTrackedControl(el: Element): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
+            var tag = el.tagName;
+            if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') return false;
+            var name = el.getAttribute('name') || '';
+            if (!name || name === 'csrf_token') return false;
+            if (tag === 'INPUT' && (el as HTMLInputElement).type === 'hidden') return false;
+            return true;
+        }
+
+        function snapshotForm(): string {
+            var parts: string[] = [];
+            var controls = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(trackedSelector));
+            controls.forEach(function (el) {
+                if (!isTrackedControl(el)) return;
+                var name = el.getAttribute('name') || '';
+                if (el.tagName === 'INPUT') {
+                    var tp = ((el as HTMLInputElement).type || '').toLowerCase();
+                    if (tp === 'checkbox' || tp === 'radio') {
+                        parts.push(name + ':' + (el.value || '') + '=' + ((el as HTMLInputElement).checked ? '1' : '0'));
+                        return;
+                    }
+                }
+                parts.push(name + '=' + (el.value || ''));
+            });
+            return parts.join('\n');
+        }
+
+        function captureControlStates(): Array<{ name: string; value: string; checked: boolean; kind: string }> {
+            var out: Array<{ name: string; value: string; checked: boolean; kind: string }> = [];
+            var controls = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(trackedSelector));
+            controls.forEach(function (el) {
+                if (!isTrackedControl(el)) return;
+                var tp = el.tagName === 'INPUT' ? ((el as HTMLInputElement).type || '').toLowerCase() : el.tagName.toLowerCase();
+                out.push({
+                    name: el.getAttribute('name') || '',
+                    value: el.value || '',
+                    checked: el.tagName === 'INPUT' && !!(el as HTMLInputElement).checked,
+                    kind: tp
+                });
+            });
+            return out;
+        }
+
+        var baselineSnap = snapshotForm();
+        var baselineStates = captureControlStates();
+        var baselineMbHTML = '';
+        var baselineFontHTML = '';
+        var mbListInit = form.querySelector<HTMLElement>('[data-mb-custom-list]');
+        var fontListInit = form.querySelector<HTMLElement>('[data-font-list]');
+        if (mbListInit) baselineMbHTML = mbListInit.innerHTML;
+        if (fontListInit) baselineFontHTML = fontListInit.innerHTML;
+        var inflightSnap: string | null = null;
+        var inflightStates: Array<{ name: string; value: string; checked: boolean; kind: string }> | null = null;
+        var inflightMbHTML: string | null = null;
+        var inflightFontHTML: string | null = null;
 
         function safePreviewVal(v: string): string {
             var s = v.trim();
             if (!s) return '';
-            // 仅允许安全的颜色、尺寸、字体名与数字关键字，防止注入。
             if (/[;{}<>()\\]|url\s*\(|expression/i.test(s)) return '';
             return s;
         }
@@ -148,11 +203,10 @@
         }
 
         function syncPreviewAndDirty(): void {
-            var dirty = false;
+            var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector));
             tokenFields.forEach(function (el) {
                 var name = el.getAttribute('name') || '';
                 if (!name) return;
-                if ((el.value || '') !== (initialSnapshot[name] || '')) dirty = true;
                 syncFieldMeta(el);
                 if (previewScope && PREVIEW_MAP[name]) {
                     var prop = PREVIEW_MAP[name];
@@ -161,46 +215,106 @@
                     else previewScope.style.removeProperty(prop);
                 }
             });
+            var dirty = snapshotForm() !== baselineSnap;
             if (discardBtn) discardBtn.disabled = !dirty;
+            if (dirty) form.setAttribute('data-dirty', '1');
+            else form.removeAttribute('data-dirty');
         }
 
-        tokenFields.forEach(function (el) {
+        function bindTokenReset(el: HTMLInputElement | HTMLSelectElement): void {
             var name = el.getAttribute('name') || '';
             if (!name) return;
-            initialSnapshot[name] = el.value || '';
             var wrap = el.closest<HTMLElement>('.form-field');
-            if (wrap) {
-                var lbl = wrap.querySelector('label.form-label');
-                if (lbl && !wrap.querySelector('[data-theme-field-reset]')) {
-                    var reset = document.createElement('button');
-                    reset.type = 'button';
-                    reset.className = 'theme-field-reset';
-                    reset.setAttribute('data-theme-field-reset', name);
-                    reset.setAttribute('aria-label', '复位为继承：' + (lbl.textContent || name).trim());
-                    reset.textContent = '× 复位';
-                    reset.hidden = (el.value || '').trim() === '';
-                    reset.addEventListener('click', function () {
-                        el.value = '';
-                        el.dispatchEvent(new Event('input', { bubbles: true }));
-                        el.dispatchEvent(new Event('change', { bubbles: true }));
-                        el.focus();
-                    });
-                    lbl.appendChild(reset);
-                }
+            if (!wrap) return;
+            var lbl = wrap.querySelector('label.form-label');
+            if (lbl && !wrap.querySelector('[data-theme-field-reset]')) {
+                var reset = document.createElement('button');
+                reset.type = 'button';
+                reset.className = 'theme-field-reset';
+                reset.setAttribute('data-theme-field-reset', name);
+                reset.setAttribute('aria-label', '复位为继承：' + (lbl.textContent || name).trim());
+                reset.textContent = '× 复位';
+                reset.hidden = (el.value || '').trim() === '';
+                reset.addEventListener('click', function () {
+                    el.value = '';
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.focus();
+                });
+                lbl.appendChild(reset);
             }
-            el.addEventListener('input', syncPreviewAndDirty);
-            el.addEventListener('change', syncPreviewAndDirty);
+        }
+
+        Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector)).forEach(bindTokenReset);
+
+        form.addEventListener('input', syncPreviewAndDirty);
+        form.addEventListener('change', syncPreviewAndDirty);
+
+        // 保存期间锁定待确认快照：成功仅推进到已确认提交快照，失败不推进，提交期间新改动不丢失。
+        form.addEventListener('submit', function () {
+            inflightSnap = snapshotForm();
+            inflightStates = captureControlStates();
+            var m = form.querySelector<HTMLElement>('[data-mb-custom-list]');
+            var f = form.querySelector<HTMLElement>('[data-font-list]');
+            inflightMbHTML = m ? m.innerHTML : null;
+            inflightFontHTML = f ? f.innerHTML : null;
+        });
+        form.addEventListener('write:success', function (ev) {
+            if (ev.target !== form) return;
+            if (inflightSnap !== null) {
+                baselineSnap = inflightSnap;
+                baselineStates = inflightStates || captureControlStates();
+                if (inflightMbHTML !== null) baselineMbHTML = inflightMbHTML;
+                if (inflightFontHTML !== null) baselineFontHTML = inflightFontHTML;
+            } else {
+                baselineSnap = snapshotForm();
+                baselineStates = captureControlStates();
+                var m = form.querySelector<HTMLElement>('[data-mb-custom-list]');
+                var f = form.querySelector<HTMLElement>('[data-font-list]');
+                if (m) baselineMbHTML = m.innerHTML;
+                if (f) baselineFontHTML = f.innerHTML;
+            }
+            inflightSnap = null;
+            inflightStates = null;
+            inflightMbHTML = null;
+            inflightFontHTML = null;
+            syncPreviewAndDirty();
+        });
+        form.addEventListener('write:error', function (ev) {
+            if (ev.target !== form) return;
+            inflightSnap = null;
+            inflightStates = null;
+            inflightMbHTML = null;
+            inflightFontHTML = null;
+            syncPreviewAndDirty();
         });
 
         if (discardBtn) {
             discardBtn.addEventListener('click', function () {
-                tokenFields.forEach(function (el) {
+                var m = form.querySelector<HTMLElement>('[data-mb-custom-list]');
+                var f = form.querySelector<HTMLElement>('[data-font-list]');
+                if (m) { m.innerHTML = baselineMbHTML; }
+                if (f) { f.innerHTML = baselineFontHTML; }
+                var controls = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(trackedSelector)).filter(isTrackedControl);
+                var counts: Record<string, number> = Object.create(null);
+                controls.forEach(function (el) {
                     var name = el.getAttribute('name') || '';
-                    if (!name) return;
-                    el.value = initialSnapshot[name] || '';
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    var idx = counts[name] || 0;
+                    counts[name] = idx + 1;
+                    var tp = el.tagName === 'INPUT' ? ((el as HTMLInputElement).type || '').toLowerCase() : el.tagName.toLowerCase();
+                    var sameName = baselineStates.filter(function (s) { return s.name === name && s.kind === tp; });
+                    var saved = sameName[idx];
+                    if (tp === 'checkbox' || tp === 'radio') {
+                        (el as HTMLInputElement).checked = saved ? saved.checked : false;
+                    } else {
+                        el.value = saved ? saved.value : '';
+                    }
                 });
-                form.removeAttribute('data-dirty');
+                for (var sk = 0; sk < slotSelects.length; sk++) syncCustomize(slotSelects[sk]);
+                if (window.WBUI && typeof window.WBUI.scan === 'function') {
+                    if (m) window.WBUI.scan(m);
+                    if (f) window.WBUI.scan(f);
+                }
                 syncPreviewAndDirty();
             });
         }
