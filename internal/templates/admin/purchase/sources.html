@@ -18,30 +18,24 @@
     <section x-list-filter>
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="src-type">{{ t("srcFltLabelType", "类型") }}</label>
-                    <select class="form-select" id="src-type" name="type">
+                <select x-filter-field t:label="srcFltLabelType|类型" class="form-select" id="src-type" name="type">
                         <option value="">{{ t("srcOptionAll", "（全部）") }}</option>
                         {{range _, typeOpt := .TypeOptions}}
                         <option value="{{typeOpt.Value}}" {{if typeOpt.Value == filterType}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("srcStatsExt", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
                         {{end}}
                     </select>
-                </div>
                 <select x-segmented name="relatedParty" :label='t("srcRelated", "关联方")'>
                     <option value="" t="srcRelAllOpt" :selected='(filterRelated == "")'>（全部）</option>
                     <option value="true" t="srcOnlyRelated" :selected='(filterRelated == "true")'>仅关联方</option>
                     <option value="false" t="srcOnlyUnlinked" :selected='(filterRelated == "false")'>仅非关联方</option>
                 </select>
-                <div class="filter-field">
-                    <label for="src-status">{{ t("srcFltLblStatus", "状态") }}</label>
-                    <select class="form-select" id="src-status" name="status">
+                <select x-filter-field t:label="srcFltLblStatus|状态" class="form-select" id="src-status" name="status">
                         <option value="">{{ t("srcOptionActive", "（启用中）") }}</option>
                         {{range _, s := .StatusOptions}}
                         <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "active"}}{{t("srcStatusActive", "启用中")}}{{else if s.Value == "disabled"}}{{t("srcStatusOff", "已停用")}}{{else}}{{s.Value}}{{end}}</option>
                         {{end}}
                         <option value="{{.FilterStatusAll}}" {{if filterStatus == .FilterStatusAll}}selected{{end}}>{{ t("srcAllWithOff", "全部（含停用）") }}</option>
                     </select>
-                </div>
                 <input x-search type="search" class="form-input" id="src-keyword" name="keyword" :value="filterKeyword" :placeholder='t("srcFltPhKeyword", "名称 / 编码")' :label='t("srcFilterLblKw", "关键词")'>
                 <a x-filter-reset :href='route("admin.purchase.sources", "project", selectedProject)' :active='(filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != "")'></a>
             </form>
@@ -61,8 +55,7 @@
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/inventory/sources">
-            <label class="sr-only" for="src-project">{{ t("invFieldProject", "站点工程") }}</label>
-            <select class="form-select" id="src-project" name="project" data-auto-submit>
+            <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="src-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
