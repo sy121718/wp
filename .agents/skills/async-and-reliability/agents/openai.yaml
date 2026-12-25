@@ -1,0 +1,4 @@
+interface:
+  display_name: "异步任务与恢复"
+  short_description: "沿事务提交和外部回执定位中断风险，验证幂等重放与失败恢复"
+  default_prompt: "请用 $async-and-reliability 核对任务中断、重复消费和迟到结果的恢复路径。"

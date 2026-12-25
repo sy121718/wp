@@ -14,18 +14,12 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 ## 让断言指向需求
 
 - 用可独立观察的结果作比较，避免测试复写实现。失败分支同时看对外状态、内容与未发生的副作用。新增边界要能识别反例。
-- 改分配字段或合并抽屉时，用 `go test -count=1 ./public/test/viewtest/templates ./public/test/architecture/templates -run '^Test(AssignmentDrawerSubmission|DrawerFragmentsHaveRootMarker)$'` 验证六个入口的字段、保存权限和抽屉根。标签表单复用另跑 `go test -count=1 ./internal/module/product/inbound/http -run '^Test(ProductTagDrawer|TaxonomyPagesSuccessRendersPage|TaxonomyEditDrawerReturnsFragment)'`。日期输入与操作条用 `go test -count=1 ./pkg/view/jet -run '^TestNativeControls'` 检查原生属性和错误诊断。
-- 运行 `go test -count=1 ./public/test/architecture/templates -run '^TestDrawerFragments'` 检查 Jet 展开后引用闭包。用商品标签和发布历史验证真实片段没有残留受限标签，禁用标签的反例也应能触发门禁。
-- 运行 `go test -count=1 ./pkg/view/jet -run '^Test(NativeFieldConditionalContainer|RowCheckFieldNamesAndDisabled|ResourceActionFormAssociationAndSwap|ResourceActionRejectsInvalidSwap)$'` 核对字段容器、勾选名与禁用状态、外部表单和更新目标。
-- 折扣门槛运行 `go test -count=1 ./internal/module/order/{service,inbound/http} -run '^Test(ParseYuanToCentsAndFormat|DiscountConditionAmount|SaveDiscountRuleRejectsInvalidThreshold|DiscountsPageConditionAmounts)$'`。对照服务解析、拒绝写入和实际列表输出，确认错误金额既不导致 500，也不显示成零。
-- 改[公共表格](../../../docs/ui-components.md#131-公共表格)后，用 `go test -count=1 ./public/test/viewtest/templates -run ^TestNativeTable` 核对勾选列和操作列的四种组合。比对条件表头、数据行与空态实际跨度，覆盖嵌套表格、行级禁选、外部表单和无权操作内容未输出。再用 `go test -count=1 ./cmd/jet-html-data` 与 `go run ./cmd/jet-html-data -check` 核对编辑器提示。
-- 表头标签行为运行 `node --test internal/templates/static/js/ui/table-labels-browser.test.cjs`，核对浏览器确实启动并覆盖显式标签和动态重扫。时间展示与资源按钮运行 `go test -count=1 ./pkg/view/jet -run 'Test(NativeTimeRange|ResourceNativeBodies|RejectConflictingResourceBody|BadgeTranslatedBody)'`。另查徽标正文取词、空正文资源默认值、拒绝授权时正文不求值和各类表单的实际提交内容。
-- 变更独立写操作时，运行 `python3 scripts/tests/test_write_endpoints_scan.py`、`python3 scripts/tests/test_write_attributes_scan.py` 及对应的 `bash scripts/check-write-endpoints.sh`、`bash scripts/check-write-attributes.sh`。分别核对固定地址和查询串动态的地址，未装配真实路由时记录未验证。
-- 改字段、标签页或批量按钮时，运行 `go test -count=1 ./pkg/view/jet -run 'Test(NativeField|TabsInitialSelection|NativeBulkSubmitter)'`。对照真实渲染结果，检查辅助说明去重、父级选择只求值一次、嵌套组独立、按钮正文和提交属性保留、无权按钮未输出。日期区间改动在资产构建后用 `node --test internal/templates/static/js/ui/daterange*.test.cjs` 验证，确认浏览器场景真实执行，分别检查首次挂载、销毁、重挂、克隆和表单重置。
-- 门禁报错回到实际命中代码，区分职责越界、扫描器遗漏和台账漂移。生成物差异先查来源，避免为通过检查直接改输出或扩白名单。
+- 服务层正确、HTTP 结果异常时，逐项比较测试路由与生产装配的守卫、响应协议、共享出口和视图绑定。
+- 并发或重试用独立事务读回状态与计数。断言故障确实触发、恢复后副作用只发生一次。
+- 门禁失败先区分行为回归、夹具过期与扫描误判。更新断言或扫描器时，保留一个应被拒绝的反例。
 - 需要限定用例时使用 `go test 包路径 -run '用例表达式' -count=1 -v`，替换为实际包和函数。确认目标确实执行，分别说明跳过、未命中、环境限制与已验证行为。
 
-模板变更先按 [部件手册](../../../docs/ui-components.md) 选择 Jet 展开、真实渲染和浏览器测试。分别核对原生属性、提交字段、注册端点和动作组合，区分源码扫描与展开后的实际请求。
+按[部件手册](../../../docs/ui-components.md)核对真实渲染。表格切换选择与操作权限，比较表头、行和空态跨度。控件查销毁重挂、表单归属与实际请求。
 
 Jet 指令调整按 [前端层与入口](../../../AGENTS.md#前端层与入口) 同步编辑器数据。运行 `go test -count=1 ./pkg/view/engine ./pkg/view/jet ./cmd/jet-html-data` 与 `bash scripts/check-jetcheck.sh`。用拼错指令、重复属性和用错插槽的模板反查错误位置，再用真实模板验证输出。将 HTML 指令补全和 Jet 编译诊断分开验收。
 
@@ -33,6 +27,6 @@ Jet 指令调整按 [前端层与入口](../../../AGENTS.md#前端层与入口) 
 
 改类型生成器后运行 `bash scripts/check-ts-typecheck.sh` 和 `bash scripts/tests/test_ts_declarations.sh`，确认孤立声明里的未知类型会触发失败。编译器试切另按[隔离验证流程](../../../docs/frontend-typescript.md)对照产物。
 
-改抽屉引用后运行 `go test -count=1 ./public/test/architecture/templates ./public/test/viewtest/templates -run 'Test(DrawerTableDependencies|DrawerFragments|PurchaseReturnDrawerTable)'`。验证 `x-table` 独立可用，实际引入 `x-thumb` 时仍能拦截运行时模板。
+抽屉沿 Jet 展开后的引用检查受限标签，验证共享字段、保存权限和片段根，覆盖独立加载与整页复用。
 
 [AGENTS.md](../../../AGENTS.md) · 测试、流程、门禁

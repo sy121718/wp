@@ -5,6 +5,11 @@ config.yaml
 !.env.example
 
 # 编辑器和代码图谱本地状态
+/.codex/
+/.claude/
+/.openide/
+/.superpowers/
+/.worktrees/
 .cursor/
 .code-review-graph/
 graphify-out/

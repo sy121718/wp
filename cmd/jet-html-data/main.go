@@ -16,7 +16,7 @@ import (
 	"go_wp/pkg/view/jet"
 )
 
-const output = ".vscode/html-custom-data.json"
+const output = "docs/html-custom-data.json"
 
 type htmlData struct {
 	Version float64     `json:"version"`

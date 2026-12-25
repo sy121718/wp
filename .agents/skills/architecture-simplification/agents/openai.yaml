@@ -1,0 +1,4 @@
+interface:
+  display_name: "架构冗余审计"
+  short_description: "从调用链识别重复职责、无效依赖和可安全精简的接口与数据结构"
+  default_prompt: "请用 $architecture-simplification 评估指定范围，列出可合并、应保留和待核实项。"
