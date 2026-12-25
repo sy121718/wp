@@ -1240,7 +1240,11 @@
                     var payload = await resp.json() as { data?: { rewound?: boolean; restoredInput?: string; items?: SessionEventRow[]; context?: ContextStatus; telemetry?: TelemetryResp } };
                     var d = payload && payload.data;
                     if (!d || !d.rewound) { return; }
-                    renderHistoricalEvents(Array.isArray(d.items) ? d.items : []);
+                    var nextItems = Array.isArray(d.items) ? d.items : [];
+                    renderHistoricalEvents(nextItems);
+                    if (nextItems.length === 0) {
+                        setStageTask(false);
+                    }
                     if (d.context) { applyContextStatus(d.context); }
                     if (d.telemetry) { applyTelemetry(d.telemetry); }
                     if (taskInput && d.restoredInput) {

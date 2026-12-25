@@ -1,6 +1,7 @@
 package pageservice
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -41,7 +42,21 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	if err = s.requireProject(ctx, req.ProjectID); err != nil {
 		return nil, err
 	}
-	if err = validateKind(req.Kind, req.ContentTargetType, req.ContentTargetID); err != nil {
+	contentTargetType := strings.TrimSpace(req.ContentTargetType)
+	if contentTargetType == "" {
+		hasTargetID := req.ContentTargetID != nil && strings.TrimSpace(*req.ContentTargetID) != ""
+		switch req.Kind {
+		case pageenums.PageKindHome, pageenums.PageKindArchive, pageenums.PageKindSearch, pageenums.PageKindNotFound:
+			if !hasTargetID {
+				contentTargetType = "none"
+			}
+		case pageenums.PageKindPage, pageenums.PageKindArticle, pageenums.PageKindTag:
+			if hasTargetID {
+				contentTargetType = req.Kind
+			}
+		}
+	}
+	if err = validateKind(req.Kind, contentTargetType, req.ContentTargetID); err != nil {
 		return nil, err
 	}
 
@@ -52,16 +67,24 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 			return nil, berr
 		}
 		initial = built
-	}
-	if len(initial) == 0 {
-
-		return nil, ErrInvalidParam
+	} else if len(bytes.TrimSpace(initial)) == 0 {
+		initial = json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[]}`)
 	}
 	path, doc, err := validateDraft(req.DraftPath, initial)
 	if err != nil {
 		return nil, err
 	}
 	siteID := strings.TrimSpace(req.SiteID)
+	if siteID == "" && s.sites != nil {
+		if defSite, derr := s.sites.GetDefaultSite(ctx, req.ProjectID); derr == nil && defSite != nil {
+			siteID = strings.TrimSpace(defSite.ID)
+		}
+		if siteID == "" {
+			if list, lerr := s.sites.ListSites(ctx, req.ProjectID); lerr == nil && len(list) > 0 {
+				siteID = strings.TrimSpace(list[0].ID)
+			}
+		}
+	}
 	if siteID == "" {
 		return nil, ErrInvalidParam
 	}
@@ -73,7 +96,7 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	now := time.Now().UTC()
 	page := &pagemodel.PageEntity{
 		ID: uuid.NewString(), ProjectID: req.ProjectID, SiteID: siteID, Kind: req.Kind,
-		ContentTargetType: req.ContentTargetType, ContentTargetID: req.ContentTargetID,
+		ContentTargetType: contentTargetType, ContentTargetID: req.ContentTargetID,
 		SourceArticleID: normalizeSourceArticleID(req.SourceArticleID),
 		DraftPath:       path, DraftDocument: doc, DraftVersion: 1, Stale: true,
 		CreatedAt: now, UpdatedAt: now,

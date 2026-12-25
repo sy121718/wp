@@ -18,7 +18,7 @@ type orderItem struct {
 }
 
 type createOrderReq struct {
-	Note  string      `json:"note" query:"note"`
+	Note  string      `json:"note" query:"note" doc:"订单备注说明"`
 	Email string      `json:"email" query:"email" validate:"required,email"`
 	Items []orderItem `json:"items" validate:"required,min=1"`
 }
@@ -124,6 +124,10 @@ func TestValidationKeywordsFromTags(t *testing.T) {
 		t.Fatalf("required 应含 email 与 items, got=%v", required)
 	}
 	props := reqSchema["properties"].(map[string]any)
+	note := props["note"].(map[string]any)
+	if note["description"] != "订单备注说明" {
+		t.Fatalf("note 应透传 doc tag 为 description, got=%v", note)
+	}
 	email := props["email"].(map[string]any)
 	if email["format"] != "email" {
 		t.Fatalf("email 应带 format=email, got=%v", email)

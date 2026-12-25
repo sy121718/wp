@@ -176,6 +176,9 @@ func (b *schemaBuilder) buildStructSchema(t reflect.Type) map[string]any {
 
 		fieldSchema := b.schemaOf(field.Type)
 		applyValidation(fieldSchema, field, fieldSchema["type"])
+		if desc := strings.TrimSpace(field.Tag.Get("doc")); desc != "" {
+			fieldSchema["description"] = desc
+		}
 		if omitEmpty {
 			// omitempty 只影响「是否总是出现」，不影响必填判定。
 		}

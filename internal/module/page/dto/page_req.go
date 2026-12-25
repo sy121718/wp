@@ -4,18 +4,18 @@ import json "go_wp/pkg/jsonx"
 
 type CreateReq struct {
 	ProjectID         string  `json:"projectId" form:"projectId" binding:"required"`
-	SiteID            string  `json:"siteId" form:"siteId"`
-	Kind              string  `json:"kind" form:"kind" binding:"required"`
-	ContentTargetType string  `json:"contentTargetType" form:"contentTargetType"`
-	ContentTargetID   *string `json:"contentTargetId" form:"contentTargetId"`
+	SiteID            string  `json:"siteId" form:"siteId" doc:"可选站点 ID；留空时自动使用工程默认站点"`
+	Kind              string  `json:"kind" form:"kind" binding:"required" doc:"页面类型：独立页面用 home/archive/search/not_found（配合 contentTargetType=none，不传 contentTargetId）；绑定内容实体用 page/article/tag（需同时传 contentTargetType 同值与 contentTargetId）"`
+	ContentTargetType string  `json:"contentTargetType" form:"contentTargetType" doc:"内容绑定类型：独立页用 none（留空时自动按 none 归一化）；绑定内容页用 page/article/tag"`
+	ContentTargetID   *string `json:"contentTargetId" form:"contentTargetId" doc:"绑定内容实体 ID（仅 kind 为 page/article/tag 时必填，独立页留空）"`
 	// SourceArticleID 是只读出处：由内容模块在「文章复制为独立页面」时传入，
 	// 仅创建时落库，不参与绑定/版本/发布；页面后台创建表单不暴露它。
 	SourceArticleID *string `json:"sourceArticleId" form:"sourceArticleId"`
-	DraftPath       string  `json:"draftPath" form:"draftPath" binding:"required"`
+	DraftPath       string  `json:"draftPath" form:"draftPath" binding:"required" doc:"草稿路径，以 / 开头，例如 /back-to-school"`
 
-	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument"`
+	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument" doc:"可选画布文档 JSON（留空且未传 blueprintId 时初始化为空白文档）"`
 
-	BlueprintID string `json:"blueprintId" form:"blueprintId"`
+	BlueprintID string `json:"blueprintId" form:"blueprintId" doc:"可选蓝图 ID；提供时基于蓝图初始化画布文档"`
 }
 
 type SaveDraftReq struct {
