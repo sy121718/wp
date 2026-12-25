@@ -39,10 +39,7 @@
 
     <section x-list-filter>
     <div class="filter-fields">
-        <div class="filter-field">
-            <label for="block-filter-keyword">{{t("blkFltKeyword", "关键词")}}</label>
-            <input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input :placeholder='t("blkFilterHint", "名称 / 类型 / 复用方式")' autocomplete="off">
-        </div>
+        <input x-filter-field t:label="blkFltKeyword|关键词" type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input :placeholder='t("blkFilterHint", "名称 / 类型 / 复用方式")' autocomplete="off">
     </div>
     </section>
 
@@ -53,8 +50,7 @@
         {{end}}{{end}}{{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/blocks">
-            <label class="sr-only" for="blocks-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="blocks-project" name="project" data-auto-submit>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
