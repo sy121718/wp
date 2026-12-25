@@ -18,15 +18,15 @@
 {{hasActions := canUpdate || canAssign}}
 <div class="stack">
     {{if isset(.Err)}}{{if !.Err.Empty()}}
-    <p class="badge badge-warning" role="alert">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
+    <div x-alert tone="warning" live="assertive">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</div>
     {{end}}{{end}}
     {{if !.Ready}}
-    <p class="badge badge-warning" role="alert">{{t("tplNotReady", "内容模板能力未装配，本页暂不可用。")}}</p>
+    <div x-alert tone="warning" live="assertive">{{t("tplNotReady", "内容模板能力未装配，本页暂不可用。")}}</div>
     {{end}}
 
     {{if .Ready}}
     {{if isset(.ImpactNote)}}{{if !.ImpactNote.Empty()}}
-    <p class="badge badge-warning" role="alert">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</p>
+    <div x-alert tone="warning" live="assertive">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</div>
     {{end}}{{end}}
     {{if selectedProject}}
     <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ route("admin.product.index", "project", selectedProject) }}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ route("admin.content.index", "project", selectedProject) }}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
@@ -128,20 +128,20 @@
                         {{else}}
                             {{tpl.Name}}
                         {{end}}
-                        {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
+                        <span x-if="tpl.IsDefault" x-badge tone="success" t="tplActiveBadge">当前生效</span>
                     </td>
-                    <td data-label="{{t("tplColType", "类型")}}">
-                        {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
+                    <td t:data-label="tplColType|类型">
+                        {{if tpl.IsStructure}}<span x-badge tone="info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if isset(tpl.HasConditions) && tpl.HasConditions}}
                         {{condText := joinNonEmpty(" · ", tpl.CondCategoryCount > 0 ? sprintf("%v(%v)", t("tplCondCat", "分类"), tpl.CondCategoryCount) : "", tpl.CondBrandCount > 0 ? sprintf("%v(%v)", t("tplCondBrand", "品牌"), tpl.CondBrandCount) : "", tpl.CondTagCount > 0 ? sprintf("%v(%v)", t("tplCondTags", "标签"), tpl.CondTagCount) : "")}}
-                        <div class="text-sm">{{badge("mute", sprintf("%v %v · P%v", t("tplCondBadge", "条件"), condText, tpl.Priority))}}</div>
+                        <div class="text-sm"><span x-badge tone="mute">{{sprintf("%v %v · P%v", t("tplCondBadge", "条件"), condText, tpl.Priority)}}</span></div>
                         {{end}}
                     </td>
-                    <td data-label="{{t("tplColRevision", "版本")}}">v{{tpl.DraftVersion}}</td>
-                    <td data-label="{{t("tplColStatus", "状态")}}">
+                    <td t:data-label="tplColRevision|版本">v{{tpl.DraftVersion}}</td>
+                    <td t:data-label="tplColStatus|状态">
                         {{if tpl.IsDefault}}
-                        {{badge("success", t("tplActiveBadge", "当前生效"))}}
+                        <span x-badge tone="success" t="tplActiveBadge">当前生效</span>
                         {{else if canActivate}}
                         <form method="post" action="/api/contenttemplate/activate" data-write data-write-reload
                               data-write-target="result" data-write-swap="innerHTML">

@@ -28,7 +28,7 @@
             {{if canScore}}
             <button x-drawer-trigger type="button" class="btn"
                     :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
-                    t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
+                    t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span x-badge tone="mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((listURL)) }}">{{t("uiActionCancel", "取消")}}</a>
             {{if !.EditUnavailable}}<button data-requires-js hidden disabled type="submit" form="article-form" class="btn btn-primary">{{t("artSave", "保存")}}</button>{{end}}
@@ -36,7 +36,7 @@
     </header>
 
     {{if .EditUnavailable}}
-    <p class="badge badge-warning" role="alert">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</p>
+    <div x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
     {{end}}
 
 {{if isset(.L10n) && .L10n.Langs}}
@@ -79,15 +79,7 @@
                 <div class="article-meta-fields">
                     <input x-field :label='t("artTitleLabel", "标题")' class="form-input" id="article-title" type="text" name="title"
                                value="{{form.Title}}" placeholder="{{t("artTitleHint", "文章标题")}}"{{if .["InvalidField"] == "title"}} aria-invalid="true" aria-describedby="article-edit-error"{{end}} required>
-                    <div class="form-field">
-                        <label class="form-label" for="article-slug">{{t("artSlugLabel", "路径（slug）")}}</label>
-                        {{if .IsNew}}
-                        <input class="form-input" id="article-slug" type="text" name="slug" value="{{form.Slug}}" placeholder="{{t("artSlugAutoHint", "留空默认按标题生成")}}">
-                        {{else}}
-                        <input class="form-input" id="article-slug" type="text" name="slug" value="{{form.Slug}}"
-                               placeholder="{{t("artSlugEditHint", "改动后线上地址随之变化")}}">
-                        {{end}}
-                    </div>
+                    <input x-field :label='t("artSlugLabel", "路径（slug）")' class="form-input" id="article-slug" type="text" name="slug" :value="form.Slug" :placeholder='.IsNew ? t("artSlugAutoHint", "留空默认按标题生成") : t("artSlugEditHint", "改动后线上地址随之变化")'>
                     <div class="form-field">
                         <div class="article-field-head">
                             <label class="form-label" for="article-category">{{t("medColCategory", "分类")}}</label>
@@ -113,10 +105,8 @@
                         clearLabel=t("uiClearMedia", "清除"))}}
                 </div>
             </div>
-            <div class="form-field article-meta-excerpt">
-                <label class="form-label" for="article-excerpt">{{t("artExcerptLabel", "摘要")}}</label>
-                <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"
-                          placeholder="{{t("artExcerptHint", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
+            <div class="article-meta-excerpt">
+                <textarea x-field :label='t("artExcerptLabel", "摘要")' class="form-input" id="article-excerpt" name="excerpt" rows="2" :placeholder='t("artExcerptHint", "列表卡片上显示的一句话")'>{{form.Excerpt}}</textarea>
             </div>
         </section>
 
@@ -208,7 +198,7 @@
     <div class="stack">
         {{if .["ImportAvailable"]}}
         {{if !.ImportHasPublished}}
-        <p class="badge badge-warning" role="alert">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</p>
+        <div x-alert tone="warning" live="assertive">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</div>
         {{end}}
         <form method="post" action="/admin/articles/import-preview" data-write data-write-target="#article-import-result" data-write-swap="innerHTML">
             {{csrfField()}}
@@ -240,12 +230,12 @@
             <p class="text-mute text-sm">{{t("artImpNoPreview", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
         </div>
         {{else if !.EditUnavailable}}
-        <p class="badge badge-warning" role="alert">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if !isset(.Sites) || len(.Sites) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</p>
+        <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if !isset(.Sites) || len(.Sites) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
         {{end}}
         {{if .["Visible"]}}
         <p class="form-label" data-article-copies>{{t("artCopies", "由本文创建的独立页面")}}</p>
         {{if .QueryFailed}}
-        <p class="badge badge-warning" role="alert">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</p>
+        <div x-alert tone="warning" live="assertive">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</div>
         {{else if len(.Rows) == 0}}
         <p class="text-mute text-sm">{{t("artCopiesEmpty", "还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。")}}</p>
         {{else}}
@@ -262,7 +252,7 @@
                 <p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a href="{{ safeURL((pub.Path)) }}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
                 {{end}}
                 {{else}}
-                <p class="badge badge-warning">{{t("artStateUnpub", "未发布")}}</p>
+                <p><span x-badge tone="warn" t="artStateUnpub">未发布</span></p>
                 {{end}}
             </li>
             {{end}}

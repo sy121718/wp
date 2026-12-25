@@ -18,14 +18,11 @@
     {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
     <div class="form-grid">
         <input x-field :label='t("artCatColName", "分类名称")' class="form-input" id="artcat-title" type="text" name="title" :value='form.Title' maxlength="100" required>
-        <div class="form-field">
-            <label class="form-label" for="artcat-slug">{{ t("artSlugLabel", "路径（slug）") }}</label>
-            {{if .IsNew}}
-            <input class="form-input" id="artcat-slug" type="text" name="slug" :value='form.Slug' maxlength="120" :placeholder='t("artSlugAutoHint", "留空默认按标题生成")'>
-            {{else}}
-            <input class="form-input" id="artcat-slug" type="text" :value='form.Slug' readonly>
-            {{end}}
-        </div>
+        {{if .IsNew}}
+        <input x-field :label='t("artSlugLabel", "路径（slug）")' class="form-input" id="artcat-slug" type="text" name="slug" :value='form.Slug' maxlength="120" :placeholder='t("artSlugAutoHint", "留空默认按标题生成")'>
+        {{else}}
+        <input x-field :label='t("artSlugLabel", "路径（slug）")' class="form-input" id="artcat-slug" type="text" :value='form.Slug' readonly>
+        {{end}}
         <select x-field :label='t("artCatParentLbl", "上级分类")' class="form-select" id="artcat-parent" name="parentId">
                 <option value="">{{ t("artCatTop", "顶级分类") }}</option>
                 {{if isset(.ParentOptions)}}

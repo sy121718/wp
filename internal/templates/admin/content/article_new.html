@@ -66,10 +66,8 @@
                         clearLabel=t("uiClearMedia", "清除"))}}
                 </div>
             </div>
-            <div class="form-field article-meta-excerpt">
-                <label class="form-label" for="article-excerpt">{{t("artExcerptLabel", "摘要")}}</label>
-                <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"
-                          placeholder="{{t("artExcerptHint", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
+            <div class="article-meta-excerpt">
+                <textarea x-field :label='t("artExcerptLabel", "摘要")' class="form-input" id="article-excerpt" name="excerpt" rows="2" :placeholder='t("artExcerptHint", "列表卡片上显示的一句话")'>{{form.Excerpt}}</textarea>
             </div>
         </section>
 

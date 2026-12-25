@@ -44,20 +44,11 @@
 
     <section class="card card-body">
         <h2>{{t("pRowDetail", "详情")}}</h2>
-        <div class="form-grid">
-            <div class="form-field">
-                <span class="form-label">{{t("artsColTitle", "标题")}}</span>
-                <p>{{form.Title}}</p>
-            </div>
-            <div class="form-field">
-                <span class="form-label">{{t("artsColSlug", "路径")}}</span>
-                <p class="text-mono">{{form.Slug}}</p>
-            </div>
-            <div class="form-field form-field--wide">
-                <span class="form-label">{{t("artsColExcerpt", "摘要")}}</span>
-                <p>{{form.Excerpt}}</p>
-            </div>
-        </div>
+        <dl x-data-list>
+            <div x-data-item :label='t("artsColTitle", "标题")' :value="form.Title"></div>
+            <div x-data-cell :label='t("artsColSlug", "路径")'><span class="text-mono">{{form.Slug}}</span></div>
+            <div x-data-item :label='t("artsColExcerpt", "摘要")' :value="form.Excerpt" wide></div>
+        </dl>
         {{if form.FeaturedImage != ""}}
         <img src="{{ safeURL((form.FeaturedImage)) }}" alt="{{form.FeaturedImageAlt}}" class="article-cover-img">
         {{end}}
@@ -80,14 +71,13 @@
         {{end}}
         {{if .Published}}
         {{range _, pub := .Publications}}<p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{ safeURL((pub.Path)) }}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
-        {{if .["Stale"]}}
-        <p class="badge badge-warning">{{t("artStale", "内容有更新，产物待重建")}}</p>
-        {{else}}
-        <p class="badge badge-success">{{t("artUpToDate", "已是最新")}}</p>
-        {{end}}
+        <p>
+            <span x-if='.["Stale"]' x-badge tone="warn" t="artStale">内容有更新，产物待重建</span>
+            <span x-if='!.["Stale"]' x-badge tone="success" t="artUpToDate">已是最新</span>
+        </p>
         {{if .HasTemplates}}
         {{curTpl := .CurrentTemplateID}}
-        <p class="page-sub">{{if .RenderMode == "document"}}{{badge("info", t("artDocMode", "独立文档"))}}{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}{{badge("mute", t("artTplMode", "跟随模板"))}}{{end}}</p>
+        <p class="page-sub">{{if .RenderMode == "document"}}<span x-badge tone="info" t="artDocMode">独立文档</span>{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}<span x-badge tone="mute" t="artTplMode">跟随模板</span>{{end}}</p>
         {{if canRebuild}}
         <form method="post" action="/admin/articles/switch-template" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
@@ -150,7 +140,7 @@
         {{else if len(.Projects)==0}}<a class="btn" href="{{ route("admin.page.index") }}">{{t("artPickSite", "先到页面管理创建工程")}}</a>
         {{end}}
         {{else if !.EditUnavailable}}
-        <p class="badge badge-warning" role="alert">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</p>
+        <div x-alert tone="warning" live="assertive">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</div>
         {{end}}
     </section>
 

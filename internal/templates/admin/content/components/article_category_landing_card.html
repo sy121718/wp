@@ -10,16 +10,10 @@
     <h2 class="card-title mb-md">{{ t("taxLanding", "落地页模板与可视化画布") }}</h2>
     <div class="taxonomy-landing-meta">
         <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{if l.ArchivePath != ""}}{{l.ArchivePath}}{{else}}—{{end}}</code></span>
-        {{if l.HasCustomLanding}}
-        {{badge("info", t("artCatModeVis", "可视化落地页"))}}
-        {{else}}
-        {{badge("mute", t("artCatModeArch", "默认归档筛选"))}}
-        {{end}}
-        {{if l.Published}}
-        {{badge("success", t("artStatePub", "已发布"))}}
-        {{else}}
-        {{badge("mute", t("artStateUnpub", "未发布"))}}
-        {{end}}
+        <span x-if="l.HasCustomLanding" x-badge tone="info" t="artCatModeVis">可视化落地页</span>
+        <span x-if="!l.HasCustomLanding" x-badge tone="mute" t="artCatModeArch">默认归档筛选</span>
+        <span x-if="l.Published" x-badge tone="success" t="artStatePub">已发布</span>
+        <span x-if="!l.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
     </div>
 
     {{if canRebuildPres}}

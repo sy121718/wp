@@ -189,7 +189,8 @@
                     <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
                     <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
                     <td>
-                        {{badge(r.Published ? "success" : "mute", r.Published ? t("artStatePub", "已发布") : t("artStateUnpub", "未发布"))}}
+                        <span x-if="r.Published" x-badge tone="success" t="artStatePub">已发布</span>
+                        <span x-if="!r.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
                     </td>
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>

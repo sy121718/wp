@@ -23,7 +23,7 @@
 {{canBulk := canReview}}
 {{hasActions := canReview}}
 <div class="stack">
-    {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
+    {{if .NoProject}}<div x-alert tone="warning" live="assertive">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</div>{{end}}
 
     {* ===== 筛选 ===== *}
     <section x-list-filter>
@@ -50,7 +50,7 @@
         {* 从文章页深链进来时锁定单个对象：芯片给出当前筛选对象与一键清除。 *}
         <input type="hidden" name="entityId" value="{{.FilterEntityID}}">
         <div class="filter-field">
-            <span class="badge">{{ t("cmtEntityChip", "当前对象：") }}{{.FilterEntityID}}</span>
+            <span x-badge tone="mute">{{ t("cmtEntityChip", "当前对象：") }}{{.FilterEntityID}}</span>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}">{{ t("cmtChipClear", "清除对象筛选") }}</a>
         </div>
         {{end}}
@@ -98,36 +98,34 @@
 </template>
 
                 {{if len(.Rows) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty><p class="empty-title" t="cmtNoComments">没有符合条件的评论。</p></div>
-                </td></tr>
+                <tr x-empty-row t:title="cmtNoComments|没有符合条件的评论。"></tr>
                 {{end}}
                 {{range _, r := .Rows}}
                 <tr>
                     <td x-row-check :value='r.ID'></td>
-                    <td class="cell-wrap" data-label="{{ t("cmtColBody", "内容") }}">
-                        {{if r.IsReply}}<span class="badge">{{ t("cmtReplyBadge", "回复") }}</span>{{end}}
-                        {{if r.Rating > 0}}{{badge("warning", sprintf("%v★", r.Rating))}}{{end}}
-                        {{if r.VerifiedPurchase}}{{badge("success", t("cmtVerified", "已购"))}}{{end}}
-                        {{if r.Locale != ""}}{{badge("mute", r.Locale)}}{{end}}
+                    <td class="cell-wrap" t:data-label="cmtColBody|内容">
+                        {{if r.IsReply}}<span x-badge tone="mute" t="cmtReplyBadge">回复</span>{{end}}
+                        <span x-if="r.Rating > 0" x-badge tone="warn">{{sprintf("%v★", r.Rating)}}</span>
+                        <span x-if="r.VerifiedPurchase" x-badge tone="success" t="cmtVerified">已购</span>
+                        <span x-if='r.Locale != ""' x-badge tone="mute">{{r.Locale}}</span>
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
-                    <td class="cell-wrap" data-label="{{ t("cmtColEntity", "评论对象") }}">
+                    <td class="cell-wrap" t:data-label="cmtColEntity|评论对象">
                         <div>{{if r.EntityKey}}{{t(r.EntityKey, r.EntityLabel)}}{{else}}{{r.EntityLabel}}{{end}}</div>
                         <div class="form-hint">{{r.EntityID}}</div>
                     </td>
-                    <td data-label="{{ t("cmtColAuthor", "评论人") }}">{{if r.AuthorName != ""}}<div>{{r.AuthorName}}</div>{{end}}<div class="form-hint">#{{r.UserID}}</div></td>
+                    <td t:data-label="cmtColAuthor|评论人">{{if r.AuthorName != ""}}<div>{{r.AuthorName}}</div>{{end}}<div class="form-hint">#{{r.UserID}}</div></td>
                     {{stLabel := r.StatusFallb}}{{if r.StatusKey}}{{stLabel = t(r.StatusKey, r.StatusFallb)}}{{end}}
                     <td t:data-label="cmtColStatus|状态">
                         <template x-switch="r.Status">
-                            <template x-case="approved">{{badge("success", stLabel)}}</template>
-                            <template x-case="rejected">{{badge("warning", stLabel)}}</template>
-                            <template x-case="spam">{{badge("danger", stLabel)}}</template>
-                            <template x-default>{{badge("mute", stLabel)}}</template>
+                            <template x-case="approved"><span x-badge tone="success">{{stLabel}}</span></template>
+                            <template x-case="rejected"><span x-badge tone="warn">{{stLabel}}</span></template>
+                            <template x-case="spam"><span x-badge tone="danger">{{stLabel}}</span></template>
+                            <template x-default><span x-badge tone="mute">{{stLabel}}</span></template>
                         </template>
                         {{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}
                     </td>
-                    <td data-label="{{ t("cmtColTime", "提交时间") }}">{{r.CreateTime}}</td>
+                    <td t:data-label="cmtColTime|提交时间">{{r.CreateTime}}</td>
                     <td x-row-actions>
                         {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>{{end}}
                         {{if r.Status != "rejected"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden>{{t("cmtActionReject", "驳回")}}</button>{{end}}

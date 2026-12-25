@@ -71,11 +71,7 @@
                 <th t="artsColState">状态</th>
             </template>
                 {{if len(rows) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，点右上角新建分类。") }}</p>
-                    </div>
-                </td></tr>
+                <tr x-empty-row t:title="artCatEmpty|还没有文章分类，点右上角新建分类。"></tr>
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
@@ -88,18 +84,12 @@
                     <td class="text-mono">{{if r.ArchivePath != ""}}{{r.ArchivePath}}{{else}}—{{end}}</td>
                     <td>{{r.ArticleCount}}</td>
                     <td>
-                        {{if r.HasCustomLanding}}
-                        {{badge("info", t("artCatModeVis", "可视化落地页"))}}
-                        {{else}}
-                        {{badge("mute", t("artCatModeArch", "默认归档筛选"))}}
-                        {{end}}
+                        <span x-if="r.HasCustomLanding" x-badge tone="info" t="artCatModeVis">可视化落地页</span>
+                        <span x-if="!r.HasCustomLanding" x-badge tone="mute" t="artCatModeArch">默认归档筛选</span>
                     </td>
                     <td>
-                        {{if r.Published}}
-                        {{badge("success", t("artStatePub", "已发布"))}}
-                        {{else}}
-                        {{badge("mute", t("artStateUnpub", "未发布"))}}
-                        {{end}}
+                        <span x-if="r.Published" x-badge tone="success" t="artStatePub">已发布</span>
+                        <span x-if="!r.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
                     </td>
                     <td x-row-actions>
                         {{if canUpdate}}
