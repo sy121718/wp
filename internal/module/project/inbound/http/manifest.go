@@ -8,8 +8,11 @@ func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name: "project",
 		Tables: []string{
+			"domain_claims",
 			"project_locales",
 			"projects",
+			"site_domains",
+			"sites",
 			"themes",
 		},
 		I18nShards: []string{"project"},

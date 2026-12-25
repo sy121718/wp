@@ -41,7 +41,7 @@ func sitePath(rule publish.LangURLRule, lang, logical string) (string, error) {
 }
 
 func (s *Service) siteRoutePaths(ctx context.Context, projectID, logical string) ([]string, error) {
-	entries, err := s.siteRouteEntries(ctx, projectID, logical)
+	entries, err := s.siteRouteEntriesForLangs(ctx, projectID, logical, s.enabledLangsOf(ctx, projectID))
 	if err != nil {
 		return nil, err
 	}
@@ -55,10 +55,6 @@ func (s *Service) siteRoutePaths(ctx context.Context, projectID, logical string)
 type siteRouteEntry struct {
 	Lang string
 	Path string
-}
-
-func (s *Service) siteRouteEntries(ctx context.Context, projectID, logical string) ([]siteRouteEntry, error) {
-	return s.siteRouteEntriesForLangs(ctx, projectID, logical, s.enabledLangsOf(ctx, projectID))
 }
 
 func (s *Service) siteRouteEntriesForLangs(ctx context.Context, projectID, logical string, langs []string) ([]siteRouteEntry, error) {
@@ -776,7 +772,7 @@ func (s *Service) recoverLocaleRetireReceipt(ctx context.Context, item pubcontra
 	if _, rerr := s.retireLocalesGuarded(ctx, projectID, stillDisabled, item.PathArtifacts, intentCreatedAt); rerr != nil {
 		return false, rerr
 	}
-	if serr := s.markProjectStaleForI18n(ctx, projectID); serr != nil {
+	if serr := s.MarkStaleForI18nProject(ctx, projectID); serr != nil {
 		return false, serr
 	}
 	if cerr := s.completePublishReceipt(ctx, item.ID); cerr != nil {
@@ -786,10 +782,6 @@ func (s *Service) recoverLocaleRetireReceipt(ctx context.Context, item pubcontra
 }
 
 func (s *Service) MarkStaleForI18nProject(ctx context.Context, projectID string) error {
-	return s.markProjectStaleForI18n(ctx, projectID)
-}
-
-func (s *Service) markProjectStaleForI18n(ctx context.Context, projectID string) error {
 	pid := strings.TrimSpace(projectID)
 	if pid == "" {
 		return nil

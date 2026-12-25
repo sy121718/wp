@@ -1,12 +1,11 @@
 package contenttemplatehttp
 
 import (
+	"context"
 	"net/http"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
@@ -49,14 +48,16 @@ func setupSiteTemplateBindingRoutes(api *web.Router, svc *contenttemplateservice
 // setupContentTemplatePages 挂内容模板后台页面；它只由 ContentTemplateModule.Setup 调用。
 func setupContentTemplatePages(adminPages *web.Router,
 	templates contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectLister, products productcontract.ProductService,
-	contents contentcontract.ContentService, assignables assignment.Directory, store *assignment.Store) {
+	projects projectcontract.ProjectLister,
+	sampleProductID func(ctx context.Context, projectID string) (string, error),
+	sampleArticleID func(ctx context.Context, projectID string) (string, error),
+	assignables assignment.Directory, store *assignment.Store) {
 	if adminPages == nil {
 		return
 	}
 	adminPages = adminPages.Scene(contentTemplateErrScene)
 	pageHandle := NewHandle(templates, ContentTemplatePagePorts{Projects: projects,
-		Products: products, Contents: contents, Assignments: store, Assignables: assignables})
+		SampleProductID: sampleProductID, SampleArticleID: sampleArticleID, Assignments: store, Assignables: assignables})
 	writeHandle := NewHandle(templates)
 
 	adminPages.GET("/content-templates",
@@ -107,8 +108,8 @@ type ContentTemplateDeps struct {
 	Invalidator     *publish.Fanout
 	ImpactProviders []contenttemplatecontract.ImpactProvider
 	ReferencePort   contenttemplatecontract.TemplateReferenceTxReader
-	Products        productcontract.ProductService
-	Contents        contentcontract.ContentService
+	SampleProductID func(ctx context.Context, projectID string) (string, error)
+	SampleArticleID func(ctx context.Context, projectID string) (string, error)
 	Assignables     assignment.Directory
 }
 
@@ -117,32 +118,33 @@ type ContentTemplateModule struct {
 	Service      *contenttemplateservice.Service
 	SiteBindings *contenttemplateservice.SiteTemplateBindingService
 
-	platform    *platform.Platform
-	projects    projectcontract.ProjectReader
-	products    productcontract.ProductService
-	contents    contentcontract.ContentService
-	assignables assignment.Directory
+	platform        *platform.Platform
+	projects        projectcontract.ProjectReader
+	sampleProductID func(ctx context.Context, projectID string) (string, error)
+	sampleArticleID func(ctx context.Context, projectID string) (string, error)
+	assignables     assignment.Directory
 }
 
 // NewContentTemplateModule 构造 contenttemplate 服务。
 func NewContentTemplateModule(d ContentTemplateDeps) *ContentTemplateModule {
 	return &ContentTemplateModule{
-		Service:      contenttemplateservice.NewService(d.Platform.DB, d.Projects, d.Entities),
-		SiteBindings: contenttemplateservice.NewSiteTemplateBindingService(d.Platform.DB),
-		platform:     d.Platform, projects: d.Projects,
-		products:    d.Products,
-		contents:    d.Contents,
-		assignables: d.Assignables,
+		Service:         contenttemplateservice.NewService(d.Platform.DB, d.Projects, d.Entities),
+		SiteBindings:    contenttemplateservice.NewSiteTemplateBindingService(d.Platform.DB),
+		platform:        d.Platform,
+		projects:        d.Projects,
+		sampleProductID: d.SampleProductID,
+		sampleArticleID: d.SampleArticleID,
+		assignables:     d.Assignables,
 	}
 }
 
 // Link 接齐 contenttemplate 的晚接端口与页面读口。
 func (m *ContentTemplateModule) Link(d ContentTemplateDeps) {
-	if d.Products != nil {
-		m.products = d.Products
+	if d.SampleProductID != nil {
+		m.sampleProductID = d.SampleProductID
 	}
-	if d.Contents != nil {
-		m.contents = d.Contents
+	if d.SampleArticleID != nil {
+		m.sampleArticleID = d.SampleArticleID
 	}
 	if d.Assignables != nil {
 		m.assignables = d.Assignables
@@ -162,5 +164,5 @@ func (m *ContentTemplateModule) Setup() {
 	p := m.platform
 	setupContentTemplateRoutes(p.API, m.Service)
 	setupSiteTemplateBindingRoutes(p.API, m.SiteBindings)
-	setupContentTemplatePages(p.AdminPages, m.Service, m.projects, m.products, m.contents, m.assignables, assignment.NewStore(p.DB))
+	setupContentTemplatePages(p.AdminPages, m.Service, m.projects, m.sampleProductID, m.sampleArticleID, m.assignables, assignment.NewStore(p.DB))
 }

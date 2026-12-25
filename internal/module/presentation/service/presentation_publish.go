@@ -198,11 +198,13 @@ func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmode
 	}
 	var routes *publish.RouteMapSnapshot
 	if routesReader, ok := s.l10n.(l10ncontract.RouteReader); ok && routesReader != nil {
-		if own, rerr := routesReader.RoutesFor(ctx, inst.ProjectID,
-			l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}, logicalPath, langs); rerr == nil {
-			if merged := publish.MergeRouteEntries(s.activeRouteEntriesForSite(ctx, inst.ProjectID, inst.SiteID, langs), own); len(merged) > 0 {
-				routes = publish.NewRouteMapSnapshot(merged)
-			}
+		own, rerr := routesReader.RoutesFor(ctx, inst.ProjectID,
+			l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}, logicalPath, langs)
+		if rerr != nil {
+			return nil, fmt.Errorf("读取多语言发布路由失败: %w", rerr)
+		}
+		if merged := publish.MergeRouteEntries(s.activeRouteEntriesForSite(ctx, inst.ProjectID, inst.SiteID, langs), own); len(merged) > 0 {
+			routes = publish.NewRouteMapSnapshot(merged)
 		}
 	}
 	return &publishFreeze{
@@ -406,6 +408,14 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 			}
 		}
 
+		if disabled, derr := s.m.IsPublishTargetDisabledTx(ctx, tx, inst.ProjectID, inst.SiteID, inst.EntityType, inst.EntityID); derr != nil {
+			return fmt.Errorf("提交发布账本前校验站点投放状态失败: %w", derr)
+		} else if disabled {
+			logger.Scene("publication").With("instanceId", inst.ID).With("siteId", inst.SiteID).
+				With("entityType", inst.EntityType).With("entityId", inst.EntityID).
+				Warn("站点投放已停用，回滚发布账本与回执")
+			return errPublishTargetDisabled
+		}
 		return s.finalizeMultiLangBatchTx(ctx, tx, inst, snapID, primaryArtifactID2, now, expectVersion)
 	})
 	if txErr != nil {
@@ -420,14 +430,6 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 
 	// 先账本后切链：数据库事务已提交（路由、语言账本、回执均为待收敛事实），
 	// 之后才切换磁盘软链；中途异常时回执保持 pending，由收敛例程补齐访问面。
-	if disabled, derr := s.m.IsPublishTargetDisabled(ctx, inst.ProjectID, inst.SiteID, inst.EntityType, inst.EntityID); derr != nil {
-		return "", timing, fmt.Errorf("切换访问面前校验站点投放状态失败: %w", derr)
-	} else if disabled {
-		logger.Scene("publication").With("instanceId", inst.ID).With("siteId", inst.SiteID).
-			With("entityType", inst.EntityType).With("entityId", inst.EntityID).
-			Warn("站点投放已停用，阻止切换物理访问面")
-		return "", timing, errPublishTargetDisabled
-	}
 	for i := range results {
 		b := &results[i]
 		if aerr := s.activate(inst, b.accessPath, b.built); aerr != nil {

@@ -11,6 +11,8 @@ import (
 
 const EntityTypeArticleCategory = "article_category"
 
+type ListReq = contentdto.ListReq
+
 var fieldWhitelist = map[string][]string{
 
 	"article": {

@@ -244,6 +244,47 @@ func (s *Service) MemoryFor(ctx context.Context, projectID, entityType, entityID
 	return out, err
 }
 
+// MemoryForSlots 批量读取一组槽位源文对应的翻译记忆建议，返回 slotPath → 建议列表。
+func (s *Service) MemoryForSlots(ctx context.Context, projectID, lang string, slots []SlotView, limit int) (map[string][]l10ndto.Suggestion, error) {
+	out := make(map[string][]l10ndto.Suggestion, len(slots))
+	if len(slots) == 0 || strings.TrimSpace(lang) == "" {
+		return out, nil
+	}
+	hashByPath := make(map[string]string, len(slots))
+	hashes := make([]string, 0, len(slots))
+	for _, slot := range slots {
+		h, herr := l10n.SourceHash(slot.Source, slot.Kind)
+		if herr != nil || strings.TrimSpace(h) == "" {
+			continue
+		}
+		hashByPath[slot.Path] = h
+		hashes = append(hashes, h)
+	}
+	if len(hashes) == 0 {
+		return out, nil
+	}
+	byHash, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (map[string][]l10n.TMHit, error) {
+		return s.model.Store().TranslationMemoryBatchTx(ctx, tx, projectID, hashes, lang, limit)
+	})
+	if err != nil {
+		return nil, err
+	}
+	for path, h := range hashByPath {
+		hits := byHash[h]
+		if len(hits) == 0 {
+			continue
+		}
+		sugs := make([]l10ndto.Suggestion, 0, len(hits))
+		for _, hit := range hits {
+			sugs = append(sugs, l10ndto.Suggestion{
+				SourceText: hit.SourceText, Text: hit.Text, ApprovedAt: hit.ApprovedAt,
+			})
+		}
+		out[path] = sugs
+	}
+	return out, nil
+}
+
 func (s *Service) bestMemory(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) (l10ndto.Suggestion, error) {
 	hits, err := s.MemoryFor(ctx, projectID, entityType, entityID, slotPath, lang)
 	if err != nil {

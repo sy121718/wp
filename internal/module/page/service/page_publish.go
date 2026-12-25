@@ -690,7 +690,7 @@ func (s *Service) ensureArtifactRow(ctx context.Context, page *pagemodel.PageEnt
 	if err != nil {
 		return "", nil, err
 	}
-	recorded, err := s.artifacts.EnsureRecord(ctx, &artifactcontract.RecordReq{
+	recorded, err := s.artifacts.Record(ctx, &artifactcontract.RecordReq{
 		ArtifactID:       uuid.NewString(),
 		PageID:           page.ID,
 		Version:          page.DraftVersion,

@@ -1,13 +1,10 @@
 package presentationhttp
 
 import (
-	"net/http"
-
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -24,7 +21,7 @@ func (h *Handle) CreateInstance(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.CreateInstance(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgCreateSuccess, res), nil
 }
@@ -36,7 +33,7 @@ func (h *Handle) Rebuild(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Rebuild(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgRebuildSuccess, res), nil
 }
@@ -51,7 +48,7 @@ func (h *Handle) GetByEntity(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.GetByEntity(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusNotFound)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgDetailSuccess, res), nil
 }
@@ -63,7 +60,7 @@ func (h *Handle) Preview(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.PreviewInstance(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgPreviewSuccess, res), nil
 }
@@ -75,7 +72,7 @@ func (h *Handle) UpdateURL(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.UpdateURL(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgUpdateURLSuccess, res), nil
 }
@@ -87,7 +84,7 @@ func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusNotFound)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgDetailSuccess, res), nil
 }
@@ -99,7 +96,7 @@ func (h *Handle) List(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgListSuccess, list), nil
 }
@@ -110,7 +107,7 @@ func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(presentationenums.MsgDeleteSuccess, nil), nil
 }

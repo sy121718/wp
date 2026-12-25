@@ -27,7 +27,10 @@ type Service struct {
 	pageKinds PathKindLookup
 
 	siteFilesMu      sync.Mutex
+	siteFilesWg      sync.WaitGroup
 	siteFilesPending map[string]*siteFilesTimer
+	siteFilesRunning map[string]bool
+	siteFilesDirty   map[string]siteFilesRequest
 }
 
 // NewService 接数据库句柄，在本模块内组合 Model。

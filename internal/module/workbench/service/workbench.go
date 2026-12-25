@@ -127,11 +127,6 @@ func PageSEOTitle(page *pagecontract.PageResp) string {
 
 type OutlineNode = editor.OutlineNode
 
-// OutlineView 把文档节点投影成大纲树模板视图；DOM 与取词归 Jet 模板。
-func OutlineView(nodes []OutlineNode, selectedID, filter string) []editor.OutlineNodeView {
-	return editor.BuildOutlineView(nodes, selectedID, filter)
-}
-
 type PreviewDocKind int
 
 const (
@@ -247,15 +242,10 @@ type InspectorField = editor.InspectorField
 type InspectorSection = editor.InspectorSection
 type DocNode = editor.DocNode
 
-// InspectorSchemas 返回内置组件的 Inspector schema。
-func (s *Service) InspectorSchemas() (map[string]json.RawMessage, error) {
-	return builder.ComponentSchemas()
-}
-
 // InspectorSections 用工具内核构建字段；实体引用与导航候选等业务选项经窄端口注入。
 // 文案归模板 t() 取词，service 不接收翻译闭包。
 func (s *Service) InspectorSections(ctx context.Context, node *DocNode, tab, projectID, device string) ([]InspectorSection, error) {
-	schemas, err := s.InspectorSchemas()
+	schemas, err := builder.ComponentSchemas()
 	if err != nil {
 		return nil, err
 	}
@@ -269,11 +259,6 @@ func (s *Service) InspectorSections(ctx context.Context, node *DocNode, tab, pro
 			NavigationKinds: func() []editor.InspectorOption { return navigationKindOptions() },
 		},
 	})
-}
-
-// FindDocNode 在文档 root 中按 ID 深度优先查找。
-func FindDocNode(doc json.RawMessage, nodeID string) (*DocNode, error) {
-	return editor.FindDocNode(doc, nodeID)
 }
 
 func (s *Service) entityRefInspectorOptions(ctx context.Context, projectID, refKind, selected string) []InspectorOption {

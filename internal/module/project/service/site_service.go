@@ -27,11 +27,12 @@ import (
 
 // SiteService 管理工程下的多前台站点、域名绑定与外观副本。
 type SiteService struct {
-	db       *gorm.DB
-	sites    *projectmodel.SiteModel
-	themes   *projectmodel.Model
-	registry *HostRegistry
-	onReload func(ctx context.Context) error
+	db                  *gorm.DB
+	sites               *projectmodel.SiteModel
+	themes              *projectmodel.Model
+	registry            *HostRegistry
+	onReload            func(ctx context.Context) error
+	onAppearanceChanged func(ctx context.Context, projectID, siteID string) error
 }
 
 func NewSiteService(db *gorm.DB, registry *HostRegistry) *SiteService {
@@ -48,6 +49,10 @@ func NewSiteService(db *gorm.DB, registry *HostRegistry) *SiteService {
 
 func (s *SiteService) SetReloadHook(fn func(ctx context.Context) error) {
 	s.onReload = fn
+}
+
+func (s *SiteService) SetOnAppearanceChanged(fn func(ctx context.Context, projectID, siteID string) error) {
+	s.onAppearanceChanged = fn
 }
 
 func (s *SiteService) HostRegistry() *HostRegistry {
@@ -83,17 +88,6 @@ func generateVerifyToken() string {
 	var b [16]byte
 	_, _ = rand.Read(b[:])
 	return "gowp-verify=" + hex.EncodeToString(b[:])
-}
-
-func isUniqueViolation(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return true
-	}
-	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "duplicate key") || strings.Contains(msg, "unique constraint") || strings.Contains(msg, "23505")
 }
 
 // CreateInitialDraftSiteTx 仅用于创建工程时同事务建立初始默认草稿站，允许域名/语言/外观留空。
@@ -201,7 +195,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 
 	err = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
 		if err := s.sites.CreateSiteTx(ctx, tx, site); err != nil {
-			if isUniqueViolation(err) {
+			if database.IsUniqueViolation(err) {
 				return facing.WithStatus(projectenums.Err(projectenums.ErrSiteCodeUsed), 409)
 			}
 			return err
@@ -220,7 +214,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 			UpdatedAt:       now,
 		}
 		if err := s.sites.CreateDomainClaimTx(ctx, tx, claim); err != nil {
-			if isUniqueViolation(err) {
+			if database.IsUniqueViolation(err) {
 				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
@@ -236,7 +230,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 			UpdatedAt:     now,
 		}
 		if err := s.sites.CreateSiteDomainTx(ctx, tx, sd); err != nil {
-			if isUniqueViolation(err) {
+			if database.IsUniqueViolation(err) {
 				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
@@ -476,6 +470,11 @@ func (s *SiteService) ApplyAppearance(ctx context.Context, req *projectdto.SiteA
 	if err != nil {
 		return nil, err
 	}
+	if s.onAppearanceChanged != nil {
+		if err := s.onAppearanceChanged(ctx, req.ProjectID, req.SiteID); err != nil {
+			return nil, err
+		}
+	}
 	return s.GetSite(ctx, req.ProjectID, req.SiteID)
 }
 
@@ -595,6 +594,10 @@ func (s *SiteService) DeleteDraftSite(ctx context.Context, projectID, siteID str
 	var hosts []string
 	err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
 		txCtx := tx.Statement.Context
+		// 先行锁站点行，与并发 BindDomain 互斥，防止残留孤儿 domain_claims。
+		if _, lerr := s.sites.LockSiteTx(txCtx, tx, projectID, siteID); lerr != nil {
+			return mapSiteLockError(lerr)
+		}
 		domains, err := s.sites.ListSiteDomains(txCtx, projectID, siteID)
 		if err != nil {
 			return err
@@ -689,7 +692,7 @@ func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomain
 			UpdatedAt:       now,
 		}
 		if err := s.sites.CreateDomainClaimTx(ctx, tx, claim); err != nil {
-			if isUniqueViolation(err) {
+			if database.IsUniqueViolation(err) {
 				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
@@ -710,7 +713,7 @@ func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomain
 			UpdatedAt:     now,
 		}
 		if err := s.sites.CreateSiteDomainTx(ctx, tx, sd); err != nil {
-			if isUniqueViolation(err) {
+			if database.IsUniqueViolation(err) {
 				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err

@@ -80,7 +80,7 @@ func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(contentenums.MsgCreateSuccess, res), nil
 }
@@ -92,7 +92,7 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(contentenums.MsgUpdateSuccess, res), nil
 }
@@ -106,7 +106,7 @@ func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusNotFound)
+		return nil, err
 	}
 	return web.OKMsg(contentenums.MsgDetailSuccess, res), nil
 }
@@ -118,7 +118,7 @@ func (h *Handle) List(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(contentenums.MsgListSuccess, list), nil
 }
@@ -127,7 +127,7 @@ func (h *Handle) Collections(c *web.Ctx) (web.Result, error) {
 	if h.collections != nil {
 		items, err := h.collections.CollectionSchemas(c.Request().Context())
 		if err != nil {
-			return nil, facing.WithStatus(err, http.StatusBadRequest)
+			return nil, err
 		}
 		return web.OKMsg(contentenums.MsgCollectionsSuccess,
 			contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}), nil
@@ -138,7 +138,7 @@ func (h *Handle) Collections(c *web.Ctx) (web.Result, error) {
 	}
 	items, err := provider.CollectionSchemas(c.Request().Context())
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(contentenums.MsgCollectionsSuccess,
 		contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}), nil
@@ -169,7 +169,7 @@ func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(contentenums.MsgDeleteSuccess, nil), nil
 }

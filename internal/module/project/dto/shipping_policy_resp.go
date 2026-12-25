@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"go_wp/pkg/utils/money"
 )
 
 const MaxShippingFeeCents int64 = 1_000_000
@@ -51,28 +53,20 @@ func ParseYuanToCents(raw string) (cents int64, err error) {
 	if len(fracPart) > 2 {
 		return 0, ErrShippingFeeFormat
 	}
-	yuan := int64(0)
-	if intPart != "" {
-		parsed, perr := strconv.ParseInt(intPart, 10, 64)
-		if perr != nil {
-
-			return 0, ErrShippingFeeTooLarge
-		}
-		yuan = parsed
+	if hasDot && fracPart == "" {
+		hasDot = false
 	}
-
-	if yuan > MaxShippingFeeCents/100 {
+	if intPart == "" {
+		intPart = "0"
+	}
+	normalized := intPart
+	if hasDot {
+		normalized += "." + fracPart
+	}
+	cents, ok := money.ParseYuanToCents(normalized)
+	if !ok {
 		return 0, ErrShippingFeeTooLarge
 	}
-	frac := fracPart
-	for len(frac) < 2 {
-		frac += "0"
-	}
-	fracCents, ferr := strconv.ParseInt(frac, 10, 64)
-	if ferr != nil {
-		return 0, ErrShippingFeeFormat
-	}
-	cents = yuan*100 + fracCents
 	if cents > MaxShippingFeeCents {
 		return 0, ErrShippingFeeTooLarge
 	}

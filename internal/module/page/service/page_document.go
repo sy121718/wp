@@ -23,6 +23,7 @@ import (
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
@@ -129,7 +130,7 @@ func (s *Service) reservePathTx(ctx context.Context, tx *gorm.DB, projectID, sit
 		return nil
 	}
 	if rerr := s.routes.ReservePathsTx(ctx, tx, projectID, siteID, pageID, routePaths); rerr != nil {
-		if errors.Is(rerr, gorm.ErrDuplicatedKey) || strings.Contains(rerr.Error(), "23505") ||
+		if database.IsUniqueViolation(rerr) ||
 			strings.Contains(rerr.Error(), pubenums.ErrRouteOccupied) {
 			return ErrPathOccupied
 		}
@@ -764,16 +765,6 @@ func (s *Service) Delete(ctx context.Context, req *pagedto.DeleteReq) (err error
 		}
 	}
 
-	if s.media != nil {
-		if _, rerr := s.media.SyncReferences(ctx, &mediacontract.SyncRefsInput{
-			RefKind:  "page",
-			RefID:    req.ID,
-			RefTitle: page.DraftPath,
-		}); rerr != nil {
-			return rerr
-		}
-	}
-
 	if err = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
 		if s.routes != nil {
 			if rerr := s.routes.DeleteRoutesByPageTx(ctx, tx, &pubcontract.DeleteRoutesReq{
@@ -785,6 +776,15 @@ func (s *Service) Delete(ctx context.Context, req *pagedto.DeleteReq) (err error
 		return s.model.SoftDeleteTx(ctx, tx, page.ProjectID, req.ID, time.Now().UTC())
 	}); err != nil {
 		return mapPersistenceError(err)
+	}
+	if s.media != nil {
+		if _, rerr := s.media.SyncReferences(ctx, &mediacontract.SyncRefsInput{
+			RefKind:  "page",
+			RefID:    req.ID,
+			RefTitle: page.DraftPath,
+		}); rerr != nil {
+			logger.Scene("page").With("page_id", req.ID).Warn("删除页面后清理媒体引用失败：" + rerr.Error())
+		}
 	}
 	return nil
 }

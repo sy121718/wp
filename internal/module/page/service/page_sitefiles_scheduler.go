@@ -8,6 +8,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
+	"go_wp/pkg/seo"
 )
 
 // scheduleSiteFilesRefresh 触发站点文件（sitemap/robots/feed）刷新：
@@ -25,7 +26,7 @@ func (s *Service) scheduleSiteFilesRefresh(ctx context.Context, projectID string
 	siteSettings := s.siteSettingsOf(ctx, projectID)
 	defaultLang := s.defaultLocaleOf(ctx, projectID)
 	mode := string(pipeline.SiteLangURLModeOf(ctx, s.project, projectID))
-	baseURL := siteBaseURL()
+	baseURL := seo.SiteBaseURL()
 	if normalized := pipeline.NormalizeSiteBaseURL(siteSettings.Domain); normalized != "" {
 		baseURL = normalized
 	}

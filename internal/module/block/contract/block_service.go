@@ -71,12 +71,6 @@ type BlockReader interface {
 	Detail(ctx context.Context, req *blockdto.DetailReq) (res *blockdto.BlockResp, err error)
 }
 
-type BlockWriter interface {
-	Create(ctx context.Context, req *blockdto.CreateReq) (res *blockdto.BlockResp, err error)
-	Update(ctx context.Context, req *blockdto.UpdateReq) (res *blockdto.BlockResp, err error)
-	Delete(ctx context.Context, req *blockdto.DeleteReq) (err error)
-}
-
 // VersionConflictError 携带当前真实版本号，供共享出口填充 ErrBlkVerClash 的 %s 占位符。
 type VersionConflictError struct{ version int64 }
 

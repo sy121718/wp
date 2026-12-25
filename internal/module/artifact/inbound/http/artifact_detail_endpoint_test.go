@@ -40,9 +40,9 @@ func TestArtifactDetailEndpointShapes(t *testing.T) {
 	}
 	if err := db.Exec(`
 		INSERT INTO page_artifacts (id, page_id, version, source_document, page_document_schema_version,
-			source_hash, build_input_manifest, build_input_hash, artifact_provider, artifact_key,
+			source_hash, build_input_hash, artifact_provider, artifact_key,
 			artifact_hash, compiler_version, registry_version, manifest, created_by, create_time, lang)
-		VALUES (?, ?, 1, '{}'::jsonb, 1, 'sh', '{}'::jsonb, 'bh', 'local', 'ak',
+		VALUES (?, ?, 1, '{}'::jsonb, 1, 'sh', 'bh', 'local', 'ak',
 			'ah-deadbeef', 'c1', 'r1', '{}'::jsonb, ?, NOW(), 'zh-CN')`,
 		artifactID, pageID, uuid.NewString()).Error; err != nil {
 		t.Fatalf("准备产物行失败：%v", err)

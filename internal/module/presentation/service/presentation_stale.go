@@ -7,7 +7,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
 	publish "go_wp/pkg/publish"
-	"os"
 	"strings"
 	"time"
 
@@ -194,6 +193,11 @@ func (s *Service) RebuildForThemeChange(ctx context.Context, projectID string) e
 		return err
 	}
 	return s.RebuildStale(ctx, ids)
+}
+
+// MarkStaleForSite 仅标脏指定工程与站点下已发布的展示实例。
+func (s *Service) MarkStaleForSite(ctx context.Context, projectID, siteID string) ([]string, error) {
+	return s.m.MarkStaleForSite(ctx, projectID, siteID)
 }
 
 func (s *Service) MarkInstanceMenuStaleTx(ctx context.Context, tx *gorm.DB,
@@ -477,10 +481,6 @@ func (s *Service) MarkStaleByMediaRefs(ctx context.Context, refs []mediacontract
 	return marked, nil
 }
 
-func presentationSiteBaseURL() string {
-	return strings.TrimSpace(os.Getenv("WP_SITE_BASE_URL"))
-}
-
 func (s *Service) notifyIndexNow(ctx context.Context, inst *presentationmodel.InstanceEntity, paths ...string) {
 	if s.project == nil || inst == nil || len(paths) == 0 {
 		return
@@ -490,5 +490,5 @@ func (s *Service) notifyIndexNow(ctx context.Context, inst *presentationmodel.In
 		return
 	}
 	settings := projectcontract.ParseSiteSettings(project.Settings)
-	seo.NotifyIndexNowAsync(presentationSiteBaseURL(), settings.IndexNowKey, paths)
+	seo.NotifyIndexNowAsync(seo.SiteBaseURL(), settings.IndexNowKey, paths)
 }

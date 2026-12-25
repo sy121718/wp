@@ -175,7 +175,7 @@ func TestWithMenuWriteTxRejectsBadProject(t *testing.T) {
 func TestMarkMenuStaleInTxOrder(t *testing.T) {
 	svc, rec, _ := newMenuWriteService(t)
 	at := time.Unix(0, 0).UTC()
-	if err := svc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "header", at); err != nil {
+	if err := svc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "", "header", at); err != nil {
 		t.Fatalf("markMenuStaleInTx 失败: %v", err)
 	}
 
@@ -185,7 +185,7 @@ func TestMarkMenuStaleInTxOrder(t *testing.T) {
 
 	failSvc, failRec, _ := newMenuWriteService(t)
 	failRec.errAt = "queue:header"
-	if err := failSvc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "header", at); err == nil {
+	if err := failSvc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "", "header", at); err == nil {
 		t.Fatal("入队失败必须让整笔写失败（否则译文/菜单已提交但没人重建）")
 	}
 }
@@ -194,7 +194,7 @@ func TestMarkMenuStaleInTxCallsInstancesOnZeroHit(t *testing.T) {
 	svc, rec, _ := newMenuWriteService(t)
 
 	setAllPorts(svc, rec, 0)
-	if err := svc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "footer", time.Unix(0, 0).UTC()); err != nil {
+	if err := svc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "", "footer", time.Unix(0, 0).UTC()); err != nil {
 		t.Fatalf("零命中不该失败: %v", err)
 	}
 	want := "menu:footer,instance:footer,queue:footer"
@@ -206,7 +206,7 @@ func TestMarkMenuStaleInTxCallsInstancesOnZeroHit(t *testing.T) {
 func TestMarkMenuStaleInTxInstanceFailureAborts(t *testing.T) {
 	svc, rec, _ := newMenuWriteService(t)
 	rec.errAt = "instance:header"
-	if err := svc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "header", time.Unix(0, 0).UTC()); err == nil {
+	if err := svc.markMenuStaleInTx(context.Background(), nil, uuid.NewString(), "", "header", time.Unix(0, 0).UTC()); err == nil {
 		t.Fatal("实例标记失败必须让整笔写失败：否则菜单已提交、实例屏障缺失")
 	}
 	if got := strings.Join(rec.calls, ","); got != "menu:header,instance:header" {

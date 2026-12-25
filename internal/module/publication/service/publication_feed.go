@@ -73,8 +73,18 @@ func (s *Service) refreshFeedWithRoutes(ctx context.Context, projectID, baseURL,
 	if projectID == "" || dir == "" {
 		return nil
 	}
+	return publish.WithRootWrite(dir, func() error {
+		return s.writeFeedWithRoutesLocked(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes)
+	})
+}
+
+func (s *Service) writeFeedWithRoutesLocked(ctx context.Context, projectID, baseURL, dir string,
+	langs []string, defaultLang, siteLangMode string, routes []pubmodel.RouteEntity) error {
+	if projectID == "" || dir == "" {
+		return nil
+	}
 	if !seo.FeedEnabled() {
-		return publish.WithRootWrite(dir, func() error { return seo.RemoveFeed(dir) })
+		return seo.RemoveFeed(dir)
 	}
 	var kinds map[string]string
 	if s.pageKinds != nil {
@@ -92,7 +102,7 @@ func (s *Service) refreshFeedWithRoutes(ctx context.Context, projectID, baseURL,
 	}
 	items := feedItemsWithKinds(dir, baseURL, routes, langs, defaultLang, siteLangMode, kinds)
 	channel := feedChannel(dir, baseURL, routes, langs, defaultLang, siteLangMode)
-	return publish.WithRootWrite(dir, func() error { return seo.WriteFeed(dir, channel, items, seo.FeedLimit()) })
+	return seo.WriteFeed(dir, channel, items, seo.FeedLimit())
 }
 
 func siteLangRule(langs []string, defaultLang, siteLangMode string) (rule publish.LangURLRule, ok bool) {
@@ -374,14 +384,16 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		if err := publish.SyncNotFoundPage(dir, notFoundHTML); err != nil {
 			return err
 		}
-		return writeMap()
+		if err := writeMap(); err != nil {
+			return err
+		}
+		if ferr := s.writeFeedWithRoutesLocked(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes); ferr != nil {
+			logger.Scene("publication").With("dir", dir).Error(ferr, "feed.xml 刷新失败")
+			return ferr
+		}
+		return nil
 	}); err != nil {
 		return err
-	}
-
-	if ferr := s.refreshFeedWithRoutes(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes); ferr != nil {
-		logger.Scene("publication").With("dir", dir).Error(ferr, "feed.xml 刷新失败")
-		return ferr
 	}
 	return nil
 }

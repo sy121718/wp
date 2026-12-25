@@ -136,7 +136,7 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 		if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
 			return cerr
 		}
-		if merr := s.markMenuStaleInTx(ctx, tx, e.ProjectID, e.Kind, at); merr != nil {
+		if merr := s.markMenuStaleInTx(ctx, tx, e.ProjectID, e.SiteID, e.Kind, at); merr != nil {
 			return merr
 		}
 		if merr := s.markNavigationStaleInTx(ctx, tx, e.ProjectID, e.ID); merr != nil {
@@ -357,11 +357,11 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 			}
 		}
 
-		if merr := s.markMenuStaleInTx(ctx, tx, projectID, kind, at); merr != nil {
+		if merr := s.markMenuStaleInTx(ctx, tx, projectID, cur.SiteID, kind, at); merr != nil {
 			return merr
 		}
 		if cur.Kind != kind {
-			if merr := s.markMenuStaleInTx(ctx, tx, projectID, cur.Kind, at); merr != nil {
+			if merr := s.markMenuStaleInTx(ctx, tx, projectID, cur.SiteID, cur.Kind, at); merr != nil {
 				return merr
 			}
 		}
@@ -602,7 +602,7 @@ func (s *Service) deleteNavigationTx(ctx context.Context, tx *gorm.DB, projectID
 				return nerr
 			}
 		}
-		if merr := s.markMenuStaleInTx(ctx, tx, projectID, kind, at); merr != nil {
+		if merr := s.markMenuStaleInTx(ctx, tx, projectID, "", kind, at); merr != nil {
 			return merr
 		}
 	}

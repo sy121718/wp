@@ -2,6 +2,7 @@ package contentenums
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 
 	"go_wp/pkg/facing"
@@ -32,7 +33,13 @@ const (
 	ErrCatInUse  = "ErrCatInUse"
 )
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	err := facing.New(key)
+	if key == ErrNotFound {
+		return facing.WithStatus(err, http.StatusNotFound)
+	}
+	return err
+}
 
 func ErrDetail(key, detail string) error {
 	detail = strings.TrimSpace(detail)

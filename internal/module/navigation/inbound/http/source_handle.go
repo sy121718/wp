@@ -29,7 +29,7 @@ func NewSourceResolver(pages PageSourceReader, contents contentcontract.ContentS
 		reg.Register("page", pageSourceProvider{pages: pages})
 	}
 	if contents != nil {
-		for _, kind := range []string{"article", "product", "category"} {
+		for _, kind := range []string{"article", "category"} {
 			reg.Register(kind, contentSourceProvider{entityType: kind, contents: contents, instances: instances})
 		}
 	}

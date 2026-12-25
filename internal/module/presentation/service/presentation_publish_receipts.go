@@ -153,7 +153,7 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 				case activateCommittedDetail:
 					done, rerr = s.applyCommittedDetail(ctx, item)
 				case pubcontract.ReceiptActionUpdateURL:
-					done, rerr = s.replayOldPathReceipt(ctx, item)
+					done, rerr = s.runOldPathDisposal(ctx, item, "", nil)
 				case pubcontract.ReceiptActionDeactivate:
 					done, rerr = s.recoverDeactivateReceipt(ctx, item)
 				case pubcontract.ReceiptActionRollback:
@@ -671,10 +671,6 @@ func (s *Service) receiptLedgerCommitted(ctx context.Context, instID, lang, rece
 		strings.TrimSpace(pub.ArtifactHash) == strings.TrimSpace(expectedHash), nil
 }
 
-func (s *Service) replayOldPathReceipt(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {
-	return s.runOldPathDisposal(ctx, item, "", nil)
-}
-
 type oldPathOutcome int
 
 const (
@@ -784,7 +780,7 @@ func (s *Service) runOldPathDisposal(ctx context.Context, item pubcontract.Pendi
 		}
 
 		if derr := s.disposeOldPathsTx(ctx, tx, locked, oldPaths, newPath,
-			firstNonEmpty(artifactID, strings.TrimSpace(item.ToArtifactID)), item.Redirect); derr != nil {
+			utils.FirstNonEmpty(artifactID, strings.TrimSpace(item.ToArtifactID)), item.Redirect); derr != nil {
 			earlyErr = derr
 			outcome = oldPathRetry
 			return nil

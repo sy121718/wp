@@ -302,21 +302,8 @@ func (s *Service) instanceActivePaths(ctx context.Context, inst *presentationmod
 	return utils.MergeTrimmed("", append(paths, extra...))
 }
 
-func (s *Service) findByEntityID(ctx context.Context, projectID, entityID string) (*presentationmodel.InstanceEntity, error) {
-	return s.findByEntityIDForSite(ctx, projectID, "", entityID)
-}
-
 func (s *Service) findByEntityIDForSite(ctx context.Context, projectID, siteID, entityID string) (*presentationmodel.InstanceEntity, error) {
-	rows, err := s.m.ListInstancesBySite(ctx, projectID, siteID, "")
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		if r.EntityID == entityID {
-			return r, nil
-		}
-	}
-	return nil, gorm.ErrRecordNotFound
+	return s.m.GetInstanceByEntityForSite(ctx, projectID, siteID, entityID)
 }
 
 func (s *Service) toResp(ctx context.Context, e *presentationmodel.InstanceEntity) (resp *presentationdto.InstanceResp, err error) {

@@ -7,21 +7,9 @@ import (
 	"go_wp/pkg/utils"
 )
 
-type TemplatePageRefResp struct {
-	Label string
-	Path  string
-	// Slots 是槽位事实（key + 兜底），由模板取词。
-	Slots []enums.LabelPair
-	URL   string
-}
+type TemplatePageRefResp = ContentTemplatePageRef
 
-type TemplateInstanceRefResp struct {
-	Label  string
-	Entity string
-	Path   string
-	// Slots 是槽位事实（key + 兜底），由模板取词。
-	Slots []enums.LabelPair
-}
+type TemplateInstanceRefResp = ContentTemplateInstanceRef
 
 type TemplateListRowResp struct {
 	ID           string

@@ -117,7 +117,7 @@ func (s *Service) SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) 
 			}
 			return serr
 		}
-		if merr := s.markMenuStaleInTx(ctx, tx, item.ProjectID, item.Kind, at); merr != nil {
+		if merr := s.markMenuStaleInTx(ctx, tx, item.ProjectID, item.SiteID, item.Kind, at); merr != nil {
 			return merr
 		}
 		if cur.ParentID != nil && strings.TrimSpace(*cur.ParentID) != "" {

@@ -105,9 +105,9 @@ func insertMissArtifact(t *testing.T, db *gorm.DB, pageID, lang string, version 
 	artifactID := uuid.NewString()
 	if err := db.Exec(`
 		INSERT INTO page_artifacts (id, page_id, version, source_document, page_document_schema_version,
-			source_hash, build_input_manifest, build_input_hash, artifact_provider, artifact_key,
+			source_hash, build_input_hash, artifact_provider, artifact_key,
 			artifact_hash, compiler_version, registry_version, manifest, created_by, create_time, lang)
-		VALUES (?, ?, ?, '{}'::jsonb, 1, ?, '{}'::jsonb, ?, 'local', ?, ?, 'c1', 'r1', ?::jsonb, ?, NOW(), ?)`,
+		VALUES (?, ?, ?, '{}'::jsonb, 1, ?, ?, 'local', ?, ?, 'c1', 'r1', ?::jsonb, ?, NOW(), ?)`,
 		artifactID, pageID, version, "h-src-"+artifactID[:8], "h-build-"+artifactID[:8],
 		"key-"+artifactID, "h-art-"+artifactID[:8],
 		`{"translationMisses": `+missJSON+`}`, uuid.NewString(), lang).Error; err != nil {

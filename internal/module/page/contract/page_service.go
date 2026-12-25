@@ -104,10 +104,6 @@ type PageDependencyLookup interface {
 		refs []DependencyPageRef, err error)
 }
 
-type PagePathKindLookup interface {
-	KindsOfPaths(ctx context.Context, projectID string, paths []string) (map[string]string, error)
-}
-
 type PageMenuStalePort interface {
 	MarkMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) (n int64, err error)
 }
@@ -138,7 +134,7 @@ const RebuildBatchCapacity = 20
 type PageService interface {
 	PageDependencyLookup
 
-	PagePathKindLookup
+	KindsOfPaths(ctx context.Context, projectID string, paths []string) (map[string]string, error)
 
 	Create(ctx context.Context, req *pagedto.CreateReq) (res *pagedto.PageResp, err error)
 

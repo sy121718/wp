@@ -17,8 +17,6 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	blockcontract "go_wp/internal/module/block/contract"
-	blockdto "go_wp/internal/module/block/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -59,7 +57,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	theme := &themes[0]
 
 	pages := &themeRefreshRecorder{}
-	h := NewThemeAdminHandle(svc, pages, emptyBlockLister{})
+	h := NewThemeAdminHandle(svc, pages)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
@@ -228,15 +226,6 @@ type themeRefreshRecorder struct {
 
 func (r *themeRefreshRecorder) MarkStaleForTheme(_ context.Context, themeID string) ([]string, error) {
 	r.refreshed = themeID
-	return nil, nil
-}
-
-// emptyBlockLister 只实现主题设置页读取块候选的那一条查询。
-type emptyBlockLister struct {
-	blockcontract.BlockService
-}
-
-func (emptyBlockLister) List(context.Context, *blockdto.ListReq) ([]blockdto.BlockResp, error) {
 	return nil, nil
 }
 

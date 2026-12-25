@@ -63,6 +63,16 @@ func (s *Service) MarkStaleForTheme(ctx context.Context, themeID string) (ids []
 	return affected, nil
 }
 
+// MarkStaleForSite 仅标脏指定工程与站点下已发布的页面。
+func (s *Service) MarkStaleForSite(ctx context.Context, projectID, siteID string) ([]string, error) {
+	ids, err := s.model.MarkStaleForSite(ctx, projectID, siteID)
+	if err != nil {
+		return nil, err
+	}
+	s.logStaleImpact(ctx, "site:"+strings.TrimSpace(siteID), ids)
+	return ids, nil
+}
+
 func (s *Service) MarkStaleForBlock(ctx context.Context, blockID string) (ids []string, err error) {
 	projectIDs, err := s.fanoutProjectIDs(ctx)
 	if err != nil {

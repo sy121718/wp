@@ -2,10 +2,10 @@ package l10nmodel
 
 import (
 	"context"
-	"strings"
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/rls"
 )
@@ -75,7 +75,7 @@ func (m *Model) PurgeEntityRowsTx(ctx context.Context, tx *gorm.DB, projectID, e
 func (m *Model) PurgePrefixTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, prefix string) (int64, error) {
 	res := tx.WithContext(ctx).Where(
 		"project_id = ? AND entity_type = ? AND entity_id = ? AND slot_path LIKE ? ESCAPE '\\'",
-		projectID, entityType, entityID, escapeLike(prefix)+"%",
+		projectID, entityType, entityID, database.EscapeLikePattern(prefix)+"%",
 	).Delete(&l10n.Row{})
 	return res.RowsAffected, res.Error
 }
@@ -83,7 +83,7 @@ func (m *Model) PurgePrefixTx(ctx context.Context, tx *gorm.DB, projectID, entit
 // PurgePrefixRowsTx 删除某槽位前缀下的行并返回被删行的 (lang, slot_path, approved_source_text) 供缓存失效。
 func (m *Model) PurgePrefixRowsTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, prefix string) ([]l10n.Row, error) {
 	var rows []l10n.Row
-	pattern := escapeLike(prefix) + "%"
+	pattern := database.EscapeLikePattern(prefix) + "%"
 	if err := tx.WithContext(ctx).
 		Select("lang, slot_path, approved_source_text").
 		Where("project_id = ? AND entity_type = ? AND entity_id = ? AND slot_path LIKE ? ESCAPE '\\'",
@@ -101,11 +101,4 @@ func (m *Model) PurgePrefixRowsTx(ctx context.Context, tx *gorm.DB, projectID, e
 		return nil, err
 	}
 	return rows, nil
-}
-
-func escapeLike(s string) string {
-	s = strings.ReplaceAll(s, "\\", "\\\\")
-	s = strings.ReplaceAll(s, "%", "\\%")
-	s = strings.ReplaceAll(s, "_", "\\_")
-	return s
 }

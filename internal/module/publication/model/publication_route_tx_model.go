@@ -7,6 +7,7 @@ import (
 	"time"
 
 	pubenums "go_wp/internal/module/publication/enums"
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 
 	"gorm.io/gorm"
@@ -19,7 +20,7 @@ func markRouteOccupiedErr(err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) || strings.Contains(err.Error(), "23505") {
+	if database.IsUniqueViolation(err) {
 		return ErrRouteOccupied
 	}
 	return err

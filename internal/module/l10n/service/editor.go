@@ -14,15 +14,20 @@ func (s *Service) EditorSlots(ctx context.Context, projectID, entityType, entity
 	if err != nil {
 		return nil, err
 	}
+	// 建议只为还没生效的槽位批量取回：已同步的槽位再套记忆没有意义。
+	needMem := make([]SlotView, 0, len(detail.Slots))
+	for _, slot := range detail.Slots {
+		if slot.Missing || slot.Stale {
+			needMem = append(needMem, slot)
+		}
+	}
+	memByPath, _ := s.MemoryForSlots(ctx, projectID, lang, needMem, 1)
 	out := make([]l10ncontract.EditorSlot, 0, len(detail.Slots))
 	for _, slot := range detail.Slots {
-		// 建议只为还没生效的槽位取：已同步的槽位再套记忆没有意义。
 		var suggestions []l10ncontract.MemorySuggestion
-		if slot.Missing || slot.Stale {
-			hits, memErr := s.MemoryFor(ctx, projectID, entityType, entityID, slot.Path, lang)
-			if memErr == nil && len(hits) > 0 {
-				suggestions = append(suggestions, l10ncontract.MemorySuggestion{SourceText: hits[0].SourceText, Text: hits[0].Text})
-			}
+		if (slot.Missing || slot.Stale) && len(memByPath[slot.Path]) > 0 {
+			hit := memByPath[slot.Path][0]
+			suggestions = append(suggestions, l10ncontract.MemorySuggestion{SourceText: hit.SourceText, Text: hit.Text})
 		}
 		out = append(out, l10ncontract.EditorSlot{
 			Path:           slot.Path,

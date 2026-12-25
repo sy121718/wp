@@ -3,12 +3,8 @@ package contenttemplatehttp
 import (
 	"context"
 	"errors"
-	contentcontract "go_wp/internal/module/content/contract"
-	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	productcontract "go_wp/internal/module/product/contract"
-	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -60,24 +56,18 @@ func (s ctCountingTemplates) List(context.Context, *contenttemplatedto.ListReq) 
 	return []*contenttemplatedto.TemplateResp{}, nil
 }
 
-type ctCountingProducts struct {
-	productcontract.ProductService
-	calls *ctCalls
+func ctCountingSampleProduct(calls *ctCalls) func(context.Context, string) (string, error) {
+	return func(context.Context, string) (string, error) {
+		calls.product++
+		return "", nil
+	}
 }
 
-func (s ctCountingProducts) List(context.Context, *productdto.ListReq) ([]*productdto.ProductResp, error) {
-	s.calls.product++
-	return nil, nil
-}
-
-type ctCountingContents struct {
-	contentcontract.ContentService
-	calls *ctCalls
-}
-
-func (s ctCountingContents) List(context.Context, *contentdto.ListReq) ([]*contentdto.ContentResp, error) {
-	s.calls.content++
-	return nil, nil
+func ctCountingSampleArticle(calls *ctCalls) func(context.Context, string) (string, error) {
+	return func(context.Context, string) (string, error) {
+		calls.content++
+		return "", nil
+	}
 }
 
 func TestContentTemplatesPageProjectListFailureReturnsJSON(t *testing.T) {
@@ -85,7 +75,7 @@ func TestContentTemplatesPageProjectListFailureReturnsJSON(t *testing.T) {
 	calls := &ctCalls{}
 
 	rec := renderContentTemplatesPageWithDeps(t, ctCountingTemplates{calls: calls}, ctFailingProjects{},
-		ctCountingProducts{calls: calls}, ctCountingContents{calls: calls},
+		ctCountingSampleProduct(calls), ctCountingSampleArticle(calls),
 		"/admin/content-templates?entityType=header")
 	body := rec.Body.String()
 
@@ -151,7 +141,7 @@ func (s ctFailingTemplates) List(context.Context, *contenttemplatedto.ListReq) (
 }
 
 func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
-	handle := NewHandle(ctFailingTemplates{}, ContentTemplatePagePorts{Projects: ctOKProjects{}, Products: nil, Contents: nil})
+	handle := NewHandle(ctFailingTemplates{}, ContentTemplatePagePorts{Projects: ctOKProjects{}})
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
@@ -210,8 +200,10 @@ func renderContentTemplatesPage(t *testing.T, svc contenttemplatecontract.Conten
 }
 
 func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectService, products productcontract.ProductService,
-	contents contentcontract.ContentService, target string) *httptest.ResponseRecorder {
+	projects projectcontract.ProjectService,
+	sampleProduct func(context.Context, string) (string, error),
+	sampleArticle func(context.Context, string) (string, error),
+	target string) *httptest.ResponseRecorder {
 	t.Helper()
 
 	logDir := filepath.Join(t.TempDir(), "logs")
@@ -222,7 +214,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 
 	t.Cleanup(func() { _ = logger.Close() })
 
-	handle := NewHandle(templatesSvc, ContentTemplatePagePorts{Projects: projects, Products: products, Contents: contents})
+	handle := NewHandle(templatesSvc, ContentTemplatePagePorts{Projects: projects, SampleProductID: sampleProduct, SampleArticleID: sampleArticle})
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))

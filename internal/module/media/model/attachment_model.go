@@ -204,6 +204,24 @@ func (m *AttachmentModel) Delete(ctx context.Context, id uint64) error {
 	return m.attrDB(ctx).Where("id = ?", id).Update("status", AttachmentStatusDisabled).Error
 }
 
+// DeleteTx 在事务内软删附件。
+func (m *AttachmentModel) DeleteTx(ctx context.Context, tx *gorm.DB, id uint64) error {
+	return tx.WithContext(ctx).Model(&AttachmentEntity{}).Where("id = ?", id).Update("status", AttachmentStatusDisabled).Error
+}
+
+// LockEnabledByIDTx 在事务内行锁启用附件，并返回解析后的引用列表，避免与并发 AddRef/SyncRefs 竞态。
+func (m *AttachmentModel) LockEnabledByIDTx(ctx context.Context, tx *gorm.DB, id uint64) (*AttachmentEntity, error) {
+	var e AttachmentEntity
+	err := tx.WithContext(ctx).Model(&AttachmentEntity{}).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id = ? AND status = ?", id, AttachmentStatusEnabled).
+		First(&e).Error
+	if err != nil {
+		return nil, err
+	}
+	return &e, nil
+}
+
 // AttachmentUpload 是上传落盘后写回附件的固定列。
 type AttachmentUpload struct {
 	FilePath    string

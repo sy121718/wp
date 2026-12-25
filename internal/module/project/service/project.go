@@ -18,6 +18,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
@@ -38,33 +39,68 @@ type Service struct {
 	// templateCheck 是主题写事务内的模板存在性复核端口；设置引用结构模板时必需。
 	templateCheck projectcontract.TemplateExistenceTxReader
 
-	cacheMu             sync.RWMutex
-	detailCache         map[string]cachedProjectDetail
-	moduleSettingsCache map[string]cachedModuleSettings
+	cacheInitOnce       sync.Once
+	cacheMu             sync.Mutex
+	detailCache         *cache.LocalCache[string, projectdto.ProjectResp]
+	moduleSettingsCache *cache.LocalCache[string, map[string]json.RawMessage]
 }
 
-const projectCacheTTL = 15 * time.Second
+const (
+	projectCacheTTL      = 15 * time.Second
+	projectCacheCapacity = 256
+)
 
-type cachedProjectDetail struct {
-	resp    projectdto.ProjectResp
-	expires time.Time
+func cloneProjectResp(r projectdto.ProjectResp) projectdto.ProjectResp {
+	if len(r.Settings) > 0 {
+		r.Settings = append(json.RawMessage(nil), r.Settings...)
+	}
+	return r
 }
 
-type cachedModuleSettings struct {
-	raw     json.RawMessage
-	expires time.Time
+func cloneModuleSettingsMap(in map[string]json.RawMessage) map[string]json.RawMessage {
+	if in == nil {
+		return nil
+	}
+	out := make(map[string]json.RawMessage, len(in))
+	for k, v := range in {
+		if len(v) > 0 {
+			out[k] = append(json.RawMessage(nil), v...)
+		} else {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+func (s *Service) ensureCaches() {
+	s.cacheInitOnce.Do(func() {
+		if s.detailCache == nil {
+			s.detailCache = cache.NewLocalCache(cache.LocalOptions[string, projectdto.ProjectResp]{
+				Capacity:    projectCacheCapacity,
+				Shards:      4,
+				TTL:         projectCacheTTL,
+				CopyOnRead:  cloneProjectResp,
+				CopyOnWrite: cloneProjectResp,
+			})
+		}
+		if s.moduleSettingsCache == nil {
+			s.moduleSettingsCache = cache.NewLocalCache(cache.LocalOptions[string, map[string]json.RawMessage]{
+				Capacity:    projectCacheCapacity,
+				Shards:      4,
+				TTL:         projectCacheTTL,
+				CopyOnRead:  cloneModuleSettingsMap,
+				CopyOnWrite: cloneModuleSettingsMap,
+			})
+		}
+	})
 }
 
 func (s *Service) invalidateProjectCache(projectID string) {
 	pid := strings.TrimSpace(projectID)
+	s.ensureCaches()
+	s.detailCache.Delete(pid)
 	s.cacheMu.Lock()
-	delete(s.detailCache, pid)
-	prefix := pid + ":"
-	for k := range s.moduleSettingsCache {
-		if strings.HasPrefix(k, prefix) {
-			delete(s.moduleSettingsCache, k)
-		}
-	}
+	s.moduleSettingsCache.Delete(pid)
 	s.cacheMu.Unlock()
 }
 
@@ -93,7 +129,9 @@ func (s *Service) Link(d ProjectLinkDeps) {
 
 // NewService 接数据库句柄，在本模块内组合 Model。
 func NewService(db *gorm.DB) *Service {
-	return &Service{model: projectmodel.NewProjectModel(db)}
+	s := &Service{model: projectmodel.NewProjectModel(db)}
+	s.ensureCaches()
+	return s
 }
 
 var (
@@ -158,17 +196,10 @@ func (s *Service) Detail(ctx context.Context, req *projectdto.DetailReq) (res *p
 		return nil, ErrProjectNotFound
 	}
 	id := strings.TrimSpace(req.ID)
-	now := time.Now()
-	s.cacheMu.RLock()
-	if entry, ok := s.detailCache[id]; ok && now.Before(entry.expires) {
-		cp := entry.resp
-		if len(cp.Settings) > 0 {
-			cp.Settings = append(json.RawMessage(nil), cp.Settings...)
-		}
-		s.cacheMu.RUnlock()
-		return &cp, nil
+	s.ensureCaches()
+	if cached, ok := s.detailCache.Get(id); ok {
+		return &cached, nil
 	}
-	s.cacheMu.RUnlock()
 	e, err := s.model.GetByID(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrProjectNotFound
@@ -177,16 +208,7 @@ func (s *Service) Detail(ctx context.Context, req *projectdto.DetailReq) (res *p
 		return nil, err
 	}
 	out := toResp(e)
-	cp := *out
-	if len(cp.Settings) > 0 {
-		cp.Settings = append(json.RawMessage(nil), cp.Settings...)
-	}
-	s.cacheMu.Lock()
-	if s.detailCache == nil {
-		s.detailCache = make(map[string]cachedProjectDetail)
-	}
-	s.detailCache[id] = cachedProjectDetail{resp: cp, expires: now.Add(projectCacheTTL)}
-	s.cacheMu.Unlock()
+	s.detailCache.Set(id, *out)
 	return out, nil
 }
 
@@ -272,18 +294,15 @@ func (s *Service) GetModuleSettings(ctx context.Context, projectID, namespace st
 	if pid == "" || !isValidModuleNamespace(ns) {
 		return nil, ErrInvalidParam
 	}
-	key := pid + ":" + ns
-	now := time.Now()
-	s.cacheMu.RLock()
-	if entry, ok := s.moduleSettingsCache[key]; ok && now.Before(entry.expires) {
-		var cp json.RawMessage
-		if len(entry.raw) > 0 {
-			cp = append(json.RawMessage(nil), entry.raw...)
+	s.ensureCaches()
+	s.cacheMu.Lock()
+	if byNS, ok := s.moduleSettingsCache.Get(pid); ok {
+		if cached, hit := byNS[ns]; hit {
+			s.cacheMu.Unlock()
+			return cached, nil
 		}
-		s.cacheMu.RUnlock()
-		return cp, nil
 	}
-	s.cacheMu.RUnlock()
+	s.cacheMu.Unlock()
 	raw, err := s.model.GetModuleSettings(ctx, pid, ns)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrProjectNotFound
@@ -291,15 +310,17 @@ func (s *Service) GetModuleSettings(ctx context.Context, projectID, namespace st
 	if err != nil {
 		return nil, err
 	}
-	var cp json.RawMessage
-	if len(raw) > 0 {
-		cp = append(json.RawMessage(nil), raw...)
-	}
 	s.cacheMu.Lock()
-	if s.moduleSettingsCache == nil {
-		s.moduleSettingsCache = make(map[string]cachedModuleSettings)
+	byNS, _ := s.moduleSettingsCache.Get(pid)
+	if byNS == nil {
+		byNS = make(map[string]json.RawMessage, 4)
 	}
-	s.moduleSettingsCache[key] = cachedModuleSettings{raw: cp, expires: now.Add(projectCacheTTL)}
+	if len(raw) > 0 {
+		byNS[ns] = append(json.RawMessage(nil), raw...)
+	} else {
+		byNS[ns] = nil
+	}
+	s.moduleSettingsCache.Set(pid, byNS)
 	s.cacheMu.Unlock()
 	return raw, nil
 }

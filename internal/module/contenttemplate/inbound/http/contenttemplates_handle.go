@@ -3,12 +3,10 @@ package contenttemplatehttp
 import (
 	"context"
 	"fmt"
-	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
@@ -232,8 +230,8 @@ func (h *Handle) templateRows(c *web.Ctx,
 
 			EditURL: editURL, SampleNote: sampleNote,
 
-			RefPages:         toTemplatePageRefs(refs.Pages),
-			RefInstances:     toTemplateInstanceRefs(refs.Instances),
+			RefPages:         refs.Pages,
+			RefInstances:     refs.Instances,
 			RefCount:         refs.Count,
 			RefPageCount:     len(refs.Pages),
 			RefInstanceCount: len(refs.Instances),
@@ -296,29 +294,29 @@ func workbenchTemplateURL(templateID, entityType, entityID, projectID string) st
 func (h *Handle) sampleEntityID(ctx context.Context, projectID, entityType string) (id string, hint facing.Msg, err error) {
 	switch entityType {
 	case "product":
-		if h.products == nil {
+		if h.sampleProductID == nil {
 			return "", contentTemplateHintProductNoMod, nil
 		}
-		list, lerr := h.products.List(ctx, &productdto.ListReq{ProjectID: projectID, Page: 1, Size: 1})
+		sampleID, lerr := h.sampleProductID(ctx, projectID)
 		if lerr != nil {
 			return "", facing.Msg{}, lerr
 		}
-		if len(list) == 0 {
+		if sampleID == "" {
 			return "", contentTemplateHintNoProduct, nil
 		}
-		return list[0].ID, facing.Msg{}, nil
+		return sampleID, facing.Msg{}, nil
 	case "article":
-		if h.contents == nil {
+		if h.sampleArticleID == nil {
 			return "", contentTemplateHintContentNoMod, nil
 		}
-		list, lerr := h.contents.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Limit: 1})
+		sampleID, lerr := h.sampleArticleID(ctx, projectID)
 		if lerr != nil {
 			return "", facing.Msg{}, lerr
 		}
-		if len(list) == 0 {
+		if sampleID == "" {
 			return "", contentTemplateHintNoArticle, nil
 		}
-		return list[0].ID, facing.Msg{}, nil
+		return sampleID, facing.Msg{}, nil
 	default:
 		return "", contentTemplateHintEntityTypeMiss, nil
 	}
@@ -401,24 +399,4 @@ func contentTemplateImpactNote(impact *contenttemplatedto.ImpactResp, err error)
 		return msg
 	}
 	return contentTemplateMsg{}
-}
-
-func toTemplatePageRefs(in []contenttemplatedto.ContentTemplatePageRef) []contenttemplatedto.TemplatePageRefResp {
-	out := make([]contenttemplatedto.TemplatePageRefResp, 0, len(in))
-	for _, r := range in {
-		out = append(out, contenttemplatedto.TemplatePageRefResp{
-			Label: r.Label, Path: r.Path, Slots: r.Slots, URL: r.URL,
-		})
-	}
-	return out
-}
-
-func toTemplateInstanceRefs(in []contenttemplatedto.ContentTemplateInstanceRef) []contenttemplatedto.TemplateInstanceRefResp {
-	out := make([]contenttemplatedto.TemplateInstanceRefResp, 0, len(in))
-	for _, r := range in {
-		out = append(out, contenttemplatedto.TemplateInstanceRefResp{
-			Label: r.Label, Entity: r.Entity, Path: r.Path, Slots: r.Slots,
-		})
-	}
-	return out
 }

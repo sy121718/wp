@@ -244,7 +244,7 @@ func redirectPageDataWithFilter(c *web.Ctx, res *pagedto.RedirectListResp, filte
 }
 
 func redirectPageData(c *web.Ctx, res *pagedto.RedirectListResp, errKey string) *pagedto.RedirectPageResp {
-	token, err := builtin.GetCSRFToken(c)
+	token, err := builtin.EnsureCSRFToken(c)
 	if err != nil {
 
 		token = ""

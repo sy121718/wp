@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
@@ -34,12 +33,10 @@ type themeAdminHandle struct {
 	projects      projectcontract.ProjectService
 	pages         PageThemePort
 	presentations PresentationThemePort
-	blocks        blockcontract.BlockService
 }
 
-func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThemePort,
-	blocks blockcontract.BlockService) *themeAdminHandle {
-	return &themeAdminHandle{projects: projects, pages: pages, blocks: blocks}
+func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThemePort) *themeAdminHandle {
+	return &themeAdminHandle{projects: projects, pages: pages}
 }
 
 func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {

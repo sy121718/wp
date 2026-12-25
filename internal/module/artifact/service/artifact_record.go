@@ -206,10 +206,6 @@ func (s *Service) findByHash(ctx context.Context, pageID, hash string) (e *artif
 	return e, true, nil
 }
 
-func (s *Service) EnsureRecord(ctx context.Context, req *artifactdto.RecordReq) (*artifactdto.ArtifactResp, error) {
-	return s.Record(ctx, req)
-}
-
 func sortedManifestFiles(files map[string]string) []string {
 	names := make([]string, 0, len(files))
 	for name := range files {
@@ -288,10 +284,6 @@ func (s *Service) ListGCCandidates(ctx context.Context, before time.Time, exclud
 		})
 	}
 	return list, nil
-}
-
-func (s *Service) CountOtherAvailableByHash(ctx context.Context, hash, excludeID string) (n int64, err error) {
-	return s.model.CountOtherAvailableByHash(ctx, hash, excludeID)
 }
 
 func (s *Service) ListAvailableIDsByHashes(ctx context.Context, hashes []string) (map[string][]string, error) {
@@ -623,6 +615,6 @@ func (s *Service) deleteOrphansWithRecheck(ctx context.Context, hashes []string,
 func orphanItem(row artifactmodel.ContentObjectEntity) artifactdto.OrphanContentObjectResp {
 	return artifactdto.OrphanContentObjectResp{
 		ContentHash: row.ContentHash, Provider: row.Provider, ObjectKey: row.ObjectKey,
-		ByteSize: row.ByteSize, CreatedAt: utils.NewJSONTime(row.CreatedAt),
+		CreatedAt: utils.NewJSONTime(row.CreatedAt),
 	}
 }

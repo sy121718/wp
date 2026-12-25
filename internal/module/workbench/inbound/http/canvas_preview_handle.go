@@ -40,7 +40,9 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 	}
 	withEditorBridge := req.Editor == "1"
 	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
-		return nil, h.renderInstancePreview(c, instanceID, req.ProjectID, "", nil, withEditorBridge)
+		return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+			InstanceID: instanceID, ProjectID: req.ProjectID,
+		}, withEditorBridge)
 	}
 	templateID := strings.TrimSpace(req.Template)
 	if templateID == "" {
@@ -62,7 +64,10 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 	if entityType == "" || entityID == "" {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsRequired), http.StatusBadRequest)
 	}
-	return nil, h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, "", nil, withEditorBridge)
+	return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
+		ProjectID: projectID,
+	}, withEditorBridge)
 }
 
 // TemplatePreviewDraft 用表单提交的草稿预览模板或实例。
@@ -74,7 +79,9 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	templateID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	if req.InstanceID != "" && len(document) > 0 {
-		return nil, h.renderInstancePreview(c, req.InstanceID, req.ProjectID, req.Lang, document, true)
+		return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+			InstanceID: req.InstanceID, ProjectID: req.ProjectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
+		}, true)
 	}
 	if templateID == "" || len(document) == 0 {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
@@ -95,7 +102,10 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	if entityType == "" || entityID == "" {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
-	return nil, h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, req.Lang, document, true)
+	return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
+		ProjectID: projectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
+	}, true)
 }
 
 func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMessage,
@@ -111,20 +121,6 @@ func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMes
 		lang = previewQueryLang(c)
 	}
 	return h.renderPreview(c, document, projectID, "", withEditorBridge, lang, workbenchservice.PreviewDocStructureTemplate)
-}
-
-func (h *Handle) renderTemplatePreview(c *web.Ctx, templateID, entityType, entityID, projectID, lang string,
-	draftDocument json.RawMessage, withEditorBridge bool) error {
-	return h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
-		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
-		ProjectID: projectID, Lang: strings.TrimSpace(lang), DraftDocument: draftDocument,
-	}, withEditorBridge)
-}
-
-func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID, lang string, document json.RawMessage, withEditorBridge bool) error {
-	return h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
-		InstanceID: instanceID, ProjectID: projectID, Lang: strings.TrimSpace(lang), DraftDocument: document,
-	}, withEditorBridge)
 }
 
 func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) error {

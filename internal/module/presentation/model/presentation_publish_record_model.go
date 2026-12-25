@@ -25,7 +25,7 @@ func (m *Model) ListInstanceFactsByEntities(ctx context.Context, projectID, enti
 			var batch []*InstanceEntity
 			q := tx.WithContext(ctx).Model(&InstanceEntity{}).
 				Select(instancePublishFactColumns).
-				Where("project_id = ?", projectID)
+				Where("project_id = ? AND deleted_at IS NULL", projectID)
 			if entityType != "" {
 				q = q.Where("entity_type = ?", entityType)
 			}

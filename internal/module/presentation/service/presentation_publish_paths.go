@@ -12,7 +12,6 @@ import (
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/rls"
-	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"strconv"
 	"strings"
@@ -50,10 +49,6 @@ func oldPathList(plan []oldPathIntent) []string {
 		out = append(out, p.oldPath)
 	}
 	return out
-}
-
-func firstNonEmpty(values ...string) string {
-	return utils.FirstNonEmpty(values...)
 }
 
 func siteScopedPaths(siteID string, paths []string) []string {
@@ -530,7 +525,7 @@ func (s *Service) completeDeactivationIntent(ctx context.Context,
 		return s.completePublishReceipt(ctx, intent.ReceiptID)
 	}
 
-	executed, werr := s.withdrawDeactivatedLinksLockedForSite(ctx, inst.ProjectID, inst.SiteID, inst.ID, intent.ReceiptID)
+	executed, werr := s.withdrawDeactivatedLinksLockedWithSite(ctx, inst.ProjectID, inst.SiteID, inst.ID, intent.ReceiptID)
 	if werr != nil {
 		s.lastOldPathPending.Store(1)
 		s.NotifyPendingReceipt()
@@ -682,7 +677,7 @@ func (s *Service) recoverDeactivateReceipt(ctx context.Context, item pubcontract
 	}
 	if done {
 
-		executed, werr := s.withdrawDeactivatedLinksLocked(ctx, projectID, item.SourceID, item.ID)
+		executed, werr := s.withdrawDeactivatedLinksLockedWithSite(ctx, projectID, "", item.SourceID, item.ID)
 		if werr != nil {
 			return false, werr
 		}
@@ -711,18 +706,9 @@ func deactivationSiteID(raw json.RawMessage) string {
 	return strings.TrimSpace(probe.SiteID)
 }
 
-func (s *Service) withdrawDeactivatedLinksLocked(ctx context.Context, projectID, instanceID,
-	receiptID string) (executed bool, err error) {
-	return s.withdrawDeactivatedLinksLockedWithSite(ctx, projectID, "", instanceID, receiptID)
-}
-
-func (s *Service) withdrawDeactivatedLinksLockedForSite(ctx context.Context, projectID, siteID, instanceID,
-	receiptID string) (executed bool, err error) {
-	return s.withdrawDeactivatedLinksLockedWithSite(ctx, projectID, strings.TrimSpace(siteID), instanceID, receiptID)
-}
-
 func (s *Service) withdrawDeactivatedLinksLockedWithSite(ctx context.Context, projectID, hintedSiteID, instanceID,
 	receiptID string) (executed bool, err error) {
+	hintedSiteID = strings.TrimSpace(hintedSiteID)
 	txErr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
@@ -744,7 +730,7 @@ func (s *Service) withdrawDeactivatedLinksLockedWithSite(ctx context.Context, pr
 		}
 		siteID := deactivationSiteID(row.ReceiptData)
 		if siteID == "" {
-			siteID = strings.TrimSpace(hintedSiteID)
+			siteID = hintedSiteID
 		} else if hintedSiteID != "" && siteID != hintedSiteID {
 			return fmt.Errorf("%w: 回执站点 %s 与调用方站点 %s 不一致", errOldPathFSTargetForeign, siteID, hintedSiteID)
 		}

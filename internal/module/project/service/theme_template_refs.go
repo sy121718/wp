@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/builder/publish"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
@@ -54,3 +55,23 @@ func templateIDsInThemeSettings(settings json.RawMessage) []string {
 	}
 	return ids
 }
+
+// ListThemeTemplateRefsTx 在调用方事务内反查工程主题 settings 引用的结构模板。
+func (s *Service) ListThemeTemplateRefsTx(ctx context.Context, tx *gorm.DB, projectID string, templateIDs []string) ([]projectcontract.ThemeTemplateRef, error) {
+	rows, err := s.model.ListThemeTemplateRefsTx(ctx, tx, projectID, templateIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]projectcontract.ThemeTemplateRef, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, projectcontract.ThemeTemplateRef{
+			ID:         r.ID,
+			Name:       r.Name,
+			Slot:       r.Slot,
+			TemplateID: r.TemplateID,
+		})
+	}
+	return out, nil
+}
+
+var _ projectcontract.ThemeTemplateRefTxReader = (*Service)(nil)

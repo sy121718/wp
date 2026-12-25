@@ -7,11 +7,12 @@ import (
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	"go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/publish"
 )
+
+type ListReq = presentationdto.ListReq
 
 // DetailTarget 标识工程内的详情实体。仅新建实例使用默认路径，重建沿用既有绑定。
 type DetailTarget struct {
@@ -106,7 +107,7 @@ type SiteFormReceipt struct {
 
 // PublishedFormPages 从真实页面记录定位工程、站点及其当前已发布路径。
 type PublishedFormPages interface {
-	pagecontract.PublishedPageLocator
+	PublishedPagePath(ctx context.Context, projectID, pageID, lang string) (string, error)
 	ProjectOfPage(ctx context.Context, pageID string) (string, error)
 	SiteOfPage(ctx context.Context, pageID string) (string, error)
 }

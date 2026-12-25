@@ -44,7 +44,6 @@ type ContentObjectEntity struct {
 	ContentHash string     `gorm:"column:content_hash;primaryKey"`
 	Provider    string     `gorm:"column:provider;not null"`
 	ObjectKey   string     `gorm:"column:object_key;not null"`
-	ByteSize    int64      `gorm:"column:byte_size;not null"`
 	CreatedAt   time.Time  `gorm:"column:create_time;not null"`
 	DeletedAt   *time.Time `gorm:"column:deleted_at"`
 }
@@ -127,7 +126,6 @@ func (m *Model) EnsureContentObjectTx(ctx context.Context, tx *gorm.DB, contentH
 		ContentHash: contentHash,
 		Provider:    provider,
 		ObjectKey:   objectKey,
-		ByteSize:    0,
 		CreatedAt:   now,
 	}).Error
 }
@@ -273,13 +271,6 @@ func (m *Model) ListGCCandidates(ctx context.Context, before time.Time, excludeI
 	q = q.Where("id NOT IN ?", excludeIDs)
 	err = q.Order("create_time ASC").Find(&list).Error
 	return list, err
-}
-
-func (m *Model) CountOtherAvailableByHash(ctx context.Context, hash, excludeID string) (n int64, err error) {
-	err = m.DB(ctx).
-		Where("artifact_hash = ? AND payload_state = ? AND id <> ?", hash, PayloadStateAvailable, excludeID).
-		Count(&n).Error
-	return n, err
 }
 
 // ListAvailableIDsByHashes 批量读取一组 artifact_hash 当前仍处于 available 状态的产物 ID（一次查询供 GC 在内存判共享）。

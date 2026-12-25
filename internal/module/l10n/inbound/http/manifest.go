@@ -7,7 +7,11 @@ import "go_wp/pkg/modulekit"
 func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name:       "l10n",
-		Tables:     []string{"sys_localization"},
+		Tables: []string{
+			"sys_l10n_job",
+			"sys_l10n_setting",
+			"sys_localization",
+		},
 		I18nShards: []string{"l10n"},
 	}
 }

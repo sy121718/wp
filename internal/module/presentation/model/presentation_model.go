@@ -257,6 +257,24 @@ func (m *Model) ListInstancesBySite(ctx context.Context, projectID, siteID, enti
 	return list, err
 }
 
+// GetInstanceByEntityForSite 按工程、可选站点与实体 ID 索引点查首条未退役展示实例。
+func (m *Model) GetInstanceByEntityForSite(ctx context.Context, projectID, siteID, entityID string) (*InstanceEntity, error) {
+	var row InstanceEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&InstanceEntity{}).
+			Where("project_id = ? AND entity_id = ? AND deleted_at IS NULL", projectID, entityID).
+			Order("update_time DESC, id DESC")
+		if sid := strings.TrimSpace(siteID); sid != "" {
+			q = q.Where("site_id = ?", sid)
+		}
+		return q.First(&row).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
 const payloadStateAvailable = "available"
 
 func (m *Model) ListStaleInstanceIDsByRegistryVersion(ctx context.Context, current string, artifactIDs []string) (ids []string, err error) {
@@ -356,6 +374,36 @@ func (m *Model) MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID s
 		return 0, serr
 	}
 	return m.markStaleForI18nIn(ctx, tx, projectID, at)
+}
+
+// MarkStaleForSite 仅标脏指定工程与站点下已发布的展示实例（active_artifact_id 非空）。
+func (m *Model) MarkStaleForSite(ctx context.Context, projectID, siteID string) (ids []string, err error) {
+	pid := strings.TrimSpace(projectID)
+	sid := strings.TrimSpace(siteID)
+	if pid == "" {
+		return nil, errors.New("project id is required")
+	}
+	if sid == "" {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+		var rows []InstanceEntity
+		if err := tx.Model(&rows).
+			Where("project_id = ? AND site_id = ? AND deleted_at IS NULL AND active_artifact_id IS NOT NULL", pid, sid).
+			Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+			Updates(staleMarkUpdates(time.Now().UTC())).Error; err != nil {
+			return err
+		}
+		ids = make([]string, 0, len(rows))
+		for _, r := range rows {
+			ids = append(ids, r.ID)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return ids, nil
 }
 
 func (m *Model) DeleteInstanceTx(tx *gorm.DB, projectID, id string) error {

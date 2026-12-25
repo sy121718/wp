@@ -37,11 +37,7 @@ type QueueStatsResp struct {
 	Failed     int64 `json:"failed"`
 	Succeeded  int64 `json:"succeeded"`
 	Superseded int64 `json:"superseded"`
-	Total      int64 `json:"total"`
-
-	StaleReclaimed int `json:"staleReclaimed"`
-
-	StaleMerged  int   `json:"staleMerged"`
+	Total        int64 `json:"total"`
 	RecentFailed []Job `json:"recentFailed"`
 }
 

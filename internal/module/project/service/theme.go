@@ -183,10 +183,6 @@ func (s *Service) DeleteTheme(ctx context.Context, id string) (err error) {
 	return nil
 }
 
-func (s *Service) ensureDefaultTheme(ctx context.Context, projectID string) (created bool, err error) {
-	return s.ensureDefaultThemeNamed(ctx, projectID, "")
-}
-
 func (s *Service) ensureDefaultThemeNamed(ctx context.Context, projectID, themeName string) (created bool, err error) {
 	count, err := s.model.CountThemes(ctx, projectID)
 	if err != nil {
@@ -220,7 +216,7 @@ func (s *Service) EnsureDefaultThemes(ctx context.Context) (fixed int, err error
 	}
 	for _, p := range projects {
 		id := p.ID
-		created, cerr := s.ensureDefaultTheme(ctx, id)
+		created, cerr := s.ensureDefaultThemeNamed(ctx, id, "")
 		if cerr != nil {
 
 			logger.Scene("project").With("project", id).Error(cerr, "默认主题补齐失败")

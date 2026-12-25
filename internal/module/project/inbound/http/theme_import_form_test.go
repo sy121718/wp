@@ -40,7 +40,7 @@ func (noopThemePages) RebuildStale(context.Context, []string) error             
 
 func TestImportThemeAcceptsFormJSON(t *testing.T) {
 	svc := &stubImportProjectService{}
-	h := NewThemeAdminHandle(svc, noopThemePages{}, nil)
+	h := NewThemeAdminHandle(svc, noopThemePages{})
 
 	router := newProjectUITestEngine(t)
 	router.Fragment().POST("/admin/themes/import", h.ImportTheme)
@@ -76,7 +76,7 @@ func TestImportThemeAcceptsFormJSON(t *testing.T) {
 
 func TestThemeWriteErrorsKeepStatus(t *testing.T) {
 	svc := &stubImportProjectService{}
-	h := NewThemeAdminHandle(svc, noopThemePages{}, nil)
+	h := NewThemeAdminHandle(svc, noopThemePages{})
 	router := newProjectUITestEngine(t)
 	router.Fragment().POST("/admin/themes/import", h.ImportTheme)
 	router.Fragment().POST("/admin/themes/create", h.CreateTheme)

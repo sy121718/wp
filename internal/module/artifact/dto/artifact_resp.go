@@ -39,7 +39,6 @@ type OrphanContentObjectResp struct {
 	ContentHash string         `json:"contentHash"`
 	Provider    string         `json:"provider"`
 	ObjectKey   string         `json:"objectKey"`
-	ByteSize    int64          `json:"byteSize"`
 	CreatedAt   utils.JSONTime `json:"createdAt"`
 
 	Action string `json:"action"`

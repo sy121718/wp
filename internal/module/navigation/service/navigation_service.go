@@ -421,8 +421,8 @@ func (s *Service) resolveSourceTitles(ctx context.Context, projectID string, nod
 	apply(nodes)
 }
 
-func (s *Service) markMenuStaleInTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) error {
-
+func (s *Service) markMenuStaleInTx(ctx context.Context, tx *gorm.DB, projectID, siteID, kind string, at time.Time) error {
+	_ = strings.TrimSpace(siteID) // 下游 page/presentation/build 端口暂按 (projectID, kind) 标脏，待跨模块契约升级后透传 siteID。
 	if _, perr := uuid.Parse(strings.TrimSpace(projectID)); perr != nil {
 		return navigationenums.Err(navigationenums.ErrInvalidParam)
 	}

@@ -1,7 +1,6 @@
 package projecthttp
 
 import (
-	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projecttasks "go_wp/internal/module/project/inbound/tasks"
@@ -63,7 +62,6 @@ type ProjectDeps struct {
 	LocaleRetire       projectcontract.LocaleRetirePort
 	Pages              ProjectPagePort
 	Presentations      PresentationThemePort
-	Blocks             blockcontract.BlockService
 	Dict               sysconfigcontract.DictReader
 }
 
@@ -76,7 +74,6 @@ type ProjectModule struct {
 	platform      *platform.Platform
 	pages         ProjectPagePort
 	presentations PresentationThemePort
-	blocks        blockcontract.BlockService
 	dict          sysconfigcontract.DictReader
 }
 
@@ -90,7 +87,6 @@ func NewProjectModule(d ProjectDeps) *ProjectModule {
 		platform:      d.Platform,
 		pages:         d.Pages,
 		presentations: d.Presentations,
-		blocks:        d.Blocks,
 		dict:          d.Dict,
 	}
 }
@@ -102,9 +98,6 @@ func (m *ProjectModule) Link(d ProjectDeps) {
 	}
 	if d.Presentations != nil {
 		m.presentations = d.Presentations
-	}
-	if d.Blocks != nil {
-		m.blocks = d.Blocks
 	}
 	if d.Dict != nil {
 		m.dict = d.Dict
@@ -130,7 +123,7 @@ func (m *ProjectModule) Setup() {
 	p := m.platform
 	setupProjectAPI(p.API, m.Service, m.Sites)
 	setupProjectOpenAPI(p.OpenAPI, m.Service)
-	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.Sites, m.pages, m.presentations, m.blocks, m.dict)
+	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.Sites, m.pages, m.presentations, m.dict)
 }
 
 func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
@@ -175,12 +168,12 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
 func setupProjectPages(adminPages, workbenchPages *web.Router,
-	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort, presentations PresentationThemePort, blocks blockcontract.BlockService,
+	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort, presentations PresentationThemePort,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
 		adminPages = adminPages.Scene(projectErrScene)
 		setupSitePages(adminPages, svc, sites)
-		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations, blocks: blocks}
+		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations}
 		adminPages.GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")

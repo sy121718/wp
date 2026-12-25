@@ -113,10 +113,6 @@ func normalizePathIdentities(in map[string]pubdto.ReceiptPathIdentity) map[strin
 	return out
 }
 
-func normalizeReceiptID(raw string) string {
-	return strings.TrimSpace(raw)
-}
-
 func deactivationOwnerRejected(owner pubdto.ReceiptOwner, projectID string) bool {
 	sourceType := strings.TrimSpace(owner.SourceType)
 	sourceID := strings.TrimSpace(owner.SourceID)
@@ -201,7 +197,7 @@ func (s *Service) beginReceipt(ctx context.Context, tx *gorm.DB, req *pubdto.Beg
 		TargetRevision:       req.TargetRevision,
 		CapturedInputVersion: captured,
 		SuccessfulReceipts:   normalizeReceiptLinks(req.SuccessfulReceipts),
-		FromReceiptID:        normalizeReceiptID(req.FromReceiptID),
+		FromReceiptID:        strings.TrimSpace(req.FromReceiptID),
 		PathArtifacts:        normalizePathIdentities(req.PathArtifacts),
 	})
 	if merr != nil {

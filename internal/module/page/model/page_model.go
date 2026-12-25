@@ -250,6 +250,33 @@ func (m *Model) MarkStaleForTheme(ctx context.Context, projectID, themeID string
 	return ids, nil
 }
 
+// MarkStaleForSite 仅标脏指定工程与站点下已发布的页面（active_artifact_id 非空）。
+func (m *Model) MarkStaleForSite(ctx context.Context, projectID, siteID string) (ids []string, err error) {
+	pid := strings.TrimSpace(projectID)
+	sid := strings.TrimSpace(siteID)
+	if pid == "" {
+		return nil, ErrProjectRequired
+	}
+	if sid == "" {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+		var rows []PageEntity
+		if err := tx.Model(&rows).
+			Where("project_id = ? AND site_id = ? AND deleted_at IS NULL AND active_artifact_id IS NOT NULL", pid, sid).
+			Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+			Updates(staleMarkUpdates(time.Now().UTC())).Error; err != nil {
+			return err
+		}
+		ids = pageIDsOf(rows)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return ids, nil
+}
+
 func (m *Model) MarkStaleForI18n(ctx context.Context, projectID string) (ids []string, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired

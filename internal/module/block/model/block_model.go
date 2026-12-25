@@ -124,33 +124,32 @@ func (m *Model) GetByID(ctx context.Context, id string, projectID string) (e *Bl
 	return e, nil
 }
 
-// LocateProjectID 按块 id 反查所属工程（只读 project_id 投影，按候选工程作用域探测）。
+// LocateProjectID 按块 id 反查所属工程（单事务切换工程作用域并只读 project_id 投影）。
 func (m *Model) LocateProjectID(ctx context.Context, id string, projectIDs []string) (string, error) {
 	if strings.TrimSpace(id) == "" {
 		return "", gorm.ErrRecordNotFound
 	}
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			return "", ctx.Err()
+	found, err := rls.LocateProject(ctx, m.db, projectIDs, func(tx *gorm.DB, projectID string) (bool, error) {
+		var pid string
+		qerr := tx.Model(&BlockEntity{}).
+			Select("project_id").
+			Where("id = ? AND project_id = ?", id, projectID).
+			Take(&pid).Error
+		if errors.Is(qerr, gorm.ErrRecordNotFound) {
+			return false, nil
 		}
-		if strings.TrimSpace(projectID) == "" {
-			continue
+		if qerr != nil {
+			return false, qerr
 		}
-		var found string
-		err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-			return tx.Model(&BlockEntity{}).
-				Select("project_id").
-				Where("id = ? AND project_id = ?", id, projectID).
-				Take(&found).Error
-		})
-		if err == nil && found != "" {
-			return found, nil
-		}
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			return "", err
-		}
+		return pid != "", nil
+	})
+	if err != nil {
+		return "", err
 	}
-	return "", gorm.ErrRecordNotFound
+	if found == "" {
+		return "", gorm.ErrRecordNotFound
+	}
+	return found, nil
 }
 
 // UpdateDocumentTx 在调用方事务内按版本号更新块文档。

@@ -33,15 +33,26 @@ func (m *AttachmentModel) ListRefs(ctx context.Context, id uint64) ([]Attachment
 	if err := m.attrDB(ctx).Select("extra_info::text").Where("id = ?", id).Scan(&raw).Error; err != nil {
 		return nil, err
 	}
+	return parseExtraRefs(raw), nil
+}
+
+func (m *AttachmentModel) ListRefsTx(ctx context.Context, tx *gorm.DB, id uint64) ([]AttachmentRef, error) {
+	var raw *string
+	if err := tx.WithContext(ctx).Model(&AttachmentEntity{}).Select("extra_info::text").Where("id = ?", id).Scan(&raw).Error; err != nil {
+		return nil, err
+	}
+	return parseExtraRefs(raw), nil
+}
+
+func parseExtraRefs(raw *string) []AttachmentRef {
 	if raw == nil || *raw == "" {
-		return nil, nil
+		return nil
 	}
 	var parsed extraRefs
 	if err := json.Unmarshal([]byte(*raw), &parsed); err != nil {
-
-		return nil, nil
+		return nil
 	}
-	return parsed.Refs, nil
+	return parsed.Refs
 }
 
 func (m *AttachmentModel) AddRef(ctx context.Context, id uint64, ref AttachmentRef) (bool, error) {
@@ -171,7 +182,7 @@ func (m *AttachmentModel) AddRefBatch(ctx context.Context, ids []uint64, ref Att
             '[]'::jsonb
         ) || ?::jsonb, true)`
 	res := m.attrDB(ctx).
-		Where("id IN ? AND (extra_info IS NULL OR NOT (extra_info @> ?::jsonb))", clean, match).
+		Where("id IN ? AND status = ? AND (extra_info IS NULL OR NOT (extra_info @> ?::jsonb))", clean, AttachmentStatusEnabled, match).
 		Update("extra_info", gorm.Expr(setRefs, string(payload)))
 	return res.RowsAffected, res.Error
 }

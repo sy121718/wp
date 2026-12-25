@@ -237,7 +237,7 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 				return nerr
 			}
 		}
-		return s.markMenuStaleInTx(ctx, tx, projectID, kind, at)
+		return s.markMenuStaleInTx(ctx, tx, projectID, siteID, kind, at)
 	}); werr != nil {
 		return 0, werr
 	}

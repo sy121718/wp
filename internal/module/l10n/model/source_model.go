@@ -5,6 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/l10n"
 )
 
@@ -29,7 +30,7 @@ func (m *Model) TranslateByHashTx(ctx context.Context, tx *gorm.DB, projectID, l
 		Select("approved_source_hash, approved_text").
 		Where("project_id = ? AND lang = ? AND approved_text IS NOT NULL", projectID, lang).
 		Where("approved_source_hash IN ?", hashes).
-		Where("(slot_path = ? OR slot_path LIKE ? ESCAPE '\\')", field, "%/"+escapeLike(field)).
+		Where("(slot_path = ? OR slot_path LIKE ? ESCAPE '\\')", field, "%/"+database.EscapeLikePattern(field)).
 		Order("approved_at DESC NULLS LAST").
 		Find(&hits).Error
 	if err != nil {

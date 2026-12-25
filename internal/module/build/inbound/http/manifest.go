@@ -8,6 +8,7 @@ func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name: "build",
 		Tables: []string{
+			"build_job_seq",
 			"build_jobs",
 		},
 		I18nShards: []string{"build"},

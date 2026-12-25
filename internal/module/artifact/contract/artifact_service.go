@@ -30,8 +30,6 @@ const (
 type ArtifactService interface {
 	Record(ctx context.Context, req *artifactdto.RecordReq) (res *artifactdto.ArtifactResp, err error)
 
-	EnsureRecord(ctx context.Context, req *artifactdto.RecordReq) (res *artifactdto.ArtifactResp, err error)
-
 	Detail(ctx context.Context, req *artifactdto.DetailReq) (res *artifactdto.ArtifactResp, err error)
 
 	DetailByID(ctx context.Context, req *artifactdto.DetailByIDReq) (res *artifactdto.ArtifactResp, err error)
@@ -42,8 +40,6 @@ type ArtifactService interface {
 	ListStalePageIDs(ctx context.Context, current string, artifactIDs []string) (ids []string, err error)
 
 	ListGCCandidates(ctx context.Context, before time.Time, excludeIDs []string) (list []artifactdto.GCCandidateResp, err error)
-
-	CountOtherAvailableByHash(ctx context.Context, hash, excludeID string) (n int64, err error)
 
 	// ListAvailableIDsByHashes 批量读取每个 hash 下仍处于 available 状态的产物 ID，供 GC 内存计数。
 	ListAvailableIDsByHashes(ctx context.Context, hashes []string) (map[string][]string, error)

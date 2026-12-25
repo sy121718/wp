@@ -1,6 +1,7 @@
 package blockhttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -18,17 +19,25 @@ import (
 type Handle struct {
 	svc blockcontract.BlockService
 
-	// projects 与 pages 只服务后台区块页面的工程筛选与页面选择。
-	projects projectcontract.ProjectReader
-	pages    BlockPagePort
+	// projects 与两个页面回调只服务后台区块页面的工程筛选、引用计数与待重建影响面。
+	projects       projectcontract.ProjectReader
+	countBlockRefs func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
+	listStalePages func(ctx context.Context, limit int) (*StalePageSummary, error)
 }
 
-// NewHandle 构造区块控制器；pages 是可选页面读口，未传时页面选择为空。
+// BlockPageCallbacks 是块后台页面所需的最小回调集合。
+type BlockPageCallbacks struct {
+	CountBlockReferences func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
+	ListStalePages       func(ctx context.Context, limit int) (*StalePageSummary, error)
+}
+
+// NewHandle 构造区块控制器；callbacks 是可选页面回调，未传时影响面与引用数按未装配处理。
 func NewHandle(svc blockcontract.BlockService, projects projectcontract.ProjectReader,
-	pages ...BlockPagePort) *Handle {
+	callbacks ...BlockPageCallbacks) *Handle {
 	h := &Handle{svc: svc, projects: projects}
-	if len(pages) > 0 {
-		h.pages = pages[0]
+	if len(callbacks) > 0 {
+		h.countBlockRefs = callbacks[0].CountBlockReferences
+		h.listStalePages = callbacks[0].ListStalePages
 	}
 	return h
 }

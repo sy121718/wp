@@ -10,6 +10,7 @@ func Manifest() modulekit.Manifest {
 		Tables: []string{
 			"content_template_versions",
 			"content_templates",
+			"site_template_bindings",
 		},
 		I18nShards: []string{"contenttemplate"},
 	}

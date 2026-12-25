@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	buildcontract "go_wp/internal/module/build/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
@@ -28,7 +27,14 @@ type NavigationDeps struct {
 	Instances presentationcontract.PresentationService
 	Blocks    blockcontract.BlockService
 	Contents  contentcontract.ContentService
-	Builds    buildcontract.BuildService
+
+	// WritePorts 直接接收强类型同事务菜单失效写端口（无反射/类型断言包装）。
+	PageStalePort         navigationcontract.PageStalePort
+	PresentationStalePort navigationcontract.PresentationStalePort
+	MenuStaleEnqueuePort  navigationcontract.MenuStaleEnqueuePort
+
+	// ExtraSources 允许组合根注入跨域导航来源（例如商品），保持 navigation 不反向依赖业务模块。
+	ExtraSources map[string]navigationservice.SourceKindProvider
 }
 
 // NavigationModule 是 navigation 模块的装配结果。
@@ -73,11 +79,21 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 	if d.Sites != nil {
 		m.sites = d.Sites
 	}
+	reg := NewSourceResolver(d.Pages, d.Contents, d.Instances, d.Blocks)
+	for kind, provider := range d.ExtraSources {
+		if provider != nil {
+			reg.Register(kind, provider)
+		}
+	}
 	m.Service.Link(navigationservice.NavigationLinkDeps{
-		Sites:      d.Sites,
-		Blocks:     d.Blocks,
-		Source:     NewSourceResolver(d.Pages, d.Contents, d.Instances, d.Blocks),
-		WritePorts: navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds),
+		Sites:  d.Sites,
+		Blocks: d.Blocks,
+		Source: reg,
+		WritePorts: navigationservice.NavigationWriteDeps{
+			Pages:     d.PageStalePort,
+			Instances: d.PresentationStalePort,
+			Queue:     d.MenuStaleEnqueuePort,
+		},
 	})
 	return nil
 }

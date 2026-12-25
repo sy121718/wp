@@ -1,17 +1,16 @@
 package contenttemplatehttp
 
 import (
+	"context"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"net/http"
 	"strings"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
@@ -21,21 +20,21 @@ import (
 type Handle struct {
 	svc contenttemplatecontract.ContentTemplateService
 
-	// 后台模板页用：工程筛选、商品与内容读口、计划分配抽屉。
-	projects    projectcontract.ProjectLister
-	products    productcontract.ProductService
-	contents    contentcontract.ContentService
-	assignments *assignment.Store
-	assignables assignment.Directory
+	// 后台模板页用：工程筛选、样例实体回调、计划分配抽屉。
+	projects        projectcontract.ProjectLister
+	sampleProductID func(ctx context.Context, projectID string) (string, error)
+	sampleArticleID func(ctx context.Context, projectID string) (string, error)
+	assignments     *assignment.Store
+	assignables     assignment.Directory
 }
 
 // ContentTemplatePagePorts 是模板后台页面所需的读口；只在装配页面路由时传。
 type ContentTemplatePagePorts struct {
-	Projects    projectcontract.ProjectLister
-	Products    productcontract.ProductService
-	Contents    contentcontract.ContentService
-	Assignments *assignment.Store
-	Assignables assignment.Directory
+	Projects        projectcontract.ProjectLister
+	SampleProductID func(ctx context.Context, projectID string) (string, error)
+	SampleArticleID func(ctx context.Context, projectID string) (string, error)
+	Assignments     *assignment.Store
+	Assignables     assignment.Directory
 }
 
 func NewHandle(svc contenttemplatecontract.ContentTemplateService,
@@ -43,7 +42,8 @@ func NewHandle(svc contenttemplatecontract.ContentTemplateService,
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]
-		h.projects, h.products, h.contents = d.Projects, d.Products, d.Contents
+		h.projects = d.Projects
+		h.sampleProductID, h.sampleArticleID = d.SampleProductID, d.SampleArticleID
 		h.assignments, h.assignables = d.Assignments, d.Assignables
 	}
 	return h

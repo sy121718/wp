@@ -10,6 +10,7 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/builder/editor"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
@@ -23,7 +24,7 @@ func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
 	nodeID := strings.TrimSpace(req.NodeID)
-	node, err := workbenchservice.FindDocNode(json.RawMessage(req.Document), nodeID)
+	node, err := editor.FindDocNode(json.RawMessage(req.Document), nodeID)
 	if err != nil || node == nil {
 		return &workbenchdto.InspectorPanelResp{NodeID: ""}, nil
 	}
@@ -60,7 +61,7 @@ func (h *Handle) OutlineTree(c *web.Ctx) (any, error) {
 	filter := strings.ToLower(strings.TrimSpace(req.Filter))
 
 	return &workbenchdto.OutlineTreeResp{
-		Nodes: workbenchservice.OutlineView(page.Root, selectedID, filter),
+		Nodes: editor.BuildOutlineView(page.Root, selectedID, filter),
 	}, nil
 }
 

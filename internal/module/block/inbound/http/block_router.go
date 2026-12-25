@@ -37,12 +37,17 @@ func setupBlockRoutes(api *web.Router, svc blockcontract.BlockService) {
 
 // setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
 func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
-	projects projectcontract.ProjectReader, pages ...BlockPagePort) {
+	projects projectcontract.ProjectReader,
+	countBlockRefs func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error),
+	listStalePages func(ctx context.Context, limit int) (*StalePageSummary, error)) {
 	if adminPages == nil {
 		return
 	}
 	adminPages = adminPages.Scene(blockErrScene)
-	h := NewHandle(blocks, projects, pages...)
+	h := NewHandle(blocks, projects, BlockPageCallbacks{
+		CountBlockReferences: countBlockRefs,
+		ListStalePages:       listStalePages,
+	})
 
 	adminPages.GET("/blocks",
 		mw.PageAuthz("/api/block/list"),
@@ -90,9 +95,10 @@ type BlockDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	Pages            BlockPagePort
-	StalePropagator  func(ctx context.Context, blockID string) error
-	ReferenceSources *blockservice.BlockReferenceSources
+	CountBlockReferences func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
+	ListStalePages       func(ctx context.Context, limit int) (*StalePageSummary, error)
+	StalePropagator      func(ctx context.Context, blockID string) error
+	ReferenceSources     *blockservice.BlockReferenceSources
 }
 
 // BlockModule 是 block 模块的装配结果：Service 供其他模块共享。
@@ -100,23 +106,29 @@ type BlockModule struct {
 	projects projectcontract.ProjectReader
 	Service  *blockservice.Service
 
-	platform *platform.Platform
-	pages    BlockPagePort
+	platform       *platform.Platform
+	countBlockRefs func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
+	listStalePages func(ctx context.Context, limit int) (*StalePageSummary, error)
 }
 
 // NewBlockModule 构造 block 服务；本模块 Model 全部由 blockservice.NewService 组合。
 func NewBlockModule(d BlockDeps) *BlockModule {
 	return &BlockModule{
-		Service:  blockservice.NewService(d.Platform.DB, d.Projects, BusinessPresetResolver()),
-		platform: d.Platform, projects: d.Projects,
-		pages: d.Pages,
+		Service:        blockservice.NewService(d.Platform.DB, d.Projects, BusinessPresetResolver()),
+		platform:       d.Platform,
+		projects:       d.Projects,
+		countBlockRefs: d.CountBlockReferences,
+		listStalePages: d.ListStalePages,
 	}
 }
 
 // Link 接齐块的失效传播与引用反查；由组合根在 page/presentation 就位后调用。
 func (m *BlockModule) Link(d BlockDeps) {
-	if d.Pages != nil {
-		m.pages = d.Pages
+	if d.CountBlockReferences != nil {
+		m.countBlockRefs = d.CountBlockReferences
+	}
+	if d.ListStalePages != nil {
+		m.listStalePages = d.ListStalePages
 	}
 	if d.ReferenceSources != nil && d.ReferenceSources.Projects == nil && m.platform != nil {
 		d.ReferenceSources.Projects = m.projects
@@ -136,7 +148,7 @@ func (m *BlockModule) Setup() {
 	p := m.platform
 	setupBlockRoutes(p.API, m.Service)
 	setupBlockOpenAPI(p.OpenAPI, m.Service)
-	setupBlockPages(p.AdminPages, m.Service, m.projects, m.pages)
+	setupBlockPages(p.AdminPages, m.Service, m.projects, m.countBlockRefs, m.listStalePages)
 }
 
 func setupBlockOpenAPI(api *web.Router, svc blockcontract.BlockService) {

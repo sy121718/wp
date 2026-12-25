@@ -61,23 +61,7 @@ func pageErrMsgOf(c *web.Ctx, f pageview.ErrFact) pageMsg {
 }
 
 func pageDetailText(c *web.Ctx, tail string) string {
-	parts, ok := i18n.ParseErrorDetails(tail)
-	if !ok {
-		logger.Scene(pageErrScene).With("tail", i18n.DetailTailForLog(tail)).
-			Warn("业务错误的补充说明不是登记的词条形态，已丢弃（不再原样透出）")
-		return ""
-	}
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		fallback, registered := pageenums.ErrDetailFallbacks[p.Key]
-		if !registered || fallback == "" {
-			logger.Scene(pageErrScene).With("detail_key", p.Key).
-				Warn("业务错误的补充说明词条未登记，已省略该段")
-			continue
-		}
-		out = append(out, response.FillText(c, p.Key, fallback, p.Args))
-	}
-	return strings.Join(out, "；")
+	return response.RenderDetailText(c, pageErrScene, tail, pageenums.ErrDetailFallbacks)
 }
 
 // pageInvalidParamErr 返回 400 参数错误事实。

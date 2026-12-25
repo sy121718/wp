@@ -49,11 +49,20 @@ func builderTemplateIDs(bindings builder.StructureBindings) []string {
 // 结构模板仍存在：引用新增与模板删除共用同一把锁，删除提交后写者不会写出悬空引用。
 func (s *Service) lockAndCheckPageTemplateRefsTx(ctx context.Context, tx *gorm.DB, projectID string, doc json.RawMessage) error {
 	ids := templateIDsInPageDocument(doc)
-	if len(ids) == 0 {
+	hasBlocks := false
+	if len(doc) > 0 {
+		if parsed, perr := builder.ParsePage(doc); perr == nil && parsed != nil {
+			hasBlocks = len(builder.ReferencedBlockIDs(parsed.Root)) > 0
+		}
+	}
+	if len(ids) == 0 && !hasBlocks {
 		return nil
 	}
 	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
 		return err
+	}
+	if len(ids) == 0 {
+		return nil
 	}
 	if s.templateCheck == nil {
 		return contenttemplatecontract.ErrTemplateGone()

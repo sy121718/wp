@@ -18,8 +18,8 @@ func TestDeleteOrphanContentObjectsReturnsDeletedHashes(t *testing.T) {
 	old := time.Now().UTC().Add(-48 * time.Hour)
 	insert := func(hash string, at time.Time) {
 		t.Helper()
-		if err := db.Exec(`INSERT INTO content_objects (content_hash, provider, object_key, byte_size, create_time)
-			VALUES (?, 's3', ?, 12, ?)`, hash, "k/"+hash, at).Error; err != nil {
+		if err := db.Exec(`INSERT INTO content_objects (content_hash, provider, object_key, create_time)
+			VALUES (?, 's3', ?, ?)`, hash, "k/"+hash, at).Error; err != nil {
 			t.Fatalf("插入内容对象 %s 失败: %v", hash, err)
 		}
 	}

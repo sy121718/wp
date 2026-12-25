@@ -126,6 +126,22 @@ func (m *Model) StructureBindingRefsTx(ctx context.Context, tx *gorm.DB, project
 	return rows, err
 }
 
+// SiteTemplateBindingRefsTx 在事务内查询仍将目标模板设为站点默认绑定的记录（同模块表归属）。
+func (m *Model) SiteTemplateBindingRefsTx(ctx context.Context, tx *gorm.DB, projectID string, templateIDs []string) (rows []SiteTemplateBindingEntity, err error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	if len(templateIDs) == 0 {
+		return nil, nil
+	}
+	err = tx.WithContext(ctx).Table(tableNameSiteTemplateBindings).
+		Select("site_id, template_id, entity_type, template_role").
+		Where("project_id = ? AND template_id IN ?", projectID, templateIDs).
+		Order("site_id ASC, entity_type ASC, template_role ASC").
+		Scan(&rows).Error
+	return rows, err
+}
+
 // DeleteTemplateTx 删除单个模板的版本与实体行，并核对实体行的受影响行数。
 //
 // 调用方已在同一事务内锁住该行并完成引用复核；实体行没删到就是并发缺陷，必须回滚。

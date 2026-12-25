@@ -377,6 +377,7 @@ func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPage
 	out.Title = firstNonEmptyStr(detail.Title, detail.EntityID)
 	out.TypeKey, out.TypeFallb = entityTypeLabelOf(req.EntityType)
 	out.Path = detail.Path
+	memByPath, _ := h.svc.MemoryForSlots(ctx, req.ProjectID, out.Lang, detail.Slots, 5)
 	rows := make([]l10ndto.EditorRow, 0, len(detail.Slots))
 	for _, slot := range detail.Slots {
 		row := l10ndto.EditorRow{
@@ -384,13 +385,7 @@ func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPage
 			Approved: slot.Approved, ApprovedSource: slot.ApprovedSource,
 			Draft: slot.Draft, DraftEngine: slot.DraftEngine, Version: slot.Version,
 			Missing: slot.Missing, Stale: slot.Stale, Synced: slot.Synced, DraftStale: slot.DraftStale,
-		}
-		if mem, merr := h.svc.MemoryFor(ctx, req.ProjectID, req.EntityType, detail.EntityID, slot.Path, out.Lang); merr == nil {
-			for _, hit := range mem {
-				row.Suggestions = append(row.Suggestions, l10ndto.Suggestion{
-					SourceText: hit.SourceText, Text: hit.Text, ApprovedAt: hit.ApprovedAt,
-				})
-			}
+			Suggestions: memByPath[slot.Path],
 		}
 		rows = append(rows, row)
 	}

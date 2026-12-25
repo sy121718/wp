@@ -183,10 +183,6 @@ func (s *Service) effectiveDocumentForSite(ctx context.Context, projectID, siteI
 	return doc
 }
 
-func (s *Service) effectiveDocument(ctx context.Context, projectID string, doc json.RawMessage) json.RawMessage {
-	return s.effectiveDocumentForSite(ctx, projectID, "", doc)
-}
-
 func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.InstanceEntity, urlPath, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate) (built builtArtifact, err error) {
 	entityType, entityID, projectID := inst.EntityType, inst.EntityID, inst.ProjectID
@@ -292,13 +288,6 @@ func previewBlockOverrideFromContext(ctx context.Context) (previewBlockOverride,
 	return v, ok && v.blockID != "" && len(v.document) > 0
 }
 
-// TODO(multi-site): presentation_stale.go PreviewInstance 未传 siteID 时走空 siteID（RoutePublished 对跨站路径返回 false）。
-func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
-	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
-	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
-	return s.renderHTMLForSite(ctx, "", entityType, entityID, routeRef, entityPath, urlPath, projectID, lang, targetLangs, tpl, usage, mode, diags, forms)
-}
-
 func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
@@ -339,7 +328,7 @@ func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, ent
 			own, rerr := routesReader.RoutesFor(ctx, projectID, routeRef, logicalPath, langs)
 			if rerr == nil {
 				// 与本页路径一起冻结全站激活路由：菜单与语言切换器要反查被引用的其他实体。
-				site := s.activeRouteEntries(ctx, projectID, langs)
+				site := s.activeRouteEntriesForSite(ctx, projectID, siteID, langs)
 				if merged := publish.MergeRouteEntries(site, own); len(merged) > 0 {
 					routes = publish.NewRouteMapSnapshot(merged)
 				}
@@ -1051,12 +1040,8 @@ func (s *Service) persistMultiLangArtifactsTx(ctx context.Context, tx *gorm.DB, 
 	return primaryArtifactID, snapID, nil
 }
 
-// activeRouteEntries 把本工程全部激活路由转成冻结条目。
+// activeRouteEntriesForSite 把指定站点（siteID 为空时为本工程）全部激活路由转成冻结条目。
 // 读失败按「只冻结本实体」处理并在编译诊断里体现，不阻断发布。
-func (s *Service) activeRouteEntries(ctx context.Context, projectID string, langs []string) []publish.RouteEntry {
-	return s.activeRouteEntriesForSite(ctx, projectID, "", langs)
-}
-
 func (s *Service) activeRouteEntriesForSite(ctx context.Context, projectID, siteID string, langs []string) []publish.RouteEntry {
 	if s == nil || s.routes == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
 		return nil

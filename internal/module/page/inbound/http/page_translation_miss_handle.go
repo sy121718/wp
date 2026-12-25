@@ -89,7 +89,7 @@ func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) (web.Result, error)
 }
 
 func (h *pagesAdminHandle) translationMissPageData(c *web.Ctx, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *pagedto.TranslationMissPageResp {
-	token, terr := builtin.GetCSRFToken(c)
+	token, terr := builtin.EnsureCSRFToken(c)
 	if terr != nil {
 		token = ""
 	}

@@ -653,12 +653,10 @@ func defaultRange(today time.Time) workbenchdto.OverviewRange {
 }
 
 func parseCustomRange(req *workbenchdto.DashboardQueryReq, today time.Time) workbenchdto.OverviewRange {
-	from, errFrom := time.Parse(utils.LayoutDay, strings.TrimSpace(req.From))
-	to, errTo := time.Parse(utils.LayoutDay, strings.TrimSpace(req.To))
-	if errFrom != nil || errTo != nil {
+	from, to, err := utils.ParseDateRangeUTC(req.From, req.To)
+	if err != nil {
 		return defaultRange(today)
 	}
-	from, to = from.UTC(), to.UTC()
 	clamped := false
 	if from.After(to) {
 		from, to = to, from

@@ -46,7 +46,6 @@ type Job struct {
 	Model       *string
 	ErrorKey    *string
 	OutputBytes *int
-	CreateBy    int64
 	CreateTime  time.Time
 	UpdateTime  time.Time
 	StartedAt   *time.Time

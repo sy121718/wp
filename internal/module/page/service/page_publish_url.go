@@ -18,7 +18,6 @@ import (
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/seo"
 	"gorm.io/gorm"
-	"os"
 	"strings"
 	"time"
 )
@@ -388,10 +387,6 @@ func (s *Service) ensureRouteNotOccupied(ctx context.Context, projectID, siteID,
 	return nil
 }
 
-func siteBaseURL() string {
-	return strings.TrimSpace(os.Getenv("WP_SITE_BASE_URL"))
-}
-
 func (s *Service) auditOrphanArtifacts(ctx context.Context) (orphans []pagedto.OrphanArtifactResp, checked int, err error) {
 	if s == nil || s.store == nil {
 		return nil, 0, nil
@@ -431,7 +426,7 @@ func (s *Service) notifyIndexNow(ctx context.Context, projectID string, paths ..
 		return
 	}
 	settings := projectcontract.ParseSiteSettings(project.Settings)
-	seo.NotifyIndexNowAsync(siteBaseURL(), settings.IndexNowKey, paths)
+	seo.NotifyIndexNowAsync(seo.SiteBaseURL(), settings.IndexNowKey, paths)
 }
 
 type updateURLApplyInput struct {

@@ -225,6 +225,10 @@ func (s *Service) verifyDeleteProjectTx(ctx context.Context, tx *gorm.DB, projec
 	if err != nil {
 		return nil, err
 	}
+	bindingRefs, err := s.m.SiteTemplateBindingRefsTx(ctx, tx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
 	external, err := s.refs.ListTemplateReferencesTx(ctx, tx, projectID, &contenttemplatecontract.TemplateRefQuery{
 		TemplateIDs: ids, VersionIDs: versions,
 	})
@@ -232,6 +236,15 @@ func (s *Service) verifyDeleteProjectTx(ctx context.Context, tx *gorm.DB, projec
 		return nil, err
 	}
 	externalRefs := make(map[string][]contenttemplatecontract.TemplateReferenceRow, len(ids))
+	for _, b := range bindingRefs {
+		externalRefs[b.TemplateID] = append(externalRefs[b.TemplateID], contenttemplatecontract.TemplateReferenceRow{
+			TemplateID: b.TemplateID,
+			Kind:       contenttemplatecontract.TemplateReferenceKindTheme,
+			EntityID:   b.SiteID,
+			Label:      b.EntityType + "/" + b.TemplateRole,
+			Detail:     "site_template_bindings",
+		})
+	}
 	for _, row := range external {
 		externalRefs[row.TemplateID] = append(externalRefs[row.TemplateID], row)
 	}
@@ -291,17 +304,22 @@ func (s *Service) structureRefsByTargetTx(ctx context.Context, tx *gorm.DB, proj
 
 func templateRefDetails(rows []contenttemplatecontract.TemplateReferenceRow) []string {
 	out := make([]string, 0, len(rows))
+	seen := make(map[string]struct{}, len(rows))
 	for _, row := range rows {
 		label := strings.TrimSpace(row.Label)
 		if label == "" {
 			label = row.EntityID
 		}
 		detail := strings.TrimSpace(row.Detail)
-		if detail == "" {
-			out = append(out, label)
+		entry := label
+		if detail != "" {
+			entry = label + "（" + detail + "）"
+		}
+		if _, dup := seen[entry]; dup {
 			continue
 		}
-		out = append(out, label+"（"+detail+"）")
+		seen[entry] = struct{}{}
+		out = append(out, entry)
 	}
 	sort.Strings(out)
 	return out

@@ -11,7 +11,6 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
-	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -40,11 +39,22 @@ func truncateRunes(s string, maxBytes int) string {
 	return s[:cut] + "…"
 }
 
-// BlockPagePort 是块后台页面所需的最小页面端口（受影响列表与引用计数）。
-type BlockPagePort interface {
-	CountBlockReference(ctx context.Context, blockID string) (int64, error)
-	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
-	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
+// StalePageItem 是块后台页面展示待重建影响面所需的最小页面事实（不含 binding/view tag）。
+type StalePageItem struct {
+	ID                 string
+	Path               string
+	ProjectID          string
+	ProjectName        string
+	Published          bool
+	RebuildFailedStage string
+	RebuildFailedAt    *utils.JSONTime
+}
+
+// StalePageSummary 是全站待重建页面清单摘要（不含 binding/view tag）。
+type StalePageSummary struct {
+	Pages     []StalePageItem
+	Total     int
+	Truncated bool
 }
 
 func toBlockRows(blocks []blockcontract.BlockResp, kind string) []blockdto.BlockRow {
@@ -236,13 +246,10 @@ func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.Stal
 			Limit: blockStalePageLimit, Hint: response.MsgText(c, msg),
 		}
 	}
-	if h == nil || h.pages == nil {
+	if h == nil || h.listStalePages == nil {
 		return unavailable(blockImpactNoPageCapabilityMsg)
 	}
-	res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{
-		Limit:      blockStalePageLimit,
-		Descending: true,
-	})
+	res, err := h.listStalePages(ctx, blockStalePageLimit)
 	if err != nil {
 
 		logger.Scene("block").Error(err, "读取全站待重建清单失败，待重建影响面本次不可用")
@@ -267,13 +274,6 @@ func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.Stal
 	}
 }
 
-// blockBatchRefCounter 是按工程批量统计块引用数的可选端口：
-// 当 page 模块尚未提供批量端口时，列表页不逐行调用全站扇出的 CountBlockReference，
-// 避免产生 B×P 级事务与 JSONB 全表扫描风暴，统一显示为未知（-1）。
-type blockBatchRefCounter interface {
-	CountBlockReferences(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
-}
-
 func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...[]blockdto.BlockRow) {
 	var ids []string
 	for g := range groups {
@@ -285,14 +285,10 @@ func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...
 			}
 		}
 	}
-	if len(ids) == 0 || h == nil || h.pages == nil {
+	if len(ids) == 0 || h == nil || h.countBlockRefs == nil {
 		return
 	}
-	batch, ok := h.pages.(blockBatchRefCounter)
-	if !ok {
-		return
-	}
-	counts, err := batch.CountBlockReferences(ctx, projectID, ids)
+	counts, err := h.countBlockRefs(ctx, projectID, ids)
 	if err != nil {
 		logger.Scene("block").With("project_id", projectID).Error(err, "批量统计块引用页面数失败（影响面显示为未知）")
 		return
@@ -314,14 +310,11 @@ func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...
 
 func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	if h == nil || h.pages == nil {
+	if h == nil || h.listStalePages == nil {
 		c.WriteHeader(http.StatusNotFound)
 		return nil, nil
 	}
-	res, err := h.pages.ListStalePages(c.Request().Context(), &pagecontract.StalePageListReq{
-		Limit:      blockStalePageLimit,
-		Descending: true,
-	})
+	res, err := h.listStalePages(c.Request().Context(), blockStalePageLimit)
 	if err != nil {
 		logger.Scene("block").Error(err, "读取全站待重建清单失败（抽屉片段）")
 		c.WriteHeader(http.StatusNotFound)

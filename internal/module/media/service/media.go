@@ -333,24 +333,23 @@ func (s *Service) Delete(ctx context.Context, req *mediadto.DeleteReq) error {
 	}
 	unlock := s.lockAttachment(req.ID)
 	defer unlock()
-	_, err := s.am.GetByID(ctx, req.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return mediaenums.Err(mediaenums.ErrAttachmentNotFound)
+	// DB 事务内行锁附件并校验引用后软删，与并发 AddRefBatch（带 status = 1 过滤）互斥。
+	return s.am.Transaction(ctx, func(tx *gorm.DB) error {
+		if _, err := s.am.LockEnabledByIDTx(ctx, tx, req.ID); err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return mediaenums.Err(mediaenums.ErrAttachmentNotFound)
+			}
+			return err
 		}
-		return err
-	}
-
-	refs, err := s.am.ListRefs(ctx, req.ID)
-	if err != nil {
-		return err
-	}
-	if len(refs) > 0 {
-
-		return mediaenums.ErrDetail(mediaenums.ErrAttachmentReferenced, "被 "+summarizeRefs(refs))
-	}
-
-	return s.am.Delete(ctx, req.ID)
+		refs, err := s.am.ListRefsTx(ctx, tx, req.ID)
+		if err != nil {
+			return err
+		}
+		if len(refs) > 0 {
+			return mediaenums.ErrDetail(mediaenums.ErrAttachmentReferenced, "被 "+summarizeRefs(refs))
+		}
+		return s.am.DeleteTx(ctx, tx, req.ID)
+	})
 }
 
 func (s *Service) CategoryTree(ctx context.Context) ([]mediadto.CategoryTreeNode, error) {
