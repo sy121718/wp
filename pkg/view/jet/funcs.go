@@ -38,6 +38,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("formValue", formValue)
 	set.AddGlobal("formChecked", formChecked)
 	set.AddGlobal("joinNonEmpty", joinNonEmpty)
+	set.AddGlobal("trim", trimSpace)
 	set.AddGlobal("richText", richText)
 	set.AddGlobal("has", has)
 	set.AddGlobal("currencyPrefix", currencyPrefix)
@@ -103,6 +104,10 @@ func paginationPropsGlobal() jet.Func {
 		}
 		return reflect.ValueOf(ui.NewPagination(page, path, keys...))
 	}
+}
+
+func trimSpace(raw any) string {
+	return strings.TrimSpace(stringify(raw))
 }
 
 func money(cents any, symbol string) string {

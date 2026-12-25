@@ -130,7 +130,42 @@ def read_errors(kind, attrs, admin):
     return errors
 
 
-def judge(kind, tag, admin=False, relative=''):
+def mutex_branches(kind, tag):
+    """解析开标签顶层 {{if ...}}..{{else if ...}}..{{end}} 互斥分支里出现的属性名列表。"""
+    body = tag[1 + len(kind):].removesuffix('>').removesuffix('/')
+    body = re.sub(r'(?<=\w)(?=\{\{(?:if\s|end\}\}|else\b))', ' ', body)
+    groups, depth, cur, in_if, pos = [], 0, [], False, 0
+    while pos < len(body):
+        start = body.find('{{', pos)
+        if start < 0:
+            if in_if and depth == 1:
+                cur.extend(m.group(1).lower() for m in ATTR.finditer(body[pos:]))
+            break
+        seg = body[pos:start]
+        if in_if and depth == 1:
+            cur.extend(m.group(1).lower() for m in ATTR.finditer(seg))
+        end = body.find('}}', start + 2)
+        if end < 0:
+            break
+        ctrl = body[start + 2:end].strip()
+        if ctrl.startswith('if ') or ctrl.startswith('if('):
+            depth += 1
+            if depth == 1:
+                in_if, cur, branch_list = True, [], []
+                groups.append(branch_list)
+        elif (ctrl == 'else' or ctrl.startswith('else ')) and depth == 1 and in_if:
+            groups[-1].append(set(cur))
+            cur = []
+        elif ctrl == 'end' and depth > 0:
+            if depth == 1 and in_if:
+                groups[-1].append(set(cur))
+                in_if, cur = False, []
+            depth -= 1
+        pos = end + 2
+    return groups
+
+
+def judge(kind, tag, admin=False):
     attrs = attrs_of(kind, tag)
     own = {}
     errors = read_errors(kind, attrs, admin)
@@ -150,7 +185,7 @@ def judge(kind, tag, admin=False, relative=''):
             errors.append(('E5a', name, '行为开关与结果钩子必须写成裸属性'))
         elif name in VALUES and not (value or '').strip():
             errors.append(('E4', name, '必须声明非空值'))
-        if name == ':data-write-feedback' or (name == 'data-write-feedback' and value not in ('toast', 'inline', 'silent') and not (relative == 'pkg/view/ui/templates/admin/partials/resource.html' and value == '{{feedback}}')):
+        if name == ':data-write-feedback' or (name == 'data-write-feedback' and value not in ('toast', 'inline', 'silent')):
             errors.append(('E4', name, '操作成功提示仅支持 toast、inline 或 silent'))
         if name == 'data-write-session' and value != 'visitor':
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
@@ -233,9 +268,15 @@ def judge(kind, tag, admin=False, relative=''):
             if not (own.get(name) or '').strip():
                 errors.append(('E2', name, '原生写表单需要目标和交换方式'))
         names = [name for name, _ in attrs]
+        groups = mutex_branches(kind, tag)
         for name in ('action', 'formaction', 'method', 'data-write-target', 'data-write-swap', 'data-write-include', 'data-write-regions', 'data-write-sync', 'data-write-snapshot', 'data-write-feedback'):
-            if names.count(name) > 1:
-                errors.append(('E2', name, '原生写表单属性重复'))
+            count = names.count(name)
+            if count > 1:
+                # 互斥 {{if}}..{{else if}}..{{end}} 内各分支至多输出一次的有限静态值不视作重复。
+                in_mutex = sum(1 for branches in groups for br in branches if name in br)
+                mutex_group_hits = sum(1 for branches in groups if any(name in br for br in branches))
+                if not (mutex_group_hits == 1 and count == in_mutex and len([br for branches in groups for br in branches if name in br]) == count):
+                    errors.append(('E2', name, '原生写表单属性重复'))
         target = own.get('data-write-target') or ''
         swap = own.get('data-write-swap') or ''
         if '{{' not in target and not re.fullmatch(r'result|this|#[^\s#]+', target):
@@ -456,7 +497,7 @@ def main():
                                          'internal/templates/workbench/', 'pkg/builder/editor/templates/')) or (
                 relative.startswith('internal/templates/fragments/') and not path.name.startswith('site_'))
             for kind, tag in tags(text):
-                for code, name, message in judge(kind, tag, admin, relative):
+                for code, name, message in judge(kind, tag, admin):
                     print(f'{path.relative_to(ROOT)}: {code} {name}: {message}', file=sys.stderr)
                     bad += 1
             # 写宿主判据要父子关系，只能按整份模板的元素树核对。

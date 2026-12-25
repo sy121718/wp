@@ -8479,6 +8479,14 @@
       "remark": ""
     },
     {
+      "key": "uiDangerAsk",
+      "value": "This action is risky and cannot be undone. Continue?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Fallback message when a dangerous action lacks confirm text"
+    },
+    {
       "key": "uiFieldKeyword",
       "value": "Keyword",
       "scope": "admin_ui",

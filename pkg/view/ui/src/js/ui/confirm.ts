@@ -117,7 +117,7 @@
         // is-alert：只留「确定」，取消按钮靠 CSS 隐去（不依赖 [hidden]，ui.css 不引别的样式表）。
         dlg.classList.toggle('is-alert', !!o.alertOnly);
         titleEl.textContent = o.title || '请确认';
-        msgEl.textContent = o.message || '确定执行该操作？';
+        msgEl.textContent = (o.message || '').trim() || (o.danger ? '此操作具有风险，确定继续吗？' : '确定执行该操作？');
         okBtn.textContent = o.ok || '确定';
         cancelBtn.textContent = o.cancel || '取消';
         okBtn.classList.toggle('btn-danger', !!o.danger);
@@ -138,13 +138,14 @@
         okBtn.focus();
     }
 
-    function open(el: Element, run: () => void) {
+    function open(el: Element, run: () => void, dangerOverride?: boolean) {
+        const danger = !!dangerOverride || el.hasAttribute('data-confirm-danger');
         openDialog({
             title: el.getAttribute('data-confirm-title') || '请确认',
-            message: el.getAttribute('data-confirm') || '确定执行该操作？',
+            message: (el.getAttribute('data-confirm') || '').trim() || (danger ? '此操作具有风险，确定继续吗？' : '确定执行该操作？'),
             ok: el.getAttribute('data-confirm-ok') || '确定',
             cancel: el.getAttribute('data-confirm-cancel') || '取消',
-            danger: el.hasAttribute('data-confirm-danger'),
+            danger,
             alertOnly: false,
             onOk: run
         });
@@ -166,13 +167,15 @@
     }
 
     // 原生 submit 同时覆盖键盘、外部按钮和 requestSubmit。按钮文案优先，一次提交只确认一次。
+    // 仅有 data-confirm-danger 或 data-confirm 为空白时同样强制确认，绝不静默放行危险提交。
     const confirmed = new WeakSet<HTMLFormElement>();
     document.addEventListener('submit', function (e) {
         const form = e.target;
         if (e.defaultPrevented || !(form instanceof HTMLFormElement) || confirmed.has(form)) return;
         const button = e.submitter;
-        const source = button?.matches('[data-confirm],[formaction]') ? button : form;
-        if (!source.hasAttribute('data-confirm')) return;
+        const source = button?.matches('[data-confirm],[data-confirm-danger],[formaction]') ? button : form;
+        const formHasDanger = source === button && !button?.hasAttribute('formaction') && form.hasAttribute('data-confirm-danger');
+        if (!source.hasAttribute('data-confirm') && !source.hasAttribute('data-confirm-danger') && !formHasDanger) return;
         e.preventDefault();
         e.stopPropagation();
         if (form.getAttribute('aria-busy') === 'true') return;
@@ -183,12 +186,12 @@
             confirmed.add(form);
             try { HTMLFormElement.prototype.requestSubmit.call(form, button || undefined); }
             finally { confirmed.delete(form); }
-        });
+        }, formHasDanger);
     }, true);
 
     // 独立按钮与链接保留自己的点击语义，不能误提交父表单。
     document.addEventListener('click', function (e) {
-        const el = elementOf(e.target)?.closest<HTMLElement>('[data-confirm]');
+        const el = elementOf(e.target)?.closest<HTMLElement>('[data-confirm],[data-confirm-danger]');
         if (e.defaultPrevented || !el || el instanceof HTMLFormElement) return;
         if ((el instanceof HTMLButtonElement || el instanceof HTMLInputElement) && el.form
             && (el.type === 'submit' || el.type === 'image')) return;
@@ -197,9 +200,15 @@
         open(el, () => {
             if (!el.isConnected || el.matches(':disabled')) return;
             const saved = el.getAttribute('data-confirm');
+            const hadDanger = el.hasAttribute('data-confirm-danger');
+            const savedDanger = el.getAttribute('data-confirm-danger');
             el.removeAttribute('data-confirm');
+            el.removeAttribute('data-confirm-danger');
             try { el.click(); }
-            finally { if (saved !== null) el.setAttribute('data-confirm', saved); }
+            finally {
+                if (saved !== null) el.setAttribute('data-confirm', saved);
+                if (hadDanger) el.setAttribute('data-confirm-danger', savedDanger || '');
+            }
         });
     }, true);
 

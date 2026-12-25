@@ -24,6 +24,8 @@
         session?: WBSiteSessionApi | null;
         csrfToken?: string;
         generation?: number;
+        statusGeneration?: number;
+        statusOwner?(): Element | null;
         regions?: Map<string, {target: Element; generation: number}>;
         isCurrent?(): boolean;
         successDetail?: Record<string, unknown>;
@@ -35,6 +37,9 @@
     }
 
     var generations = new WeakMap<Element, number>();
+    // 独立反馈区（例如多个隐藏表单共享的 data-write-host 状态区）单独分代，
+    // 防止旧请求晚到覆盖/清空新提示、误滚动或抢焦点，同时不吞掉各自目标的内容交换。
+    var statusGenerations = new WeakMap<Element, number>();
     var active = new WeakMap<Element, number>();
     // 所有请求共享一次离页监听。只取消离页瞬间仍在途的请求，恢复页面后可继续发起。
     const inFlight = new Set<() => void>();
@@ -116,11 +121,24 @@
             document.querySelector('[data-request-progress]')?.getAttribute('data-msg-' + kind) || '请求失败，请重试';
     }
 
+    function statusCurrent(state: WriteState): boolean {
+        const box = state.errorBox;
+        if (!box) return false;
+        if (!box.isConnected) return false;
+        if (statusGenerations.get(box) !== state.statusGeneration) return false;
+        if (state.statusOwner && state.owner.isConnected && state.statusOwner() !== box) return false;
+        return true;
+    }
+
     function fail(state: WriteState, reason: string, message: string, fragment?: Element | DocumentFragment | null): void {
         if (state.done || stale(state)) return;
         state.trace?.('failed', undefined, undefined, reason);
         state.done = true;
         var box = state.errorBox;
+        if (box && !statusCurrent(state)) {
+            state.trace?.('stale', undefined, undefined, 'status-superseded');
+            return;
+        }
         if (state.onError) {
             state.onError(fragment?.textContent?.trim() || message, box);
             return;
@@ -395,6 +413,11 @@
         if (!result) return invalid();
         const details = (result.data?.items || []).map(item => [item.name || item.id, item.message].filter(Boolean).join(' — '));
         if (!response.ok) {
+            if (state.errorBox && !statusCurrent(state)) {
+                state.trace?.('stale', undefined, undefined, 'status-superseded');
+                state.done = true;
+                return false;
+            }
             const focus = result.data?.fields && showFields(options.form, result.data.fields, details);
             state.trace?.('failed', undefined, undefined, 'http');
             state.done = true;
@@ -438,7 +461,8 @@
         if (state.done || state.discarded || generations.get(state.target) !== state.generation) return;
         state.trace?.('success');
         state.done = true;
-        if (state.errorBox?.isConnected) {
+        const canUpdateStatus = statusCurrent(state);
+        if (canUpdateStatus && state.errorBox?.isConnected) {
             if (state.errorBox !== state.target || (details && state.errorBox.getAttribute('data-tone') === 'error')) {
                 state.errorBox.replaceChildren();
                 (state.errorBox as HTMLElement).hidden = true;
@@ -470,8 +494,10 @@
         if (mode !== 'silent' && flashMsg) {
             if (willLeave) {
                 toastApi?.flash?.(flashMsg, { type: 'success' });
-            } else if (details && state.errorBox?.isConnected && !close && (mode === 'inline' || details.length || !toastApi)) {
+            } else if (details && canUpdateStatus && state.errorBox?.isConnected && !close && (mode === 'inline' || details.length || !toastApi)) {
                 feedback(state.errorBox, flashMsg, details, false);
+            } else if (details && !canUpdateStatus && state.errorBox) {
+                // 共享状态区已被更新的请求接管，不再用旧成功覆盖它。
             } else if (details?.length && ui.alert) {
                 ui.alert(details.join('\n'), { title: flashMsg });
             } else {
@@ -494,13 +520,18 @@
         const local = drawer && !drawer.contains(form) && button ? statusOf(button) : null;
         // 先确定错误区的归属，避免读取目标内的表单和抽屉上一步的错误区。
         let errorBox: Element | null;
+        let statusOwner: (() => Element | null) | undefined;
         if (!unsafe && options.source) {
             errorBox = options.source.matches('[data-read-trigger]') ? null : statusOf(options.source);
+            if (errorBox) statusOwner = () => statusOf(options.source!);
         } else if (!unsafe && options.target.matches('[data-drawer-body]')) {
             errorBox = options.target.closest('[data-drawer]')?.querySelector(':scope > [data-write-status]') || null;
-        } else errorBox = local || statusOf(form || owner);
+        } else {
+            errorBox = local || statusOf(form || owner);
+            if (!local && errorBox) statusOwner = () => statusOf(form || owner);
+        }
         // 同一区域可由不同表单或读入口更新，按目标分配代数。
-        const state: WriteState = { owner, submitter, target: options.target, errorBox, write:unsafe,
+        const state: WriteState = { owner, submitter, target: options.target, errorBox, statusOwner, write:unsafe,
             isCurrent:options.isCurrent, onError:unsafe ? undefined : options.onError };
         if (unsafe && !form?.hasAttribute('data-write')) state.error = '缺少写入声明';
         request.headers.Accept = unsafe ? 'text/html, application/json' : 'text/html';
@@ -527,6 +558,10 @@
         if (state.discarded) return false;
         state.generation = (generations.get(state.target) || 0) + 1;
         generations.set(state.target, state.generation);
+        if (state.errorBox) {
+            state.statusGeneration = (statusGenerations.get(state.errorBox) || 0) + 1;
+            statusGenerations.set(state.errorBox, state.statusGeneration);
+        }
         if (state.error) throw new Error(state.error);
         var name = state.write && attr(state, 'data-write-builder');
         if (name) {

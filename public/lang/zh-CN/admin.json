@@ -8463,6 +8463,14 @@
       "remark": ""
     },
     {
+      "key": "uiDangerAsk",
+      "value": "此操作具有风险且不可恢复，确定继续吗？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "危险操作缺失或空白确认文案时的安全兜底"
+    },
+    {
       "key": "uiFieldKeyword",
       "value": "关键词",
       "scope": "admin_ui",

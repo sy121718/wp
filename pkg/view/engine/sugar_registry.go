@@ -101,6 +101,11 @@ type SugarComponent struct {
 	Defaults map[string]string
 	// Forbidden 列出已禁用属性及其编译期报错提示。
 	Forbidden map[string]string
+	// ForbiddenBodyAttrs 禁止在组件正文直属作用范围内手写指定原生属性（含动态分支）。
+	// 遇到同名宿主元素（Element）或 BodyBoundaryAttr 边界容器时停止检查其内部子树。
+	ForbiddenBodyAttrs map[string]string
+	// BodyBoundaryAttr 声明在正文中开启独立作用域边界的属性名（例如 data-write-host）。
+	BodyBoundaryAttr string
 	// Slots 为允许的具名插槽声明列表。
 	Slots []SugarSlotSpec
 	// AllowBodyT 允许 t="key" 取词，叶子组件写入 label，配对组件直接输出纯文本正文。

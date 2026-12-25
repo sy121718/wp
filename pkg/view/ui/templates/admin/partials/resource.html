@@ -20,7 +20,7 @@
 {{end}}
 
 {{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
-<form data-write method="post" action="{{safeURL((action.URL))}}"{{if id}} id="{{id}}"{{end}}{{if hidden}} class="hidden-form"{{end}} data-write-target="{{target}}" data-write-swap="{{swap}}"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if danger}} data-confirm-danger{{end}}{{if dirtyGuard}} data-dirty-guard{{end}}{{if feedback}} data-write-feedback="{{feedback}}"{{end}}{{if reload}} data-write-reload {{end}}>
+<form data-write method="post" action="{{safeURL((action.URL))}}"{{if id}} id="{{id}}"{{end}}{{if hidden}} class="hidden-form"{{end}} data-write-target="{{target}}" data-write-swap="{{swap}}"{{if trim(confirm) != ""}} data-confirm="{{trim(confirm)}}"{{else if danger}} data-confirm="{{t("uiDangerAsk", "此操作具有风险且不可恢复，确定继续吗？")}}"{{end}}{{if danger}} data-confirm-danger{{end}}{{if dirtyGuard}} data-dirty-guard{{end}}{{if feedback == "toast"}} data-write-feedback="toast"{{else if feedback == "inline"}} data-write-feedback="inline"{{else if feedback == "silent"}} data-write-feedback="silent"{{end}}{{if reload}} data-write-reload {{end}}>
     {{csrfField()}}{{end}}
 
 {{block resourceActionClose(target="result", hidden=false, hostStatus=false)}}

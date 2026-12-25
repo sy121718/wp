@@ -1004,6 +1004,11 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		if _, hasLabel := props["label"]; hasLabel && spec.RequireLabelIfLeaf {
 			return "", 0, p.syntaxErr(tagStart, "%s 不能同时声明 label 与正文", tagLabel)
 		}
+		if len(spec.ForbiddenBodyAttrs) > 0 {
+			if berr := p.validateBodyForbiddenAttrs(bodyRawStart, bodyRawEnd, tagLabel, spec); berr != nil {
+				return "", 0, berr
+			}
+		}
 		inner, terr := p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
 		if terr != nil {
 			return "", 0, terr
@@ -1858,4 +1863,98 @@ func isAttrNameChar(b byte) bool {
 
 func isHTMLSpace(b byte) bool {
 	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
+}
+
+// validateBodyForbiddenAttrs 检查配对组件正文直属作用范围内的禁止属性（含动态 Jet 分支），
+// 遇到同名宿主元素或 BodyBoundaryAttr 独立容器时暂停其内部子树检查，保留合法嵌套宿主。
+func (p *sugarParser) validateBodyForbiddenAttrs(start, end int, tagLabel string, spec SugarComponent) error {
+	type boundary struct {
+		tag string
+	}
+	var stack []boundary
+	i := start
+	for i < end {
+		if strings.HasPrefix(p.src[i:], "{*") {
+			if closeIdx := strings.Index(p.src[i+2:], "*}"); closeIdx >= 0 {
+				i += 2 + closeIdx + 2
+				continue
+			}
+			return nil
+		}
+		if strings.HasPrefix(p.src[i:], "{{") {
+			i = skipJetAction(p.src, i)
+			continue
+		}
+		if strings.HasPrefix(p.src[i:], "<!--") {
+			if closeIdx := strings.Index(p.src[i+4:], "-->"); closeIdx >= 0 {
+				i += 4 + closeIdx + 3
+				continue
+			}
+			return nil
+		}
+		if p.src[i] != '<' {
+			next := strings.IndexAny(p.src[i:end], "<{")
+			if next < 0 {
+				break
+			}
+			i += next
+			continue
+		}
+		if i+2 < end && p.src[i+1] == '/' {
+			closeName, closeEnd, ok := scanCloseTag(p.src, i, end)
+			if ok {
+				lower := strings.ToLower(closeName)
+				for k := len(stack) - 1; k >= 0; k-- {
+					if stack[k].tag == lower {
+						stack = stack[:k]
+						break
+					}
+				}
+				i = closeEnd
+				continue
+			}
+		}
+		tagName, attrs, selfClosing, openEnd, ok, err := p.scanOpenTag(i, end)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			i++
+			continue
+		}
+		lowerTag := strings.ToLower(tagName)
+		if lowerTag == "script" || lowerTag == "style" {
+			if selfClosing {
+				i = openEnd
+				continue
+			}
+			if _, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag); found {
+				i = closeEnd
+				continue
+			}
+			return nil
+		}
+		isBoundary := spec.Element != "" && lowerTag == strings.ToLower(spec.Element)
+		if !isBoundary && spec.BodyBoundaryAttr != "" {
+			for _, a := range attrs {
+				if strings.EqualFold(strings.TrimPrefix(a.rawName, ":"), spec.BodyBoundaryAttr) {
+					isBoundary = true
+					break
+				}
+			}
+		}
+		if len(stack) == 0 && !isBoundary {
+			for _, a := range attrs {
+				canon := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:"))
+				if reason, bad := spec.ForbiddenBodyAttrs[canon]; bad {
+					return p.lineErr(a.line, "%s 正文节点 <%s> 不能声明 %s：%s", tagLabel, tagName, a.rawName, reason)
+				}
+			}
+		}
+		if isBoundary && !selfClosing && !htmlVoidElements[lowerTag] {
+			stack = append(stack, boundary{tag: lowerTag})
+		}
+		i = openEnd
+	}
+	return nil
 }
