@@ -33,13 +33,8 @@
     <div class="media-main">
     <section x-list-filter>
         <div class="filter-fields">
-            <div class="filter-field">
-                <label for="ml-search">{{ t("medFilterLabel", "文件名") }}</label>
-                <input type="search" class="form-input media-search" id="ml-search" placeholder="{{ t("medSearchHint", "搜索文件名…") }}">
-            </div>
-            <div class="filter-field">
-                <label for="ml-type">{{ t("medColType", "类型") }}</label>
-                <select class="form-select" id="ml-type" name="type">
+            <input x-filter-field t:label="medFilterLabel|文件名" type="search" class="form-input media-search" id="ml-search" placeholder="{{ t("medSearchHint", "搜索文件名…") }}">
+            <select x-filter-field t:label="medColType|类型" class="form-select" id="ml-type" name="type">
                     <option value="all">{{ t("medTypeAll", "全部类型") }}</option>
                     <option value="image">{{ t("medTypeImage", "图片") }}</option>
                     <option value="video">{{ t("medTypeVideo", "视频") }}</option>
@@ -47,7 +42,6 @@
                     <option value="document">{{ t("medTypeDoc", "文档") }}</option>
                     <option value="other">{{ t("medTypeOther", "其他") }}</option>
                 </select>
-            </div>
         </div>
     </section>
     <section x-list-card>
