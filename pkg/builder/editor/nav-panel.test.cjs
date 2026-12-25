@@ -36,6 +36,7 @@ test('navPanel 在副本上编辑并提交后触发快照与 dirty', async () =>
     const { navPanel } = await import('./src/js/editor/methods/controls/repeater.ts');
     const node = { id: 'nav-1', type: 'core.nav', props: { items: [{ label: '旧名', url: '/a' }] } };
     const wb = {
+      selectedId: 'nav-1',
       doc: { root: [node] }, saveState: 'saved', undoStack: [], history: [],
       findNode(id) { return this.doc.root.find((n) => n.id === id) || null; },
       snapshot() { this.undoStack.push(JSON.stringify(this.doc)); this.saveState = 'dirty'; },
@@ -53,6 +54,14 @@ test('navPanel 在副本上编辑并提交后触发快照与 dirty', async () =>
     assert.equal(node.props.items[0].label, '新名');
     assert.equal(wb.saveState, 'dirty', '修改导航菜单文字后必须标记 dirty');
     assert.ok(wb.undoStack.length >= 1, '修改导航菜单文字后 undoStack 必须增长');
+
+    // E03: 切换选中对象后，旧面板迟到 change 事件不得修改原节点。
+    wb.selectedId = 'other-node';
+    const undoBefore = wb.undoStack.length;
+    lab.value = '越界写入';
+    lab.fire('change');
+    assert.equal(node.props.items[0].label, '新名', '切换对象后旧事件不得修改旧节点');
+    assert.equal(wb.undoStack.length, undoBefore, '切换对象后旧事件不得产生历史记录');
   } finally {
     if (originalDocument === undefined) delete global.document; else global.document = originalDocument;
   }

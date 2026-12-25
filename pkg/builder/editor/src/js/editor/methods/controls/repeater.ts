@@ -773,7 +773,7 @@ export function navPanel(ctx: ControlContext): void {
   // 在副本上编辑，提交时 before/next 才有差异（直接改原数组会被 difference 判为未变化）。
   var items = clone(get(ctx, "props.items")) as NavItem[];
   function save() {
-    commit(ctx, "props.items", items);
+    commit(ctx, "props.items", clone(items));
   }
   function itemRow(
     item: NavItem,
