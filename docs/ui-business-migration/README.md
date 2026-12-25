@@ -122,4 +122,53 @@
 - [外围边界.tsv](外围边界.tsv)（40 行 × 8 列，100% 闭合）
 - [批次.tsv](批次.tsv)（10 批汇总）
 - [验收记录.tsv](验收记录.tsv)（A01–F07，38 行）
-- 证据归档包（含 `samples-report.md`、`reports/batch-01..10.*`、`reports/outer-boundary.*`、`logs/`、`snapshot-start/`、`snapshot-end/`）：见最终交付回复路径。
+- 证据归档包（含 `samples-report.md`、`reports/batch-01..10.*`、`reports/outer-boundary.*`、`logs/`、`snapshot-start/`、`snapshot-end/`、`review-screenshots/`）：见最终交付回复路径。
+
+## 十、复验补测、四项失败独立核实与口径校准
+
+基于复验包 `UI-business-review-26bbb196f.zip` 对 `26bbb196f` 完成独立核实、补测与口径校准（保留全部 127 份模板迁移，零改动业务模板、零触碰 237 处并行修改）。
+
+### 1. 四项失败独立核实（基线 vs 本次差异）
+
+| 用例 | 基线与本次差异 | 根因与处置 | 状态 |
+|---|---|---|---|
+| `TestMailCampaignsPageRenders` | `mail_campaigns.html` 自 `9b4362a19` 到 `26bbb196f` **零改动** | 测试路由未注册 `GET /admin/mail/campaign/plan-form` 且缺 `AdminPort.Resource`。已修复 `public/test/mail/feature/mail_marketing_page_test.go` 并补齐 1 项允许 + 3 项拒绝子场景（无 POST 启动权、无 GET 抽屉资源、无 GET 抽屉权）。 | **4/4 PASS**（完整 `./public/test/mail/feature` 35.459s EXIT=0） |
+| `TestMailContactsPageRendersEmpty` | `mail_contacts.html` 仅第 152 行补 `{{csrfField()}}` | 原断言字面量 `"<thead><tr>"` 依赖标签间空白。已改用 `golang.org/x/net/html` 解析真实 DOM（保留全部语义断言：thead/tr/th、colspan=8 cell-wrap、空态分档、导入入口、清空筛选）。 | **3/3 PASS** |
+| `TestBadgeMarkupStaysInPartial` | 命中 `internal/templates/admin/content/components/article_import.html:7`（开工前已有并行新增文件） | 属并行目录整理方范围，严禁越权改写或提高 `badgeBudget`。 | 外部单列（未改动） |
+| `TestMediaSingleSourceGate` | 命中 `internal/tools/writecontracts/browser.go:58` 与 `pkg/view/ui/templates/ui/upload_queue.jet:20`（门禁文件本身处于并行修改中） | 严禁扩白名单或绕过扫描。 | 外部单列（未改动） |
+
+### 2. 新增可重复运行复验测试
+
+- **`public/test/viewtest/templates/migration_review_f01_test.go`**
+  - `TestMigrationReviewF01I18nLongTextAndResourceTitles`（4/4 PASS，0.036s）：覆盖 `en-US`、超长译文/XSS 转义（`<script>alert(1)</script>`）、无裸 key、资源标题/抽屉链接回显（`top.html`、`menus.html`、`discounts.html`、`ai/overview.html`）。
+  - `TestMigrationReviewRenderFixtures`：平时自动 Skip（`GOWP_REVIEW_DUMP_DIR` 未设），仅由浏览器复验用例触发导出真实生产 Jet 渲染 HTML。
+- **`internal/templates/static/js/ui/migration-review-browser.test.cjs`**（7/7 PASS，5.19s；真实 Chromium + 真实生产 `admin-ui.bundle.min.js`/`ui.min.css`/`daterange.js`）
+  - **D01-Action**：`discounts.html` 删除表单取消确认 0 请求、在途双击仅发 1 次 POST、网络层实测 HTTP `200` 与 `X-UI-Action: 1`、成功动作仅 1 次。
+  - **D01-Fragment**：`abandoned_carts.html` 弃购券与挽回邮件（Fragment 协议）实测成功提交 `projectId`/`snapshotId`、422 失败不触发成功且可见错误、无权时表单不出现在 DOM。
+  - **C02**：`.input-group` 装饰 addon 不进 `FormData`、清除 `type="button"` 零误提交、Enter 单次提交、外部 `<button type="submit" form="...">` 精确归属。
+  - **C04**：`daterange.js` 双实例隔离、`today` 预设对齐本地日历日（无 UTC 漂移）、非法顺序 `from > to` 保留输入不交换、`reset` 恢复初值。
+  - **F02**：`provider_create.html` 双页签方向键切换/Tab 移动、IME 组合态 `Enter` 不误提交、本地与远程 `sku_new_drawer.html` 抽屉 `Esc` 关闭后焦点精确回到原触发按钮。
+  - **F03/F04**：`menus.html`、`discounts.html`、`ai/overview.html` 实测 `320×800`、`768×1024`、`1440×900`、200% 放大（`720×450@2x`）零整体横滚，以及 `prefers-color-scheme: dark` 与 `prefers-reduced-motion: reduce`。
+
+### 3. 脱敏截图索引（证据包 `evidence/review-screenshots/`，共 10 张）
+
+- `menus-320x800.png` · `menus-1440x900.png` · `menus-200pct.png` · `menus-dark-reduced.png`
+- `discounts-320x800.png` · `discounts-1440x900.png` · `discounts-200pct.png`
+- `aiOverview-320x800.png` · `aiOverview-1440x900.png` · `aiOverview-200pct.png`
+
+### 4. 台账口径校准结果
+
+- **`后台逐文件.tsv`**：保留原“结论”列（`已合规 179 / 已迁移 127 / 专用保留 49 / 受阻 1`），最后一列“状态”全部改为严格验证状态枚举（`通过 302 / 部分通过 53 / 受阻 1`）。
+- **`验收记录.tsv`**：38 行逐项对照通过条件，未全覆盖者一律下调为 `部分通过`（当前：`通过 9 / 部分通过 27 / 未验（无隔离库） 1 / 受阻 1`；`D06` 保留未验，`E01` 保留受阻，`F03` 因仅抽样 3 个代表页标部分通过）。
+
+### 5. 复验门禁结果（详见 `evidence/logs/review-*.log`）
+
+- `go test -count=1 ./public/test/mail/feature`：**EXIT=0**（35.459s）
+- `go test -count=1 ./internal/templates ./public/test/architecture/templates ./public/test/viewtest/templates`：**EXIT=0**
+- `GOWP_REVIEW_SHOT_DIR=... node --test internal/templates/static/js/ui/migration-review-browser.test.cjs`：**7/7 PASS，EXIT=0**（5.19s）
+- `bash scripts/check-jetcheck.sh`：**EXIT=0**
+- `bash scripts/check-write-attributes.sh`：**EXIT=0**
+- `bash scripts/check-write-fields.sh`：**EXIT=0**
+- `bash scripts/check-write-combinations.sh`：**EXIT=0**
+- `bash scripts/check-js-controls.sh`：**EXIT=0**（19 + 56 = 75 个控件测试文件，已纳入 `migration-review-browser.test.cjs`）
+- `git diff --check`：**EXIT=0**
