@@ -805,7 +805,250 @@
             });
         }
 
-        // ── 对话渲染（全走 textContent，零 innerHTML 注入风险）──
+        // ── 安全 DOM Markdown 渲染（零 innerHTML，防止 XSS）──
+        function isSafeHref(url: string): boolean {
+            var s = url.trim();
+            return s.indexOf('https://') === 0 || s.indexOf('http://') === 0 || s.indexOf('/') === 0;
+        }
+
+        function appendInlineMarkdown(parent: Node, text: string) {
+            var re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g;
+            var last = 0;
+            var m: RegExpExecArray | null;
+            while ((m = re.exec(text)) !== null) {
+                if (m.index > last) {
+                    parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+                }
+                var tok = m[0];
+                if (tok.indexOf('**') === 0 && tok.lastIndexOf('**') === tok.length - 2 && tok.length > 4) {
+                    var strong = document.createElement('strong');
+                    strong.textContent = tok.slice(2, -2);
+                    parent.appendChild(strong);
+                } else if (tok.charAt(0) === '`' && tok.charAt(tok.length - 1) === '`' && tok.length > 2) {
+                    var code = document.createElement('code');
+                    code.textContent = tok.slice(1, -1);
+                    parent.appendChild(code);
+                } else if (tok.charAt(0) === '[') {
+                    var sep = tok.indexOf('](');
+                    var label = sep > 1 ? tok.slice(1, sep) : tok;
+                    var href = sep > 1 ? tok.slice(sep + 2, -1) : '';
+                    if (href && isSafeHref(href)) {
+                        var a = document.createElement('a');
+                        a.href = href;
+                        a.textContent = label;
+                        if (href.indexOf('http://') === 0 || href.indexOf('https://') === 0) {
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                        }
+                        parent.appendChild(a);
+                    } else {
+                        parent.appendChild(document.createTextNode(tok));
+                    }
+                } else {
+                    parent.appendChild(document.createTextNode(tok));
+                }
+                last = m.index + tok.length;
+            }
+            if (last < text.length) {
+                parent.appendChild(document.createTextNode(text.slice(last)));
+            }
+        }
+
+        function splitTableRow(line: string): string[] {
+            var trimmed = line.trim();
+            if (trimmed.charAt(0) === '|') { trimmed = trimmed.slice(1); }
+            if (trimmed.charAt(trimmed.length - 1) === '|') { trimmed = trimmed.slice(0, -1); }
+            return trimmed.split('|').map(function (c) { return c.trim(); });
+        }
+
+        function isTableSepLine(line: string): boolean {
+            var t = line.trim();
+            if (t.indexOf('|') < 0 && t.indexOf('-') < 0) { return false; }
+            var cells = splitTableRow(t);
+            return cells.length > 0 && cells.every(function (c) { return /^:?-{3,}:?$/.test(c); });
+        }
+
+        function renderMarkdownInto(container: HTMLElement, text: string) {
+            container.textContent = '';
+            if (!text) { return; }
+            var lines = text.replace(/\r\n/g, '\n').split('\n');
+            var i = 0;
+
+            while (i < lines.length) {
+                var line = lines[i];
+                var trimmed = line.trim();
+                if (!trimmed) { i++; continue; }
+
+                // 围栏代码块
+                if (trimmed.indexOf('```') === 0) {
+                    var codeLines: string[] = [];
+                    i++;
+                    while (i < lines.length && lines[i].trim().indexOf('```') !== 0) {
+                        codeLines.push(lines[i]);
+                        i++;
+                    }
+                    if (i < lines.length) { i++; }
+                    var pre = document.createElement('pre');
+                    pre.className = 'ai-md-pre';
+                    var codeEl = document.createElement('code');
+                    codeEl.textContent = codeLines.join('\n');
+                    pre.appendChild(codeEl);
+                    container.appendChild(pre);
+                    continue;
+                }
+
+                // 分割线
+                if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+                    var hr = document.createElement('hr');
+                    hr.className = 'ai-md-hr';
+                    container.appendChild(hr);
+                    i++;
+                    continue;
+                }
+
+                // 标题 (# ~ ####)
+                var hMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+                if (hMatch) {
+                    var lvl = hMatch[1].length;
+                    var tag = lvl <= 1 ? 'h3' : (lvl === 2 ? 'h4' : 'h5');
+                    var heading = document.createElement(tag);
+                    appendInlineMarkdown(heading, hMatch[2].trim());
+                    container.appendChild(heading);
+                    i++;
+                    continue;
+                }
+
+                // 管道表格
+                if (trimmed.indexOf('|') >= 0 && i + 1 < lines.length && isTableSepLine(lines[i + 1])) {
+                    var headers = splitTableRow(line);
+                    i += 2;
+                    var wrap = document.createElement('div');
+                    wrap.className = 'ai-md-table-wrap';
+                    var tbl = document.createElement('table');
+                    tbl.className = 'ai-md-table';
+                    var thead = document.createElement('thead');
+                    var htr = document.createElement('tr');
+                    headers.forEach(function (h) {
+                        var th = document.createElement('th');
+                        appendInlineMarkdown(th, h);
+                        htr.appendChild(th);
+                    });
+                    thead.appendChild(htr);
+                    tbl.appendChild(thead);
+                    var tbody = document.createElement('tbody');
+                    while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') >= 0) {
+                        var rowCells = splitTableRow(lines[i]);
+                        var tr = document.createElement('tr');
+                        for (var cIdx = 0; cIdx < Math.max(headers.length, rowCells.length); cIdx++) {
+                            var td = document.createElement('td');
+                            appendInlineMarkdown(td, rowCells[cIdx] || '');
+                            tr.appendChild(td);
+                        }
+                        tbody.appendChild(tr);
+                        i++;
+                    }
+                    tbl.appendChild(tbody);
+                    wrap.appendChild(tbl);
+                    container.appendChild(wrap);
+                    continue;
+                }
+
+                // 引用块
+                if (trimmed.indexOf('>') === 0) {
+                    var qLines: string[] = [];
+                    while (i < lines.length && lines[i].trim().indexOf('>') === 0) {
+                        qLines.push(lines[i].trim().replace(/^>\s?/, ''));
+                        i++;
+                    }
+                    var bq = document.createElement('blockquote');
+                    bq.className = 'ai-md-quote';
+                    qLines.forEach(function (ql, idx) {
+                        if (idx > 0) { bq.appendChild(document.createElement('br')); }
+                        appendInlineMarkdown(bq, ql);
+                    });
+                    container.appendChild(bq);
+                    continue;
+                }
+
+                // 无序列表
+                if (/^[-*]\s+/.test(trimmed)) {
+                    var ul = document.createElement('ul');
+                    while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+                        var uli = document.createElement('li');
+                        appendInlineMarkdown(uli, lines[i].trim().replace(/^[-*]\s+/, ''));
+                        ul.appendChild(uli);
+                        i++;
+                    }
+                    container.appendChild(ul);
+                    continue;
+                }
+
+                // 有序列表
+                if (/^\d+\.\s+/.test(trimmed)) {
+                    var ol = document.createElement('ol');
+                    while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+                        var oli = document.createElement('li');
+                        appendInlineMarkdown(oli, lines[i].trim().replace(/^\d+\.\s+/, ''));
+                        ol.appendChild(oli);
+                        i++;
+                    }
+                    container.appendChild(ol);
+                    continue;
+                }
+
+                // 普通段落（段内单换行保留 <br>）
+                var pLines: string[] = [];
+                while (i < lines.length) {
+                    var cur = lines[i];
+                    var curTrim = cur.trim();
+                    if (!curTrim) { break; }
+                    if (curTrim.indexOf('```') === 0 || /^(#{1,4})\s+/.test(curTrim) || /^(-{3,}|\*{3,})$/.test(curTrim) ||
+                        curTrim.indexOf('>') === 0 || /^[-*]\s+/.test(curTrim) || /^\d+\.\s+/.test(curTrim) ||
+                        (curTrim.indexOf('|') >= 0 && i + 1 < lines.length && isTableSepLine(lines[i + 1]))) {
+                        break;
+                    }
+                    pLines.push(cur);
+                    i++;
+                }
+                var p = document.createElement('p');
+                pLines.forEach(function (pl, idx) {
+                    if (idx > 0) { p.appendChild(document.createElement('br')); }
+                    appendInlineMarkdown(p, pl);
+                });
+                container.appendChild(p);
+            }
+        }
+
+        function formatToolPillText(raw: string): string {
+            var s = (raw || '').trim();
+            if (!s) { return ''; }
+            var callMatch = /^(?:调用\s+)?([a-zA-Z0-9_]+)[：:]\s*(\{[\s\S]*\})$/.exec(s);
+            if (callMatch) {
+                var toolName = callMatch[1];
+                try {
+                    var obj = JSON.parse(callMatch[2]) as Record<string, unknown>;
+                    if (toolName === 'call_api' && typeof obj.method === 'string' && typeof obj.path === 'string') {
+                        var shortPath = obj.path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{id}');
+                        return obj.method.toUpperCase() + ' ' + shortPath;
+                    }
+                    if (toolName === 'discover_capabilities') {
+                        var dom = typeof obj.domain === 'string' && obj.domain.trim() ? obj.domain.trim() : 'all';
+                        return 'discover_capabilities · ' + dom;
+                    }
+                    if (toolName === 'get_domain_guide' && typeof obj.topic === 'string' && obj.topic.trim()) {
+                        return 'get_domain_guide · ' + obj.topic.trim();
+                    }
+                } catch { /* fall through */ }
+            }
+            var cleaned = s
+                .replace(/"projectId"\s*:\s*"[0-9a-f-]{36}"\s*,?\s*/gi, '')
+                .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{id}')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return cleaned.length > 72 ? cleaned.slice(0, 72) + '…' : cleaned;
+        }
+
+        // ── 对话渲染（全走安全 DOM，零 innerHTML 注入风险）──
         function scrollStreamToBottom() {
             var stream = host.querySelector<HTMLElement>('.ai-wb-stream');
             if (stream) { stream.scrollTop = stream.scrollHeight; }
@@ -946,11 +1189,12 @@
                         t.thinkWrap.hidden = false;
                         t.thinkBody.textContent = ev.meta.reasoning;
                     }
-                    t.answerEl.textContent = ev.content;
+                    renderMarkdownInto(t.answerEl, ev.content);
                 } else if (ev.kind === 'tool' && ev.content) {
                     var pill = document.createElement('div');
                     pill.className = 'ai-wb-tool-pill';
-                    pill.textContent = ev.content.slice(0, 140);
+                    pill.textContent = formatToolPillText(ev.content);
+                    pill.title = ev.content;
                     turnsBox!.appendChild(pill);
                 }
             });
@@ -1068,6 +1312,19 @@
             var turn = createAssistantTurn();
             var rawAnswer = '';
             var rawThink = '';
+            var answerRaf = 0;
+            function flushAnswer() {
+                if (answerRaf) { cancelAnimationFrame(answerRaf); answerRaf = 0; }
+                renderMarkdownInto(turn.answerEl, rawAnswer);
+            }
+            function scheduleAnswer() {
+                if (answerRaf) { return; }
+                answerRaf = requestAnimationFrame(function () {
+                    answerRaf = 0;
+                    renderMarkdownInto(turn.answerEl, rawAnswer);
+                    scrollStreamToBottom();
+                });
+            }
             var liveToolSteps = 0;
             var streamStartedAt = Date.now();
             var sentImages = attachedImages.map(function (im) { return im.data; });
@@ -1139,12 +1396,13 @@
                             turn.thinkBody.textContent = rawThink;
                         } else if (chunk.kind === 'text' && chunk.text) {
                             rawAnswer += chunk.text;
-                            turn.answerEl.textContent = rawAnswer;
+                            scheduleAnswer();
                         } else if (chunk.kind === 'tool' && chunk.text) {
                             liveToolSteps++;
                             var pill = document.createElement('div');
                             pill.className = 'ai-wb-tool-pill';
-                            pill.textContent = chunk.text;
+                            pill.textContent = formatToolPillText(chunk.text);
+                            pill.title = chunk.text;
                             turn.toolsWrap.appendChild(pill);
                             if (telTurnsEl) {
                                 var curTurns = turnsBox ? turnsBox.querySelectorAll('.ai-wb-msg--user').length : 1;
@@ -1159,7 +1417,8 @@
                         } else if (chunk.kind === 'context' && chunk.context) {
                             applyContextStatus(chunk.context);
                         } else if (chunk.kind === 'done') {
-                            if (!rawAnswer && chunk.text) { turn.answerEl.textContent = chunk.text; }
+                            if (!rawAnswer && chunk.text) { rawAnswer = chunk.text; }
+                            flushAnswer();
                             if (chunk.context) { applyContextStatus(chunk.context); }
                             if (chunk.telemetry) {
                                 applyTelemetry(chunk.telemetry);
@@ -1318,7 +1577,7 @@
                     });
                     if (!resp.ok) { return; }
                     var payload = await resp.json() as { data?: { answer?: string } };
-                    bOut.textContent = (payload && payload.data && payload.data.answer) || '';
+                    renderMarkdownInto(bOut, (payload && payload.data && payload.data.answer) || '');
                     bIn.value = '';
                 } catch { /* ignore */ }
             });

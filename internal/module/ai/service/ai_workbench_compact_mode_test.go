@@ -263,13 +263,24 @@ func TestRewindTelemetryAndExportSession(t *testing.T) {
 	if len(rw.Items) != 2 || rw.Items[0].Content != "第一轮提问" || rw.Items[1].Content != "第一轮回答" {
 		t.Fatalf("rewind should hide last turn cleanly, got %+v", rw.Items)
 	}
+	if rw.Telemetry == nil || rw.Telemetry.Turns != 1 || rw.Telemetry.ToolSteps != 0 || rw.Telemetry.TotalTokens != 0 {
+		t.Fatalf("rewind should exclude rewound turn telemetry, got %+v", rw.Telemetry)
+	}
+
+	rw2, err := sessSvc.RewindLastTurn(ctx, sess.ID, 7, "deepseek", "deepseek-flash", 1000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rw2.Rewound || rw2.Telemetry == nil || rw2.Telemetry.Turns != 0 || rw2.Telemetry.TotalTokens != 0 || rw2.Telemetry.TokensPerSec != 0 || rw2.Telemetry.HasCacheStats {
+		t.Fatalf("rewinding all visible turns should zero telemetry, got %+v", rw2)
+	}
 
 	exp, err := sessSvc.ExportSession(ctx, sess.ID, 7, nil, 1000000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 原始审计日志不删库：5 条业务事件 + 1 条 rewind note = 6 条。
-	if len(exp.Events) != 6 || len(exp.Calls) != 1 || exp.Session.ID != sess.ID {
+	// 原始审计日志不删库：5 条业务事件 + 2 条 rewind note = 7 条。
+	if len(exp.Events) != 7 || len(exp.Calls) != 1 || exp.Session.ID != sess.ID {
 		t.Fatalf("unexpected export payload: events=%d calls=%d", len(exp.Events), len(exp.Calls))
 	}
 }

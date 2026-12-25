@@ -323,11 +323,42 @@ func (s *SessionService) SessionTelemetry(ctx context.Context, sessionID, ownerI
 			}
 		}
 	}
+	if out.Turns == 0 {
+		return out, nil
+	}
+
+	type timeWindow struct {
+		from time.Time
+		to   time.Time
+	}
+	var rewoundWindows []timeWindow
+	for i := range raw {
+		ev := raw[i]
+		if ev.SurfaceOp == string(aienums.SurfaceReplace) &&
+			ev.Kind == string(aienums.EventKindNote) &&
+			strings.TrimSpace(ev.Content) == "" &&
+			ev.ReplaceFromSeq > 0 {
+			startEv, ok := bySeq[ev.ReplaceFromSeq]
+			if ok && !startEv.CreateTime.IsZero() && !ev.CreateTime.IsZero() {
+				rewoundWindows = append(rewoundWindows, timeWindow{from: startEv.CreateTime, to: ev.CreateTime})
+			}
+		}
+	}
 
 	if lister, ok := s.callLog.(sessionCallLogLister); ok && lister != nil {
 		if calls, cerr := lister.ListBySession(ctx, sessionID, 500); cerr == nil {
 			var cachedIn int64
 			for _, c := range calls {
+				skip := false
+				for _, w := range rewoundWindows {
+					if !c.CreateTime.Before(w.from) && !c.CreateTime.After(w.to) {
+						skip = true
+						break
+					}
+				}
+				if skip {
+					continue
+				}
 				out.CallCount++
 				out.TotalInputTokens += c.InputTokens
 				out.TotalOutputTokens += c.OutputTokens
