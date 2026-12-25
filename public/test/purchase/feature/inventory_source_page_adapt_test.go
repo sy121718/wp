@@ -3,10 +3,12 @@ package feature
 import (
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	purchaseenums "go_wp/internal/module/purchase/enums"
+	"golang.org/x/net/html"
 )
 
 func TestSourcePageMultiDeviceContract(t *testing.T) {
@@ -25,8 +27,30 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 		t.Fatalf("页面缺少多端适配的根类 source-page")
 	}
 
-	if !strings.Contains(body, `table-wrap" tabindex="0"`) {
-		t.Fatalf("交叉表应包在可聚焦的滚动容器里（table-wrap + tabindex=0）")
+	doc, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	attr := func(n *html.Node, key string) string {
+		for _, a := range n.Attr {
+			if a.Key == key {
+				return a.Val
+			}
+		}
+		return ""
+	}
+	tables := 0
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "table" || !slices.Contains(strings.Fields(attr(n, "class")), "source-page-table") {
+			continue
+		}
+		tables++
+		if !slices.Contains(strings.Fields(attr(n.Parent, "class")), "table-wrap") || attr(n.Parent, "tabindex") != "0" {
+			t.Fatal("货源表格应包在可聚焦的滚动容器里（table-wrap + tabindex=0）")
+		}
+	}
+	if tables == 0 {
+		t.Fatal("页面缺少货源表格")
 	}
 
 	tplRaw, terr := os.ReadFile(purchaseAdminTemplatePath("sources.html"))
