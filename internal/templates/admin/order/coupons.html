@@ -43,9 +43,7 @@
     <section x-list-filter>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="coupons-filter-status">{{t("cpnColStatus", "状态")}}</label>
-                    <select class="form-select" id="coupons-filter-status" name="status">
+                <select x-filter-field t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status">
                         <option value="">{{t("cpnStatusAllOpt", "（状态：全部）")}}</option>
                         {* 白名单外的 status 必须原样回显：service 会以「参数不合法」拒绝这次筛选（页顶有提示），
                            若控件退回「（状态：全部）」而空态写着「这个状态下没有优惠码」，用户既不知道
@@ -57,7 +55,6 @@
                         <option value="{{v}}" {{if v == .FilterStatus}}selected{{end}}>{{f := .StateLabels[v]}}{{t(f.Key, f.Fallback)}}</option>
                         {{end}}
                     </select>
-                </div>
                 <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cpnPhKwShort", "券码 / 名称")' :label='t("uiFieldKeyword", "关键词")'>
                 <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(.FilterStatus != "" || .FilterKeyword != "")'></a>
             </form>
@@ -68,8 +65,7 @@
     <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
-            <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="coupons-project" name="project" data-auto-submit>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="coupons-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}

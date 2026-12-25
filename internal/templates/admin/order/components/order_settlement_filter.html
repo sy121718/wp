@@ -2,20 +2,16 @@
 <div class="card-body">
 <form method="get" action="{{ safeURL((path)) }}" class="filter-fields" data-auto-filter>
     {{if len(projects) > 1}}
-    <div class="filter-field">
-        <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
-        <select id="settlement-project" name="project" class="form-select">
+    <select x-filter-field t:label="owProject|站点工程" id="settlement-project" name="project" class="form-select">
             {{range _, p := projects}}<option value="{{p.ID}}" {{if p.ID == project}}selected{{end}}>{{p.Name}}</option>{{end}}
         </select>
-    </div>
     {{else}}
     <input type="hidden" name="project" value="{{project}}">
     {{end}}
     <div class="filter-field">
         <span class="filter-axis-label">{{t("oeOvDay", "日期")}}</span>
         <div x-date-range>
-            <label class="sr-only" for="settlement-from" t="uiFilterFrom">开始日期</label>
-            <input type="date" class="form-input date-filter-date" id="settlement-from" name="from" :value="s.From">
+            <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="settlement-from" name="from" :value="s.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
             <input type="date" class="form-input date-filter-date" id="settlement-to" name="to" :value="s.To">
             <label class="sr-only" for="settlement-to" t="uiFilterTo">结束日期</label>
@@ -28,22 +24,16 @@
         <option value="month" t="owByMonth" :selected='s.Grain == "month"'>按月</option>
     </select>
     {{if showPayments}}
-    <div class="filter-field">
-        <label for="settlement-pay">{{t("oeOvPay", "支付方式")}}</label>
-        <select id="settlement-pay" name="paymentMethod" class="form-select">
+    <select x-filter-field t:label="oeOvPay|支付方式" id="settlement-pay" name="paymentMethod" class="form-select">
             <option value="">{{t("owAll", "全部")}}</option>
             {{range _, p := payments}}<option value="{{p}}" {{if p == curPay}}selected{{end}}>{{p}}</option>{{end}}
         </select>
-    </div>
     {{end}}
     {{if showSources}}
-    <div class="filter-field">
-        <label for="settlement-utm">{{t("oeOvUtmSrc", "UTM 来源")}}</label>
-        <select id="settlement-utm" name="utmSource" class="form-select">
+    <select x-filter-field t:label="oeOvUtmSrc|UTM 来源" id="settlement-utm" name="utmSource" class="form-select">
             <option value="">{{t("owAll", "全部")}}</option>
             {{range _, src := sources}}<option value="{{src}}" {{if src == curSrc}}selected{{end}}>{{src}}</option>{{end}}
         </select>
-    </div>
     {{end}}
     <div class="filter-actions">
         <noscript><button type="submit" class="btn btn-sm btn-primary">{{t("owFilter", "筛选")}}</button></noscript>

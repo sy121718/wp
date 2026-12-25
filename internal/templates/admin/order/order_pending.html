@@ -8,12 +8,9 @@
     <form id="pending-filters" action="/admin/orders/pending" method="get" class="filter-fields" data-auto-filter>
         <input type="hidden" name="status" value="{{.Status}}">
         {{if len(.Projects) > 1}}
-        <div class="filter-field">
-            <label for="pending-project">{{t("owProject", "站点工程")}}</label>
-            <select id="pending-project" name="project" class="form-select">
+        <select x-filter-field t:label="owProject|站点工程" id="pending-project" name="project" class="form-select">
                 {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == project}}selected{{end}}>{{p.Name}}</option>{{end}}
             </select>
-        </div>
         <noscript><div class="filter-actions">
             <button class="btn btn-sm" type="submit" name="status" :value='.Status'>{{t("owFilter", "筛选")}}</button>
         </div></noscript>

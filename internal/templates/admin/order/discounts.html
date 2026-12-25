@@ -19,14 +19,11 @@
     {{if len(.Projects) > 1}}
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/discounts" data-auto-filter>
-            <div class="filter-field">
-                <label for="disc-project" t="discProject">站点工程</label>
-                <select class="form-select" id="disc-project" name="project">
+            <select x-filter-field t:label="discProject|站点工程" class="form-select" id="disc-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-            </div>
         </form>
     </section>
     {{end}}

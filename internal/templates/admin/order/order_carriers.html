@@ -39,8 +39,7 @@
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/order-carriers">
-            <label class="sr-only" for="carrier-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="carrier-project" name="project" data-auto-submit>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="carrier-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
