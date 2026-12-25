@@ -26,9 +26,7 @@
   <section x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
       <input x-search type="search" class="form-input" id="tpl-kw" name="keyword" :value=".Keyword" :label='t("mlTplFilterKw", "关键词")' :placeholder='t("mlTplKwPh", "标识 / 名称 / 主题")' :aria-label='t("mlTplFilterKw", "关键词")'>
-      <div class="filter-field">
-        <label class="form-label" for="tpl-locale">{{ t("mlTplColLocale", "语言") }}</label>
-        <select class="form-select" id="tpl-locale" name="locale">
+      <select x-filter-field t:label="mlTplColLocale|语言" class="form-select" id="tpl-locale" name="locale">
           <option value=""{{if !(.HasLocale ?? false)}} selected{{end}}>{{ t("mlFilterAll", "全部") }}</option>
           {{range _, lo := .LocaleOptions}}
           {{if lo == ""}}
@@ -38,7 +36,6 @@
           {{end}}
           {{end}}
         </select>
-      </div>
       <a x-filter-reset :href='route("admin.mail.templates")' :active="(.HasFilter ?? false)"></a>
     </form>
   </section>
