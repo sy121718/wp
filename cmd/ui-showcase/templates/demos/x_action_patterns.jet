@@ -1,0 +1,26 @@
+<div class="sc-row">
+    <form x-action method="post" id="sc-xa-inline" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)'>
+        <input type="hidden" name="mode" value="ok">
+        <button type="submit" class="btn btn-sm btn-primary">{{t("scXAInlineBtn", "内联操作（200）")}}</button>
+    </form>
+</div>
+
+<div class="sc-row" data-write-host>
+    <button type="submit" form="sc-xa-hidden" class="btn btn-sm">{{t("scXAHiddenBtn", "外置隐藏（403 报至宿主）")}}</button>
+    <button type="submit" form="sc-xa-shared" class="btn btn-sm">{{t("scXASharedBtn", "共享宿主（422 进 #sc-xa-res）")}}</button>
+    <button type="submit" form="sc-xa-danger" class="btn btn-sm btn-danger">{{t("scXADangerBtn", "危险确认删除")}}</button>
+    <form x-action method="post" id="sc-xa-hidden" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)' hidden>
+        <input type="hidden" name="mode" value="403">
+    </form>
+    <form x-action method="post" id="sc-xa-shared" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)' target="#sc-xa-res" host-status dirty-guard>
+        <input type="hidden" name="mode" value="field-error">
+    </form>
+    <form x-action method="post" id="sc-xa-danger" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)' hidden :confirm='t("scXADangerAsk", "确认删除演示条目？（取消零请求）")' danger>
+        <input type="hidden" name="mode" value="ok">
+    </form>
+    <form x-action method="post" id="sc-xa-denied" action="/showcase/denied" hidden confirm="Never rendered" danger>
+        <input type="hidden" name="id" value="0">
+    </form>
+    <p id="sc-xa-res" class="form-hint" data-write-result data-write-status role="status" hidden></p>
+</div>
+<p class="form-hint">{{t("scXAHint", "以上四种 x-action 均走真实 Jet 编译与回环模拟端点（零数据库写入）。")}}</p>

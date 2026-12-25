@@ -20,6 +20,7 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/view"
 	engine "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
 	"go_wp/pkg/view/ui"
@@ -158,7 +159,12 @@ func newShowcaseHandler() (http.Handler, error) {
 		vars.Set("lang", lang)
 		vars.Set("csrf_token", "showcase-csrf-token")
 		vars.Set("canAccess", func(string, string) bool { return true })
-		vars.Set("resource", func(string, string) any { return nil })
+		vars.Set("resource", func(u, method string) *view.Resource {
+			if method != http.MethodPost || strings.Contains(u, "denied") {
+				return nil
+			}
+			return &view.Resource{URL: u, Title: u}
+		})
 
 		items := make([]renderedItem, 0, len(catalog))
 		for _, spec := range catalog {
@@ -589,6 +595,12 @@ func makeTranslator(lang string) func(key, fallback string, args ...any) string 
 		"scGuardLabel":         "Guarded lid switch (Esc closes lid)",
 		"scGuardLidAria":       "Open protective lid",
 		"scGuardNote":          "Note: lids and motion only prevent misclicks; they never replace server authz or confirmations.",
+		"scXAInlineBtn":        "Inline action (200)",
+		"scXAHiddenBtn":        "Hidden external (403 to host)",
+		"scXASharedBtn":        "Shared host (422 to #sc-xa-res)",
+		"scXADangerBtn":        "Danger confirm delete",
+		"scXADangerAsk":        "Delete demo item? (Cancel sends zero requests)",
+		"scXAHint":             "All four x-action modes use real Jet compilation against loopback mock endpoints (zero DB writes).",
 	}
 	return func(key, fallback string, args ...any) string {
 		text := fallback
