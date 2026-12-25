@@ -157,6 +157,39 @@
             return;
         }
         if (box) {
+            const fieldEntries: Record<string, string> = Object.create(null);
+            let fieldCount = 0;
+            if (state.write && fragment && state.owner instanceof HTMLFormElement) {
+                for (const li of Array.from(fragment.querySelectorAll('li[data-error-field]'))) {
+                    const key = (li.getAttribute('data-error-field') || '').trim();
+                    const msg = (li.querySelector('[data-error-msg]')?.textContent || li.textContent || '').trim();
+                    if (key && msg) {
+                        fieldEntries[key] = msg;
+                        fieldCount++;
+                    }
+                }
+            }
+            if (fieldCount > 0 && state.owner instanceof HTMLFormElement) {
+                const headline = (fragment!.querySelector('p')?.textContent || message || '').trim();
+                const reqId = (fragment!.getAttribute?.('data-request-id') || fragment!.firstElementChild?.getAttribute?.('data-request-id') || fragment!.querySelector('small')?.textContent || '').trim();
+                const res = showFields(state.owner, fieldEntries, []);
+                feedback(box, headline, res.unmapped, true, res.items);
+                if (reqId) {
+                    const sm = document.createElement('small');
+                    sm.textContent = reqId;
+                    box.append(sm);
+                }
+                if (res.focus && revealControl(res.focus)) {
+                    res.focus.scrollIntoView?.({ block: 'nearest' });
+                    res.focus.focus();
+                } else if (typeof (box as HTMLElement).scrollIntoView === 'function') {
+                    (box as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                if (state.write && state.owner.isConnected) {
+                    state.owner.dispatchEvent(new CustomEvent('write:error', { bubbles: true, detail: { owner: state.owner } }));
+                }
+                return;
+            }
             if (fragment) box.replaceChildren(fragment);
             else box.textContent = message;
             (box as HTMLElement).hidden = false;
@@ -175,6 +208,9 @@
         if (!fragment || !box) {
             var detail = fragment ? ((fragment as Element).textContent || '').trim() : '';
             toast(detail || message);
+        }
+        if (state.write && state.owner.isConnected) {
+            state.owner.dispatchEvent(new CustomEvent('write:error', { bubbles: true, detail: { owner: state.owner } }));
         }
     }
 
@@ -569,6 +605,9 @@
                 focus.scrollIntoView?.({block:'nearest'});
                 focus.focus();
             } else state.errorBox?.scrollIntoView?.({block:'nearest'});
+            if (state.write && state.owner.isConnected) {
+                state.owner.dispatchEvent(new CustomEvent('write:error', { bubbles: true, detail: { owner: state.owner } }));
+            }
             return false;
         }
         // 结构写入必须收到真正的 HTML。不能用一句成功消息替代行、面板、附加区域或动态链接。

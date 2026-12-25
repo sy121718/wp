@@ -3,7 +3,7 @@
     {{if len(.Items) > 0}}
     <ul class="form-error-list">
         {{range _, it := .Items}}
-        <li>{{if it.Name}}{{it.Name}}：{{else if it.ID}}{{it.ID}}：{{end}}{{it.Message}}</li>
+        <li{{if it.ID}} data-error-field="{{it.ID}}"{{end}}>{{if it.Name}}<span data-error-label>{{it.Name}}</span>：{{else if it.ID}}<span data-error-label>{{it.ID}}</span>：{{end}}<span data-error-msg>{{it.Message}}</span></li>
         {{end}}
     </ul>
     {{end}}

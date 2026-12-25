@@ -226,3 +226,102 @@ test('Group B: 可点击错误摘要、跨折叠区与页签定位、禁展开�
         server.close();
     }
 });
+
+test('Group B (Fragment): 真实 failure.html HTML 错误片段（/admin/orders/create 形态）摘要定位、保留帮助与输入、成功链接不破坏', async () => {
+    const server = http.createServer((req, res) => {
+        if (req.url.startsWith('/static/js/ui/order_lines.js')) {
+            res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+            res.end(orderLinesJs);
+            return;
+        }
+        if (req.url === '/admin/orders/create' && req.method === 'POST') {
+            res.writeHead(422, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(`<div role="alert" data-ui-error data-request-id="req-ord-99">
+                <p>部分字段校验未通过</p>
+                <ul class="form-error-list">
+                    <li data-error-field="customerEmail"><span data-error-label>customerEmail</span>：<span data-error-msg>邮箱格式不正确</span></li>
+                    <li data-error-field="shippingTotal"><span data-error-label>shippingTotal</span>：<span data-error-msg>运费最多两位小数</span></li>
+                    <li data-error-field="items"><span data-error-label>items</span>：<span data-error-msg>至少添加一条商品明细</span></li>
+                </ul>
+                <small>req-ord-99</small>
+            </div>`);
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><style>${themeCss}\n${uiCss}</style></head>
+<body>
+<form id="ord-form" data-write method="post" action="/admin/orders/create" data-write-target="result" data-write-swap="innerHTML">
+  <div data-write-result role="status"></div>
+  <p class="form-hint" data-write-status role="status" hidden></p>
+  <input type="hidden" name="csrf_token" value="tok">
+  <div class="form-field">
+    <label for="order-new-email">客户邮箱</label>
+    <input id="order-new-email" name="customerEmail" type="text" value="bad-email">
+  </div>
+  <div class="form-field">
+    <label for="order-new-shipping-total">运费（元）</label>
+    <input id="order-new-shipping-total" name="shippingTotal" type="text" value="12.345" aria-describedby="ship-hint">
+    <span id="ship-hint" class="hint">按元填写</span>
+  </div>
+  <button type="submit" id="ord-submit">创建订单</button>
+</form>
+<script>${bundleJs}</script>
+</body></html>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => {
+            window.__toasts = 0;
+            const orig = window.WBUI && window.WBUI.toast;
+            if (orig) window.WBUI.toast = (...args) => { window.__toasts++; return orig.apply(this, args); };
+        });
+
+        await page.click('#ord-submit');
+        await page.waitForSelector('[data-error-summary]');
+
+        const state = await page.evaluate(() => ({
+            toasts: window.__toasts,
+            links: Array.from(document.querySelectorAll('.form-error-summary-link')).map(b => b.textContent.trim()),
+            unmapped: Array.from(document.querySelectorAll('.form-error-summary-unmapped')).map(li => li.textContent.trim()),
+            emailVal: document.getElementById('order-new-email').value,
+            shipVal: document.getElementById('order-new-shipping-total').value,
+            shipDesc: document.getElementById('order-new-shipping-total').getAttribute('aria-describedby') || '',
+            reqIdText: document.querySelector('[data-error-summary]')?.parentElement?.textContent || '',
+        }));
+        assert.equal(state.toasts, 0, 'HTML 片段有可见错误区时不得重复弹 toast');
+        assert.equal(state.emailVal, 'bad-email', '用户输入必须保留');
+        assert.equal(state.shipVal, '12.345', '用户输入必须保留');
+        assert.ok(state.shipDesc.includes('ship-hint'), '原帮助关联 aria-describedby 必须保留');
+        assert.ok(state.links.some(t => t.includes('邮箱格式不正确')), '应生成可点击邮箱错误摘要');
+        assert.ok(state.links.some(t => t.includes('运费最多两位小数')), '应生成可点击运费错误摘要');
+        assert.ok(state.unmapped.some(t => t.includes('至少添加一条商品明细')), '未映射 items 错误应保留可见');
+        assert.ok(state.reqIdText.includes('req-ord-99'), 'requestId 应保留');
+
+        // 点击运费错误摘要链接 -> 聚焦 #order-new-shipping-total；修改后清除自身错误且保留 ship-hint。
+        await page.evaluate(() => {
+            Array.from(document.querySelectorAll('.form-error-summary-link')).find(b => b.textContent.includes('运费最多两位小数')).click();
+        });
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'order-new-shipping-total');
+
+        await page.evaluate(() => {
+            const inp = document.getElementById('order-new-shipping-total');
+            inp.value = '12.50';
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        const afterEdit = await page.evaluate(() => ({
+            shipInvalid: document.getElementById('order-new-shipping-total').getAttribute('aria-invalid'),
+            shipDesc: document.getElementById('order-new-shipping-total').getAttribute('aria-describedby') || '',
+            emailInvalid: document.getElementById('order-new-email').getAttribute('aria-invalid'),
+        }));
+        assert.equal(afterEdit.shipInvalid, null);
+        assert.equal(afterEdit.shipDesc, 'ship-hint', '清除错误后必须完整恢复原帮助 aria-describedby');
+        assert.equal(afterEdit.emailInvalid, 'true', '未修改字段错误必须保留');
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});
