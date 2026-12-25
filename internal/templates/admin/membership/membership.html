@@ -87,9 +87,10 @@
         <div data-write-host>
         {{range _, r := .Tiers}}
         {{if !r.IsDefault}}
-        <form x-action method="post" :id='sprintf("tier-del-%s", r.ID)' action="/api/membership/tier/delete"
-              target="#tier-del-result"
-              t:confirm="tierDelConfirm|删除这个等级？等级上还挂着会员归属时无法删除。" reload>
+        <form id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
+              data-write-target="#tier-del-result" data-write-swap="innerHTML" data-write-reload
+              data-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="tierId" value="{{r.ID}}">
         </form>
