@@ -562,3 +562,124 @@ func TestResourceActionA0ScenariosAndDiagnostics(t *testing.T) {
 		}
 	}
 }
+
+func TestResourceActionBodyDuplicateHooksDiagnostic(t *testing.T) {
+	// 1) 正文直属或动态分支中的 data-write-result / data-write-status 必须编译报错并精确定位行号。
+	badCases := []struct {
+		name     string
+		src      string
+		wantAttr string
+		wantLine string
+	}{
+		{
+			name:     "direct-result",
+			src:      "<form x-action method=\"post\" action=\"/save\">\n\t<span data-write-result></span>\n</form>",
+			wantAttr: "data-write-result",
+			wantLine: ":2:",
+		},
+		{
+			name:     "direct-status",
+			src:      "<form x-action method=\"post\" action=\"/save\">\n\t<button type=\"submit\">ok</button>\n\t<div data-write-status role=\"status\"></div>\n</form>",
+			wantAttr: "data-write-status",
+			wantLine: ":3:",
+		},
+		{
+			name:     "branch-result",
+			src:      "<form x-action method=\"post\" action=\"/save\">\n{{if .Show}}\n\t<span data-write-result></span>\n{{end}}\n</form>",
+			wantAttr: "data-write-result",
+			wantLine: ":3:",
+		},
+		{
+			name:     "hidden-body-status",
+			src:      "<form x-action method=\"post\" id=\"h1\" action=\"/save\" hidden>\n\t<span data-write-status></span>\n</form>",
+			wantAttr: "data-write-status",
+			wantLine: ":2:",
+		},
+	}
+	for _, tc := range badCases {
+		_, err := ExpandAdminSugar("dup_"+tc.name+".html", tc.src)
+		if err == nil {
+			t.Errorf("%s: 应拒绝正文内重复 %s，但编译通过", tc.name, tc.wantAttr)
+			continue
+		}
+		msg := err.Error()
+		if !strings.Contains(msg, tc.wantAttr) || !strings.Contains(msg, tc.wantLine) {
+			t.Errorf("%s: 诊断应含 %q 与行号 %q，实际: %s", tc.name, tc.wantAttr, tc.wantLine, msg)
+		}
+	}
+
+	// 2) 合法写法必须保留：无正文、外部结果区、正文内独立 [data-write-host] 容器。
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("valid_hosts.html", `
+<form x-action method="post" id="ext-f" action="/save" target="#ext-out" hidden></form>
+<div id="ext-out" data-write-result></div>
+<form x-action method="post" id="nested-f" action="/save">
+	<button type="submit">主提交</button>
+	<div data-write-host>
+		<span data-write-status role="status" hidden></span>
+	</div>
+</form>
+<form x-action method="post" id="leaf-f" action="/save" label="提交"></form>
+`)
+	if err != nil {
+		t.Fatalf("合法外部结果区/独立嵌套宿主/叶子写法不应报错: %v", err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("resource", func(u, m string) *view.Resource { return &view.Resource{URL: u, Title: u} })
+	vars.Set("t", func(_, fb string, _ ...any) string { return fb })
+	vars.Set("csrf_token", "tok")
+	var out strings.Builder
+	if err = tpl.Execute(&out, vars, map[string]any{"csrf_token": "tok"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	nStart := strings.Index(got, `id="nested-f"`)
+	nForm := got[nStart : nStart+strings.Index(got[nStart:], `</form>`)]
+	if strings.Count(nForm, "data-write-result") != 1 {
+		t.Errorf("嵌套宿主不应影响主表单生成 1 份 data-write-result：%s", nForm)
+	}
+	if strings.Count(nForm, "data-write-status") != 2 {
+		t.Errorf("嵌套独立 [data-write-host] 的 status 与主表单 status 应各自保留一份：%s", nForm)
+	}
+}
+
+func TestResourceActionDangerConfirmDynamicFallback(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("danger_dyn.html", `
+<form x-action method="post" id="d-empty" action="/del" hidden :confirm=".Empty" danger><input type="hidden" name="id" value="1"></form>
+<form x-action method="post" id="d-space" action="/del" hidden :confirm=".Space" danger><input type="hidden" name="id" value="2"></form>
+<form x-action method="post" id="d-miss" action="/del" hidden :confirm=".Missing" danger><input type="hidden" name="id" value="3"></form>
+<form x-action method="post" id="d-ok" action="/del" hidden :confirm=".Valid" danger><input type="hidden" name="id" value="4"></form>
+`)
+	if err != nil {
+		t.Fatalf("动态 :confirm 搭配 danger 应允许编译（运行期兜底）: %v", err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("resource", func(u, m string) *view.Resource { return &view.Resource{URL: u, Title: u} })
+	vars.Set("t", func(key, fb string, _ ...any) string {
+		if key == "uiDangerAsk" {
+			return "兜底危险确认"
+		}
+		return fb
+	})
+	vars.Set("csrf_token", "tok")
+	var out strings.Builder
+	if err = tpl.Execute(&out, vars, map[string]any{
+		"Empty": "", "Space": "   \t\n ", "Missing": nil, "Valid": "确认删除订单 #4？", "csrf_token": "tok",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, id := range []string{"d-empty", "d-space", "d-miss"} {
+		st := strings.Index(got, `id="`+id+`"`)
+		seg := got[st : st+strings.Index(got[st:], `</form>`)]
+		if !strings.Contains(seg, `data-confirm="兜底危险确认"`) || !strings.Contains(seg, `data-confirm-danger`) {
+			t.Errorf("%s 动态空/空白/缺失确认文案必须输出兜底 data-confirm 与 data-confirm-danger：%s", id, seg)
+		}
+	}
+	st := strings.Index(got, `id="d-ok"`)
+	seg := got[st : st+strings.Index(got[st:], `</form>`)]
+	if !strings.Contains(seg, `data-confirm="确认删除订单 #4？"`) {
+		t.Errorf("d-ok 应保留有效动态确认文案：%s", seg)
+	}
+}
