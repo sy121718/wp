@@ -3364,6 +3364,14 @@ details[open] > summary::after { transform: rotate(0deg); }
         transform: translateY(6px) scale(0.96);
     }
 }
+[popover]:is(.wbs-menu, .wbms-panel, .wb-hover-card, .wb-menu-panel, .wb-popover-panel)[data-closing],
+.wb-confirm[data-closing],
+.wb-modal[data-closing],
+.drawer[data-closing],
+.drawer-mask[data-closing] {
+    pointer-events: none;
+}
+
 [popover]:is(.wbs-menu, .wbms-panel, .wb-hover-card, .wb-menu-panel, .wb-popover-panel):popover-open:where(:not([data-closing])) {
     opacity: 1;
     transform: translateY(0) scale(1);

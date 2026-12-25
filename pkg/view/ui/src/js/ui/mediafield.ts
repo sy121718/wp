@@ -192,6 +192,7 @@
             '        <button type="button" class="btn btn-sm" data-pick-next>›</button>',
             '        <span class="media-pick-multi" data-pick-multi hidden>',
             '          <span class="media-pick-count">已选 <b data-pick-count>0</b> 张</span>',
+            '          <button type="button" class="btn btn-sm btn-ghost" data-pick-clear>清空</button>',
             '          <button type="button" class="btn btn-sm btn-primary" data-pick-confirm disabled>确定</button>',
             '        </span>',
             '      </footer>',
@@ -206,6 +207,15 @@
         var treeSearch = wrap.querySelector<HTMLInputElement>('[data-pick-tree-search]');
         if (treeSearch) {
             treeSearch.addEventListener('input', renderTreeBox);
+        }
+        var clearPicked = wrap.querySelector<HTMLButtonElement>('[data-pick-clear]');
+        if (clearPicked) {
+            clearPicked.addEventListener('click', function () {
+                state.picked = [];
+                pickedItems = {};
+                syncPickedCells();
+                syncMultiBar();
+            });
         }
         var confirm = wrap.querySelector<HTMLButtonElement>('[data-pick-confirm]');
         if (confirm) {
@@ -247,14 +257,31 @@
             if (state.paging?.HasNext) { state.page = state.paging.NextPage; loadGrid(); }
         });
         var search = wrap.querySelector<HTMLInputElement>('[data-pick-search]')!;
-        var timer: number | undefined;
-        search.addEventListener('input', function () {
-            clearTimeout(timer);
-            timer = setTimeout(function () {
+        var composing = false;
+        var scheduleSearch = function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () {
                 state.search = search.value.trim();
                 state.page = 1;
                 loadGrid();
             }, 250);
+        };
+        search.addEventListener('compositionstart', function () { composing = true; });
+        search.addEventListener('compositionend', function () {
+            composing = false;
+            scheduleSearch();
+        });
+        search.addEventListener('input', function () {
+            if (composing) { return; }
+            scheduleSearch();
+        });
+        search.addEventListener('keydown', function (e) {
+            if (composing || e.isComposing) { return; }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeModal();
+            }
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && modal && !modal.hidden) { closeModal(); }
@@ -267,6 +294,7 @@
     // 单选（封面图 / 富文本插图）行为不变。
     function openModal(onPick: MediaPickFn, opts?: WBMediaPickerOptions): void {
         if (!modal) { modal = buildModal(); }
+        lastOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         pickHandler = onPick;
         state.multi = !!(opts && opts.multi);
         // 文件类型过滤：默认只看图片（绝大多数字段要的就是图），
@@ -288,6 +316,9 @@
         renderDetail(null);
         loadTree();
         loadGrid();
+        if (search) {
+            try { search.focus({ preventScroll: true }); } catch (_) { search.focus(); }
+        }
     }
 
     function readCSRFToken(): string {
@@ -392,12 +423,23 @@
     }
 
     function closeModal(): void {
+        clearTimeout(searchTimer);
+        searchTimer = undefined;
+        if (gridAbort) { gridAbort.abort(); gridAbort = null; }
+        gridReqSeq += 1;
         if (modal) { modal.hidden = true; }
         renderDetail(null);
         pickHandler = null;
+        if (lastOpener && lastOpener.isConnected) {
+            try { lastOpener.focus({ preventScroll: true }); } catch (_) { lastOpener.focus(); }
+        }
+        lastOpener = null;
     }
 
     var gridReqSeq = 0;
+    var gridAbort: AbortController | null = null;
+    var searchTimer: number | undefined;
+    var lastOpener: HTMLElement | null = null;
 
     function loadGrid(): void {
         if (!modal) { return; }
@@ -406,6 +448,9 @@
         var prev = modal.querySelector<HTMLButtonElement>('[data-pick-prev]')!;
         var next = modal.querySelector<HTMLButtonElement>('[data-pick-next]')!;
         prev.disabled = next.disabled = true;
+        if (gridAbort) { gridAbort.abort(); gridAbort = null; }
+        var ac = typeof AbortController === 'function' ? new AbortController() : null;
+        gridAbort = ac;
         var seq = ++gridReqSeq;
         grid.innerHTML = '<p class="media-pick-empty">…</p>';
         if (!Number.isSafeInteger(state.page) || !Number.isSafeInteger(state.limit) ||
@@ -415,7 +460,7 @@
         if (state.fileType && state.fileType !== 'all') params.file_type = state.fileType;
         if (state.search) params.search = state.search;
         if (state.categoryId) params.category_id = `${BigInt(state.categoryId)}`;
-        fetch(listPath + '?' + new URLSearchParams(params), { credentials: 'same-origin', redirect: 'error' })
+        fetch(listPath + '?' + new URLSearchParams(params), { credentials: 'same-origin', redirect: 'error', signal: ac ? ac.signal : undefined })
             .then(WBUI.writeBase!.readJSON)
             .then(function (j) {
                 if (seq !== gridReqSeq) { return; }
@@ -493,9 +538,24 @@
                 });
                 info.textContent = paging.Total + ' 张 · 第 ' + paging.Page + '/' + paging.Pages + ' 页';
             })
-            .catch(function () {
+            .catch(function (err) {
                 if (seq !== gridReqSeq) { return; }
-                grid.innerHTML = '<p class="media-pick-empty">媒体库加载失败</p>';
+                if (err && (err as { name?: string }).name === 'AbortError') { return; }
+                grid.innerHTML = '';
+                var errWrap = document.createElement('div');
+                errWrap.className = 'media-pick-empty';
+                errWrap.setAttribute('role', 'alert');
+                var errMsg = document.createElement('p');
+                errMsg.textContent = '媒体库加载失败';
+                var retryBtn = document.createElement('button');
+                retryBtn.type = 'button';
+                retryBtn.className = 'btn btn-sm';
+                retryBtn.setAttribute('data-pick-retry', '');
+                retryBtn.textContent = '重试';
+                retryBtn.addEventListener('click', function () { loadGrid(); });
+                errWrap.appendChild(errMsg);
+                errWrap.appendChild(retryBtn);
+                grid.appendChild(errWrap);
             });
     }
 

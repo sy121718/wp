@@ -353,9 +353,19 @@
             e.preventDefault();
             choose(parseInt(li.dataset.index || '0', 10));
         }
-        function searchOnInput() { applyFilter(searchInput.value); }
+        var searchComposing = false;
+        function searchOnInput() {
+            if (searchComposing) { return; }
+            applyFilter(searchInput.value);
+        }
+        function searchOnCompositionStart() { searchComposing = true; }
+        function searchOnCompositionEnd() {
+            searchComposing = false;
+            applyFilter(searchInput.value);
+        }
         function searchOnClick(e: Event) { e.stopPropagation(); }
         function searchOnKeydown(e: KeyboardEvent) {
+            if (searchComposing || e.isComposing) { return; }
             switch (e.key) {
             case 'ArrowDown': e.preventDefault(); highlight(active + 1, 1); break;
             case 'ArrowUp': e.preventDefault(); highlight(active - 1, -1); break;
@@ -368,6 +378,8 @@
         trigger.addEventListener('keydown', triggerKeydown);
         menu.addEventListener('click', menuClick);
         searchInput.addEventListener('input', searchOnInput);
+        searchInput.addEventListener('compositionstart', searchOnCompositionStart);
+        searchInput.addEventListener('compositionend', searchOnCompositionEnd);
         searchInput.addEventListener('click', searchOnClick);
         searchInput.addEventListener('keydown', searchOnKeydown);
         // label[for] 点击会把焦点交给被隐藏的原生 select，转给可见触发器。
@@ -656,7 +668,25 @@
             emitChange('toggle');
         }
         function onSynced() { committedSnap = snapshot(); }
-        function onSearchInput() { applyFilter(); }
+        var multiComposing = false;
+        function onSearchInput() {
+            if (multiComposing) { return; }
+            applyFilter();
+        }
+        function onSearchCompositionStart() { multiComposing = true; }
+        function onSearchCompositionEnd() {
+            multiComposing = false;
+            applyFilter();
+        }
+        function onSearchKeydown(e: KeyboardEvent) {
+            if (multiComposing || e.isComposing) { return; }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                close();
+                trigger!.focus();
+            }
+        }
         function onTriggerKeydown(e: KeyboardEvent) {
             if (e.key !== 'Enter' && e.key !== ' ') { return; }
             var t = e.target as Element | null;
@@ -671,7 +701,12 @@
         trigger.addEventListener('keydown', onTriggerKeydown);
         boxes.forEach(function (box) { box.addEventListener('change', onBoxChange); });
         root.addEventListener('wb:multiselect:synced', onSynced);
-        if (searchEl) { searchEl.addEventListener('input', onSearchInput); }
+        if (searchEl) {
+            searchEl.addEventListener('input', onSearchInput);
+            searchEl.addEventListener('compositionstart', onSearchCompositionStart);
+            searchEl.addEventListener('compositionend', onSearchCompositionEnd);
+            searchEl.addEventListener('keydown', onSearchKeydown);
+        }
 
         sync();
         syncSearchVisibility();
@@ -685,7 +720,12 @@
                 trigger!.removeEventListener('keydown', onTriggerKeydown);
                 boxes.forEach(function (box) { box.removeEventListener('change', onBoxChange); });
                 root.removeEventListener('wb:multiselect:synced', onSynced);
-                if (searchEl) { searchEl.removeEventListener('input', onSearchInput); }
+                if (searchEl) {
+                    searchEl.removeEventListener('input', onSearchInput);
+                    searchEl.removeEventListener('compositionstart', onSearchCompositionStart);
+                    searchEl.removeEventListener('compositionend', onSearchCompositionEnd);
+                    searchEl.removeEventListener('keydown', onSearchKeydown);
+                }
                 multiInstances.delete(root);
             }
         });
