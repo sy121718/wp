@@ -97,7 +97,9 @@
 
         {{if canStatus}}
         {{range _, b := .Bots}}
-        <form x-action method="post" :id='sprintf("bot-status-%s", b.ID)' action="/api/imbot/bot/status" reload>
+        <form data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{b.ID}}">
             <input type="hidden" name="status" value="{{if b.Status == 1}}0{{else}}1{{end}}">
             <div data-write-result hidden></div>
@@ -108,7 +110,9 @@
 
         {{if canDel}}
         {{range _, b := .Bots}}
-        <form x-action method="post" :id='sprintf("bot-del-%s", b.ID)' action="/api/imbot/bot/delete" reload>
+        <form data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{b.ID}}">
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -173,7 +177,9 @@
 
         {{if canBindDel}}
         {{range _, bd := .Bindings}}
-        <form x-action method="post" :id='sprintf("bind-del-%s", bd.ID)' action="/api/imbot/binding/delete" reload>
+        <form data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{bd.ID}}">
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

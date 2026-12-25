@@ -79,7 +79,9 @@
 
         {{if canRun}}
         {{range _, j := .Jobs}}
-        <form x-action method="post" :id='sprintf("report-run-%s", j.ID)' action="/api/imbot/report/run" reload>
+        <form data-write id="report-run-{{j.ID}}" method="post" action="/api/imbot/report/run" class="hidden-form"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
             <div data-write-result hidden></div>
@@ -90,7 +92,9 @@
 
         {{if canDel}}
         {{range _, j := .Jobs}}
-        <form x-action method="post" :id='sprintf("report-del-%s", j.ID)' action="/api/imbot/report/delete" reload>
+        <form data-write id="report-del-{{j.ID}}" method="post" action="/api/imbot/report/delete" class="hidden-form"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
             <div data-write-result hidden></div>
