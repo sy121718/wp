@@ -27,7 +27,7 @@ func TestAuditPublicationReportsOrphanArtifacts(t *testing.T) {
 	writeArtifactDir(t, root, orphanHash)
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/audit", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -35,9 +35,9 @@ func TestAuditPublicationReportsOrphanArtifacts(t *testing.T) {
 	}
 	if err = db.Exec(`INSERT INTO page_artifacts (
 		id, page_id, version, source_document, page_document_schema_version, source_hash,
-		build_input_manifest, build_input_hash, artifact_provider, artifact_key, artifact_hash,
+		build_input_hash, artifact_provider, artifact_key, artifact_hash,
 		compiler_version, registry_version, manifest, payload_state, note, created_by, create_time, lang
-	) VALUES (gen_random_uuid(), ?, 1, '{}'::jsonb, 1, 'src', '{}'::jsonb, 'bih', 'local', 'key-1', ?,
+	) VALUES (gen_random_uuid(), ?, 1, '{}'::jsonb, 1, 'src', 'bih', 'local', 'key-1', ?,
 		'v1', 'r1', '{}'::jsonb, 'available', '', gen_random_uuid(), now(), 'zh-CN')`, page.ID, ownedHash).Error; err != nil {
 		t.Fatalf("插入产物行失败: %v", err)
 	}

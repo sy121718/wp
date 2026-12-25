@@ -185,3 +185,37 @@ func TestPublishRecordPageUnknownProject(t *testing.T) {
 		t.Fatal("未知工程应报错")
 	}
 }
+
+func TestPublishRecordPageExcludesSoftDeletedInstances(t *testing.T) {
+	f := newDetailFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	retiredID := f.createProduct(t, "已退役商品", "pub-retired", "实例已软删", 10, 20)
+	inst := f.publish(t, retiredID, "/products/pub-retired")
+	if err := f.db.Exec(
+		`UPDATE presentation_instances SET active_artifact_id = NULL, deleted_at = now() WHERE id = ?`,
+		inst.ID,
+	).Error; err != nil {
+		t.Fatalf("软删实例失败: %v", err)
+	}
+	view, err := f.products.QueryPublishRecords(ctx, &productdto.ProductPublishRecordPageReq{ProjectID: f.projectID})
+	if err != nil {
+		t.Fatalf("查询发布记录页失败: %v", err)
+	}
+	if view.Total != 1 || len(view.Records) != 1 {
+		t.Fatalf("期望 1 条商品记录，实际 %+v", view)
+	}
+	row := view.Records[0]
+	if row.HasInstance || row.Online || len(row.Langs) != 0 {
+		t.Fatalf("软删实例不应污染商品发布状态: %+v", row)
+	}
+	noneView, err := f.products.QueryPublishRecords(ctx, &productdto.ProductPublishRecordPageReq{ProjectID: f.projectID, Status: "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if noneView.Total != 1 || len(noneView.Records) != 1 || noneView.Records[0].ProductID != retiredID {
+		t.Fatalf("status=none 应命中仅含软删实例的商品: %+v", noneView)
+	}
+}

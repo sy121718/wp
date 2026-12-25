@@ -106,7 +106,8 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 // enableWorkerQueue 启动 asynq worker（run_worker=true），无 Redis 则跳过。
 func enableWorkerQueue(t *testing.T, f *fixture) {
 	t.Helper()
-	// 独立 Redis DB，避免与同包其它用例（共享 db 0）的任务互相抢消费。
+	// 独立 Redis DB，避免与同包其它用例互相抢消费或 TaskID 冲突。
+	flushQueueTestRedisDB(t, 15)
 	if err := queue.Init(queue.Config{
 		Provider:    "asynq",
 		Concurrency: 1,
@@ -115,6 +116,9 @@ func enableWorkerQueue(t *testing.T, f *fixture) {
 	}); err != nil {
 		t.Skipf("本地 Redis 不可用，跳过队列 worker 用例: %v", err)
 	}
-	t.Cleanup(func() { _ = queue.Shutdown() })
+	t.Cleanup(func() {
+		_ = queue.Shutdown()
+		flushQueueTestRedisDB(t, 15)
+	})
 	_ = f
 }

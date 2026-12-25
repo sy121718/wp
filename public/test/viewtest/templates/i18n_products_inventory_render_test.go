@@ -388,7 +388,7 @@ func TestGroupDPurchasesPageRenders(t *testing.T) {
 			"ReceivedAt": "2026-01-01", "ReceiptCode": "RC-1", "KindLabel": "采购收货",
 			"OrderCode": "PO-1", "SourceName": "苏州通达", "SourceTypeLabel": "外部供应商",
 			"WarehouseName": "苏州仓", "SKUCode": "SKU1", "Quantity": "1", "UnitPrice": "8.00",
-			"CostUpdated": true, "OperatorID": "u1",
+			"OperatorID": "u1",
 		}},
 	})
 

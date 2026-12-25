@@ -47,6 +47,9 @@ END $$ LANGUAGE plpgsql`).Error; err != nil {
 		_ = db.Exec("DROP TRIGGER IF EXISTS trg_block_content_object_delete ON content_objects").Error
 		_ = db.Exec("DROP FUNCTION IF EXISTS t_block_content_object_delete()").Error
 	})
+	svc.Link(artifactservice.ArtifactLinkDeps{ExternalContent: func(context.Context, []string) ([]string, error) {
+		return nil, nil
+	}})
 
 	res, err := svc.GarbageCollectContentObjects(ctx, gcReq(false))
 	if err != nil {
@@ -117,6 +120,9 @@ END $$ LANGUAGE plpgsql`).Error; err != nil {
 		_ = db.Exec("DROP TRIGGER IF EXISTS trg_block_recheck_delete ON content_objects").Error
 		_ = db.Exec("DROP FUNCTION IF EXISTS t_block_recheck_delete()").Error
 	})
+	svc.Link(artifactservice.ArtifactLinkDeps{ExternalContent: func(context.Context, []string) ([]string, error) {
+		return nil, nil
+	}})
 
 	res, err := svc.GarbageCollectContentObjects(ctx, gcReq(false))
 	if err != nil {

@@ -101,7 +101,7 @@ func TestPageCreateThemeMerge(t *testing.T) {
 		t.Fatalf("创建主题失败: %v", err)
 	}
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/merged", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
@@ -147,12 +147,12 @@ func TestPageCreateThemeBrokenSettings(t *testing.T) {
 	db, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	themeID := "8f2c9d0e-1a2b-3c4d-8e9f-0a1b2c3d4e5f"
-	if err := db.Exec(`INSERT INTO themes (id, project_id, name, settings, is_active, create_time, update_time)
-		VALUES (?, ?, '坏主题', '[1,2,3]', true, now(), now())`, themeID, projectID).Error; err != nil {
+	if err := db.Exec(`INSERT INTO themes (id, project_id, name, settings, create_time, update_time)
+		VALUES (?, ?, '坏主题', '[1,2,3]', now(), now())`, themeID, projectID).Error; err != nil {
 		t.Fatalf("插入非法主题失败: %v", err)
 	}
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/broken-theme", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {

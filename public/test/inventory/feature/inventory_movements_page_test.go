@@ -25,7 +25,7 @@ func newMovementsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, VariantOptions: f.variantOptions})
 	engine.Page().GET("/admin/inventory/movements", handle.InventoryMovementsPage)
 	if err := engine.Group("/admin/inventory/movements").BindViews(); err != nil {
 		t.Fatal(err)

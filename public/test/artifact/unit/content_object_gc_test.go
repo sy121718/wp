@@ -75,6 +75,10 @@ func TestContentObjectGCDeletesOrphansKeepsReferenced(t *testing.T) {
 		t.Fatalf("预演应列出 2 条候选: %d", len(preview.Items))
 	}
 
+	svc.Link(artifactservice.ArtifactLinkDeps{ExternalContent: func(context.Context, []string) ([]string, error) {
+		return nil, nil
+	}})
+
 	res, err := svc.GarbageCollectContentObjects(ctx, gcReq(false))
 	if err != nil {
 		t.Fatalf("回收失败: %v", err)

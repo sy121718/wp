@@ -35,7 +35,7 @@ func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.Use(func(c *web.Ctx) {
 
 	})
-	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, VariantOptions: f.variantOptions})
 	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage)
 	if err := engine.Group("/admin/inventory/stock").BindViews(); err != nil {
 		t.Fatal(err)
@@ -266,7 +266,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = pkgcasbin.Close() })
 
-	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, VariantOptions: f.variantOptions})
 	newEngine := func(userID any) *web.Router {
 		e := web.New(nil)
 		e.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))

@@ -68,7 +68,25 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.GET("/admin/inventory/purchases/return-form", handle.PurchaseReturnForm).Fragment()
 	engine.POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
-	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
+	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{
+		Projects: f.projects,
+		VariantOptions: func(ctx context.Context, projectID string) ([]inventoryhttp.VariantOptionItem, error) {
+			if f.products == nil {
+				return nil, nil
+			}
+			opts, err := f.products.ListAllVariantOptions(ctx, projectID)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]inventoryhttp.VariantOptionItem, 0, len(opts))
+			for _, o := range opts {
+				out = append(out, inventoryhttp.VariantOptionItem{
+					VariantID: o.VariantID, ProductID: o.ProductID, SKUCode: o.SKUCode, ProductName: o.ProductName,
+				})
+			}
+			return out, nil
+		},
+	})
 	engine.GET("/admin/inventory/movements", pageview.Slot("admin/inventory/inventory_movements.html", pageview.RenderPage), pageHandle.InventoryMovementsPage)
 	for _, prefix := range []string{"/admin/inventory/purchases", "/admin/inventory/movements"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {

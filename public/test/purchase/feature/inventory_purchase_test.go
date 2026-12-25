@@ -575,9 +575,6 @@ func TestPurchaseHistoryBySKU(t *testing.T) {
 		}
 		kinds[h.Kind] = true
 		prices[h.UnitPrice] = true
-		if !h.CostUpdated {
-			t.Fatalf("进货历史应标记成本价已写回：%+v", h)
-		}
 	}
 	if !kinds[purchaseenums.ReceiptKindPurchase] || !kinds[purchaseenums.ReceiptKindProduction] {
 		t.Fatalf("进货历史应同时覆盖采购收货与生产入库：%+v", kinds)

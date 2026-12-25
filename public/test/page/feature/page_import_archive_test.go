@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -84,7 +83,9 @@ print(json.dumps(m.archive_doc("category","分类",sys.argv[2]),ensure_ascii=Fal
 	if err != nil {
 		t.Fatal(err)
 	}
-	locator := svc.(pagecontract.PublishedPageLocator)
+	locator := svc.(interface {
+		PublishedPagePath(context.Context, string, string, string) (string, error)
+	})
 	compile := func(resolve func(string) (string, error)) (*builder.CompiledPage, error) {
 		return builder.Compile(page, builder.WithComponentSet(set), builder.WithProjectID(projectID), builder.WithLanguage("zh-CN"), builder.WithCompileMode(builder.CompileModePublish), builder.WithCollectionResolver(importedArchiveProducts{}), builder.WithPublishedActionPaths(resolve, nil))
 	}

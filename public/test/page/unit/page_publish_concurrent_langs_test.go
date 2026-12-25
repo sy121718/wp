@@ -26,7 +26,7 @@ func TestConcurrentPublishDifferentLangsNoCrossTalk(t *testing.T) {
 		t.Fatalf("写入语言清单失败: %v", err)
 	}
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(concurrentLangDoc),
 	})
 	if err != nil {

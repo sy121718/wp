@@ -76,17 +76,15 @@ var rawSQLAllowedList = []rawSQLEntry{
 	},
 	{
 		File: "internal/module/knowledge/model/knowledge_model.go",
-		Max:  2,
-		Reason: "pgvector 的向量字面量必须显式 ?::vector 转型（GORM 的 Create/Updates 无法绑定 vector 类型），" +
-			"余弦距离排序 e.embedding <=> ?::vector 也没有 GORM 链式表达；insert 与 search 各一处，其余仍是 GORM 链",
+		Max:  4,
+		Reason: "pgvector 的向量字面量必须显式 ?::vector 转型（GORM 无法绑定 vector 类型），" +
+			"余弦距离排序 e.embedding <=> ?::vector 也无 GORM 链式表达；另有两处向量批量/顾问锁操作",
 	},
 	{
 		File: "internal/module/build/model/build_model.go",
-		Max:  1,
-		Reason: "ReclaimStale 的回收语句：CTE 里的候选 SELECT 带 FOR UPDATE SKIP LOCKED（锁的是候选行），" +
-			"外层 UPDATE … FROM stale s 再按 CTE 的 has_pending 列**逐行**决定 status / started_at / completed_at / error_message。" +
-			"GORM 无 CTE API，且 Updates 只能写统一值；把 CASE 表达式塞进值位置能表达分支，" +
-			"但 UPDATE 上无法保留 SKIP LOCKED（PG 的 FOR UPDATE 只对 SELECT 有效）—— 去掉它就从「跳过被锁行」退化成「等锁」，语义不等价",
+		Max:  2,
+		Reason: "两处不可 GORM 化：① inWorkerScope 的 SELECT set_config('app.build_worker', 'true', true) 设置事务级 RLS GUC；" +
+			"② ReclaimStale 的 CTE FOR UPDATE SKIP LOCKED + UPDATE … FROM 逐行状态回收",
 	},
 	{
 		File: "internal/module/correction/model/correction_model.go",
@@ -97,13 +95,65 @@ var rawSQLAllowedList = []rawSQLEntry{
 			"必须与更正版本行落在同一个事务里，不能拆成裸连接或另开事务",
 	},
 	{
-		File: "internal/module/inventory/model/inventory_sku_model.go",
+		File: "internal/module/analytics/model/analytics_rollup_model.go",
+		Max:  1,
+		Reason: "汇总与明细保留期混合窗口查询使用 NOT EXISTS + (d.day::timestamp AT TIME ZONE 'UTC') 精确按日 UTC 边界判断，GORM 无法表达",
+	},
+	{
+		File: "internal/module/analytics/model/site_analytics_rollup_model.go",
+		Max:  1,
+		Reason: "站点级汇总与明细保留期混合窗口查询使用 NOT EXISTS + (d.day::timestamp AT TIME ZONE 'UTC') 精确按日 UTC 边界判断，GORM 无法表达",
+	},
+	{
+		File: "internal/module/blueprint/model/blueprint_model.go",
+		Max:  1,
+		Reason: "TransactionPublicScoped 的 SELECT set_config('app.blueprint_scope', 'public', true) 设置事务级 RLS GUC，无表无 Entity 可映射",
+	},
+	{
+		File: "internal/module/media/model/file_category_model.go",
+		Max:  1,
+		Reason: "LockTreeTx 的 SELECT pg_advisory_xact_lock(hashtext('sys_file_category_tree')::bigint) 为 PG 事务级顾问锁，GORM 无对应表达",
+	},
+	{
+		File: "internal/module/media/model/media_variant_model.go",
+		Max:  1,
+		Reason: "LockAttachmentTx 的 SELECT pg_advisory_xact_lock(hashtext('sys_media_variant'), hashtext(?)) 为 PG 事务级顾问锁，GORM 无对应表达",
+	},
+	{
+		File: "internal/module/order/model/order_shipment_model.go",
 		Max:  2,
-		Reason: "RebuildDailyOutTx 的当日汇总幂等重建：先 DELETE 当日桶、再 INSERT … SELECT 按流水聚合。" +
-			"INSERT … SELECT 里的 gen_random_uuid() 逐行生成主键、以及 " +
-			"((create_time AT TIME ZONE 'UTC')::date) 分桶表达式都无法用 GORM Create 表达" +
-			"（Create 只能写定值行、不能从另一张表选行；::date 也不能交给 GORM 的时区分桶）；" +
-			"且必须保持单事务内的「先删后建」原子性，拆成逐行写就会在中间态被读到空桶",
+		Reason: "NextShipmentSeqTx 两处：① pg_advisory_xact_lock(hashtextextended(?, 0)) 顾问锁；" +
+			"② SUBSTRING(... FROM CAST(? AS integer)) + POSIX 正则 ~ '^[0-9]+$' 提取最大序号",
+	},
+	{
+		File: "internal/module/presentation/model/presentation_template_refs_model.go",
+		Max:  1,
+		Reason: "F027 由组合根下沉的 ListReferencedArtifactHashesTx：CROSS JOIN LATERAL jsonb_each_text(pa.manifest -> 'files') 反查活跃产物引用哈希，GORM 无 LATERAL jsonb_each_text 表达",
+	},
+	{
+		File: "internal/module/project/model/theme_template_ref_tx.go",
+		Max:  1,
+		Reason: "F027 由组合根下沉的 ListThemeTemplateRefsTx：CROSS JOIN LATERAL + UNION ALL + jsonb_each_text(t.settings->'slotTemplates') 反查主题结构模板槽位引用，GORM 无等价链式表达",
+	},
+	{
+		File: "internal/module/purchase/model/purchase_model.go",
+		Max:  1,
+		Reason: "跨三表 UNION + jsonb_array_elements_text(attachment_ids) + jsonb_build_array(?::text) @> 统计附件引用数，GORM 无等价链式表达",
+	},
+	{
+		File: "internal/module/seo/model/seo_budget_model.go",
+		Max:  1,
+		Reason: "SaveBudget 的 INSERT ... ON CONFLICT DO UPDATE ... WHERE reserved_amount + spent_amount <= EXCLUDED.limit_amount 条件冲突更新，GORM clause.OnConflict 不支持 DO UPDATE WHERE 守卫",
+	},
+	{
+		File: "internal/module/seo/model/seo_crawl_model.go",
+		Max:  1,
+		Reason: "CreateCrawlRunIfIdle 的 SELECT pg_advisory_xact_lock(hashtextextended('seo_crawl:' || ?, 0)) 为 PG 事务级顾问锁，GORM 无对应表达",
+	},
+	{
+		File: "internal/module/seo/model/seo_sync_model.go",
+		Max:  1,
+		Reason: "ReplaceCollection 的 INSERT ... ON CONFLICT DO UPDATE ... RETURNING id 原子获取锁定行主键，GORM OnConflict 无法与 RETURNING id 稳定组合",
 	},
 }
 

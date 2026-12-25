@@ -30,7 +30,7 @@ func TestPageLangShortCodeConflictFailsFast(t *testing.T) {
 		projectdto.LocaleItem{Lang: "zh-Hant"},
 	)
 	_, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(headingDocument),
 	})
 	if err == nil {

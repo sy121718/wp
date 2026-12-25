@@ -54,6 +54,15 @@ func TestPublicVariantData(t *testing.T) {
 	if _, err := f.products.Update(ctx, &productdto.UpdateReq{ID: productID, Status: &published}); err != nil {
 		t.Fatal(err)
 	}
+	f.publish(t, productID, "/products/public-data")
+	if err := f.db.Exec(
+		`INSERT INTO site_publish_targets (project_id, site_id, entity_type, entity_id, enabled, revision, create_time, update_time) `+
+			`VALUES (?, ?, 'product', ?, true, 1, now(), now()) `+
+			`ON CONFLICT (site_id, entity_type, entity_id) DO UPDATE SET enabled = true, update_time = now()`,
+		f.projectID, f.siteID, productID,
+	).Error; err != nil {
+		t.Fatalf("写入商品投放关系失败: %v", err)
+	}
 	product, err := f.products.Get(ctx, &productdto.GetReq{ID: productID, ProjectID: f.projectID})
 	if err != nil {
 		t.Fatal(err)
@@ -135,6 +144,16 @@ func TestPublicVariantData(t *testing.T) {
 		t.Fatalf("跨工程不得返回事实: %+v", cross)
 	}
 	read(f.projectID, "not-a-uuid", 400)
+	// 同工程双站隔离：未投放到站 B 的商品在站 B 请求必须返回 Known=false。
+	siteB := uuid.NewString()
+	if err := f.db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+		VALUES (?, ?, 'site-b', '同工程站B', 'active', false, now(), now())`, siteB, f.projectID).Error; err != nil {
+		t.Fatalf("建同工程第二站点失败: %v", err)
+	}
+	hosts["example.com"] = projectdto.HostBinding{ProjectID: f.projectID, SiteID: siteB}
+	if crossSite := read(f.projectID, id, 200); len(crossSite) != 1 || crossSite[0].Known || crossSite[0].Price != nil || crossSite[0].Available != nil {
+		t.Fatalf("同工程未投放站点不得返回变体事实: %+v", crossSite)
+	}
 	delete(hosts, "example.com")
 	read(f.projectID, id, 404)
 	hosts["example.com"] = projectdto.HostBinding{ProjectID: f.projectID, SiteID: f.siteID}

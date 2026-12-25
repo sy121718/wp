@@ -13,9 +13,9 @@ func TestArtifactEnsureRecordNewCreates(t *testing.T) {
 	svc := newService(t)
 	ctx := context.Background()
 
-	res, err := svc.EnsureRecord(ctx, validReq())
+	res, err := svc.Record(ctx, validReq())
 	if err != nil {
-		t.Fatalf("EnsureRecord 新建失败: %v", err)
+		t.Fatalf("Record 新建失败: %v", err)
 	}
 	if res.ID != testArtifactID {
 		t.Fatalf("ID 不一致: %s", res.ID)
@@ -33,9 +33,9 @@ func TestArtifactEnsureRecordExistingHashReturns(t *testing.T) {
 	ctx := context.Background()
 
 	first := mustRecord(t, svc, validReq())
-	again, err := svc.EnsureRecord(ctx, validReq())
+	again, err := svc.Record(ctx, validReq())
 	if err != nil {
-		t.Fatalf("EnsureRecord 已存在应幂等返回: %v", err)
+		t.Fatalf("Record 已存在应幂等返回: %v", err)
 	}
 	if again.ID != first.ID {
 		t.Fatalf("已存在记录应返回原 ID: %s vs %s", again.ID, first.ID)
@@ -60,9 +60,9 @@ func TestArtifactEnsureRecordRebuildSameVersion(t *testing.T) {
 	reqB.CompilerVersion = "internal-builder-v2"
 	reqB.Manifest = json.RawMessage(`{"canonicalPath":"/v2.html","files":{"bundle.js":"hash-bundle-b"}}`)
 
-	rebuilt, err := svc.EnsureRecord(ctx, reqB)
+	rebuilt, err := svc.Record(ctx, reqB)
 	if err != nil {
-		t.Fatalf("EnsureRecord 重建失败: %v", err)
+		t.Fatalf("Record 重建失败: %v", err)
 	}
 
 	if rebuilt.ID == first.ID {
@@ -94,7 +94,7 @@ func TestArtifactEnsureRecordRebuildSameVersion(t *testing.T) {
 
 func TestArtifactEnsureRecordNilRequest(t *testing.T) {
 	svc := newService(t)
-	_, err := svc.EnsureRecord(context.Background(), nil)
+	_, err := svc.Record(context.Background(), nil)
 	requireErrMsg(t, err, artifactenums.ErrInvalidArtifact)
 }
 
@@ -109,7 +109,7 @@ func TestArtifactEnsureRecordRebuildInvalidManifest(t *testing.T) {
 	reqBad.ArtifactHash = artifactHashV2
 	reqBad.Manifest = json.RawMessage(`not-json`)
 
-	_, err := svc.EnsureRecord(ctx, reqBad)
+	_, err := svc.Record(ctx, reqBad)
 	requireErrMsg(t, err, artifactenums.ErrInvalidArtifact)
 
 	detail, err := svc.DetailByID(ctx, &artifactdto.DetailByIDReq{ID: testArtifactID})
@@ -132,7 +132,7 @@ func TestArtifactEnsureRecordRebuildDedupesSharedHash(t *testing.T) {
 	reqC.ArtifactHash = "hash-c"
 	reqC.Manifest = json.RawMessage(`{"canonicalPath":"/c.html","files":{"x.js":"H3","y.js":"H3"}}`)
 
-	rebuilt, err := svc.EnsureRecord(ctx, reqC)
+	rebuilt, err := svc.Record(ctx, reqC)
 	if err != nil {
 		t.Fatalf("重复内容哈希应去重成功，不应报错: %v", err)
 	}
@@ -155,8 +155,8 @@ func TestArtifactEnsureRecordRebuildUsesContentHashValue(t *testing.T) {
 	reqB.ArtifactID = testArtifactID2
 	reqB.ArtifactHash = artifactHashV2
 	reqB.Manifest = json.RawMessage(`{"canonicalPath":"/v2.html","files":{"bundle.js":"hash-bundle-b"}}`)
-	if _, err := svc.EnsureRecord(ctx, reqB); err != nil {
-		t.Fatalf("EnsureRecord 重建失败: %v", err)
+	if _, err := svc.Record(ctx, reqB); err != nil {
+		t.Fatalf("Record 重建失败: %v", err)
 	}
 
 	if !contentObjectExists(t, svc, "hash-bundle-b") {
@@ -179,7 +179,7 @@ func TestArtifactEnsureRecordTransactionAtomic(t *testing.T) {
 	reqD.ArtifactHash = "hash-d"
 	reqD.Manifest = json.RawMessage(`{"canonicalPath":"/d.html","files":{"x.js":"H4","y.js":"H4"}}`)
 
-	rebuilt, err := svc.EnsureRecord(ctx, reqD)
+	rebuilt, err := svc.Record(ctx, reqD)
 	if err != nil {
 		t.Fatalf("重建失败: %v", err)
 	}

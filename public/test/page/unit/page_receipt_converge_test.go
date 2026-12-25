@@ -34,7 +34,7 @@ func TestConvergePendingReceiptsCompletesAndIsIdempotent(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/converge", DraftDocument: []byte(emptyRevDoc),
 	})
 	if err != nil {
@@ -93,7 +93,7 @@ func TestConvergePendingReceiptsAbortsSupersededReceipt(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/converge-fail", DraftDocument: []byte(emptyRevDoc),
 	})
 	if err != nil {
@@ -176,7 +176,7 @@ func TestConvergePendingReceiptsFastPathWithoutTicker(t *testing.T) {
 	})
 
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/converge-wake", DraftDocument: []byte(emptyRevDoc),
 	})
 	if err != nil {

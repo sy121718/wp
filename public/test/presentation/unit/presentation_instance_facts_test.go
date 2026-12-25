@@ -174,4 +174,26 @@ func TestListInstanceFactsByEntitiesPushesEntityFilterDown(t *testing.T) {
 			t.Fatalf("只点名 b 时不应带回别的实体，实际 %+v", rows)
 		}
 	})
+
+	t.Run("软删实例不被返回", func(t *testing.T) {
+		retired := uuid.NewString()
+		retiredID := uuid.NewString()
+		var templateID string
+		if err := f.db.Raw("SELECT id FROM content_templates WHERE project_id = ? LIMIT 1", f.projectID).Scan(&templateID).Error; err != nil || templateID == "" {
+			t.Fatalf("取模板失败：%v", err)
+		}
+		if err := f.db.Exec(`INSERT INTO presentation_instances
+			(id, project_id, site_id, entity_type, entity_id, instance_role, url_path, template_id, stale, deleted_at, create_time, update_time)
+			VALUES (?, ?, ?, 'product', ?, ?, ?, ?, true, now(), now(), now())`,
+			retiredID, f.projectID, f.siteID, retired, presentationmodel.InstanceRoleDetail, "/p/retired/"+retired, templateID).Error; err != nil {
+			t.Fatalf("插入软删实例失败：%v", err)
+		}
+		rows, err := m.ListInstanceFactsByEntities(ctx, f.projectID, "product", []string{retired})
+		if err != nil {
+			t.Fatalf("查询失败：%v", err)
+		}
+		if len(rows) != 0 {
+			t.Fatalf("软删实例不应被 ListInstanceFactsByEntities 返回，实际 %d 条", len(rows))
+		}
+	})
 }

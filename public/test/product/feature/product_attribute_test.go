@@ -380,11 +380,11 @@ func TestAttributeMigrationIndexAndBackfill(t *testing.T) {
 	var idxCount int64
 	if err := f.db.Raw(`SELECT COUNT(*) FROM pg_indexes WHERE schemaname = current_schema()
 		AND tablename = 'product_attributes'
-		AND indexname = 'uq_product_attributes_project_key_nonempty'`).Scan(&idxCount).Error; err != nil {
+		AND indexname = 'uq_product_attributes_project_key'`).Scan(&idxCount).Error; err != nil {
 		t.Fatalf("查询索引失败: %v", err)
 	}
 	if idxCount != 1 {
-		t.Fatalf("迁移 086 应建立 uq_product_attributes_project_key_nonempty 索引，实际 %d", idxCount)
+		t.Fatalf("product_attributes 应建立 uq_product_attributes_project_key 索引，实际 %d", idxCount)
 	}
 	var blank int64
 	if err := f.db.Raw("SELECT COUNT(*) FROM product_attributes WHERE key IS NULL OR btrim(key) = ''").Scan(&blank).Error; err != nil {

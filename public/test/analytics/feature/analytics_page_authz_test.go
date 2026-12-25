@@ -129,6 +129,9 @@ func newAnalyticsAuthzEngine(t *testing.T) *web.Router {
 	engine.Scene("analytics").Page().GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		analyticshttp.NewHandle(nil, authzProjects{}).SEOPage)
+	if err := engine.Group("/admin/seo").BindViews(); err != nil {
+		t.Fatalf("绑定 SEO 页面视图失败: %v", err)
+	}
 	return engine
 }
 

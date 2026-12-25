@@ -260,7 +260,7 @@ func TestCommentSettingsSwitchRatingSyncAndAnalyticsExport(t *testing.T) {
 
 	// 6. 验证后台数据分析导出端点（JSON / CSV / XLSX）。
 	router := web.New(nil)
-	handler := commenthttp.NewHandle(cmtSvc, projSvc, nil)
+	handler := commenthttp.NewHandle(cmtSvc, projSvc)
 	router.Group("").Scene("comment").GET("/admin/comments/export", handler.CommentsExport)
 
 	// 6a. JSON 导出

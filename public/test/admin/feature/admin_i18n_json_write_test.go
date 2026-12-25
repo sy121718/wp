@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"go_wp/internal/middleware/builtin"
-	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
 	i18nenums "go_wp/internal/module/i18n/enums"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
@@ -111,14 +110,14 @@ func (f *i18nWriteFixture) call(t *testing.T, body string, withSession, withCSRF
 
 func (f *i18nWriteFixture) allow(t *testing.T) {
 	t.Helper()
-	if _, err := pkgcasbin.GetEnforcer().AddPolicy(f.userID, "/api/i18n/save", http.MethodPost, string(adminenums.I18nManage)); err != nil {
+	if _, err := pkgcasbin.GetEnforcer().AddPolicy(f.userID, "/api/i18n/save", http.MethodPost, "i18n:manage"); err != nil {
 		t.Fatalf("挂写权限策略失败：%v", err)
 	}
 }
 
 func (f *i18nWriteFixture) deny(t *testing.T) {
 	t.Helper()
-	if _, err := pkgcasbin.GetEnforcer().RemovePolicy(f.userID, "/api/i18n/save", http.MethodPost, string(adminenums.I18nManage)); err != nil {
+	if _, err := pkgcasbin.GetEnforcer().RemovePolicy(f.userID, "/api/i18n/save", http.MethodPost, "i18n:manage"); err != nil {
 		t.Fatalf("摘写权限策略失败：%v", err)
 	}
 }

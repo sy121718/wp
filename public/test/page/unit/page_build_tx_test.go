@@ -24,7 +24,7 @@ type bogusArtifactRow struct {
 	artifactcontract.ArtifactService
 }
 
-func (bogusArtifactRow) EnsureRecord(context.Context, *artifactcontract.RecordReq) (*artifactcontract.ArtifactResp, error) {
+func (bogusArtifactRow) Record(context.Context, *artifactcontract.RecordReq) (*artifactcontract.ArtifactResp, error) {
 	return &artifactcontract.ArtifactResp{ID: uuid.NewString()}, nil
 }
 
@@ -57,6 +57,7 @@ func newPageServiceWithArtifact(t *testing.T, wrap func(artifactcontract.Artifac
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, project.ID)
 	if derr := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; derr != nil {
 		t.Fatalf("清理默认主题失败: %v", derr)
 	}

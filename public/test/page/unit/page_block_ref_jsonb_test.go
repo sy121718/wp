@@ -14,6 +14,7 @@ import (
 )
 
 const blockRefProjectID = "9f2c1d40-0000-4000-8000-000000000068"
+const blockRefSiteID = "9f2c1d40-0000-4000-8000-000000000069"
 
 const oldBlockRefCond = `draft_document::text LIKE '%"blockId": "' || ?::text || '"%'`
 
@@ -82,15 +83,22 @@ func setupBlockRefPages(t *testing.T, target, other string) (*gorm.DB, pagemodel
 	db := support.NewMigratedPGTestDB(t)
 
 	support.SeedProjectRow(t, db, blockRefProjectID, "块引用回归站点")
+	if err := db.Exec(
+		`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+		 VALUES (?, ?, 'main', '块引用回归站点', 'draft', true, NOW(), NOW())`,
+		blockRefSiteID, blockRefProjectID,
+	).Error; err != nil {
+		t.Fatalf("准备默认站点行失败: %v", err)
+	}
 
 	if err := db.Exec(`INSERT INTO pages
-		(id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
-		SELECT gen_random_uuid(), $1::uuid, 'home', 'none', '/p/' || i,
+		(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		SELECT gen_random_uuid(), $1::uuid, $2::uuid, 'home', 'none', '/p/' || i,
 		       jsonb_build_object('settings', '{}'::jsonb, 'root', jsonb_build_array(
 		           jsonb_build_object('id','n'||i,'type','core.section','props','{}'::jsonb,'children', jsonb_build_array(
 		               jsonb_build_object('id','n'||i||'b','type','core.globalref','props', jsonb_build_object('blockId','blk-'||(i%97))))))),
 		       1, false, now(), now()
-		  FROM generate_series(1, 20000) AS i`, blockRefProjectID).Error; err != nil {
+		  FROM generate_series(1, 20000) AS i`, blockRefProjectID, blockRefSiteID).Error; err != nil {
 		t.Fatalf("造无关页面失败: %v", err)
 	}
 
@@ -100,9 +108,9 @@ func setupBlockRefPages(t *testing.T, target, other string) (*gorm.DB, pagemodel
 			deleted = "now()"
 		}
 		stmt := fmt.Sprintf(`INSERT INTO pages
-			(id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, deleted_at, create_time, update_time)
-			VALUES (gen_random_uuid(), $3::uuid, 'home', 'none', $1::text, $2::jsonb, 1, false, %s, now(), now())`, deleted)
-		if err := db.Exec(stmt, "/case/"+c.name, c.doc, blockRefProjectID).Error; err != nil {
+			(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, deleted_at, create_time, update_time)
+			VALUES (gen_random_uuid(), $3::uuid, $4::uuid, 'home', 'none', $1::text, $2::jsonb, 1, false, %s, now(), now())`, deleted)
+		if err := db.Exec(stmt, "/case/"+c.name, c.doc, blockRefProjectID, blockRefSiteID).Error; err != nil {
 			t.Fatalf("插入样本页面(%s)失败: %v", c.name, err)
 		}
 	}
@@ -150,17 +158,24 @@ func TestPageBlockReferenceJSONBEquivalence(t *testing.T) {
 func TestPageMarkStaleForBlockUsesDependencies(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	support.SeedProjectRow(t, db, blockRefProjectID, "块依赖失效站点")
+	if err := db.Exec(
+		`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+		 VALUES (?, ?, 'main', '块依赖失效站点', 'draft', true, NOW(), NOW())`,
+		blockRefSiteID, blockRefProjectID,
+	).Error; err != nil {
+		t.Fatalf("准备默认站点行失败: %v", err)
+	}
 	ctx := context.Background()
 	m := pagemodel.NewPageModel(db)
 
 	const target = "blk-target-0001"
 	var pageA, pageB string
-	if err := db.Raw(`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
-		VALUES (gen_random_uuid(), $1::uuid, 'home', 'none', '/dep-a', '{"settings":{},"root":[]}', 1, false, now(), now()) RETURNING id::text`, blockRefProjectID).Scan(&pageA).Error; err != nil {
+	if err := db.Raw(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'home', 'none', '/dep-a', '{"settings":{},"root":[]}', 1, false, now(), now()) RETURNING id::text`, blockRefProjectID, blockRefSiteID).Scan(&pageA).Error; err != nil {
 		t.Fatalf("造页面 A 失败: %v", err)
 	}
-	if err := db.Raw(`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
-		VALUES (gen_random_uuid(), $1::uuid, 'home', 'none', '/dep-b', '{"settings":{},"root":[]}', 1, false, now(), now()) RETURNING id::text`, blockRefProjectID).Scan(&pageB).Error; err != nil {
+	if err := db.Raw(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'home', 'none', '/dep-b', '{"settings":{},"root":[]}', 1, false, now(), now()) RETURNING id::text`, blockRefProjectID, blockRefSiteID).Scan(&pageB).Error; err != nil {
 		t.Fatalf("造页面 B 失败: %v", err)
 	}
 	artifactA, artifactB := "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"

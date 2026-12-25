@@ -33,7 +33,10 @@ func newService(t *testing.T) *artifactservice.Service {
 	return artifactservice.NewService(db)
 }
 
-const testProjectID = "dddddddd-0000-0000-0000-000000000001"
+const (
+	testProjectID = "dddddddd-0000-0000-0000-000000000001"
+	testSiteID    = "eeeeeeee-0000-0000-0000-000000000001"
+)
 
 var testPageIDs = []string{
 	"bbbbbbbb-0000-0000-0000-000000000001",
@@ -46,11 +49,18 @@ var testPageIDs = []string{
 func seedArtifactFixtures(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	support.SeedProjectRow(t, db, testProjectID, "artifact 测试站点")
+	if err := db.Exec(
+		`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+		 VALUES (?, ?, 'main', 'artifact 测试站点', 'draft', true, NOW(), NOW())`,
+		testSiteID, testProjectID,
+	).Error; err != nil {
+		t.Fatalf("准备默认站点行失败：%v", err)
+	}
 	for _, pageID := range testPageIDs {
 		if err := db.Exec(
-			`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, create_time, update_time)
-			 VALUES (?, ?, 'home', 'none', ?, '{}'::jsonb, NOW(), NOW())`,
-			pageID, testProjectID, "/artifact-test-"+pageID,
+			`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, create_time, update_time)
+			 VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, NOW(), NOW())`,
+			pageID, testProjectID, testSiteID, "/artifact-test-"+pageID,
 		).Error; err != nil {
 			t.Fatalf("准备页面行 %s 失败：%v", pageID, err)
 		}

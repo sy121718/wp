@@ -29,7 +29,7 @@ func reviewViaAPI(t *testing.T, svc *commentservice.Service, id int64, status st
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", reviewer); c.Next() })
-	engine.Group("").Scene("comment").Fragment().POST("/api/comment/review", commenthttp.NewHandle(svc, nil, nil).Review)
+	engine.Group("").Scene("comment").Fragment().POST("/api/comment/review", commenthttp.NewHandle(svc, nil).Review)
 	if err := engine.Group("/api/comment/review").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(19)); c.Next() })
-	handler := commenthttp.NewHandle(svc, nil, nil)
+	handler := commenthttp.NewHandle(svc, nil)
 	router.Group("").Scene("comment").Fragment().POST("/api/comment/review", handler.Review)
 	if err := router.Group("/api/comment/review").BindViews(); err != nil {
 		t.Fatal(err)
@@ -82,7 +82,7 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 }
 
 func TestCommentReviewAPIRejectsEmptyAndOversizedBatches(t *testing.T) {
-	handler := commenthttp.NewHandle(commentservice.NewService(nil, nil, nil), nil, nil)
+	handler := commenthttp.NewHandle(commentservice.NewService(nil, nil, nil), nil)
 	many := url.Values{"status": {"approved"}}
 	for i := 0; i < 201; i++ {
 		many.Add("ids", "1")

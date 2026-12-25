@@ -3,6 +3,7 @@ package unit
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -62,11 +63,15 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, project.ID)
 
 	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
 	artifacts := artifactservice.NewService(db)
+	artifacts.Link(artifactservice.ArtifactLinkDeps{
+		ExternalContent: func(context.Context, []string) ([]string, error) { return nil, nil },
+	})
 	var routes pubcontract.PublicationService = pubservice.NewService(db)
 	if wrap != nil {
 		routes = wrap(routes)
@@ -75,7 +80,11 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 
 	navSvc := navigationservice.NewService(db, projects)
 
-	return db, pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil), projects, project.ID
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	pages.Link(pageservice.PageLinkDeps{
+		ArtifactOwners: func(context.Context) ([]string, error) { return nil, nil },
+	})
+	return db, pages, projects, project.ID
 }
 
 // newPageServiceWithTemplates 装配结构模板通道：页面写守卫（模板存在性复核）
@@ -89,6 +98,7 @@ func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, pagecontract.PageServi
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, project.ID)
 	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
@@ -140,6 +150,7 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, project.ID)
 	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
@@ -208,10 +219,34 @@ func (a buildQueueAdapter) EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB, 
 	return a.svc.EnqueueMenuStaleTx(ctx, tx, projectID, kind)
 }
 
+var projectDefaultSites sync.Map
+
+func recordDefaultSite(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	var siteID string
+	if err := db.Raw(`SELECT id::text FROM sites WHERE project_id = ? AND is_default = true LIMIT 1`, projectID).Scan(&siteID).Error; err != nil {
+		t.Fatalf("查询默认站点失败(%s): %v", projectID, err)
+	}
+	if siteID == "" {
+		t.Fatalf("工程 %s 缺少默认站点", projectID)
+	}
+	projectDefaultSites.Store(projectID, siteID)
+	return siteID
+}
+
+func defaultSiteIDOf(t *testing.T, projectID string) string {
+	t.Helper()
+	if v, ok := projectDefaultSites.Load(projectID); ok {
+		return v.(string)
+	}
+	t.Fatalf("未登记工程 %s 的默认站点", projectID)
+	return ""
+}
+
 func createPage(t *testing.T, svc pagecontract.PageService, projectID, path, doc string) *pagedto.PageResp {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: path, DraftDocument: []byte(doc),
 	})
 	if err != nil {

@@ -85,8 +85,8 @@ func TestArtifactContentObjectFirstWriterWinsOnRebuild(t *testing.T) {
 	reqB.ArtifactProvider = "s3"
 	reqB.ArtifactKey = "bucket/artifacts/artifact-hash-b"
 	reqB.Manifest = json.RawMessage(`{"canonicalPath":"/b.html","files":{"index.html":"hash-html"}}`)
-	if _, err := svc.EnsureRecord(ctx, reqB); err != nil {
-		t.Fatalf("EnsureRecord 重建失败: %v", err)
+	if _, err := svc.Record(ctx, reqB); err != nil {
+		t.Fatalf("Record 重建失败: %v", err)
 	}
 
 	provider, key, ok := locatorOf(t, svc, "hash-html")

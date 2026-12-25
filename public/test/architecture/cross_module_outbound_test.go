@@ -16,8 +16,6 @@ import (
 // allowedOutboundFiles 精确锁定全仓合法的 outbound 源码（仅外部驱动与已批准真环适配）。
 // 严禁为“传字段”或单向跨模块读/写新增二传手 outbound 包：消费方应直调下游 contract。
 var allowedOutboundFiles = map[string]string{
-	"internal/module/admin/outbound/assignables/assignables.go":            "跨多表可指派人目录投影",
-	"internal/module/admin/outbound/datarules/datarules.go":                "数据权限规则底层适配器",
 	"internal/module/ai/outbound/l10ntranslator/translator.go":             "l10n 基础层到 AI 翻译引擎断环适配",
 	"internal/module/fx/outbound/ecb/provider.go":                          "外部欧央行汇率源 HTTP 驱动",
 	"internal/module/payment/outbound/action.go":                           "外部支付动作抽象",
@@ -33,10 +31,10 @@ var allowedOutboundFiles = map[string]string{
 	"internal/module/sysconfig/outbound/runstat/runstat.go":                "只读运行期诊断指标适配器",
 }
 
-const maxOutboundFiles = 15
+const maxOutboundFiles = 13
 
 // TestCrossModuleOutboundAllowlist 守住 T66 假 outbound 清零成果：
-// 全仓 outbound 源码总数不得超过 15，且任何未登记的新增 outbound 文件均直接红牌拦截。
+// 全仓 outbound 源码总数不得超过 13，且任何未登记的新增 outbound 文件均直接红牌拦截。
 func TestCrossModuleOutboundAllowlist(t *testing.T) {
 	root := repoRoot(t)
 	modRoot := filepath.Join(root, "internal/module")

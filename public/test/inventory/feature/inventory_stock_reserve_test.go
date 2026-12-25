@@ -330,3 +330,57 @@ func TestStockAlertCounts(t *testing.T) {
 		t.Fatalf("跟踪数量的行应为 3（p1/p2/p3 各一行；未跟踪行不计），实际 %d", before.Total)
 	}
 }
+
+func TestConcurrentCrossSKUReserveAndReleaseNoDeadlock(t *testing.T) {
+	f := newInvFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	wh := f.createWarehouse(t, "SZ", "苏州仓", true)
+	pA := mustProduct(t, f, "并发商品A")
+	vA := f.firstVariant(t, pA.ID)
+	pB := mustProduct(t, f, "并发商品B")
+	vB := f.firstVariant(t, pB.ID)
+	changeIn(t, f, pA, vA, wh.ID, 100, "purchase_in")
+	changeIn(t, f, pB, vB, wh.ID, 100, "purchase_in")
+
+	// 预置一笔待释放订单，与反序并发预占交叉抢锁，验证统一锁序 (warehouse_id, sku_code, id) 不会触发 40P01。
+	const workers = 6
+	errs := make(chan error, workers*2)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		i := i
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ref := "SO-lock-" + string(rune('a'+i))
+			lines := []inventorydto.ReserveStockLine{
+				{VariantID: vA.ID, Quantity: 1, WarehouseID: wh.ID},
+				{VariantID: vB.ID, Quantity: 1, WarehouseID: wh.ID},
+			}
+			if i%2 == 1 {
+				lines[0], lines[1] = lines[1], lines[0]
+			}
+			if _, err := f.inventory.ReserveStock(ctx, &inventorydto.ReserveStockReq{
+				ProjectID: f.projectID, SourceType: "order", SourceRef: ref, Lines: lines,
+			}); err != nil {
+				errs <- err
+				return
+			}
+			if _, err := f.inventory.ReleaseStock(ctx, &inventorydto.ReserveStockReq{
+				ProjectID: f.projectID, SourceType: "order", SourceRef: ref, Lines: lines,
+			}); err != nil {
+				errs <- err
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("并发交叉预占/释放失败（疑似锁序死锁）: %v", err)
+	}
+	if rA, rB := f.stockReserved(t, vA.ID, wh.ID), f.stockReserved(t, vB.ID, wh.ID); rA != 0 || rB != 0 {
+		t.Fatalf("全部释放后预占应归零，实际 A=%d B=%d", rA, rB)
+	}
+}

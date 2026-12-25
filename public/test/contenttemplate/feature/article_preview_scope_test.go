@@ -43,7 +43,16 @@ func TestArticleTemplatePreviewScope(t *testing.T) {
 	if err := contenttemplatemodel.NewModel(db).Create(ctx, &contenttemplatemodel.TemplateEntity{ID: templateID, ProjectID: pid, Name: "文章详情", EntityType: "article", TemplateRole: "detail", DraftDocument: []byte("{}"), DraftVersion: 1}); err != nil {
 		t.Fatal(err)
 	}
-	h := contenttemplatehttp.NewHandle(contenttemplateservice.NewService(db, projects, nil), contenttemplatehttp.ContentTemplatePagePorts{Projects: projects, Contents: contents})
+	h := contenttemplatehttp.NewHandle(contenttemplateservice.NewService(db, projects, nil), contenttemplatehttp.ContentTemplatePagePorts{
+		Projects: projects,
+		SampleArticleID: func(ctx context.Context, projectID string) (string, error) {
+			list, err := contents.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Limit: 1})
+			if err != nil || len(list) == 0 {
+				return "", err
+			}
+			return list[0].ID, nil
+		},
+	})
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
 	engine.GET("/edit", h.ContentTemplateEditPage)

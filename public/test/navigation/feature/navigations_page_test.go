@@ -3,7 +3,6 @@ package feature
 import (
 	"context"
 
-	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagedto "go_wp/internal/module/page/dto"
@@ -74,7 +73,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, projects, nil)
-	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
+	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{"navigation:update": true})
 	for _, want := range []string{"导航菜单", "首页", "新品", "/admin/navigations/new"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面缺少 %q", want)
@@ -122,7 +121,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, projects, nil)
-	body := renderNavigationNewPage(t, handle.NavigationNewPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
+	body := renderNavigationNewPage(t, handle.NavigationNewPage, projectID, map[string]bool{"navigation:update": true})
 	for _, want := range []string{"从已有内容添加", "/about", "页面（1）"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面缺少 %q", want)

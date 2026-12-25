@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	blockcontract "go_wp/internal/module/block/contract"
-	blockdto "go_wp/internal/module/block/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
@@ -35,15 +33,6 @@ func (s *themePagesStub) MarkStaleForTheme(_ context.Context, themeID string) ([
 	return nil, nil
 }
 
-// themeBlocksStub 只实现主题设置页读取块候选的那一条查询。
-type themeBlocksStub struct {
-	blockcontract.BlockService
-}
-
-func (themeBlocksStub) List(context.Context, *blockdto.ListReq) ([]blockdto.BlockResp, error) {
-	return nil, nil
-}
-
 // TestThemeSettingsSavePersistsThroughProductionHandler 证明工作台主题保存的真实落库：
 // 生产 SaveThemeSettings 处理器 + 真实 project service + 迁移 PG，保存后回读数据库。
 func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
@@ -62,7 +51,7 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	theme := &themes[0]
 
 	pages := &themePagesStub{}
-	h := projecthttp.NewThemeAdminHandle(svc, pages, themeBlocksStub{})
+	h := projecthttp.NewThemeAdminHandle(svc, pages)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
@@ -129,7 +118,7 @@ func TestThemeRejectsUnsafeWritesAndCorruptEdit(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
-	h := projecthttp.NewThemeAdminHandle(svc, &themePagesStub{}, themeBlocksStub{})
+	h := projecthttp.NewThemeAdminHandle(svc, &themePagesStub{})
 	engine.GET("/admin/themes/settings", h.ThemeSettings)
 	if err := engine.Group("/admin/themes/settings").BindViews(); err != nil {
 		t.Fatal(err)

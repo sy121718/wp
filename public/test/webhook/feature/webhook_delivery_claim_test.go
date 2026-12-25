@@ -51,12 +51,12 @@ func TestWebhookDeliveryClaimExclusive(t *testing.T) {
 	ctx := context.Background()
 	m, d, _ := newClaimFixture(t)
 
-	if ok, err := m.MarkDeliveryResult(ctx, d.ID, webhookenums.DeliveryStatusDelivered, 200, "", time.Now()); err != nil || ok {
+	if ok, err := m.MarkDeliveryResult(ctx, d.ID, time.Now(), webhookenums.DeliveryStatusDelivered, 200, "", time.Now()); err != nil || ok {
 		t.Fatalf("未认领的行不应能落定终态：affected=%v err=%v", ok, err)
 	}
 
 	at := time.Now()
-	claimed, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, at)
+	claimed, claimTime, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, at)
 	if err != nil || !claimed {
 		t.Fatalf("首次认领应成功：claimed=%v err=%v", claimed, err)
 	}
@@ -64,7 +64,7 @@ func TestWebhookDeliveryClaimExclusive(t *testing.T) {
 		t.Fatalf("认领后状态应为 delivering，实际 %q", got)
 	}
 
-	again, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, at.Add(time.Second))
+	again, _, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, at.Add(time.Second))
 	if err != nil {
 		t.Fatalf("第二次认领报错: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestWebhookDeliveryClaimExclusive(t *testing.T) {
 		t.Fatal("租约未过期时第二次认领必须失败（否则就是老的重复投递窄窗口）")
 	}
 
-	settled, err := m.MarkDeliveryResult(ctx, d.ID, webhookenums.DeliveryStatusDelivered, 200, "", time.Now())
+	settled, err := m.MarkDeliveryResult(ctx, d.ID, claimTime, webhookenums.DeliveryStatusDelivered, 200, "", time.Now())
 	if err != nil || !settled {
 		t.Fatalf("已认领的行应能落定：affected=%v err=%v", settled, err)
 	}
@@ -80,7 +80,7 @@ func TestWebhookDeliveryClaimExclusive(t *testing.T) {
 		t.Fatalf("落定结果不对：status=%q attempts=%d（应 delivered/1）", got.Status, got.Attempts)
 	}
 
-	double, err := m.MarkDeliveryResult(ctx, d.ID, webhookenums.DeliveryStatusFailed, 0, "boom", time.Now())
+	double, err := m.MarkDeliveryResult(ctx, d.ID, claimTime, webhookenums.DeliveryStatusFailed, 0, "boom", time.Now())
 	if err != nil {
 		t.Fatalf("第二次落定报错: %v", err)
 	}
@@ -97,7 +97,8 @@ func TestWebhookDeliveryLeaseReclaim(t *testing.T) {
 	m, d, _ := newClaimFixture(t)
 
 	claimAt := time.Now()
-	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt); err != nil || !ok {
+	ok, firstClaim, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt)
+	if err != nil || !ok {
 		t.Fatalf("首次认领应成功：%v/%v", ok, err)
 	}
 
@@ -106,15 +107,21 @@ func TestWebhookDeliveryLeaseReclaim(t *testing.T) {
 			claimAt.Truncate(time.Microsecond), got)
 	}
 
-	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt.Add(4*time.Minute)); err != nil || ok {
+	if ok, _, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt.Add(4*time.Minute)); err != nil || ok {
 		t.Fatalf("租约内不应可抢占：%v/%v", ok, err)
 	}
 
-	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt.Add(6*time.Minute)); err != nil || !ok {
+	ok, secondClaim, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt.Add(6*time.Minute))
+	if err != nil || !ok {
 		t.Fatalf("租约过期后应可抢占：%v/%v", ok, err)
 	}
 
-	if ok, err := m.MarkDeliveryResult(ctx, d.ID, webhookenums.DeliveryStatusFailed, 500, "late", time.Now()); err != nil || !ok {
+	// 旧 worker 持过期 claimTime 回写必须被围栏拒绝（0 行），不得覆盖新 worker 结果。
+	if staleOK, err := m.MarkDeliveryResult(ctx, d.ID, firstClaim, webhookenums.DeliveryStatusDelivered, 200, "stale", time.Now()); err != nil || staleOK {
+		t.Fatalf("过期租约旧 worker 不得覆盖新租约：%v/%v", staleOK, err)
+	}
+
+	if ok, err := m.MarkDeliveryResult(ctx, d.ID, secondClaim, webhookenums.DeliveryStatusFailed, 500, "late", time.Now()); err != nil || !ok {
 		t.Fatalf("抢占后的落定应成功一次：%v/%v", ok, err)
 	}
 }
@@ -139,17 +146,18 @@ func TestWebhookDeliveryReleaseClaim(t *testing.T) {
 	ctx := context.Background()
 	m, d, _ := newClaimFixture(t)
 
-	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now()); err != nil || !ok {
+	ok, claimTime, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now())
+	if err != nil || !ok {
 		t.Fatalf("首次认领应成功：%v/%v", ok, err)
 	}
-	if err := m.ReleaseDeliveryClaim(ctx, d.ID, time.Now()); err != nil {
+	if err := m.ReleaseDeliveryClaim(ctx, d.ID, claimTime, time.Now()); err != nil {
 		t.Fatalf("退认领失败: %v", err)
 	}
 	if got := reload(t, m, d.ID); got.Status != webhookenums.DeliveryStatusPending || got.Attempts != 0 {
 		t.Fatalf("退认领后应为 pending 且 attempts 不变：status=%q attempts=%d", got.Status, got.Attempts)
 	}
 
-	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now()); err != nil || !ok {
+	if ok, _, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now()); err != nil || !ok {
 		t.Fatalf("退认领后应立刻可再认领：%v/%v", ok, err)
 	}
 }
@@ -175,7 +183,7 @@ func TestWebhookStaleDeliveryListing(t *testing.T) {
 	if err := m.CreateDelivery(ctx, stuck); err != nil {
 		t.Fatalf("建卡死投递失败: %v", err)
 	}
-	if ok, err := m.ClaimDelivery(ctx, stuck.ID, 5*time.Minute, time.Now().Add(-time.Hour)); err != nil || !ok {
+	if ok, _, err := m.ClaimDelivery(ctx, stuck.ID, 5*time.Minute, time.Now().Add(-time.Hour)); err != nil || !ok {
 		t.Fatalf("按一小时前认领应成功：%v/%v", ok, err)
 	}
 
@@ -224,7 +232,8 @@ func TestWebhookRetryOnlyFromFailed(t *testing.T) {
 	ctx := context.Background()
 	m, d, _ := newClaimFixture(t)
 
-	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now()); err != nil || !ok {
+	ok, claimTime, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now())
+	if err != nil || !ok {
 		t.Fatalf("认领应成功：%v/%v", ok, err)
 	}
 	if ok, err := m.MarkDeliveryRetryable(ctx, d.ID, time.Now()); err != nil || ok {
@@ -234,7 +243,7 @@ func TestWebhookRetryOnlyFromFailed(t *testing.T) {
 		t.Fatalf("状态应保持 delivering，实际 %q", got)
 	}
 
-	if _, err := m.MarkDeliveryResult(ctx, d.ID, webhookenums.DeliveryStatusFailed, 500, "boom", time.Now()); err != nil {
+	if _, err := m.MarkDeliveryResult(ctx, d.ID, claimTime, webhookenums.DeliveryStatusFailed, 500, "boom", time.Now()); err != nil {
 		t.Fatalf("落定 failed 失败: %v", err)
 	}
 	if ok, err := m.MarkDeliveryRetryable(ctx, d.ID, time.Now()); err != nil || !ok {

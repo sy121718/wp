@@ -12,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 	"go_wp/internal/builder/publish"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
@@ -66,7 +65,9 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	locator := svc.(pagecontract.PublishedPageLocator)
+	locator := svc.(interface {
+		PublishedPagePath(context.Context, string, string, string) (string, error)
+	})
 	if path, err := locator.PublishedPagePath(ctx, projectID, target.ID, "zh-CN"); err != nil || path != "" {
 		t.Fatalf("草稿不能作为发布目标: %s %v", path, err)
 	}

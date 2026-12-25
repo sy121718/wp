@@ -115,3 +115,41 @@ func TestAdminI18nMarksStaleOnlyAfterCommittedWrites(t *testing.T) {
 		}
 	})
 }
+
+func TestAdminI18nWritesBumpRevision(t *testing.T) {
+	probe := &i18nStaleProbe{}
+	fix := newI18nWriteFixture(t, probe)
+	fix.allow(t)
+	ctx := context.Background()
+
+	// 先置 sys_i18n_revision >= 1，复现 SyncFromEmbed 之后的真实状态。
+	if err := fix.db.Exec(`INSERT INTO sys_i18n_revision (id, revision, update_time) VALUES (1, 1, now())
+		ON CONFLICT (id) DO UPDATE SET revision = GREATEST(sys_i18n_revision.revision, 1)`).Error; err != nil {
+		t.Fatalf("初始化 sys_i18n_revision 失败: %v", err)
+	}
+	const key = "rev.bump.probe"
+	steps := []struct {
+		name string
+		fn   func() error
+	}{
+		{"SaveEntry", func() error { return i18n.SaveEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v1"}) }},
+		{"UpdateEntry", func() error { return i18n.UpdateEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v2"}) }},
+		{"DeleteEntry", func() error { return i18n.DeleteEntry(ctx, key, "en-US") }},
+		{"SaveEntryAgain", func() error { return i18n.SaveEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v3"}) }},
+		{"DeleteEntries", func() error {
+			_, err := i18n.DeleteEntries(ctx, []i18n.EntryRef{{Key: key, Lang: "en-US"}})
+			return err
+		}},
+	}
+	prev := i18n.Revision()
+	for _, st := range steps {
+		if err := st.fn(); err != nil {
+			t.Fatalf("%s 失败: %v", st.name, err)
+		}
+		cur := i18n.Revision()
+		if cur == "" || cur == prev {
+			t.Fatalf("%s 后 i18n.Revision() 未递增：prev=%q cur=%q", st.name, prev, cur)
+		}
+		prev = cur
+	}
+}

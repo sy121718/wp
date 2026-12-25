@@ -15,7 +15,7 @@ func TestPageCreateSuccess(t *testing.T) {
 	ctx := context.Background()
 
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about/", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
@@ -45,7 +45,7 @@ func TestPageCreateBindingTarget(t *testing.T) {
 	_, svc, _, projectID := newPageService(t)
 	targetID := "9f0d3a4e-5b6c-4d1e-8f2a-1b2c3d4e5f60"
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "page", ContentTargetType: "page", ContentTargetID: &targetID,
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "page", ContentTargetType: "page", ContentTargetID: &targetID,
 		DraftPath: "/news/hello", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
@@ -80,7 +80,7 @@ func TestPageCreateKindMatrix(t *testing.T) {
 	}
 	for i, c := range cases {
 		_, err := svc.Create(ctx, &pagedto.CreateReq{
-			ProjectID: projectID, Kind: c.kind, ContentTargetType: c.targetType,
+			ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: c.kind, ContentTargetType: c.targetType,
 			ContentTargetID: c.target, DraftPath: "/case" + string(rune('a'+i)),
 			DraftDocument: json.RawMessage(pageDocument),
 		})
@@ -100,7 +100,7 @@ func TestPageCreateNilRequest(t *testing.T) {
 func TestPageCreateInvalidDocumentMalformedJSON(t *testing.T) {
 	_, svc, _, projectID := newPageService(t)
 	_, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/malformed", DraftDocument: json.RawMessage(`{"settings":`),
 	})
 	if err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidDocument) {
@@ -112,7 +112,7 @@ func TestPageCreateEmptyDocument(t *testing.T) {
 	_, svc, _, projectID := newPageService(t)
 	for _, doc := range []string{`{}`, `null`, `{"root":[]}`} {
 		_, err := svc.Create(context.Background(), &pagedto.CreateReq{
-			ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+			ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 			DraftPath: "/empty", DraftDocument: json.RawMessage(doc),
 		})
 		if err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidDocument) {
@@ -124,7 +124,7 @@ func TestPageCreateEmptyDocument(t *testing.T) {
 func TestPageCreateEmptyRoot(t *testing.T) {
 	_, svc, _, projectID := newPageService(t)
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/empty-root", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil || created == nil {
@@ -148,7 +148,7 @@ func TestPageCreateOversizeDocument(t *testing.T) {
 	}
 	for i, doc := range docs {
 		_, err := svc.Create(ctx, &pagedto.CreateReq{
-			ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+			ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 			DraftPath: "/oversize" + string(rune('0'+i)), DraftDocument: json.RawMessage(doc),
 		})
 		if err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidDocument) {
@@ -179,7 +179,7 @@ func TestPageCreateXSSDocument(t *testing.T) {
 	xssText := `<script>alert(1)</script><img src=x onerror=alert(2)>`
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"x1","type":"core.heading","props":{"text":"` + xssText + `"}}]}`
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/xss", DraftDocument: json.RawMessage(doc),
 	})
 	if err != nil {
@@ -205,7 +205,7 @@ func TestPageCreateInvalidPath(t *testing.T) {
 	ctx := context.Background()
 	for _, path := range []string{"/admin", "/admin/console", "/api/users", "/assets/x", "/%2e%2e/escape", "/a/../b", "/a//b", "/a\\b", "/a b", "relative", ""} {
 		_, err := svc.Create(ctx, &pagedto.CreateReq{
-			ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+			ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 			DraftPath: path, DraftDocument: json.RawMessage(pageDocument),
 		})
 		if err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidPath) {
@@ -218,7 +218,7 @@ func TestPageCreateDuplicatePath(t *testing.T) {
 	_, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	req := &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/dup", DraftDocument: json.RawMessage(pageDocument),
 	}
 	if _, err := svc.Create(ctx, req); err != nil {

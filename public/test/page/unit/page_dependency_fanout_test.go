@@ -20,7 +20,7 @@ const headerBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id
 func contentBoundPage(t *testing.T, svc pagecontract.PageService, projectID, path, entityID string) string {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "article", ContentTargetType: "article",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "article", ContentTargetType: "article",
 		ContentTargetID: &entityID, DraftPath: path, DraftDocument: []byte(pageDocument),
 	})
 	if err != nil {

@@ -2,7 +2,6 @@ package unit
 
 import (
 	"context"
-	"database/sql"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"sync"
@@ -28,7 +27,7 @@ var wantGCCandidateColumns = []string{
 	"id", "page_id", "version", "lang", "artifact_hash", "artifact_key", "create_time",
 }
 
-var bigColumns = []string{"source_document", "build_input_manifest", "manifest"}
+var bigColumns = []string{"source_document", "manifest"}
 
 type sqlCapture struct {
 	mu   sync.Mutex
@@ -145,13 +144,14 @@ func TestRecordDoesNotWriteDuplicateManifestColumn(t *testing.T) {
 	svc := artifactservice.NewService(db)
 	mustRecord(t, svc, validReq())
 
-	var dup sql.NullString
-	if err := db.Raw("SELECT build_input_manifest::text FROM page_artifacts WHERE id = ?", testArtifactID).
-		Scan(&dup).Error; err != nil {
-		t.Fatalf("读取 build_input_manifest 失败: %v", err)
+	var cols int64
+	if err := db.Raw("SELECT COUNT(*) FROM information_schema.columns " +
+		"WHERE table_schema = current_schema() AND table_name = 'page_artifacts' " +
+		"AND column_name = 'build_input_manifest'").Scan(&cols).Error; err != nil {
+		t.Fatalf("查询列存在性失败: %v", err)
 	}
-	if dup.Valid {
-		t.Fatalf("重复 manifest 列必须为 NULL（已在 305 收敛），实际写入 %d 字节", len(dup.String))
+	if cols != 0 {
+		t.Fatalf("page_artifacts.build_input_manifest 应已删除，实际仍有 %d 列", cols)
 	}
 
 	var manifest string
@@ -173,17 +173,18 @@ func TestEnsureRecordRebuildDoesNotWriteDuplicateManifestColumn(t *testing.T) {
 	reqB := validReq()
 	reqB.ArtifactID = testArtifactID2
 	reqB.ArtifactHash = artifactHashV2
-	if _, err := svc.EnsureRecord(ctx, reqB); err != nil {
-		t.Fatalf("EnsureRecord 重建路径应成功: %v", err)
+	if _, err := svc.Record(ctx, reqB); err != nil {
+		t.Fatalf("Record 重建路径应成功: %v", err)
 	}
 
-	var dup sql.NullString
-	if err := db.Raw("SELECT build_input_manifest::text FROM page_artifacts WHERE id = ?", testArtifactID2).
-		Scan(&dup).Error; err != nil {
-		t.Fatalf("读取 build_input_manifest 失败: %v", err)
+	var cols int64
+	if err := db.Raw("SELECT COUNT(*) FROM information_schema.columns " +
+		"WHERE table_schema = current_schema() AND table_name = 'page_artifacts' " +
+		"AND column_name = 'build_input_manifest'").Scan(&cols).Error; err != nil {
+		t.Fatalf("查询列存在性失败: %v", err)
 	}
-	if dup.Valid {
-		t.Fatalf("重建路径也不得写重复 manifest 列，实际写入 %d 字节", len(dup.String))
+	if cols != 0 {
+		t.Fatalf("page_artifacts.build_input_manifest 应已删除，实际仍有 %d 列", cols)
 	}
 }
 

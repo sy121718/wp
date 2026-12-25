@@ -25,7 +25,7 @@ func TestRecoverPendingPublicationCompletesWhenSwitchHappened(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/crash", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -65,7 +65,7 @@ func TestRecoverPendingPublicationAbortsWhenSwitchNeverHappened(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/nocrash", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -113,9 +113,9 @@ func insertArtifactRow(t *testing.T, db *gorm.DB, pageID, hash string) string {
 
 	statement := "INSERT INTO page_artifacts (" +
 		"id, page_id, version, source_document, page_document_schema_version, source_hash, " +
-		"build_input_manifest, build_input_hash, artifact_provider, artifact_key, artifact_hash, " +
+		"build_input_hash, artifact_provider, artifact_key, artifact_hash, " +
 		"compiler_version, registry_version, manifest, payload_state, note, created_by, create_time, lang" +
-		") VALUES (gen_random_uuid(), ?, 1, '{}'::jsonb, 1, 'src', '{}'::jsonb, 'bih', 'local', 'key-x', ?, " +
+		") VALUES (gen_random_uuid(), ?, 1, '{}'::jsonb, 1, 'src', 'bih', 'local', 'key-x', ?, " +
 		"'v1', 'r1', '{}'::jsonb, 'available', '', gen_random_uuid(), now(), 'zh-CN') RETURNING id"
 	if err := db.Raw(statement, pageID, hash).Scan(&id).Error; err != nil {
 		t.Fatalf("插入产物行失败: %v", err)

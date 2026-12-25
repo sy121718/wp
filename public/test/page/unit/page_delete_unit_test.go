@@ -88,7 +88,7 @@ func TestPageDeleteReleasedActiveAndRedirectRoutes(t *testing.T) {
 
 	redirectPath := "/del-old-301"
 	if err := db.Table("page_routes").Create(map[string]any{
-		"project_id": projectID, "path": redirectPath,
+		"project_id": projectID, "site_id": defaultSiteIDOf(t, projectID), "path": redirectPath,
 		"page_id": created.ID, "route_kind": pubmodel.RouteRedirect, "update_time": time.Now().UTC(),
 	}).Error; err != nil {
 		t.Fatalf("模拟 301 注册失败: %v", err)

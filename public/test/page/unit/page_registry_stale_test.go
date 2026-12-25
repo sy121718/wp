@@ -14,9 +14,9 @@ func insertRegistryArtifact(t *testing.T, db *gorm.DB, pageID, lang string, vers
 	var id string
 	if err := db.Raw(`INSERT INTO page_artifacts (
 		id, page_id, version, source_document, page_document_schema_version, source_hash,
-		build_input_manifest, build_input_hash, artifact_provider, artifact_key, artifact_hash,
+		build_input_hash, artifact_provider, artifact_key, artifact_hash,
 		compiler_version, registry_version, manifest, payload_state, note, created_by, create_time, lang
-	) VALUES (gen_random_uuid(), ?, ?, '{}'::jsonb, 1, 'src', '{}'::jsonb, 'bih', 'local', ?, ?,
+	) VALUES (gen_random_uuid(), ?, ?, '{}'::jsonb, 1, 'src', 'bih', 'local', ?, ?,
 		'v1', ?, '{}'::jsonb, 'available', '', gen_random_uuid(), now(), ?)
 	RETURNING id`,
 		pageID, version, "key-"+lang+"-"+registryVersion, "hash-"+lang+"-"+registryVersion,

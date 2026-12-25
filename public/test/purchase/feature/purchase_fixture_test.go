@@ -167,9 +167,9 @@ func postForm(engine *web.Router, path string, form url.Values) *httptest.Respon
 }
 
 var (
-	_ inventorycontract.ProductStockLookup = (*inventoryservice.Service)(nil)
-	_ inventorycontract.BatchStockWriter   = (*inventoryservice.Service)(nil)
-	_ purchasecontract.PurchaseService     = (*purchaseservice.Service)(nil)
+	_ inventorycontract.ProductStockPort = (*inventoryservice.Service)(nil)
+	_ inventorycontract.BatchStockWriter = (*inventoryservice.Service)(nil)
+	_ purchasecontract.PurchaseService   = (*purchaseservice.Service)(nil)
 )
 
 func bareSKU(code, warehouseCode string) string {

@@ -16,7 +16,7 @@ func TestSaveDraftPrunesRevisionHistory(t *testing.T) {
 	db, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/rev", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -52,7 +52,7 @@ func TestPurgeRetentionKeepsRecentRevisions(t *testing.T) {
 	db, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/keep", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -85,7 +85,7 @@ func TestPurgeRetentionDeletesExpiredRevisions(t *testing.T) {
 	db, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/stale", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {

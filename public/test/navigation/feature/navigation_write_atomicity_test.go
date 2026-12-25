@@ -789,9 +789,9 @@ func insertAtomicityArtifact(t *testing.T, db *gorm.DB, pageID string) string {
 	artifactID := uuid.NewString()
 	if err := db.Exec(`
 		INSERT INTO page_artifacts (id, page_id, version, source_document, page_document_schema_version,
-			source_hash, build_input_manifest, build_input_hash, artifact_provider, artifact_key,
+			source_hash, build_input_hash, artifact_provider, artifact_key,
 			artifact_hash, compiler_version, registry_version, manifest, created_by, create_time)
-		VALUES (?, ?, 1, '{}'::jsonb, 1, ?, '{}'::jsonb, ?, 'local', ?, ?, 'c1', 'r1', '{}'::jsonb, ?, NOW())`,
+		VALUES (?, ?, 1, '{}'::jsonb, 1, ?, ?, 'local', ?, ?, 'c1', 'r1', '{}'::jsonb, ?, NOW())`,
 		artifactID, pageID, "h-src-"+artifactID[:8], "h-build-"+artifactID[:8],
 		"key-"+artifactID, "h-art-"+artifactID[:8], uuid.NewString()).Error; err != nil {
 		t.Fatalf("准备产物行失败: %v", err)

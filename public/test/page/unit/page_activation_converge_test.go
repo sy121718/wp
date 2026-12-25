@@ -54,7 +54,7 @@ func TestSameStagedArtifactCanBeActivatedTwice(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/twice", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -88,7 +88,7 @@ func TestRecoveryDoesNotOverwriteNewerSuccess(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/superseded", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -126,7 +126,7 @@ func TestRecoveryAbortsWhenLinkIsNotOurs(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/notours", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -154,7 +154,7 @@ func TestConvergenceDoesNotAdvanceInputVersion(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/no-advance", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -183,7 +183,7 @@ func TestConcurrentRecoveriesSerialiseOnPageRow(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/concurrent", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {

@@ -18,8 +18,8 @@ type transportAllowance struct {
 	RegressionTest string
 }
 
-// customTransportAllowance 当前仅有的三处自定义 Transport。
-// 三者都在拨号阶段先解析域名、逐 IP 经 ssrf.IsForbiddenIP 校验后再直拨已校验 IP，
+// customTransportAllowance 当前仅有的两处自定义 Transport。
+// 两者都在拨号阶段先解析域名、逐 IP 经 ssrf.IsForbiddenIP 校验后再直拨已校验 IP，
 // 与 httpclient.NewSafeTransport 的安全拨号等价，因此不放开其它自定义 Transport。
 var customTransportAllowance = []transportAllowance{
 	{
@@ -35,12 +35,5 @@ var customTransportAllowance = []transportAllowance{
 		Reason:         "AI 供应商调用需要自定义 TLS 下限 TLS1.2 与独立的拨号/握手超时；DialContext 指向 dialAIContext，解析域名后逐 IP 经 ssrf.IsForbiddenIP 校验再直拨已校验 IP。",
 		RegressionFile: "internal/module/ai/service/ai_transport_ssrf_test.go",
 		RegressionTest: "TestAITransportRejectsDNSRebinding",
-	},
-	{
-		File:           "internal/module/payment/outbound/drivers/externalapp/externalapp.go",
-		Constructor:    "New",
-		Reason:         "外部支付应用驱动需要自定义 5 秒拨号/握手超时与 30 秒空闲连接回收；内联 DialContext 解析域名后逐 IP 经 ssrf.IsForbiddenIP 校验再直拨已校验 IP。",
-		RegressionFile: "internal/module/payment/outbound/drivers/externalapp/externalapp_test.go",
-		RegressionTest: "TestTransportRejectsForbiddenIP",
 	},
 }

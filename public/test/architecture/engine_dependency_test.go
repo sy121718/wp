@@ -42,9 +42,7 @@ var (
 	}
 )
 
-var allowedServiceMutualDependencyPairs = map[string]string{
-	"inventory<->product": "领域强协作（SKU/变体与库存实时同步），T25 评审表决策暂时保留",
-}
+var allowedServiceMutualDependencyPairs = map[string]string{}
 
 type serviceModuleImport struct {
 	owner      string

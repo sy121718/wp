@@ -35,7 +35,7 @@ func TestCommentAdminListOverflowProjection(t *testing.T) {
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	view.SetAdminPort(view.AdminPort{CanAccess: func(*web.Ctx, string, string) bool { return false }})
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
-	h := commenthttp.NewHandle(svc, boundaryProjects{}, nil)
+	h := commenthttp.NewHandle(svc, boundaryProjects{})
 	r.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage)
 	if err := r.Group("/admin/comments").BindViews(); err != nil {
 		t.Fatal(err)
@@ -85,7 +85,7 @@ func TestCommentAdminExportExactFullPage(t *testing.T) {
 		expected[id] = body
 	}
 	counter := &countedComments{CommentService: svc}
-	h := commenthttp.NewHandle(counter, boundaryProjects{}, nil)
+	h := commenthttp.NewHandle(counter, boundaryProjects{})
 	router := web.New(nil)
 	view.InstallOnRouter(router)
 	router.GET("/admin/comments/export", h.CommentsExport)

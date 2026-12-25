@@ -46,7 +46,7 @@ func TestReturnInboundDetailAndRevaluationProjectScope(t *testing.T) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(812)); c.Next() })
 	p := &platform.Platform{DB: f.db, Router: engine, API: engine.Group("/api"), AdminPages: engine.Group("/admin")}
-	m := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: f.projects, Products: f.products, Media: mediaservice.NewService(f.db, mediarender.Renderer{})})
+	m := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: f.projects, Media: mediaservice.NewService(f.db, mediarender.Renderer{})})
 	m.Setup()
 	for _, prefix := range []string{"/admin/inventory/return-inbound/detail", "/admin/inventory/cost-reval/new"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {
@@ -56,7 +56,7 @@ func TestReturnInboundDetailAndRevaluationProjectScope(t *testing.T) {
 	wh := seedWarehouse(t, f.db, other.ID, "R1", true, 1)
 	seedStock(t, f.db, other.ID, wh, "RETURN-1", 4, 0)
 	voucher := f.voucher(t)
-	id, err := m.Service.CreateReturnInboundDraft(ctx, &inventorycontract.ReturnInboundDraft{ProjectID: other.ID, SourceRef: "RETURN-ORDER", Lines: []inventorycontract.ReturnInboundLine{{SKUCode: "RETURN-1", Quantity: 2}}})
+	id, err := m.Service.CreateReturnInbound(ctx, &inventorycontract.ReturnInboundDraft{ProjectID: other.ID, SourceRef: "RETURN-ORDER", Lines: []inventorycontract.ReturnInboundLine{{SKUCode: "RETURN-1", Quantity: 2}}})
 	if err != nil {
 		t.Fatal(err)
 	}

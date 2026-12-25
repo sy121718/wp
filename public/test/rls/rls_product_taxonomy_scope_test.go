@@ -237,7 +237,6 @@ func TestRLS_ProductTaxonomyScope_ExplicitExceptionsUnaffected(t *testing.T) {
 		name string
 		run  func() error
 	}{
-		{"GetWithoutScope", func() error { _, err := pm.GetWithoutScope(ctx, a.productID); return err }},
 		{"GetAttributeWithoutScope", func() error { _, err := pm.GetAttributeWithoutScope(ctx, a.attributeID); return err }},
 		{"GetBrandWithoutScope", func() error { _, err := pm.GetBrandWithoutScope(ctx, a.brandID); return err }},
 		{"GetCategoryWithoutScope", func() error { _, err := pm.GetCategoryWithoutScope(ctx, a.categoryID); return err }},

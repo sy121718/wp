@@ -50,7 +50,7 @@ func TestListStalePageIDsCoversPublishedAndUnpublished(t *testing.T) {
 
 func TestListStalePageIDsExcludesDeletedAndOtherProjects(t *testing.T) {
 	db, svc, projects, projectID := newPageService(t)
-	otherProject := createOtherProject(t, projects)
+	otherProject := createOtherProject(t, db, projects)
 
 	mine := createPage(t, svc, projectID, "/stale/mine", publishContextDoc).ID
 	deleted := createPage(t, svc, projectID, "/stale/deleted", publishContextDoc).ID
@@ -105,11 +105,12 @@ func TestListStalePageIDsRejectsEmptyProject(t *testing.T) {
 	}
 }
 
-func createOtherProject(t *testing.T, projects *projectservice.Service) string {
+func createOtherProject(t *testing.T, db *gorm.DB, projects *projectservice.Service) string {
 	t.Helper()
 	p, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "另一个工程"})
 	if err != nil {
 		t.Fatalf("创建第二个工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, p.ID)
 	return p.ID
 }

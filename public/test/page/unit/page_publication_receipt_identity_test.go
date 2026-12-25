@@ -58,7 +58,7 @@ func TestRecoverSupersededByDifferentReceipt(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/identity-superseded", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {
@@ -95,7 +95,7 @@ func TestRecoverIgnoresNullLedgerIdentity(t *testing.T) {
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/identity-null", DraftDocument: json.RawMessage(emptyRevDoc),
 	})
 	if err != nil {

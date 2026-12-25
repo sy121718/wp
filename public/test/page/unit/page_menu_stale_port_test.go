@@ -27,7 +27,7 @@ func navMenuDocument(kind string) string {
 func seedMenuItem(t *testing.T, svc navigationcontract.NavigationService, projectID, kind, title, path string) {
 	t.Helper()
 	if _, err := svc.Create(context.Background(), &navigationdto.CreateReq{
-		ProjectID: projectID, Title: title, Path: path, Kind: kind,
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Title: title, Path: path, Kind: kind,
 		SourceType: "custom", Target: "self",
 	}); err != nil {
 		t.Fatalf("创建菜单项(%s/%s)失败: %v", kind, title, err)
@@ -64,6 +64,7 @@ func TestMenuStalePortHitsProductionDependencyKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建第二个工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, other.ID)
 
 	seedMenuItem(t, navSvc, other.ID, menuKindHeader, "首页", "/home")
 

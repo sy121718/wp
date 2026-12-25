@@ -50,13 +50,13 @@ func TestArtifactEnsureRecordSamePageTwoLangsCoexist(t *testing.T) {
 	ctx := context.Background()
 
 	zhReq := langReq("zh-CN", 1, testArtifactID, "hash-zh", "artifacts/hash-zh", "/zh-CN/about")
-	zhResp, err := svc.EnsureRecord(ctx, zhReq)
+	zhResp, err := svc.Record(ctx, zhReq)
 	if err != nil {
 		t.Fatalf("归档 zh-CN 产物失败: %v", err)
 	}
 
 	enReq := langReq("en-US", 1, testArtifactID2, "hash-en", "artifacts/hash-en", "/en-US/about")
-	enResp, err := svc.EnsureRecord(ctx, enReq)
+	enResp, err := svc.Record(ctx, enReq)
 	if err != nil {
 		t.Fatalf("归档 en-US 产物失败: %v", err)
 	}
@@ -98,16 +98,16 @@ func TestArtifactEnsureRecordSameLangSameVersionAppends(t *testing.T) {
 	svc := newService(t)
 	ctx := context.Background()
 
-	first, err := svc.EnsureRecord(ctx, langReq("zh-CN", 1, testArtifactID, "hash-zh-v1", "artifacts/hash-zh-v1", "/zh-CN/about"))
+	first, err := svc.Record(ctx, langReq("zh-CN", 1, testArtifactID, "hash-zh-v1", "artifacts/hash-zh-v1", "/zh-CN/about"))
 	if err != nil {
 		t.Fatalf("首次归档失败: %v", err)
 	}
 
-	if _, err = svc.EnsureRecord(ctx, langReq("en-US", 1, testArtifactID3, "hash-en", "artifacts/hash-en", "/en-US/about")); err != nil {
+	if _, err = svc.Record(ctx, langReq("en-US", 1, testArtifactID3, "hash-en", "artifacts/hash-en", "/en-US/about")); err != nil {
 		t.Fatalf("归档 en-US 失败: %v", err)
 	}
 
-	second, err := svc.EnsureRecord(ctx, langReq("zh-CN", 1, testArtifactID2, "hash-zh-v2", "artifacts/hash-zh-v2", "/zh-CN/about"))
+	second, err := svc.Record(ctx, langReq("zh-CN", 1, testArtifactID2, "hash-zh-v2", "artifacts/hash-zh-v2", "/zh-CN/about"))
 	if err != nil {
 		t.Fatalf("同语言同版本重构建失败: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestArtifactEnsureRecordEmptyLangFallsBackToDefault(t *testing.T) {
 	defaultLang := i18n.GetDefaultLang()
 
 	req := langReq("", 1, testArtifactID, "hash-default", "artifacts/hash-default", "/about")
-	resp, err := svc.EnsureRecord(ctx, req)
+	resp, err := svc.Record(ctx, req)
 	if err != nil {
 		t.Fatalf("空语言归档失败: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestArtifactEnsureRecordEmptyLangFallsBackToDefault(t *testing.T) {
 		t.Fatalf("默认语言行错误: id=%s lang=%s", row.ID, row.Lang)
 	}
 
-	explicit, err := svc.EnsureRecord(ctx, langReq(defaultLang, 1, testArtifactID2, "hash-default-2", "artifacts/hash-default-2", "/about"))
+	explicit, err := svc.Record(ctx, langReq(defaultLang, 1, testArtifactID2, "hash-default-2", "artifacts/hash-default-2", "/about"))
 	if err != nil {
 		t.Fatalf("显式默认语言归档失败: %v", err)
 	}
@@ -167,10 +167,10 @@ func TestArtifactGetByHashPreservesLang(t *testing.T) {
 	svc := newService(t)
 	ctx := context.Background()
 
-	if _, err := svc.EnsureRecord(ctx, langReq("zh-CN", 7, testArtifactID, "hash-zh-7", "artifacts/hash-zh-7", "/zh-CN/p")); err != nil {
+	if _, err := svc.Record(ctx, langReq("zh-CN", 7, testArtifactID, "hash-zh-7", "artifacts/hash-zh-7", "/zh-CN/p")); err != nil {
 		t.Fatalf("归档 zh-CN 失败: %v", err)
 	}
-	if _, err := svc.EnsureRecord(ctx, langReq("en-US", 7, testArtifactID2, "hash-en-7", "artifacts/hash-en-7", "/en-US/p")); err != nil {
+	if _, err := svc.Record(ctx, langReq("en-US", 7, testArtifactID2, "hash-en-7", "artifacts/hash-en-7", "/en-US/p")); err != nil {
 		t.Fatalf("归档 en-US 失败: %v", err)
 	}
 

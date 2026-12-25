@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	"errors"
 	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/i18n"
@@ -500,6 +501,23 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 	}
 }
 
+func (f *invFixture) variantOptions(ctx context.Context, projectID string) ([]inventoryhttp.VariantOptionItem, error) {
+	if f.products == nil {
+		return nil, nil
+	}
+	opts, err := f.products.ListAllVariantOptions(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]inventoryhttp.VariantOptionItem, 0, len(opts))
+	for _, o := range opts {
+		out = append(out, inventoryhttp.VariantOptionItem{
+			VariantID: o.VariantID, ProductID: o.ProductID, SKUCode: o.SKUCode, ProductName: o.ProductName,
+		})
+	}
+	return out, nil
+}
+
 func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	t.Helper()
 	f := newInvFixture(t)
@@ -538,7 +556,7 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, VariantOptions: f.variantOptions})
 	engine.GET("/admin/inventory/movements", pageview.Slot("admin/inventory/inventory_movements.html", pageview.RenderPage), handle.InventoryMovementsPage)
 	engine.GET("/admin/inventory/adjust", handle.InventoryAdjustPage).Fragment()
 	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage)
@@ -778,4 +796,74 @@ func (f *invFixture) voucher(t *testing.T) int64 {
 		t.Fatal(err)
 	}
 	return id
+}
+
+func TestDeleteWarehouseBlockedByHistoricalMovements(t *testing.T) {
+	f := newInvFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	f.createWarehouse(t, "SZ", "默认苏州仓", true)
+	sh := f.createWarehouse(t, "SH", "待删上海仓", false)
+
+	p := mustProduct(t, f, "清零历史流水商品")
+	v := f.firstVariant(t, p.ID)
+	sku := stockSKUOf(t, f, v.ID, sh.ID)
+	changeInBareSKU(t, f, p, v, sh.ID, 10, sku)
+	if _, err := f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
+		ProjectID: f.projectID, Direction: inventoryenums.DirectionOut, ReasonCode: "sale_out",
+		Lines: []inventorydto.StockChangeLineReq{{
+			VariantID: v.ID, ProductID: p.ID, SKUCode: sku,
+			WarehouseID: sh.ID, Quantity: 10,
+		}},
+	}); err != nil {
+		t.Fatalf("出库清零失败: %v", err)
+	}
+
+	if err := f.inventory.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{
+		ID: sh.ID, ProjectID: f.projectID,
+	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)) {
+		t.Fatalf("清零后仍有历史流水的仓删仓应返回 ErrWarehouseHasStock 而非触发 append-only 500，实际 %v", err)
+	}
+	if err := f.inventory.BulkDeleteWarehouses(ctx, &inventorydto.BulkDeleteWarehouseReq{
+		IDs: []string{sh.ID}, ProjectID: f.projectID,
+	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)) {
+		t.Fatalf("批量删仓同样应返回 ErrWarehouseHasStock，实际 %v", err)
+	}
+	if _, err := f.inventory.GetWarehouse(ctx, &inventorydto.GetWarehouseReq{ID: sh.ID, ProjectID: f.projectID}); err != nil {
+		t.Fatalf("被拒删除后仓库必须保留: %v", err)
+	}
+}
+
+func TestDeleteProductSetsStockClueColumnsNull(t *testing.T) {
+	f := newInvFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	wh := f.createWarehouse(t, "SZ", "苏州仓", true)
+	p := mustProduct(t, f, "无流水零库存商品")
+	v := f.firstVariant(t, p.ID)
+	sku := stockSKUOf(t, f, v.ID, wh.ID)
+
+	if err := f.products.Delete(ctx, &productdto.DeleteReq{ID: p.ID, ProjectID: f.projectID}); err != nil {
+		t.Fatalf("删除零库存无流水商品失败: %v", err)
+	}
+	var row struct {
+		ProductID *string `gorm:"column:product_id"`
+		VariantID *string `gorm:"column:variant_id"`
+	}
+	if err := f.db.Raw("SELECT product_id, variant_id FROM inventory_stocks WHERE project_id = ? AND warehouse_id = ? AND sku_code = ?",
+		f.projectID, wh.ID, sku).Scan(&row).Error; err != nil {
+		t.Fatalf("查询货行失败: %v", err)
+	}
+	if row.ProductID != nil || row.VariantID != nil {
+		t.Fatalf("删商品后货行线索列应置 NULL，实际 product_id=%v variant_id=%v", row.ProductID, row.VariantID)
+	}
+	var cnt int64
+	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_stocks WHERE project_id = ? AND warehouse_id = ? AND sku_code = ?",
+		f.projectID, wh.ID, sku).Scan(&cnt).Error; err != nil || cnt != 1 {
+		t.Fatalf("删商品不得级联删掉货行本身: cnt=%d err=%v", cnt, err)
+	}
 }

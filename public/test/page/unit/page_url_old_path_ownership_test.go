@@ -15,9 +15,9 @@ import (
 func insertActiveRoute(t *testing.T, db *gorm.DB, projectID, path, ownerPageID string) {
 	t.Helper()
 	if err := db.Exec(
-		`INSERT INTO page_routes (project_id, path, page_id, presentation_id, route_kind, update_time)
-		 VALUES (?, ?, ?, NULL, 'active', now())`,
-		projectID, path, ownerPageID).Error; err != nil {
+		`INSERT INTO page_routes (project_id, site_id, path, page_id, presentation_id, route_kind, update_time)
+		 VALUES (?, ?, ?, ?, NULL, 'active', now())`,
+		projectID, defaultSiteIDOf(t, projectID), path, ownerPageID).Error; err != nil {
 		t.Fatalf("插入 active 路由行失败: %v", err)
 	}
 }

@@ -45,11 +45,7 @@ func TestArtifactConcurrentSameContentHasOneIdentity(t *testing.T) {
 			<-start
 			var out *artifactdto.ArtifactResp
 			var err error
-			if i%2 == 0 {
-				out, err = svc.Record(context.Background(), req)
-			} else {
-				out, err = svc.EnsureRecord(context.Background(), req)
-			}
+			out, err = svc.Record(context.Background(), req)
 			id := ""
 			if out != nil {
 				id = out.ID

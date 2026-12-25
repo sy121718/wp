@@ -36,10 +36,10 @@ func seedPageArtifact(t *testing.T, db *gorm.DB, pageID string) string {
 	t.Helper()
 	id := uuid.NewString()
 	err := db.Exec(`INSERT INTO page_artifacts (id, page_id, version, source_document,
-		page_document_schema_version, source_hash, build_input_manifest, build_input_hash,
+		page_document_schema_version, source_hash, build_input_hash,
 		artifact_provider, artifact_key, artifact_hash, compiler_version, registry_version,
 		manifest, created_by, create_time)
-		VALUES (?, ?, 1, '{}'::jsonb, 1, 'h', '{}'::jsonb, 'h', 'local', 'k', 'h', 'v', 'v',
+		VALUES (?, ?, 1, '{}'::jsonb, 1, 'h', 'h', 'local', 'k', 'h', 'v', 'v',
 			'{}'::jsonb, ?, NOW())`,
 		id, pageID, uuid.NewString()).Error
 	if err != nil {

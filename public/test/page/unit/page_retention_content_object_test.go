@@ -53,7 +53,7 @@ func TestPurgeRetentionCollectsOrphanContentObjects(t *testing.T) {
 func seedContentObjectWithClosure(t *testing.T, db *gorm.DB, artifactID, hash string) {
 	t.Helper()
 	if err := db.Exec(
-		"INSERT INTO content_objects (content_hash, provider, object_key, byte_size, create_time) VALUES (?, 'local', ?, 1024, now())",
+		"INSERT INTO content_objects (content_hash, provider, object_key, create_time) VALUES (?, 'local', ?, now())",
 		hash, "artifacts/"+hash+"/index.html").Error; err != nil {
 		t.Fatalf("插入内容对象失败: %v", err)
 	}

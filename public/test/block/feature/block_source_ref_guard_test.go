@@ -29,6 +29,7 @@ type refEnv struct {
 	t         *testing.T
 	db        *gorm.DB
 	projectID string
+	siteID    string
 	blocks    blockcontract.BlockService
 	templates *contenttemplateservice.Service
 }
@@ -37,7 +38,15 @@ func newRefEnv(t *testing.T, resolvers ...blockcontract.PresetResolver) *refEnv 
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	projectID := uuid.NewString()
+	siteID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "块引用保护站点")
+	if err := db.Exec(
+		`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+		 VALUES (?, ?, 'main', '块引用保护站点', 'draft', true, NOW(), NOW())`,
+		siteID, projectID,
+	).Error; err != nil {
+		t.Fatalf("准备默认站点行失败: %v", err)
+	}
 
 	projects := projectservice.NewService(db)
 	artifacts := artifactservice.NewService(db)
@@ -62,7 +71,7 @@ func newRefEnv(t *testing.T, resolvers ...blockcontract.PresetResolver) *refEnv 
 			},
 		},
 	})
-	return &refEnv{t: t, db: db, projectID: projectID, blocks: blocks, templates: templates}
+	return &refEnv{t: t, db: db, projectID: projectID, siteID: siteID, blocks: blocks, templates: templates}
 }
 
 func (e *refEnv) createBlock(name string) string {
@@ -87,9 +96,9 @@ func (e *refEnv) insertPage(path, doc string) string {
 	e.t.Helper()
 	id := uuid.NewString()
 	err := e.db.Exec(`INSERT INTO pages
-		(id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
-		VALUES (?, ?, 'home', 'none', ?, ?::jsonb, 1, false, now(), now())`,
-		id, e.projectID, path, doc).Error
+		(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		VALUES (?, ?, ?, 'home', 'none', ?, ?::jsonb, 1, false, now(), now())`,
+		id, e.projectID, e.siteID, path, doc).Error
 	if err != nil {
 		e.t.Fatalf("造页面行失败(%s): %v", path, err)
 	}
@@ -175,9 +184,9 @@ func TestBlockDeleteGuardCoversInstanceDocumentAndSnapshot(t *testing.T) {
 		versionID := e.latestVersionID(tplID)
 		instID := uuid.NewString()
 		if err := e.db.Exec(`INSERT INTO presentation_instances
-			(id, project_id, entity_type, entity_id, instance_role, url_path, template_id, override_document, render_mode, stale, create_time, update_time)
-			VALUES (?, ?, 'product', ?, 'detail', ?, ?, ?::jsonb, 'document', false, now(), now())`,
-			instID, e.projectID, uuid.NewString(), "/product/ref-override", tplID, globalRefDoc(blockID)).Error; err != nil {
+			(id, project_id, site_id, entity_type, entity_id, instance_role, url_path, template_id, override_document, render_mode, stale, create_time, update_time)
+			VALUES (?, ?, ?, 'product', ?, 'detail', ?, ?, ?::jsonb, 'document', false, now(), now())`,
+			instID, e.projectID, e.siteID, uuid.NewString(), "/product/ref-override", tplID, globalRefDoc(blockID)).Error; err != nil {
 			t.Fatalf("造实例行失败: %v", err)
 		}
 		_ = versionID
@@ -190,9 +199,9 @@ func TestBlockDeleteGuardCoversInstanceDocumentAndSnapshot(t *testing.T) {
 		versionID := e.latestVersionID(tplID)
 		instID := uuid.NewString()
 		if err := e.db.Exec(`INSERT INTO presentation_instances
-			(id, project_id, entity_type, entity_id, instance_role, url_path, template_id, override_document, render_mode, stale, create_time, update_time)
-			VALUES (?, ?, 'product', ?, 'detail', ?, ?, NULL, 'template', false, now(), now())`,
-			instID, e.projectID, uuid.NewString(), "/product/ref-snapshot", tplID).Error; err != nil {
+			(id, project_id, site_id, entity_type, entity_id, instance_role, url_path, template_id, override_document, render_mode, stale, create_time, update_time)
+			VALUES (?, ?, ?, 'product', ?, 'detail', ?, ?, NULL, 'template', false, now(), now())`,
+			instID, e.projectID, e.siteID, uuid.NewString(), "/product/ref-snapshot", tplID).Error; err != nil {
 			t.Fatalf("造实例行失败: %v", err)
 		}
 		if err := e.db.Exec(`INSERT INTO document_snapshots
@@ -211,8 +220,8 @@ func TestBlockDeleteGuardCoversThemeSlotReferences(t *testing.T) {
 	// 页面结构已改用结构模板绑定；块引用仍可能出现在主题的旧槽位设置里，删除保护必须覆盖。
 	themeID := uuid.NewString()
 	if err := e.db.Exec(`INSERT INTO themes
-		(id, project_id, name, settings, is_active, create_time, update_time)
-		VALUES (?, ?, '旧版主题', ?::jsonb, true, now(), now())`,
+		(id, project_id, name, settings, create_time, update_time)
+		VALUES (?, ?, '旧版主题', ?::jsonb, now(), now())`,
 		themeID, e.projectID, fmt.Sprintf(`{"headerBlockId":%q}`, blockID)).Error; err != nil {
 		t.Fatalf("造主题行失败: %v", err)
 	}
@@ -238,9 +247,9 @@ func TestBlockDeleteGuardIgnoresPublishedArtifact(t *testing.T) {
 	pageID := e.insertPage("/artifact-only", emptyDoc)
 	if err := e.db.Exec(`INSERT INTO page_artifacts
 		(id, page_id, version, lang, source_document, page_document_schema_version, source_hash,
-		 build_input_manifest, build_input_hash, artifact_provider, artifact_key, artifact_hash,
+		 build_input_hash, artifact_provider, artifact_key, artifact_hash,
 		 compiler_version, registry_version, manifest, payload_state, note, created_by, create_time)
-		VALUES (?, ?, 1, 'zh-CN', ?::jsonb, 1, 'h', '{}'::jsonb, 'h', 'local', 'k', 'ah', 'v1', 'rv', '{}'::jsonb, 'available', '', ?, now())`,
+		VALUES (?, ?, 1, 'zh-CN', ?::jsonb, 1, 'h', 'h', 'local', 'k', 'ah', 'v1', 'rv', '{}'::jsonb, 'available', '', ?, now())`,
 		uuid.NewString(), pageID, globalRefDoc(blockID), uuid.NewString()).Error; err != nil {
 		t.Fatalf("造 page_artifacts 行失败: %v", err)
 	}

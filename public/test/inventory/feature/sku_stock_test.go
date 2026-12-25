@@ -265,52 +265,6 @@ func TestCostRevaluationKeepsHistory(t *testing.T) {
 	}
 }
 
-// 每日汇总幂等：清空后由流水重建结果一致。
-func TestDailyOutRebuildIsIdempotent(t *testing.T) {
-	svc, db, pid := newFixture(t)
-	if db == nil {
-		return
-	}
-	w1 := seedWarehouse(t, db, pid, "WH1", true, 1)
-	seedStock(t, db, pid, w1, "D-1", 100, 0)
-	day := time.Now().UTC().AddDate(0, 0, -1)
-	mid := time.Date(day.Year(), day.Month(), day.Day(), 12, 0, 0, 0, time.UTC)
-	for i := 0; i < 3; i++ {
-		if err := db.Exec(`INSERT INTO inventory_stock_movements
-			(id, project_id, warehouse_id, sku_code, direction, reason_code, quantity, delta, quantity_before, quantity_after, batch_id, create_time)
-			VALUES (gen_random_uuid(), ?, ?, 'D-1', 'out', 'manual_out', 1, -1, 5, 4, gen_random_uuid(), ?)`,
-			pid, w1, mid).Error; err != nil {
-			t.Fatalf("造流水: %v", err)
-		}
-	}
-	if err := svc.RebuildDailyOut(context.Background(), pid, day); err != nil {
-		t.Fatalf("首次重建: %v", err)
-	}
-	if err := svc.RebuildDailyOut(context.Background(), pid, day); err != nil {
-		t.Fatalf("重复重建: %v", err)
-	}
-	var n int
-	if err := db.Raw(`SELECT COALESCE(SUM(out_quantity),0) FROM inventory_sku_daily_out WHERE project_id = ? AND sku_code = 'D-1'`, pid).Scan(&n).Error; err != nil {
-		t.Fatal(err)
-	}
-	if n != 3 {
-		t.Fatalf("幂等重建后出库合计应为 3，实际 %d", n)
-	}
-	if err := db.Exec(`DELETE FROM inventory_sku_daily_out WHERE project_id = ?`, pid).Error; err != nil {
-		t.Fatalf("清空派生表: %v", err)
-	}
-	if err := svc.RebuildDailyOut(context.Background(), pid, day); err != nil {
-		t.Fatalf("清空后重建: %v", err)
-	}
-	var n2 int
-	if err := db.Raw(`SELECT COALESCE(SUM(out_quantity),0) FROM inventory_sku_daily_out WHERE project_id = ? AND sku_code = 'D-1'`, pid).Scan(&n2).Error; err != nil {
-		t.Fatal(err)
-	}
-	if n2 != 3 {
-		t.Fatalf("清空重建结果应与原一致（3），实际 %d", n2)
-	}
-}
-
 func TestLegacyMixedCaseSKUIsOneStock(t *testing.T) {
 	svc, db, pid := newFixture(t)
 	wh := seedWarehouse(t, db, pid, "WH1", true, 1)

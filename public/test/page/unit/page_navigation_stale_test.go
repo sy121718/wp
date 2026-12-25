@@ -21,7 +21,7 @@ type menuItemStaleCaller interface {
 func seedMenuItemID(t *testing.T, svc navigationcontract.NavigationService, projectID, kind, title, path string) string {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &navigationdto.CreateReq{
-		ProjectID: projectID, Title: title, Path: path, Kind: kind,
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Title: title, Path: path, Kind: kind,
 		SourceType: "custom", Target: "self",
 	})
 	if err != nil {
@@ -105,6 +105,7 @@ func TestNavigationStaleIsProjectScoped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建第二个工程失败: %v", err)
 	}
+	recordDefaultSite(t, db, other.ID)
 
 	otherItemID := seedMenuItemID(t, navSvc, other.ID, menuKindHeader, "产品", "/products")
 	otherPage := createPage(t, svc, other.ID, "/nav-scoped", navItemDocument(otherItemID)).ID
