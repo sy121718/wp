@@ -21,7 +21,7 @@ import (
 
 // 工作台三块面板的**真实前端闭环**：生产片段 + 生产模块，真实 Chrome。
 //
-// 与 internal/templates/workbench_panel_browser_test.cjs 的分工：
+// 与 internal/templates/static/js/editor-app/workbench-panel-browser.test.cjs 的分工：
 //
 //	· 那一份手写面板 HTML，证明共享执行链（CSRF / HTML 校验 / 失败区 / 迟到）；
 //	· 这一份把 `/workbench/settings`、`/workbench/global` 的**真实处理器与 Jet 片段**

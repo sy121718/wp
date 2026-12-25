@@ -2,10 +2,10 @@
 {* @route POST /api/product/category/seo-score *}
 {* @route POST /api/product/brand/seo-score *}
 {* 评分事实由服务端提供；Jet 负责档位、文案与展示，未知内容保持转义。 *}
-{{import "../../../fragments/seo_grade.html"}}
-{{import "../../../fragments/seo_section_name.html"}}
-{{import "../../../fragments/seo_issue_line.html"}}
-{{import "../../../fragments/seo_dup_kind.html"}}
+{{import "../../partials/seo_grade.html"}}
+{{import "../../partials/seo_section_name.html"}}
+{{import "../../partials/seo_issue_line.html"}}
+{{import "../../partials/seo_dup_kind.html"}}
 {{color := "red-blocking"}}
 {{if .Total >= 90}}{{color = "green"}}
 {{else if .Total >= 70}}{{color = "lightgreen"}}

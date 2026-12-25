@@ -179,7 +179,7 @@ func TestEditorWorkflowPolishBrowser(t *testing.T) {
 		c.SetHeader("X-CSRF-Token", "visitor-token")
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"authenticated": false, "csrfToken": "visitor-token"}})
 	})
-	router.POST("/api/site/form/submit", func(c *web.Ctx) { c.HTML(200, "fragments/site_form_submitted.html", nil) })
+	router.POST("/api/site/form/submit", func(c *web.Ctx) { c.HTML(200, "site/form_submitted.html", nil) })
 	server := httptest.NewServer(router)
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 180*time.Second)

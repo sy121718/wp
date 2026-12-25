@@ -169,7 +169,7 @@
         </aside>
         {* 全局悬浮球：每个后台页面都能随手问一句（docs/17 §1.1 第 3 项）。
            放在抽屉之后、脚本之前：它的面板层级要与抽屉同级，而脚本要先能拿到这段 DOM。 *}
-        {{include "../partials/ai_fab.html"}}
+        {{include "partials/ai_fab.html"}}
 
         {{include "../partials/ui_scripts.html"}}
 <script type="application/json" id="admin-command-data">{{ if isset(.NavItemsJSON) }}{{ .NavItemsJSON | jsonScript }}{{ else }}[]{{ end }}</script>

@@ -729,7 +729,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 - 三种参数形态可混用：无条件类名 `classList("btn btn-sm")`、条件对 `classList("btn btn-sm", "btn-primary", q.Status == "active")`、映射 `classList(map("is-active", .Active, "is-zero", false))`（`map` 形态的键顺序不保证，其余保序去重）。
 - **条件对只认 bool**：`("cls", <bool>)` 的第二个参数必须是 bool——比较结果、`not X`、bool 字段都行。传字符串真值时引擎会把它当**类名**拼进输出：实测 `classList("bt-icon", "bt-icon-shift", .Props.Icon.HoverShift)`（值是 `"4px"`）渲染成 `class="bt-icon bt-icon-shift 4px"`。这类一律保留 `{{ if }}`。
 - 二选一（`{{if X}}A{{else}}B{{end}}`）不转：要写成两个互补条件对，可读性反而更差。
-- 已落地：`fragments/settings_panel.html` 的 36 处 seg-btn，`admin/order/aftersales.html`(6)、`admin/order/order_pending.html`(5)、`admin/dashboard.html`(3)、`admin/order/orders.html`(2)，以及组件侧 `timeline` / `gallery` / `stepper` / `tabs` / `treemenu` / `pricingtoggle` / `breadcrumb` / `hamburger` / `sidebarcollapse` / `infoboxcarousel` / `button`（部分）。
+- 已落地：`workbench/settings_panel.html` 的 36 处 seg-btn，`admin/order/aftersales.html`(6)、`admin/order/order_pending.html`(5)、`admin/dashboard.html`(3)、`admin/order/orders.html`(2)，以及组件侧 `timeline` / `gallery` / `stepper` / `tabs` / `treemenu` / `pricingtoggle` / `breadcrumb` / `hamburger` / `sidebarcollapse` / `infoboxcarousel` / `button`（部分）。
 - Skip 与原因：`admin/contenttemplate/content_templates.html` 5 处是 `{{if cond}}btn-primary{{else}}btn-ghost{{end}}` 二选一（且 class 尾带空格），`admin/knowledge/components/nav.html` 3 处同为二选一；`bt-icon-shift` / `has-icon` 的条件是字符串真值。判据是**改完更难读或不等价就不改**。
 
 ### 7.3 `includeFirst`：候选链兜底
@@ -781,9 +781,9 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 | 空态/徽标手写处只减不增 | `public/test/architecture/template_partial_test.go` |
 | 写表单唯一方法 + 目标/交换 + 属性登记 | `scripts/check-write-attributes.sh` |
 | 检查模板和脚本是否重新引入 HTMX 请求属性、运行时调用或事件监听 | `scripts/check-htmx-api.sh` |
-| 控件必须有基座类 | `internal/templates/admin_form_base_test.go` |
-| 模板结构配平 | `internal/templates/admin_template_integrity_test.go` |
-| 片段唯一属主 | `internal/templates/props_contract_test.go` / `ui_mount_test.go` |
+| 控件必须有基座类 | `public/test/architecture/templates/admin_form_base_test.go` |
+| 模板结构配平 | `public/test/viewtest/templates/admin_template_integrity_test.go` |
+| 片段唯一属主 | `public/test/architecture/templates/props_contract_test.go` / `internal/templates/ui_mount_test.go` |
 
 旧的 `date_filter.html` 与 `form_actions.html` 已移除。日期筛选使用 [`div x-date-range`](../pkg/view/ui/templates/admin/partials/date_range.html)，独立操作条使用 [`div x-form-actions`](../pkg/view/ui/templates/admin/partials/form_shell.html)。
 

@@ -2737,7 +2737,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrOn",
@@ -2745,7 +2745,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrOverlap",
@@ -2753,7 +2753,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrSticky",
@@ -2761,7 +2761,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkBg",
@@ -2769,7 +2769,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkBlur",
@@ -2777,7 +2777,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkFg",
@@ -2785,7 +2785,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkOff",
@@ -2793,7 +2793,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkShd",
@@ -2801,7 +2801,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkSmart",
@@ -2809,7 +2809,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrStkStick",
@@ -2817,7 +2817,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbHdrThresh",
@@ -2825,7 +2825,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvAnn",
@@ -2833,7 +2833,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvFollow",
@@ -2841,7 +2841,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvFooter",
@@ -2849,7 +2849,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvHeader",
@@ -2857,7 +2857,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvHide",
@@ -2865,7 +2865,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvInherit",
@@ -2873,7 +2873,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvOverlap",
@@ -2881,7 +2881,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvOverlapOff",
@@ -2889,7 +2889,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvOverlapOn",
@@ -2897,7 +2897,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvPopup",
@@ -2905,7 +2905,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbOvSticky",
@@ -2913,7 +2913,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbStructGrp",
@@ -2921,7 +2921,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbThemePreset",

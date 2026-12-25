@@ -7,7 +7,7 @@
     + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
-{{import "../../fragments/theme_fields.html"}}
+{{import "../../workbench/theme_fields.html"}}
 {{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block body()}}
 

@@ -119,7 +119,7 @@
 |---|---|---|
 | Phase 0 | `canAccess` 已支持路径和方法，默认 GET；[权限接线](../internal/routers/view_ports.go#L42) 与 [Widget 外壳](../pkg/view/ui/templates/admin/partials/widget_shell.html#L12) 已存在 | 保留缺失上下文时拒绝、按请求隔离、片段不构造整页菜单树；不再造加载器或权限系统 |
 | Phase 1 | [SEO 爬取证据](../internal/templates/admin/analytics/seo.html#L88)、[项目流量绑定](../internal/templates/admin/project/settings.html#L291)、[索引管理的站点地图与爬取面板](../internal/templates/admin/traffic/indexing.html#L64) 共 3 页 4 处，均为 `load` | 回归授权、工程筛选、局部替换及轮询；翻译任务轮询与商品 SEO 自动算分不是只读卡片，不机械替换 |
-| Phase 2 | 原 8 批 65 个模板均有改动，[只读表格测试](../internal/templates/admin_readonly_table_contract_test.go#L44) 覆盖 8 个代表页 | 以 C.1 路径清单与现有列表、动态表格和新增页面取并集，逐表核验；重命名或移除项追踪去向 |
+| Phase 2 | 原 8 批 65 个模板均有改动，[只读表格测试](../public/test/viewtest/templates/admin_readonly_table_contract_test.go) 覆盖 8 个代表页 | 以 C.1 路径清单与现有列表、动态表格和新增页面取并集，逐表核验；重命名或移除项追踪去向 |
 | Phase 3 | 原列 6 个概览、3 个详情样本均未使用 `<x-widget>`；现有 4 处调用不能证明按视口加载或同一业务组件跨页复用 | 按 C.2 逐区块评估，实施适合拆分的部分，并验证真实复用 |
 
 在第 2 节逐文件清单中补记业务区块、所属模块、数据查询入口、实际调用页面、工程/站点/记录及筛选参数、授权对象与方法、现有加载时机、拟复用或保留理由。权限项并入同一张对账表，不增设审批关口。
@@ -236,10 +236,10 @@
 - 以固定工程、相同日期范围与粒度、无附加过滤的数据验证两页完结单数、净销售额和周期明细一致；再只改概览筛选，用已知数据核对差异，不把概览条件强加给另一页。两页入口权限仍各自生效，不能为复用而合并授权。
 - 这证明已有跨页展示和业务计算复用，不证明独立区块已自动授权。若评审确认没有独立于宿主页的授权目标，保留同步展示，另选满足独立授权条件的真实区块完成第 7 节双页用例。不得新造一个财务权限或额外 HTTP 往返来通过验收。
 
-**样本二：把已有异步入口做成真正按需。** [索引管理](../internal/templates/admin/traffic/indexing.html#L52-L90)默认激活收录概览，抓取记录在非默认页签。第二轮[浏览器用例](../internal/templates/round2_browser_test.go#L186-L274)用真实页面模板和替代片段记录请求，证明该场景下首载请求数为 0、1、1，不证明实际 SQL 次数。追踪[整页取数](../internal/module/seo/inbound/http/indexing_handle.go#L25-L44)和[片段取数](../internal/module/seo/inbound/http/indexing_handle.go#L148-L176)，把首次加载与加载后的业务轮询分开验收。
+**样本二：把已有异步入口做成真正按需。** [索引管理](../internal/templates/admin/traffic/indexing.html#L52-L90)默认激活收录概览，抓取记录在非默认页签。第二轮[浏览器用例](../public/test/viewtest/templates/round2_browser_test.go)用真实页面模板和替代片段记录请求，证明该场景下首载请求数为 0、1、1，不证明实际 SQL 次数。追踪[整页取数](../internal/module/seo/inbound/http/indexing_handle.go#L25-L44)和[片段取数](../internal/module/seo/inbound/http/indexing_handle.go#L148-L176)，把首次加载与加载后的业务轮询分开验收。
 
 - 默认页签下抓取面板的专属请求、专属查询和轮询均为零。首次激活用最新工程和所选 `run` 加载一次；重复切回不重新初始化。若某入口按业务要求直接打开抓取页签，以实际激活为首次触发，不能仅凭 URL 有 `run` 就预取。没有读取权限时不留下空页签。
-- 将旧断言改为逐样本校验触发时机，保留[批次切换、目标唯一与轮询测试](../internal/templates/admin_batch1_widget_render_test.go#L208-L273)。任务运行中的后续轮询单独计数，不算首载重复；任务结束、实例移除或授权失效后停止。同步结果和抓取证据仍按各自用途验收，不能把四处调用一起替换为同一个触发器。
+- 将旧断言改为逐样本校验触发时机，保留[批次切换、目标唯一与轮询测试](../public/test/viewtest/templates/admin_batch1_widget_render_test.go)。任务运行中的后续轮询单独计数，不算首载重复；任务结束、实例移除或授权失效后停止。同步结果和抓取证据仍按各自用途验收，不能把四处调用一起替换为同一个触发器。
 
 **样本三：流量绑定双入口按同一权限取数。** [Google 设置](../internal/templates/admin/system/google.html#L81-L92)和[工程设置](../internal/templates/admin/project/settings.html#L289-L294)已有同步、异步两种消费方式，继续使用，不再造一套。区分此前已有的复用与本次改动。
 
@@ -392,7 +392,7 @@ FAIL    go_wp/internal/templates [build failed]
 | `TestAdminPagesDoNotRepeatHeadingInBody` | 站点页正文重复 h1；唯一主标题归布局 |
 | `TestBackendStaticCSSTokensHaveSupplier`、`TestUICssSkyTokensHaveBackendAlias` | 两项同源：[theme.css](../pkg/view/ui/assets/css/theme.css) 引用了缺供给的 `--sky-c-surface-alt`。复用正确语义令牌或补齐真实供给，核对明暗两套，不加豁免 |
 | `TestAdminShellTemplatesRender` | 登录页缺旧断言所需 action。核实路由、真实提交与降级契约，不凭旧字符串加一个错误入口；若断言过时，用真实登录提交行为替代并说明依据 |
-| `TestReleaseTemplateFieldsForKnownViews` | **复测通过**。原商品详情页模板第 11、132 行缺 Sites；[真实出口](../internal/module/product/inbound/http/product_template_handle.go#L149-L156) 已传 Sites 和 SelectedSiteID，[夹具](../internal/templates/template_field_cases_test.go#L226)已含站点字段和[契约导入](../internal/templates/template_field_cases_test.go#L26)。保留回归；字段测试通过不等于空列表、有站点及实际切换流程已验收 |
+| `TestReleaseTemplateFieldsForKnownViews` | **复测通过**。原商品详情页模板第 11、132 行缺 Sites；[真实出口](../internal/module/product/inbound/http/product_template_handle.go#L149-L156) 已传 Sites 和 SelectedSiteID，[夹具](../public/test/viewtest/templates/template_field_cases_test.go)已含站点字段和[契约导入](../public/test/viewtest/templates/template_field_cases_test.go)。保留回归；字段测试通过不等于空列表、有站点及实际切换流程已验收 |
 | `TestNavigationEditPageRendersLanguageBar` | 原错误 `right side of additive expression is invalid value`。对照真实 Controller 提供的 Echo.SiteID 与缺键夹具，覆盖空字符串与已选站点，不为伪造缺键层层判空 |
 | `TestSiteStructureTemplatesRender` | 核对主题与站点当前操作归属、取词和删除确认。旧断言期待“激活/未激活/确定删除主题”；若契约已改变，改为检查新入口和行为，不只删旧断言 |
 | `TestWriteFormsHaveResolvableFailureZone` | 站点创建及域名绑定表单分别有可定位的失败区，验证失败不替换整个站点页、不清空输入、多个表单不串区 |
@@ -453,7 +453,7 @@ go test -count=1 -v ./pkg/view ./pkg/view/engine ./internal/templates -run 'CanA
 
 ### 7.2 用请求和查询记录验证联动
 
-第二轮[多实例用例](../internal/templates/round2_browser_test.go#L277-L365)使用手写宿主，表单只更新 A，B 的请求地址固定为 `q=init` 且始终隐藏。它能验证 A 的最终值、B 未发请求与 C 未变化，不能证明 B 会拿到最新条件或两个已加载实例会联动。保留有效断言，用生产模板和实际交互入口补齐下列步骤；测试专用处理器可以控制时序，不能在测试脚本里替产品实现联动。
+第二轮[多实例用例](../public/test/viewtest/templates/round2_browser_test.go)使用手写宿主，表单只更新 A，B 的请求地址固定为 `q=init` 且始终隐藏。它能验证 A 的最终值、B 未发请求与 C 未变化，不能证明 B 会拿到最新条件或两个已加载实例会联动。保留有效断言，用生产模板和实际交互入口补齐下列步骤；测试专用处理器可以控制时序，不能在测试脚本里替产品实现联动。
 
 在同一页或真实组件组合夹具放置两个关联实例 A、B 和一个无关实例 C。A 已加载，B 在未激活页签或视口外，C 保留自己的页码和选择。对每步按实例记录 `触发动作 / 最终条件 / 片段请求数 / 专属服务调用及查询数 / 最终内容或错误区`。取数计数覆盖整页和片段两个入口；公共查询、前期对比、分页计数、轮询和重试分开记录，不能把一次加载武断等同于一条 SQL。
 

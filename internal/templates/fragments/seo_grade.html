@@ -1,7 +1,0 @@
-{* fragments/seo_grade.html — 评分档位名。词条使用完整短 key；未知档位原样输出。 *}
-{{block seoGrade(color=(isset(.color) ? .color : ""))}}{{if color == "green"}}{{t("seoGradeGreat", "优秀")}}
-{{else if color == "lightgreen"}}{{t("seoGradeGood", "良好")}}
-{{else if color == "yellow"}}{{t("seoGradeImprove", "需改进")}}
-{{else if color == "red"}}{{t("seoGradePoor", "差")}}
-{{else if color == "red-blocking"}}{{t("seoGradeMissing", "缺失")}}
-{{else}}{{color}}{{end}}{{end}}

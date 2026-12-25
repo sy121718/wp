@@ -176,7 +176,7 @@ func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 
 	writeCartCookie(c, data.Cookie)
 	if view.IsFragment(c) {
-		return c.Fragment("fragments/site_cart_checkout.html", data), nil
+		return c.Fragment("site/cart_checkout.html", data), nil
 	}
 	return web.OK(data), nil
 }
@@ -194,7 +194,7 @@ func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
 func respondCartMutation(c *web.Ctx, receipt string, data *cartdto.CartSnapshot) web.Result {
 	writeCartCookie(c, data.Cookie)
 	if view.IsFragment(c) {
-		return c.Fragment("fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: receipt})
+		return c.Fragment("site/cart_changed.html", &cartdto.CartChangedResp{Receipt: receipt})
 	}
 	return web.OK(data)
 }

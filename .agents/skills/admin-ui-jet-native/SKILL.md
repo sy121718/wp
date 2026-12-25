@@ -9,7 +9,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 
 ## 从入口追到模板
 
-1. 对照生产路由和 [视图绑定](../../../pkg/web/view_binding.go)，核对返回 `(any, error)` 的处理器及其模板头或路由绑定。用带 `block=` 的声明验证只输出目标块。对照 [诊断面板](../../../internal/templates/fragments/diagnostics_list.html) 验证 `bare` 独立片段的取词和拒绝响应。另查显式选择模板的 `web.Result` 出口。检查整页、片段和错误响应的实际状态与区域。
+1. 对照生产路由和 [视图绑定](../../../pkg/web/view_binding.go)，核对返回 `(any, error)` 的处理器及其模板头或路由绑定。用带 `block=` 的声明验证只输出目标块。对照 [诊断面板](../../../internal/templates/workbench/diagnostics_list.html) 验证 `bare` 独立片段的取词和拒绝响应。另查显式选择模板的 `web.Result` 出口。检查整页、片段和错误响应的实际状态与区域。
 2. 侧栏核对授权后的资源树。正文资源链接试用 `<a x-resource href="/admin/inventory/warehouses"></a>`，单个动作查 `x-can`，成组内容查 `canAccess`。用受限账号确认无权内容未输出，再直接请求验证服务端拒绝。
 3. 在 [公共模板](../../../pkg/view/ui/templates/admin/partials/) 找可复用骨架。字段从原生 input、select、textarea 上的 `x-field` 开始，命名插槽用 `<template x-slot="actions">`。检查标签关联、必填、空值、取词和特殊字符转义。
    单字段条件显示可按[字段示例](../../../docs/ui-components.md#22-字段-form_fieldhtml)将条件移到控件。切换来源值，核对标签、帮助、错误、已填值与提交键一起变化。多字段分组保留共同容器。

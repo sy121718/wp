@@ -409,7 +409,7 @@ func TestArticleScoreFragmentRenders(t *testing.T) {
 		"excerpt": "摘要", "focusKeyword": "文章",
 	}, "/blog/x", "zh-CN")
 
-	body := renderAdminTemplate(t, "fragments/seo_score",
+	body := renderAdminTemplate(t, "admin/partials/seo_score",
 		map[string]any{"Score": score, "t": func(_, fallback string) string { return fallback }})
 	if !strings.Contains(body, "SEO 评分（0-100）") {
 		t.Errorf("评分片段未渲染出总分块：%s", body[:min(len(body), 200)])

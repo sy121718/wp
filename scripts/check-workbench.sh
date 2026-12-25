@@ -41,5 +41,5 @@ if [[ "$mode" == "--go" || "$mode" == "all" ]]; then
 fi
 
 if [[ "$mode" == "--node" || "$mode" == "all" ]]; then
-    go test -count=1 ./internal/templates ./internal/builder/...
+    go test -count=1 ./internal/templates ./public/test/viewtest/templates ./public/test/architecture/templates ./internal/builder/...
 fi

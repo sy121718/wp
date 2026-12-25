@@ -107,7 +107,7 @@ func TestUIMountDoesNotShadowPrivateAppTemplates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("构建复合 FS 失败：%v", err)
 	}
-	body, err := readAll(composite, "admin/product/products.html")
+	body, err := fs.ReadFile(composite, "admin/product/products.html")
 	if err != nil {
 		t.Fatalf("读不到业务模板：%v", err)
 	}

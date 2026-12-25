@@ -126,7 +126,7 @@ func TestHistoryFragmentRendersRevisionTime(t *testing.T) {
 	pageTimePresUseSeparatedTimezones(t)
 
 	at := time.Date(2026, 9, 30, 10, 0, 30, 0, time.UTC)
-	code, body := pageTimePresRender(t, "fragments/history_list", map[string]any{
+	code, body := pageTimePresRender(t, "workbench/history_list", map[string]any{
 		"Revisions": []map[string]any{
 			{"Version": int64(3), "Path": "/demo", "CreatedAt": utils.NewJSONTime(at)},
 			{"Version": int64(2), "Path": "/legacy", "CreatedAt": utils.NewJSONTime(time.Time{})},

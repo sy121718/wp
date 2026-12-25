@@ -114,7 +114,7 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 	}
 	// 同一笔退货事务，界面只回申请单号与已记录的申请退款金额。
 	if pageview.IsFragment(c) {
-		return c.BareView("fragments/site_order_return_receipt.html", map[string]any{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount}), nil
+		return c.BareView("site/order_return_receipt.html", map[string]any{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount}), nil
 	}
 	return web.OK(data), nil
 }

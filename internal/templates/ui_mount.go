@@ -1,13 +1,12 @@
 package templates
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"sort"
 
 	"go_wp/pkg/builder/editor"
-	jetpkg "go_wp/pkg/view/jet"
 	"go_wp/pkg/view/ui"
 )
 
@@ -18,6 +17,7 @@ import (
 // compositeFS 是按优先级叠加的只读模板源。
 type compositeFS struct {
 	layers []layer
+	files  []string
 }
 
 type layer struct {
@@ -32,14 +32,14 @@ func newUICompositeFS(app fs.FS) (*compositeFS, error) {
 		{name: "pkg/builder/editor", fsys: editor.TemplatesFS()},
 		{name: "app", fsys: app},
 	}}
-	if err := c.checkConflicts(); err != nil {
+	if err := c.indexFiles(); err != nil {
 		return nil, err
 	}
 	return c, nil
 }
 
-// checkConflicts 在装配期发现重名逻辑键，而不是运行时静默选一份。
-func (c *compositeFS) checkConflicts() error {
+// indexFiles 在同一次遍历中建立文件索引并拒绝重复的逻辑键。
+func (c *compositeFS) indexFiles() error {
 	seen := map[string]string{}
 	for _, l := range c.layers {
 		err := fs.WalkDir(l.fsys, ".", func(p string, d fs.DirEntry, walkErr error) error {
@@ -53,12 +53,14 @@ func (c *compositeFS) checkConflicts() error {
 				return fmt.Errorf("模板逻辑键 %q 同时存在于 %s 与 %s（每个逻辑键只能有一个属主）", p, prev, l.name)
 			}
 			seen[p] = l.name
+			c.files = append(c.files, p)
 			return nil
 		})
 		if err != nil {
 			return err
 		}
 	}
+	sort.Strings(c.files)
 	return nil
 }
 
@@ -68,68 +70,9 @@ func (c *compositeFS) Open(name string) (fs.File, error) {
 		if err == nil {
 			return f, nil
 		}
-		if !os.IsNotExist(err) && !isNotExist(err) {
+		if !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
 	}
 	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
-}
-
-func isNotExist(err error) bool {
-	return err == fs.ErrNotExist
-}
-
-// listAll 返回复合 FS 的全部文件逻辑键。
-func (c *compositeFS) listAll() ([]string, error) {
-	set := map[string]bool{}
-	for _, l := range c.layers {
-		err := fs.WalkDir(l.fsys, ".", func(p string, d fs.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return walkErr
-			}
-			if !d.IsDir() {
-				set[p] = true
-			}
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
-	files := make([]string, 0, len(set))
-	for p := range set {
-		files = append(files, p)
-	}
-	sort.Strings(files)
-	return files, nil
-}
-
-// devAppFS 把开发期的磁盘模板目录包装成 fs.FS。
-func devAppFS(dir string) fs.FS { return os.DirFS(dir) }
-
-// newDevTemplateLoader 用复合 FS 构造开发期 loader（公共 UI + 磁盘业务模板）。
-func newDevTemplateLoader(viewDir string) (*jetpkg.FSLoader, error) {
-	composite, err := newUICompositeFS(devAppFS(viewDir))
-	if err != nil {
-		return nil, err
-	}
-	files, err := composite.listAll()
-	if err != nil {
-		return nil, err
-	}
-	return withOwnedTemplates(jetpkg.NewFSLoader(composite, files))
-}
-
-// testTemplateLoader 是包内测试用的开发期 loader：与生产同一复合 FS。
-func testTemplateLoader() jetpkg.Loader {
-	loader, err := newDevTemplateLoader(".")
-	if err != nil {
-		panic("测试模板 loader 构建失败: " + err.Error())
-	}
-	return loader
-}
-
-// readAll 读取复合 FS 中一个逻辑键的全部内容。
-func readAll(fsys fs.FS, name string) ([]byte, error) {
-	return fs.ReadFile(fsys, name)
 }

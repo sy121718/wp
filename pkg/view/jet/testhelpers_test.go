@@ -17,3 +17,14 @@ func memSet(t *testing.T, files map[string]string) *jet.Set {
 	injectGlobals(set)
 	return set
 }
+
+func memHTMLSet(t *testing.T, files map[string]string) *jet.Set {
+	t.Helper()
+	l := jet.NewInMemLoader()
+	for name, src := range files {
+		l.Set(name, src)
+	}
+	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}), WithAdminSugar())
+	injectGlobals(set)
+	return set
+}

@@ -494,8 +494,8 @@ def main():
             text = path.read_text(encoding='utf-8-sig')
             relative = path.relative_to(ROOT).as_posix()
             admin = relative.startswith(('internal/templates/admin/', 'pkg/view/ui/templates/admin/',
-                                         'internal/templates/workbench/', 'pkg/builder/editor/templates/')) or (
-                relative.startswith('internal/templates/fragments/') and not path.name.startswith('site_'))
+                                         'internal/templates/workbench/', 'internal/templates/fragments/',
+                                         'pkg/builder/editor/templates/'))
             for kind, tag in tags(text):
                 for code, name, message in judge(kind, tag, admin):
                     print(f'{path.relative_to(ROOT)}: {code} {name}: {message}', file=sys.stderr)

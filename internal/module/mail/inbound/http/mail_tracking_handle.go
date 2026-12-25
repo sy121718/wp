@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	visitorMessageTemplate         = "fragments/visitor_message.txt"
+	visitorMessageTemplate         = "site/visitor_message.txt"
 	mailTrackLinkInvalidText       = "链接无效或已过期"
 	mailUnsubscribeLinkInvalidText = "退订链接无效或已过期"
 )

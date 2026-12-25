@@ -2,16 +2,14 @@ package templates
 
 import (
 	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
-
-	jet "go_wp/pkg/view/engine"
 
 	containerPkg "go_wp/pkg/builder/components/container"
 	headingPkg "go_wp/pkg/builder/components/heading"
 	"go_wp/pkg/builder/core"
+	jet "go_wp/pkg/view/engine"
+	jetpkg "go_wp/pkg/view/jet"
 )
 
 func wrapperNodeView(callback func(any) string) *core.NodeView {
@@ -63,37 +61,6 @@ func TestComponentWrapper(t *testing.T) {
 	}
 }
 
-func TestComponentRecursiveIncludesUseWrapper(t *testing.T) {
-	roots := []string{"../../pkg/builder/components", "../builder/extensions"}
-	dynamic := regexp.MustCompile(`include\s+[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*`)
-	found := 0
-	for _, root := range roots {
-		err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-			if err != nil {
-				return err
-			}
-			if info.IsDir() || !strings.HasSuffix(path, ".jet") {
-				return nil
-			}
-			body, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			for _, match := range dynamic.FindAllString(string(body), -1) {
-				found++
-				t.Errorf("%s 仍直接 include 动态模板（应经 _nodewrap）: %s", path, match)
-			}
-			return nil
-		})
-		if err != nil {
-			t.Fatalf("扫描 %s: %v", root, err)
-		}
-	}
-	if found != 0 {
-		t.Fatalf("仍有 %d 处绕过统一包装", found)
-	}
-}
-
 func wrapperSources(t *testing.T) (string, string) {
 	t.Helper()
 	nodewrap, err := os.ReadFile("components/_nodewrap.jet")
@@ -107,14 +74,14 @@ func wrapperSources(t *testing.T) (string, string) {
 	return string(nodewrap), string(failure)
 }
 
-func TestJetRenderFailureDoesNotCommitPartialSuccess(t *testing.T) {
+func TestComponentWrapperIsolatesFailedNode(t *testing.T) {
 	nodewrap, failure := wrapperSources(t)
 	loader := jet.NewInMemLoader()
 	loader.Set("_nodewrap", nodewrap)
 	loader.Set("_node_render_failure", failure)
 	loader.Set("bad", `半截输出{{ .Missing.Deep }}`)
 	set := jet.NewSet(loader)
-	injectGlobals(set)
+	jetpkg.InjectGlobalsForTest(set)
 	tpl, err := set.GetTemplate("_nodewrap")
 	if err != nil {
 		t.Fatalf("解析包装模板: %v", err)

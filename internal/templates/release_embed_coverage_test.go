@@ -1,18 +1,19 @@
 package templates
 
 import (
-	jetpkg "go_wp/pkg/view/jet"
-	"go_wp/pkg/view/jet/jettest"
-	uipkg "go_wp/pkg/view/ui"
 	"io/fs"
 	"os"
 	"strings"
 	"testing"
+
+	jetpkg "go_wp/pkg/view/jet"
+	"go_wp/pkg/view/jet/jettest"
+	uipkg "go_wp/pkg/view/ui"
 )
 
 // releaseTemplateRoots 是 release loader 必须覆盖的模板逻辑根。
 // 应用侧磁盘目录与 pkg/view/ui 的公共 UI 目录共同组成发布模板集。
-var releaseTemplateRoots = []string{"admin", "workbench", "fragments"}
+var releaseTemplateRoots = []string{"admin", "workbench", "site"}
 
 // releaseTemplateLayer 是一层模板源：应用磁盘目录或 pkg/view/ui 的 embed。
 type releaseTemplateLayer struct {
@@ -21,9 +22,9 @@ type releaseTemplateLayer struct {
 }
 
 // TestReleaseLoaderCoversAllPageTemplates 守住 P0 缺陷：
-// 生产 embed 必须能按逻辑键打开后台完整布局、根 partials、workbench 与 HTML fragments。
+// 生产 embed 必须能按逻辑键打开后台、工作台、访客响应与公共部件。
 func TestReleaseLoaderCoversAllPageTemplates(t *testing.T) {
-	loader, err := newAdminTemplateLoader()
+	loader, err := newPageLoader(appTemplatesFS)
 	if err != nil {
 		t.Fatalf("构建 release loader 失败：%v", err)
 	}
@@ -37,7 +38,7 @@ func TestReleaseLoaderCoversAllPageTemplates(t *testing.T) {
 
 // TestReleaseLoaderResolvesTemplateReferences 通过 Jet 解析所有第一方模板及字面量 include。
 func TestReleaseLoaderResolvesTemplateReferences(t *testing.T) {
-	loader, err := newAdminTemplateLoader()
+	loader, err := newPageLoader(appTemplatesFS)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,23 +53,18 @@ func TestReleaseLoaderResolvesTemplateReferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	standaloneKeys := map[string]bool{}
 	for _, file := range standalone {
-		standaloneKeys[file] = true
-		name := strings.TrimPrefix(file, "fragments/")
-		if err := fragments.Check(name, jettest.Context{}); err != nil {
+		if err := fragments.Check(strings.TrimPrefix(file, "fragments/"), jettest.Context{}); err != nil {
 			t.Errorf("%s：%v", file, err)
 		}
 	}
 	files := embeddedTemplateKeys(t)
 	for _, name := range files {
-		if !standaloneKeys[name] {
-			if err := shell.Check(name, jettest.Context{}); err != nil {
-				t.Errorf("%s：%v", name, err)
-			}
+		if err := shell.Check(name, jettest.Context{}); err != nil {
+			t.Errorf("%s：%v", name, err)
 		}
 	}
-	t.Logf("第一方模板解析 %d 个：复合 Set %d，独立片段 Set %d", len(files), len(files)-len(standalone), len(standalone))
+	t.Logf("页面模板 %d 个，独立片段 %d 个", len(files), len(standalone))
 }
 
 func embeddedTemplateKeys(t *testing.T) []string {
@@ -77,10 +73,7 @@ func embeddedTemplateKeys(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := composite.listAll()
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := composite.files
 	var keys []string
 	for _, name := range files {
 		if strings.HasSuffix(name, ".html") || strings.HasSuffix(name, ".jet") {
@@ -114,7 +107,7 @@ func pageTemplateFiles(t *testing.T) []string {
 					}
 					return walkErr
 				}
-				if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".jet")) {
+				if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".jet") && !strings.HasSuffix(p, ".txt")) {
 					return nil
 				}
 				if seen[p] {
@@ -135,14 +128,58 @@ func pageTemplateFiles(t *testing.T) []string {
 	return files
 }
 
-// readTemplateSource 按逻辑键从任一层源读模板正文。
-func layeredTemplateSource(t *testing.T, name string) string {
-	t.Helper()
-	for _, layer := range templateLayers(t) {
-		if b, err := fs.ReadFile(layer.fsys, name); err == nil {
-			return string(b)
+func TestAdminTemplateNamesMatchDiskLayout(t *testing.T) {
+	loader, err := newPageLoader(appTemplatesFS)
+	if err != nil {
+		t.Fatalf("构建 embed loader 失败: %v", err)
+	}
+	for _, name := range []string{"admin/login.html", "admin/layout.html", "admin/dashboard.html", "site/mail_preference.html", "site/visitor_message.txt", "workbench/settings_panel.html"} {
+		if !loader.Exists(name) {
+			t.Errorf("模板 %s 在 embed loader 里不存在（名字与磁盘路径不一致）", name)
 		}
 	}
-	t.Fatalf("两层源都读不到模板 %s", name)
-	return ""
+	if loader.Exists("login.html") {
+		t.Error("embed loader 的根被抬到了 admin/ 之下：模板名与磁盘路径对不上")
+	}
+}
+
+func TestEmbeddedStaticFSServesAssets(t *testing.T) {
+	fsys, err := EmbeddedStaticFS()
+	if err != nil {
+		t.Fatalf("构建 embed 静态文件系统失败: %v", err)
+	}
+	file, err := fsys.Open("/css/ui.css")
+	if err != nil {
+		t.Fatalf("embed 中读不到 /css/ui.css: %v", err)
+	}
+	defer func() { _ = file.Close() }()
+	info, err := file.Stat()
+	if err != nil {
+		t.Fatalf("stat 失败: %v", err)
+	}
+	if info.Size() == 0 {
+		t.Error("css/ui.css 大小为 0")
+	}
+
+	underscore, err := fsys.Open("/js/ui/_util.js")
+	if err != nil {
+		t.Errorf("js/ui/_util.js 未打进 embed（embed 指令需要 all: 前缀）: %v", err)
+	} else {
+		_ = underscore.Close()
+	}
+}
+
+func TestEmbeddedStaticFSRejectsDirListing(t *testing.T) {
+	fsys, err := EmbeddedStaticFS()
+	if err != nil {
+		t.Fatalf("构建 embed 静态文件系统失败: %v", err)
+	}
+	dir, err := fsys.Open("/css")
+	if err != nil {
+		t.Skipf("embed 中没有 css 目录条目，跳过: %v", err)
+	}
+	defer func() { _ = dir.Close() }()
+	if _, err := dir.Readdir(0); err == nil {
+		t.Error("目录列表未被禁用：与 http.Dir(dir) 的语义不一致")
+	}
 }

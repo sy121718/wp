@@ -4,9 +4,11 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"os"
 	"sync"
 
 	jet "go_wp/pkg/view/engine"
+	jetpkg "go_wp/pkg/view/jet"
 )
 
 //go:embed all:components
@@ -31,4 +33,22 @@ func buildEmbeddedComponentSet() (*jet.Set, error) {
 		return nil, fmt.Errorf("组件模板 embed 子目录失败: %w", err)
 	}
 	return newComponentSet(sub)
+}
+
+// NewComponentSet 构造组件模板 Set：磁盘源、公共控件与构建器的自带模板。
+func NewComponentSet(dir string) (*jet.Set, error) {
+	return newComponentSet(os.DirFS(dir))
+}
+
+// newComponentSet 是磁盘与嵌入组件源的共同装配入口。
+func newComponentSet(fsys fs.FS) (*jet.Set, error) {
+	loader, err := jetpkg.NewComponentLoader(fsys)
+	if err != nil {
+		return nil, err
+	}
+	loader, err = withOwnedTemplates(loader)
+	if err != nil {
+		return nil, err
+	}
+	return jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}), nil
 }

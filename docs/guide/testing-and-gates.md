@@ -66,8 +66,8 @@ go test ./internal/module/<mod>/... ./public/test/<mod>/feature -run <Case>
 go test ./public/test/architecture -run TestServiceDBBoundaryGate
 go test ./public/test/architecture -run TestInternalErrorLeakGate
 
-# 后台页面
-go test ./internal/templates/... ./public/test/viewtest/...
+# 后台页面（模板适配单元测试、真实渲染与模板源码门禁）
+go test ./internal/templates/... ./public/test/viewtest/... ./public/test/architecture/templates
 bash scripts/check-write-attributes.sh
 bash scripts/check-htmx-api.sh
 bash scripts/check-i18n-keys-seeded.sh

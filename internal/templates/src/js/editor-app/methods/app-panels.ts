@@ -385,7 +385,7 @@ export const appPanelMethods = {
 
 
             // ---- 全局设置面板 （docs/09 §3）----
-            // 字段表与渲染在服务端（fragments/global_panel）；客户端只做取色器增强与保存。
+            // 字段表与渲染在服务端（workbench/global_panel）；客户端只做取色器增强与保存。
             renderGlobalPanel() {
                 var bodyNode = document.getElementById('wb-global-body');
                 var content = document.getElementById('wb-global-content');
@@ -444,7 +444,7 @@ export const appPanelMethods = {
                 this.refreshThemeContrast(body);
                 this.bindThemeSession(body);
             },
-            // 主题预设：按钮与多语言标签已由 Jet 渲染在 fragments/global_panel.html；
+            // 主题预设：按钮与多语言标签已由 Jet 渲染在 workbench/global_panel.html；
             // 这里读取 #wb-theme-presets 数值映射，点击后回填表单并实时刷新画布预览。
             bindThemePresets(body: HTMLElement) {
                 var script = body.querySelector('#wb-theme-presets');
@@ -632,7 +632,7 @@ export const appPanelMethods = {
 
 
             // ---- 检查面板（只读诊断清单）----
-            // 清单由服务端诊断片段渲染（fragments/diagnostics_list），请求走共享写基座
+            // 清单由服务端诊断片段渲染（workbench/diagnostics_list），请求走共享写基座
             // （workbench-diagnostics 提供器提交当前文档）；客户端只做触发与点击跳转。
             renderDiagnosticsPanel() {
                 var bodyNode = document.getElementById('wb-diagnostics-body');

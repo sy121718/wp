@@ -58,7 +58,7 @@ func TestThemeSettingsDTOKeepsOriginalKeys(t *testing.T) {
 // TestThemeSettingsFieldsMatchSharedJetPartial 证明主题字段定义来自共用 Jet partial，
 // 且 partial 中每个静态 name 都在 ThemeSettingsFormReq 的 form tag 里。
 func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
-	raw, err := os.ReadFile("../../../../templates/fragments/theme_fields.html")
+	raw, err := os.ReadFile("../../../../templates/workbench/theme_fields.html")
 	if err != nil {
 		t.Fatalf("读取共用主题字段 partial 失败: %v", err)
 	}

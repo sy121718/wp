@@ -560,7 +560,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin.payment",
-      "remark": "fragments/site_payment_mock.html"
+      "remark": "site/payment_mock.html"
     },
     {
       "key": "payMockDone",
@@ -568,7 +568,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin.payment",
-      "remark": "fragments/site_payment_mock.html"
+      "remark": "site/payment_mock.html"
     },
     {
       "key": "payMockLiveOff",
@@ -584,7 +584,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin.payment",
-      "remark": "fragments/site_payment_mock.html"
+      "remark": "site/payment_mock.html"
     },
     {
       "key": "payMockPayFail",
@@ -592,7 +592,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin.payment",
-      "remark": "fragments/site_payment_mock.html"
+      "remark": "site/payment_mock.html"
     },
     {
       "key": "payMockPayOk",
@@ -600,7 +600,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin.payment",
-      "remark": "fragments/site_payment_mock.html"
+      "remark": "site/payment_mock.html"
     },
     {
       "key": "payMockTitle",
@@ -608,7 +608,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin.payment",
-      "remark": "fragments/site_payment_mock.html"
+      "remark": "site/payment_mock.html"
     },
     {
       "key": "payMockWarn",

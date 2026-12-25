@@ -784,7 +784,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 面板右上角去会话页的链接"
+      "remark": "admin/partials/ai_fab.html: 面板右上角去会话页的链接"
     },
     {
       "key": "aiFabImageRm",
@@ -800,7 +800,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 输入框占位与无障碍名"
+      "remark": "admin/partials/ai_fab.html: 输入框占位与无障碍名"
     },
     {
       "key": "aiFabPickImage",
@@ -816,7 +816,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 提交按钮"
+      "remark": "admin/partials/ai_fab.html: 提交按钮"
     },
     {
       "key": "aiFabStop",
@@ -848,7 +848,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 面板标题；「当前页面」要留着——它说明了上下文来源"
+      "remark": "admin/partials/ai_fab.html: 面板标题；「当前页面」要留着——它说明了上下文来源"
     },
     {
       "key": "aiFabToggle",
@@ -856,7 +856,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球按钮的无障碍名与提示"
+      "remark": "admin/partials/ai_fab.html: 悬浮球按钮的无障碍名与提示"
     },
     {
       "key": "aiFieldApiKey",

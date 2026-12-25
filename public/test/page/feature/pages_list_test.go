@@ -15,9 +15,20 @@ import (
 )
 
 func TestPagesListTemplate(t *testing.T) {
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
-		return method == http.MethodPost && (path == "/api/page/create" || path == "/api/page/draft/save" || path == "/api/project/create")
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method != http.MethodGet || path != "/admin/pages/new-drawer" {
+				return nil
+			}
+			return &pageview.Resource{URL: path}
+		},
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			if method == http.MethodGet {
+				return path == "/admin/pages/new-drawer"
+			}
+			return method == http.MethodPost && (path == "/api/page/create" || path == "/api/page/draft/save" || path == "/api/project/create")
+		},
+	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	now := time.Now()
 	router := web.New(nil)

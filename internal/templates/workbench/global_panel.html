@@ -1,0 +1,101 @@
+{* @route POST /workbench/global bare *}
+{* workbench/global_panel.html — 全局设置（站点主题）面板（服务端渲染片段，docs/09 §3）
+   数据：ThemeID / Values（静态字段值映射）/ HeaderTemplateID / FooterTemplateID / SlotTemplates
+   约定：普通字段带 name（提交键）与 value；color 字段输出槽，客户端用取色器增强并注入 hidden input。
+
+   面板既是**取数结果**也是**保存表单**：字段与端点在同一段里，原生写入脚本
+   负责 CSRF、HTML/状态校验、失败区与迟到响应隔离；成功回执换进结果区，失败只进
+   宿主的 data-write-status 行，不替换正在编辑的字段。
+
+   保存回调根据提交时的快照区分请求期间产生的新修改。 *}
+{{import "theme_fields.html"}}
+
+{{if .ThemeID == ""}}
+<p class="wb-empty">{{t("wbSettingsNoThm", "当前页面未挂接主题。")}}<br>{{t("wbCfgNoThmHint", "到后台「主题管理」创建并激活主题后，这里可就地调整。")}}</p>
+{{else}}
+<form id="wb-global-save" data-write data-write-snapshot method="post" action="/admin/themes/settings/save"
+      data-write-target="#wb-global-save-result" data-write-swap="innerHTML"
+      data-msg-failed="{{t("wbCfgSaveFailed", "主题设置未保存，请检查输入值。")}}">
+    {* 主题 id 由片段给出：它只来自服务端事实，客户端不拼。 *}
+    <input type="hidden" name="id" value="{{.ThemeID}}">
+    {{if len(.Presets) > 0}}
+    <div class="wb-field" data-wb-theme-preset-bar="1">
+        <label>{{t("wbThemePreset", "套用主题预设")}}</label>
+        <div class="action-row">
+            {{range _, p := .Presets}}
+            <button type="button" class="wb-btn" data-wb-theme-preset="{{p.Value}}">{{t(p.LabelKey, p.LabelFallback)}}</button>
+            {{end}}
+        </div>
+    </div>
+    {{end}}
+    <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | jsonScript }}</script>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="wb-field" data-wb-theme-session="1">
+        <button type="button" class="wb-btn" data-wb-theme-undo disabled>{{ t("wbThemeUndo", "撤销主题修改") }}</button>
+        <button type="button" class="wb-btn" data-wb-theme-revert disabled>{{ t("wbThemeRevert", "还原到打开时") }}</button>
+        <span class="wb-field-hint" data-wb-theme-compare>{{ t("wbThemeDiff", "已修改 {count} 项", map("count", 0)) }}</span>
+    </div>
+    <div class="stack" data-wb-theme-warnings role="status" aria-live="polite">
+        {{if isset(.ContrastWarnings)}}{{range _, w := .ContrastWarnings}}
+        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{w.RatioText}}:1 &lt; {{w.TargetText}}:1</p>
+        {{end}}{{end}}
+    </div>
+    {* 本面板不渲染的结构模板绑定原样带回：保存是整份主题设置，
+       缺键等于「本页未编辑」会被零值覆盖，改个颜色就把页眉/页脚/公告条解绑了。
+       不传 structureTemplateFields=1 哨兵（只保留非空项或平行数组，空值不主动解绑）。 *}
+    {{if .HeaderTemplateID}}<input type="hidden" name="headerTemplateId" value="{{.HeaderTemplateID}}">{{end}}
+    {{if .FooterTemplateID}}<input type="hidden" name="footerTemplateId" value="{{.FooterTemplateID}}">{{end}}
+    {{if isset(.SlotTemplates)}}
+      {{range slot, id := .SlotTemplates}}
+    <input type="hidden" name="slotTemplateSlot" value="{{slot}}">
+    <input type="hidden" name="slotTemplateID" value="{{id}}">
+      {{end}}
+    {{end}}
+{{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
+{{yield themeFields(values=values, workbench=true)}}
+
+    <div class="wb-field" data-wb-fonts>
+        <label>{{ t("thmFonts", "自托管字体") }}</label>
+        <p class="form-hint">{{ t("thmFontsHint", "上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。") }}</p>
+        {{if isset(.CustomFonts)}}{{range _, cf := .CustomFonts}}
+        <div class="action-row" data-wb-font-row>
+            <input type="text" name="customFontFamily" value="{{cf.Family}}" placeholder="{{ t("thmFontFam", "字体名") }}">
+            <input type="text" name="customFontURL" value="{{cf.URL}}" placeholder="{{ t("thmFontUrl", "字体 .woff2 地址") }}">
+            <input type="text" name="customFontWeight" value="{{cf.Weight}}" placeholder="{{ t("thmFontWt", "字重") }}">
+            <input type="text" name="customFontStyle" value="{{cf.Style}}" placeholder="{{ t("thmFontSty", "字形") }}">
+        </div>
+        {{end}}{{end}}
+        <div class="action-row" data-wb-font-row>
+            <input type="text" name="customFontFamily" value="" placeholder="{{ t("thmFontFam", "字体名") }}">
+            <input type="text" name="customFontURL" value="" placeholder="{{ t("thmFontUrl", "字体 .woff2 地址") }}">
+            <input type="text" name="customFontWeight" value="" placeholder="{{ t("thmFontWt", "字重") }}">
+            <input type="text" name="customFontStyle" value="" placeholder="{{ t("thmFontSty", "字形") }}">
+        </div>
+        <input type="hidden" name="customFontsFields" value="1">
+    </div>
+<p class="wb-empty">{{t("wbCfgSaveHint", "保存后主题设置批量合入全部页面文档，已发布页面需重新构建才会带新主题。")}}</p>
+{* 保存按钮必须在本片段里：字段与提交入口同段，既是真实用户入口，
+   也让静态门禁能看到「这个表单由谁提交」。 *}
+<div class="wb-field">
+    <button type="submit" class="wb-btn wb-btn-primary" id="wb-global-save-btn">{{t("themeSave", "保存并应用到该主题页面")}}</button>
+</div>
+</form>
+<div class="wb-field">
+    <a class="wb-btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}" target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
+</div>
+<details id="wb-theme-exchange" class="wb-palette-group">
+    <summary>{{ t("thmExchange", "导入 / 复制主题") }}</summary>
+    <form id="wb-global-import" data-write method="post" action="/admin/themes/import" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
+        <input type="hidden" name="id" value="{{.ThemeID}}">
+        <div class="wb-field"><label>{{ t("thmImport", "导入主题 JSON") }}</label><textarea name="settings" rows="3" placeholder="{{ t("thmImportPh", "粘贴导出的主题 JSON") }}"></textarea></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <button type="submit" class="wb-btn">{{ t("thmImportBtn", "导入覆盖") }}</button>
+    </form>
+    <form id="wb-global-copy" data-write method="post" action="/admin/themes/copy" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
+        <input type="hidden" name="projectId" value="{{.ProjectID}}">
+        <div class="wb-field"><label>{{ t("thmCopy", "从其他工程复制主题") }}</label><input type="text" name="sourceId" placeholder="{{ t("thmCopySrcPh", "其他工程主题 ID") }}"><input type="text" name="name" placeholder="{{ t("thmCopyName", "新主题名称（可留空沿用）") }}"></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <button type="submit" class="wb-btn">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
+    </form>
+</details>
+{{end}}

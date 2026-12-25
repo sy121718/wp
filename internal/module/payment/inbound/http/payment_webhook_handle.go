@@ -93,7 +93,7 @@ func (h *paymentHandle) Return(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.BareView("fragments/site_payment_return.html", result), nil
+	return c.BareView("site/payment_return.html", result), nil
 }
 
 func (h *paymentHandle) MockCashier(c *web.Ctx) (web.Result, error) {
@@ -106,7 +106,7 @@ func (h *paymentHandle) MockCashier(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.BareView("fragments/site_payment_mock.html", result), nil
+	return c.BareView("site/payment_mock.html", result), nil
 }
 
 func (h *paymentHandle) MockComplete(c *web.Ctx) (web.Result, error) {
@@ -119,5 +119,5 @@ func (h *paymentHandle) MockComplete(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.BareView("fragments/site_payment_return.html", result), nil
+	return c.BareView("site/payment_return.html", result), nil
 }

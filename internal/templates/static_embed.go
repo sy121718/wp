@@ -1,8 +1,10 @@
 package templates
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"path"
 	"sync"
 
@@ -87,4 +89,29 @@ func StaticJS(name string) (string, error) {
 		return "", err
 	}
 	return string(b), nil
+}
+
+// EmbeddedStaticFS 对外提供静态资源，禁止列出目录。
+func EmbeddedStaticFS() (http.FileSystem, error) {
+	assets, err := StaticAssets()
+	if err != nil {
+		return nil, err
+	}
+	return noDirListFS{inner: http.FS(assets)}, nil
+}
+
+type noDirListFS struct{ inner http.FileSystem }
+
+func (f noDirListFS) Open(name string) (http.File, error) {
+	file, err := f.inner.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	return noDirListFile{File: file}, nil
+}
+
+type noDirListFile struct{ http.File }
+
+func (f noDirListFile) Readdir(int) ([]fs.FileInfo, error) {
+	return nil, errors.New("目录列表已禁用")
 }

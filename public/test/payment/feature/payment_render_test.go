@@ -106,8 +106,8 @@ func TestPaymentPagesRender(t *testing.T) {
 			`name="fieldKey"`,
 			`id="pay-ch-field-shared_secret" name="fieldValue"`,
 		}, nil, true, data},
-		{"site_payment_return", "fragments/site_payment_return.html", []string{"ORDER-42"}, nil, true, &paymentdto.ReturnReceipt{OrderNo: "ORDER-42", Status: "pending"}},
-		{"site_payment_mock", "fragments/site_payment_mock.html", []string{"ORD-MOCK-1", "2599 (JPY)", "/api/site/payments/mock/complete", `name="projectId" value="project-1"`, `name="channelCode" value="mock"`, `name="confirmSig" value="sig-placeholder"`}, nil, true, mockData},
+		{"site_payment_return", "site/payment_return.html", []string{"ORDER-42"}, nil, true, &paymentdto.ReturnReceipt{OrderNo: "ORDER-42", Status: "pending"}},
+		{"site_payment_mock", "site/payment_mock.html", []string{"ORD-MOCK-1", "2599 (JPY)", "/api/site/payments/mock/complete", `name="projectId" value="project-1"`, `name="channelCode" value="mock"`, `name="confirmSig" value="sig-placeholder"`}, nil, true, mockData},
 	} {
 		t.Run(tc.caseName, func(t *testing.T) {
 			rec := httptest.NewRecorder()

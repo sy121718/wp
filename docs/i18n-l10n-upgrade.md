@@ -387,7 +387,7 @@ go test ./public/test/page/feature -run 'TestLocalizedSlug' -count=1
 ```bash
 go test ./public/test/l10n/feature -count=1
 go test ./internal/module/l10n/... -count=1
-go test ./internal/templates -count=1
+go test ./internal/templates ./public/test/viewtest/templates ./public/test/architecture/templates -count=1
 bash scripts/check-i18n-keys-seeded.sh
 bash scripts/check-write-fields.sh
 bash scripts/check-permission-gaps.sh

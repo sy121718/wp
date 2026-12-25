@@ -13,7 +13,7 @@ import (
 
 const (
 	// PreferencePageTemplate 是访客偏好中心页（无脚本可用）。
-	PreferencePageTemplate = "mail/preference_center.html"
+	PreferencePageTemplate = "site/mail_preference.html"
 	// mailPreferenceDoneKey 是订阅成功提示词条。
 	mailPreferenceDoneKey = "mailPrefSaved"
 )

@@ -1,0 +1,42 @@
+package templates
+
+import (
+	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
+	"strings"
+	"testing"
+)
+
+func TestUI021WorkbenchFocusModeContract(t *testing.T) {
+	loader := testTemplateLoader()
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
+	injectGlobals(set)
+	data := map[string]any{
+		"title": "页面管理", "pageId": "page-1", "isBlock": false, "isTemplate": false,
+		"document": "{}", "meta": "{}", "schemas": "{}", "jsVer": "test",
+
+		"t": TranslateFunc("zh-CN"), "lang": "zh-CN",
+	}
+	html, err := render(t, set, "workbench/layout", data)
+	if err != nil {
+		t.Fatalf("工作台布局渲染失败: %v", err)
+	}
+	for _, want := range []string{`id="wb-sidebar-restore"`, `id="wb-library-close"`, "收起面板并预览", `id="wb-canvas"`, `id="wb-panel-library"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("工作台渲染缺少 %q", want)
+		}
+	}
+	js := sourceTextOf(t, "js/editor/methods/shortcuts.js")
+	for _, want := range []string{"toggleImmersive()", "this.setPreviewMode(!this.immersive)", "case 'p': this.toggleImmersive()"} {
+		if !strings.Contains(js, want) {
+			t.Errorf("工作台聚焦模式脚本缺少 %q", want)
+		}
+	}
+	workspace := sourceTextOf(t, "js/editor/methods/workspace.js")
+	for _, want := range []string{"is-immersive", "wb-sidebar-restore", "wb-editor-state", "preview: this.immersive"} {
+		if !strings.Contains(workspace, want) {
+			t.Errorf("预览与恢复面板缺少 %q", want)
+		}
+	}
+
+}

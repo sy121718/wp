@@ -18,7 +18,7 @@ type RestoreResp = WPHTTP;
 
 export const historyMethods = {
     // ---- 修订历史面板：草稿快照列表 + 一键恢复 ----
-    // 列表由服务端渲染（fragments/history_list）；恢复动作服务端覆盖保存后整页刷新。
+    // 列表由服务端渲染（workbench/history_list）；恢复动作服务端覆盖保存后整页刷新。
     loadHistory() {
         var bodyNode = document.getElementById('wb-history-body');
         if (!bodyNode) return;

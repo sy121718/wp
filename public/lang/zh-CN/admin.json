@@ -964,7 +964,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：既无回答也无工具事件（handler 侧）"
+      "remark": "admin/partials/ai_fab.html: 悬浮球：既无回答也无工具事件（handler 侧）"
     },
     {
       "key": "aiFabEmptyInput",
@@ -972,7 +972,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：空输入（异常路径，handler 侧）"
+      "remark": "admin/partials/ai_fab.html: 悬浮球：空输入（异常路径，handler 侧）"
     },
     {
       "key": "aiFabFailed",
@@ -980,7 +980,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：这一轮失败（异常路径，handler 侧）"
+      "remark": "admin/partials/ai_fab.html: 悬浮球：这一轮失败（异常路径，handler 侧）"
     },
     {
       "key": "aiFabNoModel",
@@ -988,7 +988,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：没有可用模型（异常路径，handler 侧）"
+      "remark": "admin/partials/ai_fab.html: 悬浮球：没有可用模型（异常路径，handler 侧）"
     },
     {
       "key": "aiFabTools",
@@ -996,7 +996,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：本轮工具调用次数提示（handler 侧）"
+      "remark": "admin/partials/ai_fab.html: 悬浮球：本轮工具调用次数提示（handler 侧）"
     },
     {
       "key": "aiFabTruncated",
@@ -1004,7 +1004,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：输入被截断（handler 侧）"
+      "remark": "admin/partials/ai_fab.html: 悬浮球：输入被截断（handler 侧）"
     },
     {
       "key": "asnAction",

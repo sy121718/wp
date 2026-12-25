@@ -14,7 +14,7 @@
 # 注释（Jet 的 {* *} 与 HTML 的 <!-- -->）整段剔除 —— 注释不是给访客看的。
 # t() 调用内的中文是**兜底文案**（key 命中失败时用），不算未 key 化。
 #
-# **扫描范围**（2026-09 扩展）：internal/templates/**admin**/ 与 **fragments**/ 下的 .html，
+# **扫描范围**（2026-09 扩展）：internal/templates/**admin**/ 与 **workbench**/、**site**/ 下的 .html，
 # 两个目录**合并**计一个数字。为什么合并而不是各设一条基线：两者是同一批给人看的文案
 # （片段是 HTMX 局部刷新，admin 是整页），分设两条会让「这边抽掉 3 行、那边新增 3 行」
 # 在两条线上互相掩盖；而分别下调基线的动作又是同一个流程，没有需要区分的信息。
@@ -27,7 +27,7 @@ TPL_ROOT="$ROOT/internal/templates"
 BASELINE_FILE="$ROOT/scripts/i18n-coverage-baseline.txt"
 LIST_FILE="${I18N_COVERAGE_LIST:-/tmp/i18n-coverage-lines.txt}"
 
-for d in "$TPL_ROOT/admin" "$TPL_ROOT/fragments"; do
+for d in "$TPL_ROOT/admin" "$TPL_ROOT/workbench" "$TPL_ROOT/site"; do
   if [ ! -d "$d" ]; then
     echo "找不到模板目录：$d" >&2
     exit 2
@@ -90,12 +90,7 @@ rows = []
 # **admin/ 必须递归**：admin/ 已按后端模块分子目录（admin/<模块>/x.html，根下只剩 layout / login /
 # dashboard 三个壳页面）。写成 `admin/*.html` 会静默缩水成「只查 3 个文件」—— 门禁照样绿，
 # 但它已经不再守任何东西（2026-09-23 实测：分目录后基线仍是 0，而真实水位不是）。
-# **fragments/ 不递归**：片段是平铺的（没有子目录），写成 `**/*.html` 反而会把将来
-# 误放进子目录的东西悄悄纳入统计。两种形态都写明，避免后人「顺手统一」改坏其一。
-patterns = [
-    os.path.join(tpl_root, 'admin', '**', '*.html'),
-    os.path.join(tpl_root, 'fragments', '*.html'),
-]
+patterns = [os.path.join(tpl_root, root, '**', '*.html') for root in ('admin', 'workbench', 'site')]
 paths = sorted(set(p for pat in patterns for p in glob.glob(pat, recursive=True)))
 for path in paths:
     src = open(path, encoding='utf-8').read()
@@ -117,7 +112,7 @@ print(len(rows))
 PYEOF
 
 CURRENT=$(python3 -c "import sys; print(sum(1 for _ in open(sys.argv[1], encoding='utf-8')))" "$LIST_FILE")
-echo "模板未 key 化中文行数（admin + fragments 合并）：$CURRENT"
+echo "模板未 key 化中文行数（admin + workbench + site 合并）：$CURRENT"
 
 if [ ! -f "$BASELINE_FILE" ]; then
   echo "$CURRENT" > "$BASELINE_FILE"

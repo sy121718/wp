@@ -193,9 +193,9 @@ func importTestRouter(h *Handle) *web.Router {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	g := engine.Group("/admin/articles")
-	g.POST("/import-preview", h.ArticleImportPreview).Fragment("fragments/article_import.html")
+	g.POST("/import-preview", h.ArticleImportPreview).Fragment("admin/content/components/article_import.html")
 	g.Fragment().POST("/import-page", h.ArticleImportCreate)
-	g.POST("/score", h.ArticleScorePanel).Fragment("fragments/seo_score.html")
+	g.POST("/score", h.ArticleScorePanel).Fragment("admin/partials/seo_score.html")
 	g.Fragment().GET("/seo/drawer", h.ArticleSeoDrawer)
 	engine.Group("/admin/articles").Stream().GET("/preview-frame", h.ArticlePreviewFrame)
 	if err := g.BindViews(); err != nil {

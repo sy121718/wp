@@ -4014,7 +4014,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbAccPasswordPh",
@@ -4022,7 +4022,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbAccessApply",
@@ -4030,7 +4030,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbAccessMembers",
@@ -4038,7 +4038,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbAccessPassLbl",
@@ -4046,7 +4046,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbAccessPassSet",
@@ -4054,7 +4054,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbAccessPublic",
@@ -4062,7 +4062,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbActCheckout",
@@ -4550,7 +4550,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbCfgCanonical",
@@ -10406,7 +10406,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/fragments/settings_panel.html"
+      "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
       "key": "wbSettingsNoThm",

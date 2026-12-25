@@ -282,7 +282,7 @@ func siteWriteResult(c *web.Ctx, data any) web.Result {
 	if registered, ok := data.(*userdto.RegisterResp); ok {
 		facts = map[string]any{"MailQueued": registered.MailQueued}
 	}
-	return c.BareView("fragments/site_user_receipt.html", facts)
+	return c.BareView("site/user_receipt.html", facts)
 }
 
 func (h *Handle) SiteRegister(c *web.Ctx) (web.Result, error) {
