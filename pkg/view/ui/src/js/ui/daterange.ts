@@ -64,7 +64,7 @@
     var openRoot: HTMLElement | null = null;
     var instances = new WeakMap<HTMLElement, DaterangeInstance>();
     var nextId = 0;
-    var weekdayCache: string[] | null = null;
+    var weekdayCaches: Record<string, string[]> = {};
     var formatters: Record<string, Intl.DateTimeFormat | null> = {};
 
     // ---- 日历值：一律按本地日历字段处理，不经过 UTC 往返（否则时区会把日期挪一天）----
@@ -159,16 +159,18 @@
     }
 
     function formatter(key: string, options: Intl.DateTimeFormatOptions & Record<string, unknown>): Intl.DateTimeFormat | null {
-        if (!(key in formatters)) {
+        var loc = locale();
+        var cacheKey = loc + ':' + key;
+        if (!(cacheKey in formatters)) {
             var made: Intl.DateTimeFormat | null = null;
             try {
-                made = new Intl.DateTimeFormat(locale(), options);
+                made = new Intl.DateTimeFormat(loc, options);
             } catch (e) {
                 made = null;
             }
-            formatters[key] = made;
+            formatters[cacheKey] = made;
         }
-        return formatters[key];
+        return formatters[cacheKey];
     }
 
     function monthLabel(ym: CalDate): string {
@@ -182,14 +184,15 @@
     }
 
     function weekdayLabels(): string[] {
-        if (weekdayCache) { return weekdayCache; }
+        var loc = locale();
+        if (weekdayCaches[loc]) { return weekdayCaches[loc]; }
         var f = formatter('weekday', { short: true, weekday: 'short' });
         var out: string[] = [];
         for (var i = 0; i < 7; i++) {
             // 2024-01-07 是周日：以它为一周起点取七个短名，与日历的周日起始口径一致。
             out.push(f ? f.format(new Date(2024, 0, 7 + i)) : '');
         }
-        weekdayCache = out;
+        weekdayCaches[loc] = out;
         return out;
     }
 
@@ -278,7 +281,19 @@
 
         var placeholder = root.getAttribute('data-wb-placeholder') || '';
         var separator = root.getAttribute('data-wb-sep') || '\u81f3';
+        var invalidMsg = root.getAttribute('data-wb-invalid-msg') || (locale().toLowerCase().indexOf('en') === 0 ? 'Start date must not be after end date' : '开始日期不能晚于结束日期');
         var presetInput = root.querySelector<HTMLInputElement>('[data-wb-preset-value]');
+        var errEl = root.querySelector<HTMLElement>('[data-wbd-error]');
+        var ownedErr = false;
+        if (!errEl) {
+            errEl = document.createElement('p');
+            errEl.className = 'wbd-error form-error';
+            errEl.setAttribute('role', 'alert');
+            errEl.setAttribute('data-wbd-error', '');
+            errEl.hidden = true;
+            ownedErr = true;
+        }
+        if (!errEl.id) { errEl.id = 'wbd-err-' + (++nextId); }
 
         var labelIds: string[] = [];
         root.querySelectorAll('label').forEach(label => {
@@ -351,6 +366,7 @@
         // 触发器插在两个原生框之前（它们已视觉隐藏）：视觉顺序是「值 → 提交 → 重置」。
         root.insertBefore(trigger, from.parentNode === root ? from : root.firstChild);
         root.appendChild(pop);
+        if (ownedErr) { root.appendChild(errEl); }
 
         var state: DaterangeState = {
             left: null,     // 左栏所在月（区间起点侧）
@@ -360,11 +376,6 @@
             hover: null,
             focus: null
         };
-        if (state.start && state.end && compare(state.end, state.start) < 0) {
-            var swap = state.start;
-            state.start = state.end;
-            state.end = swap;
-        }
         var monthCount = 1;
         var wheelAt = 0;
         var opened = false;
@@ -524,12 +535,29 @@
             });
         }
 
+        function syncInvalid(invalid: boolean): void {
+            if (invalid) {
+                root.setAttribute('data-wbd-invalid', '1');
+                trigger.setAttribute('aria-invalid', 'true');
+                trigger.setAttribute('aria-describedby', value.id + ' ' + errEl!.id);
+                errEl!.textContent = invalidMsg;
+                errEl!.hidden = false;
+            } else {
+                root.removeAttribute('data-wbd-invalid');
+                trigger.removeAttribute('aria-invalid');
+                trigger.setAttribute('aria-describedby', value.id);
+                errEl!.textContent = '';
+                errEl!.hidden = true;
+            }
+        }
+
         function sync(): void {
             syncing = true;
             try {
                 writeInput(from, state.start ? toISO(state.start) : '');
                 writeInput(to, state.end ? toISO(state.end) : '');
             } finally { syncing = false; }
+            syncInvalid(!!(state.start && state.end && compare(state.end, state.start) < 0));
             value.textContent = rangeText();
             trigger.classList.toggle('has-value', !!(state.start || state.end));
             if (clearBtn) { clearBtn.hidden = !(state.start || state.end); }
@@ -614,17 +642,15 @@
             if (signal.aborted || syncing) { return; }
             state.start = parseISO(from.value);
             state.end = parseISO(to.value);
-            if (state.start && state.end && compare(state.end, state.start) < 0) {
-                var swap = state.start;
-                state.start = state.end;
-                state.end = swap;
-            }
+            var invalidOrder = !!(state.start && state.end && compare(state.end, state.start) < 0);
+            // 非法顺序：保留原生输入供用户修改，明确提示并标记 aria-invalid，不静默交换。
+            syncInvalid(invalidOrder);
             value.textContent = rangeText();
             trigger.classList.toggle('has-value', !!(state.start || state.end));
             if (clearBtn) { clearBtn.hidden = !(state.start || state.end); }
             paintPresets();
             if (!pop.hidden) {
-                setView(state.start || today(), state.end);
+                setView(state.start || today(), invalidOrder ? null : state.end);
                 render();
             }
         }
@@ -823,6 +849,9 @@
                 restorePresets(root, pop);
                 pop.remove();
                 trigger.remove();
+                if (ownedErr) { errEl!.remove(); }
+                else { errEl!.hidden = true; errEl!.textContent = ''; }
+                root.removeAttribute('data-wbd-invalid');
                 restoreNative(root);
             }
         };

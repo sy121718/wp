@@ -15,6 +15,7 @@
 
     var DEFAULT_DEBOUNCE_MS = 800;
     var pendingControllers = new WeakMap<HTMLFormElement, AbortController>();
+    var refreshSeq = new WeakMap<HTMLFormElement, number>();
     var lastCommittedUrls = new WeakMap<HTMLFormElement, string>();
 
     function emptyPresetNames(form: HTMLFormElement): Set<string> {
@@ -73,6 +74,8 @@
             navigate(form);
             return;
         }
+        var seq = (refreshSeq.get(form) || 0) + 1;
+        refreshSeq.set(form, seq);
         var prev = pendingControllers.get(form);
         if (prev) { prev.abort(); }
         var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -85,6 +88,8 @@
             if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
             return resp.text();
         }).then(function (html) {
+            // 旧响应晚到时（即便运行时未中止 fetch）也不得覆盖最新筛选结果。
+            if (refreshSeq.get(form) !== seq) { return; }
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var curMain = document.getElementById('adminMainContent');
             var nextMain = doc.getElementById('adminMainContent');
@@ -130,6 +135,7 @@
             }
             document.dispatchEvent(new CustomEvent('wb:rescan'));
         }).catch(function (err: unknown) {
+            if (refreshSeq.get(form) !== seq) { return; }
             if (err && (err as { name?: string }).name === 'AbortError') { return; }
             navigate(form);
         });

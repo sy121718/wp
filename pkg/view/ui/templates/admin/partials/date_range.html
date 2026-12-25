@@ -3,7 +3,8 @@
 {{block dateRangeOpen()}}<div class="date-filter" data-wb-daterange
      data-wb-placeholder="{{ t("uiFilterHint", "选择日期区间") }}"
      data-wb-sep="{{ t("uiFilterSep", "至") }}"
-     data-wb-clear="{{ t("uiFilterClear", "清除") }}">{{end}}
+     data-wb-clear="{{ t("uiFilterClear", "清除") }}"
+     data-wb-invalid-msg="{{ t("uiRangeInvalid", "开始日期不能晚于结束日期") }}">{{end}}
 
 {{block dateRangeClose()}}
     <div class="wbd-presets" data-wb-presets hidden>

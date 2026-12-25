@@ -3808,3 +3808,12 @@ details[open] > summary::after { transform: rotate(0deg); }
     align-items: center;
     gap: 4px;
 }
+
+/* ===== 第四期 C 组：日期非法顺序提示 ===== */
+[data-wbd-invalid="1"] .wbd-trigger {
+    border-color: var(--sky-c-danger, #b34a4a);
+}
+.wbd-error {
+    flex: 1 0 100%;
+    margin: 4px 0 0;
+}
