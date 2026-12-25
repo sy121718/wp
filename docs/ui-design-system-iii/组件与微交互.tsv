@@ -1,76 +1,75 @@
-# 注意：任务书提及“随附 TSV”，本表保留一期 shadcn-66-audit.tsv 全部 66 项编号 + dawnui-audit.tsv 8 个模块与核心分类，按三期结论标注：已实测复用 / 本期补齐 / 专用能力 / 暂缓 / 不适用。
-类型	原始编号	名称	三期判定	所属组	实际路径与消费者	测试证据	备注/暂缓与重启条件
-shadcn66	1	Accordion	已实测复用	B	原生 <details>/<summary>（product_edit.html #pd-seo 等）	long-form-errors-browser.test.cjs	支持跨折叠区错误定位展开（非权限区）
-shadcn66	2	Alert	已实测复用	B	alert_shell.html	cmd/ui-showcase/main_test.go	—
-shadcn66	3	Alert Dialog	已实测复用	—	confirm.ts	TestXActionDangerConfirmSafetyBrowser	二期危险确认回归保留
-shadcn66	4	Aspect Ratio	暂缓	—	ui/aspect_lock.jet	ui_css_test.go	缺高频业务消费者；业务页提出需求时重启
-shadcn66	5	Attachment	已实测复用	C	attachment_pick.ts（调拨凭证多选）	—	展示名与 submitted attachmentIds 分离
-shadcn66	6	Avatar	暂缓	—	原生 img	—	低频；需要统一头像规范时重启
-shadcn66	7	Badge	已实测复用	A/F	badge.html / x-badge	TestNativeTableColumnPermissions	—
-shadcn66	8	Breadcrumb	暂缓	—	原生 nav	—	保持原生语义
-shadcn66	9	Bubble	不适用	—	无	—	本期不引入聊天平台
-shadcn66	10	Button	已实测复用	全组	ui.css .btn / ui/button.jet	design-system-browser.test.cjs	—
-shadcn66	11	Button Group	已实测复用	D	split_button.jet / split_button.ts	design-system-browser.test.cjs	无次操作自动隐藏空箭头
-shadcn66	12	Calendar	已实测复用	A	daterange.ts	daterange-browser.test.cjs	—
-shadcn66	13	Card	已实测复用	F	card_shell.html / theme-preview-card	theme-settings-browser.test.cjs	—
-shadcn66	14	Carousel	不适用	—	无	—	无后台需求
-shadcn66	15	Chart	暂缓	—	budget_gauge/spending_donut/dot_bars	—	任务书明确不引入新图表引擎
-shadcn66	16	Checkbox	已实测复用	A	checkbox.jet / x-row-check	tree-table.test.cjs	—
-shadcn66	17	Code Block	暂缓	—	原生 pre/code	—	不引入高亮库
-shadcn66	18	Collapsible	已实测复用	B	原生 <details>/<summary>	long-form-errors-browser.test.cjs	—
-shadcn66	19	Combobox	本期补齐	C	select.ts（搜索型单选/多选）	resource-picker-browser.test.cjs	补齐 IME 保护与 [data-closing] 防穿透
-shadcn66	20	Command	本期补齐	D	priority_toolbar.ts（[data-wb-cmd-trigger]）	toolbar-command-browser.test.cjs	仅收集当前工具栏动作，禁遍历路由
-shadcn66	21	Context Menu	暂缓	—	无	—	避免与原生右键菜单冲突
-shadcn66	22	Data Table	本期补齐	A	admin.ts + table_shell.html（products/warehouses/menus）	table-advanced-browser.test.cjs	稳定 col-key、列宽/键盘/复位、密度、筛选摘要
-shadcn66	23	Date Picker	已实测复用	A	原生 input[type=date] + daterange.ts	daterange-browser.test.cjs	—
-shadcn66	24	Dialog	已实测复用	C/D	modal.ts / media-pick-mask	resource-picker-browser.test.cjs	—
-shadcn66	25	Direction	已实测复用	—	CSS 逻辑属性	design-system-browser.test.cjs	—
-shadcn66	26	Drawer	已实测复用	—	drawer.ts / drawer_shell.html	write-base-browser.test.cjs	—
-shadcn66	27	Dropdown Menu	已实测复用	D	dropdown_menu_shell.html / dropdown.ts	design-system-browser.test.cjs	—
-shadcn66	28	Empty	已实测复用	A/C	empty_state_shell.html / mediafield.ts	resource-picker-browser.test.cjs	区分空结果与失败重试
-shadcn66	29	Field	本期补齐	B/F	form_field.html / request.ts / theme-settings.ts	long-form-errors-browser.test.cjs; theme-settings-browser.test.cjs	逐字段清除、可点击摘要、继承/覆盖标识
-shadcn66	30	Typography	已实测复用	F	theme.css / ui.css	theme-settings-browser.test.cjs	—
-shadcn66	31	Hover Card	已实测复用	A	hovercard.ts（products 变体/库存速览）	design-system-browser.test.cjs	—
-shadcn66	32	Input	已实测复用	B/E	ui.css .form-input	precision-controls.test.cjs	—
-shadcn66	33	Input Group	暂缓	—	stepper.jet	design-system-browser.test.cjs	展示夹具可用，业务表单暂无强制需求
-shadcn66	34	Input OTP	不适用	—	无	—	无需求
-shadcn66	35	Item	暂缓	—	原生列表语义	—	无需额外抽象
-shadcn66	36	Kbd	已实测复用	D	原生 <kbd class="wb-pbar-kbd">	toolbar-command-browser.test.cjs	命令入口与工具栏快捷键提示
-shadcn66	37	Label	已实测复用	B	原生 <label> + x-field	pkg/view/jet	—
-shadcn66	38	Marker	不适用	—	无	—	无需求
-shadcn66	39	Menubar	不适用	—	无	—	侧栏+顶栏布局
-shadcn66	40	Message	不适用	—	无	—	不建通用聊天平台
-shadcn66	41	Message Scroller	不适用	—	无	—	同上
-shadcn66	42	Native Select	已实测复用	A/C	.form-select	design-system-browser.test.cjs	—
-shadcn66	43	Navigation Menu	专用能力	—	sidebar.html	TestMenuTreeTableBrowser	后台导航专用
-shadcn66	44	Pagination	已实测复用	A	pagination.html（服务端分页事实）	table-advanced-browser.test.cjs	禁客户端全量替代
-shadcn66	45	Popover	本期补齐	C	primitives.ts + ui.css [data-closing]	primitives.test.cjs; resource-picker-browser.test.cjs	退出动画层不再拦截指针事件
-shadcn66	46	Progress	暂缓	—	scan_ring.jet / request-progress	—	现有够用
-shadcn66	47	Questionnaire	不适用	—	无	—	无需求
-shadcn66	48	Radio Group	已实测复用	A	radio.jet / 密度选择组	table-advanced-browser.test.cjs	—
-shadcn66	49	Resizable	专用能力	E	工作台分割条 / 表格列宽手柄	table-advanced-browser.test.cjs	—
-shadcn66	50	Scroll Area	已实测复用	A	.table-scroll	table-advanced-browser.test.cjs	—
-shadcn66	51	Select	本期补齐	C	select.ts（IME/Esc 焦点恢复）	resource-picker-browser.test.cjs	—
-shadcn66	52	Separator	已实测复用	A	ui.css / 列宽 role=separator	table-advanced-browser.test.cjs	—
-shadcn66	53	Sheet	已实测复用	—	drawer_shell.html	write-base-browser.test.cjs	—
-shadcn66	54	Sidebar	专用能力	—	sidebar.html	TestFollowupReviewPageBrowser	—
-shadcn66	55	Skeleton	已实测复用	—	skeleton.html	cmd/ui-showcase/main_test.go	—
-shadcn66	56	Slider	已实测复用	E	vernier_range.jet / vernier.ts	design-system-browser.test.cjs	—
-shadcn66	57	Spinner	已实测复用	—	spinner.jet	design-system-browser.test.cjs	—
-shadcn66	58	Switch	暂缓	—	switch.jet / guarded_switch.ts	design-system-browser.test.cjs	展示夹具已通过；待真实写开关试点
-shadcn66	59	Table	本期补齐	A	table_shell.html / products / warehouses / menus	table-advanced-browser.test.cjs	—
-shadcn66	60	Tabs	已实测复用	B	tabs_shell.html / tabs.ts	long-form-errors-browser.test.cjs	错误摘要可跨隐藏页签定位
-shadcn66	61	Textarea	已实测复用	B	ui.css .form-textarea	write-base-browser.test.cjs	—
-shadcn66	62	Toast	已实测复用	B	toast.ts	long-form-errors-browser.test.cjs	有可见错误区时不重复播报
-shadcn66	63	Toggle	暂缓	—	原生 button[aria-pressed]	—	低频
-shadcn66	64	Toggle Group	已实测复用	A	segmented.jet	segmented_and_feedback.test.cjs	—
-shadcn66	65	Tooltip	已实测复用	A	hovercard.ts	design-system-browser.test.cjs	—
-shadcn66	66	Trace	不适用	—	无	—	日志走列表/抽屉
-dawnui_mod	M1	split_button.ts	已实测复用	D	pkg/view/ui/src/js/ui/split_button.ts	design-system-browser.test.cjs	无次项隐藏空箭头
-dawnui_mod	M2	scrub.ts	本期补齐	E	spacing.ts / responsive.ts	precision-controls.test.cjs	四向间距输入已接入
-dawnui_mod	M3	vernier.ts	已实测复用	E	responsive.ts / base.ts	design-system-browser.test.cjs	—
-dawnui_mod	M4	reset_dot.ts	本期补齐	E	color.ts / responsive.ts	precision-controls.test.cjs	颜色覆盖一键复位
-dawnui_mod	M5	swipe_check.ts	已实测复用	A	table[data-selectable]	design-system-browser.test.cjs	跳过 touch 防误选
-dawnui_mod	M6	guarded_switch.ts	暂缓	—	展示夹具	design-system-browser.test.cjs	待真实危险开关场景
-dawnui_mod	M7	check_count.ts	已实测复用	A	批量条计数	ui_micro_controls.test.cjs	排除隐藏/禁用行
-dawnui_mod	M8	priority_toolbar.ts	本期补齐	D	product_edit.html（真实业务页）	toolbar-command-browser.test.cjs	0→1 真实业务消费者 + 命令面板
+编号	分类	名称	历史判断仅供核对	路径线索	当前消费者路由	最终DOM或运行入口	行为差距	决策	实现或暂缓原因及启用条件	实测证据	提交
+U01	基础样式与布局	Typography	视觉基础	统一现有实现	全局	theme/ui.min.css	无	已实测复用	—	theme-settings-browser.test.cjs	93abfb654
+U02	基础样式与布局	Direction	直接复用	ui.css 逻辑属性（inline-start/end）	局部控件	ui.min.css	无	已实测复用	—	design-system-browser.test.cjs	—
+U03	基础样式与布局	Separator	补齐缺口	ui/separator.jet	展示页/列宽手柄	role=separator	无	已实测复用	—	table-advanced-browser.test.cjs	082eb237a
+U04	基础样式与布局	Aspect Ratio	统一现有实现	ui/aspect_lock.jet	0 业务页	admin-ui.bundle.min.js	缺消费者	暂缓	出现高频比例锁定需求时重启	ui_css_test.go	—
+U05	基础样式与布局	Scroll Area	直接复用	.table-scroll	后台高频	ui.min.css	无	已实测复用	—	table-advanced-browser.test.cjs	082eb237a
+U06	按钮与操作	Button	统一现有实现	ui.css; ui/button.jet	全局	ui.min.css	无	已实测复用	—	design-system-browser.test.cjs	—
+U07	按钮与操作	Button Group	补齐缺口	split_button.jet; split_button.ts	展示页	admin-ui.bundle.min.js	无	已实测复用	无次操作自动隐藏空箭头	design-system-browser.test.cjs	—
+U08	按钮与操作	Toggle	暂缓	.btn + aria-pressed	工具栏激活项	ui.min.css	低频	暂缓	原生 button[aria-pressed] 够用	toolbar-command-browser.test.cjs	4ba1f34f3
+U09	按钮与操作	Toggle Group	直接复用	segmented.jet; segmented.ts	筛选栏	admin-ui.bundle.min.js	无	已实测复用	—	segmented_and_feedback.test.cjs	—
+U10	按钮与操作	Kbd	暂缓	原生 <kbd>	命令面板	.wb-pbar-kbd	无	已实测复用	复用原生 <kbd>	toolbar-command-browser.test.cjs	4ba1f34f3
+U11	表单控件	Field	直接复用	form_field.html	全局	request.ts	HTML Fragment 摘要断链	本期补齐	打通 failure.html data-error-field	long-form-errors-browser.test.cjs	6d9b4444a;5b952bc38
+U12	表单控件	Label	直接复用	原生 <label> + x-field	全局	ui.min.css	无	已实测复用	—	pkg/view/jet	—
+U13	表单控件	Input	统一现有实现	ui.css; ui/input.jet	全局	ui.min.css	预览输入框漏类	本期补齐	补 form-input 基座类	TestAdminFormControlBaseCoverageAllMigrated	bfee6e108
+U14	表单控件	Input Group	统一现有实现	stepper.jet; .wb-stepper	展示页	ui.min.css	缺业务消费者	暂缓	业务提出复合输入框需求时重启	design-system-browser.test.cjs	—
+U15	表单控件	Textarea	统一现有实现	ui.css; ui/textarea.jet	全局	ui.min.css	无	已实测复用	—	write-base-browser.test.cjs	—
+U16	表单控件	Native Select	统一现有实现	ui.css; ui/input.jet	全局	ui.min.css	JSON 回显漏选 select[name*="."]	本期补齐	修复 theme-settings.ts 回显选择器	theme-settings-browser.test.cjs	93abfb654
+U17	表单控件	Select	统一现有实现	select_field.html; select.ts	全局	admin-ui.bundle.min.js	缺 IME 保护	本期补齐	补组合输入保护与 Esc 恢复焦点	resource-picker-browser.test.cjs	830cebb95
+U18	表单控件	Checkbox	直接复用	checkbox.jet	全局	ui.min.css	无	已实测复用	—	tree-table.test.cjs	—
+U19	表单控件	Radio Group	补齐缺口	ui.css .radio; radio.jet	密度切换	ui.min.css	无	已实测复用	—	table-advanced-browser.test.cjs	082eb237a
+U20	表单控件	Switch	补齐缺口	ui/switch.jet; guarded_switch.ts	展示页	admin-ui.bundle.min.js	缺真实写开关试点	暂缓	有明确危险异步开关需求时重启	design-system-browser.test.cjs	—
+U21	表单控件	Slider	统一现有实现	vernier_range.jet; vernier.ts	展示页/编辑器	bundle	无	已实测复用	—	design-system-browser.test.cjs	—
+U22	表单控件	Input OTP	不适用	无	—	—	无需求	不适用	后台无分格验证码场景	—	—
+U23	表单控件	Combobox	统一现有实现	select.ts (data-wb-search)	全局	admin-ui.bundle.min.js	IME 与退出层穿透	本期补齐	IME 保护 + [data-closing] 防穿透	resource-picker-browser.test.cjs	830cebb95
+U24	数据展示	Avatar	暂缓	原生 img	—	—	低频	暂缓	需要统一头像体系时重启	—	—
+U25	数据展示	Badge	统一现有实现	badge.html; badge_shell.html	全局	ui.min.css	无	已实测复用	—	TestNativeTableColumnPermissions	—
+U26	数据展示	Card	直接复用	card_shell.html	全局	ui.min.css	无	已实测复用	—	theme-settings-browser.test.cjs	—
+U27	数据展示	Item	暂缓	原生列表/dl	—	ui.min.css	无需抽象	暂缓	保持原生语义	—	—
+U28	数据展示	Table	直接复用	table_shell.html	全局	ui.min.css	无	已实测复用	—	TestMenuTreeTableBrowser	—
+U29	数据展示	Data Table	统一现有实现	table_shell.html; admin.ts	products/warehouses/menus	admin.js	下标错位/缺列宽密度筛选摘要	本期补齐	data-col-key/列宽/密度/复位/筛选摘要	table-advanced-browser.test.cjs	082eb237a
+U30	数据展示	Empty	直接复用	empty_state_shell.html	全局	ui.min.css	区分空结果与失败	已实测复用	mediafield 区分空结果与重试	resource-picker-browser.test.cjs	830cebb95
+U31	数据展示	Progress	暂缓	scan_ring.jet; .request-progress	局部	ui.min.css	现有够用	暂缓	—	request-progress.test.cjs	—
+U32	数据展示	Spinner	补齐缺口	ui/spinner.jet	展示页	ui.min.css	无	已实测复用	减动效静止虚环	design-system-browser.test.cjs	—
+U33	数据展示	Skeleton	直接复用	skeleton.html	全局	ui.min.css	无	已实测复用	—	cmd/ui-showcase/main_test.go	—
+U34	数据展示	Chart	暂缓	budget_gauge/spending_donut/dot_bars	概览页	按需	不引新图表引擎	暂缓	任务书明确限制	ui_css_test.go	—
+U35	导航与折叠	Accordion	直接复用	原生 <details>/<summary>	product_edit.html	原生	无	已实测复用	错误摘要可自动展开非权限区	long-form-errors-browser.test.cjs	6d9b4444a
+U36	导航与折叠	Collapsible	直接复用	原生 <details>/<summary>	全局	原生	无	已实测复用	—	long-form-errors-browser.test.cjs	6d9b4444a
+U37	导航与折叠	Tabs	直接复用	tabs_shell.html; tabs.ts	全局	admin-ui.bundle.min.js	无	已实测复用	错误摘要可切隐藏页签	long-form-errors-browser.test.cjs	6d9b4444a
+U38	导航与折叠	Breadcrumb	暂缓	原生 nav	—	—	低频	暂缓	保持原生 nav	—	—
+U39	导航与折叠	Pagination	直接复用	pagination.html	全局	ui.min.css	无	已实测复用	服务端计算分页事实	table-advanced-browser.test.cjs	—
+U40	导航与折叠	Navigation Menu	暂缓	sidebar.html	后台布局	ui.min.css	专用	专用能力	—	TestMenuTreeTableBrowser	—
+U41	导航与折叠	Sidebar	直接复用	sidebar.html	后台布局	ui.min.css	无	专用能力	—	TestFollowupReviewPageBrowser	—
+U42	导航与折叠	Menubar	不适用	无	—	—	无需求	不适用	—	—	—
+U43	弹层与反馈	Alert	直接复用	alert_shell.html	全局	ui.min.css	无	已实测复用	—	cmd/ui-showcase/main_test.go	—
+U44	弹层与反馈	Alert Dialog	直接复用	confirm.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	TestXActionDangerConfirmSafetyBrowser	—
+U45	弹层与反馈	Dialog	统一现有实现	modal_shell.html; modal.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	resource-picker-browser.test.cjs	—
+U46	弹层与反馈	Drawer	统一现有实现	drawer_shell.html; drawer.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	write-base-browser.test.cjs	—
+U47	弹层与反馈	Sheet	直接复用	drawer_shell.html	全局	admin-ui.bundle.min.js	无	已实测复用	—	write-base-browser.test.cjs	—
+U48	弹层与反馈	Dropdown Menu	统一现有实现	dropdown_menu_shell.html; dropdown.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	design-system-browser.test.cjs	—
+U49	弹层与反馈	Context Menu	暂缓	无	—	—	避免冲突原生右键	暂缓	—	—	—
+U50	弹层与反馈	Popover	统一现有实现	popover_shell.html; primitives.ts	全局	admin-ui.bundle.min.js	退出层拦截点击	本期补齐	[data-closing] pointer-events:none	resource-picker-browser.test.cjs; primitives.test.cjs	830cebb95
+U51	弹层与反馈	Hover Card	直接复用	hovercard.ts	products	admin-ui.bundle.min.js	无	已实测复用	—	design-system-browser.test.cjs	—
+U52	弹层与反馈	Tooltip	统一现有实现	hovercard.ts	全局	admin-ui.bundle.min.js	无	已实测复用	—	design-system-browser.test.cjs	—
+U53	弹层与反馈	Toast	直接复用	toast.ts	全局	admin-ui.bundle.min.js	无	已实测复用	可见错误区不重复弹	long-form-errors-browser.test.cjs	6d9b4444a
+U54	复杂交互	Calendar	直接复用	daterange.ts	全局筛选	admin-ui.bundle.min.js	无	已实测复用	—	daterange-browser.test.cjs	—
+U55	复杂交互	Date Picker	直接复用	daterange.ts	全局筛选	admin-ui.bundle.min.js	无	已实测复用	—	daterange-browser.test.cjs	—
+U56	复杂交互	Carousel	不适用	无	—	—	无需求	不适用	—	—	—
+U57	复杂交互	Resizable	暂缓	工作台分割条	编辑器	editor-app	专用	专用能力	—	—	—
+U58	复杂交互	Command	暂缓	priority_toolbar.ts（[data-wb-cmd-trigger]）	/admin/products/edit	admin-ui.bundle.min.js	初版含输入法/隐藏/销毁缺陷	本期补齐	typing/IME/多实例分流、隐藏/inert 防护、dispose 清理	toolbar-command-browser.test.cjs; D.test.cjs	4ba1f34f3;14efa8693
+U59	AI与消息组件	Attachment	暂缓	attachment_pick.ts（凭证场景）	调拨抽屉	按需	非聊天卡片	暂缓	表单凭证沿用 attachment_pick.ts	—	—
+U60	AI与消息组件	Bubble	暂缓	无	—	—	不建聊天平台	暂缓	—	—	—
+U61	AI与消息组件	Code Block	暂缓	原生 pre/code	—	—	不引高亮库	暂缓	—	—	—
+U62	AI与消息组件	Marker	暂缓	无	—	—	无需求	暂缓	—	—	—
+U63	AI与消息组件	Message	暂缓	无	—	—	无需求	暂缓	—	—	—
+U64	AI与消息组件	Message Scroller	暂缓	无	—	—	无需求	暂缓	—	—	—
+U65	AI与消息组件	Questionnaire	暂缓	无	—	—	无需求	暂缓	—	—	—
+U66	AI与消息组件	Trace	暂缓	无	—	—	无需求	暂缓	—	—	—
+M01	微交互	数字拖动与步进	复查真实挂载	scrub.ts	pkg/builder/editor spacing/responsive	bundle	spacing 未挂载	本期补齐	四向间距输入接入 scrub	precision-controls.test.cjs	0a5782cb3
+M02	微交互	游标精调	复查真实挂载	vernier.ts	responsive.ts / base.ts	bundle	无	已实测复用	—	design-system-browser.test.cjs	—
+M03	微交互	复位提示	复查真实挂载	reset_dot.ts	color.ts / responsive.ts	bundle	color 缺复位点	本期补齐	color override 态补复位圆点	precision-controls.test.cjs	0a5782cb3
+M04	微交互	三态与滑动勾选	复查真实挂载	swipe_check.ts	table[data-selectable]	admin-ui.bundle.min.js	无	已实测复用	跳过 touch，排除禁用/隐藏行	design-system-browser.test.cjs	—
+M05	微交互	守护与乐观开关	复查真实挂载	guarded_switch.ts	展示页	admin-ui.bundle.min.js	缺真实写开关试点	暂缓	出现危险异步开关场景时重启	design-system-browser.test.cjs	—
+M06	微交互	字数环	复查真实挂载	count_ring.ts	product_edit.html	admin-ui.bundle.min.js	缺行为单测	已实测复用	真实业务页已消费	ui_assets_test.go	—
+M07	微交互	行内编辑与标签撤销	复查真实挂载	inline_edit.ts	0 业务页	admin-ui.bundle.min.js	缺消费者	暂缓	出现行内就地改名需求时重启	—	—
+M08	微交互	拆分按钮	复查真实挂载	split_button.ts	展示页	admin-ui.bundle.min.js	无	已实测复用	无次操作自动隐藏空箭头	design-system-browser.test.cjs	—
