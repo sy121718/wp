@@ -28,9 +28,9 @@
     <template x-slot="actions">
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                data-drawer-src="{{ route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1") }}"
-                data-drawer-title="{{ t("tierCreate", "新建等级") }}">＋ {{ t("tierCreate", "新建等级") }}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1")'
+                t:title="tierCreate|新建等级">＋ <span t="tierCreate">新建等级</span></button>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership">
@@ -69,9 +69,9 @@
                 </td>
                 <td x-row-actions>
                     {{if canUpdate}}
-                    <button type="button" class="btn btn-sm" data-drawer-open
-                            data-drawer-src="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1") }}"
-                            data-drawer-title="{{ t("tierEditTitle", "编辑等级") }}">{{ t("uiActionEdit", "编辑") }}</button>
+                    <button x-drawer-trigger type="button" class="btn btn-sm"
+                            :src='route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1")'
+                            t:title="tierEditTitle|编辑等级" t="uiActionEdit">编辑</button>
                     {{end}}
                     {{if !r.IsDefault}}
                     {{if canDelete}}
@@ -87,10 +87,9 @@
         <div data-write-host>
         {{range _, r := .Tiers}}
         {{if !r.IsDefault}}
-        <form id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
-              data-write-target="#tier-del-result" data-write-swap="innerHTML" data-write-reload
-              data-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
-            {{csrfField()}}
+        <form x-action method="post" :id='sprintf("tier-del-%s", r.ID)' action="/api/membership/tier/delete"
+              target="#tier-del-result"
+              t:confirm="tierDelConfirm|删除这个等级？等级上还挂着会员归属时无法删除。" reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="tierId" value="{{r.ID}}">
         </form>

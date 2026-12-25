@@ -36,10 +36,20 @@ func membershipRenderData(lang string) map[string]any {
 			switch m + " " + path {
 			case "POST /api/membership/tier/create", "POST /api/membership/tier/update",
 				"POST /api/membership/tier/delete", "POST /api/membership/assign/set",
-				"POST /api/membership/assign/unlock":
+				"POST /api/membership/assign/unlock",
+				"GET /admin/membership/tiers/new", "GET /admin/membership/tiers/edit":
 				return true
 			}
 			return false
+		},
+		"resource": func(u, m string) *pageview.Resource {
+			if m == "GET" && (strings.HasPrefix(u, "/admin/membership/tiers/new") || strings.HasPrefix(u, "/admin/membership/tiers/edit")) {
+				return &pageview.Resource{URL: u, Title: u}
+			}
+			if m == "POST" && u == "/api/membership/tier/delete" {
+				return &pageview.Resource{URL: u, Title: u}
+			}
+			return nil
 		},
 		"NavGroups": []any{}, "SidebarPinned": false, "HasSubnav": false,
 	}
