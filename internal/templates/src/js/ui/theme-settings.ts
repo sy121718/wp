@@ -24,7 +24,7 @@
         var form: HTMLFormElement = formEl;
         // 四个结构模板槽位：name 对应 headerTemplateId / footerTemplateId / announcementTemplateId / popupTemplateId。
         var templateSlots = ['headerTemplateId', 'footerTemplateId', 'announcementTemplateId', 'popupTemplateId'];
-        var fields = form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"], select[name="popupTemplateId"]');
+        var fields = form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"], select[name="popupTemplateId"]');
         for (var i = 0; i < fields.length; i++) {
             var el: HTMLInputElement | HTMLSelectElement = fields[i];
             var key = el.getAttribute('name');
@@ -99,6 +99,113 @@
             })(sel);
         }
         for (var k = 0; k < slotSelects.length; k++) syncCustomize(slotSelects[k]);
+
+        // 实时隔离预览 + 继承/覆盖标识 + 单项复位 + 放弃未保存变更。
+        // 所有自定义属性只写入 [data-theme-preview-scope] 节点自身，绝不污染 :root 或后台外壳。
+        var previewScope = document.querySelector<HTMLElement>('[data-theme-preview-scope]');
+        var discardBtn = document.querySelector<HTMLButtonElement>('[data-theme-discard]');
+        var initialSnapshot: Record<string, string> = Object.create(null);
+        var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name*="."]'));
+
+        function safePreviewVal(v: string): string {
+            var s = v.trim();
+            if (!s) return '';
+            // 仅允许安全的颜色、尺寸、字体名与数字关键字，防止注入。
+            if (/[;{}<>()\\]|url\s*\(|expression/i.test(s)) return '';
+            return s;
+        }
+
+        var PREVIEW_MAP: Record<string, string> = {
+            'colors.primary': '--tp-primary',
+            'colors.background': '--tp-bg',
+            'colors.surface': '--tp-surface',
+            'colors.text': '--tp-text',
+            'colors.heading': '--tp-heading',
+            'colors.border': '--tp-border',
+            'typography.heading.color': '--tp-heading',
+            'typography.heading.size': '--tp-heading-size',
+            'typography.heading.weight': '--tp-heading-weight',
+            'typography.body.color': '--tp-text',
+            'typography.body.size': '--tp-body-size',
+            'typography.link.color': '--tp-link',
+            'button.background': '--tp-btn-bg',
+            'button.color': '--tp-btn-color',
+            'button.radius': '--tp-btn-radius',
+            'button.px': '--tp-btn-px',
+            'button.py': '--tp-btn-py',
+            'button.weight': '--tp-btn-weight',
+            'surface.radius': '--tp-card-radius',
+            'surface.cardRadius': '--tp-card-radius'
+        };
+
+        function syncFieldMeta(el: HTMLInputElement | HTMLSelectElement): void {
+            var wrap = el.closest<HTMLElement>('.form-field');
+            if (!wrap) return;
+            var empty = (el.value || '').trim() === '';
+            wrap.dataset.themeState = empty ? 'inherited' : 'override';
+            var reset = wrap.querySelector<HTMLButtonElement>('[data-theme-field-reset]');
+            if (reset) { reset.hidden = empty; }
+        }
+
+        function syncPreviewAndDirty(): void {
+            var dirty = false;
+            tokenFields.forEach(function (el) {
+                var name = el.getAttribute('name') || '';
+                if (!name) return;
+                if ((el.value || '') !== (initialSnapshot[name] || '')) dirty = true;
+                syncFieldMeta(el);
+                if (previewScope && PREVIEW_MAP[name]) {
+                    var prop = PREVIEW_MAP[name];
+                    var val = safePreviewVal(el.value || '');
+                    if (val) previewScope.style.setProperty(prop, val);
+                    else previewScope.style.removeProperty(prop);
+                }
+            });
+            if (discardBtn) discardBtn.disabled = !dirty;
+        }
+
+        tokenFields.forEach(function (el) {
+            var name = el.getAttribute('name') || '';
+            if (!name) return;
+            initialSnapshot[name] = el.value || '';
+            var wrap = el.closest<HTMLElement>('.form-field');
+            if (wrap) {
+                var lbl = wrap.querySelector('label.form-label');
+                if (lbl && !wrap.querySelector('[data-theme-field-reset]')) {
+                    var reset = document.createElement('button');
+                    reset.type = 'button';
+                    reset.className = 'theme-field-reset';
+                    reset.setAttribute('data-theme-field-reset', name);
+                    reset.setAttribute('aria-label', '复位为继承：' + (lbl.textContent || name).trim());
+                    reset.textContent = '× 复位';
+                    reset.hidden = (el.value || '').trim() === '';
+                    reset.addEventListener('click', function () {
+                        el.value = '';
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                        el.focus();
+                    });
+                    lbl.appendChild(reset);
+                }
+            }
+            el.addEventListener('input', syncPreviewAndDirty);
+            el.addEventListener('change', syncPreviewAndDirty);
+        });
+
+        if (discardBtn) {
+            discardBtn.addEventListener('click', function () {
+                tokenFields.forEach(function (el) {
+                    var name = el.getAttribute('name') || '';
+                    if (!name) return;
+                    el.value = initialSnapshot[name] || '';
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                form.removeAttribute('data-dirty');
+                syncPreviewAndDirty();
+            });
+        }
+
+        syncPreviewAndDirty();
 
         var mbList = form.querySelector<HTMLElement>('[data-mb-custom-list]');
         var mbTpl = form.querySelector<HTMLTemplateElement>('[data-mb-custom-tpl]');

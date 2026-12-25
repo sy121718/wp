@@ -1121,6 +1121,70 @@
       "remark": "admin/theme_settings.html"
     },
     {
+      "key": "themeDiscard",
+      "value": "放弃未保存变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewAria",
+      "value": "主题实时预览（仅作用于预览区）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewTitle",
+      "value": "实时预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewNote",
+      "value": "仅作用于下方样例卡片，不影响后台外壳及其他站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewBody",
+      "value": "预览颜色、字号、圆角对按钮、输入框与卡片的影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewLink",
+      "value": "示例链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewField",
+      "value": "示例输入框",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewBtn",
+      "value": "主按钮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
       "key": "themeSkinPreset",
       "value": "皮肤样板",
       "scope": "admin_ui",

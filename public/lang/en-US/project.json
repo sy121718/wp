@@ -1153,6 +1153,70 @@
       "remark": "admin/theme_settings.html"
     },
     {
+      "key": "themeDiscard",
+      "value": "Discard unsaved changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewAria",
+      "value": "Live theme preview (scoped to preview card)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewTitle",
+      "value": "Live preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewNote",
+      "value": "Scoped to this sample card only; does not affect admin shell or other sites",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewBody",
+      "value": "Preview how colors, sizes, and radii affect buttons, fields, and cards.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewLink",
+      "value": "Sample link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewField",
+      "value": "Sample input",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themePreviewBtn",
+      "value": "Primary button",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
       "key": "themeSkinPreset",
       "value": "Skin preset",
       "scope": "admin_ui",

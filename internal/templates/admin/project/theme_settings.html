@@ -28,6 +28,7 @@
             <a class="btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}">{{ t("thmExport", "导出 JSON") }}</a>
             {{end}}
             {{if canUpdateTheme}}
+            <button type="button" class="btn btn-ghost" data-theme-discard disabled>{{ t("themeDiscard", "放弃未保存变更") }}</button>
             <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
             {{end}}
         </div>
@@ -40,13 +41,30 @@
         {{end}}
     </div>
     {{end}}{{end}}
+    <section class="card card-body theme-preview-card" data-theme-preview-card aria-label="{{ t("themePreviewAria", "主题实时预览（仅作用于预览区）") }}">
+        <div class="theme-preview-head">
+            <strong class="card-title">{{ t("themePreviewTitle", "实时预览") }}</strong>
+            <span class="hint">{{ t("themePreviewNote", "仅作用于下方样例卡片，不影响后台外壳及其他站点") }}</span>
+        </div>
+        <div class="theme-preview-stage" data-theme-preview-scope>
+            <div class="theme-preview-surface">
+                <h3 class="theme-preview-heading">{{.ThemeName}}</h3>
+                <p class="theme-preview-body">{{ t("themePreviewBody", "预览颜色、字号、圆角对按钮、输入框与卡片的影响。") }} <a class="theme-preview-link" href="#theme-settings-form">{{ t("themePreviewLink", "示例链接") }}</a></p>
+                <div class="theme-preview-controls">
+                    <input type="text" class="theme-preview-input" value="{{ t("themePreviewField", "示例输入框") }}" readonly aria-label="{{ t("themePreviewField", "示例输入框") }}">
+                    <button type="button" class="theme-preview-btn">{{ t("themePreviewBtn", "主按钮") }}</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section class="card card-body">
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
         {* action 上带 ?id=<主题>：保存成功 / 部分成功的回跳地址由 shell.BackPath 从本次请求的
            query 读回（服务端自己拼，不读隐藏域里的整串 URL）。 *}
-        <form data-write method="post" action='{{safeURL(sprintf("/admin/themes/settings/save?id=%s", (.ThemeID)))}}' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
+        <form data-write data-dirty-guard method="post" action='{{safeURL(sprintf("/admin/themes/settings/save?id=%s", (.ThemeID)))}}' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="id" value="{{.ThemeID}}">
             <div data-write-status role="alert" hidden></div>

@@ -2486,6 +2486,58 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .wb-cmd-item:disabled { opacity: 0.48; cursor: not-allowed; }
 .wb-cmd-empty { padding: 12px; text-align: center; font-size: 13px; color: var(--sky-c-text-mute, #6b7280); margin: 0; }
 
+/* 主题设置页实时隔离预览与单项复位（仅作用域内生效，绝不污染后台外壳） */
+.theme-preview-card { display: flex; flex-direction: column; gap: 10px; }
+.theme-preview-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.theme-preview-stage {
+    padding: 16px;
+    border-radius: var(--ui-r-md);
+    border: 1px dashed var(--sky-c-border, #e5e7eb);
+    background: var(--tp-bg, var(--sky-c-bg-soft, #f4f5f6));
+}
+.theme-preview-surface {
+    padding: 16px;
+    border-radius: var(--tp-card-radius, 10px);
+    border: 1px solid var(--tp-border, #d4d4d8);
+    background: var(--tp-surface, #fff);
+    color: var(--tp-text, #1f2937);
+    display: flex; flex-direction: column; gap: 10px;
+}
+.theme-preview-heading {
+    margin: 0;
+    color: var(--tp-heading, #111827);
+    font-size: var(--tp-heading-size, 20px);
+    font-weight: var(--tp-heading-weight, 600);
+}
+.theme-preview-body { margin: 0; font-size: var(--tp-body-size, 14px); line-height: 1.6; }
+.theme-preview-link { color: var(--tp-link, var(--tp-primary, #3d444f)); text-decoration: underline; }
+.theme-preview-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.theme-preview-input {
+    height: 36px; padding: 0 10px;
+    border: 1px solid var(--tp-border, #89898e);
+    border-radius: var(--tp-btn-radius, 6px);
+    background: var(--tp-surface, #fff);
+    color: var(--tp-text, #1f2937);
+    font: inherit;
+}
+.theme-preview-btn {
+    border: 0; cursor: default;
+    padding: var(--tp-btn-py, 8px) var(--tp-btn-px, 16px);
+    border-radius: var(--tp-btn-radius, 6px);
+    background: var(--tp-btn-bg, var(--tp-primary, #3d444f));
+    color: var(--tp-btn-color, #fff);
+    font-weight: var(--tp-btn-weight, 500);
+}
+.form-field[data-theme-state="override"] > .form-label::after {
+    content: " •"; color: var(--sky-c-primary, #3d444f);
+}
+.theme-field-reset {
+    margin-inline-start: 6px; padding: 0 4px; border: 0; background: transparent;
+    color: var(--sky-c-text-mute, #6b7280); font-size: 11.5px; cursor: pointer;
+}
+.theme-field-reset:hover,
+.theme-field-reset:focus-visible { color: var(--sky-c-danger, #b91c1c); text-decoration: underline; }
+
 /* 筛选卡与列表卡分开：筛选是条件，列表是结果，两块各占一张卡。 */
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }
