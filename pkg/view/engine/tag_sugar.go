@@ -672,11 +672,21 @@ func (cc *compiledSugarComponent) bindPairProps(props map[string]string) (openPr
 	spec := cc.spec
 	openProps = spec.Props
 	if len(spec.SharedProps) > 0 {
-		openProps = append(append([]string(nil), spec.Props...), spec.SharedProps...)
+		openProps = append([]string(nil), spec.Props...)
+		for _, p := range spec.SharedProps {
+			if !slices.Contains(openProps, p) {
+				openProps = append(openProps, p)
+			}
+		}
 	}
 	closeProps = spec.CloseProps
 	if len(spec.SharedProps) > 0 {
-		closeProps = append(append([]string(nil), spec.CloseProps...), spec.SharedProps...)
+		closeProps = append([]string(nil), spec.CloseProps...)
+		for _, p := range spec.SharedProps {
+			if !slices.Contains(closeProps, p) {
+				closeProps = append(closeProps, p)
+			}
+		}
 	}
 	// 开闭块共享的动态参数只求值一次。嵌套标签通过 if 的局部作用域隔离。
 	for _, name := range cc.bindProps {
@@ -998,8 +1008,9 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		if terr != nil {
 			return "", 0, terr
 		}
-		openCall := alignJetActionNewlines(callOpen(spec.OpenBlock, props, spec.Props), openNL)
-		closeCall := alignJetActionNewlines(fmt.Sprintf("{{yield %s()}}", spec.CloseBlock), closeNL)
+		openProps, closeProps, bindings, ends := cc.bindPairProps(props)
+		openCall := alignJetActionNewlines(bindings+callOpen(spec.OpenBlock, props, openProps), openNL)
+		closeCall := alignJetActionNewlines(buildYieldCall(spec.CloseBlock, props, closeProps)+ends, closeNL)
 		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
 	}
 

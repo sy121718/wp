@@ -29,6 +29,20 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 			switch defs[i].Tag {
 			case "x-action":
 				bindResourceControl(&defs[i], "action", "POST", "label", "iconName", "params", "className")
+				defs[i].SharedProps = []string{"target", "hidden", "hostStatus"}
+				defs[i].BoolProps = []string{"reload", "hidden", "hostStatus", "danger", "dirtyGuard"}
+				for attr, reason := range map[string]string{
+					"data-write-target":   "请使用 target 声明交换目标",
+					"data-write-swap":     "请使用 swap 声明交换方式",
+					"data-write-reload":   "请使用 reload 布尔属性",
+					"data-write-feedback": "请使用 feedback 声明反馈模式",
+					"data-confirm-danger": "请使用 danger 配合 confirm 声明危险确认",
+					"data-dirty-guard":    "请使用 dirty-guard 布尔属性",
+					"data-write-status":   "状态区由 x-action 或宿主 [data-write-host] 统一管理",
+					"data-write-result":   "结果区由 x-action 或外部 target 统一管理",
+				} {
+					defs[i].Forbidden[attr] = reason
+				}
 			case "x-drawer-trigger":
 				bindResourceControl(&defs[i], "src", "GET", "label", "iconName")
 				for _, name := range []string{"data-drawer-open", "data-drawer-title", "data-drawer-size", "data-drawer-src"} {

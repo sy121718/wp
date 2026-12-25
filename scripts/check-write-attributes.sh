@@ -130,7 +130,7 @@ def read_errors(kind, attrs, admin):
     return errors
 
 
-def judge(kind, tag, admin=False):
+def judge(kind, tag, admin=False, relative=''):
     attrs = attrs_of(kind, tag)
     own = {}
     errors = read_errors(kind, attrs, admin)
@@ -150,7 +150,7 @@ def judge(kind, tag, admin=False):
             errors.append(('E5a', name, '行为开关与结果钩子必须写成裸属性'))
         elif name in VALUES and not (value or '').strip():
             errors.append(('E4', name, '必须声明非空值'))
-        if name == ':data-write-feedback' or (name == 'data-write-feedback' and value not in ('toast', 'inline', 'silent')):
+        if name == ':data-write-feedback' or (name == 'data-write-feedback' and value not in ('toast', 'inline', 'silent') and not (relative == 'pkg/view/ui/templates/admin/partials/resource.html' and value == '{{feedback}}')):
             errors.append(('E4', name, '操作成功提示仅支持 toast、inline 或 silent'))
         if name == 'data-write-session' and value != 'visitor':
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
@@ -456,7 +456,7 @@ def main():
                                          'internal/templates/workbench/', 'pkg/builder/editor/templates/')) or (
                 relative.startswith('internal/templates/fragments/') and not path.name.startswith('site_'))
             for kind, tag in tags(text):
-                for code, name, message in judge(kind, tag, admin):
+                for code, name, message in judge(kind, tag, admin, relative):
                     print(f'{path.relative_to(ROOT)}: {code} {name}: {message}', file=sys.stderr)
                     bad += 1
             # 写宿主判据要父子关系，只能按整份模板的元素树核对。

@@ -52,17 +52,39 @@
         return !!state.submitter?.hasAttribute(name) || state.owner.hasAttribute(name);
     }
 
+    function isHiddenAncestor(el: Element | null | undefined): boolean {
+        for (var cur = el; cur; cur = cur.parentElement) {
+            if (cur.classList?.contains('hidden-form') || (typeof cur.hasAttribute === 'function' && cur.hasAttribute('hidden'))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function statusOf(owner: Element): Element | null {
-        // 隐藏表单内部的提示不可见，仍应优先使用所属宿主的外置错误区。
+        // 隐藏表单或位于隐藏容器内的提示不可见，优先使用所属宿主的外置可见错误区。
         var hostForm = owner.closest?.('form');
-        var hidden = owner.classList?.contains('hidden-form') || hostForm?.classList?.contains('hidden-form');
-        var own = !hidden && owner.querySelector('[data-write-status]');
+        var hidden = owner.classList?.contains('hidden-form') || hostForm?.classList?.contains('hidden-form') ||
+            (typeof owner.hasAttribute === 'function' && owner.hasAttribute('hidden')) ||
+            isHiddenAncestor(owner.parentElement);
+        var own: Element | null = null;
+        if (!hidden) {
+            var allOwn = typeof owner.querySelectorAll === 'function' ? owner.querySelectorAll('[data-write-status]') : null;
+            if (allOwn && allOwn.length) {
+                own = Array.from(allOwn).find(function (box) { return !isHiddenAncestor(box.parentElement); }) || null;
+            } else if (typeof owner.querySelector === 'function') {
+                var singleOwn = owner.querySelector('[data-write-status]');
+                own = singleOwn && !isHiddenAncestor(singleOwn.parentElement) ? singleOwn : null;
+            }
+        }
         if (own) return own;
         var host = owner.closest('[data-write-host]');
-        if (!host) return null;
-        // 宿主错误区不能借用其他表单、嵌套宿主或懒加载业务组件内的区域；不猜测多个候选的归属。
+        if (!host || isHiddenAncestor(host)) return null;
+        // 宿主错误区不能借用其他表单、嵌套宿主、懒加载组件或隐藏容器内的区域；多个候选不猜测归属。
         var boxes = Array.from(host.querySelectorAll('[data-write-status]')).filter(function (box) {
-            return !box.closest('form') && !box.closest('[data-widget]') && box.closest('[data-write-host]') === host;
+            return !box.closest('form') && !box.closest('[data-widget]') &&
+                box.closest('[data-write-host]') === host &&
+                !isHiddenAncestor(box.parentElement);
         });
         return boxes.length === 1 ? boxes[0] : null;
     }
@@ -417,8 +439,12 @@
         state.trace?.('success');
         state.done = true;
         if (state.errorBox?.isConnected) {
-            state.errorBox.replaceChildren();
-            (state.errorBox as HTMLElement).hidden = true;
+            if (state.errorBox !== state.target || (details && state.errorBox.getAttribute('data-tone') === 'error')) {
+                state.errorBox.replaceChildren();
+                (state.errorBox as HTMLElement).hidden = true;
+            } else {
+                (state.errorBox as HTMLElement).hidden = false;
+            }
             state.errorBox.removeAttribute('data-tone');
             if (state.errorBox.hasAttribute('data-write-status')) state.errorBox.setAttribute('role', 'status');
         }

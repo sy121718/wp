@@ -12,18 +12,18 @@
 {{block drawerTriggerClose()}}</button>{{end}}
 
 {* @component x-action resourceAction +on:form +method:post *}
-{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", reload=false, target="result", id="", swap="innerHTML")}}
-{{yield resourceActionOpen(action=action,confirm=confirm,reload=reload,target=target,id=id,swap=swap)}}
+{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
+{{yield resourceActionOpen(action=action,confirm=confirm,danger=danger,reload=reload,target=target,id=id,swap=swap,hidden=hidden,hostStatus=hostStatus,dirtyGuard=dirtyGuard,feedback=feedback)}}
     {{if params}}{{range key, value := params}}<input type="hidden" name="{{key}}" value="{{value}}">{{end}}{{end}}
     <button type="submit" class="{{className}}">{{yield resourceLabel(item=action,label=label,iconName=iconName)}}</button>
-{{yield resourceActionClose()}}
+{{yield resourceActionClose(target=target,hidden=hidden,hostStatus=hostStatus)}}
 {{end}}
 
-{{block resourceActionOpen(action, confirm="", reload=false, target="result", id="", swap="innerHTML")}}
-<form data-write method="post" action="{{safeURL((action.URL))}}"{{if id}} id="{{id}}"{{end}} data-write-target="{{target}}" data-write-swap="{{swap}}"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload {{end}}>
+{{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
+<form data-write method="post" action="{{safeURL((action.URL))}}"{{if id}} id="{{id}}"{{end}}{{if hidden}} class="hidden-form"{{end}} data-write-target="{{target}}" data-write-swap="{{swap}}"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if danger}} data-confirm-danger{{end}}{{if dirtyGuard}} data-dirty-guard{{end}}{{if feedback}} data-write-feedback="{{feedback}}"{{end}}{{if reload}} data-write-reload {{end}}>
     {{csrfField()}}{{end}}
 
-{{block resourceActionClose()}}
-    <span data-write-result></span><span data-write-status role="status" hidden></span>
+{{block resourceActionClose(target="result", hidden=false, hostStatus=false)}}
+    {{if target == "result" || (!hidden && !hostStatus)}}<span data-write-result{{if hidden}} hidden{{end}}></span>{{end}}{{if !hidden && !hostStatus}}<span data-write-status role="status" hidden></span>{{end}}
 </form>
 {{end}}

@@ -37,9 +37,32 @@
         return params;
     }
 
+    function isHiddenAncestor(el: Element | null | undefined): boolean {
+        for (let cur = el; cur; cur = cur.parentElement) {
+            if (cur.classList?.contains('hidden-form') || (typeof cur.hasAttribute === 'function' && cur.hasAttribute('hidden'))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function statusBoxOf(form: HTMLFormElement): HTMLElement | null {
+        const hidden = form.classList.contains('hidden-form') || form.hasAttribute('hidden') || isHiddenAncestor(form.parentElement);
+        if (!hidden) {
+            const own = Array.from(form.querySelectorAll<HTMLElement>('[data-write-status]')).find(b => !isHiddenAncestor(b.parentElement));
+            if (own) return own;
+        }
+        const host = form.closest('[data-write-host]');
+        if (!host || isHiddenAncestor(host)) return null;
+        const boxes = Array.from(host.querySelectorAll<HTMLElement>('[data-write-status]')).filter(b =>
+            !b.closest('form') && !b.closest('[data-widget]') &&
+            b.closest('[data-write-host]') === host && !isHiddenAncestor(b.parentElement));
+        return boxes.length === 1 ? boxes[0] : null;
+    }
+
     function report(form: HTMLFormElement, message: string) {
-        const box = form.querySelector<HTMLElement>('[data-write-status]');
-        if (!box || form.classList.contains('hidden-form')) {
+        const box = statusBoxOf(form);
+        if (!box) {
             ui?.toast?.(message, {type:'error'});
             return;
         }

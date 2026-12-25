@@ -240,7 +240,7 @@
       "attributes": [
         {
           "name": "x-action",
-          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、reload、target、id、swap。别名 class → class-name。独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id",
+          "description": "/admin/partials/resource.html · resourceAction。method=\"post\"。必填 action。可选 label、icon-name、class-name、params、confirm、danger、reload、target、id、swap、hidden、host-status、dirty-guard、feedback。别名 class → class-name。独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。hidden 声明外置隐藏表单（须配 id，省略内部状态区，禁用 feedback=inline）。host-status 声明复用外层 [data-write-host] 的唯一可见状态区（省略内部状态区）。danger 需配合 confirm 或 t:confirm 声明危险确认。dirty-guard 声明脏改守卫。feedback 仅支持静态 toast、inline 或 silent。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id",
           "valueSet": "v"
         },
         {

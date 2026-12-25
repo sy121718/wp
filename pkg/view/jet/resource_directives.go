@@ -188,5 +188,55 @@ func validateResourceAction(props map[string]string) error {
 			return fmt.Errorf("target 仅支持 this、#id 或配合 innerHTML 的 result")
 		}
 	}
+	// hidden 与 host-status 控制闭合块是否输出内部状态区，必须是静态布尔值。
+	isHidden := false
+	for _, key := range []string{"hidden", "hostStatus"} {
+		if raw, ok := props[key]; ok {
+			trimmed := strings.TrimSpace(raw)
+			if trimmed != "true" && trimmed != "false" {
+				return fmt.Errorf("%s 仅支持静态布尔值，不支持动态表达式", key)
+			}
+			if key == "hidden" && trimmed == "true" {
+				isHidden = true
+			}
+		}
+	}
+	feedback := ""
+	if raw, ok := props["feedback"]; ok {
+		trimmed := strings.TrimSpace(raw)
+		if strings.HasPrefix(trimmed, "(") {
+			return fmt.Errorf("feedback 仅支持静态 toast、inline 或 silent")
+		}
+		val, err := strconv.Unquote(trimmed)
+		if err != nil || (val != "toast" && val != "inline" && val != "silent") {
+			return fmt.Errorf("feedback 仅支持静态 toast、inline 或 silent")
+		}
+		feedback = val
+	}
+	if isHidden {
+		if _, hasID := props["id"]; !hasID {
+			return fmt.Errorf("hidden 表单必须指定 id 或 :id，供外部 button[form] 关联")
+		}
+		if feedback == "inline" {
+			return fmt.Errorf("hidden 表单不能使用 feedback=\"inline\"")
+		}
+		for _, leafProp := range []string{"label", "iconName", "params", "className"} {
+			if _, ok := props[leafProp]; ok {
+				return fmt.Errorf("hidden 表单需使用外部提交按钮，不能同时声明 %s", leafProp)
+			}
+		}
+	}
+	if raw, ok := props["danger"]; ok {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed != "false" {
+			confirmRaw, hasConfirm := props["confirm"]
+			if !hasConfirm {
+				return fmt.Errorf("danger 标记必须配合 confirm 或 t:confirm 使用")
+			}
+			if lit, err := strconv.Unquote(strings.TrimSpace(confirmRaw)); err == nil && strings.TrimSpace(lit) == "" {
+				return fmt.Errorf("danger 标记的 confirm 文案不能为空")
+			}
+		}
+	}
 	return nil
 }

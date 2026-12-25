@@ -132,7 +132,12 @@ func describe(spec engine.SugarComponent) string {
 		}
 	}
 	var req, opt, aliases, slots, requiredSlots []string
+	seen := map[string]bool{}
 	for _, field := range slices.Concat(spec.Props, spec.CloseProps, spec.SharedProps, spec.OptionProps) {
+		if seen[field] {
+			continue
+		}
+		seen[field] = true
 		if slices.Contains(required, field) {
 			req = append(req, attrName(field))
 		} else {
@@ -174,7 +179,7 @@ func describe(spec engine.SugarComponent) string {
 	case "x-time-range":
 		parts = append(parts, "只读时间区间，from 与 to 传 datetime-local 字符串，缺失端点用空串")
 	case "x-action":
-		parts = append(parts, "独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id")
+		parts = append(parts, "独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。hidden 声明外置隐藏表单（须配 id，省略内部状态区，禁用 feedback=inline）。host-status 声明复用外层 [data-write-host] 的唯一可见状态区（省略内部状态区）。danger 需配合 confirm 或 t:confirm 声明危险确认。dirty-guard 声明脏改守卫。feedback 仅支持静态 toast、inline 或 silent。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id")
 	case "x-drawer-trigger":
 		parts = append(parts, "正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置")
 	case "x-badge":
