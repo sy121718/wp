@@ -177,17 +177,19 @@
     {{range i, it := items}}
     {{isEnabled := true}}{{if isset(it.Enabled)}}{{isEnabled = it.Enabled}}{{end}}
     {{if canDelete}}
-    <form x-action method="post" :id='sprintf("redirect-del-%v", i)'
-          :action='sprintf("/api/page/redirect/delete?project=%s", selectedProject)'
-          t:confirm="MsgDelConfirm|删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。" reload>
+    <form data-write id="redirect-del-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/delete?project=%s", (selectedProject)))}}'
+          data-write-target="result" data-write-swap="innerHTML" data-write-reload
+          data-confirm="{{t("MsgDelConfirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}">
+        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">
         <div data-write-result hidden></div>
     </form>
     {{end}}
     {{if canUpdate}}
-    <form x-action method="post" :id='sprintf("redirect-toggle-%v", i)'
-          :action='sprintf("/admin/page-redirects/toggle?project=%s", selectedProject)' reload>
+    <form data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/page-redirects/toggle?project=%s", (selectedProject)))}}'
+          data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">
         <input type="hidden" name="enabled" value="{{if isEnabled}}0{{else}}1{{end}}">

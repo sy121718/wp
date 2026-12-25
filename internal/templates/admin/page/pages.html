@@ -219,9 +219,9 @@
 
     {{range _, p := .Pages}}
     {{if canDelete}}
-    <form x-action method="post" :id='sprintf("page-del-%s", p.ID)'
-          :action='sprintf("/admin/pages/delete?project=%s", selectedProject)'
-          :confirm='sprintf("%s%s%s", t("pgDelPrefix", "确定删除页面「"), p.DraftPath, t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。"))' reload>
+    <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/pages/delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload
+          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{p.ID}}">
         <div data-write-result hidden></div>
     </form>
