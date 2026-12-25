@@ -27,6 +27,7 @@ const (
 	ExecModeReadOnly  = "readonly"
 	ExecModeConfirm   = "confirm"
 	ExecModeDraftOnly = "draft_only"
+	ExecModeFull      = "full"
 )
 
 // NormalizeExecutionMode 归一执行模式；空值或非法值安全回退为默认「预演后确认」。
@@ -36,6 +37,8 @@ func NormalizeExecutionMode(raw string) string {
 		return ExecModeReadOnly
 	case ExecModeDraftOnly:
 		return ExecModeDraftOnly
+	case ExecModeFull:
+		return ExecModeFull
 	default:
 		return ExecModeConfirm
 	}
@@ -189,7 +192,7 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 		},
 		{
 			Name:        "call_api",
-			Description: "Call a platform /api/v1/* endpoint on behalf of the current admin user. GET executes immediately. POST/PATCH/PUT/DELETE strictly run a ?dryRun=true preview and create a human-confirmation card instead of writing immediately.",
+			Description: "Call a platform /api/v1/* endpoint on behalf of the current admin user. GET executes immediately. POST/PATCH/PUT/DELETE follow the active execution mode: confirm runs ?dryRun=true and creates a human-confirmation card; full executes the write immediately without approval; readonly blocks writes; draft_only blocks publish/destructive actions.",
 			Parameters: mustRawJSON(map[string]any{
 				"type":     "object",
 				"required": []string{"method", "path"},
@@ -328,7 +331,8 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	}
 
 	// 执行权限档位拦截（服务端强制生效）。
-	switch toolExecutionModeFromContext(ctx) {
+	execMode := toolExecutionModeFromContext(ctx)
+	switch execMode {
 	case ExecModeReadOnly:
 		return ToolRunResult{
 			Text:   fmt.Sprintf("READONLY_MODE: write route %s %s blocked in read-only mode", method, cleanPath),
@@ -341,6 +345,22 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 				Status: aienums.ToolCallStatusForbidden,
 			}, nil
 		}
+	case ExecModeFull:
+		// 完全权限模式：保留路径黑名单（sanitizeOpenAPIPath）与登录管理员自身 RBAC 鉴权，
+		// 跳过预演与人工确认卡片，直接执行真实写入并把真实 HTTP 回执交还模型。
+		reqURL := buildURLWithQuery(cleanPath, queryMap, false)
+		bodyBytes, _ := json.Marshal(nonNilMap(args.Body))
+		code, respBody, derr := p.dispatchInProcess(ctx, userID, args.ProjectID, method, reqURL, bodyBytes)
+		if derr != nil {
+			return ToolRunResult{Text: derr.Error(), Status: aienums.ToolCallStatusFailed}, nil
+		}
+		if code == http.StatusForbidden {
+			return ToolRunResult{Text: fmt.Sprintf("HTTP %d: %s", code, string(bodyOrEmpty(respBody))), Status: aienums.ToolCallStatusForbidden}, nil
+		}
+		if code >= 400 {
+			return ToolRunResult{Text: fmt.Sprintf("HTTP %d: %s", code, string(bodyOrEmpty(respBody))), Status: aienums.ToolCallStatusFailed}, nil
+		}
+		return ToolRunResult{Text: string(bodyOrEmpty(respBody)), Status: aienums.ToolCallStatusOK}, nil
 	}
 
 	// R07 写前拦截红线：调度任何非 GET 请求前，必须匹配已注册 Open API 路由且声明 SupportsDryRun=true。
@@ -613,6 +633,13 @@ func nonNilMap(m map[string]any) map[string]any {
 		return map[string]any{}
 	}
 	return m
+}
+
+func bodyOrEmpty(b []byte) []byte {
+	if len(b) == 0 {
+		return []byte("{}")
+	}
+	return b
 }
 
 func stringifyScalar(v any) string {

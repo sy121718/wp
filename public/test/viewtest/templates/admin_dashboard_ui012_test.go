@@ -20,7 +20,7 @@ func TestDashboardRendersInjectedDataOnly(t *testing.T) {
 	if strings.Contains(out, "style=\"") {
 		t.Error("仪表盘渲染结果里仍有内联 style 属性")
 	}
-	for _, want := range []string{"dash-ai", "data-ai-fab-input", "data-ai-fab-send", "问 AI（经营数据）"} {
+	for _, want := range []string{"data-home-tabs", "经营概览"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("仪表盘缺少注入的数据 %q（页面可能在渲染写死的示例值）", want)
 		}

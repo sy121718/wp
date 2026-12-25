@@ -78,7 +78,7 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		"stat-icon", "data-wb-sparkline",
 		`data-points="10000,123450"`, `data-points="1,12"`, `data-points="4,9"`, `data-points="40,60"`,
 
-		"dash-ai", "data-ai-fab-dock", "data-ai-fab-input", "问 AI（经营数据）",
+		"data-home-tabs", "经营概览",
 		"趋势（按天）", "排行榜（当前区间）", "热销商品", "热门页面", "TEO 香水 50ml", "TEO-50-01", "09-29",
 
 		"gran-bar", "小时", ">天<", ">周<", ">月<",

@@ -173,6 +173,8 @@
         var labelModelEmpty = (shell && shell.getAttribute('data-wb-label-model-empty')) || '未配置模型';
         var labelStop = (shell && shell.getAttribute('data-wb-label-stop')) || '停止';
         var labelSend = (shell && shell.getAttribute('data-wb-label-send')) || '创建任务';
+        var labelScopeAll = (shell && shell.getAttribute('data-wb-label-scope-all')) || '全局（全部站点）';
+        var projectNameMap: Record<string, string> = {};
 
         var prefs = loadPrefs();
         var selectedProvider = prefs.providerKey || '';
@@ -426,6 +428,14 @@
                 chip.appendChild(rm);
                 attachedBox!.appendChild(chip);
             }
+            if (projectId) {
+                addChip(projectNameMap[projectId] || projectId, function () {
+                    projectId = '';
+                    siteId = '';
+                    if (projectSelect) { projectSelect.value = ''; }
+                    renderAttachedChips();
+                });
+            }
             if (selectedSkillKey) {
                 addChip('/' + (selectedSkillName || selectedSkillKey), function () {
                     selectedSkillKey = '';
@@ -595,18 +605,26 @@
 
                 if (projectSelect && Array.isArray(data.projects)) {
                     var keepVal = projectId;
+                    projectNameMap = {};
                     projectSelect.textContent = '';
+                    var allOpt = document.createElement('option');
+                    allOpt.value = '';
+                    allOpt.textContent = labelScopeAll;
+                    projectSelect.appendChild(allOpt);
                     data.projects.forEach(function (pr) {
+                        projectNameMap[pr.id] = pr.name;
                         var opt = document.createElement('option');
                         opt.value = pr.id;
                         opt.textContent = pr.name;
                         projectSelect!.appendChild(opt);
                     });
-                    if (!keepVal && data.projects.length > 0) {
-                        projectId = data.projects[0].id;
-                        keepVal = projectId;
+                    // 默认保持全局（不强制绑定首个默认站点），仅在用户或深链显式指定时回填。
+                    if (keepVal && !projectNameMap[keepVal]) {
+                        keepVal = '';
+                        projectId = '';
                     }
                     projectSelect.value = keepVal;
+                    renderAttachedChips();
                 }
 
                 if (skillListBox) {
@@ -656,8 +674,8 @@
         if (projectSelect) {
             projectSelect.addEventListener('change', function () {
                 projectId = projectSelect!.value;
-                bootstrapLoaded = false;
-                void loadBootstrap();
+                if (!projectId) { siteId = ''; }
+                renderAttachedChips();
             });
         }
         if (refreshBootBtn) {
@@ -902,8 +920,6 @@
             if (!listBox) { return; }
             try {
                 var url = new URL(tasksURL, global.location.origin);
-                if (projectId) { url.searchParams.set('projectId', projectId); }
-                if (siteId) { url.searchParams.set('siteId', siteId); }
                 var resp = await fetch(url.toString(), { credentials: 'same-origin' });
                 if (!resp.ok) { return; }
                 var payload = await resp.json() as { data?: TaskCountsResp };

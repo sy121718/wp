@@ -276,3 +276,53 @@ func TestOpenAPITools_DryRunBypassAndPathSecurity(t *testing.T) {
 		}
 	})
 }
+
+func TestExecutionModeFullBypassesDryRunAndExecutesDirectly(t *testing.T) {
+	_, db := newChatTestService(t)
+	issuer := &stubActingIssuer{token: "acting-full-123"}
+	pendingSvc := aiservice.NewPendingActionService(db, issuer)
+	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
+
+	var seenDryRun string
+	var writeCalls int
+	r := web.New(nil)
+	r.Use(func(c *web.Ctx) {
+		c.Set("user_id", int64(10))
+		c.Next()
+	})
+	g := r.Group("/api/v1").JSON()
+	g.POST("/products", func(c *web.Ctx) {
+		seenDryRun = c.QueryValue("dryRun")
+		writeCalls++
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"id": "prod-1", "name": "Demo"}})
+	}).OpenAPI(web.APIMeta{Domain: "products", SupportsDryRun: true, RequiresIdem: true})
+	tools.SetRouter(r)
+	tools.SetRoutes(r.APIEntries())
+
+	ctx := aiservice.WithToolExecutionMode(aiservice.WithToolSessionID(context.Background(), 301), aiservice.ExecModeFull)
+	res, err := tools.Run(ctx, 10, "call_api", `{"method":"POST","path":"/api/v1/products","body":{"name":"Demo"}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != aienums.ToolCallStatusOK {
+		t.Fatalf("expected ok status in full mode, got %s (%s)", res.Status, res.Text)
+	}
+	if res.ActionConfirm != nil {
+		t.Fatalf("full mode must not emit ActionConfirm card, got %+v", res.ActionConfirm)
+	}
+	if seenDryRun != "" {
+		t.Fatalf("full mode must not pass dryRun query param, got %q", seenDryRun)
+	}
+	if writeCalls != 1 || !strings.Contains(res.Text, `"prod-1"`) {
+		t.Fatalf("expected direct write execution, calls=%d text=%s", writeCalls, res.Text)
+	}
+
+	// 黑名单敏感路径在完全权限模式下仍必须被禁止。
+	blocked, err := tools.Run(ctx, 10, "call_api", `{"method":"POST","path":"/api/v1/roles","body":{"name":"hack"}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blocked.Status != aienums.ToolCallStatusArgsError {
+		t.Fatalf("full mode must still block sensitive path /api/v1/roles, got %s (%s)", blocked.Status, blocked.Text)
+	}
+}

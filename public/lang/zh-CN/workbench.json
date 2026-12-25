@@ -279,6 +279,22 @@
       "category": "ui"
     },
     {
+      "key": "wbModeFull",
+      "value": "完全权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeFullD",
+      "value": "自动执行所有读写工具，无需审批；仅在遇到阻塞或缺少关键信息时询问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeRead",
       "value": "仅查询",
       "scope": "admin_ui",
@@ -333,6 +349,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbScopeAll",
+      "value": "全局（全部站点）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbSendHint",

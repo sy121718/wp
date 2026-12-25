@@ -95,7 +95,9 @@
              data-wb-label-effort-xhigh="{{ t("wbEffortXHigh", "极高") }}"
              data-wb-label-mode-readonly="{{ t("wbModeRead", "仅查询") }}"
              data-wb-label-mode-confirm="{{ t("wbModeConfirm", "预演确认") }}"
-             data-wb-label-mode-draft_only="{{ t("wbModeDraft", "仅草稿") }}">
+             data-wb-label-mode-draft_only="{{ t("wbModeDraft", "仅草稿") }}"
+             data-wb-label-mode-full="{{ t("wbModeFull", "完全权限") }}"
+             data-wb-label-scope-all="{{ t("wbScopeAll", "全局（全部站点）") }}">
             <div class="ai-wb-stage" data-wb-stage data-wb-has-task="{{if initTask != ""}}1{{else}}0{{end}}">
                 <div class="ai-wb-hero">
                     <div class="ai-wb-emblem" aria-hidden="true">{{ icon("sparkles") }}</div>
@@ -118,8 +120,8 @@
                             </button>
                         </div>
                         <div class="ai-wb-pop-body">
-                            <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native aria-label="{{ t("dashColProject", "所属工程") }}">
-                                <option value="">{{ t("dashColProject", "所属工程") }}</option>
+                            <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native aria-label="{{ t("wbScopeAll", "全局（全部站点）") }}">
+                                <option value="">{{ t("wbScopeAll", "全局（全部站点）") }}</option>
                             </select>
                             <input type="text" class="form-input ai-wb-pop-input" data-wb-ctx-note
                                    placeholder="{{ t("wbAttachCtx", "附加上下文") }}"
@@ -186,6 +188,13 @@
                                 <span class="ai-wb-mode-info">
                                     <span class="ai-wb-mode-name">{{ t("wbModeDraft", "仅草稿") }}</span>
                                     <span class="ai-wb-mode-desc">{{ t("wbModeDraftD", "允许草稿与预览写入，禁止发布和删除操作") }}</span>
+                                </span>
+                                <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
+                            </button>
+                            <button type="button" class="ai-wb-mode-item ai-wb-mode-item--full" data-wb-mode="full">
+                                <span class="ai-wb-mode-info">
+                                    <span class="ai-wb-mode-name">{{ t("wbModeFull", "完全权限") }}</span>
+                                    <span class="ai-wb-mode-desc">{{ t("wbModeFullD", "自动执行所有读写工具，无需审批；仅在遇到阻塞或缺少关键信息时询问") }}</span>
                                 </span>
                                 <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
                             </button>

@@ -56,12 +56,14 @@ func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
 			for _, p := range ps {
 				projects = append(projects, aidto.WorkbenchProjectItem{ID: p.ID, Name: p.Name})
 			}
-			if projectID == "" && len(projects) > 0 {
-				projectID = projects[0].ID
-			}
 		}
-		if projectID != "" {
-			if sks, err := h.wbCtx.ListSkills(ctx, projectID); err == nil {
+		// 未限定具体工程时，仅临时借用首个工程 ID 读取内置技能目录，不强迫前端锁定默认工程。
+		skillProjectID := projectID
+		if skillProjectID == "" && len(projects) > 0 {
+			skillProjectID = projects[0].ID
+		}
+		if skillProjectID != "" {
+			if sks, err := h.wbCtx.ListSkills(ctx, skillProjectID); err == nil {
 				for _, sk := range sks {
 					skills = append(skills, aidto.WorkbenchSkillItem{
 						Key:         sk.Key,
@@ -92,6 +94,7 @@ func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
 			aiservice.ExecModeReadOnly,
 			aiservice.ExecModeConfirm,
 			aiservice.ExecModeDraftOnly,
+			aiservice.ExecModeFull,
 		},
 	}, nil
 }
@@ -243,7 +246,8 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		Model:       model,
 	})
 
-	composedInput := h.composeWorkbenchInput(ctx, uid, req, input)
+	execMode := aiservice.NormalizeExecutionMode(req.ExecutionMode)
+	composedInput := h.composeWorkbenchInput(ctx, uid, req, execMode, input)
 	streamCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -268,7 +272,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		Images:              images,
 		ImageLabels:         labels,
 		ReasoningEffort:     strings.TrimSpace(req.ReasoningEffort),
-		ExecutionMode:       aiservice.NormalizeExecutionMode(req.ExecutionMode),
+		ExecutionMode:       execMode,
 		AutoCompact:         req.AutoCompact,
 		CompactThresholdPct: req.CompactThresholdPct,
 		UserID:              uid,
@@ -327,34 +331,62 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 	})
 }
 
-func (h *aiWorkbenchHandle) composeWorkbenchInput(ctx context.Context, uid int64, req *aidto.WorkbenchStreamReq, input string) string {
+func (h *aiWorkbenchHandle) composeWorkbenchInput(ctx context.Context, uid int64, req *aidto.WorkbenchStreamReq, execMode, input string) string {
 	var b strings.Builder
 	proj := strings.TrimSpace(req.ProjectID)
 	site := strings.TrimSpace(req.SiteID)
 	note := strings.TrimSpace(req.ContextNote)
 	skillKey := strings.TrimSpace(req.SkillKey)
-	if proj != "" || site != "" {
-		b.WriteString("（作用域：")
-		if proj != "" {
-			b.WriteString("projectId=" + proj)
+	if proj != "" {
+		projName := ""
+		if h.wbCtx != nil {
+			if ps, err := h.wbCtx.ListProjects(ctx); err == nil {
+				for _, p := range ps {
+					if p.ID == proj {
+						projName = strings.TrimSpace(p.Name)
+						break
+					}
+				}
+			}
+		}
+		if projName != "" {
+			b.WriteString("（本次按站点「" + projName + "」筛选，接口参数 projectId=" + proj + "，回复用户时仅称呼「" + projName + "」，禁止露出 UUID）\n")
+		} else {
+			b.WriteString("（本次已指定筛选作用域，回复正文禁止输出任何内部 UUID）\n")
 		}
 		if site != "" {
-			if proj != "" {
-				b.WriteString(", ")
-			}
-			b.WriteString("siteId=" + site)
+			b.WriteString("（siteId=" + site + "，回复正文禁止输出内部 UUID）\n")
 		}
-		b.WriteString("）\n")
+	} else {
+		b.WriteString("（后台全局管理视角，未限定单一站点；若具体接口需要 projectId，可先查 GET /api/v1/projects 或按目标站点传入，回复正文禁止输出任何内部 UUID）\n")
+	}
+	switch execMode {
+	case aiservice.ExecModeFull:
+		b.WriteString("（执行模式：完全权限——写操作将直接执行，无需人工确认卡；请端到端完成任务，仅在遇到无法继续的阻塞或缺少必要业务字段时询问用户）\n")
+	case aiservice.ExecModeReadOnly:
+		b.WriteString("（执行模式：仅查询——禁止写操作）\n")
+	case aiservice.ExecModeDraftOnly:
+		b.WriteString("（执行模式：仅草稿——允许草稿与预览写入，禁止发布和删除）\n")
+	default:
+		b.WriteString("（执行模式：预演确认——写操作先预演并生成确认卡）\n")
 	}
 	if note != "" {
 		b.WriteString("（附加上下文：" + note + "）\n")
 	}
 	if skillKey != "" {
 		b.WriteString(fmt.Sprintf("（优先使用技能：%s）\n", skillKey))
-		if skillKey == "knowledge_search" && h.wbCtx != nil && proj != "" {
-			params, _ := json.Marshal(map[string]any{"query": input, "limit": 5})
-			if out, err := h.wbCtx.RunSkill(ctx, proj, skillKey, string(params), uint64(uid)); err == nil && strings.TrimSpace(out) != "" {
-				b.WriteString("（知识检索结果：\n" + out + "\n）\n")
+		if skillKey == "knowledge_search" && h.wbCtx != nil {
+			skillProj := proj
+			if skillProj == "" {
+				if ps, err := h.wbCtx.ListProjects(ctx); err == nil && len(ps) > 0 {
+					skillProj = ps[0].ID
+				}
+			}
+			if skillProj != "" {
+				params, _ := json.Marshal(map[string]any{"query": input, "limit": 5})
+				if out, err := h.wbCtx.RunSkill(ctx, skillProj, skillKey, string(params), uint64(uid)); err == nil && strings.TrimSpace(out) != "" {
+					b.WriteString("（知识检索结果：\n" + out + "\n）\n")
+				}
 			}
 		}
 	}

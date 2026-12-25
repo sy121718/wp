@@ -279,6 +279,22 @@
       "category": "ui"
     },
     {
+      "key": "wbModeFull",
+      "value": "Full access",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbModeFullD",
+      "value": "Auto-execute all read/write tools without approval; ask only when blocked or missing required info",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeRead",
       "value": "Read only",
       "scope": "admin_ui",
@@ -333,6 +349,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbScopeAll",
+      "value": "Global (all sites)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbSendHint",
