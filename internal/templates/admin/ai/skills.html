@@ -4,7 +4,6 @@
 {{block body()}}
 {{canToggle := canAccess("/admin/ai/skills/toggle", "POST")}}
 {{canRun := canAccess("/admin/ai/skills/run", "POST")}}
-{{skillCols := 4 + (canToggle ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
@@ -52,7 +51,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="{{skillCols}}"><div x-empty><p class="empty-title" t="skNoSkills">还没有技能</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="skNoSkills">还没有技能</p></div></td></tr>
                     {{end}}
                 </table>
     </section>

@@ -51,23 +51,19 @@
                     <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                     <a x-if="!mineOnly" class="btn btn-sm btn-ghost" :href='queryURL("/admin/ai/overview", "from", f.From, "to", f.To)' t="aiOverviewLink">用量概览</a>
                 </template>
-                <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="aiSessListTitle|会话列表">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th t="aiSessColTitle">标题</th>
-                            <th t="aiSessColProv">供应商</th>
-                            <th t="aiSessColModel">模型</th>
-                            <th t="aiSessColStatus">状态</th>
-                            <th t="aiSessColEvents">事件数</th>
-                            <th t="aiSessColTokens">上下文 token</th>
-                            <th t="aiSessUpdated">最后更新</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                <table x-table class="data-table" :ariaLabel='t("aiSessListTitle", "会话列表")'>
+                    <template x-slot="head">
+                        <th t="aiSessColTitle">标题</th>
+                        <th t="aiSessColProv">供应商</th>
+                        <th t="aiSessColModel">模型</th>
+                        <th t="aiSessColStatus">状态</th>
+                        <th t="aiSessColEvents">事件数</th>
+                        <th t="aiSessColTokens">上下文 token</th>
+                        <th t="aiSessUpdated">最后更新</th>
+                    </template>
                         {{if len(.Rows) == 0}}
                         <tr>
-                            <td colspan="7" class="cell-wrap">
+                            <td x-empty-cell>
                                 {{emptyState(t("aiSessEmpty", "还没有任何会话。"))}}
                             </td>
                         </tr>
@@ -159,9 +155,7 @@
                         </tr>
                         {{end}}
                         {{end}}
-                    </tbody>
                 </table>
-                </div>
             </section>
 
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
