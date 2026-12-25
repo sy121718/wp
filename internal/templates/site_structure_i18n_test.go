@@ -80,7 +80,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			},
 			// 多站点模型下主题已收敛为皮肤样板（不再提供激活/未激活切换，改为「用作本站外观」跳转站点页）；
 			// 删除确认文案改为「确定删除皮肤「…」。
-			wants: []string{"主题管理", "主题列表", "名称", "皮肤样板", "设置", "用作本站外观", "删除", "确定删除皮肤「", `method="post" action="/admin/themes/delete`},
+			wants: []string{"主题管理", "主题列表", "名称", "皮肤样板", "设置", "用作本站外观", "删除", "确定删除皮肤「", `method="post" action='/admin/themes/delete`},
 		},
 		{
 			name: "admin/project/theme_settings",
