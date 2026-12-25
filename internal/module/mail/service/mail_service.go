@@ -7,24 +7,16 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"sync"
 	"time"
 
 	"gorm.io/gorm"
 
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/cache"
 	mailprovider "go_wp/pkg/mailer/provider"
 )
 
-type cachedDefaultMailAccount struct {
-	acc     *mailmodel.MailAccountEntity
-	expires time.Time
-}
-
-type cachedMailTemplate struct {
-	tpl     *mailmodel.MailTemplateEntity
-	expires time.Time
-}
+const defaultMailAccountCacheTTL = 15 * time.Second
 
 // MailRenderer 是邮件片段与正文渲染端口；实现由展示层提供，组合根注入。
 type MailRenderer interface {
@@ -56,12 +48,9 @@ type Service struct {
 
 	renderer MailRenderer
 
-	defaultAccMu    sync.RWMutex
-	defaultAccCache map[SendPurpose]cachedDefaultMailAccount
-	accountCache    map[uint64]cachedDefaultMailAccount
-
-	templateMu    sync.RWMutex
-	templateCache map[string]cachedMailTemplate
+	defaultAccCache *cache.LocalCache[SendPurpose, *mailmodel.MailAccountEntity]
+	accountCache    *cache.LocalCache[uint64, *mailmodel.MailAccountEntity]
+	templateCache   *cache.LocalCache[string, *mailmodel.MailTemplateEntity]
 }
 
 func NewService(db *gorm.DB, cipherSecret string, renderer MailRenderer) *Service {
@@ -70,6 +59,24 @@ func NewService(db *gorm.DB, cipherSecret string, renderer MailRenderer) *Servic
 		cipherSecret:     cipherSecret,
 		renderer:         renderer,
 		smtpAllowedHosts: mailprovider.ParseSMTPAllowedHosts(os.Getenv("GOWP_MAIL_SMTP_ALLOWED_HOSTS")),
+		defaultAccCache: cache.NewLocalCache[SendPurpose, *mailmodel.MailAccountEntity](cache.LocalOptions[SendPurpose, *mailmodel.MailAccountEntity]{
+			Capacity:        16,
+			TTL:             defaultMailAccountCacheTTL,
+			MissingCapacity: 16,
+			MissingTTL:      defaultMailAccountCacheTTL,
+		}),
+		accountCache: cache.NewLocalCache[uint64, *mailmodel.MailAccountEntity](cache.LocalOptions[uint64, *mailmodel.MailAccountEntity]{
+			Capacity:        128,
+			TTL:             defaultMailAccountCacheTTL,
+			MissingCapacity: 64,
+			MissingTTL:      defaultMailAccountCacheTTL,
+		}),
+		templateCache: cache.NewLocalCache[string, *mailmodel.MailTemplateEntity](cache.LocalOptions[string, *mailmodel.MailTemplateEntity]{
+			Capacity:        256,
+			TTL:             defaultMailAccountCacheTTL,
+			MissingCapacity: 128,
+			MissingTTL:      defaultMailAccountCacheTTL,
+		}),
 	}
 }
 

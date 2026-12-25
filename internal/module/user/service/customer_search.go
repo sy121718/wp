@@ -9,8 +9,6 @@ import (
 
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
-	ordercontract "go_wp/internal/module/order/contract"
-	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
@@ -21,10 +19,11 @@ import (
 	"go_wp/pkg/utils/sitetz"
 )
 
+// CustomerOrderFilters 是用户列表筛选对订单口径的纯标准库回调集合（避免 user/service 反向依赖 order）。
 type CustomerOrderFilters struct {
-	ordercontract.CustomerSegmentReader
-	ordercontract.CustomerActivityReader
-	ordercontract.CustomerRfmReader
+	ActivityIDs   func(ctx context.Context, projectID, from, to, activity, churn string, limit int) (userIDs []int64, total int64, err error)
+	SegmentIDs    func(ctx context.Context, projectID, from, to, segment string, minOrders, limit int) (userIDs []int64, total int64, err error)
+	RfmSegmentIDs func(ctx context.Context, projectID, from, to, segment string, limit int) (userIDs []int64, total int64, err error)
 }
 type CustomerSearch struct {
 	Customers    usercontract.CustomerAdminPort
@@ -84,35 +83,28 @@ func (s *CustomerSearch) activityCustomerIDs(ctx context.Context, projectID stri
 	if f.Activity == "" && f.Churn == "" {
 		return nil, facing.Msg{}
 	}
-	if s.Orders.CustomerActivityReader == nil || s.Projects == nil {
+	if s.Orders.ActivityIDs == nil || s.Projects == nil {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterActUnavailable}
 	}
 	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := f.SegmentFrom, f.SegmentTo
-	res, err := s.Orders.CustomerActivityReader.CustomerActivityIDsByRange(ctx, &orderdto.CustomerActivityIDsReq{
-		ProjectID: projectID,
-		From:      from,
-		To:        to,
-		Activity:  f.Activity,
-		Churn:     f.Churn,
-		Limit:     customerSegmentFilterLimit,
-	})
+	ids, total, err := s.Orders.ActivityIDs(ctx, projectID, from, to, f.Activity, f.Churn, customerSegmentFilterLimit)
 	if err != nil {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterActUnavailable}
 	}
-	if res == nil {
-		return []int64{}, facing.Msg{}
-	}
-	if res.Total > int64(len(res.UserIDs)) {
+	if total > int64(len(ids)) {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterActUnavailable}
 	}
-	if res.UserIDs == nil {
+	if ids == nil {
 		return []int64{}, facing.Msg{}
 	}
-	return res.UserIDs, facing.Msg{}
+	return ids, facing.Msg{}
 }
+
+// CustomerPageRfmSegment 校验并返回合法的 RFM 分段名（空串表示不限）。
+func CustomerPageRfmSegment(v string) string { return customerPageRfmSegment(v) }
 
 func customerPageRfmSegment(v string) string {
 	trimmed := strings.TrimSpace(v)
@@ -155,35 +147,24 @@ func (s *CustomerSearch) segmentCustomerIDs(ctx context.Context, projectID strin
 	if f.Segment == "" && f.MinOrders == 0 {
 		return nil, facing.Msg{}
 	}
-	if s.Orders.CustomerSegmentReader == nil || s.Projects == nil {
+	if s.Orders.SegmentIDs == nil || s.Projects == nil {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterSegmentUnavailable}
 	}
 	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := f.SegmentFrom, f.SegmentTo
-	res, err := s.Orders.CustomerSegmentReader.CustomerSegmentIDsByRange(ctx, &orderdto.CustomerSegmentIDsReq{
-		ProjectID: projectID,
-		From:      from,
-		To:        to,
-		Segment:   f.Segment,
-		MinOrders: f.MinOrders,
-
-		Limit: customerSegmentFilterLimit,
-	})
+	ids, total, err := s.Orders.SegmentIDs(ctx, projectID, from, to, f.Segment, f.MinOrders, customerSegmentFilterLimit)
 	if err != nil {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterSegmentUnavailable}
 	}
-	if res == nil {
-		return []int64{}, facing.Msg{}
-	}
-	if res.Total > int64(len(res.UserIDs)) {
+	if total > int64(len(ids)) {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterSegmentUnavailable}
 	}
-	if res.UserIDs == nil {
+	if ids == nil {
 		return []int64{}, facing.Msg{}
 	}
-	return res.UserIDs, facing.Msg{}
+	return ids, facing.Msg{}
 }
 
 const customerSegmentFilterLimit = 500
@@ -285,28 +266,20 @@ func (s *CustomerSearch) rfmSegmentIDs(ctx context.Context, projectID string, f 
 	if f.RfmSegment == "" {
 		return nil, facing.Msg{}
 	}
-	if s.Orders.CustomerRfmReader == nil || s.Projects == nil {
+	if s.Orders.RfmSegmentIDs == nil || s.Projects == nil {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterRfmUnavailable}
 	}
 	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := f.SegmentFrom, f.SegmentTo
-	res, err := s.Orders.CustomerRfmReader.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
-		ProjectID: projectID,
-		From:      from,
-		To:        to,
-		Segment:   f.RfmSegment,
-
-		Limit: customerSegmentFilterLimit,
-	})
+	ids, total, err := s.Orders.RfmSegmentIDs(ctx, projectID, from, to, f.RfmSegment, customerSegmentFilterLimit)
 	if err != nil {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterRfmUnavailable}
 	}
-	if res == nil || res.Total > int64(len(res.UserIDs)) {
+	if total > int64(len(ids)) {
 		return nil, facing.Msg{Key: userenums.KeyCustomerFilterRfmUnavailable}
 	}
-	ids := res.UserIDs
 	if ids == nil {
 		ids = []int64{}
 	}

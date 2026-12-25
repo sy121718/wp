@@ -18,6 +18,7 @@ import (
 	"go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/database"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -248,17 +249,6 @@ func (s *Service) GetContact(ctx context.Context, id uint64) (*maildto.ContactIt
 	}
 	item := contactItemOf(row)
 	return &item, nil
-}
-
-func isContactEmailConflict(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return true
-	}
-	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "23505") || strings.Contains(msg, "duplicate key value")
 }
 
 func contactItemOf(e *mailmodel.MailContactEntity) maildto.ContactItem {
@@ -737,7 +727,7 @@ func (s *Service) CreateContact(ctx context.Context, req *maildto.SaveContactReq
 			return mailenums.Err(mailenums.ErrConsentSourceRequired)
 		}
 		if cerr := s.m.CreateContactTx(ctx, tx, e); cerr != nil {
-			if isContactEmailConflict(cerr) {
+			if database.IsUniqueViolation(cerr) {
 				return mailenums.Err(mailenums.ErrContactEmailExists)
 			}
 			return cerr
@@ -825,7 +815,7 @@ func (s *Service) UpdateContact(ctx context.Context, req *maildto.SaveContactReq
 			return mailenums.Err(mailenums.ErrConsentSourceRequired)
 		}
 		if uerr := s.m.UpdateContactFieldsTx(ctx, tx, req.ID, fields); uerr != nil {
-			if isContactEmailConflict(uerr) {
+			if database.IsUniqueViolation(uerr) {
 				return mailenums.Err(mailenums.ErrContactEmailExists)
 			}
 			return uerr

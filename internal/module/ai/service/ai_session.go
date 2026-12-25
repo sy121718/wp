@@ -6,6 +6,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
+	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
@@ -446,7 +447,7 @@ func (s *SessionService) AppendEvent(ctx context.Context, req aidto.AppendEventR
 		if err == nil {
 			return out, nil
 		}
-		if attempt == 0 && isDuplicateKeyErr(err) {
+		if attempt == 0 && database.IsUniqueViolation(err) {
 			continue
 		}
 		return nil, err

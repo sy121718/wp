@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/clock"
 	"go_wp/pkg/im"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 )
 
 // SetAgentPresence 切换当前坐席的在线/忙碌/下线状态。
@@ -880,13 +881,20 @@ func (s *Service) projectIDsSafe(ctx context.Context) []string {
 }
 
 func (s *Service) findConvByShortCodeAcrossProjects(ctx context.Context, shortCode int) *livechatmodel.ConversationEntity {
+	var found *livechatmodel.ConversationEntity
+	hits := 0
 	for _, pid := range s.projectIDsSafe(ctx) {
 		conv, err := s.convs.GetByShortCode(ctx, pid, shortCode)
 		if err == nil && conv != nil {
-			return conv
+			hits++
+			if hits > 1 {
+				logger.Scene("livechat").With("shortCode", shortCode).Warn("多工程命中同一短码，拒绝盲选以免串线")
+				return nil
+			}
+			found = conv
 		}
 	}
-	return nil
+	return found
 }
 
 func (s *Service) findConvByIMParentAcrossProjects(ctx context.Context, botID, parentMsgID string) *livechatmodel.ConversationEntity {

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	aicontract "go_wp/internal/module/ai/contract"
 	"go_wp/internal/module/ai/dto"
-	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/l10n"
 )
 
@@ -66,22 +66,8 @@ func (t *Translator) resolve(ctx context.Context, wantProvider, wantModel string
 	}
 	wantProvider = strings.TrimSpace(wantProvider)
 	wantModel = strings.TrimSpace(wantModel)
-	for _, p := range providers {
-		if p.Status != 1 || !p.HasAPIKey || !aienums.IsSupportedProtocol(p.Protocol) || len(p.Models) == 0 {
-			continue
-		}
-		if wantProvider != "" && p.ProviderKey != wantProvider {
-			continue
-		}
-		if wantModel != "" {
-			for _, m := range p.Models {
-				if m.ID == wantModel {
-					return p.ProviderKey, m.ID, nil
-				}
-			}
-			continue
-		}
-		return p.ProviderKey, p.Models[0].ID, nil
+	if providerKey, modelID, ok := aicontract.PickDefaultChatModel(providers, wantProvider, wantModel); ok {
+		return providerKey, modelID, nil
 	}
 	if wantProvider != "" || wantModel != "" {
 		return "", "", fmt.Errorf("%w: 指定的 %s/%s", ErrNoProvider, wantProvider, wantModel)

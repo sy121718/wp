@@ -685,7 +685,7 @@ func (s *Service) TrafficTop(ctx context.Context, projectID, kind string, limit 
 	if collection == nil {
 		return nil, nil
 	}
-	rows, err := s.m.GSCRows(ctx, resolved, collection.ID)
+	rows, err := s.m.TopGSCRows(ctx, resolved, collection.ID, kind, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -710,10 +710,6 @@ func (s *Service) TrafficTop(ctx context.Context, projectID, kind string, limit 
 			CTR: valueOf(row.CTR), Position: valueOf(row.Position),
 		})
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Clicks > out[j].Clicks })
-	if len(out) > limit {
-		out = out[:limit]
-	}
 	return out, nil
 }
 
@@ -736,7 +732,7 @@ func (s *Service) TrafficLanding(ctx context.Context, projectID string, limit in
 	if collection == nil {
 		return nil, nil
 	}
-	rows, err := s.m.GA4Rows(ctx, resolved, collection.ID)
+	rows, err := s.m.TopGA4LandingRows(ctx, resolved, collection.ID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -759,10 +755,6 @@ func (s *Service) TrafficLanding(ctx context.Context, projectID string, limit in
 			Engaged:   metrics["engagedSessions"],
 			KeyEvents: metrics["keyEvents"],
 		})
-	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Sessions > out[j].Sessions })
-	if len(out) > limit {
-		out = out[:limit]
 	}
 	return out, nil
 }

@@ -73,13 +73,7 @@ type SessionEventRowResp struct {
 // text/image」—— 两者都是显示派生，模板用 {{range i, row := .Rows}} 与 InputTypes
 // 自己算，JS 重建行时同样自己算。后端算好放进来会让同一件事有两个事实源，
 // 前端一旦按行重排（删掉中间一行）就与后端算的对不上。
-type ModelRowResp struct {
-	ID              string   `json:"id"`
-	DisplayName     string   `json:"displayName"`
-	ContextWindow   int64    `json:"contextWindow"`
-	MaxOutputTokens int64    `json:"maxOutputTokens"`
-	InputTypes      []string `json:"inputTypes"`
-}
+type ModelRowResp = ModelEntry
 
 // ProviderCardBase 是卡片的请求级事实（CSRF 与权限集合）与业务实体的组合输入。
 // 取词不走这里：共享渲染已按请求注入全局 t / tf / tn，模板不再从 data 读翻译函数。

@@ -137,8 +137,10 @@ func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
 			return nil, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrGroupNotFound), http.StatusNotFound)
 		case err.Error() == sysconfigenums.ErrInvalidParam || err.Error() == sysconfigenums.ErrVersionRequired:
 			return nil, facing.WithStatus(err, http.StatusBadRequest)
-		default:
+		case err.Error() == sysconfigenums.ErrVersionConflict:
 			return nil, facing.WithStatus(err, http.StatusConflict)
+		default:
+			return nil, err
 		}
 	}
 	if res == nil {
@@ -206,7 +208,7 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 		UpdateBy: int64(builtin.CurrentUserID(c)),
 	})
 	if err != nil {
-		if response.IsBusinessError(err) {
+		if err.Error() == sysconfigenums.ErrVersionConflict {
 			return facing.WithStatus(err, http.StatusConflict)
 		}
 		return err

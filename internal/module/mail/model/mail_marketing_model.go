@@ -4,6 +4,7 @@ import (
 	"context"
 	json "go_wp/pkg/jsonx"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -595,6 +596,60 @@ func (m *MailModel) DeleteEventsBefore(ctx context.Context, cutoff time.Time, li
 	return res.RowsAffected, res.Error
 }
 
+// EventTypeStat 是一类事件在单个活动内的总次数与去重联系人数（不含机器人）。
+type EventTypeStat struct {
+	EventType        string
+	Total            int64
+	DistinctContacts int64
+}
+
+// EventStatsByType 单条 GROUP BY event_type 一次取回总事件数与去重联系人数（严格 is_bot = false）。
+func (m *MailModel) EventStatsByType(ctx context.Context, campaignID uint64) (map[string]EventTypeStat, error) {
+	var rows []EventTypeStat
+	err := m.tx(ctx).Model(&MailCampaignEventEntity{}).
+		Select("event_type, COUNT(*) AS total, COUNT(DISTINCT contact_id) AS distinct_contacts").
+		Where("campaign_id = ? AND is_bot = false", campaignID).
+		Group("event_type").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]EventTypeStat, len(rows))
+	for _, r := range rows {
+		out[r.EventType] = r
+	}
+	return out, nil
+}
+
+// DistinctEventCountsByCampaigns 对多个活动一次 GROUP BY campaign_id, event_type 统计去重人数（严格 is_bot = false）。
+func (m *MailModel) DistinctEventCountsByCampaigns(ctx context.Context, campaignIDs []uint64, eventTypes []string) (map[uint64]map[string]int64, error) {
+	out := make(map[uint64]map[string]int64, len(campaignIDs))
+	if len(campaignIDs) == 0 || len(eventTypes) == 0 {
+		return out, nil
+	}
+	type row struct {
+		CampaignID uint64
+		EventType  string
+		Total      int64
+	}
+	var rows []row
+	err := m.tx(ctx).Model(&MailCampaignEventEntity{}).
+		Select("campaign_id, event_type, COUNT(DISTINCT contact_id) AS total").
+		Where("campaign_id IN ? AND event_type IN ? AND is_bot = false", campaignIDs, eventTypes).
+		Group("campaign_id, event_type").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if out[r.CampaignID] == nil {
+			out[r.CampaignID] = make(map[string]int64, len(eventTypes))
+		}
+		out[r.CampaignID][r.EventType] = r.Total
+	}
+	return out, nil
+}
+
 func (m *MailModel) CountEventsByType(ctx context.Context, campaignID uint64) (counts map[string]int64, err error) {
 	type row struct {
 		EventType string
@@ -767,6 +822,49 @@ func (m *MailModel) BumpVariantOpenClick(ctx context.Context, campaignID, contac
 	return m.tx(ctx).Model(&MailCampaignVariantEntity{}).
 		Where("id = ? AND campaign_id = ?", rows[0], campaignID).
 		Update(col, gorm.Expr(col+" + 1")).Error
+}
+
+// IncVariantSentCountsTx 在事务内按变体 ID 累加 sent_count（顺序稳定防死锁）。
+func (m *MailModel) IncVariantSentCountsTx(ctx context.Context, tx *gorm.DB, counts map[uint64]int) error {
+	if len(counts) == 0 {
+		return nil
+	}
+	ids := make([]uint64, 0, len(counts))
+	for id, cnt := range counts {
+		if id > 0 && cnt > 0 {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	now := time.Now()
+	db := m.txOr(ctx, tx)
+	for _, id := range ids {
+		if err := db.Model(&MailCampaignVariantEntity{}).Where("id = ?", id).Updates(map[string]any{
+			"sent_count":  gorm.Expr("sent_count + ?", counts[id]),
+			"update_time": now,
+		}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// FinishCampaignIfSendingTx 仅在活动仍为 sending 时推进为 sent。
+func (m *MailModel) FinishCampaignIfSendingTx(ctx context.Context, tx *gorm.DB, campaignID uint64, now time.Time) (bool, error) {
+	if campaignID == 0 {
+		return false, nil
+	}
+	res := m.txOr(ctx, tx).Model(&MailCampaignEntity{}).
+		Where("id = ? AND status = ?", campaignID, CampaignStatusSending).
+		Updates(map[string]any{
+			"status":      CampaignStatusSent,
+			"finished_at": now,
+			"update_time": now,
+		})
+	return res.RowsAffected == 1, res.Error
 }
 
 func (m *MailModel) UpdateVariantCounts(ctx context.Context, id uint64, sent, opens, clicks int) error {
@@ -958,13 +1056,16 @@ func (m *MailModel) CountContactLogsSince(ctx context.Context, contactID uint64,
 
 // MailCampaignRecipientEntity 是活动受众快照的一行。
 type MailCampaignRecipientEntity struct {
-	ID         uint64     `gorm:"column:id;primaryKey"`
-	CampaignID uint64     `gorm:"column:campaign_id"`
-	ContactID  uint64     `gorm:"column:contact_id"`
-	Status     string     `gorm:"column:status"`
-	LogID      *uint64    `gorm:"column:log_id"`
-	CreateTime *time.Time `gorm:"column:create_time;autoCreateTime"`
-	UpdateTime *time.Time `gorm:"column:update_time"`
+	ID            uint64     `gorm:"column:id;primaryKey"`
+	CampaignID    uint64     `gorm:"column:campaign_id"`
+	ContactID     uint64     `gorm:"column:contact_id"`
+	Status        string     `gorm:"column:status"`
+	DispatchRound int        `gorm:"column:dispatch_round;not null;default:1"`
+	ClaimToken    string     `gorm:"column:claim_token;not null;default:''"`
+	ClaimedAt     *time.Time `gorm:"column:claimed_at"`
+	LogID         *uint64    `gorm:"column:log_id"`
+	CreateTime    *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime    *time.Time `gorm:"column:update_time"`
 }
 
 func (MailCampaignRecipientEntity) TableName() string { return "mail_campaign_recipients" }
@@ -1011,14 +1112,310 @@ func (m *MailModel) ListSnapshotRecipients(ctx context.Context, campaignID, afte
 	return list, err
 }
 
-// ResetSnapshotRecipientsToPending 把快照里指定状态的行退回 pending（A/B 阶段 2 补发用）。
+// ClaimSnapshotRecipients 独占领取 pending 或租约已失效的 claimed 快照行，返回实际被本执行器领取的行。
+func (m *MailModel) ClaimSnapshotRecipients(ctx context.Context, campaignID uint64, ids []uint64, claimToken string, now, staleBefore time.Time) ([]*MailCampaignRecipientEntity, error) {
+	if campaignID == 0 || len(ids) == 0 || strings.TrimSpace(claimToken) == "" {
+		return nil, nil
+	}
+	var claimed []*MailCampaignRecipientEntity
+	err := m.tx(ctx).Model(&claimed).
+		Clauses(clause.Returning{}).
+		Where("campaign_id = ? AND id IN ? AND (status = ? OR (status = ? AND (claim_token = '' OR claimed_at IS NULL OR claimed_at < ?)))",
+			campaignID, ids, "pending", "claimed", staleBefore).
+		Updates(map[string]any{
+			"status":      "claimed",
+			"claim_token": claimToken,
+			"claimed_at":  now,
+			"update_time": now,
+		}).Error
+	return claimed, err
+}
+
+// ReclaimEnqueuingSnapshotRecipients 独占接管已释放或租约过期的 enqueuing 行，用于恢复核对。
+func (m *MailModel) ReclaimEnqueuingSnapshotRecipients(ctx context.Context, campaignID uint64, ids []uint64, claimToken string, now, staleBefore time.Time) ([]*MailCampaignRecipientEntity, error) {
+	if campaignID == 0 || len(ids) == 0 || strings.TrimSpace(claimToken) == "" {
+		return nil, nil
+	}
+	var claimed []*MailCampaignRecipientEntity
+	err := m.tx(ctx).Model(&claimed).
+		Clauses(clause.Returning{}).
+		Where("campaign_id = ? AND id IN ? AND status = ? AND (claim_token = '' OR claimed_at IS NULL OR claimed_at < ?)",
+			campaignID, ids, "enqueuing", staleBefore).
+		Updates(map[string]any{
+			"claim_token": claimToken,
+			"claimed_at":  now,
+			"update_time": now,
+		}).Error
+	return claimed, err
+}
+
+// ReleaseClaimToken 释放仍归本执行器持有且未进入终态（claimed/enqueuing）的租约令牌，
+// 让异常退出后的重试无需等待 2 分钟租约超时即可接管。
+func (m *MailModel) ReleaseClaimToken(ctx context.Context, campaignID uint64, claimToken string) error {
+	if campaignID == 0 || strings.TrimSpace(claimToken) == "" {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND claim_token = ? AND status IN ?", campaignID, claimToken, []string{"claimed", "enqueuing"}).
+		Updates(map[string]any{
+			"claim_token": "",
+			"claimed_at":  nil,
+			"update_time": time.Now(),
+		}).Error
+}
+
+// LateReceipt 只投影原轮次已确认的日志，旧轮次和其他收件人的回执不能替代本次结果。
+type LateReceipt struct {
+	RecipientID uint64
+	LogID       uint64
+	Status      string
+	VariantID   uint64
+}
+
+func lateReceipts(db *gorm.DB) *gorm.DB {
+	return db.Table("mail_campaign_recipients AS r").
+		Joins("JOIN mail_logs AS l ON l.campaign_id = r.campaign_id AND l.contact_id = r.contact_id AND l.dispatch_round = r.dispatch_round AND (r.log_id IS NULL OR r.log_id = l.id)").
+		Where("r.status = ? AND r.claim_token = '' AND l.status IN ?", "uncertain", []string{LogStatusSent, LogStatusDelivered, LogStatusFailed, LogStatusSuppressed})
+}
+
+// CampaignIDsWithLateReceipts 仅扫描仍在发送且已有确定结果的活动。
+func (m *MailModel) CampaignIDsWithLateReceipts(ctx context.Context, limit int) ([]uint64, error) {
+	var ids []uint64
+	err := lateReceipts(m.tx(ctx)).Joins("JOIN mail_campaigns AS c ON c.id = r.campaign_id").
+		Where("c.status = ?", CampaignStatusSending).Distinct("r.campaign_id").Order("r.campaign_id").Limit(limit).Pluck("r.campaign_id", &ids).Error
+	return ids, err
+}
+
+func (m *MailModel) LateReceiptsTx(ctx context.Context, tx *gorm.DB, campaignID uint64, limit int) ([]LateReceipt, error) {
+	var rows []LateReceipt
+	err := lateReceipts(m.txOr(ctx, tx)).Select("r.id AS recipient_id, l.id AS log_id, l.status, l.variant_id").
+		Where("r.campaign_id = ?", campaignID).Order("r.id").Limit(limit).
+		Clauses(clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: "r"}}).Find(&rows).Error
+	return rows, err
+}
+
+// CountUnresolvedSnapshotRecipientsTx 统计活动下所有未解决（pending/claimed/enqueuing/uncertain）的快照行与状态明细。
+func (m *MailModel) CountUnresolvedSnapshotRecipientsTx(ctx context.Context, tx *gorm.DB, campaignID uint64) (int64, map[string]int64, error) {
+	detail := make(map[string]int64)
+	if campaignID == 0 {
+		return 0, detail, nil
+	}
+	type statusCount struct {
+		Status string
+		Total  int64
+	}
+	var rows []statusCount
+	err := m.txOr(ctx, tx).Model(&MailCampaignRecipientEntity{}).
+		Select("status, COUNT(*) AS total").
+		Where("campaign_id = ? AND status IN ?", campaignID, []string{"pending", "claimed", "enqueuing", "uncertain"}).
+		Group("status").
+		Scan(&rows).Error
+	if err != nil {
+		return 0, nil, err
+	}
+	var total int64
+	for _, r := range rows {
+		detail[r.Status] = r.Total
+		total += r.Total
+	}
+	return total, detail, nil
+}
+
+// SnapshotRowLogUpdate 是按快照行 ID 推进状态时的 (id, logID) 映射。
+type SnapshotRowLogUpdate struct {
+	ID    uint64
+	LogID uint64
+}
+
+// TransitionSnapshotRecipientTx 在事务内带 claim_token 围栏推进单条快照行状态，返回实际影响行数。
+func (m *MailModel) TransitionSnapshotRecipientTx(ctx context.Context, tx *gorm.DB, campaignID, id uint64, fromStatus, claimToken, toStatus string, logID *uint64, clearClaim bool, now time.Time) (int64, error) {
+	if campaignID == 0 || id == 0 || strings.TrimSpace(fromStatus) == "" || strings.TrimSpace(toStatus) == "" {
+		return 0, nil
+	}
+	updates := map[string]any{
+		"status":      toStatus,
+		"update_time": now,
+	}
+	if logID != nil {
+		updates["log_id"] = *logID
+	}
+	if clearClaim {
+		updates["claim_token"] = ""
+		updates["claimed_at"] = nil
+	}
+	res := m.txOr(ctx, tx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND id = ? AND status = ? AND claim_token = ?", campaignID, id, fromStatus, claimToken).
+		Updates(updates)
+	return res.RowsAffected, res.Error
+}
+
+// MarkSnapshotRecipientEnqueuingTx 在入队调用前将 claimed 行推进为 enqueuing 并刷新租约时间。
+func (m *MailModel) MarkSnapshotRecipientEnqueuingTx(ctx context.Context, tx *gorm.DB, campaignID, id, logID uint64, claimToken string, now time.Time) (int64, error) {
+	if campaignID == 0 || id == 0 || strings.TrimSpace(claimToken) == "" {
+		return 0, nil
+	}
+	updates := map[string]any{
+		"status":      "enqueuing",
+		"claimed_at":  now,
+		"update_time": now,
+	}
+	if logID > 0 {
+		updates["log_id"] = logID
+	}
+	res := m.txOr(ctx, tx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND id = ? AND status = ? AND claim_token = ?", campaignID, id, "claimed", claimToken).
+		Updates(updates)
+	return res.RowsAffected, res.Error
+}
+
+// BatchTransitionSnapshotRecipientsNoLogTx 在事务内带 claim_token 围栏批量推进无日志快照行（如 skipped），
+// 返回实际迁移的快照行 id 集合。
+func (m *MailModel) BatchTransitionSnapshotRecipientsNoLogTx(ctx context.Context, tx *gorm.DB, campaignID uint64, ids []uint64, fromStatus, claimToken, toStatus string, now time.Time) ([]uint64, error) {
+	if campaignID == 0 || len(ids) == 0 || strings.TrimSpace(fromStatus) == "" || strings.TrimSpace(toStatus) == "" {
+		return nil, nil
+	}
+	var updated []MailCampaignRecipientEntity
+	err := m.txOr(ctx, tx).Model(&updated).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+		Where("campaign_id = ? AND id IN ? AND status = ? AND claim_token = ?", campaignID, ids, fromStatus, claimToken).
+		Updates(map[string]any{
+			"status":      toStatus,
+			"log_id":      nil,
+			"claim_token": "",
+			"claimed_at":  nil,
+			"update_time": now,
+		}).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]uint64, 0, len(updated))
+	for _, r := range updated {
+		out = append(out, r.ID)
+	}
+	return out, nil
+}
+
+// BatchTransitionSnapshotRecipientsWithLogTx 在事务内带 claim_token 围栏批量写入 log_id 并推进状态，
+// 返回实际迁移的快照行 id 集合。
+func (m *MailModel) BatchTransitionSnapshotRecipientsWithLogTx(ctx context.Context, tx *gorm.DB, campaignID uint64, fromStatus, claimToken, toStatus string, clearClaim bool, items []SnapshotRowLogUpdate, now time.Time) ([]uint64, error) {
+	if campaignID == 0 || len(items) == 0 || strings.TrimSpace(fromStatus) == "" || strings.TrimSpace(toStatus) == "" {
+		return nil, nil
+	}
+	ids, expr, args := buildSnapshotLogCaseExpr(items)
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	updates := map[string]any{
+		"status":      toStatus,
+		"log_id":      gorm.Expr(expr, args...),
+		"update_time": now,
+	}
+	if clearClaim {
+		updates["claim_token"] = ""
+		updates["claimed_at"] = nil
+	}
+	var updated []MailCampaignRecipientEntity
+	err := m.txOr(ctx, tx).Model(&updated).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+		Where("campaign_id = ? AND id IN ? AND status = ? AND claim_token = ?", campaignID, ids, fromStatus, claimToken).
+		Updates(updates).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]uint64, 0, len(updated))
+	for _, r := range updated {
+		out = append(out, r.ID)
+	}
+	return out, nil
+}
+
+// SetSnapshotRecipientLogIDsTx 在事务内仅回填 log_id，保持当前 status 与 claim_token 不变（非事务队列入队前用）。
+func (m *MailModel) SetSnapshotRecipientLogIDsTx(ctx context.Context, tx *gorm.DB, campaignID uint64, fromStatus, claimToken string, items []SnapshotRowLogUpdate, now time.Time) ([]uint64, error) {
+	if campaignID == 0 || len(items) == 0 || strings.TrimSpace(fromStatus) == "" {
+		return nil, nil
+	}
+	ids, expr, args := buildSnapshotLogCaseExpr(items)
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var updated []MailCampaignRecipientEntity
+	err := m.txOr(ctx, tx).Model(&updated).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+		Where("campaign_id = ? AND id IN ? AND status = ? AND claim_token = ?", campaignID, ids, fromStatus, claimToken).
+		Updates(map[string]any{
+			"log_id":      gorm.Expr(expr, args...),
+			"update_time": now,
+		}).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]uint64, 0, len(updated))
+	for _, r := range updated {
+		out = append(out, r.ID)
+	}
+	return out, nil
+}
+
+func buildSnapshotLogCaseExpr(items []SnapshotRowLogUpdate) ([]uint64, string, []any) {
+	ids := make([]uint64, 0, len(items))
+	var expr strings.Builder
+	args := make([]any, 0, len(items)*2)
+	expr.WriteString("CASE id")
+	for _, it := range items {
+		if it.ID == 0 {
+			continue
+		}
+		ids = append(ids, it.ID)
+		expr.WriteString(" WHEN ? THEN ?::bigint")
+		args = append(args, it.ID, it.LogID)
+	}
+	expr.WriteString(" END")
+	return ids, expr.String(), args
+}
+
+// HasQueueJob 检查 PG 持久化队列 sys_jobs 是否已存在匹配任务（unique_key=opKey 或 payload->>'log_id'=logID）。
+// 用于 enqueuing 状态恢复核对；注意 pkg/queue/provider/postgres.go 当前未将 TaskID 写入独立列，
+// 因此同时核对 unique_key 与 payload->>'log_id'。
+func (m *MailModel) HasQueueJob(ctx context.Context, kind, opKey string, logID uint64) (bool, error) {
+	kind = strings.TrimSpace(kind)
+	opKey = strings.TrimSpace(opKey)
+	if kind == "" {
+		return false, nil
+	}
+	q := m.tx(ctx).Table("sys_jobs").Where("kind = ?", kind)
+	switch {
+	case opKey != "" && logID > 0:
+		q = q.Where("(unique_key = ? OR payload->>'log_id' = ?)", opKey, strconv.FormatUint(logID, 10))
+	case opKey != "":
+		q = q.Where("unique_key = ?", opKey)
+	case logID > 0:
+		q = q.Where("payload->>'log_id' = ?", strconv.FormatUint(logID, 10))
+	default:
+		return false, nil
+	}
+	var count int64
+	if err := q.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// ResetSnapshotRecipientsToPending 把快照里指定状态的行退回 pending（A/B 阶段 2 或人工重发用），
+// 同步递增 dispatch_round 并清空 log_id / claim_token / claimed_at。
 func (m *MailModel) ResetSnapshotRecipientsToPending(ctx context.Context, campaignID uint64, statuses []string) (int64, error) {
 	if campaignID == 0 || len(statuses) == 0 {
 		return 0, nil
 	}
 	res := m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
 		Where("campaign_id = ? AND status IN ?", campaignID, statuses).
-		Updates(map[string]any{"status": "pending", "log_id": nil, "update_time": time.Now()})
+		Updates(map[string]any{
+			"status":         "pending",
+			"log_id":         nil,
+			"claim_token":    "",
+			"claimed_at":     nil,
+			"dispatch_round": gorm.Expr("dispatch_round + 1"),
+			"update_time":    time.Now(),
+		})
 	return res.RowsAffected, res.Error
 }
 
@@ -1044,6 +1441,56 @@ func (m *MailModel) MarkSnapshotRecipient(ctx context.Context, campaignID, conta
 	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
 		Where("campaign_id = ? AND contact_id = ?", campaignID, contactID).
 		Updates(map[string]any{"status": status, "log_id": logID, "update_time": time.Now()}).Error
+}
+
+// SnapshotRecipientLogUpdate 是批量推进快照行时的 (contactID, logID) 映射。
+type SnapshotRecipientLogUpdate struct {
+	ContactID uint64
+	LogID     uint64
+}
+
+// BatchMarkSnapshotRecipients 用单条 UPDATE ... CASE 把一批快照行推进到目标状态并写入各自 log_id。
+func (m *MailModel) BatchMarkSnapshotRecipients(ctx context.Context, campaignID uint64, status string, items []SnapshotRecipientLogUpdate) error {
+	if campaignID == 0 || len(items) == 0 || strings.TrimSpace(status) == "" {
+		return nil
+	}
+	contactIDs := make([]uint64, 0, len(items))
+	var expr strings.Builder
+	args := make([]any, 0, len(items)*2)
+	expr.WriteString("CASE contact_id")
+	for _, it := range items {
+		if it.ContactID == 0 {
+			continue
+		}
+		contactIDs = append(contactIDs, it.ContactID)
+		expr.WriteString(" WHEN ? THEN ?::bigint")
+		args = append(args, it.ContactID, it.LogID)
+	}
+	if len(contactIDs) == 0 {
+		return nil
+	}
+	expr.WriteString(" END")
+	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND contact_id IN ?", campaignID, contactIDs).
+		Updates(map[string]any{
+			"status":      status,
+			"log_id":      gorm.Expr(expr.String(), args...),
+			"update_time": time.Now(),
+		}).Error
+}
+
+// BatchMarkSnapshotRecipientsNoLog 批量推进快照行但不写 log_id（跳过/删除场景，保持 NULL）。
+func (m *MailModel) BatchMarkSnapshotRecipientsNoLog(ctx context.Context, campaignID uint64, contactIDs []uint64, status string) error {
+	if campaignID == 0 || len(contactIDs) == 0 || strings.TrimSpace(status) == "" {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND contact_id IN ?", campaignID, contactIDs).
+		Updates(map[string]any{
+			"status":      status,
+			"log_id":      nil,
+			"update_time": time.Now(),
+		}).Error
 }
 
 // MarkSnapshotRecipientNoLog 推进快照行但不写 log_id（无发送日志的跳过/删除场景，保持 NULL）。

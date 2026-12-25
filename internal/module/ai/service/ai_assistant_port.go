@@ -30,18 +30,8 @@ func (p *assistantPort) Ask(ctx context.Context, userID int64, sessionKey, input
 	if err != nil {
 		return nil, err
 	}
-	var providerKey, model string
-	for _, item := range providers {
-		if item.Status == 1 && item.HasAPIKey && aienums.IsSupportedProtocol(item.Protocol) && len(item.Models) > 0 {
-			k := strings.TrimSpace(item.ProviderKey)
-			m := strings.TrimSpace(item.Models[0].ID)
-			if k != "" && m != "" {
-				providerKey, model = k, m
-				break
-			}
-		}
-	}
-	if providerKey == "" || model == "" {
+	providerKey, model, ok := aicontract.PickDefaultChatModel(providers, "", "")
+	if !ok {
 		return nil, facing.WithStatus(aienums.Err(aienums.MsgFabNoModel), http.StatusServiceUnavailable)
 	}
 

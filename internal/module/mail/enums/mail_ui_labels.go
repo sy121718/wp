@@ -95,6 +95,4 @@ var AutomationTriggers = []AutomationTriggerOption{
 	{"segment_joined", LabelPair{"mailTrgSegJoin", "加入分群"}},
 }
 
-var AutomationRowNone = LabelPair{"mlAutoEditNone", "（不用这行）"}
-
 const TestMailHTMLKey = "mlTestMailHtml"

@@ -1,7 +1,6 @@
 package masterdatahttp
 
 import (
-	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -52,7 +51,7 @@ func (h *Handle) ListChanges(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListChanges(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(masterdataenums.MsgListSuccess, list), nil
 }
@@ -64,7 +63,7 @@ func (h *Handle) CountChanges(c *web.Ctx) (web.Result, error) {
 	}
 	total, err := h.svc.CountChanges(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(masterdataenums.MsgListSuccess, map[string]any{"total": total}), nil
 }
@@ -76,7 +75,7 @@ func (h *Handle) ListEntities(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListEntities(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(masterdataenums.MsgListSuccess, list), nil
 }
@@ -88,7 +87,7 @@ func (h *Handle) EntityTimeline(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.EntityTimeline(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(masterdataenums.MsgListSuccess, res), nil
 }
@@ -193,15 +192,29 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 	entityRows := []masterdatadto.EntityRowResp{}
 	var entityTotal int64
 
-	if !loadFailed {
-		listReq := &masterdatadto.ListChangeReq{
-			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
-			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
-			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
-			Page: query.Page, Size: query.Limit,
-		}
-		if masterDataFilterSpecific(filter) {
+	viewMode := strings.TrimSpace(query.View)
+	if viewMode != masterDataViewEntities || masterDataFilterSpecific(filter) {
+		viewMode = masterDataViewRecords
+	}
 
+	if !loadFailed {
+		if viewMode == masterDataViewEntities {
+			entityReq := &masterdatadto.ListEntityReq{
+				ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
+				Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
+				OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
+				Page: 1, Size: masterDataEntityPageSize,
+			}
+			entRes, eerr := h.svc.ListEntitiesPage(ctx, entityReq)
+			if eerr != nil {
+				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, eerr))
+			} else {
+				entityTotal = entRes.Total
+				for _, item := range entRes.List {
+					entityRows = append(entityRows, entityRow(item, filter, selected))
+				}
+			}
+		} else if masterDataFilterSpecific(filter) {
 			timeline, terr := h.svc.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
 				ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
 				Field: filter.Field, Action: filter.Action, Actions: filter.Actions,
@@ -227,6 +240,12 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 				}
 			}
 		} else {
+			listReq := &masterdatadto.ListChangeReq{
+				ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
+				Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
+				OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
+				Page: query.Page, Size: query.Limit,
+			}
 			res, lerr := h.svc.ListChangesPage(ctx, listReq)
 			if lerr != nil {
 				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, lerr))
@@ -237,27 +256,6 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 				}
 			}
 		}
-
-		entityReq := &masterdatadto.ListEntityReq{
-			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
-			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
-			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
-			Page: 1, Size: masterDataEntityPageSize,
-		}
-		entRes, eerr := h.svc.ListEntitiesPage(ctx, entityReq)
-		if eerr != nil {
-			pageErr = firstNonEmpty(pageErr, masterDataErrText(c, eerr))
-		} else {
-			entityTotal = entRes.Total
-			for _, item := range entRes.List {
-				entityRows = append(entityRows, entityRow(item, filter, selected))
-			}
-		}
-	}
-
-	viewMode := strings.TrimSpace(query.View)
-	if viewMode != masterDataViewEntities || masterDataFilterSpecific(filter) {
-		viewMode = masterDataViewRecords
 	}
 
 	base := reqparams.FilterBaseURLValues("/admin/masterdata/changes", masterDataFilterValues(filter, selected))

@@ -34,22 +34,28 @@ func (s *Service) AccountHealth(ctx context.Context) ([]maildto.AccountHealthIte
 	if err != nil {
 		return nil, err
 	}
-	since := time.Now().Add(-7 * 24 * time.Hour)
-	dayStart := startOfDay(time.Now())
 	out := make([]maildto.AccountHealthItem, 0, len(accounts))
+	if len(accounts) == 0 {
+		return out, nil
+	}
+	ids := make([]uint64, 0, len(accounts))
 	for _, acc := range accounts {
-		sent7, bounced7, herr := s.m.SentAndBounced24h(ctx, acc.ID, since)
-		if herr != nil {
-			return nil, herr
-		}
-		usedToday, _ := s.m.CountSentSince(ctx, acc.ID, dayStart)
+		ids = append(ids, acc.ID)
+	}
+	now := time.Now()
+	stats, herr := s.m.AccountHealthStats(ctx, ids, now.Add(-7*24*time.Hour), startOfDay(now))
+	if herr != nil {
+		return nil, herr
+	}
+	for _, acc := range accounts {
+		st := stats[acc.ID]
 		item := maildto.AccountHealthItem{
 			ID: acc.ID, Name: acc.Name, Purpose: acc.Purpose, Status: acc.Status,
-			Sent7: sent7, Bounced7: bounced7, UsedToday: usedToday,
+			Sent7: st.Sent7, Bounced7: st.Bounced7, UsedToday: st.UsedToday,
 			DailyLimit: acc.DailyLimit, RatePerHour: acc.RatePerHour,
 		}
-		if sent7 > 0 {
-			item.BounceRate = round1(float64(bounced7) / float64(sent7) * 100)
+		if st.Sent7 > 0 {
+			item.BounceRate = round1(float64(st.Bounced7) / float64(st.Sent7) * 100)
 		}
 		if acc.PauseReason != nil {
 			item.PauseReason = *acc.PauseReason

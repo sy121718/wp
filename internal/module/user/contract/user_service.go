@@ -13,12 +13,8 @@ const VisitorContextKey = "gowp_visitor_user_id"
 
 const VisitorCSRFContextKey = "gowp_visitor_csrf_token"
 
-type VisitorIdentityResolver interface {
-	ResolveVisitorID(ctx context.Context, token string) (userID uint64, ok bool)
-}
-
 type UserService interface {
-	VisitorIdentityResolver
+	ResolveVisitorID(ctx context.Context, token string) (userID uint64, ok bool)
 
 	GuestAccountProvisioner
 

@@ -138,13 +138,9 @@ type Service struct {
 	bindMu        sync.Mutex
 	bindCodes     map[string]bindCodeEntry
 	sessMu        sync.Mutex
-	sessionLocks  map[string]*sync.Mutex
 	sessionEpochs map[string]int
 	shortMu       sync.Mutex
 	shortActions  map[string]shortActionEntry
-
-	srcMu   sync.RWMutex
-	sources []imbotcontract.ReportSource
 }
 
 // NewService 在模块内组合 Model 并构造 imbot Service。
@@ -189,7 +185,6 @@ func newServiceWithStores(bots botStore, reports reportStore, logs logStore, bin
 		botLocks:      make(map[string]*sync.Mutex),
 		dedup:         im.NewDedupCache(5*time.Minute, 4096),
 		bindCodes:     make(map[string]bindCodeEntry),
-		sessionLocks:  make(map[string]*sync.Mutex),
 		sessionEpochs: make(map[string]int),
 		shortActions:  make(map[string]shortActionEntry),
 	}
@@ -205,16 +200,6 @@ func (s *Service) SetSecondaryInboundHandler(fn SecondaryInboundHandler) {
 	s.rtMu.Lock()
 	s.secondaryInFn = fn
 	s.rtMu.Unlock()
-}
-
-// RegisterReportSource 登记扩展指标汇报数据源。
-func (s *Service) RegisterReportSource(src imbotcontract.ReportSource) {
-	if s == nil || src == nil || strings.TrimSpace(src.Key()) == "" {
-		return
-	}
-	s.srcMu.Lock()
-	s.sources = append(s.sources, src)
-	s.srcMu.Unlock()
 }
 
 // SetInboundHandler 登记入站消息处理器，供后续管理员指令与客服桥接消费。

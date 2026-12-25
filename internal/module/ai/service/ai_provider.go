@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +15,7 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/crypto"
+	"go_wp/pkg/database"
 	"go_wp/pkg/utils"
 )
 
@@ -133,7 +133,7 @@ func (s *Service) SaveProvider(ctx context.Context, req *aidto.SaveProviderReq) 
 		}
 		if err = s.m.Create(ctx, entity); err != nil {
 
-			if isDuplicateKeyErr(err) {
+			if database.IsUniqueViolation(err) {
 				return nil, ErrProviderKeyExists
 			}
 			return nil, err
@@ -216,17 +216,6 @@ func normalizeStatus(v int) int {
 		return aienums.StatusEnabled
 	}
 	return aienums.StatusDisabled
-}
-
-func isDuplicateKeyErr(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return true
-	}
-	msg := err.Error()
-	return strings.Contains(msg, "23505") || strings.Contains(msg, "duplicate key value")
 }
 
 const (

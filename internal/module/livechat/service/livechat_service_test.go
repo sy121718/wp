@@ -11,6 +11,7 @@ import (
 
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
+	aienums "go_wp/internal/module/ai/enums"
 	imbotcontract "go_wp/internal/module/imbot/contract"
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
 	livechatdto "go_wp/internal/module/livechat/dto"
@@ -578,6 +579,7 @@ type stubLcAI struct {
 func (a *stubLcAI) ListProviders(context.Context) ([]aicontract.Provider, error) {
 	return []aicontract.Provider{{
 		ProviderKey: "openai",
+		Protocol:    aienums.ProtocolOpenAIChatCompletions,
 		Status:      1,
 		HasAPIKey:   true,
 		Models:      []aicontract.ModelEntry{{ID: "gpt-4o-mini", DisplayName: "gpt-4o-mini"}},

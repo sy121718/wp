@@ -28,7 +28,8 @@ type SiteDailyStatEntity struct {
 func (SiteDailyStatEntity) TableName() string { return tableNameSitePageViewsDaily }
 
 // RollupSiteDay 幂等重算指定工程某一天（[dayStart, dayEnd)）的站点级 all 与 path 汇总。
-func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Time, dayStart, dayEnd time.Time) error {
+// activeSiteIDs 由 service 经 projectcontract 获取并传入，避免 model 跨表查询 sites。
+func (m *Model) RollupSiteDay(ctx context.Context, projectID string, activeSiteIDs []string, day time.Time, dayStart, dayEnd time.Time) error {
 	dayDate := day.Format("2006-01-02")
 	dayUTC := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
 	now := time.Now().UTC()
@@ -38,9 +39,12 @@ func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Ti
 			Delete(&SiteDailyStatEntity{}).Error; err != nil {
 			return err
 		}
+		if len(activeSiteIDs) == 0 {
+			return nil
+		}
 
-		// 仅汇总仍存在于 sites 表的站点：page_views 无外键，站点删除后残留明细若直接写入会触发 FK 违例并阻塞整工程汇总。
-		const activeSiteFilter = " AND site_id IS NOT NULL AND EXISTS (SELECT 1 FROM sites s WHERE s.id = page_views.site_id AND s.project_id = page_views.project_id)"
+		// 仅汇总调用方传入的活跃站点：page_views 无外键，站点删除后残留明细若直接写入会触发 FK 违例并阻塞整工程汇总。
+		const activeSiteFilter = " AND site_id IS NOT NULL AND site_id IN ?"
 
 		// 站点级总计（scope = 'all', path = ''）
 		var allRows []struct {
@@ -50,7 +54,7 @@ func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Ti
 		}
 		if err := tx.Model(&PageViewEntity{}).
 			Select("site_id, "+dailyStatViewCountSelect).
-			Where(dailyStatViewWindow+activeSiteFilter, projectID, dayStart, dayEnd).
+			Where(dailyStatViewWindow+activeSiteFilter, projectID, dayStart, dayEnd, activeSiteIDs).
 			Group("site_id").
 			Scan(&allRows).Error; err != nil {
 			return err
@@ -65,7 +69,7 @@ func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Ti
 		}
 		if err := tx.Model(&PageViewEntity{}).
 			Select("site_id, path, "+dailyStatViewCountSelect).
-			Where(dailyStatViewWindow+activeSiteFilter, projectID, dayStart, dayEnd).
+			Where(dailyStatViewWindow+activeSiteFilter, projectID, dayStart, dayEnd, activeSiteIDs).
 			Group("site_id, path").
 			Scan(&pathRows).Error; err != nil {
 			return err
@@ -119,35 +123,25 @@ func (m *Model) CountSiteRolledDays(ctx context.Context, projectID, siteID strin
 	return n, err
 }
 
-// RollupSiteTotals 返回指定站点在 [from, to) 内的预聚合 PV 与去重 UV。
-// PV 取自 site_page_views_daily；跨天 UV 对仍保留明细的天按 site_id 精确去重，
-// 对明细已过保留期清理的天累加其日汇总 UV，避免部分过期时静默少算。
-func (m *Model) RollupSiteTotals(ctx context.Context, projectID, siteID string, from, to time.Time) (views, visitors int64, err error) {
+// RollupSiteTotals 明细完整时按站点跨天去重，否则整个窗口统一按日汇总。
+func (m *Model) RollupSiteTotals(ctx context.Context, projectID, siteID string, from, to time.Time) (views, visitors, expiredDays int64, err error) {
 	var agg struct {
-		Views int64 `gorm:"column:views"`
+		VisitorDays int64 `gorm:"column:visitor_days"`
+		Views       int64 `gorm:"column:views"`
 	}
 	var uv struct {
 		Visitors int64 `gorm:"column:visitors"`
 	}
-	var expired struct {
-		Visitors int64 `gorm:"column:visitors"`
-		Days     int64 `gorm:"column:days"`
-	}
+	var expired expiredDetailStats
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		if derr := tx.Table(tableNameSitePageViewsDaily).
-			Select("COALESCE(SUM(views), 0) AS views").
+			Select("COALESCE(SUM(views), 0) AS views, COALESCE(SUM(visitors), 0) AS visitor_days").
 			Where(siteRollupScopeWindow, projectID, siteID, ScopeAll, from, to).
 			Scan(&agg).Error; derr != nil {
 			return derr
 		}
-		if derr := tx.Model(&PageViewEntity{}).
-			Select(colVisitors).
-			Where(siteDailyStatViewWindow, projectID, siteID, from, to).
-			Scan(&uv).Error; derr != nil {
-			return derr
-		}
 		if derr := tx.Raw(
-			`SELECT COALESCE(SUM(d.visitors), 0) AS visitors, COUNT(*) AS days
+			`SELECT COUNT(*) AS days
 			 FROM `+tableNameSitePageViewsDaily+` d
 			 WHERE d.project_id = ? AND d.site_id = ? AND d.scope = ? AND d.day >= ?::date AND d.day < ?::date AND d.views > 0
 			   AND NOT EXISTS (
@@ -162,14 +156,21 @@ func (m *Model) RollupSiteTotals(ctx context.Context, projectID, siteID string, 
 			return derr
 		}
 		if expired.Days > 0 {
-			uv.Visitors += expired.Visitors
+			uv.Visitors = agg.VisitorDays
+			return nil
+		}
+		if derr := tx.Model(&PageViewEntity{}).
+			Select(colVisitors).
+			Where(siteDailyStatViewWindow, projectID, siteID, from, to).
+			Scan(&uv).Error; derr != nil {
+			return derr
 		}
 		return nil
 	})
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
-	return agg.Views, uv.Visitors, nil
+	return agg.Views, uv.Visitors, expired.Days, nil
 }
 
 // RollupSiteByDay 返回指定站点在 [from, to) 内按天汇总的趋势序列（site_page_views_daily）。
@@ -331,6 +332,20 @@ func (m *Model) CountSiteByPathKeyset(ctx context.Context, projectID, siteID str
 			q = q.Having("COUNT(*) < ? OR (COUNT(*) = ? AND path > ?)", afterViews, afterViews, afterPath)
 		}
 		return q.Order("views DESC, path ASC").Limit(limit).Scan(&rows).Error
+	})
+	return rows, err
+}
+
+// CountSitePathViews 按指定路径集合与 site_id 统计 PV/UV（明细表口径）。
+func (m *Model) CountSitePathViews(ctx context.Context, projectID, siteID string, from, to time.Time, paths []string) (rows []PathRow, err error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&PageViewEntity{}).
+			Select("path, "+colViews+", "+colVisitors).
+			Where(siteDailyStatViewWindow+" AND path IN ?", projectID, siteID, from, to, paths).
+			Group("path").Scan(&rows).Error
 	})
 	return rows, err
 }

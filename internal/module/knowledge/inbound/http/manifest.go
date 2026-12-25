@@ -8,6 +8,7 @@ func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name: "knowledge",
 		Tables: []string{
+			"kb_chunk_embeddings",
 			"kb_chunks",
 			"kb_document_versions",
 			"kb_documents",

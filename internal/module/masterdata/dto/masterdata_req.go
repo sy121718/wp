@@ -43,21 +43,7 @@ type ListChangeReq struct {
 	Size  int    `form:"size" json:"size"`
 }
 
-type ListEntityReq struct {
-	ProjectID   string   `form:"projectId" json:"projectId"`
-	EntityType  string   `form:"-" json:"entityType"`
-	EntityTypes []string `form:"entityType" json:"entityTypes"`
-	EntityID    string   `form:"entityId" json:"entityId"`
-	Field       string   `form:"field" json:"field"`
-	Action      string   `form:"-" json:"action"`
-	Actions     []string `form:"action" json:"actions"`
-	Keyword     string   `form:"keyword" json:"keyword"`
-	OperatorID  string   `form:"operatorId" json:"operatorId"`
-	Since       string   `form:"since" json:"since"`
-	Until       string   `form:"until" json:"until"`
-	Page        int      `form:"page" json:"page"`
-	Size        int      `form:"size" json:"size"`
-}
+type ListEntityReq = ListChangeReq
 
 type EntityTimelineReq struct {
 	ProjectID  string   `form:"projectId" json:"projectId"`

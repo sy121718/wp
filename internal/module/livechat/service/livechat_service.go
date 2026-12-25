@@ -18,7 +18,6 @@ import (
 	livechatenums "go_wp/internal/module/livechat/enums"
 	livechatmodel "go_wp/internal/module/livechat/model"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/clock"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/schedule"
@@ -37,17 +36,6 @@ func mapRLSErr(err error) error {
 		return livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
 	return err
-}
-
-func isPGUniqueViolation(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return true
-	}
-	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "23505") || strings.Contains(msg, "duplicate key") || strings.Contains(msg, "unique constraint")
 }
 
 type settingsStore interface {
@@ -313,8 +301,4 @@ func previewRunes(text string, limit int) string {
 func startOfDay(t time.Time) time.Time {
 	y, m, d := t.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
-}
-
-func nowOf(ctx context.Context) time.Time {
-	return clock.Now(ctx)
 }

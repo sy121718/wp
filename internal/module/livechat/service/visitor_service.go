@@ -20,6 +20,7 @@ import (
 	livechatenums "go_wp/internal/module/livechat/enums"
 	livechatmodel "go_wp/internal/module/livechat/model"
 	"go_wp/pkg/clock"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -198,7 +199,7 @@ func (s *Service) OpenOrResumeSession(ctx context.Context, visitorKey string, re
 		return s.msgs.CreateTx(ctx, tx, welcomeMsg)
 	})
 	if err != nil {
-		if isPGUniqueViolation(err) {
+		if database.IsUniqueViolation(err) {
 			if existing, ferr := s.convs.FindOpenByVisitor(ctx, pid, visitorKey); ferr == nil && existing != nil {
 				reused = existing
 			} else {
@@ -470,12 +471,11 @@ func (s *Service) pickAIModel(ctx context.Context) (string, string) {
 	if err != nil {
 		return "", ""
 	}
-	for _, p := range providers {
-		if p.Status == 1 && p.HasAPIKey && len(p.Models) > 0 {
-			return p.ProviderKey, p.Models[0].ID
-		}
+	key, model, ok := aicontract.PickDefaultChatModel(providers, "", "")
+	if !ok {
+		return "", ""
 	}
-	return "", ""
+	return key, model
 }
 
 func (s *Service) fetchKnowledgeContext(ctx context.Context, projectID, query string) string {

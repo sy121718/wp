@@ -10,6 +10,8 @@ func Manifest() modulekit.Manifest {
 		Tables: []string{
 			"page_views",
 			"page_views_daily",
+			"page_views_default",
+			"site_page_views_daily",
 		},
 		I18nShards: []string{"analytics"},
 	}

@@ -46,7 +46,7 @@ func (s *Service) loadReportSearch(ctx context.Context, projectID string) (*repo
 	if collection == nil {
 		return &reportSearchSource{}, nil
 	}
-	rows, err := s.m.GSCRows(ctx, projectID, collection.ID)
+	rows, err := s.m.GSCRowsLimited(ctx, projectID, collection.ID, 1001)
 	if err != nil {
 		return nil, err
 	}

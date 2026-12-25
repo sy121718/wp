@@ -694,7 +694,7 @@ func (s *Service) AdminRoleList(ctx context.Context, req *admindto.AdminRoleList
 	if err := s.requireVisibleAdmin(ctx, req.UserID); err != nil {
 		return nil, err
 	}
-	roleCodes, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(req.UserID, 10))
+	roleCodes, err := casbin.GetAssignedRoleCodesByUserID(strconv.FormatUint(req.UserID, 10))
 	if err != nil {
 		return nil, err
 	}

@@ -93,11 +93,6 @@ func EmailDomain(email string) string {
 	return strings.ToLower(strings.TrimSpace(email[at+1:]))
 }
 
-// RiskDuplicateKey 是去重键：account|to|规范化主题。
-func RiskDuplicateKey(accountID uint64, to, subject string) string {
-	return strings.Join([]string{uintToString(accountID), strings.ToLower(strings.TrimSpace(to)), NormalizeSubject(subject)}, "|")
-}
-
 func uintToString(v uint64) string {
 	if v == 0 {
 		return "0"

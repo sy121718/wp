@@ -104,17 +104,12 @@ func (s *Service) scheduleTimerLocked() {
 		s.collectTimer = nil
 		batch := s.collectBuf
 		s.collectBuf = nil
+		batches := s.takeProjectBatchesLocked(batch)
+		if len(batches) > 0 {
+			s.flushWg.Add(len(batches))
+		}
 		s.collectMu.Unlock()
-		if len(batch) == 0 {
-			return
-		}
-		retry, err := s.flushBatchNoRequeue(context.Background(), batch)
-		if err != nil {
-			logger.Scene("analytics").Error(err, "页面浏览批量写入失败（已静默降级）")
-		}
-		if len(retry) > 0 {
-			s.requeueBatch(retry)
-		}
+		s.dispatchProjectBatches(batches, "页面浏览批量写入失败（已静默降级）")
 	})
 }
 
@@ -122,7 +117,7 @@ func (s *Service) enqueueView(e *analyticsmodel.PageViewEntity) {
 	if s == nil || e == nil {
 		return
 	}
-	var ready []*analyticsmodel.PageViewEntity
+	var batches []projectBatch
 	s.collectMu.Lock()
 	if s.collectClosed {
 		s.collectMu.Unlock()
@@ -131,30 +126,17 @@ func (s *Service) enqueueView(e *analyticsmodel.PageViewEntity) {
 	s.collectBuf = append(s.collectBuf, e)
 	if len(s.collectBuf) >= analyticsBatchSize {
 		s.stopTimerLocked()
-		ready = s.collectBuf
+		ready := s.collectBuf
 		s.collectBuf = nil
+		batches = s.takeProjectBatchesLocked(ready)
+		if len(batches) > 0 {
+			s.flushWg.Add(len(batches))
+		}
 	} else {
 		s.scheduleTimerLocked()
 	}
 	s.collectMu.Unlock()
-	if len(ready) > 0 {
-		s.flushWg.Add(1)
-		go func(batch []*analyticsmodel.PageViewEntity) {
-			defer s.flushWg.Done()
-			defer func() {
-				if r := recover(); r != nil {
-					logger.Scene("analytics").With("panic", r).Warn("异步批量落盘 panic 已恢复")
-				}
-			}()
-			retry, err := s.flushBatchNoRequeue(context.Background(), batch)
-			if err != nil {
-				logger.Scene("analytics").Error(err, "页面浏览异步批量写入失败（已静默降级）")
-			}
-			if len(retry) > 0 {
-				s.requeueBatch(retry)
-			}
-		}(ready)
-	}
+	s.dispatchProjectBatches(batches, "页面浏览异步批量写入失败（已静默降级）")
 }
 
 // Flush 把内存缓冲的访问事件按工程分组后单事务批量写入（读接口与关闭前也可主动调用）。
@@ -166,13 +148,115 @@ func (s *Service) Flush(ctx context.Context) error {
 	s.stopTimerLocked()
 	batch := s.collectBuf
 	s.collectBuf = nil
+	batches := s.takeProjectBatchesLocked(batch)
 	s.collectMu.Unlock()
-	retry, err := s.flushBatchNoRequeue(ctx, batch)
-	s.flushWg.Wait()
+	retry, err := s.flushProjectBatchesNoRequeue(ctx, batches)
+	done := make(chan struct{})
+	go func() {
+		s.flushWg.Wait()
+		close(done)
+	}()
+	var waitErr error
+	select {
+	case <-done:
+	case <-ctx.Done():
+		waitErr = ctx.Err()
+	}
+	// 必须在 Wait() 之后再 requeueBatch：requeueBatch 会重新 scheduleTimerLocked() 并 flushWg.Add(1)，
+	// 若放在 Wait 之前，持续失败的批会让 timer 反复重排，Wait 永远归不了零。
 	if len(retry) > 0 {
 		s.requeueBatch(retry)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return waitErr
+}
+
+// FlushProject 仅摘取并刷写指定工程的内存缓冲，并等待该工程在本查询前已取出的在途写入完成，
+// 不等待其他工程的在途刷盘。超时时记录 Warn 并返回 ctx.Err() 供读路径降级查已落库快照。
+func (s *Service) FlushProject(ctx context.Context, projectID string) error {
+	if s == nil {
+		return nil
+	}
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil
+	}
+	var (
+		batch    []*analyticsmodel.PageViewEntity
+		selfDone chan struct{}
+		waiters  []chan struct{}
+	)
+	s.collectMu.Lock()
+	// 仅快照本查询开始前已在途的同工程写入，避免后续无关流量拖长当前查询。
+	if list := s.inFlightByProject[projectID]; len(list) > 0 {
+		waiters = make([]chan struct{}, len(list))
+		copy(waiters, list)
+	}
+	if len(s.collectBuf) > 0 {
+		keep := make([]*analyticsmodel.PageViewEntity, 0, len(s.collectBuf))
+		for _, row := range s.collectBuf {
+			if row != nil && row.ProjectID == projectID {
+				batch = append(batch, row)
+				continue
+			}
+			keep = append(keep, row)
+		}
+		if len(keep) == 0 {
+			s.collectBuf = nil
+			s.stopTimerLocked()
+		} else {
+			s.collectBuf = keep
+		}
+	}
+	if len(batch) > 0 {
+		selfDone = s.registerInFlightLocked(projectID)
+	}
+	s.collectMu.Unlock()
+
+	var writeErr error
+	if len(batch) > 0 {
+		func() {
+			defer s.finishInFlight(projectID, selfDone)
+			if err := s.m.InsertBatch(ctx, batch); err != nil {
+				writeErr = err
+				logger.Scene("analytics").With("project", projectID).Error(err, "页面浏览批量写入失败（尝试回放缓冲）")
+				s.requeueBatch(batch)
+			}
+		}()
+	}
+
+	var waitErr error
+	for _, w := range waiters {
+		select {
+		case <-w:
+			continue
+		default:
+		}
+		select {
+		case <-w:
+		case <-ctx.Done():
+			waitErr = ctx.Err()
+		}
+		if waitErr != nil {
+			break
+		}
+	}
+	if waitErr != nil {
+		logger.Scene("analytics").With("project_id", projectID).With("err", waitErr).
+			Warn("等待工程在途访问写入超时，降级查询已落库快照")
+		return waitErr
+	}
+	if writeErr != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			logger.Scene("analytics").With("project_id", projectID).With("err", ctxErr).
+				Warn("刷写工程访问缓冲超时，降级查询已落库快照")
+			return ctxErr
+		}
+		return writeErr
+	}
+	return nil
 }
 
 // Shutdown 停机时拒绝新定时器、等待全部在途异步/定时刷盘完成，并最终同步落盘缓冲中剩余事件。
@@ -189,8 +273,9 @@ func (s *Service) Shutdown(ctx context.Context) error {
 	s.collectMu.Lock()
 	batch := s.collectBuf
 	s.collectBuf = nil
+	batches := s.takeProjectBatchesLocked(batch)
 	s.collectMu.Unlock()
-	_, err := s.flushBatchNoRequeue(ctx, batch)
+	_, err := s.flushProjectBatchesNoRequeue(ctx, batches)
 	return err
 }
 
@@ -205,6 +290,97 @@ func StartAnalyticsBufferFlusher(_ context.Context, svc *Service) func() {
 		if err := svc.Shutdown(flushCtx); err != nil {
 			logger.Scene("analytics").Error(err, "停机刷盘访问采集缓冲失败")
 		}
+	}
+}
+
+type projectBatch struct {
+	projectID string
+	rows      []*analyticsmodel.PageViewEntity
+	done      chan struct{}
+}
+
+func (s *Service) registerInFlightLocked(projectID string) chan struct{} {
+	if s.inFlightByProject == nil {
+		s.inFlightByProject = make(map[string][]chan struct{})
+	}
+	done := make(chan struct{})
+	s.inFlightByProject[projectID] = append(s.inFlightByProject[projectID], done)
+	return done
+}
+
+func (s *Service) finishInFlight(projectID string, done chan struct{}) {
+	if done == nil {
+		return
+	}
+	s.collectMu.Lock()
+	list := s.inFlightByProject[projectID]
+	for i, ch := range list {
+		if ch == done {
+			copy(list[i:], list[i+1:])
+			list[len(list)-1] = nil
+			list = list[:len(list)-1]
+			break
+		}
+	}
+	if len(list) == 0 {
+		delete(s.inFlightByProject, projectID)
+	} else {
+		s.inFlightByProject[projectID] = list
+	}
+	s.collectMu.Unlock()
+	close(done)
+}
+
+func (s *Service) takeProjectBatchesLocked(batch []*analyticsmodel.PageViewEntity) []projectBatch {
+	if len(batch) == 0 {
+		return nil
+	}
+	byProject := make(map[string][]*analyticsmodel.PageViewEntity)
+	order := make([]string, 0)
+	for _, row := range batch {
+		if row == nil {
+			continue
+		}
+		if _, ok := byProject[row.ProjectID]; !ok {
+			order = append(order, row.ProjectID)
+		}
+		byProject[row.ProjectID] = append(byProject[row.ProjectID], row)
+	}
+	out := make([]projectBatch, 0, len(order))
+	for _, pid := range order {
+		rows := byProject[pid]
+		if len(rows) == 0 {
+			continue
+		}
+		out = append(out, projectBatch{
+			projectID: pid,
+			rows:      rows,
+			done:      s.registerInFlightLocked(pid),
+		})
+	}
+	return out
+}
+
+// dispatchProjectBatches 按工程并发落盘，保证某工程慢写不阻塞其他工程的在途完成信号。
+// 调用方须在持有 collectMu 时提前执行 s.flushWg.Add(len(batches))。
+func (s *Service) dispatchProjectBatches(batches []projectBatch, logMsg string) {
+	for _, pb := range batches {
+		go func(pb projectBatch) {
+			defer s.flushWg.Done()
+			defer s.finishInFlight(pb.projectID, pb.done)
+			defer func() {
+				if r := recover(); r != nil {
+					logger.Scene("analytics").With("project", pb.projectID).With("panic", r).Warn("异步批量落盘 panic 已恢复")
+				}
+			}()
+			bgCtx, bgCancel := context.WithTimeout(context.Background(), 10*time.Second)
+			err := s.m.InsertBatch(bgCtx, pb.rows)
+			bgCancel()
+			if err != nil {
+				logger.Scene("analytics").With("project", pb.projectID).Error(err, logMsg)
+				s.requeueBatch(pb.rows)
+			}
+		}(pb)
 	}
 }
 
@@ -223,26 +399,25 @@ func (s *Service) requeueBatch(retry []*analyticsmodel.PageViewEntity) {
 	s.collectMu.Unlock()
 }
 
-func (s *Service) flushBatchNoRequeue(ctx context.Context, batch []*analyticsmodel.PageViewEntity) ([]*analyticsmodel.PageViewEntity, error) {
-	if len(batch) == 0 {
+func (s *Service) flushProjectBatchesNoRequeue(ctx context.Context, batches []projectBatch) ([]*analyticsmodel.PageViewEntity, error) {
+	if len(batches) == 0 {
 		return nil, nil
-	}
-	byProject := map[string][]*analyticsmodel.PageViewEntity{}
-	for _, row := range batch {
-		if row == nil {
-			continue
-		}
-		byProject[row.ProjectID] = append(byProject[row.ProjectID], row)
 	}
 	var firstErr error
 	var retry []*analyticsmodel.PageViewEntity
-	for path, rows := range byProject {
-		if len(rows) == 0 {
+	for _, pb := range batches {
+		if len(pb.rows) == 0 {
+			s.finishInFlight(pb.projectID, pb.done)
 			continue
 		}
-		if err := s.m.InsertBatch(ctx, rows); err != nil {
-			logger.Scene("analytics").With("project", path).Error(err, "页面浏览批量写入失败（尝试回放缓冲）")
-			retry = append(retry, rows...)
+		var err error
+		func() {
+			defer s.finishInFlight(pb.projectID, pb.done)
+			err = s.m.InsertBatch(ctx, pb.rows)
+		}()
+		if err != nil {
+			logger.Scene("analytics").With("project", pb.projectID).Error(err, "页面浏览批量写入失败（尝试回放缓冲）")
+			retry = append(retry, pb.rows...)
 			if firstErr == nil {
 				firstErr = err
 			}

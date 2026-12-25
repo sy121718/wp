@@ -196,13 +196,7 @@ type TrafficKPI struct {
 }
 
 // TrafficSyncFact 是同步状态事实。
-type TrafficSyncFact struct {
-	Provider   string
-	Property   string
-	Status     string
-	LastSyncAt string
-	SyncError  string
-}
+type TrafficSyncFact = TrafficBindingRow
 
 // TrafficKPISparks 是流量总览 KPI 卡片的每日迷你趋势序列（与当前统计区间同源）。
 type TrafficKPISparks struct {

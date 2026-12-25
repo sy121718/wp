@@ -244,6 +244,14 @@ func (m *UserModel) UpdateFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, 
 	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id = ?", id).Updates(fields).Error
 }
 
+// UpdateFieldsByIDsTx 在调用方事务内以单条 WHERE id IN ? 语句批量更新同值字段。
+func (m *UserModel) UpdateFieldsByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64, fields map[string]any) error {
+	if len(ids) == 0 || len(fields) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id IN ?", ids).Updates(fields).Error
+}
+
 // LockByIDsTx 在调用方事务内按 id 升序加行锁读这批账号。
 //
 // 锁序固定，避免两个批量以相反顺序取行锁形成死锁。

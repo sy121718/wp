@@ -2,6 +2,7 @@ package commentservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -16,11 +17,40 @@ import (
 	"go_wp/internal/module/comment/enums"
 	"go_wp/internal/module/comment/model"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/queue"
 	"go_wp/pkg/ratelimit"
 	"go_wp/pkg/utils"
 )
+
+const TaskCommentReviewed = "comment:reviewed"
+
+// CommentReviewedPayload 是评论审核后同步钩子的持久化任务载荷。
+type CommentReviewedPayload struct {
+	ProjectID string                         `json:"project_id"`
+	Events    []commentcontract.ReviewedEvent `json:"events"`
+}
+
+// RegisterTaskHandlers 注册评论审核联动任务处理器（使用持久化 PG 队列时由组合根调用）。
+func (s *Service) RegisterTaskHandlers() {
+	queue.Register(TaskCommentReviewed, s.handleCommentReviewed)
+}
+
+func (s *Service) handleCommentReviewed(ctx context.Context, raw []byte) error {
+	if s == nil || s.reviewHook == nil {
+		return nil
+	}
+	var p CommentReviewedPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
+	}
+	if len(p.Events) == 0 {
+		return nil
+	}
+	return s.reviewHook.OnCommentReviewed(ctx, p.Events)
+}
 
 func (s *Service) ListApproved(ctx context.Context, req *commentdto.ListReq) (res *commentdto.ListResp, err error) {
 	if req == nil {
@@ -32,24 +62,39 @@ func (s *Service) ListApproved(ctx context.Context, req *commentdto.ListReq) (re
 	page, pageSize := normalizePaging(req.Page, req.PageSize)
 	offset := (page - 1) * pageSize
 
-	tops, err := s.model.ListTopLevel(ctx, req.ProjectID, req.EntityType, req.EntityID, pageSize, offset)
-	if err != nil {
-		return nil, err
-	}
-	total, err := s.model.CountTopLevel(ctx, req.ProjectID, req.EntityType, req.EntityID)
-	if err != nil {
-		return nil, err
-	}
-	topIDs := make([]int64, 0, len(tops))
-	for _, top := range tops {
-		topIDs = append(topIDs, top.ID)
-	}
-	replies, err := s.model.ListRepliesOf(ctx, req.ProjectID, req.EntityType, req.EntityID, topIDs)
-	if err != nil {
+	var (
+		tops         []*commentmodel.Entity
+		replies      []*commentmodel.Entity
+		total        int64
+		ratingCounts map[int]int
+	)
+	if err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		var qerr error
+		tops, qerr = s.model.ListTopLevelTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID, pageSize, offset)
+		if qerr != nil {
+			return qerr
+		}
+		total, qerr = s.model.CountTopLevelTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID)
+		if qerr != nil {
+			return qerr
+		}
+		topIDs := make([]int64, 0, len(tops))
+		for _, top := range tops {
+			topIDs = append(topIDs, top.ID)
+		}
+		replies, qerr = s.model.ListRepliesOfTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID, topIDs)
+		if qerr != nil {
+			return qerr
+		}
+		if counts, rerr := s.model.RatingCountsTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID); rerr == nil {
+			ratingCounts = counts
+		}
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 	names := s.authorNames(ctx, collectCommentUserIDs(tops, replies))
-	ratingSummary := s.buildRatingSummary(ctx, req.ProjectID, req.EntityType, req.EntityID)
+	ratingSummary := buildRatingSummaryFromCounts(ratingCounts)
 
 	res = &commentdto.ListResp{
 		Items:           assembleItems(tops, replies, names),
@@ -112,9 +157,8 @@ func collectCommentUserIDs(groups ...[]*commentmodel.Entity) []uint64 {
 	return out
 }
 
-func (s *Service) buildRatingSummary(ctx context.Context, projectID, entityType, entityID string) *commentdto.RatingSummary {
-	counts, err := s.model.RatingCounts(ctx, projectID, entityType, entityID)
-	if err != nil || len(counts) == 0 {
+func buildRatingSummaryFromCounts(counts map[int]int) *commentdto.RatingSummary {
+	if len(counts) == 0 {
 		return nil
 	}
 	total, weighted := 0, 0
@@ -275,15 +319,13 @@ func adminItemOf(e *commentmodel.Entity, names map[uint64]string) commentdto.Adm
 		IsReply:          e.ParentID != nil,
 	}
 	if e.ReviewedAt != nil {
-		item.ReviewedAt = jsonTimePtr(e.ReviewedAt)
+		item.ReviewedAt = utils.NewJSONTimePtr(e.ReviewedAt)
 	}
 	item.ReviewerID = e.ReviewedBy
 	return item
 }
 
 func jsonTime(t time.Time) utils.JSONTime { return utils.NewJSONTime(t) }
-
-func jsonTimePtr(t *time.Time) *utils.JSONTime { return utils.NewJSONTimePtr(t) }
 
 func (s *Service) Submit(ctx context.Context, req *commentdto.SubmitReq) (res *commentdto.SubmitResp, err error) {
 	if req == nil {
@@ -486,13 +528,66 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 	}
 	// 按目标状态分组，一次事务落定：同一屏里「通过」和「驳回」可以混着点，
 	// 半批生效会让审核人无法复述结果。
+	// 若队列支持事务入队（PG 持久队列），同事务入队联动事件以防提交后崩溃丢同步。
 	groups := make(map[string][]int64, 2)
 	labels := make(map[string]struct{}, 2)
 	for _, t := range targets {
 		groups[t.Status] = append(groups[t.Status], t.ID)
 		labels[t.Status] = struct{}{}
 	}
-	affected, err := s.model.UpdateStatusGroups(ctx, req.ProjectID, groups, req.ReviewerID)
+	var (
+		affected       int64
+		pendingEvents  []commentcontract.ReviewedEvent
+		enqueuedInTx   bool
+	)
+	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		var uerr error
+		affected, uerr = s.model.UpdateStatusGroupsTx(ctx, tx, req.ProjectID, groups, req.ReviewerID)
+		if uerr != nil {
+			return uerr
+		}
+		if s.reviewHook == nil || len(targets) == 0 {
+			return nil
+		}
+		ids := make([]int64, 0, len(targets))
+		targetStatus := make(map[int64]string, len(targets))
+		for _, t := range targets {
+			ids = append(ids, t.ID)
+			targetStatus[t.ID] = t.Status
+		}
+		rows, lerr := s.model.ListByIDsTx(ctx, tx, req.ProjectID, ids)
+		if lerr != nil || len(rows) == 0 {
+			return lerr
+		}
+		events := make([]commentcontract.ReviewedEvent, 0, len(rows))
+		for _, r := range rows {
+			st := r.Status
+			if want, ok := targetStatus[r.ID]; ok {
+				st = want
+			}
+			events = append(events, commentcontract.ReviewedEvent{
+				CommentID:  r.ID,
+				ProjectID:  r.ProjectID,
+				EntityType: r.EntityType,
+				EntityID:   r.EntityID,
+				Rating:     r.Rating,
+				Status:     st,
+			})
+		}
+		qerr := queue.EnqueueTx(ctx, tx, TaskCommentReviewed, CommentReviewedPayload{
+			ProjectID: req.ProjectID,
+			Events:    events,
+		}, queue.WithQueue("default"), queue.WithMaxRetry(5))
+		if qerr == nil {
+			enqueuedInTx = true
+			return nil
+		}
+		if errors.Is(qerr, queue.ErrTxEnqueueUnsupported) {
+			pendingEvents = events
+			return nil
+		}
+		return qerr
+	})
 	if err != nil {
 		logger.Scene(errScene).
 			With("reviewer_id", req.ReviewerID).
@@ -501,7 +596,11 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 			Error(err, "批量审核写入失败")
 		return nil, err
 	}
-	s.notifyReviewedHook(ctx, req.ProjectID, targets)
+	if !enqueuedInTx && s.reviewHook != nil && len(pendingEvents) > 0 {
+		if herr := s.reviewHook.OnCommentReviewed(ctx, pendingEvents); herr != nil {
+			logger.Scene(errScene).Error(herr, "评论审核后联动钩子执行失败")
+		}
+	}
 	status := ""
 	if len(labels) == 1 {
 		status = sortedKeys(labels)[0]
@@ -513,40 +612,6 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 		With("affected", affected).
 		Info("批量审核完成")
 	return &commentdto.ReviewResp{Affected: affected, Status: status}, nil
-}
-
-func (s *Service) notifyReviewedHook(ctx context.Context, projectID string, targets []commentdto.ReviewTarget) {
-	if s == nil || s.reviewHook == nil || len(targets) == 0 {
-		return
-	}
-	ids := make([]int64, 0, len(targets))
-	targetStatus := make(map[int64]string, len(targets))
-	for _, t := range targets {
-		ids = append(ids, t.ID)
-		targetStatus[t.ID] = t.Status
-	}
-	rows, err := s.model.ListByIDs(ctx, projectID, ids)
-	if err != nil || len(rows) == 0 {
-		return
-	}
-	events := make([]commentcontract.ReviewedEvent, 0, len(rows))
-	for _, r := range rows {
-		st := r.Status
-		if want, ok := targetStatus[r.ID]; ok {
-			st = want
-		}
-		events = append(events, commentcontract.ReviewedEvent{
-			CommentID:  r.ID,
-			ProjectID:  r.ProjectID,
-			EntityType: r.EntityType,
-			EntityID:   r.EntityID,
-			Rating:     r.Rating,
-			Status:     st,
-		})
-	}
-	if herr := s.reviewHook.OnCommentReviewed(ctx, events); herr != nil {
-		logger.Scene(errScene).Error(herr, "评论审核后联动钩子执行失败")
-	}
 }
 
 func normalizeRating(raw *int, entityType string, parentID *int64) (*int, error) {

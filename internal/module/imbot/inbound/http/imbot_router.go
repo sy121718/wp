@@ -6,7 +6,6 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	imbotcontract "go_wp/internal/module/imbot/contract"
 	imbottasks "go_wp/internal/module/imbot/inbound/tasks"
 	imbotservice "go_wp/internal/module/imbot/service"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -31,7 +30,6 @@ type ImbotDeps struct {
 	Orders        ordercontract.OrderRangeSummaryReader
 	Inventory     inventorycontract.OverviewStatsReader
 	PermDirectory admincontract.AuthzContextService
-	ReportSources []imbotcontract.ReportSource
 }
 
 // ImbotModule 是 imbot 模块的装配结果。
@@ -58,9 +56,6 @@ func NewImbotModule(d ImbotDeps) *ImbotModule {
 		Orders:       d.Orders,
 		Inventory:    d.Inventory,
 	})
-	for _, src := range d.ReportSources {
-		svc.RegisterReportSource(src)
-	}
 	return &ImbotModule{
 		Service:  svc,
 		platform: d.Platform,

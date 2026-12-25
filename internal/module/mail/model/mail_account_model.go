@@ -132,6 +132,7 @@ type MailLogEntity struct {
 	ContactID  *uint64 `gorm:"column:contact_id"`
 	// VariantID 是 A/B 变体归属：追踪事件到达时按它回填变体的 open/click 计数。
 	VariantID     *uint64    `gorm:"column:variant_id"`
+	DispatchRound int        `gorm:"column:dispatch_round;not null;default:0"`
 	Subject       *string    `gorm:"column:subject"`
 	Status        string     `gorm:"column:status"`
 	Provider      *string    `gorm:"column:provider"`
@@ -362,6 +363,248 @@ func (m *MailModel) CreateLog(ctx context.Context, e *MailLogEntity) (err error)
 	return m.tx(ctx).Create(e).Error
 }
 
+// CreateLogsInBatches 批量写入邮件发送日志（PG RETURNING id 自动回填每行 e.ID）。
+func (m *MailModel) CreateLogsInBatches(ctx context.Context, list []*MailLogEntity, batchSize int) error {
+	if len(list) == 0 {
+		return nil
+	}
+	if batchSize <= 0 {
+		batchSize = 200
+	}
+	return m.tx(ctx).CreateInBatches(list, batchSize).Error
+}
+
+// CampaignLogKey 唯一标识一条活动投递日志的业务键（不含 campaign_id）。
+type CampaignLogKey struct {
+	ContactID     uint64
+	DispatchRound int
+}
+
+type campaignLogFullKey struct {
+	campaignID    uint64
+	contactID     uint64
+	dispatchRound int
+}
+
+// CreateOrGetCampaignLogsTx 按部分唯一索引 (campaign_id, contact_id, dispatch_round) 幂等创建活动日志，
+// 并按真实数据库行回填每个元素的 ID 与状态（避免 GORM 在 ON CONFLICT DO NOTHING 下错位回填 RETURNING id）。
+func (m *MailModel) CreateOrGetCampaignLogsTx(ctx context.Context, tx *gorm.DB, list []*MailLogEntity) (map[uint64]bool, error) {
+	inserted := make(map[uint64]bool, len(list))
+	if len(list) == 0 {
+		return inserted, nil
+	}
+	db := m.txOr(ctx, tx)
+	existing, err := m.loadCampaignLogsByFullKeysTx(db, list)
+	if err != nil {
+		return nil, err
+	}
+	toInsert := make([]*MailLogEntity, 0, len(list))
+	for _, lg := range list {
+		if lg == nil || lg.CampaignID == nil || lg.ContactID == nil || *lg.CampaignID == 0 || *lg.ContactID == 0 || lg.DispatchRound <= 0 {
+			return nil, errors.New("活动日志缺少有效的 campaign_id/contact_id/dispatch_round")
+		}
+		k := campaignLogFullKey{campaignID: *lg.CampaignID, contactID: *lg.ContactID, dispatchRound: lg.DispatchRound}
+		if cur, ok := existing[k]; ok {
+			copyCampaignLogState(lg, cur)
+			continue
+		}
+		toInsert = append(toInsert, lg)
+	}
+	if len(toInsert) > 0 {
+		onConflict := clause.OnConflict{
+			Columns: []clause.Column{{Name: "campaign_id"}, {Name: "contact_id"}, {Name: "dispatch_round"}},
+			TargetWhere: clause.Where{
+				Exprs: []clause.Expression{
+					clause.Expr{SQL: "(campaign_id IS NOT NULL) AND (contact_id IS NOT NULL) AND (dispatch_round > 0)"},
+				},
+			},
+			DoNothing: true,
+		}
+		res := db.Clauses(onConflict).CreateInBatches(toInsert, 200)
+		if res.Error != nil {
+			return nil, res.Error
+		}
+		// 清除 GORM 可能因 ON CONFLICT 错位扫描的 ID，统一按业务键精确回查。
+		for _, lg := range toInsert {
+			lg.ID = 0
+		}
+		reloaded, rerr := m.loadCampaignLogsByFullKeysTx(db, toInsert)
+		if rerr != nil {
+			return nil, rerr
+		}
+		allNew := res.RowsAffected == int64(len(toInsert))
+		for _, lg := range toInsert {
+			k := campaignLogFullKey{campaignID: *lg.CampaignID, contactID: *lg.ContactID, dispatchRound: lg.DispatchRound}
+			cur, ok := reloaded[k]
+			if !ok || cur.ID == 0 {
+				return nil, errors.New("幂等写入活动日志后回查缺失")
+			}
+			copyCampaignLogState(lg, cur)
+			if allNew {
+				inserted[cur.ID] = true
+			}
+		}
+	}
+	return inserted, nil
+}
+
+func (m *MailModel) loadCampaignLogsByFullKeysTx(db *gorm.DB, list []*MailLogEntity) (map[campaignLogFullKey]*MailLogEntity, error) {
+	type groupKey struct {
+		campaignID    uint64
+		dispatchRound int
+	}
+	grouped := make(map[groupKey][]uint64)
+	for _, lg := range list {
+		if lg == nil || lg.CampaignID == nil || lg.ContactID == nil || *lg.CampaignID == 0 || *lg.ContactID == 0 || lg.DispatchRound <= 0 {
+			continue
+		}
+		gk := groupKey{campaignID: *lg.CampaignID, dispatchRound: lg.DispatchRound}
+		grouped[gk] = append(grouped[gk], *lg.ContactID)
+	}
+	out := make(map[campaignLogFullKey]*MailLogEntity, len(list))
+	for gk, cids := range grouped {
+		var rows []*MailLogEntity
+		if err := db.Model(&MailLogEntity{}).
+			Where("campaign_id = ? AND dispatch_round = ? AND contact_id IN ?", gk.campaignID, gk.dispatchRound, cids).
+			Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			if r.CampaignID == nil || r.ContactID == nil {
+				continue
+			}
+			k := campaignLogFullKey{campaignID: *r.CampaignID, contactID: *r.ContactID, dispatchRound: r.DispatchRound}
+			out[k] = r
+		}
+	}
+	return out, nil
+}
+
+func copyCampaignLogState(dst, src *MailLogEntity) {
+	dst.ID = src.ID
+	dst.Status = src.Status
+	dst.ErrorKind = src.ErrorKind
+	dst.ErrorMessage = src.ErrorMessage
+	dst.SentAt = src.SentAt
+	dst.DeliveredAt = src.DeliveredAt
+	dst.VariantID = src.VariantID
+}
+
+// GetCampaignLogsByKeys 按 (campaign_id, contact_id, dispatch_round) 批量读取日志。
+func (m *MailModel) GetCampaignLogsByKeys(ctx context.Context, campaignID uint64, keys []CampaignLogKey) (map[CampaignLogKey]*MailLogEntity, error) {
+	out := make(map[CampaignLogKey]*MailLogEntity, len(keys))
+	if campaignID == 0 || len(keys) == 0 {
+		return out, nil
+	}
+	byRound := make(map[int][]uint64)
+	for _, k := range keys {
+		if k.ContactID == 0 || k.DispatchRound <= 0 {
+			continue
+		}
+		byRound[k.DispatchRound] = append(byRound[k.DispatchRound], k.ContactID)
+	}
+	for round, cids := range byRound {
+		var rows []*MailLogEntity
+		if err := m.tx(ctx).Model(&MailLogEntity{}).
+			Where("campaign_id = ? AND dispatch_round = ? AND contact_id IN ?", campaignID, round, cids).
+			Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			if r.ContactID == nil {
+				continue
+			}
+			out[CampaignLogKey{ContactID: *r.ContactID, DispatchRound: r.DispatchRound}] = r
+		}
+	}
+	return out, nil
+}
+
+// UpdateLogResultIfStatusTx 条件更新邮件日志状态，返回实际迁移行数（防并发/重投双计）。
+func (m *MailModel) UpdateLogResultIfStatusTx(ctx context.Context, tx *gorm.DB, id uint64, fromStatuses []string, fields map[string]any) (int64, error) {
+	if id == 0 || len(fromStatuses) == 0 || len(fields) == 0 {
+		return 0, nil
+	}
+	res := m.txOr(ctx, tx).Model(&MailLogEntity{}).
+		Where("id = ? AND status IN ?", id, fromStatuses).
+		Updates(fields)
+	return res.RowsAffected, res.Error
+}
+
+// LogFailureUpdate 描述一条入队/准备失败日志的回滚信息。
+type LogFailureUpdate struct {
+	LogID     uint64
+	ContactID uint64
+	ErrorKind string
+	Message   string
+}
+
+// MarkLogsEnqueueFailedBatch 在单个事务内把仍为 pending 的入队/准备失败子集回滚为 failed，
+// 仅按实际迁移的日志行数累加活动失败计数。
+func (m *MailModel) MarkLogsEnqueueFailedBatch(ctx context.Context, campaignID uint64, items []LogFailureUpdate) error {
+	if len(items) == 0 {
+		return nil
+	}
+	now := time.Now()
+	logIDs := make([]uint64, 0, len(items))
+	contactByLogID := make(map[uint64]uint64, len(items))
+	var kindExpr, msgExpr strings.Builder
+	kindArgs := make([]any, 0, len(items)*2)
+	msgArgs := make([]any, 0, len(items)*2)
+	kindExpr.WriteString("CASE id")
+	msgExpr.WriteString("CASE id")
+	for _, it := range items {
+		logIDs = append(logIDs, it.LogID)
+		if it.ContactID > 0 {
+			contactByLogID[it.LogID] = it.ContactID
+		}
+		ek := it.ErrorKind
+		if ek == "" {
+			ek = "enqueue"
+		}
+		kindExpr.WriteString(" WHEN ? THEN ?")
+		kindArgs = append(kindArgs, it.LogID, ek)
+		msgExpr.WriteString(" WHEN ? THEN ?")
+		msgArgs = append(msgArgs, it.LogID, it.Message)
+	}
+	kindExpr.WriteString(" END")
+	msgExpr.WriteString(" END")
+
+	return m.Transaction(ctx, func(tx *gorm.DB) error {
+		var updated []MailLogEntity
+		if err := m.txOr(ctx, tx).Model(&updated).
+			Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+			Where("id IN ? AND status = ?", logIDs, LogStatusPending).
+			Updates(map[string]any{
+				"status":        LogStatusFailed,
+				"error_kind":    gorm.Expr(kindExpr.String(), kindArgs...),
+				"error_message": gorm.Expr(msgExpr.String(), msgArgs...),
+			}).Error; err != nil {
+			return err
+		}
+		if len(updated) == 0 {
+			return nil
+		}
+		contactIDs := make([]uint64, 0, len(updated))
+		for _, lg := range updated {
+			if cid := contactByLogID[lg.ID]; cid > 0 {
+				contactIDs = append(contactIDs, cid)
+			}
+		}
+		if campaignID > 0 && len(contactIDs) > 0 {
+			if err := m.txOr(ctx, tx).Model(&MailCampaignRecipientEntity{}).
+				Where("campaign_id = ? AND contact_id IN ? AND status IN ?", campaignID, contactIDs, []string{"claimed", "enqueuing", "queued"}).
+				Updates(map[string]any{"status": "failed", "claim_token": "", "claimed_at": nil, "update_time": now}).Error; err != nil {
+				return err
+			}
+		}
+		if campaignID > 0 {
+			return m.IncrCampaignCountsTx(ctx, tx, campaignID, 0, len(updated))
+		}
+		return nil
+	})
+}
+
 func (m *MailModel) DeleteLogsBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
 	if limit < 1 {
 		return 0, nil
@@ -540,6 +783,43 @@ func (m *MailModel) CountSentSince(ctx context.Context, accountID uint64, since 
 		Where("account_id = ? AND sent_at >= ? AND status IN ?", accountID, since, []string{LogStatusSent, LogStatusDelivered}).
 		Count(&count).Error
 	return count, err
+}
+
+// AccountHealthStat 是单条 GROUP BY + FILTER 聚合出的账号健康统计。
+type AccountHealthStat struct {
+	AccountID uint64
+	Sent7     int64
+	Bounced7  int64
+	UsedToday int64
+}
+
+// AccountHealthStats 一次聚合多个账号的近 7 天发送/退信量与今日成功发送量。
+func (m *MailModel) AccountHealthStats(ctx context.Context, accountIDs []uint64, since7, dayStart time.Time) (map[uint64]AccountHealthStat, error) {
+	out := make(map[uint64]AccountHealthStat, len(accountIDs))
+	if len(accountIDs) == 0 {
+		return out, nil
+	}
+	var rows []AccountHealthStat
+	err := m.tx(ctx).Model(&MailLogEntity{}).
+		Select(
+			"account_id, "+
+				"COUNT(*) FILTER (WHERE create_time >= ?) AS sent7, "+
+				"COUNT(*) FILTER (WHERE create_time >= ? AND status = ? AND error_kind IN ?) AS bounced7, "+
+				"COUNT(*) FILTER (WHERE sent_at >= ? AND status IN ?) AS used_today",
+			since7,
+			since7, LogStatusFailed, []string{"permanent", "bounce"},
+			dayStart, []string{LogStatusSent, LogStatusDelivered},
+		).
+		Where("account_id IN ? AND (create_time >= ? OR sent_at >= ?)", accountIDs, since7, dayStart).
+		Group("account_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.AccountID] = r
+	}
+	return out, nil
 }
 
 // SentAndBounced24h 一次聚合出近 24 小时的发送量与退信量（退信以 contact 退信状态或 bounce 事件近似）。

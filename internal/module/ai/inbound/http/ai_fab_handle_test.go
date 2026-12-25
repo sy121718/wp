@@ -84,10 +84,10 @@ func (f fakeProviders) ListProviders(context.Context) ([]aidto.Provider, error) 
 func TestFabDefaultModelSkipsUnusable(t *testing.T) {
 	h := &Handle{providers: fakeProviders{list: []aidto.Provider{
 		{ProviderKey: "disabled", Status: 0, HasAPIKey: true, Protocol: aienums.ProtocolOpenAIChatCompletions, Models: []aidto.ModelEntry{{ID: "a"}}},
-		{ProviderKey: "nokey", Status: aiProviderEnabled, HasAPIKey: false, Protocol: aienums.ProtocolOpenAIChatCompletions, Models: []aidto.ModelEntry{{ID: "b"}}},
-		{ProviderKey: "unsupported", Status: aiProviderEnabled, HasAPIKey: true, Protocol: aienums.ProtocolAnthropicMessages, Models: []aidto.ModelEntry{{ID: "claude"}}},
-		{ProviderKey: "nomodels", Status: aiProviderEnabled, HasAPIKey: true, Protocol: aienums.ProtocolOpenAIChatCompletions},
-		{ProviderKey: "ok", Status: aiProviderEnabled, HasAPIKey: true, Protocol: aienums.ProtocolOpenAIChatCompletions, Models: []aidto.ModelEntry{{ID: "m-1"}}},
+		{ProviderKey: "nokey", Status: aienums.StatusEnabled, HasAPIKey: false, Protocol: aienums.ProtocolOpenAIChatCompletions, Models: []aidto.ModelEntry{{ID: "b"}}},
+		{ProviderKey: "unsupported", Status: aienums.StatusEnabled, HasAPIKey: true, Protocol: aienums.ProtocolAnthropicMessages, Models: []aidto.ModelEntry{{ID: "claude"}}},
+		{ProviderKey: "nomodels", Status: aienums.StatusEnabled, HasAPIKey: true, Protocol: aienums.ProtocolOpenAIChatCompletions},
+		{ProviderKey: "ok", Status: aienums.StatusEnabled, HasAPIKey: true, Protocol: aienums.ProtocolOpenAIChatCompletions, Models: []aidto.ModelEntry{{ID: "m-1"}}},
 	}}}
 	key, model, ok := h.defaultModel(context.Background())
 	if !ok || key != "ok" || model != "m-1" {

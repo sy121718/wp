@@ -299,7 +299,7 @@ func (s *Service) probeModelIDs(ctx context.Context, current *aimodel.AIProvider
 		return nil, ErrBaseURLRequired
 	}
 	endpoint := strings.TrimRight(baseURL, "/") + "/models"
-	if verr := validateURL(endpoint); verr != nil {
+	if verr := validateURL(ctx, endpoint); verr != nil {
 		return nil, verr
 	}
 	apiKey, derr := s.decryptSecret(current.APIKeyCipher)

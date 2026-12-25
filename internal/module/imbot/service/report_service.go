@@ -13,7 +13,6 @@ import (
 
 	aicontract "go_wp/internal/module/ai/contract"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	imbotcontract "go_wp/internal/module/imbot/contract"
 	imbotdto "go_wp/internal/module/imbot/dto"
 	imbotenums "go_wp/internal/module/imbot/enums"
 	imbotmodel "go_wp/internal/module/imbot/model"
@@ -339,10 +338,6 @@ func (s *Service) buildReportMarkdown(ctx context.Context, projectID, jobName, d
 			if sec := s.collectInventory(ctx, projectID, day); sec != nil {
 				sections = append(sections, sec)
 			}
-		default:
-			if sec := s.collectRegisteredSource(ctx, m, projectID, day); sec != nil {
-				sections = append(sections, sec)
-			}
 		}
 	}
 
@@ -432,26 +427,6 @@ func (s *Service) collectInventory(ctx context.Context, projectID, day string) *
 	}
 }
 
-func (s *Service) collectRegisteredSource(ctx context.Context, key, projectID, day string) *imbotdto.ReportSection {
-	s.srcMu.RLock()
-	var target imbotcontract.ReportSource
-	for _, src := range s.sources {
-		if src.Key() == key {
-			target = src
-			break
-		}
-	}
-	s.srcMu.RUnlock()
-	if target == nil {
-		return nil
-	}
-	sec, err := target.Collect(ctx, projectID, day, day)
-	if err != nil {
-		return nil
-	}
-	return sec
-}
-
 func (s *Service) summarizeWithAI(ctx context.Context, jobName, rawReport string) string {
 	if s.ai == nil {
 		return ""
@@ -460,15 +435,8 @@ func (s *Service) summarizeWithAI(ctx context.Context, jobName, rawReport string
 	if err != nil {
 		return ""
 	}
-	var providerKey, model string
-	for _, p := range providers {
-		if p.Status == 1 && p.HasAPIKey && len(p.Models) > 0 {
-			providerKey = p.ProviderKey
-			model = p.Models[0].ID
-			break
-		}
-	}
-	if providerKey == "" || model == "" {
+	providerKey, model, ok := aicontract.PickDefaultChatModel(providers, "", "")
+	if !ok {
 		return ""
 	}
 	res, err := s.ai.Chat(ctx, &aicontract.ChatReq{

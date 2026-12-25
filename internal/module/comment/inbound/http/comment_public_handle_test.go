@@ -56,7 +56,7 @@ func TestPublicListAndSubmit(t *testing.T) {
 	svc := &stubCommentService{
 		listResp: &commentdto.ListResp{Total: 1, Items: []commentdto.Item{{ID: 1, Body: "写得很清晰"}}},
 	}
-	h := NewHandle(svc, nil, nil)
+	h := NewHandle(svc, nil)
 
 	r := web.New(nil)
 	view.InstallOnRouter(r)

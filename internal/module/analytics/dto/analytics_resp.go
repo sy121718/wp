@@ -6,6 +6,11 @@ const (
 	SourceDetail = "detail"
 
 	SourceSummary = "summary"
+
+	// VisitorsMetricUnique 表示访客数为窗口内精确去重独立访客（COUNT(DISTINCT visitor_hash)）。
+	VisitorsMetricUnique = "unique"
+	// VisitorsMetricVisitorDays 表示窗口内存在已过期被清理的历史明细，跨天无法精确去重，退化为日访客求和（访客人日）。
+	VisitorsMetricVisitorDays = "visitor_days"
 )
 
 type DailyCount struct {
@@ -66,13 +71,16 @@ type SummaryResp struct {
 
 	Source string `json:"source"`
 
+	VisitorsMetric string `json:"visitorsMetric,omitempty"`
+
 	PathNextAfterViews int64  `json:"pathNextAfterViews"`
 	PathNextAfter      string `json:"pathNextAfter"`
 }
 
 // PathViewsResp 是按路径的浏览量结果（键为 path）。
 type PathViewsResp struct {
-	From  string
-	To    string
-	Paths map[string]PathCount
+	From           string
+	To             string
+	Paths          map[string]PathCount
+	VisitorsMetric string `json:"visitorsMetric,omitempty"`
 }

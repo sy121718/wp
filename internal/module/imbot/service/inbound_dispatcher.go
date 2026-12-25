@@ -370,6 +370,8 @@ func (s *Service) bumpSessionEpoch(key string) {
 	s.sessMu.Unlock()
 }
 
+const maxShortActions = 4096
+
 func (s *Service) registerShortAction(ctx context.Context, userID int64, actionID string) string {
 	code, err := generateReadableCode(6)
 	if err != nil {
@@ -380,6 +382,22 @@ func (s *Service) registerShortAction(ctx context.Context, userID int64, actionI
 	for k, v := range s.shortActions {
 		if !v.ExpiresAt.After(now) {
 			delete(s.shortActions, k)
+		}
+	}
+	if len(s.shortActions) >= maxShortActions {
+		oldestKey := ""
+		var oldestExp time.Time
+		for k, v := range s.shortActions {
+			if k == code {
+				continue
+			}
+			if oldestKey == "" || v.ExpiresAt.Before(oldestExp) {
+				oldestKey = k
+				oldestExp = v.ExpiresAt
+			}
+		}
+		if oldestKey != "" {
+			delete(s.shortActions, oldestKey)
 		}
 	}
 	s.shortActions[code] = shortActionEntry{

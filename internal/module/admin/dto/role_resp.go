@@ -18,15 +18,7 @@ type RoleListResp struct {
 	List       []RoleItem      `json:"list"`
 }
 
-type RoleDetailResp struct {
-	ID        uint64 `json:"id"`
-	RoleCode  string `json:"role_code"`
-	RoleName  string `json:"role_name"`
-	Status    int    `json:"status"`
-	IsSystem  int    `json:"is_system"`
-	SortOrder int    `json:"sort_order"`
-	Remark    string `json:"remark"`
-}
+type RoleDetailResp = RoleItem
 
 // RoleFormPageResp 是角色新建 / 编辑页的数据：Role 为 nil 表示新建。
 type RoleFormPageResp struct {

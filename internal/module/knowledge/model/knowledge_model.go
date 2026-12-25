@@ -3,13 +3,13 @@ package knowledgemodel
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 )
 
@@ -269,7 +269,7 @@ func (m *Model) SoftDelete(ctx context.Context, projectID, documentID string) (b
 
 // SearchChunks 用 tsv + pg_trgm 检索 current 版本分块。
 func (m *Model) SearchChunks(ctx context.Context, projectID, query string, limit int) ([]SearchHit, error) {
-	pattern := "%" + escapeLike(query) + "%"
+	pattern := "%" + database.EscapeLikePattern(query) + "%"
 	var rows []SearchHit
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Table("kb_chunks AS c").
@@ -285,13 +285,6 @@ func (m *Model) SearchChunks(ctx context.Context, projectID, query string, limit
 			Limit(limit).Scan(&rows).Error
 	})
 	return rows, err
-}
-
-func escapeLike(value string) string {
-	value = strings.ReplaceAll(value, `\`, `\\`)
-	value = strings.ReplaceAll(value, "%", `\%`)
-	value = strings.ReplaceAll(value, "_", `\_`)
-	return value
 }
 
 // EmbeddingSpace 是工程向量空间。

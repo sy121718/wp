@@ -6,6 +6,7 @@ import (
 	"database/sql/driver"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"time"
 
 	"gorm.io/gorm"
@@ -231,10 +232,47 @@ func (m *Model) LatestCollection(ctx context.Context, projectID, provider, kind 
 
 // GSCRows 读取批次行。
 func (m *Model) GSCRows(ctx context.Context, projectID string, collectionID int64) ([]GSCRow, error) {
+	return m.GSCRowsLimited(ctx, projectID, collectionID, 0)
+}
+
+// GSCRowsLimited 读取批次行（limit > 0 时下推 LIMIT）。
+func (m *Model) GSCRowsLimited(ctx context.Context, projectID string, collectionID int64, limit int) ([]GSCRow, error) {
 	var rows []GSCRow
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND collection_id = ?", projectID, collectionID).
-			Order("row_index ASC").Find(&rows).Error
+		q := tx.Where("project_id = ? AND collection_id = ?", projectID, collectionID).
+			Order("row_index ASC")
+		if limit > 0 {
+			q = q.Limit(limit)
+		}
+		return q.Find(&rows).Error
+	})
+	return rows, err
+}
+
+// TopGSCRows 按点击降序返回指定维度非空的前 N 条 GSC 行（维度列严格白名单）。
+func (m *Model) TopGSCRows(ctx context.Context, projectID string, collectionID int64, kind string, limit int) ([]GSCRow, error) {
+	var col string
+	switch kind {
+	case "query":
+		col = "query"
+	case "page":
+		col = "page"
+	case "country":
+		col = "country"
+	case "device":
+		col = "device"
+	default:
+		return nil, fmt.Errorf("seo: invalid gsc dimension %q", kind)
+	}
+	if limit <= 0 {
+		limit = 10
+	}
+	var rows []GSCRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND collection_id = ? AND "+col+" IS NOT NULL AND "+col+" <> ''", projectID, collectionID).
+			Order("clicks DESC NULLS LAST, row_index ASC").
+			Limit(limit).
+			Find(&rows).Error
 	})
 	return rows, err
 }
@@ -245,6 +283,21 @@ func (m *Model) GA4Rows(ctx context.Context, projectID string, collectionID int6
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Where("project_id = ? AND collection_id = ?", projectID, collectionID).
 			Order("row_index ASC").Find(&rows).Error
+	})
+	return rows, err
+}
+
+// TopGA4LandingRows 按 sessions 降序返回 landingPage 非空的前 N 条 GA4 行。
+func (m *Model) TopGA4LandingRows(ctx context.Context, projectID string, collectionID int64, limit int) ([]GA4Row, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	var rows []GA4Row
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND collection_id = ? AND COALESCE(dimensions->>'landingPage', '') <> ''", projectID, collectionID).
+			Order("CASE WHEN jsonb_typeof(metrics->'sessions') = 'number' THEN (metrics->>'sessions')::double precision ELSE 0 END DESC, row_index ASC").
+			Limit(limit).
+			Find(&rows).Error
 	})
 	return rows, err
 }

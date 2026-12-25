@@ -42,6 +42,7 @@ type AnalyticsModule struct {
 // NewAnalyticsModule 构造 analytics 服务。
 func NewAnalyticsModule(d AnalyticsDeps) *AnalyticsModule {
 	svc := analyticsservice.NewService(d.Platform.DB, d.Projects, d.Pepper)
+	svc.LinkSites(d.Sites)
 	return &AnalyticsModule{
 		Service:          svc,
 		platform:         d.Platform,

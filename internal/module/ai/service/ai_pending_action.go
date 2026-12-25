@@ -179,7 +179,9 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 		finalStatus = "failed"
 		rawResp = *jsonErrorString(execErr.Error())
 	}
-	if merr := s.model.MarkFinished(ctx, actionUID, finalStatus, &rawResp, time.Now().UTC()); merr != nil {
+	finCtx, finCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer finCancel()
+	if merr := s.model.MarkFinished(finCtx, actionUID, finalStatus, &rawResp, time.Now().UTC()); merr != nil {
 		logger.SceneCtx("ai", ctx).With("action_uid", actionUID).Error(merr, "记录 AI 待确认动作结果失败")
 	}
 	if execErr != nil {

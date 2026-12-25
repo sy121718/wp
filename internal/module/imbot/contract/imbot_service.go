@@ -27,20 +27,10 @@ type BridgePort interface {
 	CloseDedicatedRoom(ctx context.Context, botID, chatID string) error
 }
 
-// ReportSource 允许其他模块向 imbot 注册自定义数据汇报指标分段。
-type ReportSource interface {
-	Key() string
-	Collect(ctx context.Context, projectID, from, to string) (*ReportSection, error)
-}
-
-// AlertSender 允许业务模块通过已配置的 IM 机器人发送实时业务告警。
-type AlertSender interface {
-	SendAlert(ctx context.Context, req AlertReq) error
-}
-
 // Service 是 imbot 模块对外暴露的窄契约接口。
 type Service interface {
-	AlertSender
+	// SendAlert 通过已配置的 IM 机器人发送实时业务告警。
+	SendAlert(ctx context.Context, req AlertReq) error
 	ListBots(ctx context.Context) ([]BotResp, error)
 	ListDeliveryLogs(ctx context.Context, projectID string, page, limit int) (pagination.Result[*DeliveryLogResp], error)
 }

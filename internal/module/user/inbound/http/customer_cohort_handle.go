@@ -294,7 +294,10 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 
 // customerRfmScoreSeries 把 R / F / M 三维度各分值的客户数排成折线序列（分值 1 → 5 升序）。
 func customerRfmScoreSeries(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowResp {
-	rows := userservice.CustomerRfmScoreRows(res)
+	if res == nil || len(res.ScoreRows) == 0 {
+		return nil
+	}
+	rows := toUserRfmScoreRows(res.ScoreRows)
 	out := make([]*userdto.RfmScoreRowResp, 0, len(rows))
 	for i := len(rows) - 1; i >= 0; i-- {
 		out = append(out, rows[i])

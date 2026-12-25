@@ -54,7 +54,7 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(17)); c.Next() })
-			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(stub, nil, nil).Review)
+			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(stub, nil).Review)
 			if err := r.Group("/api/comment/review").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -95,7 +95,7 @@ func TestCommentReviewRejectsInvalidForm(t *testing.T) {
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(svc, nil, nil).Review)
+			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(svc, nil).Review)
 			if err := r.Group("/api/comment/review").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -117,7 +117,7 @@ func TestCommentReviewHidesInternalError(t *testing.T) {
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}, nil, nil).Review)
+	r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}, nil).Review)
 	if err := r.Group("/api/comment/review").BindViews(); err != nil {
 		t.Fatal(err)
 	}

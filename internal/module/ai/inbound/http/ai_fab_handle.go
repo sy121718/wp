@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
+	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
@@ -28,9 +29,7 @@ const fabInputLimit = 4000
 
 const fabContextQueryLimit = 300
 
-const aiProviderEnabled = 1
-
-// defaultModel 选出第一个可用供应商及其首个模型，供悬浮提问直接发问。
+// defaultModel 选出第一个可用供应商及其首个对话模型，供悬浮提问直接发问。
 func (h *Handle) defaultModel(ctx context.Context) (providerKey, model string, ok bool) {
 	if h.providers == nil {
 		return "", "", false
@@ -39,18 +38,7 @@ func (h *Handle) defaultModel(ctx context.Context) (providerKey, model string, o
 	if err != nil {
 		return "", "", false
 	}
-	for _, p := range list {
-		if p.Status != aiProviderEnabled || !p.HasAPIKey || !aienums.IsSupportedProtocol(p.Protocol) || len(p.Models) == 0 {
-			continue
-		}
-		key := strings.TrimSpace(p.ProviderKey)
-		id := strings.TrimSpace(p.Models[0].ID)
-		if key == "" || id == "" {
-			continue
-		}
-		return key, id, true
-	}
-	return "", "", false
+	return aicontract.PickDefaultChatModel(list, "", "")
 }
 
 // composeFabInput 把发起页面上下文拼在问题前面；没有上下文时原样返回问题。
@@ -135,8 +123,10 @@ type fabAsk struct {
 }
 
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
-func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
-	res, err := h.sessions.SendMessageStream(c.Request().Context(), aidto.SendMessageReq{
+func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk) bool) {
+	streamCtx, cancel := context.WithCancel(c.Request().Context())
+	defer cancel()
+	res, err := h.sessions.SendMessageStream(streamCtx, aidto.SendMessageReq{
 		SessionKey:       fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
 		ProviderKey:      providerKey,
 		Model:            model,
@@ -147,12 +137,14 @@ func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model str
 		ImageLabels:      ask.labels,
 		UserID:           userID(c),
 	}, func(ev aiservice.StreamEvent) {
-		flush(aidto.FabStreamChunk{
+		if !flush(aidto.FabStreamChunk{
 			Kind:          ev.Kind,
 			Text:          ev.Text,
 			ActionConfirm: ev.ActionConfirm,
 			Preview:       ev.Preview,
-		})
+		}) {
+			cancel()
+		}
 	})
 	if err != nil {
 		flush(aidto.FabStreamChunk{Kind: "error", Text: fabMsgText(c, aienums.MsgFabFailed)})
@@ -165,8 +157,8 @@ func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model str
 	})
 }
 
-// fabStreamFlusher 先写出 SSE 响应头，再返回逐条推送的函数。
-func fabStreamFlusher(c *web.Ctx) func(aidto.FabStreamChunk) {
+// fabStreamFlusher 先写出 SSE 响应头，再返回逐条推送的函数；写出失败时返回 false 以便取消上游流。
+func fabStreamFlusher(c *web.Ctx) func(aidto.FabStreamChunk) bool {
 	c.Writer().Header().Set("Content-Type", "text/event-stream")
 	c.Writer().Header().Set("Cache-Control", "no-cache")
 	c.Writer().Header().Set("Connection", "keep-alive")
@@ -174,15 +166,16 @@ func fabStreamFlusher(c *web.Ctx) func(aidto.FabStreamChunk) {
 	c.Writer().WriteHeader(http.StatusOK)
 	_ = web.Flush(c.Writer())
 
-	return func(chunk aidto.FabStreamChunk) {
+	return func(chunk aidto.FabStreamChunk) bool {
 		payload, err := json.Marshal(chunk)
 		if err != nil {
-			return
+			return true
 		}
 		if _, werr := c.Writer().Write([]byte("data: " + string(payload) + "\n\n")); werr != nil {
-			return
+			return false
 		}
 		_ = web.Flush(c.Writer())
+		return true
 	}
 }
 

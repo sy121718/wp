@@ -266,8 +266,13 @@ func (s *Service) GetCustomer(ctx context.Context, customerID uint64) (res *user
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	e, gerr := s.m.GetByID(ctx, customerID)
-	if gerr != nil || e == nil {
-
+	if gerr != nil {
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil, userenums.Err(userenums.ErrUserNotFound)
+		}
+		return nil, gerr
+	}
+	if e == nil {
 		return nil, userenums.Err(userenums.ErrUserNotFound)
 	}
 	return toCustomerResp(e, time.Now()), nil
@@ -283,7 +288,13 @@ func (s *Service) SetCustomerStatus(ctx context.Context, req *userdto.CustomerSt
 		return nil, userenums.Err(userenums.ErrCustomerStatusInvalid)
 	}
 	e, gerr := s.m.GetByID(ctx, req.CustomerID)
-	if gerr != nil || e == nil {
+	if gerr != nil {
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil, userenums.Err(userenums.ErrUserNotFound)
+		}
+		return nil, gerr
+	}
+	if e == nil {
 		return nil, userenums.Err(userenums.ErrUserNotFound)
 	}
 	// 待激活账号尚未完成邮箱验证，禁止后台直接改状态绕过验证并遗留有效激活码。
@@ -321,7 +332,13 @@ func (s *Service) UnlockCustomer(ctx context.Context, req *userdto.CustomerUnloc
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	e, gerr := s.m.GetByID(ctx, req.CustomerID)
-	if gerr != nil || e == nil {
+	if gerr != nil {
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil, userenums.Err(userenums.ErrUserNotFound)
+		}
+		return nil, gerr
+	}
+	if e == nil {
 		return nil, userenums.Err(userenums.ErrUserNotFound)
 	}
 	now := time.Now()
@@ -413,15 +430,19 @@ func (s *Service) BulkSetCustomerStatus(ctx context.Context, req *userdto.Custom
 				return facing.WithStatus(userenums.Err(userenums.ErrCustomerStatusInvalid), http.StatusConflict)
 			}
 		}
+		toUpdate := make([]uint64, 0, len(locked))
 		for i := range locked {
 			if locked[i].Status == status {
 				continue
 			}
-			if uerr := s.m.UpdateFieldsTx(ctx, tx, locked[i].ID, map[string]any{"status": status}); uerr != nil {
+			toUpdate = append(toUpdate, locked[i].ID)
+		}
+		if len(toUpdate) > 0 {
+			if uerr := s.m.UpdateFieldsByIDsTx(ctx, tx, toUpdate, map[string]any{"status": status}); uerr != nil {
 				return uerr
 			}
 			if status == usermodel.UserStatusDisabled {
-				disabled = append(disabled, locked[i].ID)
+				disabled = append(disabled, toUpdate...)
 			}
 		}
 		return nil
@@ -444,23 +465,18 @@ func (s *Service) BulkUnlockCustomers(ctx context.Context, req *userdto.Customer
 	}
 	ids := utils.MergePositive(uint64(0), req.IDs)
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		locked, missing, lerr := s.lockCustomersTx(ctx, tx, ids)
+		_, missing, lerr := s.lockCustomersTx(ctx, tx, ids)
 		if lerr != nil {
 			return lerr
 		}
 		if len(missing) > 0 {
 			return newCustomerBatchError(ids, missing)
 		}
-		for i := range locked {
-			if uerr := s.m.UpdateFieldsTx(ctx, tx, locked[i].ID, map[string]any{
-				"login_failure_count": 0,
-				"locked_until_time":   nil,
-				"last_failure_time":   nil,
-			}); uerr != nil {
-				return uerr
-			}
-		}
-		return nil
+		return s.m.UpdateFieldsByIDsTx(ctx, tx, ids, map[string]any{
+			"login_failure_count": 0,
+			"locked_until_time":   nil,
+			"last_failure_time":   nil,
+		})
 	})
 }
 

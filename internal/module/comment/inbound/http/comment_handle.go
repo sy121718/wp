@@ -20,16 +20,12 @@ type Handle struct {
 	// projects 只在后台评论页的工程筛选里用到；未接工程读口时为 nil。
 	projects commentProjectLister
 
-	// lookup 把「评论对象关键词」解析成实体 id；未装配时筛选只按 id 精确匹配。
-	lookup commentcontract.EntityLookup
-
 	// pepper 是访客来源 IP 哈希盐（app.secret）。
 	pepper string
 }
 
-func NewHandle(svc commentcontract.CommentService, projects commentProjectLister,
-	lookup commentcontract.EntityLookup) *Handle {
-	return &Handle{svc: svc, projects: projects, lookup: lookup}
+func NewHandle(svc commentcontract.CommentService, projects commentProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects}
 }
 
 func (h *Handle) AdminList(c *web.Ctx) (any, error) {

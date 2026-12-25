@@ -93,7 +93,7 @@ func TestSummarySiteIsolationAndProjectDedupUV(t *testing.T) {
 	if err := m.RollupDay(ctx, projectID, day, day, dayEnd); err != nil {
 		t.Fatalf("RollupDay 失败: %v", err)
 	}
-	if err := m.RollupSiteDay(ctx, projectID, day, day, dayEnd); err != nil {
+	if err := m.RollupSiteDay(ctx, projectID, []string{siteA, siteB}, day, day, dayEnd); err != nil {
 		t.Fatalf("RollupSiteDay 失败: %v", err)
 	}
 

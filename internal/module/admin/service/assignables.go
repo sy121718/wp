@@ -1,33 +1,23 @@
-// Package assignables 把管理员与角色目录适配成业务模块的「可分配主体」读口。
-package assignables
+package adminservice
 
 import (
 	"context"
 	"strconv"
 	"strings"
 
-	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/pkg/assignment"
 )
 
-// Source 实现业务模块的分配候选读口。
-type Source struct {
-	svc *adminservice.Service
-}
-
-// New 构造管理员/角色候选源。
-func New(svc *adminservice.Service) *Source { return &Source{svc: svc} }
-
 // AssignableSubjects 返回启用的管理员与角色（单次轻量只读查询，不走分页循环）。
-func (s *Source) AssignableSubjects(ctx context.Context) ([]assignment.CatalogEntry, error) {
-	if s == nil || s.svc == nil {
+func (s *Service) AssignableSubjects(ctx context.Context) ([]assignment.CatalogEntry, error) {
+	if s == nil {
 		return nil, nil
 	}
-	admins, err := s.svc.ListAssignableAdmins(ctx)
+	admins, err := s.ListAssignableAdmins(ctx)
 	if err != nil {
 		return nil, err
 	}
-	roles, err := s.svc.ListAssignableRoles(ctx)
+	roles, err := s.ListAssignableRoles(ctx)
 	if err != nil {
 		return nil, err
 	}

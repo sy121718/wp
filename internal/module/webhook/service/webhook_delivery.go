@@ -63,9 +63,34 @@ func (s *Service) RetryDelivery(ctx context.Context, id uint64) (err error) {
 		return webhookenums.Err(webhookenums.ErrDeliveryNotFailed)
 	}
 
-	switched, uerr := s.m.MarkDeliveryRetryable(ctx, id, time.Now())
-	if uerr != nil {
-		return uerr
+	var (
+		switched     bool
+		enqueuedInTx bool
+	)
+	if terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var uerr error
+		switched, uerr = s.m.MarkDeliveryRetryableTx(ctx, tx, id, time.Now())
+		if uerr != nil {
+			return uerr
+		}
+		if !switched {
+			return nil
+		}
+		if !queue.IsInited() {
+			return errors.New("队列未启用，无法异步投递 webhook")
+		}
+		eerr := queue.EnqueueTx(ctx, tx, TaskWebhookDeliver, WebhookDeliverPayload{DeliveryID: id},
+			queue.WithQueue("default"), queue.WithMaxRetry(3))
+		if eerr == nil {
+			enqueuedInTx = true
+			return nil
+		}
+		if errors.Is(eerr, queue.ErrTxEnqueueUnsupported) {
+			return nil
+		}
+		return fmt.Errorf("webhook 重试事务入队失败（delivery_id=%d）: %w", id, eerr)
+	}); terr != nil {
+		return terr
 	}
 	if !switched {
 		if cur, gerr := s.m.GetDelivery(ctx, id); gerr == nil && cur != nil && cur.Status == webhookenums.DeliveryStatusPending {
@@ -73,7 +98,9 @@ func (s *Service) RetryDelivery(ctx context.Context, id uint64) (err error) {
 		}
 		return webhookenums.Err(webhookenums.ErrDeliveryNotFailed)
 	}
-
+	if enqueuedInTx {
+		return nil
+	}
 	return enqueueWebhookDeliver(WebhookDeliverPayload{DeliveryID: id})
 }
 
@@ -239,7 +266,7 @@ const deliverLease = 5 * time.Minute
 
 func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err error) {
 	at := time.Now()
-	claimed, cerr := s.m.ClaimDelivery(ctx, deliveryID, deliverLease, at)
+	claimed, claimTime, cerr := s.m.ClaimDelivery(ctx, deliveryID, deliverLease, at)
 	if cerr != nil {
 		return cerr
 	}
@@ -255,7 +282,7 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 		// 使用不被上层取消的独立超时上下文回退认领状态，防止投递行滞留 delivering。
 		releaseCtx, cancelRelease := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancelRelease()
-		if rerr := s.m.ReleaseDeliveryClaim(releaseCtx, deliveryID, time.Now()); rerr != nil {
+		if rerr := s.m.ReleaseDeliveryClaim(releaseCtx, deliveryID, claimTime, time.Now()); rerr != nil {
 			logger.Scene("webhook").With("delivery_id", deliveryID).
 				Error(rerr, "webhook 投递认领回退失败（该行会停在 delivering 直到租约过期）")
 		}
@@ -309,7 +336,7 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 	// 使用独立超时上下文回写投递结果，避免请求超时或取消后行状态卡在 delivering 导致重复外发。
 	settleCtx, cancelSettle := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancelSettle()
-	affected, uerr := s.m.MarkDeliveryResult(settleCtx, d.ID, finalStatus, respStatus, lastErr, settledAt)
+	affected, uerr := s.m.MarkDeliveryResult(settleCtx, d.ID, claimTime, finalStatus, respStatus, lastErr, settledAt)
 	if uerr != nil {
 		return errors.Join(uerr, deliverErr)
 	}

@@ -71,8 +71,6 @@ var (
 	ErrWebhookURLDenied = webhookenums.Err(webhookenums.ErrURLDenied)
 )
 
-func isForbiddenIP(ip net.IP) bool { return ssrf.IsForbiddenIP(ip) }
-
 func dialWebhookContext(ctx context.Context, network, address string) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, DialTimeout)
 	defer cancel()
@@ -86,7 +84,7 @@ func dialWebhookContext(ctx context.Context, network, address string) (net.Conn,
 	}
 
 	for _, addr := range ips {
-		if isForbiddenIP(addr.IP) || addr.Zone != "" {
+		if ssrf.IsForbiddenIP(addr.IP) || addr.Zone != "" {
 			return nil, ErrWebhookURLDenied
 		}
 	}
@@ -125,7 +123,7 @@ func validateWebhookURL(raw string) (err error) {
 		return ErrWebhookURLNoIP
 	}
 	for _, addr := range ips {
-		if isForbiddenIP(addr.IP) || addr.Zone != "" {
+		if ssrf.IsForbiddenIP(addr.IP) || addr.Zone != "" {
 			return ErrWebhookURLDenied
 		}
 	}

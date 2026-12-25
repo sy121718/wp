@@ -92,7 +92,7 @@ func (h *Handle) fillCommentPageOptions(d *commentsPageData) {
 }
 
 func (h *Handle) fillCommentPageRows(ctx context.Context, d *commentsPageData, query *commentdto.CommentsPageQueryReq) error {
-	req, err := commentservice.ReviewFilter(ctx, h.lookup, d.SelectedProject, query)
+	req, err := commentservice.ReviewFilter(ctx, d.SelectedProject, query)
 	if err != nil || req == nil {
 		return err
 	}

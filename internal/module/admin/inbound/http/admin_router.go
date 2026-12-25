@@ -8,7 +8,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
 	admintasks "go_wp/internal/module/admin/inbound/tasks"
-	admindatarules "go_wp/internal/module/admin/outbound/datarules"
 	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -297,7 +296,7 @@ func (m *AdminModule) Setup() {
 		return
 	}
 	p := m.platform
-	admindatarules.Bootstrap(m.Service, m.platform.DB)
+	m.Service.BootstrapDataRules(m.platform.DB)
 	SetupRoutes(p, m.Service, m.devMode)
 }
 

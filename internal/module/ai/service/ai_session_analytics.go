@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
-	"gorm.io/gorm"
 	"slices"
 	"strconv"
 	"strings"
@@ -328,11 +327,6 @@ type ToolCallRecorder struct {
 }
 
 func NewToolCallRecorder(w ToolCallLogWriter) *ToolCallRecorder { return &ToolCallRecorder{w: w} }
-
-// NewToolCallLogRecorder 由 db 直接构造记录器（启动层只传 db）。
-func NewToolCallLogRecorder(db *gorm.DB) *ToolCallRecorder {
-	return NewToolCallRecorder(aimodel.NewToolCallLogModel(db))
-}
 
 // ToolCallRecord 是一次工具调用的记录事实（调用方不构造 model 实体）。
 type ToolCallRecord struct {

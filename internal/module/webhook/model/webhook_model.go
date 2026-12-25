@@ -96,7 +96,7 @@ func (m *WebhookModel) GetDelivery(ctx context.Context, id uint64) (e *WebhookDe
 	return e, err
 }
 
-func (m *WebhookModel) ClaimDelivery(ctx context.Context, id uint64, lease time.Duration, at time.Time) (bool, error) {
+func (m *WebhookModel) ClaimDelivery(ctx context.Context, id uint64, lease time.Duration, at time.Time) (bool, time.Time, error) {
 	at = at.Truncate(time.Microsecond)
 
 	res := m.tx(ctx).Model(&WebhookDeliveryEntity{}).
@@ -107,21 +107,21 @@ func (m *WebhookModel) ClaimDelivery(ctx context.Context, id uint64, lease time.
 			"status":      webhookenums.DeliveryStatusDelivering,
 			"update_time": at,
 		})
-	return res.RowsAffected > 0, res.Error
+	return res.RowsAffected > 0, at, res.Error
 }
 
-func (m *WebhookModel) ReleaseDeliveryClaim(ctx context.Context, id uint64, at time.Time) error {
+func (m *WebhookModel) ReleaseDeliveryClaim(ctx context.Context, id uint64, claimTime, at time.Time) error {
 	return m.tx(ctx).Model(&WebhookDeliveryEntity{}).
-		Where("id = ? AND status = ?", id, webhookenums.DeliveryStatusDelivering).
+		Where("id = ? AND status = ? AND update_time = ?", id, webhookenums.DeliveryStatusDelivering, claimTime.Truncate(time.Microsecond)).
 		Updates(map[string]any{
 			"status":      webhookenums.DeliveryStatusPending,
 			"update_time": at.Truncate(time.Microsecond),
 		}).Error
 }
 
-func (m *WebhookModel) MarkDeliveryResult(ctx context.Context, id uint64, status string, responseStatus int, lastErr string, at time.Time) (bool, error) {
+func (m *WebhookModel) MarkDeliveryResult(ctx context.Context, id uint64, claimTime time.Time, status string, responseStatus int, lastErr string, at time.Time) (bool, error) {
 	res := m.tx(ctx).Model(&WebhookDeliveryEntity{}).
-		Where("id = ? AND status = ?", id, webhookenums.DeliveryStatusDelivering).
+		Where("id = ? AND status = ? AND update_time = ?", id, webhookenums.DeliveryStatusDelivering, claimTime.Truncate(time.Microsecond)).
 		Updates(map[string]any{
 			"status":          status,
 			"attempts":        gorm.Expr("attempts + 1"),
@@ -133,7 +133,11 @@ func (m *WebhookModel) MarkDeliveryResult(ctx context.Context, id uint64, status
 }
 
 func (m *WebhookModel) MarkDeliveryRetryable(ctx context.Context, id uint64, at time.Time) (bool, error) {
-	res := m.tx(ctx).Model(&WebhookDeliveryEntity{}).
+	return m.MarkDeliveryRetryableTx(ctx, m.db, id, at)
+}
+
+func (m *WebhookModel) MarkDeliveryRetryableTx(ctx context.Context, tx *gorm.DB, id uint64, at time.Time) (bool, error) {
+	res := tx.WithContext(ctx).Model(&WebhookDeliveryEntity{}).
 		Where("id = ? AND status = ?", id, webhookenums.DeliveryStatusFailed).
 		Updates(map[string]any{
 			"status":      webhookenums.DeliveryStatusPending,

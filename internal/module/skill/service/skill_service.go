@@ -16,6 +16,7 @@ import (
 	skillenums "go_wp/internal/module/skill/enums"
 	skillmodel "go_wp/internal/module/skill/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"gorm.io/gorm"
 )
 
@@ -174,7 +175,11 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 	if runErr != nil {
 		run.Status = "failed"
 		run.Error = "skill_failed"
-		_ = s.m.FinishRun(ctx, projectID, run)
+		finCtx, finCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		if ferr := s.m.FinishRun(finCtx, projectID, run); ferr != nil {
+			logger.SceneCtx("skill", ctx).With("run_id", run.ID).Error(ferr, "记录技能失败终态失败")
+		}
+		finCancel()
 		return nil, runErr
 	}
 	result, _ := json.Marshal(map[string]any{"hits": hits})
@@ -182,7 +187,10 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 	run.Status = "completed"
 	run.Result = skillmodel.RawJSON(result)
 	run.Evidence = skillmodel.RawJSON(evidence)
-	if err := s.m.FinishRun(ctx, projectID, run); err != nil {
+	finCtx, finCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	err = s.m.FinishRun(finCtx, projectID, run)
+	finCancel()
+	if err != nil {
 		return nil, err
 	}
 	return &skilldto.SkillRunResp{RunID: run.ID, Skill: skillKey, Status: run.Status, Hits: hits}, nil

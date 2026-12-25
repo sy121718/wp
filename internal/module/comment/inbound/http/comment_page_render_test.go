@@ -76,7 +76,7 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	h := NewHandle(svc, projects, nil)
+	h := NewHandle(svc, projects)
 	engine.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage)
 	if err := engine.Group("/admin/comments").BindViews(); err != nil {
 		t.Fatal(err)
@@ -196,19 +196,12 @@ func TestCommentsPageRendersWithoutProjects(t *testing.T) {
 	}
 }
 
-type failedEntityLookup struct{ err error }
-
-func (f failedEntityLookup) MatchEntityIDs(context.Context, string, string, string, int) ([]string, error) {
-	return nil, f.err
-}
-
 func TestCommentsPageRejectsLoadFailure(t *testing.T) {
 	err := errors.New(`pq: relation "comments" does not exist`)
 	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}
 	for name, h := range map[string]*Handle{
-		"projects": NewHandle(pageFixture(), stubProjects{err: err}, nil),
-		"list":     NewHandle(&stubCommentSvc{err: err}, projects, nil),
-		"lookup":   NewHandle(pageFixture(), projects, failedEntityLookup{err}),
+		"projects": NewHandle(pageFixture(), stubProjects{err: err}),
+		"list":     NewHandle(&stubCommentSvc{err: err}, projects),
 	} {
 		t.Run(name, func(t *testing.T) {
 			engine := web.New(nil)
@@ -221,9 +214,6 @@ func TestCommentsPageRejectsLoadFailure(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 			path := "/admin/comments"
-			if name == "lookup" {
-				path += "?entityKw=one"
-			}
 			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 			body := rec.Body.String()
 			if rec.Code != 500 || strings.Contains(body, "relation") || strings.Contains(body, "这条评论在等审核") || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(body, "</html>") {
@@ -235,7 +225,7 @@ func TestCommentsPageRejectsLoadFailure(t *testing.T) {
 
 func TestCommentsExportRejectsInvalidSelection(t *testing.T) {
 	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1"}}}
-	h := NewHandle(pageFixture(), projects, nil)
+	h := NewHandle(pageFixture(), projects)
 	r := web.New(nil)
 	r.GET("/admin/comments/export", h.CommentsExport)
 	for _, ids := range []string{"", "bad", "0", "-1", "12,bad", "12&ids=bad", "12,"} {

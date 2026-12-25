@@ -146,8 +146,7 @@ var (
 	ErrURLDenied            = aienums.Err(aienums.ErrURLDenied)
 )
 
-// isForbiddenIP 纯 IP 禁用判定复用 pkg/ssrf（与 webhook / mail 回调节点同一判据）。
-func isForbiddenIP(ip net.IP) bool { return ssrf.IsForbiddenIP(ip) }
+// isForbiddenIP 判定已直调 ssrf.IsForbiddenIP（与 webhook / mail 回调节点同一判据）。
 
 func dialAIContext(ctx context.Context, network, address string) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, DialTimeout)
@@ -162,7 +161,7 @@ func dialAIContext(ctx context.Context, network, address string) (net.Conn, erro
 	}
 
 	for _, addr := range ips {
-		if isForbiddenIP(addr.IP) || addr.Zone != "" {
+		if ssrf.IsForbiddenIP(addr.IP) || addr.Zone != "" {
 			return nil, ErrURLDenied
 		}
 	}
@@ -212,21 +211,24 @@ func validateBaseURLScheme(raw string) error {
 // validateAIURL 执行请求前的 URL 预检。
 // 注：dialAIContext 独立完成「先解析校验（含 Zone != ""）再直拨已校验 IP」防 DNS 重绑定，
 // 因需保持包内 ErrURLDenied/ErrURLUnresolvable 错误契约与 lookupIP 测试桩，未直接替换为 httpclient.SafeDialContext（BUG-490）。
-func validateAIURL(raw string) (err error) {
+func validateAIURL(ctx context.Context, raw string) (err error) {
 	if err = validateBaseURLScheme(raw); err != nil {
 		return err
 	}
 	u, _ := url.Parse(raw)
 	host := u.Hostname()
 
-	ctx, cancel := context.WithTimeout(context.Background(), DialTimeout)
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, DialTimeout)
 	defer cancel()
-	ips, lerr := lookupIP(net.DefaultResolver, ctx, host)
+	ips, lerr := lookupIP(net.DefaultResolver, lookupCtx, host)
 	if lerr != nil || len(ips) == 0 {
 		return ErrURLUnresolvable
 	}
 	for _, addr := range ips {
-		if isForbiddenIP(addr.IP) || addr.Zone != "" {
+		if ssrf.IsForbiddenIP(addr.IP) || addr.Zone != "" {
 			return ErrURLDenied
 		}
 	}
@@ -409,7 +411,7 @@ func (s *Service) buildProtocolRequest(ctx context.Context, provider *aimodel.AI
 		return nil, perr
 	}
 	endpoint := strings.TrimRight(baseURL, "/") + rel
-	if verr := validateURL(endpoint); verr != nil {
+	if verr := validateURL(ctx, endpoint); verr != nil {
 		return nil, verr
 	}
 	body, berr := buildProtocolBody(provider.Protocol, in.Model, in.Messages, in.Tools, in.MaxOutputTokens, in.Stream)

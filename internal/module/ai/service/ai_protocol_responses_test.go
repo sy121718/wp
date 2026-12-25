@@ -232,7 +232,7 @@ func TestBuildProtocolBody_RejectsUnimplemented(t *testing.T) {
 
 func TestBuildProtocolRequest_UnknownProtocolDoesNotFallBack(t *testing.T) {
 	origValidate := validateURL
-	validateURL = func(string) error { return nil }
+	validateURL = func(context.Context, string) error { return nil }
 	defer func() { validateURL = origValidate }()
 
 	svc := &Service{}
@@ -308,7 +308,7 @@ func TestProviderHeaders_NilWhenAbsent(t *testing.T) {
 
 func TestBuildProtocolRequest_AssemblesResponsesEndpoint(t *testing.T) {
 	origValidate := validateURL
-	validateURL = func(string) error { return nil }
+	validateURL = func(context.Context, string) error { return nil }
 	defer func() { validateURL = origValidate }()
 	origUUID := newHeaderUUID
 	newHeaderUUID = func() string { return "sess-1" }
@@ -343,7 +343,7 @@ func TestBuildProtocolRequest_AssemblesResponsesEndpoint(t *testing.T) {
 
 func TestBuildProtocolRequest_HeadersOnlyFromProviderConfig(t *testing.T) {
 	origValidate := validateURL
-	validateURL = func(string) error { return nil }
+	validateURL = func(context.Context, string) error { return nil }
 	defer func() { validateURL = origValidate }()
 
 	svc := &Service{}

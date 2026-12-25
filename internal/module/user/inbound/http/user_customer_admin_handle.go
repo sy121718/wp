@@ -1,19 +1,20 @@
 package userhttp
 
 import (
-	userservice "go_wp/internal/module/user/service"
+	"context"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
-	"net/http"
-
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
+	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
+	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
@@ -59,10 +60,52 @@ func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPage
 		h.membershipTiers = d.Ports.MembershipTiers
 		h.search.Projects = d.Projects
 		h.search.Assignments = d.Ports.MembershipAdmin
-		h.search.Orders = userservice.CustomerOrderFilters{CustomerSegmentReader: d.Ports.Segments, CustomerRfmReader: d.Ports.Rfm, CustomerActivityReader: d.Ports.Activity}
+		h.search.Orders = buildCustomerOrderFilters(d.Ports.Segments, d.Ports.Rfm, d.Ports.Activity)
 		h.search.IncludeTiers = d.Ports.MembershipTiers != nil
 	}
 	return h
+}
+
+func buildCustomerOrderFilters(
+	segments ordercontract.CustomerSegmentReader,
+	rfm ordercontract.CustomerRfmReader,
+	activity ordercontract.CustomerActivityReader,
+) userservice.CustomerOrderFilters {
+	var f userservice.CustomerOrderFilters
+	if segments != nil {
+		f.SegmentIDs = func(ctx context.Context, projectID, from, to, segment string, minOrders, limit int) ([]int64, int64, error) {
+			res, err := segments.CustomerSegmentIDsByRange(ctx, &orderdto.CustomerSegmentIDsReq{
+				ProjectID: projectID, From: from, To: to, Segment: segment, MinOrders: minOrders, Limit: limit,
+			})
+			if err != nil || res == nil {
+				return nil, 0, err
+			}
+			return res.UserIDs, res.Total, nil
+		}
+	}
+	if rfm != nil {
+		f.RfmSegmentIDs = func(ctx context.Context, projectID, from, to, segment string, limit int) ([]int64, int64, error) {
+			res, err := rfm.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
+				ProjectID: projectID, From: from, To: to, Segment: segment, Limit: limit,
+			})
+			if err != nil || res == nil {
+				return nil, 0, err
+			}
+			return res.UserIDs, res.Total, nil
+		}
+	}
+	if activity != nil {
+		f.ActivityIDs = func(ctx context.Context, projectID, from, to, act, churn string, limit int) ([]int64, int64, error) {
+			res, err := activity.CustomerActivityIDsByRange(ctx, &orderdto.CustomerActivityIDsReq{
+				ProjectID: projectID, From: from, To: to, Activity: act, Churn: churn, Limit: limit,
+			})
+			if err != nil || res == nil {
+				return nil, 0, err
+			}
+			return res.UserIDs, res.Total, nil
+		}
+	}
+	return f
 }
 
 func (h *CustomerHandle) ListCustomers(c *web.Ctx) (any, error) {

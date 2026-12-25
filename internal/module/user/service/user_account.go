@@ -50,7 +50,10 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 	}
 	u, gerr := s.m.GetByID(ctx, userID)
 	if gerr != nil {
-		return nil, userenums.Err(userenums.ErrUserNotFound)
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil, userenums.Err(userenums.ErrUserNotFound)
+		}
+		return nil, gerr
 	}
 
 	res = &userdto.AccountResp{
@@ -875,7 +878,7 @@ func (s *Service) sendVerifyMail(ctx context.Context, email, username, nickname,
 		Locale:      locale,
 		To:          email,
 		Vars: map[string]any{
-			"name":           firstNonEmpty(nickname, username),
+			"name":           utils.FirstNonEmpty(nickname, username),
 			"code":           code,
 			"expire_minutes": int(activationTTL / time.Minute),
 		},
@@ -942,8 +945,4 @@ func displayName(e *usermodel.UserEntity) string {
 		return strings.TrimSpace(*e.Nickname)
 	}
 	return e.Username
-}
-
-func firstNonEmpty(values ...string) string {
-	return utils.FirstNonEmpty(values...)
 }

@@ -306,7 +306,7 @@ func (s *Service) deliverMessage(ctx context.Context, in deliveryInput) error {
 	errMsg := ""
 	if sendErr != nil {
 		status = imbotenums.DeliveryStatusFailed
-		errMsg = sendErr.Error()
+		errMsg = sanitizeDeliveryErr(sendErr)
 	}
 
 	var projPtr, jobPtr *string
@@ -318,7 +318,9 @@ func (s *Service) deliverMessage(ctx context.Context, in deliveryInput) error {
 		j := in.JobID
 		jobPtr = &j
 	}
-	_ = s.logs.Create(ctx, &imbotmodel.DeliveryLogEntity{
+	logCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if lerr := s.logs.Create(logCtx, &imbotmodel.DeliveryLogEntity{
 		ProjectID:      projPtr,
 		BotID:          bot.ID,
 		JobID:          jobPtr,
@@ -331,11 +333,44 @@ func (s *Service) deliverMessage(ctx context.Context, in deliveryInput) error {
 		PlatformMsgID:  res.MessageID,
 		ErrorMsg:       errMsg,
 		CreatedAt:      clock.Now(ctx),
-	})
+	}); lerr != nil {
+		logger.Scene("imbot").With("botId", bot.ID).With("err", lerr).Warn("写入 IM 投递日志失败")
+	}
 	if sendErr != nil {
 		return imbotenums.Err(imbotenums.ErrImSendFail)
 	}
 	return nil
+}
+
+const maxDeliveryErrRunes = 500
+
+// sanitizeDeliveryErr 移除控制字符、无效 UTF-8 与疑似凭据片段，并截断到安全长度后落盘。
+func sanitizeDeliveryErr(err error) string {
+	if err == nil {
+		return ""
+	}
+	cleaned := strings.ToValidUTF8(strings.ReplaceAll(err.Error(), "\x00", ""), "")
+	cleaned = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, cleaned)
+	lower := strings.ToLower(cleaned)
+	for _, marker := range []string{"access_token=", "app_secret=", "secret=", "authorization:", "bearer "} {
+		if idx := strings.Index(lower, marker); idx >= 0 {
+			end := idx + len(marker)
+			rest := cleaned[end:]
+			stop := strings.IndexAny(rest, " \t&;,\"')")
+			if stop < 0 {
+				cleaned = cleaned[:end] + "[REDACTED]"
+			} else {
+				cleaned = cleaned[:end] + "[REDACTED]" + rest[stop:]
+			}
+			lower = strings.ToLower(cleaned)
+		}
+	}
+	return previewText(cleaned, maxDeliveryErrRunes)
 }
 
 func previewText(s string, maxRunes int) string {

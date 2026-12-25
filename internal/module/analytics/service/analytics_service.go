@@ -34,12 +34,14 @@ type Service struct {
 	now func() time.Time
 
 	projects projectcontract.ProjectLister
+	sites    projectcontract.SiteReader
 
-	collectMu     sync.Mutex
-	collectBuf    []*analyticsmodel.PageViewEntity
-	collectTimer  *time.Timer
-	collectClosed bool
-	flushWg       sync.WaitGroup
+	collectMu         sync.Mutex
+	collectBuf        []*analyticsmodel.PageViewEntity
+	collectTimer      *time.Timer
+	collectClosed     bool
+	inFlightByProject map[string][]chan struct{}
+	flushWg           sync.WaitGroup
 
 	activeCache     atomic.Pointer[activeProjectsSnapshot]
 	activeRefreshMu sync.Mutex
@@ -55,6 +57,14 @@ func (s *Service) setProjects(projects projectcontract.ProjectLister) {
 		return
 	}
 	s.projects = projects
+}
+
+// LinkSites 注入站点读口，供站点级日汇总获取活跃站点 ID 集合。
+func (s *Service) LinkSites(sites projectcontract.SiteReader) {
+	if s == nil || sites == nil {
+		return
+	}
+	s.sites = sites
 }
 
 func (s *Service) projectIDs(ctx context.Context) ([]string, error) {

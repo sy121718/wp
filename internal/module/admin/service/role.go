@@ -69,7 +69,8 @@ func (s *Service) RoleDetail(ctx context.Context, req *admindto.RoleDetailReq) (
 	if entity == nil {
 		return nil, adminenums.Err(adminenums.ErrRoleNotFound)
 	}
-	return roleEntityToDetailResp(entity), nil
+	item := roleEntityToItem(*entity)
+	return &item, nil
 }
 
 func (s *Service) RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) error {
@@ -222,18 +223,6 @@ func roleEntityToItem(e adminmodel.RoleEntity) admindto.RoleItem {
 	}
 }
 
-func roleEntityToDetailResp(e *adminmodel.RoleEntity) *admindto.RoleDetailResp {
-	return &admindto.RoleDetailResp{
-		ID:        e.ID,
-		RoleCode:  e.RoleCode,
-		RoleName:  e.RoleName,
-		Status:    e.Status,
-		IsSystem:  e.IsSystem,
-		SortOrder: e.SortOrder,
-		Remark:    roleRemark(e.Remark),
-	}
-}
-
 func roleRemark(remark *string) string {
 	if remark != nil {
 		return *remark
@@ -355,11 +344,12 @@ func (s *Service) RoleUserList(ctx context.Context, req *admindto.RoleUserListRe
 	pageIDs := userIDs[start:end]
 
 	rows, err := s.am.ListByIDs(ctx, pageIDs)
+	if err != nil {
+		return nil, err
+	}
 	byID := make(map[uint64]adminmodel.AdminEntity, len(rows))
-	if err == nil {
-		for _, r := range rows {
-			byID[r.ID] = r
-		}
+	for _, r := range rows {
+		byID[r.ID] = r
 	}
 	list := make([]admindto.RoleUserItem, 0, len(pageIDs))
 	for _, id := range pageIDs {

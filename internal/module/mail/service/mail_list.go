@@ -401,7 +401,7 @@ func hashEmail(email string) string {
 
 // sendOptInConfirmation 发送 double opt-in 确认邮件（事务口径）。
 func (s *Service) sendOptInConfirmation(ctx context.Context, contact *mailmodel.MailContactEntity, list *mailmodel.MailListEntity) error {
-	base := strings.TrimRight(siteBaseForLinks(), "/")
+	base := strings.TrimRight(strings.TrimSpace(seo.SiteBaseURL()), "/")
 	if base == "" {
 		return facing.WithStatus(facing.New(mailenums.ErrNoSiteBaseURL), 409)
 	}
@@ -430,8 +430,4 @@ func listItemOf(e *mailmodel.MailListEntity) *maildto.ListItem {
 		item.Description = *e.Description
 	}
 	return item
-}
-
-func siteBaseForLinks() string {
-	return strings.TrimSpace(seo.SiteBaseURL())
 }

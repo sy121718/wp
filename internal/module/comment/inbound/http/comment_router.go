@@ -16,12 +16,11 @@ import (
 // 实体类型表、商品侧差异化规则、MCP 工具都由启动层显式交给 service / 工具注册处。
 // 它只由 CommentModule.Setup 调用。
 func setupCommentRoutes(api *web.Router, adminPages *web.Router,
-	svc commentcontract.CommentService, projects commentProjectLister,
-	lookup commentcontract.EntityLookup) {
+	svc commentcontract.CommentService, projects commentProjectLister) {
 	if api == nil {
 		return
 	}
-	handle := NewHandle(svc, projects, lookup)
+	handle := NewHandle(svc, projects)
 
 	g := api.Group("/comment").Scene("comment")
 
@@ -52,9 +51,6 @@ type CommentDeps struct {
 	PublicReadMiddleware []web.Middleware
 	PublicMiddleware     []web.Middleware
 
-	// EntityLookup 把评论对象关键词解析成实体 id；组合根用内容 / 商品的只读检索接。
-	EntityLookup commentcontract.EntityLookup
-
 	// Pepper 是评论来源 IP 哈希盐（app.secret，与站点表单/analytics 同口径）。
 	Pepper string
 }
@@ -67,7 +63,6 @@ type CommentModule struct {
 	projects             projectcontract.ProjectReader
 	publicReadMiddleware []web.Middleware
 	publicMiddleware     []web.Middleware
-	lookup               commentcontract.EntityLookup
 	pepper               string
 }
 
@@ -84,7 +79,6 @@ func NewCommentModule(d CommentDeps) *CommentModule {
 		projects:             d.Projects,
 		publicReadMiddleware: d.PublicReadMiddleware,
 		publicMiddleware:     d.PublicMiddleware,
-		lookup:               d.EntityLookup,
 		pepper:               d.Pepper,
 	}
 }
@@ -95,9 +89,9 @@ func (m *CommentModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects, m.lookup)
+	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Router != nil {
-		handle := NewHandle(m.Service, m.projects, m.lookup)
+		handle := NewHandle(m.Service, m.projects)
 		handle.pepper = m.pepper
 		pubRead := p.Router.Scene("comment").JSON().Group("/api/site/comments", m.publicReadMiddleware...)
 		pubRead.GET("", mw.RequestRateLimitMiddleware(90, time.Minute), handle.PublicList)

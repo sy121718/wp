@@ -372,7 +372,12 @@ func readStreamBody(body io.Reader, protocol string, acc *streamAccumulator, onD
 	return nil
 }
 
-const callLogTimeout = 5 * time.Second
+const (
+	callLogTimeout        = 5 * time.Second
+	callLogMaxConcurrency = 32
+)
+
+var callLogSem = make(chan struct{}, callLogMaxConcurrency)
 
 type CallLogWriter interface {
 	Insert(ctx context.Context, e *aimodel.AICallLogEntity) error
@@ -386,8 +391,19 @@ func (s *Service) logCallAsync(ctx context.Context, e *aimodel.AICallLogEntity) 
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	select {
+	case callLogSem <- struct{}{}:
+	default:
+		logger.Scene("ai").
+			With("session", e.SessionID).
+			With("provider", e.ProviderKey).
+			With("model", e.ModelID).
+			Warn("AI 调用流水异步写入并发已达上限，丢弃本次流水记录")
+		return
+	}
 	base := context.WithoutCancel(ctx)
 	go func() {
+		defer func() { <-callLogSem }()
 		defer func() {
 			if r := recover(); r != nil {
 				logger.Scene("ai").With("session", e.SessionID).With("panic", r).

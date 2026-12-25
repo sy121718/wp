@@ -12,6 +12,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mailer"
@@ -128,12 +129,23 @@ func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, lo
 		return 0, derr
 	}
 	if !decision.Allow {
-		// 日志置 failed 与熔断暂停账号是一组一致性写：同一事务内完成，失败必须上抛。
+		// 日志置 failed、活动失败计数与熔断暂停账号是一组一致性写：同一事务内条件迁移，防重投双计。
+		var transitioned bool
 		if terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+			affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 				"status": mailmodel.LogStatusFailed, "error_kind": decision.Reason,
-			}); uerr != nil {
+			})
+			if uerr != nil {
 				return uerr
+			}
+			transitioned = affected == 1
+			if !transitioned {
+				return nil
+			}
+			if in.CampaignID > 0 {
+				if cerr := s.m.IncrCampaignCountsTx(ctx, tx, in.CampaignID, 0, 1); cerr != nil {
+					return cerr
+				}
 			}
 			if decision.Reason == RiskReasonBounceBreak {
 				return s.m.PauseAccountTx(ctx, tx, acc.ID, decision.Reason, now)
@@ -142,7 +154,7 @@ func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, lo
 		}); terr != nil {
 			return 0, terr
 		}
-		if decision.Reason == RiskReasonBounceBreak {
+		if transitioned && decision.Reason == RiskReasonBounceBreak {
 			s.invalidateDefaultAccounts()
 		}
 		return 0, errRiskBlocked
@@ -228,85 +240,75 @@ func (s *Service) preferenceURL(p maildto.TrackPayload) (string, error) {
 }
 
 // defaultAccountFor 按用途取默认账号；没有默认账号时取该用途第一个启用账号。
-const defaultMailAccountCacheTTL = 15 * time.Second
-
 func (s *Service) invalidateDefaultAccounts() {
-	s.defaultAccMu.Lock()
-	s.defaultAccCache = nil
-	s.accountCache = nil
-	s.defaultAccMu.Unlock()
+	if s.defaultAccCache != nil {
+		s.defaultAccCache.Clear()
+	}
+	if s.accountCache != nil {
+		s.accountCache.Clear()
+	}
 }
 
 func (s *Service) invalidateTemplateCache() {
-	s.templateMu.Lock()
-	s.templateCache = nil
-	s.templateMu.Unlock()
+	if s.templateCache != nil {
+		s.templateCache.Clear()
+	}
 }
 
 func (s *Service) getAccountCached(ctx context.Context, accountID uint64) (*mailmodel.MailAccountEntity, error) {
-	now := time.Now()
-	s.defaultAccMu.RLock()
-	if entry, ok := s.accountCache[accountID]; ok && now.Before(entry.expires) {
-		acc := entry.acc
-		s.defaultAccMu.RUnlock()
-		if acc == nil {
-			return nil, gorm.ErrRecordNotFound
-		}
-		return acc, nil
-	}
-	s.defaultAccMu.RUnlock()
-	acc, err := s.m.GetAccount(ctx, accountID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			s.defaultAccMu.Lock()
-			if s.accountCache == nil {
-				s.accountCache = make(map[uint64]cachedDefaultMailAccount)
-			}
-			s.accountCache[accountID] = cachedDefaultMailAccount{acc: nil, expires: now.Add(defaultMailAccountCacheTTL)}
-			s.defaultAccMu.Unlock()
-		}
-		return nil, err
-	}
-	s.defaultAccMu.Lock()
 	if s.accountCache == nil {
-		s.accountCache = make(map[uint64]cachedDefaultMailAccount)
+		return s.m.GetAccount(ctx, accountID)
 	}
-	s.accountCache[accountID] = cachedDefaultMailAccount{acc: acc, expires: now.Add(defaultMailAccountCacheTTL)}
-	s.defaultAccMu.Unlock()
-	return acc, nil
+	acc, err := s.accountCache.Remember(ctx, accountID, func(loadCtx context.Context) (*mailmodel.MailAccountEntity, error) {
+		row, gerr := s.m.GetAccount(loadCtx, accountID)
+		if gerr != nil {
+			if errors.Is(gerr, gorm.ErrRecordNotFound) {
+				return nil, cache.ErrNotFound
+			}
+			return nil, gerr
+		}
+		return row, nil
+	})
+	if errors.Is(err, cache.ErrNotFound) {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return acc, err
 }
 
 func (s *Service) defaultAccountFor(ctx context.Context, purpose SendPurpose) (*mailmodel.MailAccountEntity, error) {
-	now := time.Now()
-	s.defaultAccMu.RLock()
-	if entry, ok := s.defaultAccCache[purpose]; ok && now.Before(entry.expires) {
-		acc := entry.acc
-		s.defaultAccMu.RUnlock()
+	loader := func(loadCtx context.Context) (*mailmodel.MailAccountEntity, error) {
+		acc, err := s.m.DefaultAccount(loadCtx, string(purpose))
+		if err != nil {
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, err
+			}
+			list, lerr := s.m.ListAccounts(loadCtx, string(purpose), true)
+			if lerr != nil {
+				return nil, lerr
+			}
+			if len(list) == 0 {
+				return nil, cache.ErrNotFound
+			}
+			return list[0], nil
+		}
+		if acc == nil {
+			return nil, cache.ErrNotFound
+		}
 		return acc, nil
 	}
-	s.defaultAccMu.RUnlock()
-
-	acc, err := s.m.DefaultAccount(ctx, string(purpose))
-	if err != nil {
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, err
-		}
-		acc = nil
-		list, lerr := s.m.ListAccounts(ctx, string(purpose), true)
-		if lerr != nil {
-			return nil, lerr
-		}
-		if len(list) > 0 {
-			acc = list[0]
-		}
-	}
-	s.defaultAccMu.Lock()
+	var (
+		acc *mailmodel.MailAccountEntity
+		err error
+	)
 	if s.defaultAccCache == nil {
-		s.defaultAccCache = make(map[SendPurpose]cachedDefaultMailAccount)
+		acc, err = loader(ctx)
+	} else {
+		acc, err = s.defaultAccCache.Remember(ctx, purpose, loader)
 	}
-	s.defaultAccCache[purpose] = cachedDefaultMailAccount{acc: acc, expires: now.Add(defaultMailAccountCacheTTL)}
-	s.defaultAccMu.Unlock()
-	return acc, nil
+	if errors.Is(err, cache.ErrNotFound) {
+		return nil, nil
+	}
+	return acc, err
 }
 
 func suppressReasonsForPurpose(purpose SendPurpose) []string {
@@ -364,9 +366,8 @@ func (s *Service) SendSystemNotice(ctx context.Context, to, subject, text string
 	return sendErr
 }
 
-// EnqueueOutbound 把已渲染的邮件投递到异步队列。
-func (s *Service) enqueueOutbound(in OutboundInput, logID uint64) error {
-	return enqueueMailSend(MailSendPayload{
+func mailSendPayloadOf(in OutboundInput, logID uint64) MailSendPayload {
+	return MailSendPayload{
 		LogID:     logID,
 		AccountID: in.AccountID,
 		Purpose:   string(in.Purpose),
@@ -375,7 +376,20 @@ func (s *Service) enqueueOutbound(in OutboundInput, logID uint64) error {
 		HTML:      in.HTML,
 		Text:      in.Text,
 		Headers:   in.Headers,
-	})
+	}
+}
+
+// EnqueueOutbound 把已渲染的邮件投递到异步队列。
+func (s *Service) enqueueOutbound(in OutboundInput, logID uint64) error {
+	return enqueueMailSend(mailSendPayloadOf(in, logID))
+}
+
+func (s *Service) enqueueOutboundWithTaskID(in OutboundInput, logID uint64, taskID string) error {
+	p := mailSendPayloadOf(in, logID)
+	if strings.TrimSpace(taskID) != "" {
+		return enqueueMailSendWithOpts(p, queue.WithTaskID(strings.TrimSpace(taskID)))
+	}
+	return enqueueMailSend(p)
 }
 
 // enqueueMailSendAt 把投递任务延迟到 at 再入队（限速延后重投用）。
@@ -392,14 +406,15 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	if err != nil {
 		outcome := DeliveredOutcome{Kind: string(mailer.KindConfiguration), Message: err.Error()}
 		s.persistAfterSend(ctx, logID, "配置错误落库", func(tx *gorm.DB) error {
-			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+			affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 				"status":        mailmodel.LogStatusFailed,
 				"error_kind":    outcome.Kind,
 				"error_message": outcome.Message,
-			}); uerr != nil {
+			})
+			if uerr != nil {
 				return uerr
 			}
-			if in.CampaignID > 0 {
+			if affected == 1 && in.CampaignID > 0 {
 				return s.m.IncrCampaignCountsTx(ctx, tx, in.CampaignID, 0, 1)
 			}
 			return nil
@@ -439,12 +454,13 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 		// 重试耗尽（已达队列 MaxRetry）后必须落 failed，不能停在 pending。
 		if exhausted, _ := s.m.RetryExhausted(ctx, logID, 3); exhausted {
 			s.persistAfterSend(ctx, logID, "重试耗尽落库", func(tx *gorm.DB) error {
-				if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+				affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 					"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
-				}); uerr != nil {
+				})
+				if uerr != nil {
 					return uerr
 				}
-				if in.CampaignID > 0 {
+				if affected == 1 && in.CampaignID > 0 {
 					return s.m.IncrCampaignCountsTx(ctx, tx, in.CampaignID, 0, 1)
 				}
 				return nil
@@ -473,7 +489,7 @@ func (s *Service) persistAfterSend(ctx context.Context, logID uint64, what strin
 	logger.Scene("mail").With("log_id", logID).Error(err, what+"失败，日志可能停留在 pending")
 }
 
-// applySendSuccess 写发送成功：日志置 sent、记 provider 与消息 ID，并累计活动发送计数。
+// applySendSuccess 写发送成功：仅当日志仍为 pending 时置 sent、记 provider 与消息 ID，并累计活动发送计数。
 func (s *Service) applySendSuccess(ctx context.Context, tx *gorm.DB, logID, campaignID uint64, provider, msgID string, at time.Time) error {
 	logFields := map[string]any{
 		"status":   mailmodel.LogStatusSent,
@@ -483,30 +499,39 @@ func (s *Service) applySendSuccess(ctx context.Context, tx *gorm.DB, logID, camp
 	if strings.TrimSpace(msgID) != "" {
 		logFields["provider_msg_id"] = msgID
 	}
-	if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, logFields); uerr != nil {
+	affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, logFields)
+	if uerr != nil {
 		return uerr
 	}
-	if campaignID > 0 {
+	if affected == 1 && campaignID > 0 {
 		return s.m.IncrCampaignCountsTx(ctx, tx, campaignID, 1, 0)
 	}
 	return nil
 }
 
-// applySendFailure 写发送失败：临时错误累计重试次数；永久错误落 failed 并累计活动失败，
+// applySendFailure 写发送失败：临时错误累计重试次数；永久错误仅在日志仍为 pending 时落 failed 并累计活动失败，
 // 其中硬退信才写抑制并置联系人退信，软退信（邮箱满 / 内容拒绝）不归咎收件人。
 func (s *Service) applySendFailure(ctx context.Context, tx *gorm.DB, logID, campaignID uint64, to, kind, msg string, outcome DeliveredOutcome, at time.Time) error {
 	if !outcome.Permanent {
-		if rerr := s.m.IncrLogRetryTx(ctx, tx, logID); rerr != nil {
-			return rerr
-		}
-		return s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+		affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 			"error_kind": kind, "error_message": trimText(msg),
 		})
+		if uerr != nil {
+			return uerr
+		}
+		if affected == 1 {
+			return s.m.IncrLogRetryTx(ctx, tx, logID)
+		}
+		return nil
 	}
-	if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+	affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 		"status": mailmodel.LogStatusFailed, "error_kind": kind, "error_message": trimText(msg),
-	}); uerr != nil {
+	})
+	if uerr != nil {
 		return uerr
+	}
+	if affected != 1 {
+		return nil
 	}
 	if campaignID > 0 {
 		if cerr := s.m.IncrCampaignCountsTx(ctx, tx, campaignID, 0, 1); cerr != nil {
@@ -524,15 +549,16 @@ func (s *Service) applySendFailure(ctx context.Context, tx *gorm.DB, logID, camp
 	return s.m.UpdateContactStatusByEmailTx(ctx, tx, to, mailmodel.ContactStatusBounced, at)
 }
 
-// MarkLogEnqueueFailed 在入队失败时把日志固化为 failed，并累计活动失败计数。
+// MarkLogEnqueueFailed 在入队失败时条件把 pending 日志固化为 failed，并按实际迁移累计活动失败计数。
 func (s *Service) MarkLogEnqueueFailed(ctx context.Context, logID, campaignID uint64, msg string) error {
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+		affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 			"status": mailmodel.LogStatusFailed, "error_kind": "enqueue", "error_message": msg,
-		}); uerr != nil {
+		})
+		if uerr != nil {
 			return uerr
 		}
-		if campaignID > 0 {
+		if affected == 1 && campaignID > 0 {
 			return s.m.IncrCampaignCountsTx(ctx, tx, campaignID, 0, 1)
 		}
 		return nil
@@ -666,38 +692,33 @@ func (s *Service) lookupTemplateWithFallback(ctx context.Context, key, locale st
 	k := strings.TrimSpace(key)
 	l := strings.TrimSpace(locale)
 	cacheKey := k + "\x00" + l + "\x00" + i18n.GetDefaultLang()
-	now := time.Now()
-	s.templateMu.RLock()
-	if entry, ok := s.templateCache[cacheKey]; ok && now.Before(entry.expires) {
-		tpl := entry.tpl
-		s.templateMu.RUnlock()
-		if tpl == nil {
-			return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+	loader := func(loadCtx context.Context) (*mailmodel.MailTemplateEntity, error) {
+		tried := map[string]bool{}
+		for _, loc := range []string{l, i18n.GetDefaultLang(), ""} {
+			if tried[loc] {
+				continue
+			}
+			tried[loc] = true
+			if tpl, err := s.m.GetTemplate(loadCtx, k, loc); err == nil {
+				return tpl, nil
+			}
 		}
-		return tpl, nil
+		return nil, cache.ErrNotFound
 	}
-	s.templateMu.RUnlock()
-
-	tried := map[string]bool{}
-	var found *mailmodel.MailTemplateEntity
-	for _, loc := range []string{l, i18n.GetDefaultLang(), ""} {
-		if tried[loc] {
-			continue
-		}
-		tried[loc] = true
-		if tpl, err := s.m.GetTemplate(ctx, k, loc); err == nil {
-			found = tpl
-			break
-		}
-	}
-	s.templateMu.Lock()
+	var (
+		found *mailmodel.MailTemplateEntity
+		err   error
+	)
 	if s.templateCache == nil {
-		s.templateCache = make(map[string]cachedMailTemplate)
+		found, err = loader(ctx)
+	} else {
+		found, err = s.templateCache.Remember(ctx, cacheKey, loader)
 	}
-	s.templateCache[cacheKey] = cachedMailTemplate{tpl: found, expires: now.Add(defaultMailAccountCacheTTL)}
-	s.templateMu.Unlock()
-	if found == nil {
+	if errors.Is(err, cache.ErrNotFound) || found == nil {
 		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+	}
+	if err != nil {
+		return nil, err
 	}
 	return found, nil
 }

@@ -2,6 +2,7 @@ package mailservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -153,11 +154,6 @@ func StartMailScheduleScheduler(ctx context.Context, svc *Service) func() {
 	return startMailScheduleScheduler(ctx, svc, mailScheduleTickInterval)
 }
 
-// StartMailScheduleSchedulerWithInterval 与上同，显式指定间隔（测试与运维用）。
-func StartMailScheduleSchedulerWithInterval(ctx context.Context, svc *Service, interval time.Duration) func() {
-	return startMailScheduleScheduler(ctx, svc, interval)
-}
-
 func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time.Duration) func() {
 	if svc == nil {
 		return func() {}
@@ -181,6 +177,9 @@ func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time
 			if n > 0 {
 				logger.Scene("mail").With("launched", n).Info("定时活动到点，已入队展开")
 			}
+			if err := svc.ReconcileLateReceipts(runCtx); err != nil {
+				logger.Scene("mail").Error(err, "迟到回执核对失败")
+			}
 			// A/B 到点选胜者：等 ab_wait_hours 后按指标自动选（仅 ab_auto_winner）。
 			if m, merr := svc.runABWinnerSweep(runCtx); merr != nil {
 				logger.Scene("mail").Error(merr, "A/B 选胜者扫描失败（下一轮重试）")
@@ -201,6 +200,21 @@ func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time
 			wait()
 		})
 	}
+}
+
+// ReconcileLateReceipts 在队列重试耗尽后继续核对已有结果的活动，不会重新发信。
+func (s *Service) ReconcileLateReceipts(ctx context.Context) error {
+	ids, err := s.m.CampaignIDsWithLateReceipts(ctx, mailScheduleTickLimit)
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, id := range ids {
+		if _, _, err := s.settleCampaign(ctx, id, true); err != nil {
+			failures = append(failures, fmt.Errorf("活动 %d: %w", id, err))
+		}
+	}
+	return errors.Join(failures...)
 }
 
 // runABWinnerSweep 扫描到点的 A/B 活动并选胜者（ab_auto_winner 开启且在 ab_wait_hours 之后）。

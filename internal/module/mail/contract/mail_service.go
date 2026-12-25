@@ -124,38 +124,6 @@ type MailService interface {
 	UnsubscribeByToken(ctx context.Context, token, ip, ua string) (string, error)
 }
 
-type MailQueryReader interface {
-	ListContacts(ctx context.Context, req *maildto.ContactFilterReq) (res *maildto.ContactListResp, err error)
-
-	ListCampaigns(ctx context.Context, req *maildto.CampaignListReq) (res *maildto.CampaignListResp, err error)
-
-	CampaignReport(ctx context.Context, campaignID uint64, page, pageSize int) (res *maildto.CampaignReport, err error)
-
-	ListTemplates(ctx context.Context, key string) (res []*maildto.TemplateItem, err error)
-
-	ListAccounts(ctx context.Context, purpose string) (res []*maildto.AccountItem, err error)
-}
-
-type CampaignWriter interface {
-	SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq) (res *maildto.CampaignItem, err error)
-
-	StartCampaign(ctx context.Context, req *maildto.StartCampaignReq) (res *maildto.StartCampaignResp, err error)
-
-	DeleteCampaign(ctx context.Context, id uint64) (err error)
-}
-
-type ContactWriter interface {
-	CreateContact(ctx context.Context, req *maildto.SaveContactReq) (id uint64, err error)
-
-	UpdateContact(ctx context.Context, req *maildto.SaveContactReq) (err error)
-
-	UpdateContactStatus(ctx context.Context, req *maildto.UpdateContactStatusReq) (err error)
-
-	DeleteContacts(ctx context.Context, req *maildto.DeleteContactsReq) (deleted int64, err error)
-
-	TagContacts(ctx context.Context, req *maildto.TagContactsReq) (changed int, err error)
-}
-
 // PreferenceService 是访客偏好中心与订阅确认所需的最小契约（由 service.Service 实现）。
 type PreferenceService interface {
 	PreferenceCenter(ctx context.Context, token string) (*maildto.PreferenceCenterView, error)
@@ -168,10 +136,6 @@ type PreferenceService interface {
 type ProviderEventService interface {
 	AccountByWebhookToken(ctx context.Context, token string) (*maildto.MailAccountWebhook, error)
 	IngestProviderEvent(ctx context.Context, account *maildto.MailAccountWebhook, r *http.Request, body []byte) error
-}
-
-type TransactionalSender interface {
-	SendTransactional(ctx context.Context, in *SendInput) (*SendOutcome, error)
 }
 
 type SendInput struct {

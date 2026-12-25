@@ -605,7 +605,7 @@ func (s *Service) buildSpace(ctx context.Context, projectID, spaceID string, wor
 	if !claimed {
 		// 队列租约过期后重试的 worker 可以接管崩溃遗留的短暂 building，避免任务被吞成成功。
 		if workerRetry {
-			claimed, claimTime, err = s.m.TakeoverSpaceBuilding(buildCtx, projectID, spaceID, s.now())
+			claimed, claimTime, err = s.m.TakeoverSpaceBuilding(buildCtx, projectID, spaceID, s.now().Add(-buildingStaleTimeout))
 			if err != nil {
 				return err
 			}

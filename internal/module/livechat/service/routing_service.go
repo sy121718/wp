@@ -128,7 +128,19 @@ func (s *Service) eligibleAgentsForProject(ctx context.Context, st *livechatdto.
 	return pick, nil
 }
 
+const maxHandoffDepth = 32
+
 func (s *Service) handoffInternal(ctx context.Context, st *livechatdto.SettingsResp, conv *livechatmodel.ConversationEntity, fallbackQuestion string, now time.Time, explicitVisitorNotice, alreadyRepliedByAI bool) ([]livechatdto.MessageResp, string, error) {
+	return s.handoffInternalDepth(ctx, st, conv, fallbackQuestion, now, explicitVisitorNotice, alreadyRepliedByAI, 0)
+}
+
+func (s *Service) handoffInternalDepth(ctx context.Context, st *livechatdto.SettingsResp, conv *livechatmodel.ConversationEntity, fallbackQuestion string, now time.Time, explicitVisitorNotice, alreadyRepliedByAI bool, depth int) ([]livechatdto.MessageResp, string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, conv.Status, err
+	}
+	if depth >= maxHandoffDepth {
+		return s.fallbackToAIOnUnavailable(ctx, st, conv, fallbackQuestion, now, explicitVisitorNotice, alreadyRepliedByAI)
+	}
 	tried := parseTriedAdmins(conv.TriedAdminIDsJSON)
 
 	// 查找当前访客是否已有尚未主动解散的专属群，以便回头客优先推给原销售确认接单。
@@ -191,7 +203,10 @@ func (s *Service) handoffInternal(ctx context.Context, st *livechatdto.SettingsR
 			conv.TriedAdminIDsJSON = mergedRaw
 			return s.convs.SaveStateTx(ctx, tx, cur)
 		})
-		return s.handoffInternal(ctx, st, conv, fallbackQuestion, now, explicitVisitorNotice, alreadyRepliedByAI)
+		if err := ctx.Err(); err != nil {
+			return nil, conv.Status, err
+		}
+		return s.handoffInternalDepth(ctx, st, conv, fallbackQuestion, now, explicitVisitorNotice, alreadyRepliedByAI, depth+1)
 	}
 
 	if prevAdminID > 0 && prevAdminID != picked && prevBotID != "" && prevExtID != "" {

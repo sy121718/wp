@@ -60,7 +60,7 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 		}
 	}
 	flushCtx, flushCancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-	_ = s.Flush(flushCtx)
+	_ = s.FlushProject(flushCtx, projectID)
 	flushCancel()
 	from, to, rerr := s.normalizeWindow(req.From, req.To)
 	if rerr != nil {
@@ -85,6 +85,7 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 		pathTotal       int64
 		pathRows        []analyticsmodel.PathRow
 		source          string
+		visitorsMetric  = analyticsdto.VisitorsMetricUnique
 	)
 
 	windowDays := int(to.Sub(from) / (24 * time.Hour))
@@ -102,8 +103,9 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	useSummary := !useHour && !to.After(dayStart(s.now())) && windowDays > 0 && int64(windowDays) == rolledDays
 	if useSummary {
 		source = analyticsdto.SourceSummary
+		var expiredDays int64
 		if siteID != "" {
-			if views, visitors, err = s.m.RollupSiteTotals(ctx, projectID, siteID, from, to); err != nil {
+			if views, visitors, expiredDays, err = s.m.RollupSiteTotals(ctx, projectID, siteID, from, to); err != nil {
 				return nil, err
 			}
 			if dayRows, err = s.m.RollupSiteByDay(ctx, projectID, siteID, from, to); err != nil {
@@ -121,7 +123,7 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 				}
 			}
 		} else {
-			if views, visitors, err = s.m.RollupTotals(ctx, projectID, from, to); err != nil {
+			if views, visitors, expiredDays, err = s.m.RollupTotals(ctx, projectID, from, to); err != nil {
 				return nil, err
 			}
 			if dayRows, err = s.m.RollupByDay(ctx, projectID, from, to); err != nil {
@@ -141,6 +143,23 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 		}
 		if err != nil {
 			return nil, err
+		}
+		if windowDays > 1 {
+			if expiredDays > 0 {
+				visitorsMetric = analyticsdto.VisitorsMetricVisitorDays
+			} else if len(pathRows) > 0 {
+				reqPaths := extractPathList(pathRows)
+				var exactRows []analyticsmodel.PathRow
+				if siteID != "" {
+					exactRows, err = s.m.CountSitePathViews(ctx, projectID, siteID, from, to, reqPaths)
+				} else {
+					exactRows, err = s.m.CountPathViews(ctx, projectID, from, to, reqPaths)
+				}
+				if err != nil {
+					return nil, err
+				}
+				applyExactPathUV(pathRows, exactRows)
+			}
 		}
 	} else {
 		source = analyticsdto.SourceDetail
@@ -304,6 +323,7 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 		BreakdownSource: analyticsdto.SourceDetail,
 
 		Source:             source,
+		VisitorsMetric:     visitorsMetric,
 		PathNextAfterViews: nextViews,
 		PathNextAfter:      nextPath,
 	}, nil
@@ -488,7 +508,22 @@ func (s *Service) rollupOne(ctx context.Context, projectID string, day, from, to
 			Error(err, "访问统计汇总失败")
 		return err
 	}
-	if err := s.m.RollupSiteDay(ctx, projectID, day, from, to); err != nil {
+	var activeSiteIDs []string
+	if s.sites != nil {
+		siteList, serr := s.sites.ListSites(ctx, projectID)
+		if serr != nil {
+			logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
+				Error(serr, "站点级访问统计汇总获取活跃站点失败")
+			return serr
+		}
+		activeSiteIDs = make([]string, 0, len(siteList))
+		for i := range siteList {
+			if id := strings.TrimSpace(siteList[i].ID); id != "" {
+				activeSiteIDs = append(activeSiteIDs, id)
+			}
+		}
+	}
+	if err := s.m.RollupSiteDay(ctx, projectID, activeSiteIDs, day, from, to); err != nil {
 		logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
 			Error(err, "站点级访问统计汇总失败")
 		return err

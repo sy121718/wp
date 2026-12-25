@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	commentenums "go_wp/internal/module/comment/enums"
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 )
 
@@ -119,11 +120,18 @@ func (m *Model) ListTopLevelTx(ctx context.Context, tx *gorm.DB, projectID, enti
 
 func (m *Model) CountTopLevel(ctx context.Context, projectID, entityType, entityID string) (total int64, err error) {
 	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&Entity{}).
-			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND parent_id IS NULL AND deleted_at IS NULL",
-				projectID, entityType, entityID, commentenums.StatusApproved).
-			Count(&total).Error
+		var ierr error
+		total, ierr = m.CountTopLevelTx(ctx, tx, projectID, entityType, entityID)
+		return ierr
 	})
+	return total, err
+}
+
+func (m *Model) CountTopLevelTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string) (total int64, err error) {
+	err = tx.WithContext(ctx).Model(&Entity{}).
+		Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND parent_id IS NULL AND deleted_at IS NULL",
+			projectID, entityType, entityID, commentenums.StatusApproved).
+		Count(&total).Error
 	return total, err
 }
 
@@ -132,12 +140,22 @@ func (m *Model) ListRepliesOf(ctx context.Context, projectID, entityType, entity
 		return nil, nil
 	}
 	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&Entity{}).
-			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND parent_id IN ? AND deleted_at IS NULL",
-				projectID, entityType, entityID, commentenums.StatusApproved, parentIDs).
-			Order("create_time ASC, id ASC").
-			Find(&list).Error
+		var ierr error
+		list, ierr = m.ListRepliesOfTx(ctx, tx, projectID, entityType, entityID, parentIDs)
+		return ierr
 	})
+	return list, err
+}
+
+func (m *Model) ListRepliesOfTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string, parentIDs []int64) (list []*Entity, err error) {
+	if len(parentIDs) == 0 {
+		return nil, nil
+	}
+	err = tx.WithContext(ctx).Model(&Entity{}).
+		Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND parent_id IN ? AND deleted_at IS NULL",
+			projectID, entityType, entityID, commentenums.StatusApproved, parentIDs).
+		Order("create_time ASC, id ASC").
+		Find(&list).Error
 	return list, err
 }
 
@@ -204,7 +222,7 @@ func reviewFilter(ctx context.Context, tx *gorm.DB, q ReviewQuery) *gorm.DB {
 	}
 	if kw := strings.TrimSpace(q.Keyword); kw != "" {
 
-		db = db.Where("body ILIKE ? ESCAPE '\\'", "%"+escapeLike(kw)+"%")
+		db = db.Where("body ILIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(kw)+"%")
 	}
 	return db
 }
@@ -261,6 +279,16 @@ func (m *Model) UpdateStatus(ctx context.Context, projectID string, ids []int64,
 // UpdateStatusGroups 在一个事务里按状态分组落定：同一屏里「通过」和「驳回」混着点，
 // 要么全部落下、要么一条都不落 —— 半批生效会让审核人无法复述发生了什么。
 func (m *Model) UpdateStatusGroups(ctx context.Context, projectID string, groups map[string][]int64, reviewerID uint64) (affected int64, err error) {
+	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		var uerr error
+		affected, uerr = m.UpdateStatusGroupsTx(ctx, tx, projectID, groups, reviewerID)
+		return uerr
+	})
+	return affected, err
+}
+
+// UpdateStatusGroupsTx 在调用方事务内按状态分组落定审核状态。
+func (m *Model) UpdateStatusGroupsTx(ctx context.Context, tx *gorm.DB, projectID string, groups map[string][]int64, reviewerID uint64) (affected int64, err error) {
 	statuses := make([]string, 0, len(groups))
 	for status, ids := range groups {
 		if len(ids) == 0 {
@@ -273,42 +301,51 @@ func (m *Model) UpdateStatusGroups(ctx context.Context, projectID string, groups
 	}
 	sort.Strings(statuses)
 	now := time.Now()
-	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		for _, status := range statuses {
-			res := tx.WithContext(ctx).Model(&Entity{}).
-				Where("id IN ? AND project_id = ? AND deleted_at IS NULL", groups[status], projectID).
-				Updates(map[string]any{
-					"status":      status,
-					"reviewed_by": reviewerID,
-					"reviewed_at": now,
-					"update_time": now,
-				})
-			if res.Error != nil {
-				return res.Error
-			}
-			affected += res.RowsAffected
+	for _, status := range statuses {
+		res := tx.WithContext(ctx).Model(&Entity{}).
+			Where("id IN ? AND project_id = ? AND deleted_at IS NULL", groups[status], projectID).
+			Updates(map[string]any{
+				"status":      status,
+				"reviewed_by": reviewerID,
+				"reviewed_at": now,
+				"update_time": now,
+			})
+		if res.Error != nil {
+			return 0, res.Error
 		}
-		return nil
-	})
-	return affected, err
+		affected += res.RowsAffected
+	}
+	return affected, nil
 }
 
 // RatingCounts 聚合指定实体已过审评论的 1..5 星分布计数。
 func (m *Model) RatingCounts(ctx context.Context, projectID, entityType, entityID string) (map[int]int, error) {
+	var out map[int]int
+	err := m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		var rerr error
+		out, rerr = m.RatingCountsTx(ctx, tx, projectID, entityType, entityID)
+		return rerr
+	})
+	if err != nil {
+		return make(map[int]int, 5), err
+	}
+	return out, nil
+}
+
+// RatingCountsTx 在调用方事务内聚合指定实体已过审评论的 1..5 星分布计数。
+func (m *Model) RatingCountsTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string) (map[int]int, error) {
 	out := make(map[int]int, 5)
 	type row struct {
 		Rating int `gorm:"column:rating"`
 		N      int `gorm:"column:n"`
 	}
 	var rows []row
-	err := m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&Entity{}).
-			Select("rating, COUNT(*)::int AS n").
-			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND rating IS NOT NULL AND deleted_at IS NULL",
-				projectID, entityType, entityID, commentenums.StatusApproved).
-			Group("rating").
-			Scan(&rows).Error
-	})
+	err := tx.WithContext(ctx).Model(&Entity{}).
+		Select("rating, COUNT(*)::int AS n").
+		Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND rating IS NOT NULL AND deleted_at IS NULL",
+			projectID, entityType, entityID, commentenums.StatusApproved).
+		Group("rating").
+		Scan(&rows).Error
 	if err != nil {
 		return out, err
 	}
@@ -326,16 +363,20 @@ func (m *Model) ListByIDs(ctx context.Context, projectID string, ids []int64) (l
 		return nil, nil
 	}
 	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&Entity{}).
-			Where("project_id = ? AND id IN ? AND deleted_at IS NULL", projectID, ids).
-			Find(&list).Error
+		var lerr error
+		list, lerr = m.ListByIDsTx(ctx, tx, projectID, ids)
+		return lerr
 	})
 	return list, err
 }
 
-func escapeLike(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	s = strings.ReplaceAll(s, "%", `\%`)
-	s = strings.ReplaceAll(s, "_", `\_`)
-	return s
+// ListByIDsTx 在调用方事务内按工程与主键批量读取未删除评论。
+func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []int64) (list []*Entity, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = tx.WithContext(ctx).Model(&Entity{}).
+		Where("project_id = ? AND id IN ? AND deleted_at IS NULL", projectID, ids).
+		Find(&list).Error
+	return list, err
 }

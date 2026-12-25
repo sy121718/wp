@@ -217,8 +217,3 @@ type DialogueTurn struct {
 
 	ImageLabels []string `json:"imageLabels,omitempty"`
 }
-
-// SessionPageQueryReq 是会话页的查询参数（仅保留旧入口兼容）。
-type SessionPageQueryReq struct {
-	Tab string `form:"tab"`
-}

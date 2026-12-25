@@ -7,12 +7,17 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
+	aimodel "go_wp/internal/module/ai/model"
 )
 
-const embeddingMaxInputs = 64
+const (
+	embeddingMaxInputs      = 64
+	defaultEmbeddingTimeout = 30 * time.Second
+)
 
 type embeddingItem struct {
 	Index     int       `json:"index"`
@@ -20,11 +25,37 @@ type embeddingItem struct {
 }
 
 // Embed 调用当前供应商的 OpenAI 兼容 embeddings 端点。
-func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (*aidto.EmbeddingResult, error) {
+func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (res *aidto.EmbeddingResult, err error) {
 	if req == nil || req.ProviderID <= 0 || strings.TrimSpace(req.Model) == "" ||
 		len(req.Input) == 0 || len(req.Input) > embeddingMaxInputs {
 		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, defaultEmbeddingTimeout)
+		defer cancel()
+	}
+
+	entry := &aimodel.AICallLogEntity{
+		ModelID: strings.TrimSpace(req.Model),
+	}
+	started := time.Now()
+	defer func() {
+		entry.LatencyMs = time.Since(started).Milliseconds()
+		if err != nil {
+			entry.Status = string(aienums.CallStatusError)
+			entry.ErrorKey = callErrorKey(err)
+		} else {
+			entry.Status = string(aienums.CallStatusOK)
+		}
+		if entry.ProviderKey != "" {
+			s.logCallAsync(ctx, entry)
+		}
+	}()
+
 	provider, err := s.m.FindByID(ctx, req.ProviderID)
 	if err != nil {
 		return nil, err
@@ -32,6 +63,8 @@ func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (*aidto.Em
 	if provider == nil {
 		return nil, ErrProviderNotFound
 	}
+	entry.ProviderKey = provider.ProviderKey
+	entry.Protocol = provider.Protocol
 	if provider.Status != aienums.StatusEnabled {
 		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
@@ -43,7 +76,7 @@ func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (*aidto.Em
 		return nil, ErrBaseURLRequired
 	}
 	endpoint := strings.TrimRight(baseURL, "/") + "/embeddings"
-	if verr := validateURL(endpoint); verr != nil {
+	if verr := validateURL(ctx, endpoint); verr != nil {
 		return nil, verr
 	}
 	body, err := json.Marshal(map[string]any{
@@ -92,6 +125,9 @@ func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (*aidto.Em
 	if len(vectors) == 0 {
 		return nil, aienums.Err(aienums.ErrEmbeddingFailed)
 	}
+	entry.InputTokens = parsed.Usage.PromptTokens
+	entry.TotalTokens = parsed.Usage.TotalTokens
+	entry.UsageReported = parsed.Usage.PromptTokens > 0 || parsed.Usage.TotalTokens > 0
 	return &aidto.EmbeddingResult{
 		ProviderKey: provider.ProviderKey, Model: strings.TrimSpace(req.Model),
 		Dimensions: dimensions, Vectors: vectors,
