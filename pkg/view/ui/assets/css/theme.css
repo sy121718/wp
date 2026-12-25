@@ -2102,25 +2102,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     display: flex; align-items: center; justify-content: center;
     min-height: 34vh;
 }
-.dash-ai-inner { width: 100%; min-width: 0; }
-.dash-ai-head { display: flex; align-items: baseline; gap: var(--ui-sp-sm); margin-bottom: var(--ui-sp-xs); }
-.dash-ai-title { font-size: 15px; font-weight: 600; color: var(--sky-c-text, #1a1d21); }
-.dash-ai-more { font-size: 13px; color: var(--sky-c-primary, #2563eb); text-decoration: none; }
-/* 关闭回答：把这一页交还给概览数据（收起回答 + 展开数据块）。
-   只在提问之后显示 —— 没有回答时它没有可关的东西。 */
-.dash-ai-dismiss {
-    margin-left: auto; display: none;
-    background: none; border: 0; padding: 0; cursor: pointer;
-    font-size: 13px; font-family: inherit; color: var(--sky-c-text-mute, #6b7280);
-}
-/* :hover 必须包在 (hover: hover) 里：触屏上点击后 :hover 会粘住，表现为
-   「这个按钮一直是深色」（门禁 check-multidevice-css.sh 会判红）。 */
-@media (hover: hover) {
-    .dash-ai-dismiss:hover { color: var(--sky-c-text, #1a1d21); }
-}
-.dash-ai.is-asking .dash-ai-dismiss { display: inline-block; }
-.dash-ai-form { display: flex; flex-direction: column; gap: var(--ui-sp-xs); }
-.dash-ai-input { width: 100%; }
 /* 提问后不再换位置，只是把居中占位收掉 —— 回答长在输入框上方
    （DOM 顺序本来就是 body 在 form 之前，无需额外规则）。 */
 .dash-ai.is-asking { min-height: 0; align-items: stretch; }
@@ -4105,25 +4086,487 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     --dash-ai-grad: var(--sky-c-surface);
     --dash-ai-border: var(--sky-c-border);
     --dash-input-border: var(--sky-c-border-input);
-    /* 铺满内容区：负 margin 抵消 .admin-content 的内边距，否则页面底只铺到卡片边缘，
-       四周会留一圈白 —— 那圈白正好抵消掉「底色与卡片不同」想建立的层次。 */
-    margin: calc(var(--sp-xl) * -1);
-    /* 内边距与行距取设计稿 .main 的 18px / 22px / 14px —— 不是随手收的：
-       一页要在一屏里放完（AI 区 + 筛选条 + 三卡 + 图表 + 榜单），
-       默认的 --sp-xl(24px) 内边距与 --sp-lg(16px) 行距加起来就是多出来的那一屏。 */
-    padding: 18px 22px 20px;
+    /* 铺满内容区：由 .admin-content:has(> .stack.dash-page) 归零内边距，消除负 margin
+       在不同断点下引发的留白或裁切。 */
+    margin: 0;
+    padding: 16px 22px 18px;
     gap: 14px;
+    flex: 1 0 auto;
     background: var(--dash-bg);
     min-height: 100%;
     color: var(--dash-text);
 }
+@media (max-width: 720px) {
+    .stack.dash-page { padding: 12px 14px 16px; }
+}
 /* `.stack.dash-page` 的 min-height:100% 要解析成「内容区可视高度」，前提是那个容器
-   自己有界。`.admin-content` 默认 `min-height: auto`，会被内容撑高 —— 于是这里的 100%
-   等于内容高度（无约束），页面比视口高一截、`overflow-y: auto` 也从不生效
-   （1526 行的手写主题页记的是同一件事，它走的是另一个 workaround）。
-   只对概览页开这个口：`:has()` 之外的内容区行为一律不变。 */
+   自己有界且为 flex 列容器；只对概览/工作台首页开这个口，其它页面不变。 */
 .admin-content:has(> .stack.dash-page) {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
+    padding: 0;
+}
+/* 在 AI 工作台标签下隐藏右下角重复的悬浮球。 */
+.admin-layout:has(.dash-page[data-active-tab="ai"]) > .ai-fab {
+    display: none;
+}
+
+/* ── 首页顶栏：分段视图切换 + 右侧按视图上下文切换的操作 ─────────────────── */
+.stack.dash-page .dash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex: 0 0 auto;
+}
+.stack.dash-page .dash-view-switch {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid var(--dash-line);
+    background: color-mix(in srgb, var(--dash-panel) 55%, var(--dash-bg));
+    flex: 0 0 auto;
+}
+.stack.dash-page .dash-view-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dash-muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.stack.dash-page .dash-view-tab[aria-selected="true"] {
+    background: var(--dash-panel);
+    color: var(--dash-text);
+    border-color: var(--dash-line);
+    box-shadow: var(--dash-shadow-card);
+}
+.stack.dash-page .dash-view-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 3px;
+    border-block-end: 2px solid var(--dash-accent);
+    border-radius: 999px;
+}
+@media (hover: hover) {
+    .stack.dash-page .dash-view-tab:not([aria-selected="true"]):hover {
+        color: var(--dash-text);
+    }
+}
+.stack.dash-page .dash-view-tab:focus-visible {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 2px;
+}
+.stack.dash-page .dash-view-tab-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+}
+.stack.dash-page .dash-view-tab-ico svg { width: 15px; height: 15px; display: block; }
+.stack.dash-page .dash-head-filter {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+}
+.stack.dash-page[data-active-tab="ai"] .dash-head-filter { display: none; }
+.stack.dash-page .dash-head-ai-actions {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+}
+.stack.dash-page[data-active-tab="ai"] .dash-head-ai-actions { display: flex; }
+.stack.dash-page .dash-ai-new-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* 双标签面板容器：把剩余高度完整传递给概览 .grid-split 或工作台 .ai-wb-shell。 */
+.stack.dash-page > .dash-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 14px;
+}
+.stack.dash-page > .dash-panel[hidden] { display: none; }
+
+/* ── AI 工作台（AI 主舞台 + 右侧紧凑任务栏）────────────────────────────── */
+.stack.dash-page .ai-wb-panel { flex: 1 1 auto; min-height: 0; }
+.stack.dash-page .ai-wb-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 288px);
+    gap: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+}
+@media (max-width: 960px) {
+    .stack.dash-page .ai-wb-shell { grid-template-columns: minmax(0, 1fr); }
+}
+.stack.dash-page .ai-wb-stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 460px;
+    background: var(--dash-panel);
+    border: 1px solid var(--dash-line);
+    border-radius: 16px;
+    box-shadow: var(--dash-shadow-card);
+    overflow: hidden;
+}
+.stack.dash-page .ai-wb-stage[data-wb-has-task="0"] {
+    justify-content: center;
+    align-items: center;
+    padding: 32px 24px;
+    gap: 22px;
+}
+.stack.dash-page .ai-wb-stage[data-wb-has-task="0"] .ai-wb-stream,
+.stack.dash-page .ai-wb-stage[data-wb-has-task="0"] .ai-wb-btw {
+    display: none;
+}
+.stack.dash-page .ai-wb-stage[data-wb-has-task="1"] .ai-wb-hero,
+.stack.dash-page .ai-wb-stage[data-wb-has-task="1"] .ai-wb-chips {
+    display: none;
+}
+.stack.dash-page .ai-wb-hero {
+    max-width: 640px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.stack.dash-page .ai-wb-emblem {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dash-accent);
+    color: var(--ui-on-primary, #fff);
+    box-shadow: var(--dash-shadow-card);
+}
+.stack.dash-page .ai-wb-emblem svg { width: 20px; height: 20px; display: block; }
+.stack.dash-page .ai-wb-hero-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--dash-text);
+    line-height: 1.3;
+}
+.stack.dash-page .ai-wb-hero-sub {
+    font-size: 13px;
+    color: var(--dash-muted);
+    line-height: 1.55;
+    max-width: 500px;
+}
+.stack.dash-page .ai-wb-stream {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.stack.dash-page .ai-wb-task-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--dash-line);
+}
+.stack.dash-page .ai-wb-events {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--dash-line);
+    background: var(--dash-bg);
+    color: var(--dash-text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+}
+.stack.dash-page .ai-wb-events:empty { display: none; }
+.stack.dash-page .ai-wb-composer-wrap {
+    width: min(100%, 720px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.stack.dash-page .ai-wb-stage[data-wb-has-task="1"] .ai-wb-composer-wrap {
+    width: 100%;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--dash-line);
+    background: var(--dash-panel);
+}
+.stack.dash-page .ai-wb-btw {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.stack.dash-page .ai-wb-btw-out {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--dash-bg);
+    border: 1px solid var(--dash-line);
+    color: var(--dash-text);
+}
+.stack.dash-page .ai-wb-btw-out:empty { display: none; }
+.stack.dash-page .ai-wb-btw-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.stack.dash-page .ai-wb-btw-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--dash-line);
+    border-radius: 999px;
+    background: var(--dash-bg);
+    color: var(--dash-text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.stack.dash-page .ai-wb-btw-input::placeholder { color: var(--dash-muted); }
+.stack.dash-page .ai-wb-btw-input:focus {
+    border-color: var(--dash-accent);
+    box-shadow: 0 0 0 2px var(--dash-accent-soft);
+}
+.stack.dash-page .ai-wb-btw-btn { flex: 0 0 auto; border-radius: 999px; }
+.stack.dash-page .ai-wb-composer {
+    border: 1px solid var(--dash-input-border);
+    border-radius: 16px;
+    background: var(--dash-panel);
+    box-shadow: var(--dash-shadow);
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.stack.dash-page .ai-wb-composer:focus-within {
+    border-color: var(--dash-accent);
+    box-shadow: var(--dash-shadow), 0 0 0 3px var(--dash-accent-soft);
+}
+.stack.dash-page .ai-wb-input {
+    display: block;
+    width: 100%;
+    min-height: 84px;
+    max-height: 36vh;
+    padding: 14px 16px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--dash-text);
+    font-size: 14px;
+    line-height: 1.6;
+    resize: none;
+    outline: none;
+}
+.stack.dash-page .ai-wb-input::placeholder { color: var(--dash-muted); }
+.stack.dash-page .ai-wb-stage[data-wb-has-task="1"] .ai-wb-input { min-height: 52px; }
+.stack.dash-page .ai-wb-composer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px 10px 16px;
+}
+.stack.dash-page .ai-wb-shortcut { font-size: 11px; color: var(--dash-muted); }
+.stack.dash-page .ai-wb-send-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.stack.dash-page .ai-wb-send-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+}
+.stack.dash-page .ai-wb-send-ico svg { width: 14px; height: 14px; display: block; }
+.stack.dash-page .ai-wb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+.stack.dash-page .ai-wb-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--dash-line);
+    background: var(--dash-bg);
+    color: var(--dash-muted);
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+@media (hover: hover) {
+    .stack.dash-page .ai-wb-chip:hover {
+        color: var(--dash-text);
+        border-color: var(--dash-input-border);
+        background: var(--sky-c-bg-hover, #f3f4f6);
+    }
+}
+.stack.dash-page .ai-wb-chip:focus-visible {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 2px;
+}
+.stack.dash-page .ai-wb-rail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 220px;
+    background: var(--dash-panel);
+    border: 1px solid var(--dash-line);
+    border-radius: 16px;
+    box-shadow: var(--dash-shadow-card);
+    overflow: hidden;
+}
+.stack.dash-page .ai-wb-rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--dash-line);
+}
+.stack.dash-page .ai-wb-rail-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dash-text);
+}
+.stack.dash-page .ai-wb-rail-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.stack.dash-page .ai-wb-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--dash-line);
+    background: var(--dash-bg);
+    color: var(--dash-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.stack.dash-page .ai-wb-stat--warn {
+    color: var(--dash-orange);
+    border-color: color-mix(in srgb, var(--dash-orange) 28%, var(--dash-line));
+    background: var(--dash-orange-bg);
+}
+.stack.dash-page .ai-wb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+.stack.dash-page .ai-wb-dot--run { background: var(--dash-green); }
+.stack.dash-page .ai-wb-dot--warn { background: var(--dash-orange); }
+.stack.dash-page .ai-wb-rail-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.stack.dash-page .ai-wb-empty {
+    margin: auto;
+    padding: 28px 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--dash-muted);
+}
+.stack.dash-page .ai-wb-empty-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dash-bg);
+    border: 1px solid var(--dash-line);
+}
+.stack.dash-page .ai-wb-empty-ico svg { width: 16px; height: 16px; display: block; }
+.stack.dash-page .ai-wb-task-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    padding: 10px 11px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+@media (hover: hover) {
+    .stack.dash-page .ai-wb-task-item:hover {
+        background: var(--dash-bg);
+        border-color: var(--dash-line);
+    }
+}
+.stack.dash-page .ai-wb-task-item.is-active {
+    background: var(--dash-accent-soft);
+    border-color: color-mix(in srgb, var(--dash-accent) 26%, var(--dash-line));
+}
+.stack.dash-page .ai-wb-task-goal {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--dash-text);
+    overflow-wrap: anywhere;
+}
+.stack.dash-page .ai-wb-task-status {
+    font-size: 11px;
+    color: var(--dash-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 
@@ -4160,86 +4603,6 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .stack.dash-page .dash-ai.is-asking {
     animation: dash-ai-breathe 2.6s ease-in-out infinite;
 }
-.stack.dash-page .dash-ai-inner { max-width: none; width: 100%; }
-/* 头部一行：徽章 + 说明 + 右侧链接。徽章用深底白字（设计稿的 .ai-badge）。 */
-.stack.dash-page .dash-ai-head {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 9px;
-}
-.stack.dash-page .dash-ai-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 26px;
-    padding: 0 9px;
-    border-radius: 8px;
-    background: var(--dash-accent);
-    color: var(--dash-bg);
-    font-size: 11px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-.stack.dash-page .dash-ai-more { margin-left: auto; font-size: 12px; }
-.stack.dash-page .dash-ai-dismiss { font-size: 12px; }
-/* 概览页三个页头操作的字号必须一致（13px 是其它页的默认值，这一页统一收 12px）。 */
-.stack.dash-page .dash-ai-resume { font-size: 12px; }
-
-/* 输入行：输入框与发送并排（设计稿的 .ai-row）。
-   输入框默认一行高、自动增高 —— 它是 textarea（要支持换行与多行粘贴），
-   但空着的时候不该占两行，那正是「输入框区域太大」的一半来源。 */
-.stack.dash-page .dash-ai-form { gap: 0; }
-.stack.dash-page .dash-ai-row {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-}
-.stack.dash-page .dash-ai-input {
-    flex: 1;
-    min-width: 0;
-    height: 42px;
-    min-height: 42px;
-    max-height: 40vh;
-    padding: 10px 13px;
-    font-size: 13px;
-    line-height: 20px;
-    border: 1px solid var(--dash-input-border);
-    border-radius: 10px;
-    background: var(--dash-panel);
-    color: var(--dash-text);
-    resize: none;
-    overflow-y: auto;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
-}
-.stack.dash-page .dash-ai-input::placeholder { color: var(--dash-muted); }
-.stack.dash-page .dash-ai-input:focus {
-    outline: none;
-    border-color: var(--sky-c-primary, #aeb4bd);
-    box-shadow: 0 0 0 3px var(--dash-accent-soft);
-}
-/* 发送按钮跟输入框同一行、同一高度（设计稿的 .ai-send）。 */
-.stack.dash-page .dash-ai-row .btn {
-    height: 42px;
-    padding: 0 17px;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-}
-/* 输入行里的回形针：与输入框同高、方形。放左边（设计稿没有它，
-   但「加图片」是必须保留的能力；放在发送旁边会让两个按钮连在一起，
-   用户容易点错，放左边与输入框形成「附件在内容之前」的自然顺序）。 */
-.stack.dash-page .dash-ai-row .ai-fab-pick {
-    flex: none;
-    width: 42px;
-    height: 42px;
-    border: 1px solid var(--dash-input-border);
-    border-radius: 10px;
-    background: var(--dash-panel);
-}
-@media (hover: hover) {
-    .stack.dash-page .dash-ai-row .ai-fab-pick:hover { border-color: var(--dash-input-border); color: var(--dash-text); }
-}
 /* 操作行只剩「停止」（发送与回形针都在输入行里），它出现时靠右、
    不占位（hidden 由 .ai-fab-actions [hidden] 兜住）。 */
 .stack.dash-page .ai-fab-actions { margin-top: 6px; }
@@ -4253,40 +4616,6 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     margin-bottom: var(--sp-sm);
     padding-right: 4px;
 }
-
-/* 快捷提问 chips（设计稿的 .suggestions）。只在没有轮次时显示：
-   一旦进入对话，它们就成了页面上的噪音。 */
-.stack.dash-page .dash-ai-chips {
-    display: flex;
-    gap: 7px;
-    margin-top: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-.stack.dash-page .dash-ai-chips::-webkit-scrollbar { display: none; }
-.stack.dash-page .dash-ai-chip {
-    flex: none;
-    border: 1px solid var(--dash-line);
-    background: var(--dash-panel);
-    border-radius: 999px;
-    padding: 5px 9px;
-    color: var(--dash-muted);
-    font-size: 11px;
-    font-family: inherit;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: transform .16s cubic-bezier(.34, 1.56, .64, 1), border-color .16s ease, color .16s ease, background .16s ease;
-}
-.stack.dash-page .dash-ai-chip:active { transform: scale(.97); }
-@media (hover: hover) {
-    .stack.dash-page .dash-ai-chip:hover {
-        color: var(--dash-text);
-        border-color: var(--dash-input-border);
-        background: var(--sky-c-bg-hover, #f3f4f6);
-        transform: translateY(-1px);
-    }
-}
-.stack.dash-page .dash-ai.is-asking .dash-ai-chips { display: none; }
 
 /* 排行榜排他聚光聚焦（借鉴 DawnUI BarList 交互感） */
 @media (hover: hover) {
@@ -4465,28 +4794,6 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
    判据：收起态下 [data-ai-fab-turns] 必须不可见（回答不占位、卡片图表正常铺开）。 */
 .stack.dash-page .dash-ai:not(.is-asking) [data-ai-fab-turns] {
     display: none;
-}
-/* 与 .dash-ai-dismiss 同族：都是页头右侧的行内文字按钮，外观必须一致。
-   这条规则原先只有 display:none + margin-left:auto —— 没有 background/border/
-   padding/cursor/font/color，于是有历史回答的用户看到的是一颗**浏览器默认按钮**
-   （灰底方框），和左边的「收起回答」「全部会话」完全不是一套。
-   为什么一直没人发现：它默认 display:none，只有 [data-ai-fab-has-history] 时才
-   显示，而门禁只看「类名有没有被定义」、不看「外观是否完整」——
-   TestCSSClassesUsedButUndefined 对这种「定义了但不完整」的类永远不报。 */
-.dash-ai-resume {
-    display: none;
-    margin-left: auto;
-    background: none; border: 0; padding: 0; cursor: pointer;
-    font-size: 13px; font-family: inherit;
-    color: var(--sky-c-text-mute, #6b7280);
-}
-/* :hover 包在 (hover: hover) 里：触屏上点击后 :hover 会粘住
-   （门禁 check-multidevice-css.sh 会判红），与 .dash-ai-dismiss 同一条理由。 */
-@media (hover: hover) {
-    .dash-ai-resume:hover { color: var(--sky-c-text, #1a1d21); }
-}
-.stack.dash-page .dash-ai[data-ai-fab-has-history]:not(.is-asking) .dash-ai-resume {
-    display: inline-block;
 }
 
 /* 概览页 KPI 卡片：口径说明改走 title 悬浮后，卡面只剩标签与数字。

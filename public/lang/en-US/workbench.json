@@ -59,6 +59,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCountConfirm",
+      "value": "Pending approval",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCountRun",
+      "value": "Running",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbEmptyTasks",
       "value": "No tasks yet",
       "scope": "admin_ui",
@@ -73,6 +89,22 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbHeroSub",
+      "value": "Query store metrics, inspect pending orders, and draft pages or copy—every write previews before you confirm.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHeroTitle",
+      "value": "What would you like to work on?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbInstMore",
@@ -109,6 +141,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSendHint",
+      "value": "Enter to send · Shift+Enter for new line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbSwitchEmpty",

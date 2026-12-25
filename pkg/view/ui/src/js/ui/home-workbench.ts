@@ -113,6 +113,8 @@
 
         // ── AI 工作台任务列表 / 创建 / 旁问 / 断点事件流 ──
         var tasksURL = host.getAttribute('data-tasks-url') || '/admin/ai/workbench/tasks';
+        var stage = host.querySelector<HTMLElement>('[data-wb-stage]');
+        var newTaskBtn = host.querySelector<HTMLButtonElement>('[data-wb-new-task]');
         var listBox = host.querySelector<HTMLElement>('[data-wb-task-list]');
         var detailBox = host.querySelector<HTMLElement>('[data-wb-task-detail]');
         var countRunning = host.querySelector<HTMLElement>('[data-wb-count="running"]');
@@ -123,6 +125,38 @@
         var btwBtn = host.querySelector<HTMLButtonElement>('[data-wb-btw-send]');
         var btwOut = host.querySelector<HTMLElement>('[data-wb-btw-out]');
         var eventsOut = host.querySelector<HTMLElement>('[data-wb-events]');
+        var initialEmptyHTML = listBox ? listBox.innerHTML : '';
+
+        function setStageTask(hasTask: boolean) {
+            if (stage) {
+                stage.setAttribute('data-wb-has-task', hasTask ? '1' : '0');
+            }
+            if (newTaskBtn) {
+                newTaskBtn.hidden = !hasTask;
+            }
+        }
+
+        function syncActiveTaskButtons() {
+            if (!listBox) { return; }
+            listBox.querySelectorAll<HTMLButtonElement>('.ai-wb-task-item').forEach(function (el) {
+                el.classList.toggle('is-active', el.getAttribute('data-task-id') === activeTaskID);
+            });
+        }
+
+        function renderEmptyTasks() {
+            if (!listBox) { return; }
+            if (initialEmptyHTML) {
+                listBox.innerHTML = initialEmptyHTML;
+                return;
+            }
+            var wrap = document.createElement('div');
+            wrap.className = 'ai-wb-empty';
+            var empty = document.createElement('p');
+            empty.className = 'text-mute text-sm';
+            empty.textContent = host.getAttribute('data-empty-tasks') || '暂无任务';
+            wrap.appendChild(empty);
+            listBox.appendChild(wrap);
+        }
 
         async function refreshTaskList(filterStatus?: string) {
             if (!listBox) { return; }
@@ -141,19 +175,28 @@
                 listBox.textContent = '';
                 var rows = Array.isArray(data.tasks) ? data.tasks : [];
                 if (!rows.length) {
-                    var empty = document.createElement('p');
-                    empty.className = 'text-mute text-sm';
-                    empty.textContent = host.getAttribute('data-empty-tasks') || '暂无任务';
-                    listBox.appendChild(empty);
+                    renderEmptyTasks();
                     return;
                 }
                 rows.forEach(function (t) {
                     var item = document.createElement('button');
                     item.type = 'button';
-                    item.className = 'btn btn-sm wb-task-item' + (t.id === activeTaskID ? ' is-active' : '');
-                    item.textContent = t.goal.slice(0, 48) + ' [' + t.status + ']';
+                    item.className = 'ai-wb-task-item' + (t.id === activeTaskID ? ' is-active' : '');
+                    item.setAttribute('data-task-id', t.id);
+
+                    var goalSpan = document.createElement('span');
+                    goalSpan.className = 'ai-wb-task-goal';
+                    goalSpan.textContent = t.goal;
+
+                    var statusSpan = document.createElement('span');
+                    statusSpan.className = 'ai-wb-task-status';
+                    statusSpan.textContent = t.status;
+
+                    item.appendChild(goalSpan);
+                    item.appendChild(statusSpan);
                     item.addEventListener('click', function () {
                         activeTaskID = t.id;
+                        syncActiveTaskButtons();
                         void openTask(t.id);
                     });
                     listBox!.appendChild(item);
@@ -171,6 +214,8 @@
                 var payload = await resp.json() as { data?: { id: string; goal: string; status: string; planVersion: number; stopReason?: string } };
                 var t = payload && payload.data;
                 if (!t) { return; }
+                setStageTask(true);
+                syncActiveTaskButtons();
                 detailBox.textContent = '';
                 var h = document.createElement('strong');
                 h.textContent = t.goal;
@@ -217,6 +262,32 @@
             } catch { /* keep unsent input on failure */ }
         }
 
+        if (newTaskBtn) {
+            newTaskBtn.addEventListener('click', function () {
+                if (taskStreamAbort) { taskStreamAbort.abort(); taskStreamAbort = null; }
+                activeTaskID = '';
+                if (detailBox) { detailBox.textContent = ''; }
+                if (eventsOut) { eventsOut.textContent = ''; }
+                if (btwOut) { btwOut.textContent = ''; }
+                syncActiveTaskButtons();
+                setStageTask(false);
+                try {
+                    var url = new URL(global.location.href);
+                    url.searchParams.delete('task');
+                    global.history.pushState({ homeTab: activeTab, task: '' }, '', url.toString());
+                } catch { /* ignore */ }
+                if (taskInput) { taskInput.focus(); }
+            });
+        }
+
+        host.querySelectorAll<HTMLButtonElement>('[data-wb-prompt]').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                if (!taskInput) { return; }
+                taskInput.value = chip.getAttribute('data-wb-prompt') || chip.textContent || '';
+                taskInput.focus();
+            });
+        });
+
         if (taskCreateBtn) {
             taskCreateBtn.addEventListener('click', function () { void submitTask(); });
         }
@@ -231,7 +302,8 @@
         if (btwBtn && btwInput && btwOut) {
             const bIn = btwInput;
             const bOut = btwOut;
-            btwBtn.addEventListener('click', async function () {
+            const bBtn = btwBtn;
+            bBtn.addEventListener('click', async function () {
                 if (!activeTaskID) { return; }
                 var q = bIn.value.trim();
                 if (!q) { return; }
@@ -248,8 +320,14 @@
                     bIn.value = '';
                 } catch { /* ignore */ }
             });
+            bIn.addEventListener('keydown', function (e: KeyboardEvent) {
+                if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) { return; }
+                e.preventDefault();
+                bBtn.click();
+            });
         }
 
+        setStageTask(activeTaskID !== '');
         if (activeTab === 'ai') {
             void refreshTaskList();
             if (activeTaskID) { void openTask(activeTaskID); }

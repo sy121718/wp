@@ -59,6 +59,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCountConfirm",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCountRun",
+      "value": "运行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbEmptyTasks",
       "value": "暂无任务",
       "scope": "admin_ui",
@@ -73,6 +89,22 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbHeroSub",
+      "value": "查询经营数据、排查待办订单、生成页面与内容草稿；所有写操作均先预览再确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHeroTitle",
+      "value": "今天想先处理什么？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbInstMore",
@@ -109,6 +141,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSendHint",
+      "value": "Enter 发送 · Shift+Enter 换行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbSwitchEmpty",
