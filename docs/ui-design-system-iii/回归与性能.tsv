@@ -5,9 +5,9 @@ H02	G01	交接反例2：独立 data-write-host 同名 div 嵌套边界	交接复
 H03	G01	交接反例3：主表单含独立子宿主 422 归属隔离	交接复核	通过	TestXActionNestedHostFeedbackOwnershipBrowser PASS	子宿主状态/结果未被借用或清空
 H04	G05（前置阻塞）	matrixdigits TS 诊断基线	TS 检查	基线保留	pkg/builder/components/matrixdigits/enhance.ts(139,29) & (140,29) TS18047	tsconfig.declarations.json 零错误，未关闭类型检查
 F07/X08	G02	真实隔离业务库权限撤销直请求读回	受阻	受阻	未启动隔离业务库 debug 服务（scripts/ui-gate.sh 未跑）	已通过夹具渲染剪枝与模拟拒绝测试，不冒充真实 DB 撤权读回
-P01	G05	admin-ui.bundle.min.js.gz 体积变化	资产成本	已记录	fe67acd85: 81,417 B → 当前: 88,812 B (+7,395 B gz)	含 A/B/C/D 及 B 组混合错误明细分离、D02-D05 与 dirty_guard 提交基线统一（移除取消污染）
+P01	G05	admin-ui.bundle.min.js.gz 体积变化	资产成本	已记录	fe67acd85: 81,417 B → 当前: 88,844 B (+7,427 B gz)	含 A/B/C/D、Fields/Items 分离、dirty_guard 提交基线统一与 WBUI.select.sync
 P02	G05	pkg/view/ui/assets/js/ui/request.js.gz	资产成本	已记录	当前: 8,390 B gz（未压缩 23,106 B）	含 Fields/Items 混合明细解析与 WBUI.dirty 提交基线联动
-P03	G05	internal/templates/static/js/ui/theme-settings.js.gz	资产成本	已记录	当前: 3,097 B gz（未压缩 9,207 B）	含全表单基线、MutationObserver aria-busy 确认防取消污染、动态菜单行增删/dispose/撤销/4 行上限同步
+P03	G05	internal/templates/static/js/ui/theme-settings.js.gz	资产成本	已记录	当前: 3,147 B gz（未压缩 9,541 B）	含全表单基线、aria-busy 确认、动态菜单行同步与 WBUI.select.sync 撤销/复位/回显联动
 P04	G05	theme.min.css.gz / ui.min.css.gz	资产成本	已记录	theme.min.css.gz: 28,693 B; ui.min.css.gz: 15,865 B	无新第三方字体/图标/依赖引入
 P05	F05 / G07	无交互访客页离线产物	隔离成本	通过	TestSiteThemeIsolationAndOfflineArtifactBrowser PASS	零后台脚本、零外站请求
 R_UI	G01 / A05 / F04	二期全量 uitest 浏览器回归	浏览器	通过	internal/templates & pkg/builder -tags uitest 全绿	Chromium 158
