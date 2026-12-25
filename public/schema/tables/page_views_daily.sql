@@ -25,8 +25,6 @@ ALTER TABLE ONLY public.page_views_daily
 -- @phase idx
 CREATE INDEX idx_page_views_daily_project_day ON public.page_views_daily USING btree (project_id, day DESC);
 
-CREATE INDEX idx_page_views_daily_rank ON public.page_views_daily USING btree (project_id, day, scope, path);
-
 -- @phase fk
 ALTER TABLE ONLY public.page_views_daily
     ADD CONSTRAINT page_views_daily_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;

@@ -33,8 +33,6 @@ ALTER TABLE ONLY public.record_assignments
 -- @phase idx
 CREATE INDEX idx_record_assignments_subject ON public.record_assignments USING btree (module, subject_type, subject_key);
 
-CREATE INDEX idx_record_assignments_record ON public.record_assignments USING btree (module, record_id);
-
 -- @phase comment
 COMMENT ON TABLE public.record_assignments IS '业务记录可见分配：一条记录可分配给多个管理员与角色；只影响「我的」视图，不替代权限与角色数据范围';
 

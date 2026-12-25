@@ -131,6 +131,14 @@
       "remark": "internal/module/block/enums/block_enums.go"
     },
     {
+      "key": "MsgBlocksTitle",
+      "value": "全局块",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
       "key": "MsgUseBlockDoc",
       "value": "其它全局块的文档树引用",
       "scope": "response",
@@ -657,14 +665,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.blocks.usage.more"
-    },
-    {
-      "key": "uiInternalErr",
-      "value": "系统内部错误，请稍后重试",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/block/enums/block_enums.go"
     }
   ]
 }

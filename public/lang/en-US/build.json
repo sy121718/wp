@@ -19,14 +19,6 @@
       "remark": "internal/module/build/enums/build_enums.go: ErrExecutorMissing had no i18n entry in any language"
     },
     {
-      "key": "ErrInvalidSrc",
-      "value": "Invalid menu item source. Only custom, page, article, product, category and block are supported, and any source other than custom must specify a source entity.",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
-      "remark": "internal/module/build/enums/build_enums.go: ErrInvalidSource had a zh-CN entry but no en-US one"
-    },
-    {
       "key": "ErrJobNotFound",
       "value": "Build job not found.",
       "scope": "response",

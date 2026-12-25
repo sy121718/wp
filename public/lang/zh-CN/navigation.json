@@ -107,6 +107,14 @@
       "remark": "T44 页面消息"
     },
     {
+      "key": "MsgNavTitle",
+      "value": "导航菜单",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
       "key": "navActionDelete",
       "value": "删除",
       "scope": "admin_ui",

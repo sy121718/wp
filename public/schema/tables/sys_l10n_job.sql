@@ -18,7 +18,6 @@ CREATE TABLE public.sys_l10n_job (
     model text,
     error_key text,
     output_bytes integer,
-    create_by bigint DEFAULT 0 NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
     started_at timestamp with time zone,

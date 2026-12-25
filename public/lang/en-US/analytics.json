@@ -11,14 +11,6 @@
       "remark": "analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）"
     },
     {
-      "key": "ErrInvalidParam",
-      "value": "Invalid request parameters.",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
-      "remark": "internal/module/analytics/enums/analytics_enums.go: ErrInvalidParam had a zh-CN entry but no en-US one"
-    },
-    {
       "key": "ErrInvalidRange",
       "value": "Invalid date range: the start date cannot be later than the end date, and the span cannot exceed 366 days",
       "scope": "response",
@@ -502,14 +494,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
-    },
-    {
-      "key": "pBadParam",
-      "value": "Invalid request parameters.",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
-      "remark": "internal/module/analytics/enums/analytics_enums.go: ErrInvalidParam had a zh-CN entry but no en-US one"
     },
     {
       "key": "rptAuditBlocked",

@@ -5,10 +5,8 @@ CREATE TABLE public.content_objects (
     content_hash text NOT NULL,
     provider text NOT NULL,
     object_key text NOT NULL,
-    byte_size bigint NOT NULL,
     create_time timestamp with time zone CONSTRAINT content_objects_created_at_not_null NOT NULL,
-    deleted_at timestamp with time zone,
-    CONSTRAINT content_objects_byte_size_check CHECK ((byte_size >= 0))
+    deleted_at timestamp with time zone
 );
 
 -- @phase constr

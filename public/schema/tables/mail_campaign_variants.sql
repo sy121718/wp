@@ -34,4 +34,4 @@ ALTER TABLE ONLY public.mail_campaign_variants
 CREATE UNIQUE INDEX idx_mail_campaign_variants_label ON public.mail_campaign_variants USING btree (campaign_id, label);
 
 -- @phase idx
-CREATE INDEX idx_mail_campaign_variants_campaign ON public.mail_campaign_variants USING btree (campaign_id);
+-- 原 idx_mail_campaign_variants_campaign 为 idx_mail_campaign_variants_label (campaign_id, label) 左前缀冗余。

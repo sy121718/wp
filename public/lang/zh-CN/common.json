@@ -243,6 +243,14 @@
       "remark": "pkg/enums/errors.go"
     },
     {
+      "key": "ErrInvalidParam",
+      "value": "请求参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
       "key": "ErrInvalidToken",
       "value": "Token无效",
       "scope": "response",
@@ -723,22 +731,6 @@
       "remark": "internal/module/dashboard/inbound/http/article_handle.go"
     },
     {
-      "key": "MsgBlocksTitle",
-      "value": "全局块",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgCompileFail",
-      "value": "预览编译失败",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
       "key": "MsgContentTpls",
       "value": "内容模板",
       "scope": "response",
@@ -747,28 +739,12 @@
       "remark": "contenttemplate: /admin/content-templates 页标题"
     },
     {
-      "key": "MsgDashTitle",
-      "value": "仪表盘",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
       "key": "MsgDelSuccess",
       "value": "删除成功",
       "scope": "response",
       "httpCode": 200,
       "category": "msg",
       "remark": "pkg/enums/messages.go"
-    },
-    {
-      "key": "MsgFieldNeed",
-      "value": "必填字段不能为空",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
       "key": "MsgInvPurchList",
@@ -795,30 +771,6 @@
       "remark": "masterdata: /admin/masterdata/changes 页标题"
     },
     {
-      "key": "MsgMenusTitle",
-      "value": "资源管理",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgNavTitle",
-      "value": "导航菜单",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgPagesTitle",
-      "value": "页面管理",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
       "key": "MsgPrevSuccess",
       "value": "预览渲染成功（未落库、未上线）",
       "scope": "response",
@@ -843,14 +795,6 @@
       "remark": "internal/module/presentation/enums/presentation_enums.go"
     },
     {
-      "key": "MsgRolesTitle",
-      "value": "角色管理",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
       "key": "MsgSaveSuccess",
       "value": "保存成功",
       "scope": "response",
@@ -861,38 +805,6 @@
     {
       "key": "MsgSiteCfgSaved",
       "value": "站点设置已保存",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgSiteCfgTitle",
-      "value": "站点设置",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgThemeCfg",
-      "value": "主题设置",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgThemeCfgBad",
-      "value": "主题设置不合法",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
-    },
-    {
-      "key": "MsgThemesTitle",
-      "value": "主题管理",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
@@ -3559,6 +3471,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiInternalErr",
+      "value": "系统内部错误，请稍后重试",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/enums/block_enums.go"
     },
     {
       "key": "uiOpSuccess",

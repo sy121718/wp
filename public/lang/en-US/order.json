@@ -2425,6 +2425,14 @@
       "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
+      "key": "oeFeeAfterSale",
+      "value": "After-sales fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "oeFeeEmpty",
       "value": "No fee records yet.",
       "scope": "admin_ui",

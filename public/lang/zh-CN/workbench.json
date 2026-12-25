@@ -3,6 +3,22 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "MsgCompileFail",
+      "value": "预览编译失败",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgDashTitle",
+      "value": "仪表盘",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
       "key": "wbFreezeAll",
       "value": "固化所有绑定",
       "scope": "admin_ui",

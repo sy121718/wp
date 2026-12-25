@@ -79,7 +79,6 @@ CREATE TABLE public.orders (
     profit_is_estimated boolean DEFAULT true NOT NULL,
     frozen_at timestamp with time zone,
     return_window_days_snapshot integer DEFAULT 0 NOT NULL,
-    payment_fee_rate_snapshot numeric(8,4) DEFAULT 0 NOT NULL,
     discount_details jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
 );
@@ -106,15 +105,13 @@ ALTER TABLE ONLY public.orders
 -- @phase idx
 CREATE INDEX idx_orders_create_time ON public.orders USING btree (create_time DESC);
 
-CREATE INDEX idx_orders_customer_email ON public.orders USING btree (customer_email);
+CREATE INDEX idx_orders_customer_email ON public.orders USING btree (lower(customer_email));
 
 CREATE INDEX idx_orders_customer_email_trgm ON public.orders USING gin (customer_email ext_shared.gin_trgm_ops);
 
 CREATE INDEX idx_orders_customer_name_trgm ON public.orders USING gin (customer_name ext_shared.gin_trgm_ops);
 
 CREATE INDEX idx_orders_order_no_trgm ON public.orders USING gin (order_no ext_shared.gin_trgm_ops);
-
-CREATE INDEX idx_orders_project_status ON public.orders USING btree (project_id, status);
 
 CREATE INDEX idx_orders_project_status_time ON public.orders USING btree (project_id, status, create_time DESC);
 

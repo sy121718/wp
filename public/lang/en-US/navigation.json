@@ -11,6 +11,14 @@
       "remark": "internal/module/navigation/enums/navigation_enums.go: whitelisted (NavigationFacingMessages) but had no i18n entry"
     },
     {
+      "key": "ErrInvalidSrc",
+      "value": "Invalid menu item source. Only custom, page, article, product, category and block are supported, and any source other than custom must specify a source entity.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/build/enums/build_enums.go: ErrInvalidSource had a zh-CN entry but no en-US one"
+    },
+    {
       "key": "ErrInvalidTgt",
       "value": "Invalid link target; only self or blank is supported.",
       "scope": "response",

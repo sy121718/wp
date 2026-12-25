@@ -25,10 +25,6 @@ CREATE POLICY project_isolation ON public.seo_job_events
 ALTER TABLE ONLY public.seo_job_events
     ADD CONSTRAINT seo_job_events_job_seq_key UNIQUE (project_id, job_id, seq);
 
--- @phase idx
-CREATE INDEX idx_seo_job_events_job ON public.seo_job_events
-    USING btree (project_id, job_id, seq);
-
 -- @phase fk
 ALTER TABLE ONLY public.seo_job_events
     ADD CONSTRAINT seo_job_events_project_id_fkey FOREIGN KEY (project_id)

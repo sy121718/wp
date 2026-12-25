@@ -2425,6 +2425,14 @@
       "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
+      "key": "oeFeeAfterSale",
+      "value": "售后费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "oeFeeEmpty",
       "value": "这一单还没有费用记录。",
       "scope": "admin_ui",

@@ -347,6 +347,38 @@
       "remark": "internal/module/project/enums/project_enums.go"
     },
     {
+      "key": "MsgSiteCfgTitle",
+      "value": "站点设置",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgThemeCfg",
+      "value": "主题设置",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgThemeCfgBad",
+      "value": "主题设置不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgThemesTitle",
+      "value": "主题管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
       "key": "MsgThmRegenFail",
       "value": "主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。",
       "scope": "response",

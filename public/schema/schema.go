@@ -177,6 +177,10 @@ func Apply(db *gorm.DB) error {
 					}
 				}
 			}
+			// 数据段装载完毕立即恢复触发器，保证随后的 sys_baseline 与 defaults.sql 在正常约束/触发器下执行。
+			if err := tx.Exec("SET LOCAL session_replication_role = origin").Error; err != nil {
+				return fmt.Errorf("恢复触发器角色失败: %w", err)
+			}
 			if err := tx.Exec("INSERT INTO sys_baseline (version, manifest_sha256, note) VALUES (?, ?, ?)",
 				Version(), Digest(), "由 public/schema 载入").Error; err != nil {
 				return err
@@ -242,13 +246,14 @@ func execSection(tx *gorm.DB, text string) error {
 // watermarkMatches 判定是否已有同摘要水位；已有对象但没有同摘要水位时拒绝继续。
 func watermarkMatches(db *gorm.DB) (bool, error) {
 	var exists bool
-	if err := db.Raw("SELECT to_regclass('public.sys_baseline') IS NOT NULL").Scan(&exists).Error; err != nil {
+	if err := db.Raw("SELECT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
+		"WHERE n.nspname = current_schema() AND c.relname = 'sys_baseline' AND c.relkind IN ('r','p'))").Scan(&exists).Error; err != nil {
 		return false, fmt.Errorf("无法确认 sys_baseline 是否存在: %w", err)
 	}
 	if !exists {
 		var others int64
 		if err := db.Raw("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
-			"WHERE n.nspname = 'public' AND c.relkind IN ('r','p')").Scan(&others).Error; err != nil {
+			"WHERE n.nspname = current_schema() AND c.relkind IN ('r','p')").Scan(&others).Error; err != nil {
 			return false, fmt.Errorf("统计既有表失败: %w", err)
 		}
 		if others > 0 {
@@ -267,7 +272,7 @@ func watermarkMatches(db *gorm.DB) (bool, error) {
 	if len(rows) == 0 {
 		var others int64
 		if err := db.Raw("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
-			"WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND c.relname <> 'sys_baseline'").Scan(&others).Error; err != nil {
+			"WHERE n.nspname = current_schema() AND c.relkind IN ('r','p') AND c.relname <> 'sys_baseline'").Scan(&others).Error; err != nil {
 			return false, fmt.Errorf("统计既有表失败: %w", err)
 		}
 		if others > 0 {

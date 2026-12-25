@@ -14,6 +14,9 @@ CREATE TABLE public.mail_campaign_recipients (
     campaign_id bigint NOT NULL,
     contact_id bigint NOT NULL,
     status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
+    dispatch_round integer DEFAULT 1 NOT NULL,
+    claim_token text DEFAULT ''::text NOT NULL,
+    claimed_at timestamp with time zone,
     log_id bigint,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     update_time timestamp with time zone

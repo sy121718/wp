@@ -43,9 +43,7 @@ ALTER TABLE ONLY public.inventory_stocks
 CREATE UNIQUE INDEX uq_inventory_stocks_project_id ON public.inventory_stocks (project_id, id);
 CREATE INDEX idx_inventory_stocks_product ON public.inventory_stocks USING btree (product_id);
 
-CREATE INDEX idx_inventory_stocks_project_sku ON public.inventory_stocks USING btree (project_id, sku_code);
-
-CREATE INDEX idx_inventory_stocks_warehouse ON public.inventory_stocks USING btree (warehouse_id);
+CREATE INDEX idx_inventory_stocks_project_sku ON public.inventory_stocks USING btree (project_id, upper(sku_code));
 
 CREATE INDEX idx_inventory_stocks_warehouse_external_sku ON public.inventory_stocks USING btree (warehouse_id, external_sku);
 
@@ -53,13 +51,13 @@ CREATE INDEX idx_inventory_stocks_warehouse_nonzero ON public.inventory_stocks U
 
 -- @phase fk
 ALTER TABLE ONLY public.inventory_stocks
-    ADD CONSTRAINT fk_inventory_stocks_product FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_inventory_stocks_product FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.inventory_stocks
     ADD CONSTRAINT inventory_stocks_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
 
 ALTER TABLE ONLY public.inventory_stocks
-    ADD CONSTRAINT inventory_stocks_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT inventory_stocks_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.inventory_stocks
     ADD CONSTRAINT inventory_stocks_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES public.inventory_warehouses(id) ON DELETE CASCADE;

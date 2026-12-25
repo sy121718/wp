@@ -8,7 +8,6 @@ CREATE TABLE public.page_artifacts (
     source_document jsonb NOT NULL,
     page_document_schema_version integer NOT NULL,
     source_hash text NOT NULL,
-    build_input_manifest jsonb,
     build_input_hash text NOT NULL,
     artifact_provider text NOT NULL,
     artifact_key text NOT NULL,
@@ -44,6 +43,4 @@ ALTER TABLE ONLY public.page_artifacts
     ADD CONSTRAINT page_artifacts_page_id_fkey FOREIGN KEY (page_id) REFERENCES public.pages(id);
 
 -- @phase comment
-COMMENT ON COLUMN public.page_artifacts.build_input_manifest IS 'DB-02 遗留列：历史上被写入与 manifest 同字节的输出清单，零读取者。305 起写入侧不再写它（新行 NULL），存量字节保留待后续迁移删除；读取清单请用 manifest 列。';
-
 COMMENT ON COLUMN public.page_artifacts.lang IS '产物构建语言；同页同哈希归档幂等，不同内容各有不可变产物身份';

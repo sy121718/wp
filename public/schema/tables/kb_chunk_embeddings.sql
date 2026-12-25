@@ -43,8 +43,6 @@ END $$;
 DO $$
 BEGIN
     IF to_regclass('public.kb_chunk_embeddings') IS NOT NULL THEN
-        CREATE INDEX IF NOT EXISTS idx_kb_chunk_embeddings_space ON public.kb_chunk_embeddings
-            USING btree (project_id, space_id);
         CREATE INDEX IF NOT EXISTS idx_kb_chunk_embeddings_hnsw ON public.kb_chunk_embeddings
             USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);
     END IF;

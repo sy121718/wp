@@ -35,14 +35,6 @@
       "remark": "internal/module/artifact/enums/artifact_enums.go: ErrContentRefQueryFailed 此前无 zh-CN / en-US 词条"
     },
     {
-      "key": "ErrInvalidParam",
-      "value": "请求参数无效",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
-      "remark": "internal/module/artifact/enums/artifact_enums.go"
-    },
-    {
       "key": "ErrObjDelNoop",
       "value": "内容对象删除未生效（删除后复查仍存在），请稍后重试或联系管理员",
       "scope": "response",
@@ -64,14 +56,6 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/artifact/enums/artifact_enums.go"
-    },
-    {
-      "key": "pBadParam",
-      "value": "请求参数无效",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
       "remark": "internal/module/artifact/enums/artifact_enums.go"
     }
   ]

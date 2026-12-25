@@ -35,8 +35,6 @@ ALTER TABLE ONLY public.sys_media_variant
     ADD CONSTRAINT uq_media_variant_attachment_type UNIQUE (attachment_id, variant_type);
 
 -- @phase idx
-CREATE INDEX idx_mva_attachment ON public.sys_media_variant USING btree (attachment_id);
-
 CREATE INDEX idx_mva_file_path ON public.sys_media_variant USING btree (file_path);
 
 CREATE INDEX idx_mva_status ON public.sys_media_variant USING btree (status);

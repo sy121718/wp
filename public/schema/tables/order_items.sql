@@ -23,7 +23,6 @@ CREATE TABLE public.order_items (
     line_discount bigint DEFAULT 0 NOT NULL,
     line_tax bigint DEFAULT 0 NOT NULL,
     line_total bigint DEFAULT 0 NOT NULL,
-    product_name_cn text DEFAULT ''::text NOT NULL,
     category_snapshot jsonb DEFAULT '[]'::jsonb NOT NULL,
     brand_snapshot text DEFAULT ''::text NOT NULL,
     image_url text DEFAULT ''::text NOT NULL,

@@ -39,9 +39,6 @@ ALTER TABLE ONLY public.kb_chunks
     );
 
 -- @phase idx
-CREATE INDEX idx_kb_chunks_version ON public.kb_chunks
-    USING btree (project_id, document_version_id, chunk_no);
-
 CREATE INDEX idx_kb_chunks_tsv ON public.kb_chunks USING gin (tsv);
 
 CREATE INDEX idx_kb_chunks_content_trgm ON public.kb_chunks

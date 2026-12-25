@@ -9,8 +9,6 @@ CREATE TABLE public.inventory_purchase_receipt_items (
     sku_code text NOT NULL,
     quantity integer NOT NULL,
     unit_price numeric(12,2) NOT NULL,
-    cost_updated boolean DEFAULT false NOT NULL,
-    cost_error text DEFAULT ''::text NOT NULL,
     allocated_fee numeric(12,2) DEFAULT 0 NOT NULL,
     fx_rate numeric(18,8),
     fx_rate_id bigint,
@@ -47,4 +45,4 @@ ALTER TABLE ONLY public.inventory_purchase_receipt_items
     ADD CONSTRAINT inventory_purchase_receipt_items_receipt_id_fkey FOREIGN KEY (receipt_id) REFERENCES public.inventory_purchase_receipts(id) ON DELETE CASCADE;
 
 -- @phase comment
-COMMENT ON TABLE public.inventory_purchase_receipt_items IS '入库单行：数量与单价快照 + SKU 成本价回写结果';
+COMMENT ON TABLE public.inventory_purchase_receipt_items IS '入库单行：数量与单价快照';

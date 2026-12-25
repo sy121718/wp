@@ -26,7 +26,8 @@ CREATE TABLE public.mail_logs (
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     campaign_id bigint,
     contact_id bigint,
-    variant_id bigint
+    variant_id bigint,
+    dispatch_round integer DEFAULT 0 NOT NULL
 );
 
 ALTER SEQUENCE public.mail_logs_id_seq OWNED BY public.mail_logs.id;
@@ -46,9 +47,11 @@ CREATE INDEX idx_mail_logs_create_time ON public.mail_logs USING btree (create_t
 
 CREATE INDEX idx_mail_logs_status ON public.mail_logs USING btree (status);
 
-CREATE INDEX idx_mail_logs_to_email ON public.mail_logs USING btree (to_email);
+CREATE INDEX idx_mail_logs_to_email ON public.mail_logs USING btree (lower(to_email));
 
 CREATE INDEX idx_mail_logs_account_sent ON public.mail_logs USING btree (account_id, sent_at) WHERE (sent_at IS NOT NULL);
+
+CREATE UNIQUE INDEX uq_mail_logs_campaign_contact_round ON public.mail_logs USING btree (campaign_id, contact_id, dispatch_round) WHERE ((campaign_id IS NOT NULL) AND (contact_id IS NOT NULL) AND (dispatch_round > 0));
 
 -- @phase comment
 COMMENT ON COLUMN public.mail_logs.sent_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';

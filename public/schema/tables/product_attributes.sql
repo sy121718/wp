@@ -19,8 +19,6 @@ ALTER TABLE ONLY public.product_attributes FORCE ROW LEVEL SECURITY;
 
 CREATE UNIQUE INDEX uq_product_attributes_project_key ON public.product_attributes USING btree (project_id, key);
 
-CREATE UNIQUE INDEX uq_product_attributes_project_key_nonempty ON public.product_attributes USING btree (project_id, key) WHERE (btrim(key) <> ''::text);
-
 ALTER TABLE public.product_attributes ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY project_isolation ON public.product_attributes USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));

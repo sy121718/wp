@@ -38,10 +38,6 @@ ALTER TABLE ONLY public.seo_research_artifacts
 ALTER TABLE ONLY public.seo_research_artifacts
     ADD CONSTRAINT seo_research_artifacts_cost_check CHECK (cost IS NULL OR cost >= 0);
 
--- @phase idx
-CREATE INDEX idx_seo_research_artifacts_task ON public.seo_research_artifacts
-    USING btree (project_id, task_id, call_index);
-
 -- @phase fk
 ALTER TABLE ONLY public.seo_research_artifacts
     ADD CONSTRAINT seo_research_artifacts_project_id_fkey FOREIGN KEY (project_id)

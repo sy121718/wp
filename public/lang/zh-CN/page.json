@@ -283,6 +283,14 @@
       "remark": "internal/module/page/enums/page_enums.go"
     },
     {
+      "key": "MsgFieldNeed",
+      "value": "必填字段不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
       "key": "MsgPageCreated",
       "value": "页面创建成功",
       "scope": "response",
@@ -313,6 +321,14 @@
       "httpCode": 200,
       "category": "page",
       "remark": "internal/module/page/enums/page_admin_enums.go: MsgPageTranslationsTitle 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgPagesTitle",
+      "value": "页面管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
       "key": "MsgPublished",

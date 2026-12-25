@@ -308,7 +308,7 @@
     },
     {
       "key": "ErrNavTrBlocked",
-      "value": "%s：该菜单文字不参与翻译（纯数字或纯符号）",
+      "value": "{source}：该菜单文字不参与翻译（纯数字或纯符号）",
       "scope": "response",
       "httpCode": 200,
       "category": "admin",
@@ -436,7 +436,7 @@
     },
     {
       "key": "ErrSaveFailed",
-      "value": "保存失败：%s",
+      "value": "保存失败：{detail}",
       "scope": "response",
       "httpCode": 200,
       "category": "admin",
@@ -505,6 +505,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "Customer JSON write"
+    },
+    {
+      "key": "MsgMenusTitle",
+      "value": "资源管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgRolesTitle",
+      "value": "角色管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
       "key": "admActionCreate",

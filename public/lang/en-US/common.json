@@ -243,6 +243,14 @@
       "remark": "pkg/enums/errors.go"
     },
     {
+      "key": "ErrInvalidParam",
+      "value": "Invalid request parameters.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: ErrInvalidParam had a zh-CN entry but no en-US one"
+    },
+    {
       "key": "ErrInvalidToken",
       "value": "Invalid token",
       "scope": "response",

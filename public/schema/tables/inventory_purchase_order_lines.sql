@@ -36,7 +36,7 @@ ALTER TABLE ONLY public.inventory_purchase_order_lines
 -- @phase idx
 CREATE INDEX idx_inventory_purchase_lines_order ON public.inventory_purchase_order_lines USING btree (order_id, sort, create_time);
 
-CREATE INDEX idx_inventory_purchase_lines_sku ON public.inventory_purchase_order_lines USING btree (project_id, sku_code);
+CREATE INDEX idx_inventory_purchase_lines_sku ON public.inventory_purchase_order_lines USING btree (project_id, upper(sku_code));
 
 -- @phase fk
 ALTER TABLE ONLY public.inventory_purchase_order_lines

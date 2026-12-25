@@ -35,8 +35,6 @@ CREATE INDEX idx_product_variants_option_values ON public.product_variants USING
 
 CREATE INDEX idx_product_variants_price_enabled ON public.product_variants USING btree (product_id, price) WHERE enabled;
 
-CREATE INDEX idx_product_variants_product ON public.product_variants USING btree (product_id);
-
 CREATE INDEX idx_product_variants_sku_lines ON public.product_variants USING gin (sku_lines jsonb_path_ops);
 
 -- @phase fk

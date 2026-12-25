@@ -1197,6 +1197,14 @@
       "remark": "stage-d4"
     },
     {
+      "key": "pBadParam",
+      "value": "请求参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
       "key": "pBdlCandidates",
       "value": "可引用商品：",
       "scope": "admin_ui",
