@@ -460,3 +460,111 @@ test('Group F (动态菜单行): 删行保护、增删回原状、四行上限�
         server.close();
     }
 });
+
+test('Group F (增强下拉同步): 键盘选择全局模板/圆角/动态菜单后放弃或单项复位，显示与 aria-selected 一致且零写请求', async () => {
+    const bundleJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/admin-ui.bundle.min.js'), 'utf8');
+    let posts = 0;
+    const server = http.createServer((req, res) => {
+        if (req.method === 'POST') {
+            posts++;
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end('<div>ok</div>');
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><style>${themeCss}</style></head>
+<body>
+<button type="button" data-theme-discard disabled>放弃未保存变更</button>
+<script type="application/json" id="theme-settings-json">{"colors":{"primary":"#114488"},"button":{"radius":"8px"}}</script>
+<button form="theme-settings-form" id="save" type="submit">保存</button>
+<form data-write data-dirty-guard method="post" action="/save" data-write-target="result" data-write-swap="innerHTML" id="theme-settings-form" data-project-id="proj-a">
+  <input type="hidden" name="csrf_token" value="tok">
+  <div class="form-field"><label class="form-label" for="r">按钮圆角</label><select id="r" name="button.radius" class="form-select"><option value="">默认</option><option value="4px">4px</option><option value="8px">8px</option><option value="999px">胶囊</option></select></div>
+  <select name="headerTemplateId" class="form-select" id="tsf-headerTemplateId"><option value="">默认</option><option value="h1">页头</option></select>
+  <select name="footerTemplateId" class="form-select" id="tsf-footerTemplateId"><option value="">默认</option><option value="f1">页脚</option></select>
+  <select name="announcementTemplateId" class="form-select" id="tsf-announcementTemplateId"><option value="">默认</option><option value="a1">公告</option></select>
+  <select name="popupTemplateId" class="form-select" id="tsf-popupTemplateId"><option value="">默认</option><option value="p1">弹窗</option></select>
+  <div data-write-status hidden></div><div data-write-result hidden></div>
+  <button type="button" data-mb-custom-add>添加</button>
+  <div data-mb-custom-list>
+    <div data-mb-custom-row>
+      <input name="mobileToolbarCustomLabel" value="客服">
+      <input name="mobileToolbarCustomURL" value="/help">
+      <select name="mobileToolbarCustomIcon" class="form-select" id="tsf-mb-icon"><option value="chat">消息</option><option value="phone">电话</option></select>
+      <button type="button" data-mb-custom-del>移除</button>
+    </div>
+  </div>
+  <template data-mb-custom-tpl>
+    <div data-mb-custom-row>
+      <input name="mobileToolbarCustomLabel" value="客服">
+      <input name="mobileToolbarCustomURL" value="/help">
+      <select name="mobileToolbarCustomIcon" class="form-select"><option value="chat">消息</option><option value="phone">电话</option></select>
+      <button type="button" data-mb-custom-del>移除</button>
+    </div>
+  </template>
+</form>
+<script>${bundleJs}</script><script>${themeSettingsJs}</script>
+</body></html>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url, { waitUntil: 'networkidle0' });
+        const snap = (sel) => page.$eval(sel, el => {
+            const wbs = el.closest('.wbs');
+            const selected = wbs ? Array.from(wbs.querySelectorAll('[role="option"][aria-selected="true"]')).map(li => li.textContent.trim()) : [];
+            return {
+                value: new FormData(el.form).get(el.name),
+                visible: wbs?.querySelector('.wbs-value')?.textContent?.trim() || '',
+                ariaSelected: selected,
+                dirty: window.WBUI.dirty.any(),
+                canDiscard: !document.querySelector('[data-theme-discard]').disabled,
+            };
+        });
+        const pickNext = async (sel) => {
+            await page.click(`${sel} + .wbs-trigger`);
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Enter');
+        };
+
+        const ids = ['#tsf-headerTemplateId', '#tsf-footerTemplateId', '#tsf-announcementTemplateId', '#tsf-popupTemplateId', '#tsf-mb-icon'];
+        const initial = {};
+        for (const id of ids) initial[id] = await snap(id);
+        const initRadius = await snap('#r');
+        assert.deepEqual(initRadius, { value: '8px', visible: '8px', ariaSelected: ['8px'], dirty: false, canDiscard: false });
+
+        // 1) 键盘修改全部槽位与动态菜单下拉，再点放弃
+        for (const id of ids) await pickNext(id);
+        await pickNext('#r');
+        assert.equal((await snap('#tsf-headerTemplateId')).value, 'h1');
+        assert.equal((await snap('#tsf-headerTemplateId')).visible, '页头');
+        assert.equal((await snap('#tsf-mb-icon')).value, 'phone');
+        assert.equal((await snap('#tsf-mb-icon')).visible, '电话');
+        assert.equal((await snap('#r')).value, '999px');
+        assert.equal((await snap('#r')).visible, '胶囊');
+
+        await page.click('[data-theme-discard]');
+        for (const id of ids) {
+            assert.deepEqual(await snap(id), initial[id], `${id} 放弃后显示/值/aria-selected 必须回到基线`);
+        }
+        assert.deepEqual(await snap('#r'), initRadius, 'button.radius 放弃后显示/值/aria-selected 必须回到基线');
+
+        // 2) 单项复位 button.radius -> 同步显示为「默认」且 aria-selected 同步
+        await page.click('[data-theme-field-reset="button.radius"]');
+        assert.deepEqual(await snap('#r'), { value: '', visible: '默认', ariaSelected: ['默认'], dirty: true, canDiscard: true });
+        await page.click('[data-theme-discard]');
+        assert.deepEqual(await snap('#r'), initRadius);
+
+        // 3) 放弃后再次键盘编辑页头 -> 交互正常、无重复绑定、零写请求
+        await pickNext('#tsf-headerTemplateId');
+        assert.deepEqual(await snap('#tsf-headerTemplateId'), {
+            value: 'h1', visible: '页头', ariaSelected: ['页头'], dirty: true, canDiscard: true,
+        });
+        assert.equal(posts, 0, '放弃与复位不得触发任何写请求');
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});

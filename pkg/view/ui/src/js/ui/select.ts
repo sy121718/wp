@@ -458,6 +458,18 @@
             return enhance(sel);
         },
         closeAll: function () { closeAll(null); },
+        sync: function (target) {
+            if (!target) { return; }
+            if (typeof HTMLSelectElement !== 'undefined' && target instanceof HTMLSelectElement) {
+                var one = instances.get(target);
+                if (one) { one.sync(); }
+                return;
+            }
+            WBUI.each(target.querySelectorAll<HTMLSelectElement>('select'), function (sel) {
+                var api = instances.get(sel);
+                if (api) { api.sync(); }
+            });
+        },
         openKeys: function (scope) {
             return Array.from(scope.querySelectorAll<HTMLSelectElement>('.wbs.is-open select[data-ui-key]'))
                 .map(function (sel) { return sel.dataset.uiKey; });

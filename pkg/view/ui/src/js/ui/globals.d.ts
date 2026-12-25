@@ -92,6 +92,8 @@ interface WBSelectApi {
         opts?: { label?: string; key?: string; searchable?: boolean | 'auto' | 'always' | 'none'; searchThreshold?: number; onChange?: (value: string) => void }
     ): WBSelectInstance;
     closeAll(): void;
+    /** 同步原生 <select> 的已增强控件显示与 aria-selected，不触发 change 或写请求。 */
+    sync(target: ParentNode | HTMLSelectElement): void;
     openKeys(scope: ParentNode): Array<string | undefined>;
     restoreOpen(scope: ParentNode, keys: Array<string | undefined>): void;
 }

@@ -39,6 +39,9 @@
                 }
             }
         }
+        if (window.WBUI && window.WBUI.select && typeof window.WBUI.select.sync === 'function') {
+            window.WBUI.select.sync(form);
+        }
         var projectId = form.getAttribute('data-project-id') || '';
         var FALLBACK_LABEL = '自定义';
         function optionExists(select: HTMLSelectElement, value: string): boolean {
@@ -253,6 +256,9 @@
                 reset.hidden = (el.value || '').trim() === '';
                 reset.addEventListener('click', function () {
                     el.value = '';
+                    if (el.tagName === 'SELECT' && window.WBUI && window.WBUI.select && typeof window.WBUI.select.sync === 'function') {
+                        window.WBUI.select.sync(el);
+                    }
                     el.dispatchEvent(new Event('input', { bubbles: true }));
                     el.dispatchEvent(new Event('change', { bubbles: true }));
                     el.focus();
@@ -402,6 +408,9 @@
                 if (window.WBUI && typeof window.WBUI.scan === 'function') {
                     if (m) window.WBUI.scan(m);
                     if (f) window.WBUI.scan(f);
+                }
+                if (window.WBUI && window.WBUI.select && typeof window.WBUI.select.sync === 'function') {
+                    window.WBUI.select.sync(form);
                 }
                 notifyStructureChanged();
             });
