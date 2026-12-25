@@ -378,8 +378,16 @@ func TestBatch1BlocksRowActionBrowser(t *testing.T) {
 	if id, _ := lastID.Load().(string); id != "b1" {
 		t.Fatalf("提交 ID 错误: %q", id)
 	}
-	if err := s.WaitFor(`(() => { const st = document.querySelector('#block-del-b1 [data-write-status]'); return !!st && !st.hidden && st.textContent.indexOf('无权删除区块') >= 0; })()`, 5*time.Second); err != nil {
-		t.Fatalf("403 错误区未展示: %v", err)
+	if err := s.WaitFor(`(() => {
+		const f = document.getElementById('block-del-b1');
+		if (!f || !f.classList.contains('hidden-form')) return false;
+		const inner = f.querySelector('[data-write-status]');
+		if (inner && inner.textContent.trim() !== '') return false;
+		const host = f.closest('[data-write-host]');
+		const st = host && Array.from(host.querySelectorAll('[data-write-status]')).find(el => !el.closest('form'));
+		return !!st && !st.hidden && st.textContent.indexOf('无权删除区块') >= 0;
+	})()`, 5*time.Second); err != nil {
+		t.Fatalf("403 错误未落入宿主外置错误区（或落入了隐藏表单内部）: %v", err)
 	}
 
 	// 只读无删除按钮、无删除表单、无批量栏
