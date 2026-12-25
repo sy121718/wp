@@ -119,9 +119,9 @@
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
     {{range _, theme := .Themes}}
-    <form data-write id="theme-del-{{theme.ID}}" method="post" action='{{safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("theme-del-%s", theme.ID)'
+          :action='sprintf("/admin/themes/delete?project=%s", theme.ProjectID)'
+          :confirm='sprintf("%s%s%s%s", t("themeDelPrefix", "确定删除皮肤「"), theme.Name, t("themeDelSuffix", "」？"), t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。"))' reload>
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
         <div data-write-result hidden></div>

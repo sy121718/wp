@@ -28,9 +28,9 @@
         <section x-list-card>
             <template x-slot="actions">
                 {{if canCreateSite}}
-                <button type="button" class="btn btn-sm btn-primary"
-                        data-drawer-open data-drawer-title="{{t("sitesCreate", "新建站点")}}"
-                        data-drawer-src="{{queryURL("/admin/sites/new", "projectId", .SelectedProjectID)}}">＋ {{t("sitesCreate", "新建站点")}}</button>
+                <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                        :src='queryURL("/admin/sites/new", "projectId", .SelectedProjectID)'
+                        t:title="sitesCreate|新建站点">＋ <span t="sitesCreate">新建站点</span></button>
                 {{end}}
             </template>
 
@@ -44,7 +44,7 @@
 </template>
 
                         {{if len(.Sites) == 0}}
-                            <tr><td colspan="{{if hasActions}}6{{else}}5{{end}}" class="cell-wrap">
+                            <tr><td x-empty-cell>
                                 <div x-empty><p class="empty-title" t="sitesEmpty">还没有站点</p></div>
                             </td></tr>
                         {{else}}
@@ -95,41 +95,39 @@
                                     <td x-row-actions>
                                             <div class="sites-row-actions">
                                                 {{if canGetSite}}
-                                                <button type="button" class="btn btn-sm btn-ghost"
-                                                        data-drawer-open data-drawer-title="{{t("sitesEditTitle", "编辑站点")}}：{{s.Name}}"
-                                                        data-drawer-src="{{queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)}}">{{t("uiActionEdit", "编辑")}}</button>
-                                                <button type="button" class="btn btn-sm btn-ghost"
-                                                        data-drawer-open data-drawer-title="{{t("sitesDomTitle", "域名与证书")}}：{{s.Name}}"
-                                                        data-drawer-src="{{queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)}}">{{t("sitesManageDom", "域名")}}</button>
+                                                <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                                                        :src='queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)'
+                                                        :title='sprintf("%s：%s", t("sitesEditTitle", "编辑站点"), s.Name)'
+                                                        t="uiActionEdit">编辑</button>
+                                                <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                                                        :src='queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)'
+                                                        :title='sprintf("%s：%s", t("sitesDomTitle", "域名与证书"), s.Name)'
+                                                        t="sitesManageDom">域名</button>
                                                 {{end}}
                                                 {{if s.Status != "active" && canActivateSite}}
-                                                    <form data-write method="post" action="/admin/sites/activate" data-write-target="#sites-page" data-write-swap="outerHTML">
+                                                    <form x-action method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        {{csrfField()}}
                                                         <button class="btn btn-sm btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
                                                     </form>
                                                 {{else if s.Status == "active" && canDisableSite}}
-                                                    <form data-write method="post" action="/admin/sites/disable" data-write-target="#sites-page" data-write-swap="outerHTML">
+                                                    <form x-action method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        {{csrfField()}}
                                                         <button class="btn btn-sm" type="submit">{{t("sitesDisable", "停用")}}</button>
                                                     </form>
                                                 {{end}}
                                                 {{if !s.IsDefault && canDefaultSite}}
-                                                    <form data-write method="post" action="/admin/sites/default" data-write-target="#sites-page" data-write-swap="outerHTML">
+                                                    <form x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        {{csrfField()}}
                                                         <button class="btn btn-sm btn-ghost" type="submit">{{t("sitesSetDef", "设为默认")}}</button>
                                                     </form>
                                                 {{end}}
                                                 {{if s.Status == "draft" && !s.IsDefault && canDeleteSite}}
-                                                    <form data-write method="post" action="/admin/sites/delete" data-write-target="#sites-page" data-write-swap="outerHTML">
+                                                    <form x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        {{csrfField()}}
                                                         <button class="btn btn-sm btn-danger" type="submit">{{t("sitesDel", "删除")}}</button>
                                                     </form>
                                                 {{end}}
