@@ -439,3 +439,126 @@ func TestResourceActionRejectsInvalidSwap(t *testing.T) {
 		}
 	}
 }
+
+func TestResourceActionA0ScenariosAndDiagnostics(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	tpl, err := set.Parse("a0.html", `
+<form x-action method="post" action="/kb/del" confirm="确认删除？" reload><button type="submit">删除</button></form>
+<button type="submit" form="bot-del-7">删机器人</button>
+<form x-action method="post" id="bot-del-7" action="/bot/del" hidden reload><input type="hidden" name="id" value="7"></form>
+<div data-write-host>
+  <button type="submit" form="seg-del-9">删分群</button>
+  <form x-action method="post" id="seg-del-9" action="/seg/del" target="#seg-res" host-status dirty-guard confirm="删除分群？" reload><input type="hidden" name="id" value="9"></form>
+  <p id="seg-res" data-write-result data-write-status role="status" hidden></p>
+</div>
+<button type="submit" form="reason-del-3">删原因</button>
+<form x-action method="post" id="reason-del-3" action="/reason/del" hidden confirm="删除原因？" danger reload><input type="hidden" name="id" value="3"></form>
+<form x-action method="post" id="denied-3" action="/denied" hidden confirm="删？" danger><input type="hidden" name="id" value="3"></form>
+<form x-action method="post" id="silent-1" action="/silent" feedback="silent"><button type="submit">静默</button></form>
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := engine.VarMap{}
+	vars.Set("resource", func(url, method string) *view.Resource {
+		if url == "/denied" || method != "POST" {
+			return nil
+		}
+		return &view.Resource{URL: url, Title: url}
+	})
+	vars.Set("t", func(key, fallback string, _ ...any) string { return fallback })
+	vars.Set("csrf_token", "tok-a0")
+	var out strings.Builder
+	if err = tpl.Execute(&out, vars, map[string]any{"csrf_token": "tok-a0"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	// 无权表单零输出
+	if strings.Contains(got, "denied-3") || strings.Contains(got, "/denied") {
+		t.Fatalf("无权 x-action 不应输出表单或端点：%s", got)
+	}
+	// 普通内联：1 result + 1 status
+	if !strings.Contains(got, `action="/kb/del"`) || !strings.Contains(got, `<span data-write-result></span><span data-write-status role="status" hidden></span>`) {
+		t.Errorf("普通内联应生成单份可见结果区与状态区：%s", got)
+	}
+	// 外置隐藏：class="hidden-form" + hidden result + 无内部 status
+	botStart := strings.Index(got, `id="bot-del-7"`)
+	botEnd := strings.Index(got[botStart:], `</form>`)
+	botForm := got[botStart : botStart+botEnd]
+	if !strings.Contains(botForm, `class="hidden-form"`) || !strings.Contains(botForm, `<span data-write-result hidden></span>`) || strings.Contains(botForm, "data-write-status") {
+		t.Errorf("外置隐藏 x-action 行为异常：%s", botForm)
+	}
+	// 外置共享宿主：无内部 result、无内部 status、保留 dirty-guard 与外部 target
+	segStart := strings.Index(got, `id="seg-del-9"`)
+	segEnd := strings.Index(got[segStart:], `</form>`)
+	segForm := got[segStart : segStart+segEnd]
+	if !strings.Contains(segForm, `data-write-target="#seg-res"`) || !strings.Contains(segForm, `data-dirty-guard`) || strings.Contains(segForm, "data-write-result") || strings.Contains(segForm, "data-write-status") {
+		t.Errorf("共享宿主 x-action 不得生成内部结果或状态节点：%s", segForm)
+	}
+	// 危险确认：保留 data-confirm 与 data-confirm-danger
+	rsStart := strings.Index(got, `id="reason-del-3"`)
+	rsEnd := strings.Index(got[rsStart:], `</form>`)
+	rsForm := got[rsStart : rsStart+rsEnd]
+	if !strings.Contains(rsForm, `data-confirm="删除原因？"`) || !strings.Contains(rsForm, `data-confirm-danger`) || !strings.Contains(rsForm, `class="hidden-form"`) {
+		t.Errorf("危险确认隐藏 x-action 缺少确认或隐藏属性：%s", rsForm)
+	}
+	// 静默成功
+	if !strings.Contains(got, `data-write-feedback="silent"`) {
+		t.Errorf("缺少 data-write-feedback=silent：%s", got)
+	}
+	// hidden + 外部 target 不生成内部 result/status；host-status + 默认 target 保留可见 result 但无 status；t:confirm + danger 合法
+	extraTpl, err := set.Parse("a0_extra.html", `
+<form x-action method="post" id="ext-h" action="/ext/h" target="#ext-out" hidden><input type="hidden" name="id" value="1"></form>
+<form x-action method="post" id="res-hs" action="/res/hs" host-status><input type="hidden" name="id" value="2"><button type="submit">ok</button></form>
+<form x-action method="post" id="t-dng" action="/t/dng" hidden t:confirm="kDel|确认删除？" danger><input type="hidden" name="id" value="3"></form>
+`)
+	if err != nil {
+		t.Fatalf("合法扩展组合编译失败: %v", err)
+	}
+	var extraOut strings.Builder
+	if err = extraTpl.Execute(&extraOut, vars, map[string]any{"csrf_token": "tok-a0"}); err != nil {
+		t.Fatal(err)
+	}
+	extraGot := extraOut.String()
+	extStart := strings.Index(extraGot, `id="ext-h"`)
+	extForm := extraGot[extStart : extStart+strings.Index(extraGot[extStart:], `</form>`)]
+	if strings.Contains(extForm, "data-write-result") || strings.Contains(extForm, "data-write-status") {
+		t.Errorf("hidden + 外部 target 不应生成内部 result 或 status：%s", extForm)
+	}
+	hsStart := strings.Index(extraGot, `id="res-hs"`)
+	hsForm := extraGot[hsStart : hsStart+strings.Index(extraGot[hsStart:], `</form>`)]
+	if !strings.Contains(hsForm, `<span data-write-result></span>`) || strings.Contains(hsForm, "data-write-status") {
+		t.Errorf("host-status + 默认 target 应保留可见 result 且省略 status：%s", hsForm)
+	}
+	tdStart := strings.Index(extraGot, `id="t-dng"`)
+	tdForm := extraGot[tdStart : tdStart+strings.Index(extraGot[tdStart:], `</form>`)]
+	if !strings.Contains(tdForm, `data-confirm="确认删除？"`) || !strings.Contains(tdForm, `data-confirm-danger`) {
+		t.Errorf("t:confirm + danger 应输出 data-confirm 与 data-confirm-danger：%s", tdForm)
+	}
+	// X10 编译期诊断
+	for _, bad := range []string{
+		`<form x-action method="post" action="/x" danger></form>`,
+		`<form x-action method="post" action="/x" danger confirm=""></form>`,
+		`<form x-action method="post" action="/x" danger t:confirm="kDel|"></form>`,
+		`<form x-action method="post" action="/x" hidden></form>`,
+		`<form x-action method="post" action="/x" id="h" hidden feedback="inline"></form>`,
+		`<form x-action method="post" action="/x" id="h" hidden label="删除"></form>`,
+		`<form x-action method="post" action="/x" id="h" hidden icon-name="trash"></form>`,
+		`<form x-action method="post" action="/x" :hidden=".Flag" id="h"></form>`,
+		`<form x-action method="post" action="/x" :host-status=".Flag"></form>`,
+		`<form x-action method="post" action="/x" feedback="invalid"></form>`,
+		`<form x-action method="post" action="/x" :feedback=".F"></form>`,
+		`<form x-action method="post" action="/x" data-confirm-danger></form>`,
+		`<form x-action method="post" action="/x" data-write-target="#r"></form>`,
+		`<form x-action method="post" action="/x" data-write-swap="outerHTML"></form>`,
+		`<form x-action method="post" action="/x" data-write-reload></form>`,
+		`<form x-action method="post" action="/x" data-write-feedback="silent"></form>`,
+		`<form x-action method="post" action="/x" data-dirty-guard></form>`,
+		`<form x-action method="post" action="/x" data-write-status></form>`,
+		`<form x-action method="post" action="/x" data-write-result></form>`,
+	} {
+		if _, err := ExpandAdminSugar("bad_a0.html", bad); err == nil {
+			t.Errorf("X10 应拒绝非法声明：%s", bad)
+		}
+	}
+}
