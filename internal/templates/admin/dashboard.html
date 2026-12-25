@@ -105,8 +105,7 @@
     <form method="get" action="/admin" data-auto-filter>
         {{if project}}<input type="hidden" name="project" value="{{project}}">{{end}}
         <div x-date-range>
-            <label class="sr-only" for="dash-from" t="uiFilterFrom">开始日期</label>
-            <input type="date" class="form-input date-filter-date" id="dash-from" name="from" :value=".Overview.Range.From">
+            <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="dash-from" name="from" :value=".Overview.Range.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
             <input type="date" class="form-input date-filter-date" id="dash-to" name="to" :value=".Overview.Range.To">
             <label class="sr-only" for="dash-to" t="uiFilterTo">结束日期</label>

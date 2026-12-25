@@ -87,8 +87,7 @@
                 {{if .["langs"]}}
                 <form class="lang-switch" method="get" action="/admin/lang">
                     <input type="hidden" name="redirect" value="{{ .["lang_redirect"] }}">
-                    <label class="sr-only" for="lang-select">{{ t("navLangLabel", "语言") }}</label>
-                    <select class="form-select form-select--sm" id="lang-select" name="lang"
+                    <select x-filter-field sr-only t:label="navLangLabel|语言" class="form-select form-select--sm" id="lang-select" name="lang"
                             title="{{ t("navLangLabel", "语言") }}"
                             data-auto-submit>
                         {{range _, l := .["langs"]}}
