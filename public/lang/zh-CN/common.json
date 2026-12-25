@@ -3475,6 +3475,14 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiCmdOpen",
+      "value": "快捷命令",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
       "key": "uiDelConfirm",
       "value": "确定要删除吗？",
       "scope": "admin_ui",

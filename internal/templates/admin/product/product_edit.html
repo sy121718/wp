@@ -40,18 +40,23 @@
         <div class="page-head-nav">
             {{badge(statusTone, statusLabel)}}
         </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <a class="btn" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetail", "详情") }}</a>
-            <a class="btn" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}">{{ t("pRowTrans", "多语言") }}</a>
-            <a class="btn" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
+        <div class="page-actions wb-pbar" data-wb-priority-bar>
+            <a class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetail", "详情") }}</a>
+            <a class="btn" data-priority="2" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}">{{ t("pRowTrans", "多语言") }}</a>
+            <a class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
             {{if canRating}}
-            <a class="btn" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRating", "评分") }}</a>
+            <a class="btn" data-priority="3" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRating", "评分") }}</a>
             {{end}}
             {{if canSEO}}
-            <a class="btn" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowSeoScore", "SEO 评分") }}</a>
+            <a class="btn" data-priority="3" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowSeoScore", "SEO 评分") }}</a>
             {{end}}
-            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <div class="wb-pbar-more-wrap">
+                <button type="button" class="btn btn-sm btn-ghost wb-pbar-more" data-priority-more aria-haspopup="menu" aria-expanded="false" hidden>{{ t("uiActMore", "更多") }} ▾</button>
+                <div class="wb-pbar-menu" data-priority-menu hidden></div>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" data-wb-cmd-trigger data-wb-cmd-scope=".page-actions" aria-label="{{ t("uiCmdOpen", "快捷命令") }}" title="Ctrl+K">{{ t("uiCmdOpen", "命令") }} <kbd class="wb-pbar-kbd">Ctrl+K</kbd></button>
         </div>
     </header>
 

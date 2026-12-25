@@ -46,6 +46,7 @@
     });
 
     document.addEventListener('keydown', function (ev) {
+        if (ev.isComposing) return;
         var key = ev.key;
         if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && key.toLowerCase() === 's') {
             var btn: HTMLElement | null = Array.from(document.querySelectorAll<HTMLElement>('[data-shortcut~="ctrl+s"]')).find(visible) || null;

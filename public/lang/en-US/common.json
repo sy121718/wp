@@ -3379,6 +3379,14 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiCmdOpen",
+      "value": "Commands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
       "key": "uiDelConfirm",
       "value": "Are you sure to delete?",
       "scope": "admin_ui",

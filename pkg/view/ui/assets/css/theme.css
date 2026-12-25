@@ -2427,6 +2427,65 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     font-variant-numeric: tabular-nums;
 }
 
+/* 优先级溢出工具栏与工作区快捷命令入口 */
+.wb-pbar { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; position: relative; }
+.wb-pbar-more-wrap { position: relative; flex: 0 0 auto; }
+.wb-pbar-more[data-has-active="1"]::after {
+    content: ""; width: 6px; height: 6px; border-radius: 999px;
+    background: var(--sky-c-primary, #3d444f); margin-inline-start: 4px; display: inline-block;
+}
+.wb-pbar-menu {
+    position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: 60;
+    min-width: 168px; padding: 4px;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md);
+    box-shadow: var(--ui-shadow-md);
+    display: flex; flex-direction: column; gap: 2px;
+}
+.wb-pbar-menu[hidden] { display: none; }
+.wb-pbar-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; padding: 6px 10px; border: 0; border-radius: var(--ui-r-sm);
+    background: transparent; color: var(--sky-c-text, #1f2937);
+    font: inherit; font-size: 13px; text-align: start; cursor: pointer;
+}
+.wb-pbar-item:hover:not(:disabled),
+.wb-pbar-item:focus-visible:not(:disabled),
+.wb-pbar-item.is-active { background: var(--sky-c-bg-hover, #ececec); }
+.wb-pbar-item:disabled { opacity: 0.48; cursor: not-allowed; }
+.wb-pbar-kbd {
+    display: inline-block; padding: 1px 5px; font-size: 11px; font-family: inherit;
+    color: var(--sky-c-text-mute, #6b7280);
+    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 4px;
+}
+.wb-cmd-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: min(14vh, 100px) 16px 16px;
+    background: rgba(15, 23, 42, 0.35);
+}
+.wb-cmd-backdrop[hidden] { display: none; }
+.wb-cmd-panel {
+    width: min(100%, 440px); padding: 10px;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-lg);
+    box-shadow: var(--ui-shadow-lg);
+    display: flex; flex-direction: column; gap: 8px;
+}
+.wb-cmd-list { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto; }
+.wb-cmd-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; padding: 8px 10px; border: 0; border-radius: var(--ui-r-sm);
+    background: transparent; color: var(--sky-c-text, #1f2937);
+    font: inherit; font-size: 13.5px; text-align: start; cursor: pointer;
+}
+.wb-cmd-item:hover:not(:disabled),
+.wb-cmd-item.is-active { background: var(--sky-c-bg-hover, #ececec); }
+.wb-cmd-item:disabled { opacity: 0.48; cursor: not-allowed; }
+.wb-cmd-empty { padding: 12px; text-align: center; font-size: 13px; color: var(--sky-c-text-mute, #6b7280); margin: 0; }
+
 /* 筛选卡与列表卡分开：筛选是条件，列表是结果，两块各占一张卡。 */
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }
