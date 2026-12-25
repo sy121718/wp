@@ -29,7 +29,7 @@
 27	Dropdown Menu	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/dropdown_menu_shell.html; dropdown.ts	后台高频	admin-ui.bundle.min.js	有	x-dropdown	是	真实页面 + 展示夹具	design-system-browser.test.cjs	忽略 disabled 项，Tab 关闭非模态菜单
 28	Empty	反馈	直接复用	pkg/view/ui/templates/admin/partials/{empty_state.html,empty_state_shell.html}	后台高频	ui.min.css	有	x-empty	是	真实页面 + 展示夹具	design-system-browser.test.cjs	role=status，无 JS 可读
 29	Field	表单	直接复用	pkg/view/ui/templates/admin/partials/form_field.html	后台高频	ui.min.css	有	x-field	是	真实页面 + 展示夹具	pkg/view/jet	自动关联 label/required/help/aria-invalid
-30	Form	表单	直接复用	pkg/view/ui/templates/admin/partials/form_shell.html; request.ts	后台高频	admin-ui.bundle.min.js	有	x-write/data-write	是	真实页面 + 展示夹具	native-write-browser.test.cjs; design-system-browser.test.cjs	原生 POST，403 保留输入，成功单次提交
+30	Typography	视觉基础	统一现有实现	pkg/view/ui/assets/css/{theme,ui}.css	全局高频	theme/ui.min.css	有	--ui-fs-*	是	真实页面 + 展示夹具	check-contrast.py	保留既有字号层级，补齐 --ui-sp-xxs/xs 回退对齐（按二期交接要求归入 66 项主表；额外 Form 移至 extra-gowp-controls.tsv）
 31	Hover Card	弹层	直接复用	pkg/view/ui/src/js/ui/hovercard.ts	后台多处	admin-ui.bundle.min.js	有	data-wb-hover	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	悬停与聚焦可见，Esc 可关闭
 32	Input	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/input.jet	全局高频	ui.min.css	有	.form-input/uiInput	是	真实页面 + 展示夹具	design-system-browser.test.cjs	统一 28/36/42 高度与焦点环 outline
 33	Input Group	表单	统一现有实现	pkg/view/ui/templates/ui/stepper.jet; ui.css .wb-stepper	0处真实页（仅展示夹具）	ui.min.css	有	x-stepper	是	仅展示夹具	design-system-browser.test.cjs	统一外盒 36px 高度与 --sky-c-border-input

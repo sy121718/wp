@@ -903,5 +903,38 @@ go run ./cmd/ui-showcase
 node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 ```
 
-对照表与验收报告见 [docs/ui-design-system/](ui-design-system/report.md)（[shadcn-66-audit.tsv](ui-design-system/shadcn-66-audit.tsv)、[dawnui-audit.tsv](ui-design-system/dawnui-audit.tsv)）。
+对照表与验收报告见 [docs/ui-design-system/](ui-design-system/report.md)（[shadcn-66-audit.tsv](ui-design-system/shadcn-66-audit.tsv)、[extra-gowp-controls.tsv](ui-design-system/extra-gowp-controls.tsv)、[dawnui-audit.tsv](ui-design-system/dawnui-audit.tsv)）。
+
+### 11.5 `x-action` 四类行操作模式（二期 A0 公共层增强）
+
+`pkg/view/ui/templates/admin/partials/resource.html`、`pkg/view/jet/sugar_components.go`、`pkg/view/jet/resource_directives.go` 与 `request.ts` / `native-form.ts` 现已统一支持四类声明式行操作（`hidden`、`host-status`、`danger`、`dirty-guard`、`feedback`）：
+
+```jet
+{* 1. 普通内联（默认 1 个 result + 1 个 status） *}
+<form x-action method="post" action="/admin/knowledge/documents/delete" t:confirm="kbDeleteConfirm|确认删除？" reload>
+    <input type="hidden" name="document_id" :value="d.ID">
+    <button type="submit" class="btn btn-sm btn-ghost">{{t("kbDelete", "删除")}}</button>
+</form>
+
+{* 2. 外置隐藏（要求 id，省略内部 status，错误走 [data-write-host] 或 toast） *}
+<form x-action method="post" :id='sprintf("bot-del-%s", b.ID)' action="/api/imbot/bot/delete" hidden reload>
+    <input type="hidden" name="id" :value="b.ID">
+</form>
+
+{* 3. 外置共享宿主（外部 target + host-status，省略内部 result/status，避免截走宿主错误） *}
+<form x-action method="post" :id='sprintf("seg-del-%s", sg.ID)' action="/admin/mail/segment/delete"
+      target="#seg-write-result" host-status dirty-guard t:confirm="mailSegDelAsk|删除该分群？" reload>
+    <input type="hidden" name="id" :value="sg.ID">
+</form>
+
+{* 4. 危险确认（danger 必须配合 confirm 或 t:confirm） *}
+<form x-action method="post" :id='sprintf("reason-del-%s", r.ID)' action="/admin/inventory/reason/delete"
+      hidden t:confirm="invWhyDelAsk|删除该变动原因？" danger reload>
+    <input type="hidden" name="id" :value="r.ID">
+</form>
+```
+
+- 编译期校验：`hidden` 必须配合 `id`/`:id` 且禁止 `feedback="inline"` 或 `label`/`icon-name`/`params`/`class`；`hidden` 与 `host-status` 仅接受静态布尔值；`danger` 必须配合非空 `confirm`/`t:confirm`；`feedback` 仅接受静态 `toast`/`inline`/`silent`；禁止直接重复写 `data-write-target` / `data-write-swap` / `data-write-reload` / `data-write-feedback` / `data-confirm-danger` / `data-dirty-guard` / `data-write-status` / `data-write-result`。
+- 运行期归属：`request.ts` 导出 `writeBase.statusOf` 并被 `native-form.ts` `report()` 复用；自动跳过 `.hidden-form` 与隐藏祖先节点；同一宿主有多个候选状态区时不猜测归属而回退 `toast` 一次；当 `errorBox === target` 时（如 `#seg-write-result`）成功交换不再清空/隐藏新写入的 HTML。
+- 回归测试：`pkg/view/jet`（`TestResourceActionA0ScenariosAndDiagnostics`）、`internal/templates`（`-tags uitest -run TestXActionA0CandidateBrowser`）。二期三张工作表与对照报告见 [docs/ui-design-system-ii/](ui-design-system-ii/)。
 
