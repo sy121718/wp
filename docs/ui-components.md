@@ -56,6 +56,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-cell>` | 键值列表、纯文本项和带正文的项 |
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
 | `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<div x-dot-bars>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
+| `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
 | `<td x-row-check>` / `<td x-row-check-for>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
 | `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
@@ -282,6 +283,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 - 行内有多个操作时，表级 `:actions` 传入可用入口的并集，包括只读详情。每个入口再分别检查授权和该行的业务资格。把条件写在单元格里面，避免某一行缺列。
 - 若只有部分行可选，在勾选格上写 `<td x-row-check :value="row.ID" :selectable="row.CanSelect"></td>`。表格启用多选时，不能勾选的行保留空格。表单在外部时改用 `<td x-row-check-for :value="row.ID" form="bulk-form"></td>`，由对应表单提交 `ids`。
+- [内容模板列表](../internal/templates/admin/contenttemplate/content_templates.html)把批量表单放在表格外。用 `<table x-table :selectable="canBulk" check-form="ct-bulk-form">` 关联表头全选框，行内写 `<td x-row-check-for form="ct-bulk-form" :value="tpl.ID"></td>`。两个 ID 都用同一个静态值，批量提交只带选中的可用行。
+- [菜单树](../internal/templates/admin/system/menus.html)使用 `<table x-table data-tree-table>`。保留行的树节点 ID、深度、初始隐藏状态和展开按钮，验证收起分支后隐藏行不参与批量操作。
 - 两种勾选格的 `name` 默认是 `ids`，可按 DTO 写非空静态字段名。若要保留禁用框，可写 `<td x-row-check-for form="bulk-form" name="itemIds" :value="row.ID" :disabled="row.Locked"></td>`。始终禁用可直接写 `disabled`。验证全选计数与实际提交时，禁用行都应排除。
 - 表格可用 `class`、`wrap-cls`、`aria-label` 和 `key` 定制表格、滚动容器、可访问名称与列设置标识。`:pin-check="false"` 和 `:pin-actions="false"` 分别关闭默认固定首列和末列。缩略图使用 `<span x-thumb :src="row.Image" :alt="row.Name" size="sm"></span>`，小图为 28px，默认中图为 36px。
 
@@ -485,6 +488,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 - 抽屉内切换步骤时，按钮只写 `type="button" data-drawer-src="/…"`，查询表单写 `data-drawer-step method="get" action="/…"`。失败时保留当前表单，错误显示在抽屉宿主。
 
 ### 3.2 抽屉片段 `drawer_shell.html`
+
+[采购退货抽屉](../internal/templates/admin/purchase/drawers/purchase_return_form.html)使用 `x-table` 和 `x-empty-cell`。表格骨架不引入[缩略图预览](../pkg/view/ui/templates/admin/partials/table_thumb.html)。`x-thumb` 会单独导入含运行时 `<template>` 的预览块，在远程抽屉中展示图片时使用普通 `img`。
 
 ```jet
 <form x-drawer x-can id="warehouse-edit-form" :action='sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)'
@@ -833,6 +838,13 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 - 已下线：`core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard`（复用函数留在 `internal/builder/productkit`）。
 
 ## 10. 基础选择与自动筛选组件（`select_field.html` / `filter_controls.html`）
+
+[订单筛选](../internal/templates/admin/order/orders.html)中的 `x-filter-field` 在 `input`、`select`、`textarea` 外输出 `div.filter-field` 和关联的 `label`。控件保留原生 `name`、值与交互属性。日期区间、工程切换等已有布局只需读屏标签时，加 `sr-only`，此时不会再生成外层容器。若原布局有额外提示或多控件共享标签，保留相应结构。
+
+```html
+<input x-filter-field id="orders-filter-payment" name="paymentMethod"
+       :label='t("ordColPayment", "支付方式")' :value=".FilterPayment" class="form-input">
+```
 
 筛选表单使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。手写选项时用 `selected` 或 `:selected` 表示选中。自动生成时用 `:options` 传候选项，用 `:value` 传当前值，多选传值列表。两种写法都要写完整的 `</select>`。
 

@@ -19,4 +19,6 @@ description: 为 go_wp 真实用户操作选择或编写浏览器端到端验收
 
 从 [读取](../../../pkg/view/ui/assets/js/ui/read-browser.test.cjs) 和 [写入](../../../internal/templates/static/js/ui/write-base-browser.test.cjs) 选择相近用例，按夹具核实 GOWP_CHROME 和 GOWP_PUPPETEER_MODULE。结合启用时的 `window.interactionDebug.records()` 与实际网络请求定位失败。画布从 [编辑器测试](../../../pkg/builder/editor/) 查宿主与隔离帧的消息和可见结果。
 
+迁移列表后，使用实际 Jet 渲染的父子行点击展开、收起、全选和取消，核对隐藏行勾选状态。外部表单同时检查全选框和行勾选框的 `.form`、计数及 `FormData`。筛选字段检查关联标签和提交参数，尤其是仅供读屏的标签。
+
 [AGENTS.md](../../../AGENTS.md) · 响应协议、写操作、测试

@@ -33,4 +33,6 @@ Jet 指令调整按 [前端层与入口](../../../AGENTS.md#前端层与入口) 
 
 改类型生成器后运行 `bash scripts/check-ts-typecheck.sh` 和 `bash scripts/tests/test_ts_declarations.sh`，确认孤立声明里的未知类型会触发失败。编译器试切另按[隔离验证流程](../../../docs/frontend-typescript.md)对照产物。
 
+改抽屉引用后运行 `go test -count=1 ./internal/templates -run 'Test(DrawerTableDependencies|DrawerFragments|PurchaseReturnDrawerTable)'`。验证 `x-table` 独立可用，实际引入 `x-thumb` 时仍能拦截运行时模板。
+
 [AGENTS.md](../../../AGENTS.md) · 测试、流程、门禁
