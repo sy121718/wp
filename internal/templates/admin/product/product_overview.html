@@ -31,22 +31,18 @@
     <section class="card card-body">
         <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <div class="filter-field">
-                <label for="po-ov-project">{{ t("ordFieldProject", "站点工程") }}</label>
-                <select class="form-select" id="po-ov-project" name="project">
+            <select x-filter-field t:label="ordFieldProject|站点工程" class="form-select" id="po-ov-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-            </div>
             {{else}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{end}}
             <div class="filter-field">
                 <span class="filter-axis-label">{{ t("pRatingsTime", "时间") }}</span>
                 <div x-date-range>
-                    <label class="sr-only" for="poOv-from" t="uiFilterFrom">开始日期</label>
-                    <input type="date" class="form-input date-filter-date" id="poOv-from" name="from" :value=".From">
+                    <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="poOv-from" name="from" :value=".From">
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                     <input type="date" class="form-input date-filter-date" id="poOv-to" name="to" :value=".To">
                     <label class="sr-only" for="poOv-to" t="uiFilterTo">结束日期</label>
