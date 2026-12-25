@@ -47,12 +47,14 @@ func NewAIModule(d AIDeps) *AIModule {
 	db := d.Platform.DB
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
+	ai.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Skills: d.WorkbenchCtx, Directory: d.PermDirectory}})
 	toolCalls := aiservice.NewToolCallLogPort(db)
 	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory), d.AdminStates)
 	pending := aiservice.NewPendingActionService(db, tokens)
 	pending.SetAdminStatusReader(d.AdminStates)
-	taskSvc := aiservice.NewTaskService(db)
+	taskSvc := aiservice.NewTaskService(db, ai)
 	tools := aiservice.NewOpenAPIToolProvider(tokens, pending)
+	tools.LinkAssistant(ai)
 	sessions := aiservice.NewSessionService(db, ai, tools, calls, toolCalls, toolCalls)
 	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
@@ -238,10 +240,10 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	}
 }
 
-// Tasks 仅回收终态幂等响应和过期代调令牌，个人令牌由原撤销流程管理。
+// Tasks 注册每日只读计划和过期凭据清理。
 func (m *AIModule) Tasks() []lifecycle.BackgroundTask {
 	if m == nil {
 		return nil
 	}
-	return aitasks.Tasks(m.OpenAPIIdem, m.Tokens)
+	return aitasks.Tasks(m.OpenAPIIdem, m.Tokens, aiservice.DailyRunner{Tasks: m.TaskService, Sessions: m.Sessions, Directory: m.deps.PermDirectory, States: m.deps.AdminStates})
 }

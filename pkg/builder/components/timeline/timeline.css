@@ -798,6 +798,12 @@
 }
 
 & .sky-tl-stage {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 24px;
   border-radius: var(--sky-radius-xl, 12px);
   background: {{card_bg}};

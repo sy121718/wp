@@ -41,7 +41,7 @@ type CreateReq struct {
 
 	BrandID      string          `json:"brandId" form:"brandId"`
 	ExtraBlockID string          `json:"extraBlockId" form:"extraBlockId"`
-	DefaultPrice *float64        `json:"defaultPrice" form:"defaultPrice"`
+	DefaultPrice *float64        `json:"defaultPrice" form:"defaultPrice" doc:"默认价，单位元，例如 11.58。更新默认价不修改已有变体售价。"`
 	DefaultImage string          `json:"defaultImage" form:"defaultImage"`
 	Metadata     json.RawMessage `json:"metadata" form:"-"`
 
@@ -80,7 +80,7 @@ type UpdateReq struct {
 	RelatedIDs        []string        `json:"relatedIds" form:"relatedIds"`
 	BrandID           *string         `json:"brandId" form:"brandId"`
 	ExtraBlockID      *string         `json:"extraBlockId" form:"extraBlockId"`
-	DefaultPrice      *float64        `json:"defaultPrice" form:"defaultPrice"`
+	DefaultPrice      *float64        `json:"defaultPrice" form:"defaultPrice" doc:"默认价，单位元，例如 11.58。更新默认价不修改已有变体售价。"`
 	DefaultImage      *string         `json:"defaultImage" form:"defaultImage"`
 	Metadata          json.RawMessage `json:"metadata" form:"-"`
 	CustomAttributes  json.RawMessage `json:"customAttributes" form:"-"`

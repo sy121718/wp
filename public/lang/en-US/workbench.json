@@ -51,6 +51,102 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAdaily",
+      "value": "Daily schedule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAforget",
+      "value": "Forget",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAiApply",
+      "value": "Append content and update SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiBrief",
+      "value": "Describe the audience, goals and verified facts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiExit",
+      "value": "Close preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiFrame",
+      "value": "Design preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiGen",
+      "value": "Generate preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiNote",
+      "value": "Design, SEO and components are matched automatically. You can undo the result.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiPage",
+      "value": "AI page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiRetry",
+      "value": "Generation failed or canvas changed. Generate again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiWait",
+      "value": "Generating page…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAmemories",
+      "value": "View memory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbArchive",
       "value": "Archive",
       "scope": "admin_ui",
@@ -67,8 +163,80 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbArecall",
+      "value": "Use memory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAremember",
+      "value": "Save memory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAresearch",
+      "value": "Public research",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAschedules",
+      "value": "List schedules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAssist",
+      "value": "Workflow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAstandard",
+      "value": "Assistant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAteam",
+      "value": "Team",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAtemporary",
+      "value": "Quick question",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbAttachCtx",
       "value": "Attach context",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAunschedule",
+      "value": "Stop schedule",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -99,8 +267,32 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCSV",
+      "value": "Download CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCacheMiss",
+      "value": "Uncached input",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbCompactNow",
       "value": "Compact context now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbConfirmNow",
+      "value": "Confirm",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -149,6 +341,22 @@
     {
       "key": "wbCtxTitle",
       "value": "Context window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDetach",
+      "value": "Remove attachments before using this workflow.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDraftBatch",
+      "value": "Import product drafts",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -211,6 +419,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbEmptyMem",
+      "value": "No private notes here yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbEmptySessions",
       "value": "No sessions yet",
       "scope": "admin_ui",
@@ -227,8 +443,48 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExecuted",
+      "value": "Executed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbExportJson",
       "value": "Export JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFileAdd",
+      "value": "Attach images or files",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFileErr",
+      "value": "Choose a UTF-8 text, CSV, Markdown or JSON file up to 64 KB.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFindArea",
+      "value": "Quick navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbForgotMem",
+      "value": "Note deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -241,6 +497,70 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbGoArticles",
+      "value": "Articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoCustomers",
+      "value": "Customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoGoods",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoSettings",
+      "value": "Settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoTraffic",
+      "value": "Traffic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHdaily",
+      "value": "Read-only run daily at UTC+8. Results appear in sessions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbHeroSub",
@@ -259,8 +579,80 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbHforget",
+      "value": "Enter a note name. Sending will delete it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbHideRail",
       "value": "Collapse sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHmemories",
+      "value": "Send to list up to 100 private notes in this scope.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHrecall",
+      "value": "Use up to eight personal notes in this scope.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHremember",
+      "value": "Enter name = value to create or update a private note.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHresearch",
+      "value": "Public keywords only. Sent to Chinese Wikipedia without conversation history, files or business context.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHschedules",
+      "value": "Send to list schedules for this scope.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHteam",
+      "value": "Planner and reviewer advise the lead for this turn. Two extra model calls.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHtemporary",
+      "value": "One question only. No tools, history or saved session.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHunschedule",
+      "value": "Enter the schedule ID to stop future runs.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -329,6 +721,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbModeFailed",
+      "value": "Check the input, permissions and available memory.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeFollow",
       "value": "Following template updates",
       "scope": "admin_ui",
@@ -391,6 +791,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbMyMemory",
+      "value": "My memory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbNewSession",
       "value": "New session",
       "scope": "admin_ui",
@@ -407,12 +815,60 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNoPlan",
+      "value": "No active schedules.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPlanned",
+      "value": "Daily schedule created",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPreviewGo",
+      "value": "Open preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPrice",
+      "value": "Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPriceBatch",
+      "value": "Update product prices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbReapplyTpl",
       "value": "Follow cloud template",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbRefFailed",
+      "value": "Reference unavailable. Search Wikipedia directly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbRewind",
@@ -425,6 +881,22 @@
     {
       "key": "wbRewindOk",
       "value": "Rewound the last turn",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRunTime",
+      "value": "Run time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSavedMem",
+      "value": "Private note saved.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -479,8 +951,32 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSlug",
+      "value": "URL slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStartHint",
+      "value": "Check metrics, draft a page, or ask the team to review a plan.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbStopGen",
       "value": "Stop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStopped",
+      "value": "Schedule stopped.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -565,6 +1061,14 @@
       "value": "Edit template: ",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbToday",
+      "value": "Show sales, orders and unshipped orders for today.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbUnarchive",

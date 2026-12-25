@@ -65,7 +65,14 @@ func TestM5_DomainRecoveryAndMetrics(t *testing.T) {
 		if err != nil || rec.Status != aiservice.TaskStatusReconciling {
 			t.Fatalf("expected reconciling on unknown external outcome, got %v %+v", err, rec)
 		}
-		// D02: 绑定目标对象集的待确认动作在候选更新后失效。
+		// D02 独立任务，不能在外部结果未知的退款任务继续生成确认卡。
+		task, err = taskSvc.Create(ctx, 10, &aidto.TaskCreateReq{ProjectID: "proj-a", SiteID: "site-a1", Goal: "批量调价"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = taskSvc.CreateCandidate(ctx, 10, task.ID, &aidto.TaskCandidateCreateReq{TargetType: "product_bulk", DocumentJSON: []byte(`{"v":1}`)}); err != nil {
+			t.Fatal(err)
+		}
 		pa, err := pendingSvc.CreatePending(ctx, aiservice.PendingCreateInput{
 			TaskID: task.ID, StepUID: "bulk_price", UserID: 10, ProjectID: "proj-a", SiteID: "site-a1",
 			CandidateVersion: 1, TargetObjectsJSON: []byte(`["sku-1","sku-2"]`),

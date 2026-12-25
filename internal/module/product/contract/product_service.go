@@ -119,6 +119,8 @@ type ProductService interface {
 	RecalcTags(ctx context.Context, req *productdto.RecalcTagsReq) (res *productdto.RecalcTagsResp, err error)
 
 	PreviewPricing(ctx context.Context, req *productdto.PricingPreviewReq) (res *productdto.PricingPreviewResp, err error)
+	ImportDrafts(ctx context.Context, req *productdto.ImportDraftsReq, preview bool) (*productdto.ImportDraftsResp, error)
+	PriceBySKU(ctx context.Context, req *productdto.PricingApplyReq, preview bool) (*productdto.SKUPriceResp, error)
 	ApplyPricing(ctx context.Context, req *productdto.PricingApplyReq) (res *productdto.PricingApplyResp, err error)
 
 	ListPricingRuleTypes(ctx context.Context) (list []*productdto.PricingRuleTypeResp)

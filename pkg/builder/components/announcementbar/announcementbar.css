@@ -4,7 +4,7 @@
   align-items: center;
   box-sizing: border-box;
   width: 100%;
-  height: {{height}};
+  min-height: {{height}};
   overflow: hidden;
   background: {{bg}};
   color: {{text_color}};
@@ -12,9 +12,9 @@
   line-height: 1.2;
 }
 @if static
-& { justify-content: center; text-align: center; }
+& { justify-content: center; text-align: center; padding-top: 6px; padding-bottom: 6px; line-height: 1.5; }
 & .sky-ab-inner { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; max-width: 100%; }
-& .sky-ab-text { padding: 0 16px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+& .sky-ab-text { padding: 0 16px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 @endif
 @if has_coupon
 & .sky-ab-peel {
@@ -71,6 +71,7 @@
 }
 @endif
 @if marquee
+& { height: {{height}}; }
 & .sky-ab-track {
   display: flex;
   flex: none;

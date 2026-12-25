@@ -32,6 +32,7 @@ ALTER TABLE ONLY public.sys_casbin_rule
 
 -- @phase data
 INSERT INTO public.sys_casbin_rule VALUES
+ (8601, 'p', '1', '/api/v1/overview', 'GET', 'ai:chat', NULL, NULL),
 	(1, 'p', '1', '/api/page/list', 'GET', 'page:list', NULL, NULL),
 	(2, 'p', '1', '/api/page/detail', 'GET', 'page:detail', NULL, NULL),
 	(3, 'p', '1', '/api/page/create', 'POST', 'page:create', NULL, NULL),
@@ -595,6 +596,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8485, 'p', '1', '/api/v1/products', 'GET', 'product:list', NULL, NULL),
 	(8486, 'p', '1', '/api/v1/products/{id}', 'GET', 'product:get', NULL, NULL),
 	(8487, 'p', '1', '/api/v1/products', 'POST', 'product:create', NULL, NULL),
+	(8999, 'p', '1', '/api/v1/products/import-drafts', 'POST', 'product:create', NULL, NULL),
 	(8488, 'p', '1', '/api/v1/products/{id}', 'PATCH', 'product:update', NULL, NULL),
 	(8489, 'p', '1', '/api/v1/products/{id}', 'DELETE', 'product:delete', NULL, NULL),
 	(8490, 'p', '1', '/api/v1/products/variants/bulk-price', 'POST', 'product:pricing_apply', NULL, NULL),

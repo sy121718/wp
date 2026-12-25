@@ -119,7 +119,7 @@ body {
 .sky-c-tb1 > .sky-tab-panel {
   display: none;
   padding: 18px var(--sky-space-2, 4px);
-  animation: sky-tabs-fade .2s cubic-bezier(.22, 1, .36, 1);
+  animation: sky-tabs-fade .2s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .sky-c-tb2 > .sky-tabs-nav {
@@ -144,7 +144,7 @@ body {
 .sky-c-tb2 > .sky-tab-panel {
   display: none;
   padding: 18px var(--sky-space-2, 4px);
-  animation: sky-tabs-fade .2s cubic-bezier(.22, 1, .36, 1);
+  animation: sky-tabs-fade .2s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .sky-c-tb2.sky-tabs-vertical {

@@ -6,6 +6,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
@@ -46,7 +47,8 @@ const (
 )
 
 type SessionService struct {
-	model *aimodel.SessionModel
+	prefixes *cache.LocalCache[prefixKey, wirePrefix]
+	model    *aimodel.SessionModel
 
 	chat ChatPort
 
@@ -85,11 +87,12 @@ func (s *SessionService) Link(d SessionLinkDeps) {
 func NewSessionService(db *gorm.DB, chat ChatPort, tools ToolProvider,
 	callLog CallLogReader, toolCalls ToolCallLogWriter, toolLog ToolCallLogReader) *SessionService {
 	s := &SessionService{
-		model:   aimodel.NewSessionModel(db),
-		chat:    chat,
-		tools:   tools,
-		callLog: callLog,
-		toolLog: toolLog,
+		prefixes: newPrefixes(),
+		model:    aimodel.NewSessionModel(db),
+		chat:     chat,
+		tools:    tools,
+		callLog:  callLog,
+		toolLog:  toolLog,
 	}
 	if toolCalls != nil {
 		s.toolCalls = NewToolCallRecorder(toolCalls)

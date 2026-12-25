@@ -529,3 +529,38 @@ func (m *TaskModel) Metrics(ctx context.Context, projectID, siteID string) (map[
 	}
 	return out, nil
 }
+
+func (m *TaskModel) LatestBySessionTx(tx *gorm.DB, owner, session int64) (*AITaskEntity, error) {
+	var t AITaskEntity
+	err := tx.Where("owner_id = ? AND session_id = ?", owner, session).Order("create_time DESC, id DESC").Take(&t).Error
+	return &t, err
+}
+
+// LockInterruptedTx 查找超过整轮硬超时且未结算的交互任务。
+func (m *TaskModel) LockInterruptedTx(tx *gorm.DB, before time.Time) ([]AITaskEntity, error) {
+	var rows []AITaskEntity
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Where("status = ? AND active_run_id <> ? AND update_time < ?", "running", "", before).Order("update_time").Limit(20).Find(&rows).Error
+	return rows, err
+}
+
+// RecentGoalsByScope 读取同账号、同工程、同站点作用域下的近期工作台任务目标（严格等值匹配，不跨范围回退）。
+func (m *TaskModel) RecentGoalsByScope(ctx context.Context, ownerID int64, projectID, siteID string, limit int) ([]AITaskEntity, error) {
+	if m == nil || m.db == nil {
+		return nil, errors.New("task db unavailable")
+	}
+	if limit <= 0 {
+		limit = 40
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	var rows []AITaskEntity
+	err := m.db.WithContext(ctx).
+		Select("id, goal, source_entry, status, update_time").
+		Where("owner_id = ? AND project_id = ? AND site_id = ? AND source_entry IN ? AND status NOT IN ?",
+			ownerID, projectID, siteID, []string{"home_workbench", "workbench"}, []string{"failed", "cancelled"}).
+		Order("update_time DESC, id DESC").
+		Limit(limit).
+		Find(&rows).Error
+	return rows, err
+}

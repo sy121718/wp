@@ -47,11 +47,11 @@ func NewPendingActionModel(db *gorm.DB) *PendingActionModel {
 	return &PendingActionModel{db: db}
 }
 
-func (m *PendingActionModel) Create(ctx context.Context, row *AIPendingActionEntity) error {
+func (m *PendingActionModel) CreateTx(tx *gorm.DB, row *AIPendingActionEntity) error {
 	if m == nil || m.db == nil || row == nil {
 		return errors.New("pending action db unavailable")
 	}
-	return m.db.WithContext(ctx).Create(row).Error
+	return tx.Create(row).Error
 }
 
 func (m *PendingActionModel) GetByUID(ctx context.Context, uid string) (*AIPendingActionEntity, error) {
@@ -67,11 +67,11 @@ func (m *PendingActionModel) GetByUID(ctx context.Context, uid string) (*AIPendi
 }
 
 // ClaimExecuting 原子抢占 pending -> executing；仅属主本人且未过期才成功，返回受影响行数。
-func (m *PendingActionModel) ClaimExecuting(ctx context.Context, uid string, userID int64, now time.Time) (int64, error) {
+func (m *PendingActionModel) ClaimExecutingTx(tx *gorm.DB, uid string, userID int64, now time.Time) (int64, error) {
 	if m == nil || m.db == nil {
 		return 0, errors.New("pending action db unavailable")
 	}
-	res := m.db.WithContext(ctx).Model(&AIPendingActionEntity{}).
+	res := tx.Model(&AIPendingActionEntity{}).
 		Where("action_uid = ? AND user_id = ? AND status = ? AND (expires_at IS NULL OR expires_at > ?)",
 			uid, userID, "pending", now).
 		Updates(map[string]any{"status": "executing", "update_time": now})
@@ -116,4 +116,11 @@ func (m *PendingActionModel) InvalidateByTaskStepsTx(tx *gorm.DB, taskID string,
 		Where("task_id = ? AND status = ? AND step_uid IN ?", taskID, "pending", stepUIDs).
 		Updates(map[string]any{"status": "expired", "update_time": now})
 	return res.RowsAffected, res.Error
+}
+
+// RunActionStatusesTx 调用方已锁任务行，只统计这一轮产生的确认。
+func (m *PendingActionModel) RunActionStatusesTx(tx *gorm.DB, task, run string) ([]string, error) {
+	var states []string
+	err := tx.Model(&AIPendingActionEntity{}).Where("task_id = ? AND step_uid = ?", task, run).Pluck("status", &states).Error
+	return states, err
 }

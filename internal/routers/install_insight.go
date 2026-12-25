@@ -166,3 +166,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		AIConfig:  settings,
 	})
 }
+
+func (a *aiWorkbenchContextAdapter) RecallDesign(ctx context.Context, projectID, topic, query string) (string, error) {
+	return a.skills.RecallDesign(ctx, projectID, topic, query)
+}

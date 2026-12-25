@@ -169,7 +169,7 @@ func TestM1_SecurityAndTaskEngine(t *testing.T) {
 			t.Fatalf("pause failed: %v", err)
 		}
 		resumed, err := taskSvc.Control(ctx, 10, created.ID, &aidto.TaskControlReq{Action: "resume"})
-		if err != nil || resumed.Status != aiservice.TaskStatusRunning {
+		if err != nil || resumed.Status != aiservice.TaskStatusQueued {
 			t.Fatalf("resume failed: %v resp=%+v", err, resumed)
 		}
 		// 部分成功不得报告 completed

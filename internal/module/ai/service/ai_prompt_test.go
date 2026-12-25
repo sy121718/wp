@@ -26,8 +26,8 @@ func TestSiteRulesAreByteStable(t *testing.T) {
 
 func TestStablePrefixOrderAndStability(t *testing.T) {
 	const history = "user: 这周卖得最好的是什么"
-	first := stablePrefix(history, nil)
-	second := stablePrefix(history, nil)
+	first := sessionPrefix(nil, history, nil)
+	second := sessionPrefix(nil, history, nil)
 
 	if len(first) < 2 || len(first) != len(second) {
 		t.Fatalf("稳定前缀至少要有 system + user 两段，且两次构造条数一致，实得 %d / %d", len(first), len(second))
@@ -57,7 +57,7 @@ func TestStablePrefixOrderAndStability(t *testing.T) {
 }
 
 func TestStablePrefixExcludesModelName(t *testing.T) {
-	msgs := stablePrefix("user: hi", nil)
+	msgs := stablePrefix()
 	joined := msgs[0].Content
 	for _, banned := range []string{"gpt-", "claude-", "deepseek-", "session_id", "sessionId"} {
 		if strings.Contains(joined, banned) {

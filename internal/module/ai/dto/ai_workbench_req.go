@@ -16,6 +16,10 @@ type WorkbenchCompactReq struct {
 
 // WorkbenchStreamReq 是首页 AI 工作台发起流式对话任务的请求体。
 type WorkbenchStreamReq struct {
+	FileText            string   `json:"fileText" form:"fileText" binding:"max=65536"`
+	FileName            string   `json:"fileName" form:"fileName" binding:"max=255"`
+	DailyAt             string   `json:"dailyAt" form:"dailyAt" binding:"max=5"`
+	AssistMode          string   `json:"assistMode" form:"assistMode" binding:"max=16"`
 	TaskID              string   `json:"taskId" form:"taskId" binding:"max=64"`
 	SessionID           int64    `json:"sessionId" form:"sessionId"`
 	ProviderKey         string   `json:"providerKey" form:"providerKey" binding:"max=50"`

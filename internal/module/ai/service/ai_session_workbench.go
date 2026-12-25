@@ -371,6 +371,7 @@ func (s *SessionService) SessionTelemetry(ctx context.Context, sessionID, ownerI
 				}
 			}
 			if out.HasCacheStats && cachedIn > 0 {
+				out.UncachedTokens = max(0, cachedIn-out.CachedTokens)
 				out.CacheHitPct = math.Round(float64(out.CachedTokens)*1000/float64(cachedIn)) / 10
 			}
 			if out.TotalLatencyMs > 0 && out.TotalOutputTokens > 0 {

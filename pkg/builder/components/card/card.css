@@ -57,7 +57,7 @@
   z-index: 5;
   pointer-events: none;
   border-radius: 6px 0 0 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .96) 0%, rgba(226, 232, 240, .92) 48%, rgba(148, 163, 184, .32) 50%, var(--sky-c-bg, #f8fafc) 51%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .96) 0%, rgba(226, 232, 240, .92) 48%, rgba(148, 163, 184, .32) 50%, var(--sky-c-bg, #fff) 51%);
   box-shadow: -4px -4px 12px rgba(15, 23, 42, .16);
   transition: width 260ms var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), height 260ms var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), opacity 200ms ease;
   opacity: 0;

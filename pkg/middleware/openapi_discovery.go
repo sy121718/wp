@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/enums"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -181,8 +182,7 @@ func OpenAPIParamSchema(source any) []map[string]any {
 		return nil
 	}
 	out := make([]map[string]any, 0, t.NumField())
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
+	for _, f := range discoveryFields(t, tagParamName, nil) {
 		if f.PkgPath != "" {
 			continue
 		}
@@ -211,8 +211,7 @@ func OpenAPIJSONSchema(source any) map[string]any {
 	}
 	props := map[string]any{}
 	required := make([]string, 0)
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
+	for _, f := range discoveryFields(t, jsonTagName, nil) {
 		if f.PkgPath != "" {
 			continue
 		}
@@ -220,7 +219,10 @@ func OpenAPIJSONSchema(source any) map[string]any {
 		if name == "" || name == "-" {
 			continue
 		}
-		prop := map[string]any{"type": jsonSchemaType(f.Type)}
+		prop := map[string]any{}
+		if f.Type != reflect.TypeOf(jsonx.RawMessage(nil)) {
+			prop["type"] = jsonSchemaType(f.Type)
+		}
 		if desc := strings.TrimSpace(f.Tag.Get("doc")); desc != "" {
 			prop["description"] = desc
 		}
@@ -288,4 +290,30 @@ func jsonSchemaType(t reflect.Type) string {
 	default:
 		return "object"
 	}
+}
+
+// 展开未命名的内嵌请求字段，显式命名和忽略的字段维持原有边界。
+func discoveryFields(t reflect.Type, name func(reflect.StructField) string, path []reflect.Type) []reflect.StructField {
+	for _, parent := range path {
+		if parent == t {
+			return nil
+		}
+	}
+	path = append(path, t)
+	var fields []reflect.StructField
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.Anonymous && name(f) == "" {
+			nested := f.Type
+			if nested.Kind() == reflect.Pointer {
+				nested = nested.Elem()
+			}
+			if nested.Kind() == reflect.Struct {
+				fields = append(fields, discoveryFields(nested, name, path)...)
+				continue
+			}
+		}
+		fields = append(fields, f)
+	}
+	return fields
 }

@@ -38,6 +38,7 @@
         tools?: ToolEntry[];
         skills?: SkillEntry[];
         projects?: ProjectEntry[];
+        suggestedPrompts?: string[];
     }
 
     interface ContextStatus {
@@ -61,10 +62,11 @@
         summary?: string;
         method?: string;
         path?: string;
-        diff?: Record<string, unknown>;
+        diffPreview?: unknown;
     }
 
     interface PreviewCard {
+        previewUrl?: string;
         title?: string;
         summary?: string;
         path?: string;
@@ -79,6 +81,7 @@
         totalTokens?: number;
         cachedTokens?: number;
         cacheHitPct?: number;
+        uncachedTokens?: number;
         hasCacheStats?: boolean;
         tokensPerSec?: number;
         totalLatencyMs?: number;
@@ -99,6 +102,8 @@
     }
 
     interface TaskRow {
+        projectId?: string;
+        siteId?: string;
         id: string;
         goal: string;
         status: string;
@@ -198,6 +203,12 @@
         var labelTurns = (shell && shell.getAttribute('data-wb-label-turns')) || '轮';
         var labelSteps = (shell && shell.getAttribute('data-wb-label-steps')) || '步';
         var labelCache = (shell && shell.getAttribute('data-wb-label-cache')) || '缓存命中';
+        var labelCsv = (shell && shell.getAttribute('data-wb-label-csv')) || 'CSV';
+        var labelPreview = (shell && shell.getAttribute('data-wb-label-preview')) || '';
+        var labelFileErr = (shell && shell.getAttribute('data-wb-label-fileerr')) || '';
+        var labelCacheMiss = (shell && shell.getAttribute('data-wb-label-cache-miss')) || '';
+        var labelFailed = (shell && shell.getAttribute('data-wb-label-failed')) || '';
+        var labelTeam = (shell && shell.getAttribute('data-wb-label-team')) || '团队协作';
         var labelArchive = (shell && shell.getAttribute('data-wb-label-archive')) || '归档';
         var labelUnarchive = (shell && shell.getAttribute('data-wb-label-unarchive')) || '恢复';
         var labelEmptySessions = (shell && shell.getAttribute('data-wb-label-empty-sessions')) || '暂无会话';
@@ -215,6 +226,9 @@
         var autoCompact = prefs.autoCompact !== false;
         var selectedSkillKey = '';
         var selectedSkillName = '';
+        var attachment: {name:string; content:string} | null = null;
+        var fileError = host.querySelector<HTMLElement>('[data-wb-file-error]');
+        var jump = host.querySelector<HTMLElement>('[data-wb-jump]');
         var attachedImages: Array<{ data: string; name: string }> = [];
         var bootstrapLoaded = false;
         var providersData: ProviderEntry[] = [];
@@ -382,7 +396,32 @@
             if (rewindBtn) { rewindBtn.hidden = !hasTask; }
         }
 
+        var selectedWorkflow: 'standard' | 'team' = 'standard';
+        var workflowBtns = host.querySelectorAll<HTMLButtonElement>('[data-wb-workflow]');
+        var help = host.querySelector<HTMLElement>('[data-wb-help]');
+        function setWorkflow(next: 'standard' | 'team') {
+            selectedWorkflow = next === 'team' ? 'team' : 'standard';
+            var activeHelp = '';
+            workflowBtns.forEach(function (btn) {
+                var isAct = btn.getAttribute('data-wb-workflow') === selectedWorkflow;
+                btn.classList.toggle('is-active', isAct);
+                btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
+                if (isAct) { activeHelp = btn.getAttribute('data-help') || ''; }
+            });
+            if (help) { help.textContent = activeHelp; }
+        }
+        workflowBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (isStreaming) { return; }
+                setWorkflow(btn.getAttribute('data-wb-workflow') === 'team' ? 'team' : 'standard');
+                taskInput?.focus();
+            });
+        });
+        setWorkflow('standard');
+
         function setStreaming(active: boolean) {
+            workflowBtns.forEach(function (btn) { btn.disabled = active; });
+            if (projectSelect) { projectSelect.disabled = active; }
             isStreaming = active;
             if (taskCreateBtn) {
                 taskCreateBtn.classList.toggle('is-streaming', active);
@@ -414,6 +453,7 @@
             if (telCacheEl) {
                 if (tel.hasCacheStats) {
                     var hit = typeof tel.cacheHitPct === 'number' ? tel.cacheHitPct : 0;
+                    telCacheEl.title = labelCacheMiss + ' ' + fmtTokens(tel.uncachedTokens || 0);
                     telCacheEl.textContent = labelCache + ' ' + hit.toFixed(hit >= 10 || hit === 0 ? 0 : 1) + '%';
                 } else {
                     telCacheEl.textContent = labelCache + ' —';
@@ -421,9 +461,27 @@
             }
         }
 
+        function popoverApi(): WBUIPopoverApi | null {
+            var api = global.WBUI && global.WBUI.popover;
+            if (typeof api === 'object' && api !== null && 'open' in api && 'close' in api && 'reposition' in api &&
+                typeof (api as WBUIPopoverApi).open === 'function' &&
+                typeof (api as WBUIPopoverApi).close === 'function' &&
+                typeof (api as WBUIPopoverApi).reposition === 'function') {
+                return api as WBUIPopoverApi;
+            }
+            return null;
+        }
+
+        function popoverOptsFor(name: string): WBUIPopoverOptions {
+            return { align: name === 'context' ? 'end' : 'start', gap: 8, preferSide: 'top' };
+        }
+
         function closePopovers() {
             openPopover = '';
-            host.querySelectorAll<HTMLElement>('[data-wb-popover]').forEach(function (el) { el.hidden = true; });
+            var api = popoverApi();
+            host.querySelectorAll<HTMLElement>('[data-wb-popover]').forEach(function (el) {
+                if (api) { api.close(el); } else { el.hidden = true; }
+            });
             host.querySelectorAll<HTMLButtonElement>('[data-wb-pop-trigger]').forEach(function (btn) {
                 btn.setAttribute('aria-expanded', 'false');
             });
@@ -437,7 +495,12 @@
             closePopovers();
             var pop = host.querySelector<HTMLElement>('[data-wb-popover="' + name + '"]');
             var trig = host.querySelector<HTMLButtonElement>('[data-wb-pop-trigger="' + name + '"]');
-            if (pop) { pop.hidden = false; }
+            var api = popoverApi();
+            if (pop && trig && api) {
+                api.open(trig, pop, popoverOptsFor(name));
+            } else if (pop) {
+                pop.hidden = false;
+            }
             if (trig) { trig.setAttribute('aria-expanded', 'true'); }
             openPopover = name;
             if (name === 'context') { void refreshContextStatus(); }
@@ -503,10 +566,13 @@
             }
             if (projectId) {
                 addChip(projectNameMap[projectId] || projectId, function () {
+                    if (isStreaming) return;
+                    if (activeTaskID) clearCurrentStage();
                     projectId = '';
                     siteId = '';
                     if (projectSelect) { projectSelect.value = ''; }
                     renderAttachedChips();
+                    void loadBootstrap();
                 });
             }
             if (selectedSkillKey) {
@@ -522,6 +588,7 @@
                     renderAttachedChips();
                 });
             }
+            if (attachment) { addChip(attachment.name, function () { attachment = null; renderAttachedChips(); }); }
             attachedImages.forEach(function (img, idx) {
                 addChip(img.name || ('image-' + (idx + 1)), function () {
                     attachedImages.splice(idx, 1);
@@ -642,20 +709,78 @@
                 var resp = await fetch(url.toString(), { credentials: 'same-origin' });
                 if (!resp.ok) { return; }
                 var payload = await resp.json() as { data?: ContextStatus };
-                if (payload && payload.data) { applyContextStatus(payload.data); }
+                if (payload && payload.data) {
+                    applyContextStatus(payload.data);
+                    var ctxApi = popoverApi();
+                    if (openPopover === 'context' && ctxApi) {
+                        var ctxPop = host.querySelector<HTMLElement>('[data-wb-popover="context"]');
+                        var ctxTrig = host.querySelector<HTMLButtonElement>('[data-wb-pop-trigger="context"]');
+                        if (ctxPop && ctxTrig) {
+                            ctxApi.reposition(ctxTrig, ctxPop, popoverOptsFor('context'));
+                        }
+                    }
+                }
             } catch { /* ignore */ }
+        }
+
+        var chipsBox = host.querySelector<HTMLElement>('.ai-wb-chips');
+        var defaultChips: Array<{ prompt: string; label: string }> = [];
+        if (chipsBox) {
+            chipsBox.querySelectorAll<HTMLButtonElement>('[data-wb-prompt]').forEach(function (chip) {
+                var p = (chip.getAttribute('data-wb-prompt') || chip.textContent || '').trim();
+                var l = (chip.textContent || p).trim();
+                if (p) { defaultChips.push({ prompt: p, label: l }); }
+            });
+        }
+        function bindPromptChip(chip: HTMLButtonElement) {
+            chip.addEventListener('click', function () {
+                if (!taskInput) { return; }
+                taskInput.value = chip.getAttribute('data-wb-prompt') || chip.textContent || '';
+                taskInput.focus();
+            });
+        }
+        function renderSuggestedChips(prompts: string[]) {
+            if (!chipsBox) { return; }
+            var merged: Array<{ prompt: string; label: string }> = [];
+            var seen: Record<string, boolean> = {};
+            prompts.forEach(function (raw) {
+                var p = typeof raw === 'string' ? raw.trim() : '';
+                var k = p.toLowerCase();
+                if (!p || seen[k] || merged.length >= 4) { return; }
+                seen[k] = true;
+                merged.push({ prompt: p, label: p });
+            });
+            defaultChips.forEach(function (d) {
+                var k = d.prompt.toLowerCase();
+                if (seen[k] || merged.length >= 4) { return; }
+                seen[k] = true;
+                merged.push(d);
+            });
+            chipsBox.textContent = '';
+            merged.forEach(function (item) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ai-wb-chip';
+                btn.setAttribute('data-wb-prompt', item.prompt);
+                btn.title = item.prompt;
+                btn.textContent = item.label;
+                bindPromptChip(btn);
+                chipsBox!.appendChild(btn);
+            });
         }
 
         async function loadBootstrap() {
             try {
                 var url = new URL(bootstrapURL, global.location.origin);
                 if (projectId) { url.searchParams.set('projectId', projectId); }
+                if (siteId) { url.searchParams.set('siteId', siteId); }
                 var resp = await fetch(url.toString(), { credentials: 'same-origin' });
                 if (!resp.ok) { return; }
                 var payload = await resp.json() as { data?: BootstrapResp };
                 var data = payload && payload.data ? payload.data : {};
                 bootstrapLoaded = true;
                 providersData = Array.isArray(data.providers) ? data.providers : [];
+                renderSuggestedChips(Array.isArray(data.suggestedPrompts) ? data.suggestedPrompts : []);
 
                 var validSelection = false;
                 if (selectedProvider && selectedModel) {
@@ -748,9 +873,11 @@
 
         if (projectSelect) {
             projectSelect.addEventListener('change', function () {
+                if (activeTaskID) clearCurrentStage();
                 projectId = projectSelect!.value;
-                if (!projectId) { siteId = ''; }
+                siteId = '';
                 renderAttachedChips();
+                void loadBootstrap();
             });
         }
         if (refreshBootBtn) {
@@ -761,7 +888,20 @@
             if (!files) { return; }
             for (var i = 0; i < files.length && attachedImages.length < 4; i++) {
                 (function (file: File) {
-                    if (!file.type || file.type.indexOf('image/') !== 0) { return; }
+                    if (!file.type || file.type.indexOf('image/') !== 0) {
+                        if (fileError) { fileError.hidden = true; }
+                        var reject = function () {
+                            if (fileError) { fileError.hidden = false; fileError.textContent = labelFileErr; }
+                        };
+                        if (!/\.(txt|md|csv|json)$/i.test(file.name) || file.size > 65536 || attachment) { reject(); return; }
+                        void file.arrayBuffer().then(function (data) {
+                            var content = new TextDecoder('utf-8', {fatal:true}).decode(data);
+                            if (!content.trim() || content.includes('\0') || attachment) { reject(); return; }
+                            attachment = { name: file.name, content:content };
+                            renderAttachedChips();
+                        }).catch(reject);
+                        return;
+                    }
                     var reader = new FileReader();
                     reader.onload = function () {
                         if (typeof reader.result === 'string') {
@@ -1023,6 +1163,28 @@
                     }
                     tbl.appendChild(tbody);
                     wrap.appendChild(tbl);
+                    var csv = document.createElement('button');
+                    csv.type = 'button';
+                    csv.className = 'btn btn-sm btn-ghost';
+                    csv.textContent = labelCsv;
+                    csv.addEventListener('click', function () {
+                        var table = this.previousElementSibling;
+                        if (!(table instanceof HTMLTableElement)) { return; }
+                        var rows = Array.from(table.rows, function (row) {
+                            return Array.from(row.cells, function (cell) {
+                                var value = cell.textContent || '';
+                                if (/^\s*[=+@-]/.test(value)) { value = "'" + value; }
+                                return '"' + value.replace(/"/g, '""') + '"';
+                            }).join(',');
+                        });
+                        var dl = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\r\n')], { type:'text/csv;charset=utf-8' }));
+                        var a = document.createElement('a');
+                        a.download = 'report.csv';
+                        a.href = dl;
+                        a.click();
+                        setTimeout(function () { URL.revokeObjectURL(dl); }, 1000);
+                    });
+                    wrap.appendChild(csv);
                     container.appendChild(wrap);
                     continue;
                 }
@@ -1179,33 +1341,69 @@
             return { wrap: wrap, thinkWrap: thinkWrap, thinkBody: thinkBody, toolsWrap: toolsWrap, answerEl: answerEl };
         }
 
-        function appendConfirmCard(parent: HTMLElement, card: ActionConfirmCard) {
-            var box = document.createElement('div');
-            box.className = 'ai-wb-confirm-card';
-            var head = document.createElement('div');
-            head.className = 'ai-wb-confirm-head';
-            head.textContent = card.summary || ((card.method || '') + ' ' + (card.path || ''));
-            box.appendChild(head);
-
-            if (card.diff) {
-                var pre = document.createElement('pre');
-                pre.className = 'ai-wb-confirm-diff';
-                pre.textContent = JSON.stringify(card.diff, null, 2);
-                box.appendChild(pre);
+        // 仅处理预演协议中的两类明细。未知结构保留可检查的原文。
+        function appendBatchTable(box: HTMLElement, card: ActionConfirmCard): boolean {
+            const template = host.querySelector<HTMLTemplateElement>('template[data-wb-batch]');
+            const diff = card.diffPreview;
+            if (!template || !diff || typeof diff !== 'object') return false;
+            const importing = card.path === '/api/v1/products/import-drafts';
+            const pricing = card.path === '/api/v1/products/variants/bulk-price';
+            const rows: unknown = importing && 'rows' in diff ? diff.rows :
+                pricing && 'prices' in diff ? diff.prices : null;
+            if (!Array.isArray(rows) || !rows.length || rows.length > 100) return false;
+            const fragment = template.content.cloneNode(true) as DocumentFragment;
+            fragment.querySelectorAll(importing ? '[data-pricing]' : '[data-import]').forEach(el => el.remove());
+            const table = fragment.querySelector('table')!;
+            const title = fragment.querySelector('strong')!.textContent || '';
+            table.setAttribute('aria-label', title);
+            fragment.querySelector('.ai-wb-batch-count')!.textContent = String(rows.length);
+            const body = table.tBodies[0];
+            for (const item of rows as unknown[]) {
+                if (!item || typeof item !== 'object' || !('sku' in item) || typeof item.sku !== 'string' ||
+                    !('price' in item) || typeof item.price !== 'string') return false;
+                const tr = body.insertRow();
+                if (importing) {
+                    if (!('name' in item) || typeof item.name !== 'string' ||
+                        !('slug' in item) || typeof item.slug !== 'string') return false;
+                    tr.insertCell().textContent = item.name;
+                    tr.insertCell().textContent = item.sku;
+                    tr.insertCell().textContent = item.slug;
+                } else {
+                    if (!('expected' in item) || typeof item.expected !== 'string') return false;
+                    tr.insertCell().textContent = item.sku;
+                    const old = tr.insertCell();
+                    old.className = 'money';
+                    old.textContent = '¥' + item.expected;
+                }
+                const price = tr.insertCell();
+                price.className = 'money';
+                price.textContent = '¥' + item.price;
             }
+            box.classList.add('ai-wb-batch');
+            box.append(fragment);
+            return true;
+        }
 
-            var actions = document.createElement('div');
-            actions.className = 'ai-wb-confirm-actions';
-            var okBtn = document.createElement('button');
-            okBtn.type = 'button';
-            okBtn.className = 'btn btn-sm btn-primary';
-            okBtn.textContent = '确认执行';
-            var cancelBtn = document.createElement('button');
-            cancelBtn.type = 'button';
-            cancelBtn.className = 'btn btn-sm btn-ghost';
-            cancelBtn.textContent = '取消';
-            var stateEl = document.createElement('span');
-            stateEl.className = 'text-mute text-sm';
+        function appendConfirmCard(parent: HTMLElement, card: ActionConfirmCard) {
+            const box = document.createElement('div');
+            box.className = 'ai-wb-confirm-card';
+            if (!appendBatchTable(box, card)) {
+                const head = document.createElement('div');
+                head.className = 'ai-wb-confirm-head';
+                head.textContent = card.summary || ((card.method || '') + ' ' + (card.path || ''));
+                box.appendChild(head);
+                if (card.diffPreview) {
+                    const pre = document.createElement('pre');
+                    pre.className = 'ai-wb-confirm-diff';
+                    pre.textContent = JSON.stringify(card.diffPreview, null, 2);
+                    box.appendChild(pre);
+                }
+            }
+            const decision = host.querySelector<HTMLTemplateElement>('template[data-wb-decision]')!;
+            const actions = decision.content.cloneNode(true) as DocumentFragment;
+            const okBtn = actions.querySelector<HTMLButtonElement>('[data-ok]')!;
+            const cancelBtn = actions.querySelector<HTMLButtonElement>('[data-cancel]')!;
+            const stateEl = actions.querySelector<HTMLElement>('[role=status]')!;
 
             async function sendDecision(verb: string) {
                 okBtn.disabled = true;
@@ -1216,7 +1414,17 @@
                         credentials: 'same-origin',
                         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
                     });
-                    stateEl.textContent = resp.ok ? (verb === 'confirm' ? '已执行' : '已取消') : ('HTTP ' + resp.status);
+                    const reply:unknown=await resp.json();
+                    const result=reply&&typeof reply==='object'&&'data' in reply?reply.data:null;
+                    const valid=resp.ok && result && typeof result==='object' && 'actionId' in result && result.actionId===card.actionId && 'status' in result;
+                    if(valid && result.status===(verb==='confirm'?'executed':'cancelled')){
+                        stateEl.textContent = (verb === 'confirm' ? stateEl.dataset.executed : stateEl.dataset.cancelled) || '';
+                        okBtn.remove();
+                        cancelBtn.remove();
+                    }else{
+                        stateEl.textContent=valid && 'statusCode' in result && typeof result.statusCode==='number' && result.statusCode>=400?
+                            'HTTP '+result.statusCode:resp.ok?'error':'HTTP '+resp.status;
+                    }
                     void refreshTaskList();
                 } catch {
                     stateEl.textContent = 'error';
@@ -1227,9 +1435,6 @@
             okBtn.addEventListener('click', function () { void sendDecision('confirm'); });
             cancelBtn.addEventListener('click', function () { void sendDecision('cancel'); });
 
-            actions.appendChild(okBtn);
-            actions.appendChild(cancelBtn);
-            actions.appendChild(stateEl);
             box.appendChild(actions);
             parent.appendChild(box);
         }
@@ -1245,6 +1450,14 @@
                 p.className = 'text-mute text-sm';
                 p.textContent = pv.summary;
                 box.appendChild(p);
+            }
+            if (pv.previewUrl && pv.previewUrl.startsWith('/') && isSafeHref(pv.previewUrl) && new URL(pv.previewUrl, global.location.origin).origin === global.location.origin) {
+                var link = document.createElement('a');
+                link.href = pv.previewUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = labelPreview;
+                box.appendChild(link);
             }
             parent.appendChild(box);
         }
@@ -1425,14 +1638,21 @@
         async function openTask(id: string) {
             if (taskStreamAbort) { taskStreamAbort.abort(); taskStreamAbort = null; }
             if (!detailBox || !id) { return; }
+            if (streamAbort) { streamAbort.abort(); streamAbort = null; setStreaming(false); }
+            activeSessionID = 0;
             activeTaskID = id;
+            const request = taskStreamAbort = new AbortController();
             try {
-                var resp = await fetch(tasksURL + '/' + encodeURIComponent(id) + '/turns', { credentials: 'same-origin' });
+                var resp = await fetch(tasksURL + '/' + encodeURIComponent(id) + '/turns', { credentials: 'same-origin', signal: request.signal });
                 if (!resp.ok) { return; }
                 var payload = await resp.json() as { data?: { task?: TaskRow; sessionId?: number; items?: SessionEventRow[]; context?: ContextStatus; telemetry?: TelemetryResp } };
                 var data = payload && payload.data;
-                if (!data || !data.task) { return; }
+                if (!data || !data.task || data.task.id !== id || request.signal.aborted || activeTaskID !== id) { return; }
                 var t = data.task;
+                projectId = typeof t.projectId === 'string' ? t.projectId : '';
+                siteId = typeof t.siteId === 'string' ? t.siteId : '';
+                if (projectSelect) projectSelect.value = projectId;
+                renderAttachedChips();
                 activeSessionID = data.sessionId || t.sessionId || 0;
                 setStageTask(true);
                 syncActiveTaskButtons();
@@ -1458,15 +1678,31 @@
         // ── 真实流式发消息（对接 /admin/ai/workbench/stream SSE）──
         async function submitTask() {
             if (isStreaming) {
+                if (activeTaskID) {
+                    void fetch(tasksURL + '/' + encodeURIComponent(activeTaskID) + '/control', {
+                        method: 'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json', 'X-CSRF-Token':csrfToken() },
+                        body:JSON.stringify({action:'cancel'})
+                    }).then(function () { void refreshTaskList(); });
+                }
                 if (streamAbort) { streamAbort.abort(); streamAbort = null; }
                 setStreaming(false);
                 return;
             }
             if (!taskInput) { return; }
+            var workflow = selectedWorkflow;
             var goal = taskInput.value.trim();
             if (!goal) { return; }
             closePopovers();
             taskInput.value = '';
+            if (jump) {
+                var found = false;
+                jump.querySelectorAll<HTMLAnchorElement>('a').forEach(function (a) {
+                    var name = (a.textContent || '').trim().replace(/管理$|分析$/, '');
+                    a.hidden = !name || !goal.toLowerCase().includes(name.toLowerCase());
+                    if (!a.hidden) { found = true; }
+                });
+                jump.hidden = !found;
+            }
             setStageTask(true);
             appendUserBubble(goal);
 
@@ -1475,6 +1711,7 @@
             var rawThink = '';
             var answerRaf = 0;
             function flushAnswer() {
+                if (!rawAnswer) return;
                 if (answerRaf) { cancelAnimationFrame(answerRaf); answerRaf = 0; }
                 renderMarkdownInto(turn.answerEl, rawAnswer);
             }
@@ -1488,6 +1725,8 @@
             }
             var liveToolSteps = 0;
             var streamStartedAt = Date.now();
+            var sentFile = attachment;
+            if (sentFile) { attachment = null; }
             var sentImages = attachedImages.map(function (im) { return im.data; });
             var sentLabels = attachedImages.map(function (im) { return im.name; });
             var sentSkill = selectedSkillKey;
@@ -1499,7 +1738,8 @@
             if (ctxNoteInput) { ctxNoteInput.value = ''; }
             renderAttachedChips();
 
-            streamAbort = new AbortController();
+            var controller = new AbortController();
+            streamAbort = controller;
             setStreaming(true);
 
             try {
@@ -1515,6 +1755,9 @@
                         model: selectedModel,
                         reasoningEffort: selectedEffort,
                         executionMode: selectedMode,
+                        assistMode: workflow,
+                        fileText: sentFile?.content,
+                        fileName: sentFile?.name,
                         autoCompact: autoCompact,
                         compactThresholdPct: 80,
                         projectId: projectId,
@@ -1536,6 +1779,7 @@
 
                 while (true) {
                     var step = await reader.read();
+                    if (streamAbort !== controller) { return; }
                     if (step.done) { break; }
                     buffer += decoder.decode(step.value, { stream: true });
                     var parts = buffer.split('\n\n');
@@ -1551,7 +1795,20 @@
                         if (chunk.taskId && !activeTaskID) { activeTaskID = chunk.taskId; }
                         if (chunk.sessionId && chunk.sessionId > 0) { activeSessionID = chunk.sessionId; }
 
-                        if (chunk.kind === 'reasoning' && chunk.text) {
+                        if (chunk.kind === 'advice' && chunk.text) {
+                            const details = document.createElement('details');
+                            const summary = document.createElement('summary');
+                            summary.textContent = labelTeam;
+                            const body = document.createElement('div');
+                            body.className = 'ai-wb-note';
+                            body.textContent = chunk.text;
+                            details.append(summary, body);
+                            turn.toolsWrap.append(details);
+                        } else if (chunk.kind === 'assist_error') {
+                            turn.answerEl.textContent = chunk.text || labelFailed;
+                            turn.answerEl.classList.add('ai-wb-note');
+                            if (taskInput && !taskInput.value) { taskInput.value = goal; }
+                        } else if (chunk.kind === 'reasoning' && chunk.text) {
                             rawThink += chunk.text;
                             turn.thinkWrap.hidden = false;
                             turn.thinkBody.textContent = rawThink;
@@ -1603,7 +1860,9 @@
                     turn.answerEl.textContent = 'Connection interrupted';
                 }
             } finally {
+                if (streamAbort !== controller) { return; }
                 streamAbort = null;
+                setWorkflow('standard');
                 setStreaming(false);
             }
         }
@@ -1614,6 +1873,9 @@
                 if (taskStreamAbort) { taskStreamAbort.abort(); taskStreamAbort = null; }
                 setStreaming(false);
                 activeTaskID = '';
+                if (jump) { jump.hidden = true; }
+                attachment = null;
+                setWorkflow('standard');
                 activeSessionID = 0;
                 if (detailBox) { detailBox.textContent = ''; }
                 if (turnsBox) { turnsBox.textContent = ''; }
@@ -1623,6 +1885,7 @@
                 setStageTask(false);
                 resetTelemetry();
                 void refreshContextStatus();
+                void loadBootstrap();
                 try {
                     var url = new URL(global.location.href);
                     url.searchParams.delete('task');
@@ -1632,13 +1895,7 @@
             });
         }
 
-        host.querySelectorAll<HTMLButtonElement>('[data-wb-prompt]').forEach(function (chip) {
-            chip.addEventListener('click', function () {
-                if (!taskInput) { return; }
-                taskInput.value = chip.getAttribute('data-wb-prompt') || chip.textContent || '';
-                taskInput.focus();
-            });
-        });
+        host.querySelectorAll<HTMLButtonElement>('[data-wb-prompt]').forEach(bindPromptChip);
 
         if (rewindBtn) {
             rewindBtn.addEventListener('click', async function () {

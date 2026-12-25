@@ -19,6 +19,7 @@ func TestFAQCSSRules(t *testing.T) {
 		".sky-c-t > .sky-faq-item > summary {",
 		"list-style: none",
 		"justify-content: space-between",
+		"--ui-summary-marker: none;",
 		".sky-c-t > .sky-faq-item > summary::-webkit-details-marker {",
 		".sky-c-t > .sky-faq-item > summary > .sky-faq-chevron {",
 		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",

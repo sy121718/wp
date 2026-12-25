@@ -24,6 +24,7 @@ var componentTokenFallbacks = map[string][]string{
 	"--sky-c-heading":        {"#000"},
 	"--sky-c-border":         {"#e5e7eb"},
 	"--sky-c-border-strong":  {"#d1d5db"},
+	"--sky-c-bg":             {"#fff"},
 	"--sky-c-bg-soft":        {"#f4f5f6"},
 	"--sky-c-danger":         {"#dc2626"},
 	"--sky-c-warning":        {"#f59e0b"},

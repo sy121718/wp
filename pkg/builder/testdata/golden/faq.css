@@ -59,6 +59,7 @@ body {
 
 .sky-c-fq1 > .sky-faq-item > summary {
   list-style: none;
+  --ui-summary-marker: none;
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;

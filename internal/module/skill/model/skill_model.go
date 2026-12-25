@@ -216,18 +216,3 @@ func (m *Model) PackageExists(ctx context.Context, skillKey string) (bool, error
 		Where("skill_key = ? AND status = 'active'", skillKey).Count(&count).Error
 	return count > 0, err
 }
-
-// Enabled 判断工程是否启用了技能。
-func (m *Model) Enabled(ctx context.Context, projectID, skillKey string) (bool, error) {
-	var binding Binding
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND skill_key = ?", projectID, skillKey).First(&binding).Error
-	})
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return binding.Enabled, nil
-}

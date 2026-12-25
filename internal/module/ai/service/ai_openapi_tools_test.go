@@ -216,9 +216,19 @@ func TestOpenAPITools_DryRunBypassAndPathSecurity(t *testing.T) {
 		// 即使误设了 SupportsDryRun=true 但响应缺少 data.dryRun=true，AI 侧也不得生成确认卡。
 		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"uploaded": true}})
 	}).OpenAPI(web.APIMeta{Domain: "media", SupportsDryRun: true, RequiresIdem: true})
+	g.POST("/pages", func(c *web.Ctx) {
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"dryRun": true, "diffPreview": map[string]any{"valid": false, "issues": []string{"DOC_REQUIRED"}}}})
+	}).OpenAPI(web.APIMeta{Domain: "pages", SupportsDryRun: true, RequiresIdem: true})
 	tools.SetRouter(r)
 	tools.SetRoutes(r.APIEntries())
 
+	t.Run("无效文档不生成确认卡", func(t *testing.T) {
+		ctx := aiservice.WithToolSessionID(context.Background(), 201)
+		res, err := tools.Run(ctx, 10, "call_api", `{"method":"POST","path":"/api/v1/pages","body":{"kind":"home"}}`)
+		if err != nil || res.ActionConfirm != nil || res.Status != aienums.ToolCallStatusArgsError || !strings.Contains(res.Text, "DOC_REQUIRED") {
+			t.Fatal(err, res)
+		}
+	})
 	t.Run("non-dryRun write endpoint executes zero writes on call_api", func(t *testing.T) {
 		ctx := aiservice.WithToolSessionID(context.Background(), 201)
 		res, err := tools.Run(ctx, 10, "call_api", `{"method":"POST","path":"/api/v1/themes/activate","body":{"id":1}}`)

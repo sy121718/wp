@@ -1076,7 +1076,6 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         form = document.createElement("form");
         form.id = "wb-preview-form";
         form.method = "POST";
-        form.target = frame.name || "wb-canvas";
         form.style.display = "none";
         [
           "id",
@@ -1096,6 +1095,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         document.body.appendChild(form);
       }
       var f = form as HTMLFormElement;
+      f.target = frame.name || "wb-canvas";
       var field = function (name: string): HTMLInputElement {
         return f.elements.namedItem(name) as HTMLInputElement;
       };

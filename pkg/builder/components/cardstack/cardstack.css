@@ -667,7 +667,7 @@
   height: 36px;
   border-radius: 999px;
   transform: translateY(-50%);
-  background: var(--sky-c-bg, #f8fafc);
+  background: var(--sky-c-bg, #fff);
   box-shadow: inset 2px 0 6px rgba(15,23,42,.14);
   pointer-events: none;
 }

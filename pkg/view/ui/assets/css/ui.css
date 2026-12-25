@@ -2746,7 +2746,8 @@ input[data-wb-scrub]:focus { cursor: text; }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::after {
-    content: "";
+    /* 自带箭头的组件在 summary 上声明 none，避免公共图标重复。 */
+    content: var(--ui-summary-marker, "");
     display: inline-block;
     width: var(--ui-icon-chevron-size);
     height: var(--ui-icon-chevron-size);

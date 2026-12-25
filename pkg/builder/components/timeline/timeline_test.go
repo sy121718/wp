@@ -108,6 +108,9 @@ func TestTimelineModesCSSAndHTML(t *testing.T) {
 			var b core.CSSBuckets
 			compileCSS("tl1", p, &b)
 			css := b.String()
+			if mode == ModeStory && !strings.Contains(css, ".sky-tl-stage {\n  align-self: stretch;\n  display: flex;\n  flex-direction: column;\n  justify-content: center;") {
+				t.Fatal("故事时间线详情应等高且内容垂直居中")
+			}
 			if strings.Contains(css, "{{") || strings.Contains(css, "&") {
 				t.Fatalf("%s 存在未展开占位或 &:\n%s", mode, css)
 			}

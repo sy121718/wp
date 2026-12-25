@@ -100,7 +100,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			},
 		},
 		DisplayName: "定价套餐表", Hint: "月付/年付多档联动",
-		ContentKeys: []string{"plans", "monthlyLabel", "yearlyLabel", "badge", "monthlyPeriodText", "yearlyPeriodText"},
+		ContentKeys: []string{"plans", "pricePrefix", "monthlyLabel", "yearlyLabel", "badge", "monthlyPeriodText", "yearlyPeriodText"},
 	}
 }
 

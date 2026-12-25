@@ -51,6 +51,102 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAdaily",
+      "value": "每日计划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAforget",
+      "value": "删除记忆",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAiApply",
+      "value": "追加内容并更新 SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiBrief",
+      "value": "描述页面目标、读者和已核实的卖点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiExit",
+      "value": "关闭预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiFrame",
+      "value": "页面设计预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiGen",
+      "value": "生成预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiNote",
+      "value": "自动匹配设计规范、SEO 和画布组件。应用后可撤销。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiPage",
+      "value": "AI 写页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiRetry",
+      "value": "无法生成或画布已变化，请重新生成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiWait",
+      "value": "正在生成页面…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAmemories",
+      "value": "查看记忆",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbArchive",
       "value": "归档",
       "scope": "admin_ui",
@@ -67,8 +163,80 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbArecall",
+      "value": "参考记忆",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAremember",
+      "value": "保存记忆",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAresearch",
+      "value": "公开资料检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAschedules",
+      "value": "查看计划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAssist",
+      "value": "工作方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAstandard",
+      "value": "日常助手",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAteam",
+      "value": "团队协作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAtemporary",
+      "value": "临时问答",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbAttachCtx",
       "value": "附加上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAunschedule",
+      "value": "停止计划",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -99,8 +267,32 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCSV",
+      "value": "下载 CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCacheMiss",
+      "value": "未命中输入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbCompactNow",
       "value": "立即压缩上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbConfirmNow",
+      "value": "确认执行",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -149,6 +341,22 @@
     {
       "key": "wbCtxTitle",
       "value": "上下文窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDetach",
+      "value": "请先移除附件，再切换到此工作方式。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDraftBatch",
+      "value": "导入商品草稿",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -211,6 +419,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbEmptyMem",
+      "value": "当前范围还没有个人记忆。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbEmptySessions",
       "value": "暂无会话",
       "scope": "admin_ui",
@@ -227,8 +443,48 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExecuted",
+      "value": "已执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbExportJson",
       "value": "导出 JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFileAdd",
+      "value": "添加图片或文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFileErr",
+      "value": "请使用不超过 64 KB 的 UTF-8 文本、CSV、Markdown 或 JSON 文件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFindArea",
+      "value": "功能直达",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbForgotMem",
+      "value": "已删除个人记忆。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -241,6 +497,70 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbGoArticles",
+      "value": "文章管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoCustomers",
+      "value": "客户管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoGoods",
+      "value": "商品管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoOrders",
+      "value": "订单管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoPages",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoSettings",
+      "value": "系统设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGoTraffic",
+      "value": "流量分析",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHdaily",
+      "value": "每天按北京时间只读执行，结果进入会话。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbHeroSub",
@@ -259,8 +579,80 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbHforget",
+      "value": "只输入记忆名称，发送后删除该条个人记忆。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbHideRail",
       "value": "收起会话栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHmemories",
+      "value": "发送后查看当前范围的个人记忆，最多 100 条。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHrecall",
+      "value": "本轮参考当前范围的个人记忆，最多 8 条。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHremember",
+      "value": "输入名称和内容，例如 周报格式 = 先列销售额。同名更新，仅自己可见。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHresearch",
+      "value": "仅输入公开关键词，发送至中文维基百科查询。不会附带会话、文件或业务数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHschedules",
+      "value": "发送后查看当前范围的每日计划。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHteam",
+      "value": "本轮由规划员、审核员并行建议，主助手执行。额外调用两次模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHtemporary",
+      "value": "单次问答，不读取历史、不调用工具、不加入会话列表。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHunschedule",
+      "value": "输入计划编号，发送后停止后续运行。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -329,6 +721,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbModeFailed",
+      "value": "本轮未完成。请检查输入格式、执行权限和可用记忆。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModeFollow",
       "value": "跟随模板中（模板更新会同步到这里）",
       "scope": "admin_ui",
@@ -391,6 +791,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbMyMemory",
+      "value": "我的记忆",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbNewSession",
       "value": "新建会话",
       "scope": "admin_ui",
@@ -407,12 +815,60 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNoPlan",
+      "value": "当前范围还没有每日计划。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPlanned",
+      "value": "已创建每日只读计划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPreviewGo",
+      "value": "打开预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPrice",
+      "value": "售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPriceBatch",
+      "value": "批量调价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbReapplyTpl",
       "value": "恢复跟随云模板",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbRefFailed",
+      "value": "资料服务不可用，点击在维基百科检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbRewind",
@@ -425,6 +881,22 @@
     {
       "key": "wbRewindOk",
       "value": "已回退上一轮对话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRunTime",
+      "value": "执行时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSavedMem",
+      "value": "已保存个人记忆。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -479,8 +951,32 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSlug",
+      "value": "网址别名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStartHint",
+      "value": "查经营数据、创建页面草稿，或请团队一起评估方案。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbStopGen",
       "value": "停止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStopped",
+      "value": "已停止每日计划。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -565,6 +1061,14 @@
       "value": "编辑模板：",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbToday",
+      "value": "今天的销售额、订单和待发货情况怎么样？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbUnarchive",

@@ -32,6 +32,7 @@
 }
 
 & > .sky-accordion-item > .sky-accordion-head {
+  --ui-summary-marker: none;
   list-style: none;
   cursor: pointer;
   -webkit-user-select: none;

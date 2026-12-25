@@ -151,8 +151,8 @@ func TestSessionChatSendSendsProjectionToUpstream(t *testing.T) {
 	if !strings.Contains(body, "上一条问题") || !strings.Contains(body, "接着问") {
 		t.Fatalf("投影没进输入：%s", body)
 	}
-	if !strings.Contains(body, "user: ") {
-		t.Fatalf("输入不是 <role>: <content> 形态：%s", body)
+	if strings.Contains(body, "user: 上一条问题") {
+		t.Fatalf("历史消息被拼成单条用户输入：%s", body)
 	}
 }
 

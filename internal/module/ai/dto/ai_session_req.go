@@ -78,7 +78,8 @@ type SendMessageReq struct {
 	// AllowModelSwitch 仅限服务端内部入口（悬浮球 / IM 机器人）使用：复用固定 sessionKey 时允许切换默认供应商与模型。
 	AllowModelSwitch bool `json:"-" form:"-"`
 
-	UserText string `json:"-"`
+	TurnAdvice string `json:"-" form:"-"`
+	UserText   string `json:"-"`
 
 	Images []string `json:"images,omitempty" form:"images"`
 

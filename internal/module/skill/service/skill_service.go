@@ -55,6 +55,7 @@ func (s *Service) EnsureBuiltins(ctx context.Context) error {
 		manifest map[string]any
 	}{
 		{skillKnowledgeSearch, "知识检索", knowledgeSearchManifest},
+		{"page_design", "行业页面设计", map[string]any{"description": "页面生成前选择信息架构、原生交互组件和响应式版式", "tools": []string{"page.design"}}},
 		{"seo_keyword_research", "关键词与意图研究", map[string]any{"description": "按本站词库、在售范围与现有 URL 判断意图与承接页", "tools": []string{"knowledge.search", "products.list", "pages.list"}}},
 		{"seo_content_gap", "内容缺口分析", map[string]any{"description": "识别站内主题覆盖缺口并建议新建或更新", "tools": []string{"knowledge.search", "pages.list", "articles.list"}}},
 		{"content_brief_writer", "内容简报与成稿", map[string]any{"description": "先产简报与提纲再写页面/文章/商品文案", "tools": []string{"knowledge.search", "products.get"}}},
@@ -100,7 +101,7 @@ func (s *Service) Page(ctx context.Context, projectID string) (*skilldto.SkillPa
 	for _, pkg := range packages {
 		resp.Skills = append(resp.Skills, skilldto.SkillRow{
 			Key: pkg.SkillKey, Name: pkg.Name, Description: manifestDescription(pkg.Manifest),
-			Version: pkg.Version, Enabled: bindings[pkg.SkillKey].Enabled,
+			Version: pkg.Version, Enabled: skillEnabled(bindings, pkg.SkillKey),
 		})
 	}
 	runs, err := s.m.ListRuns(ctx, selected, runListLimit)
@@ -147,11 +148,11 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 	if projectID == "" || skillKey == "" {
 		return nil, skillenums.Err(skillenums.ErrSkillInvalid)
 	}
-	enabled, err := s.m.Enabled(ctx, projectID, skillKey)
+	bindings, err := s.m.BindingMap(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	if !enabled {
+	if !skillEnabled(bindings, skillKey) {
 		return nil, skillenums.Err(skillenums.ErrSkillDisabled)
 	}
 	packages, err := s.m.ListPackages(ctx)
@@ -233,6 +234,9 @@ func (s *Service) RunForJob(ctx context.Context, req skillcontract.RunRequest) (
 }
 
 func (s *Service) runNative(ctx context.Context, projectID, skillKey string, params map[string]any) ([]skilldto.SkillHitRow, error) {
+	if text, ok := pageRules[skillKey]; ok {
+		return []skilldto.SkillHitRow{{Title: skillKey, DocKey: skillKey, Snippet: text, VersionNo: 1}}, nil
+	}
 	if skillKey != skillKnowledgeSearch {
 		return nil, skillenums.Err(skillenums.ErrSkillMissing)
 	}
@@ -287,4 +291,35 @@ func manifestDescription(raw []byte) string {
 	}
 	_ = json.Unmarshal(raw, &manifest)
 	return manifest.Description
+}
+
+// 页面基础技能默认开启，项目显式停用优先。
+func skillEnabled(bindings map[string]skillmodel.Binding, key string) bool {
+	if b, ok := bindings[key]; ok {
+		return b.Enabled
+	}
+	_, ok := pageRules[key]
+	return ok
+}
+
+var pageRules = map[string]string{
+	"page_design":         "根据读者任务决定信息结构，不向用户追问行业。默认选择能解决问题的原生组件。流程用时间轴，规格用表格，分组切换用页签，问答用可展开 FAQ，清单用列表。一个组件只表达一种信息，避免重复内容。无真实数据不要编造价格、评价或地址。使用有留白的容器与响应式网格，移动端单列。",
+	"on_page_seo_checker": "生成前识别搜索意图和核心实体。首屏直接回答用户问题。输出唯一清晰的 SEO 标题、包含实际信息的描述和一个焦点词。检查单一 H1、顺序 H2/H3、正文覆盖查询意图、链接可验证、FAQ 与可见内容一致，删掉堆词及未经证实的承诺。不得杜撰搜索排名、结构化评价、canonical 或流量数据。",
+}
+
+// RecallDesign 只返回工程级行业规范，不把某个站点的资料用于其他站点。
+func (s *Service) RecallDesign(ctx context.Context, projectID, topic, query string) (string, error) {
+	if s.knowledge == nil || projectID == "" || topic == "" || query == "" {
+		return "", nil
+	}
+	hits, err := s.knowledge.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: 12})
+	if err != nil {
+		return "", err
+	}
+	for _, h := range hits {
+		if h.DocKey == "design-"+topic && h.SiteID == "" {
+			return h.Snippet, nil
+		}
+	}
+	return "", nil
 }

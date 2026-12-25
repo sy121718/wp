@@ -696,3 +696,19 @@ func newRange(key, from, to string, clamped bool) workbenchdto.OverviewRange {
 		Clamped:     clamped,
 	}
 }
+
+// Metrics 不返回商品、页面或逐日明细，保证工具上下文只包含汇总指标。
+func (s *Dashboard) Metrics(ctx context.Context, q *workbenchdto.MetricsQuery, access DashboardAccess) (*workbenchdto.OverviewSnapshot, error) {
+	if access == (DashboardAccess{}) {
+		return nil, facing.WithStatus(errors.New("overview denied"), http.StatusForbidden)
+	}
+	result, e := s.Overview(ctx, &workbenchdto.DashboardQueryReq{Project: q.ProjectID, Range: q.Period}, access)
+	if e != nil {
+		return nil, e
+	}
+	result.Trend = nil
+	result.Top = nil
+	result.TopPages = nil
+	result.CustomerTrend = nil
+	return result, nil
+}

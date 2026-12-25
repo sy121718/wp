@@ -1149,3 +1149,16 @@ func (m *Model) BrandNamesByIDs(ctx context.Context, projectID string, ids []str
 	}
 	return out, err
 }
+
+// DraftConflictsTx 在同一工程一次检查整表的编码和网址。
+func (m *Model) DraftConflictsTx(ctx context.Context, tx *gorm.DB, project string, skus, slugs []string) (rows []ProductEntity, err error) {
+	err = tx.WithContext(ctx).Select("sku_code", "slug").Where("project_id = ? AND (sku_code IN ? OR slug IN ?)", project, skus, slugs).Find(&rows).Error
+	return
+}
+
+func (m *Model) CreateDraftsTx(ctx context.Context, tx *gorm.DB, products []*ProductEntity, variants []*VariantEntity) error {
+	if err := tx.WithContext(ctx).CreateInBatches(products, 100).Error; err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).CreateInBatches(variants, 100).Error
+}

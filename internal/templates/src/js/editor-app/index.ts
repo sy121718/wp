@@ -142,7 +142,8 @@ function renderNavExtra(ctx: InspectorContext) {
 
 // 应用扩展方法：媒体库、修订历史、业务面板。
 window.WBUI.morphHTML = morphHTML;
-mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
+import { installPageWriter } from './page-writer.js';
+installPageWriter(mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods)), csrfHeaders);
 initTemplateEntitySwitcher(meta, csrfHeaders);
 initPromoteTemplate(meta, request);
 initInstanceActions(meta, request);

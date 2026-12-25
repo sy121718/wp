@@ -58,6 +58,9 @@ func TestCompileCSS(t *testing.T) {
 	}
 	var still core.CSSBuckets
 	compileCSS("n1", parseProps(t, `{"text":"x"}`), &still)
+	if !strings.Contains(still.String(), "overflow-wrap: anywhere") || strings.Contains(still.String(), "white-space: nowrap") || !strings.Contains(still.String(), "min-height: 36px") {
+		t.Fatal("静态公告应允许按内容换行增高")
+	}
 	if strings.Contains(still.String(), "sky-ab-n1") || !strings.Contains(still.String(), "text-align: center") {
 		t.Fatal("静态模式不应输出滚动帧，应居中")
 	}

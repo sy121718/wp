@@ -100,6 +100,12 @@
              data-wb-label-turns="{{ t("wbTelTurns", "轮") }}"
              data-wb-label-steps="{{ t("wbTelSteps", "步") }}"
              data-wb-label-cache="{{ t("wbTelCache", "缓存命中") }}"
+             data-wb-label-csv="{{ t("wbCSV", "下载 CSV") }}"
+             data-wb-label-preview="{{ t("wbPreviewGo", "打开预览") }}"
+             data-wb-label-fileerr="{{ t("wbFileErr", "请使用不超过 64 KB 的 UTF-8 文本、CSV、Markdown 或 JSON 文件。") }}"
+             data-wb-label-cache-miss="{{ t("wbCacheMiss", "未命中输入") }}"
+             data-wb-label-failed="{{ t("wbModeFailed", "本轮未完成。请检查输入格式、执行权限和可用记忆。") }}"
+             data-wb-label-team="{{ t("wbAteam", "团队协作") }}"
              data-wb-label-rewind-ok="{{ t("wbRewindOk", "已回退上一轮对话") }}"
              data-wb-label-archive="{{ t("wbArchive", "归档") }}"
              data-wb-label-unarchive="{{ t("wbUnarchive", "恢复") }}"
@@ -124,8 +130,37 @@
                 <div class="ai-wb-hero">
                     <div class="ai-wb-emblem" aria-hidden="true">{{ icon("sparkles") }}</div>
                     <h2 class="ai-wb-hero-title">{{ t("wbHeroTitle", "今天想先处理什么？") }}</h2>
-                    <p class="ai-wb-hero-sub">{{ t("wbHeroSub", "查询经营数据、排查待办订单、生成页面与内容草稿；所有写操作均先预览再确认。") }}</p>
+                    <p class="ai-wb-hero-sub">{{ t("wbStartHint", "查经营数据、创建页面草稿，或请团队一起评估方案。") }}</p>
                 </div>
+                <template data-wb-batch>
+                    <div class="ai-wb-batch-header">
+                        <strong data-import t="wbDraftBatch">导入商品草稿</strong>
+                        <strong data-pricing t="wbPriceBatch">批量调价</strong>
+                        <span class="ai-wb-batch-count"></span>
+                    </div>
+                    <div class="ai-wb-batch-scroll" tabindex="0">
+                        <table class="ai-wb-batch-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" data-import t="pNamePh">商品名称</th>
+                                    <th scope="col" t="poColSku">SKU</th>
+                                    <th scope="col" data-import t="wbSlug">网址别名</th>
+                                    <th scope="col" data-import class="money" t="wbPrice">售价</th>
+                                    <th scope="col" data-pricing class="money" t="prOldPrice">原价</th>
+                                    <th scope="col" data-pricing class="money" t="prNewPrice">新价</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </template>
+                <template data-wb-decision>
+                    <div class="ai-wb-confirm-actions">
+                        <span role="status" class="text-mute text-sm" data-executed="{{t("wbExecuted","已执行")}}" data-cancelled="{{t("aiTaskCancelled","已取消")}}"></span>
+                        <button type="button" class="btn btn-sm btn-ghost" data-cancel t="commonCancel">取消</button>
+                        <button type="button" class="btn btn-sm btn-primary" data-ok t="wbConfirmNow">确认执行</button>
+                    </div>
+                </template>
                 <div class="ai-wb-stream">
                     <div class="ai-wb-task-detail" data-wb-task-detail></div>
                     <div class="ai-wb-turns" data-wb-turns aria-live="polite"></div>
@@ -138,7 +173,7 @@
                             <span class="ai-wb-pop-title">{{ t("wbAttachCtx", "附加上下文") }}</span>
                             <button type="button" class="btn btn-sm btn-ghost ai-wb-pop-action" data-wb-pick-images>
                                 <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("image") }}</span>
-                                <span>{{ t("wbAttachCtx", "附加上下文") }}</span>
+                                <span>{{ t("wbFileAdd", "添加图片或文件") }}</span>
                             </button>
                         </div>
                         <div class="ai-wb-pop-body">
@@ -267,9 +302,30 @@
                         </div>
                     </div>
 
+                    <nav data-wb-jump hidden class="ai-wb-jump" aria-label="{{ t("wbFindArea", "功能直达") }}">
+                            <a x-can href="/admin/orders">{{ t("wbGoOrders", "订单管理") }}</a>
+                            <a x-can href="/admin/pages">{{ t("wbGoPages", "页面管理") }}</a>
+                            <a x-can href="/admin/products">{{ t("wbGoGoods", "商品管理") }}</a>
+                            <a x-can href="/admin/articles">{{ t("wbGoArticles", "文章管理") }}</a>
+                            <a x-can href="/admin/traffic">{{ t("wbGoTraffic", "流量分析") }}</a>
+                            <a x-can href="/admin/customers">{{ t("wbGoCustomers", "客户管理") }}</a>
+                            <a x-can href="/admin/settings">{{ t("wbGoSettings", "系统设置") }}</a>
+                        </nav>
+                    <div class="ai-wb-chips">
+                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("wbToday", "今天的销售额、订单和待发货情况怎么样？") }}">{{ t("wbToday", "今天的销售额、订单和待发货情况怎么样？") }}</button>
+                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskShipDue", "哪几单还没发货？") }}">{{ t("dashAskShipDue", "哪几单还没发货？") }}</button>
+                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskTraffic", "这周流量怎么样？") }}">{{ t("dashAskTraffic", "这周流量怎么样？") }}</button>
+                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskReviews", "有哪些评论在等审核？") }}">{{ t("dashAskReviews", "有哪些评论在等审核？") }}</button>
+                    </div>
                     <div class="ai-wb-composer">
+                        <div class="ai-wb-assist" role="radiogroup" aria-label="{{ t("wbAssist", "工作方式") }}">
+                            <button type="button" class="ai-wb-workflow-btn is-active" role="radio" aria-checked="true" data-wb-workflow="standard">{{ t("wbAstandard", "日常助手") }}</button>
+                            <button type="button" class="ai-wb-workflow-btn" role="radio" aria-checked="false" data-wb-workflow="team" data-help="{{ t("wbHteam", "本轮由规划员、审核员并行建议，主助手执行。额外调用两次模型。") }}">{{ t("wbAteam", "团队协作") }}</button>
+                            <span class="ai-wb-workflow-help" data-wb-help aria-live="polite"></span>
+                        </div>
+                        <p hidden class="text-sm" data-wb-file-error role="alert"></p>
                         <div class="ai-wb-attached" data-wb-attached></div>
-                        <input type="file" class="sr-only" accept="image/*" multiple data-wb-file-input aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
+                        <input type="file" class="sr-only" accept="image/*,.txt,.md,.csv,.json" multiple data-wb-file-input aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
                         <textarea class="form-textarea ai-wb-input" rows="3" data-wb-task-input
                                   placeholder="{{ t("wbInputPh", "输入任务或问题，输入 / 可调用技能…") }}"
                                   aria-label="{{ t("wbInputPh", "输入任务或问题，输入 / 可调用技能…") }}"></textarea>
@@ -326,12 +382,6 @@
                             </svg>
                             <span class="ai-wb-ring-pct" data-wb-ctx-ring-pct>0%</span>
                         </button>
-                    </div>
-                    <div class="ai-wb-chips">
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskSales", "这两周卖得怎么样？") }}">{{ t("dashAskSales", "这两周卖得怎么样？") }}</button>
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskShipDue", "哪几单还没发货？") }}">{{ t("dashAskShipDue", "哪几单还没发货？") }}</button>
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskTraffic", "这周流量怎么样？") }}">{{ t("dashAskTraffic", "这周流量怎么样？") }}</button>
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskReviews", "有哪些评论在等审核？") }}">{{ t("dashAskReviews", "有哪些评论在等审核？") }}</button>
                     </div>
                 </div>
             </div>

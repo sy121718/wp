@@ -710,6 +710,7 @@ export interface ProductSearchQuery {
  * 扩展点（媒体库、业务面板）走 extras，不进这个接口。
  */
 export interface EditorHost {
+    submitPreview?: (wb: EditorInstance, frame: HTMLIFrameElement) => void;
     csrfHeaders(extra?: Record<string, string>): Record<string, string>;
     save(wb: EditorInstance, savedDocument: string): Promise<Record<string, unknown>>;
     afterSave(wb: EditorInstance, savedDocument: string): void;

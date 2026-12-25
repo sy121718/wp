@@ -58,7 +58,8 @@ const (
 )
 
 type ToolRunResult struct {
-	Text string
+	projectedList bool
+	Text          string
 
 	Status aienums.ToolCallStatus
 
@@ -141,6 +142,19 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		return nil, err
 	}
 	sessionID = userRes.Session.ID
+	turn, managed := ctx.Value(turnKey{}).(taskTurn)
+	roundsLimit := maxToolRounds
+	if managed {
+		if e := checkTurn(ctx, req.UserID); e != nil {
+			return nil, e
+		}
+		if e := turn.service.AttachSession(ctx, req.UserID, turn.ID, sessionID); e != nil {
+			return nil, e
+		}
+		if turn.Budget.MaxModelRounds > 0 {
+			roundsLimit = min(roundsLimit, turn.Budget.MaxModelRounds)
+		}
+	}
 
 	items, err := s.project(ctx, sessionID)
 	if err != nil {
@@ -174,25 +188,42 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			}
 		}
 	}
-	history := buildChatInput(items, input)
+	history := sessionPrefix(items, input, req.Images)
+	key, reusable := prefixIdentity(ctx, req, sessionID, items)
+	if reusable && s.prefixes != nil && userRes.Seq == int64(len(items)) {
+		if prev, ok := s.prefixes.Get(key); ok && prev.end+1 == userRes.Seq {
+			history = append(prev.messages[:len(prev.messages):len(prev.messages)], aidto.ChatMessage{Role: roleUser, Content: input})
+		}
+	}
 
+	history, err = s.withActionStates(ctx, req.UserID, sessionID, items, history)
+	if err != nil {
+		return nil, err
+	}
 	rounds := make([]aidto.ChatMessage, 0, 8)
 	toolEvents := make([]aidto.SessionEventItem, 0, 4)
 
 	var reasonings []string
 	passiveCompacted := false
 	specs := s.toolSpecs()
-	for round := 0; round < maxToolRounds; round++ {
-
-		var roundImages []string
-		if round == 0 {
-			roundImages = req.Images
+	for round := 0; round < roundsLimit; round++ {
+		if managed {
+			if e := checkTurn(ctx, req.UserID); e != nil {
+				return nil, e
+			}
+			turn.Usage.ModelRounds++
+			turn.Usage.UnknownCostCount++
 		}
-		msgs := stablePrefix(history, roundImages)
+
+		// 保留同一轮的多模态前缀，工具结果从末尾追加。
+		msgs := history[:len(history):len(history)]
+		if req.TurnAdvice != "" {
+			msgs = append(msgs, aidto.ChatMessage{Role: roleUser, Content: req.TurnAdvice})
+		}
 		msgs = append(msgs, rounds...)
 
 		roundSpecs := specs
-		if round == maxToolRounds-1 {
+		if round == roundsLimit-1 {
 			roundSpecs = nil
 			msgs = append(msgs, aidto.ChatMessage{
 				Role:    roleUser,
@@ -226,7 +257,11 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 					}
 					if reItems, rerr := s.project(ctx, sessionID); rerr == nil {
 						items = reItems
-						history = buildChatInput(items, input)
+						history = sessionPrefix(items, input, req.Images)
+						history, err = s.withActionStates(ctx, req.UserID, sessionID, items, history)
+						if err != nil {
+							return nil, err
+						}
 						rounds = rounds[:0]
 						round--
 						continue
@@ -244,6 +279,11 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			reasonings = append(reasonings, r)
 		}
 
+		if managed {
+			if e := checkTurn(ctx, req.UserID); e != nil {
+				return nil, e
+			}
+		}
 		if len(chatRes.ToolCalls) == 0 {
 			output := strings.TrimSpace(chatRes.Output)
 			think := strings.Join(reasonings, "\n\n")
@@ -257,8 +297,11 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				return s.finishReply(ctx, sessionID, req, providerKey, model, think, userRes, input,
 					toolEvents, "")
 			}
-			return s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input,
-				toolEvents, think)
+			result, err := s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input, toolEvents, think)
+			if err == nil && reusable && !passiveCompacted && userRes.Seq == int64(len(items)) && result.AssistantEvent.Seq == userRes.Seq+int64(len(toolEvents))+1 {
+				s.rememberPrefix(key, result.AssistantEvent.Seq, msgs, chatRes)
+			}
+			return result, err
 		}
 
 		// 同轮并行工具调用合并为一条 assistant 消息，并回传 reasoning_content 以满足 DeepSeek 等思考模型校验。
@@ -267,18 +310,30 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		}
 		rounds = append(rounds, aidto.ChatMessage{
 			Role:             roleAssistant,
-			Content:          strings.TrimSpace(chatRes.Output),
-			ReasoningContent: strings.TrimSpace(chatRes.Reasoning),
+			Content:          chatRes.Output,
+			ReasoningContent: chatRes.Reasoning,
 			ToolCalls:        chatRes.ToolCalls,
 		})
 		for _, call := range chatRes.ToolCalls {
 
+			if managed {
+				if e := checkTurn(ctx, req.UserID); e != nil {
+					return nil, e
+				}
+				if turn.Budget.MaxToolCalls > 0 && turn.Usage.ToolCalls >= turn.Budget.MaxToolCalls {
+					return nil, errors.New("tool budget exhausted")
+				}
+				turn.Usage.ToolCalls++
+			}
 			emitToolEvent(emit, call)
 			callRes, err := s.appendToolEvent(ctx, sessionID, req, providerKey, model, call, toolPhaseCall, "", nil)
 			if err != nil {
 				return nil, err
 			}
 			runRes := s.runTool(WithToolExecutionMode(ctx, req.ExecutionMode), sessionID, req.UserID, call)
+			if managed && runRes.Status != aienums.ToolCallStatusOK {
+				*turn.Failed = true
+			}
 			if emit != nil {
 				if runRes.ActionConfirm != nil {
 					emit(StreamEvent{Kind: streamEventActionConfirm, ActionConfirm: runRes.ActionConfirm})
@@ -583,7 +638,7 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 
 	var text string
 	var truncated bool
-	if call.Name == "discover_capabilities" {
+	if call.Name == "discover_capabilities" || res.projectedList {
 		text, truncated = PruneToolResultWithLimit(res.Text, discoverToolResultLimit)
 	} else {
 		text, truncated = PruneToolResult(res.Text)
@@ -624,29 +679,32 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 	}
 }
 
-func buildChatInput(items []aidto.SessionItem, input string) string {
-	var b strings.Builder
+// sessionPrefix 只在轮尾追加新消息，保留历史发言的角色与边界。旧工具事件没有完整的调用对，按引用资料传入。
+func sessionPrefix(items []aidto.SessionItem, input string, images []string) []aidto.ChatMessage {
+	msgs := stablePrefix()
 	for _, it := range items {
-		content := strings.TrimSpace(it.Content)
-		if content == "" {
+		text := strings.TrimSpace(it.Content)
+		if text == "" {
 			continue
 		}
-		role := strings.TrimSpace(it.Kind)
-		if it.Folded {
-			role = string(aienums.EventKindCompactSummary)
+		role := roleUser
+		switch {
+		case it.Folded:
+			text = WrapUntrustedData("summary", text)
+		case it.Kind == string(aienums.EventKindAssistant):
+			role = roleAssistant
+		case it.Kind == string(aienums.EventKindUser):
+		default:
+			text = WrapUntrustedData("history", text)
 		}
-		if role == "" {
-			role = string(aienums.EventKindUser)
-		}
-		b.WriteString(role)
-		b.WriteString(": ")
-		b.WriteString(content)
-		b.WriteString("\n")
+		msgs = append(msgs, aidto.ChatMessage{Role: role, Content: text})
 	}
-	if b.Len() == 0 {
-		return input
+	last := len(msgs) - 1
+	if msgs[last].Role != roleUser || msgs[last].Content != strings.TrimSpace(input) {
+		msgs = append(msgs, aidto.ChatMessage{Role: roleUser, Content: input})
 	}
-	return strings.TrimRight(b.String(), "\n")
+	msgs[len(msgs)-1].Images = images
+	return msgs
 }
 
 func chatTitleFromInput(input string) string {
@@ -672,12 +730,12 @@ func sentEventItem(res *aidto.AppendEventResult, kind, content string) aidto.Ses
 	return item
 }
 
-func stablePrefix(history string, images []string) []aidto.ChatMessage {
+func stablePrefix() []aidto.ChatMessage {
 
 	msgs := []aidto.ChatMessage{{Role: roleSystem, Content: aiprompt.SiteRules()}}
 	if catalog := aiprompt.ManualCatalog(); catalog != "" {
 		msgs = append(msgs, aidto.ChatMessage{Role: roleSystem, Content: catalog})
 	}
 
-	return append(msgs, aidto.ChatMessage{Role: roleUser, Content: history, Images: images})
+	return msgs
 }

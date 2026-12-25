@@ -23,7 +23,7 @@
 3. **常见组件 `type` 与关键 `props`**：
    - 表格：`core.table`，props 示例 `{"caption":"表格标题","headers":["列1","列2"],"rows":[["值1","值2"]],"striped":true,"bordered":true}`
    - 布局：`core.container`、`core.slot`、`core.divider`、`core.spacer`
-   - 常用排版与内容：`core.heading`（`{"text":"...","level":"h1"}`）、`core.text`（`{"text":"..."}`）、`core.list`、`core.quote`、`core.card`、`core.faq`、`core.button`、`core.image`
+   - 常用排版与内容：`core.heading`（`{"text":"...","tag":"h1"}`）、`core.text`（`{"text":"..."}`）、`core.list`、`core.quote`、`core.card`、`core.faq`、`core.button`、`core.image`
    - 复用与动态：`core.globalref`（引用可复用区块）、`core.collectionLoop`、`core.productList`
 4. **构建、发布与预览链接**：
    - 写操作遵循当前会话执行模式：「预演确认」模式下自动带 `?dryRun=true` 预演校验并生成人工确认卡片，用户确认后才会写入新草稿版本；「完全权限」模式下直接写入，无需审批。若用户要求「不要发布」，仅创建/修改草稿即可，不要调用 `/publish`。

@@ -22,14 +22,15 @@ type WorkbenchProjectItem struct {
 
 // WorkbenchBootstrapResp 返回首页 AI 工作台底栏初始化所需的全部元数据。
 type WorkbenchBootstrapResp struct {
-	Providers       []Provider             `json:"providers"`
-	DefaultProvider string                 `json:"defaultProvider"`
-	DefaultModel    string                 `json:"defaultModel"`
-	Tools           []WorkbenchToolItem    `json:"tools"`
-	Skills          []WorkbenchSkillItem   `json:"skills"`
-	Projects        []WorkbenchProjectItem `json:"projects"`
-	ReasoningLevels []string               `json:"reasoningLevels"`
-	ExecutionModes  []string               `json:"executionModes"`
+	Providers        []Provider             `json:"providers"`
+	DefaultProvider  string                 `json:"defaultProvider"`
+	DefaultModel     string                 `json:"defaultModel"`
+	Tools            []WorkbenchToolItem    `json:"tools"`
+	Skills           []WorkbenchSkillItem   `json:"skills"`
+	Projects         []WorkbenchProjectItem `json:"projects"`
+	SuggestedPrompts []string               `json:"suggestedPrompts,omitempty"`
+	ReasoningLevels  []string               `json:"reasoningLevels"`
+	ExecutionModes   []string               `json:"executionModes"`
 }
 
 // SessionContextStatusResp 给出当前会话上下文窗口占用明细与压缩预估。
@@ -60,6 +61,7 @@ type WorkbenchCompactResp struct {
 
 // SessionTelemetryResp 汇总当前会话的实时运行遥测（轮/步/速率/token/缓存命中/压缩次数）。
 type SessionTelemetryResp struct {
+	UncachedTokens    int64   `json:"uncachedTokens"`
 	Turns             int     `json:"turns"`
 	ToolSteps         int     `json:"toolSteps"`
 	CallCount         int     `json:"callCount"`

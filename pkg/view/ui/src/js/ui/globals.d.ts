@@ -309,6 +309,7 @@ interface WBUIPopoverOptions {
     gap?: number;
     edge?: number;
     align?: 'start' | 'end';
+    preferSide?: 'top' | 'bottom';
     matchWidth?: boolean;
 }
 

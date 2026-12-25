@@ -20,12 +20,8 @@
 
 ## 常见问法与对应工具
 
-- 「这周卖了多少钱 / 有多少单」→ `orders_summary`（要 `projectId` + `from` + `to`）
-- 「卖得最好的是哪个商品」→ `orders_top_products`（按销量或销售额排，`limit` 控制条数）
-- 「有多少单还没发」→ 先 `orders_summary` 拿状态计数，再按 `shipped` 之前的状态解释；
-  **不要**自己用 `paid` 减 `completed` 去估，那两笔的区间可能不同。
-- 「客单价」→ 净额 ÷ 计入消费的订单数。**这两个数必须来自同一次查询**，否则分母里多了几单
-  「未付」，客单价会偏低而无人察觉。
+- 今日、昨日、本周、本月、本年经营汇总用 `business_overview`，分别传入 today、yesterday、week、month、year。仅在 OrdersReady 为真时展示订单、销售额、客单价和履约统计。客单价取 AOVCents。
+- 具体订单和商品明细用 `discover_capabilities` 按域查找授权接口，再用 `call_api` 按目标范围读取。不要以分页结果估算全量排名。
 
 ## 注意事项
 

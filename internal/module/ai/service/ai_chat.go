@@ -417,10 +417,15 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	acc := newStreamAccumulator()
 
 	var raw bytes.Buffer
-	body := io.TeeReader(io.LimitReader(resp.Body, streamRawCap), &raw)
+	// 原始样本只用于非流式响应降级，不能拿样本容量当作 SSE 流长度。
+	wire := &io.LimitedReader{R: resp.Body, N: 32 << 20}
+	body := io.MultiReader(io.TeeReader(io.LimitReader(wire, streamRawCap), &raw), wire)
 	if rerr := readStreamBody(body, provider.Protocol, acc, onDelta); rerr != nil {
 
 		log.Error(rerr, "流式对话失败：读取响应中断")
+		return fail(ErrInternal)
+	}
+	if wire.N == 0 && !acc.done {
 		return fail(ErrInternal)
 	}
 	if acc.isSilent() {

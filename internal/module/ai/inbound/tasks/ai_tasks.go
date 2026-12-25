@@ -9,7 +9,7 @@ import (
 	"go_wp/pkg/logger"
 )
 
-func Tasks(store *aiservice.OpenAPIIdempotencyStore, tokens *aiservice.AccessTokenService) []lifecycle.BackgroundTask {
+func Tasks(store *aiservice.OpenAPIIdempotencyStore, tokens *aiservice.AccessTokenService, daily aiservice.DailyRunner) []lifecycle.BackgroundTask {
 	if store == nil || tokens == nil {
 		return nil
 	}
@@ -21,5 +21,15 @@ func Tasks(store *aiservice.OpenAPIIdempotencyStore, tokens *aiservice.AccessTok
 			logger.Scene("ai").Error(err, "清理过期代调令牌失败")
 		}
 	}}
-	return []lifecycle.BackgroundTask{{Name: "ai.openapi.retention", Start: task.Start}}
+	scheduled := lifecycle.PeriodicTask{Interval: 15 * time.Second, Timeout: 4 * time.Minute, Round: func(ctx context.Context) {
+		if daily.Tasks != nil && daily.Sessions != nil {
+			if err := daily.Tasks.RecoverInterruptedTurns(ctx); err != nil {
+				logger.Scene("ai").Error(err, "回收中断的工作台任务失败")
+			}
+			if err := daily.Run(ctx); err != nil {
+				logger.Scene("ai").Error(err, "每日只读计划执行失败")
+			}
+		}
+	}}
+	return []lifecycle.BackgroundTask{{Name: "ai.openapi.retention", Start: task.Start}, {Name: "ai.daily", Start: scheduled.Start}}
 }

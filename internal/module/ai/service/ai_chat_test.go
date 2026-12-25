@@ -272,3 +272,14 @@ func TestChatSendsServerConfiguredHeaders(t *testing.T) {
 		t.Errorf("x-opencode-session 期望来自 config_data.headers，实际 %q", h.session)
 	}
 }
+
+func TestChatStreamBeyondRawSample(t *testing.T) {
+	svc, _ := newChatTestService(t)
+	event := "data: " + `{"choices":[{"delta":{"content":"末尾"}}]}` + "\n\ndata: [DONE]\n\n"
+	fakeUpstream(t, svc, http.StatusOK, strings.Repeat(":"+strings.Repeat("a", 1024)+"\n", 2100)+event)
+	newChatProvider(t, svc, "long-chat", aienums.ProtocolOpenAIChatCompletions)
+	res, e := svc.ChatStream(context.Background(), &aidto.ChatReq{ProviderKey: "long-chat", Model: "m1", Input: "hi"}, nil)
+	if e != nil || res.Output != "末尾" {
+		t.Fatal(e, res)
+	}
+}

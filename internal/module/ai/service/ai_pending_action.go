@@ -71,6 +71,7 @@ type PendingCreateInput struct {
 // PendingActionService 管理 AI 预演写动作的入库、确认执行与取消。
 type PendingActionService struct {
 	model       *aimodel.PendingActionModel
+	tasks       *aimodel.TaskModel
 	tokens      ActingAsIssuer
 	adminStates admincontract.AdminStatusReader
 
@@ -83,7 +84,7 @@ func NewPendingActionService(db *gorm.DB, tokens ActingAsIssuer) *PendingActionS
 	if db != nil {
 		m = aimodel.NewPendingActionModel(db)
 	}
-	return &PendingActionService{model: m, tokens: tokens}
+	return &PendingActionService{tasks: aimodel.NewTaskModel(db), model: m, tokens: tokens}
 }
 
 // SetAdminStatusReader 注入账号状态读口，确保撤权/禁用账号无法确认执行（R05）。
@@ -161,10 +162,71 @@ func (s *PendingActionService) CreatePending(ctx context.Context, in PendingCrea
 		Status:                "pending",
 		ExpiresAt:             &expires,
 	}
-	if err := s.model.Create(ctx, row); err != nil {
+	if err := s.tasks.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		turn, linked := ctx.Value(turnKey{}).(taskTurn)
+		if linked {
+			row.TaskID = &turn.ID
+			row.StepUID = turn.Run
+			row.CandidateVersion = turn.Candidate
+		}
+		auto := row.TaskID == nil && row.SessionID > 0
+		if auto {
+			t, e := s.tasks.LatestBySessionTx(tx, row.UserID, row.SessionID)
+			if e == nil {
+				row.TaskID = &t.ID
+			} else if !errors.Is(e, gorm.ErrRecordNotFound) {
+				return e
+			}
+		}
+		if row.TaskID != nil {
+			if e := s.checkPendingTask(tx, row, turn, auto); e != nil {
+				return e
+			}
+		}
+		return s.model.CreateTx(tx, row)
+	}); err != nil {
 		return nil, err
 	}
 	return row, nil
+}
+
+// 与改稿共用同一个行锁，版本核对和确认抢占在同一事务内执行。
+func (s *PendingActionService) checkPendingTask(tx *gorm.DB, row *aimodel.AIPendingActionEntity, turn taskTurn, infer bool) error {
+	t, e := s.tasks.GetForUpdateTx(tx, *row.TaskID)
+	if e != nil {
+		return e
+	}
+	if t.OwnerID != row.UserID || (t.SessionID > 0 && row.SessionID > 0 && row.SessionID != t.SessionID) || (t.ProjectID != "" && row.ProjectID != "" && row.ProjectID != t.ProjectID) || (t.SiteID != "" && row.SiteID != "" && row.SiteID != t.SiteID) {
+		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), 403)
+	}
+	if row.ProjectID == "" {
+		row.ProjectID = t.ProjectID
+	}
+	if row.SiteID == "" {
+		row.SiteID = t.SiteID
+	}
+	conflict := facing.WithStatus(facing.New(enums.ErrInvalidParams), 409)
+	if turn.Run != "" && turn.Run != t.ActiveRunID {
+		return conflict
+	}
+	switch t.Status {
+	case TaskStatusCancelled, TaskStatusPaused, TaskStatusFailed, TaskStatusTimedOut, TaskStatusReconciling:
+		return conflict
+	}
+	version := 0
+	c, e := s.tasks.GetLatestCandidateTx(tx, t.ID)
+	if e == nil {
+		version = c.CandidateVersion
+	} else if !errors.Is(e, gorm.ErrRecordNotFound) {
+		return e
+	}
+	if infer {
+		row.CandidateVersion = version
+	}
+	if row.CandidateVersion != version {
+		return conflict
+	}
+	return nil
 }
 
 // Confirm 校验归属与状态并原子抢占后，经进程内路由以本人身份 + Idempotency-Key 执行原写请求。
@@ -207,7 +269,17 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	if router == nil || s.tokens == nil {
 		return nil, facing.WithStatus(errors.New("openapi runtime not linked"), http.StatusServiceUnavailable)
 	}
-	claimed, err := s.model.ClaimExecuting(ctx, actionUID, userID, now)
+	var claimed int64
+	err = s.tasks.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if row.TaskID != nil {
+			if e := s.checkPendingTask(tx, row, taskTurn{}, false); e != nil {
+				return e
+			}
+		}
+		var e error
+		claimed, e = s.model.ClaimExecutingTx(tx, actionUID, userID, time.Now().UTC())
+		return e
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -224,6 +296,9 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	defer finCancel()
 	if merr := s.model.MarkFinished(finCtx, actionUID, finalStatus, &rawResp, time.Now().UTC()); merr != nil {
 		logger.SceneCtx("ai", ctx).With("action_uid", actionUID).Error(merr, "记录 AI 待确认动作结果失败")
+		return nil, merr
+	} else if err := s.settleRun(finCtx, row); err != nil {
+		return nil, err
 	}
 	if execErr != nil {
 		return nil, execErr
@@ -306,6 +381,9 @@ func (s *PendingActionService) Cancel(ctx context.Context, userID int64, actionU
 	if affected == 0 {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)
 	}
+	if err := s.settleRun(ctx, row); err != nil {
+		return nil, err
+	}
 	return &aidto.PendingActionConfirmResp{ActionID: actionUID, Status: "cancelled"}, nil
 }
 
@@ -355,4 +433,47 @@ func buildTargetURLWithoutDryRun(path, queryJSON string) string {
 		return path + "?" + enc
 	}
 	return path
+}
+
+func runDecisionTx(tx *gorm.DB, actions *aimodel.PendingActionModel, t *aimodel.AITaskEntity) (string, error) {
+	states, err := actions.RunActionStatusesTx(tx, t.ID, t.ActiveRunID)
+	if err != nil || len(states) == 0 {
+		return TaskStatusWaitingConfirm, err
+	}
+	result := TaskStatusCompleted
+	for _, state := range states {
+		switch state {
+		case "pending", "executing":
+			return TaskStatusWaitingConfirm, nil
+		case "executed":
+		default:
+			result = TaskStatusPartialCompleted
+		}
+	}
+	return result, nil
+}
+
+// settleRun 由最后一个决定收口，旧轮次不能终结新任务。
+func (s *PendingActionService) settleRun(ctx context.Context, row *aimodel.AIPendingActionEntity) error {
+	if row.TaskID == nil || row.StepUID == "" {
+		return nil
+	}
+	return s.tasks.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		t, e := s.tasks.GetForUpdateTx(tx, *row.TaskID)
+		if e != nil {
+			return e
+		}
+		if t.ActiveRunID != row.StepUID || t.Status != TaskStatusWaitingConfirm {
+			return nil
+		}
+		status, e := runDecisionTx(tx, s.model, t)
+		if e != nil || status == t.Status {
+			return e
+		}
+		if e = s.tasks.UpdateTaskStatusTx(tx, t.ID, status); e != nil {
+			return e
+		}
+		_, e = s.tasks.AppendEventTx(tx, t.ID, "turn_"+status, "", t.PlanVersion, "{}", "")
+		return e
+	})
 }

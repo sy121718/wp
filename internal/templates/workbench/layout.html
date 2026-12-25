@@ -112,6 +112,9 @@
                && 的短路是必须的：isset 为假时右侧不再求值（v6.3.2 实测），
                等价写法是双层 {{if isset}} 嵌套，但那要把下面的页面分支整段复制一遍。
                回归守卫：public/test/workbench/feature/workbench_layout_render_test.go *}
+{{if canAccess("/api/ai/chat", "POST") && !(isset(.isTemplate) && .isTemplate)}}
+            <button type="button" class="wb-btn wb-btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
+            {{end}}
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("wbActSaveDraft", "存草稿")}}</button>
             {* 另存为云模板（T63-D）：把当前画布的组件与字段绑定原样沉淀成一套 ContentTemplate。
                端点与三段文案走 data-* 下发，交互在 editor-app/promote-template.ts；画布没有实体
@@ -168,6 +171,21 @@
             </div>
         </div>
     </header>
+    {{if canAccess("/api/ai/chat", "POST") && !(isset(.isTemplate) && .isTemplate)}}
+    <dialog id="wb-ai-draft" aria-labelledby="wb-ai-title" data-stream="/admin/ai/workbench/stream"
+            data-error="{{t("wbAiRetry","无法生成或画布已变化，请重新生成")}}" data-wait="{{t("wbAiWait","正在生成页面…")}}">
+        <h2 id="wb-ai-title" t="wbAiPage">AI 写页面</h2>
+        <label class="wb-field"><span t="wbAiBrief">描述页面目标、读者和已核实的卖点</span>
+            <textarea rows="4" maxlength="3000"></textarea>
+        </label>
+        <p class="wb-hint" t="wbAiNote">自动匹配设计规范、SEO 和画布组件。应用后可撤销。</p>
+        <article aria-live="polite"></article>
+        <iframe sandbox="allow-same-origin" name="wb-ai-proof" hidden title="{{ t("wbAiFrame", "页面设计预览") }}"></iframe>
+        <button type="button" class="wb-btn wb-btn-secondary" data-generate t="wbAiGen">生成预览</button>
+        <button type="button" class="wb-btn wb-btn-primary" data-apply disabled t="wbAiApply">追加内容并更新 SEO</button>
+        <button type="button" class="wb-btn wb-btn-ghost" data-close t="wbAiExit">关闭预览</button>
+    </dialog>
+    {{end}}
 
     {* 顶栏语种切换：选完带 lang 查询参数整页重新进入（源在 src/js/ui/workbench_lang.ts） *}
     <script src="{{ safeURL(sprintf("/static/js/ui/workbench_lang.js?v=%s", (.jsVer))) }}"></script>

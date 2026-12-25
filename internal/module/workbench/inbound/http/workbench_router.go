@@ -12,6 +12,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
@@ -165,4 +166,7 @@ func (m *WorkbenchModule) Setup() {
 		return
 	}
 	setupWorkbenchRoutes(m.platform.WorkbenchPages, m.handle)
+	if api := m.platform.OpenAPI; api != nil {
+		api.GET("/overview", m.handle.OpenOverview).OpenAPI(web.APIMeta{Domain: "overview", Summary: "读取已授权的经营指标", Query: workbenchdto.MetricsQuery{}})
+	}
 }

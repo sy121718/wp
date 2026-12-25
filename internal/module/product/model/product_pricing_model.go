@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -204,4 +205,52 @@ func (m *Model) HasVariantPricingHistoryTx(ctx context.Context, tx *gorm.DB, pro
 	var found []string
 	err := tx.WithContext(ctx).Model(&PriceAdjustmentItemEntity{}).Where("product_id = ? AND variant_id IN ?", productID, ids).Limit(1).Pluck("id", &found).Error
 	return len(found) > 0, err
+}
+
+// LockPriceProductsTx 以固定顺序锁住当前工程的目标商品。
+func (m *Model) LockPriceProductsTx(ctx context.Context, tx *gorm.DB, project string, skus []string) (rows []*ProductEntity, err error) {
+	err = tx.WithContext(ctx).Where("project_id = ? AND sku_code IN ?", project, skus).Order("id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
+	return
+}
+
+// UpdateSKUPricesTx 只写价格和修改时间，两张表均须完整命中。
+func (m *Model) UpdateSKUPricesTx(ctx context.Context, tx *gorm.DB, project string, items []*PriceAdjustmentItemEntity, now time.Time) error {
+	if len(items) == 0 {
+		return nil
+	}
+	products, variants := make([]string, 0, len(items)), make([]string, 0, len(items))
+	var productArgs, variantArgs []any
+	for _, item := range items {
+		products = append(products, item.ProductID)
+		variants = append(variants, item.VariantID)
+		productArgs = append(productArgs, item.ProductID, item.NewPrice)
+		variantArgs = append(variantArgs, item.VariantID, item.NewPrice)
+	}
+	expr := "CASE id " + strings.Repeat("WHEN ?::uuid THEN ?::numeric ", len(items)) + "END"
+	db := tx.WithContext(ctx)
+	scope := func() *gorm.DB {
+		return db.Model(&ProductEntity{}).Where("project_id = ? AND id IN ?", project, products)
+	}
+	res := scope().Updates(map[string]any{"default_price": gorm.Expr(expr, productArgs...), "update_time": now})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != int64(len(items)) {
+		return gorm.ErrRecordNotFound
+	}
+	res = db.Model(&VariantEntity{}).Where("id IN ? AND product_id IN (?)", variants, scope().Select("id")).Updates(map[string]any{"price": gorm.Expr(expr, variantArgs...), "update_time": now})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != int64(len(items)) {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+func (m *Model) CreatePriceHistoryBatchTx(ctx context.Context, tx *gorm.DB, adjustments []*PriceAdjustmentEntity, items []*PriceAdjustmentItemEntity) error {
+	if err := tx.WithContext(ctx).CreateInBatches(adjustments, 100).Error; err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).CreateInBatches(items, 100).Error
 }

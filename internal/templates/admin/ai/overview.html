@@ -9,6 +9,8 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
+            <a x-if='canAccess("/api/ai/chat", "POST")' class="btn btn-primary btn-sm" href="/admin?tab=ai">{{t("dashTabAiWb","AI 工作台")}}</a>
+            <a x-can class="btn btn-sm" href="/admin/ai/providers">{{t("aiProviderTitle","模型供应商")}}</a>
             <a class="btn btn-sm" href="{{ safeURL((sessionsHref)) }}">{{t("aiSessListTitle", "会话列表")}}</a>
         </div>
     </header>

@@ -17,4 +17,5 @@ type WorkbenchContextPort interface {
 	ListProjects(ctx context.Context) ([]WorkbenchProject, error)
 	ListSkills(ctx context.Context, projectID string) ([]WorkbenchSkill, error)
 	RunSkill(ctx context.Context, projectID, skillKey, params string, actorID uint64) (string, error)
+	RecallDesign(ctx context.Context, projectID, topic, query string) (string, error)
 }

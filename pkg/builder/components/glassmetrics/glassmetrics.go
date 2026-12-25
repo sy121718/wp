@@ -87,7 +87,7 @@ type Item struct {
 
 	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=标题" l10n:"plain"`
 
-	Value string `json:"value,omitempty" ct:"safe,maxlen=40,sec=content,label=数值" l10n:"-"`
+	Value string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=数值" l10n:"-"`
 
 	Delta string `json:"delta,omitempty" ct:"text,maxlen=30,sec=content,label=变化量" l10n:"plain"`
 

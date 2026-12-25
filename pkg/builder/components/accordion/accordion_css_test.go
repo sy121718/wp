@@ -105,3 +105,10 @@ func TestAccordionCSSSemanticPalette(t *testing.T) {
 		t.Errorf("accordion 显式 ActiveColor 应覆盖语义色板:\n%s", overridden)
 	}
 }
+
+func TestSingleChevron(t *testing.T) {
+	css := accordionCSSFor(&Props{})
+	if !strings.Contains(css, ".sky-accordion-head {\n  --ui-summary-marker: none;") || !strings.Contains(css, ".sky-accordion-head > .sky-accordion-chevron") {
+		t.Fatal("应只显示折叠栏自身的箭头")
+	}
+}

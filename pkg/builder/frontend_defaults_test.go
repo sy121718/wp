@@ -424,3 +424,26 @@ func TestMenuPanelReferencedDefaults(t *testing.T) {
 		t.Fatal("菜单面板渲染修改了 resolver 缓存树")
 	}
 }
+
+func TestMetricUnitsAndPlanCurrency(t *testing.T) {
+	set := frontendComponentSet(t)
+	for _, mode := range []CompileMode{CompileModePreview, CompileModePublish} {
+		page := frontendPage(t, `[
+			{"id":"m","type":"core.glassmetrics","props":{"items":[{"title":"水温","value":"92 ℃"},{"title":"流量","value":"40 m³/h"}]}},
+			{"id":"a","type":"core.pricingtoggle","props":{"plans":[{"name":"个人","monthlyPrice":"¥19","yearlyPrice":"¥190"}]}},
+			{"id":"b","type":"core.pricingtoggle","props":{"pricePrefix":"€","plans":[{"name":"团队","monthlyPrice":"79","yearlyPrice":"790"}]}}
+		]`)
+		out, err := Compile(page, WithComponentSet(set), WithCompileMode(mode))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"92 ℃", "40 m³/h", "¥19", "¥190", `class="sky-pt-currency">€`} {
+			if !strings.Contains(out.HTML, want) {
+				t.Errorf("模式 %v 缺少 %q", mode, want)
+			}
+		}
+		if strings.Contains(out.HTML, `class="sky-pt-currency">¥`) {
+			t.Error("重复补入了默认货币符号")
+		}
+	}
+}

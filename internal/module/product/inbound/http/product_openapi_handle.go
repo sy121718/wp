@@ -181,6 +181,16 @@ func (h *productOpenAPIHandle) DeleteProduct(c *web.Ctx) {
 
 func (h *productOpenAPIHandle) execBulkPricing(ctx context.Context, req *productdto.PricingApplyReq, operator string, dryRun bool) (any, error) {
 	req.OperatorID = operator
+	if req.Prices != nil {
+		result, err := h.svc.PriceBySKU(ctx, req, dryRun)
+		if err != nil {
+			return nil, err
+		}
+		if dryRun {
+			return response.DryRunResult{DryRun: true, Summary: fmt.Sprintf("SKU prices (CNY): %d", result.Changed), WouldAffectCount: result.Changed, DiffPreview: result}, nil
+		}
+		return result, nil
+	}
 	if dryRun {
 		preview, err := h.svc.PreviewPricing(ctx, &productdto.PricingPreviewReq{PricingRuleReq: req.PricingRuleReq, Note: req.Note})
 		if err != nil {
@@ -203,6 +213,10 @@ func (h *productOpenAPIHandle) BulkPricing(c *web.Ctx) {
 		return
 	}
 	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		return
+	}
+	if req.Prices != nil && !mw.OpenAPIRouteAllowed(c, web.APIRoute{Pattern: "/api/v1/products/{id}", Method: http.MethodPatch}) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -266,4 +280,28 @@ func (h *productOpenAPIHandle) ListProductTags(c *web.Ctx) {
 		return
 	}
 	response.Success(c, items)
+}
+
+func (h *productOpenAPIHandle) ImportDrafts(c *web.Ctx) {
+	req, err := binding.ParseJSON[productdto.ImportDraftsReq](c)
+	if err != nil {
+		response.OpenAPIBindError(c, err)
+		return
+	}
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		return
+	}
+	req.OperatorID = builtin.OperatorName(c)
+	preview := mw.IsDryRun(c)
+	res, err := h.svc.ImportDrafts(c.Request().Context(), req, preview)
+	if err != nil {
+		response.OpenAPIErrorAuto(c, productScene, err)
+		return
+	}
+	if preview {
+		response.Success(c, response.DryRunResult{DryRun: true, Summary: "Import product drafts", WouldAffectCount: len(res.Rows), DiffPreview: res})
+		return
+	}
+	response.Success(c, res)
 }

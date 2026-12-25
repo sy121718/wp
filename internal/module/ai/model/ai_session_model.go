@@ -542,3 +542,16 @@ func (m *SessionModel) SessionModelUsageOf(ctx context.Context, sessionIDs []int
 		Scan(&rows).Error
 	return rows, err
 }
+
+type ActionState struct {
+	ActionUID string
+	Status    string
+	ExpiresAt *time.Time
+	Created   *string
+}
+
+// ActionStates 仅读取本会话可见卡片的状态，导入仅投影创建数量。
+func (m *SessionModel) ActionStates(ctx context.Context, user, session int64, ids []string) (rows []ActionState, err error) {
+	err = m.db.WithContext(ctx).Model(&AIPendingActionEntity{}).Select("action_uid, status, expires_at, result_json->'data'->>'created' AS created").Where("user_id = ? AND session_id = ? AND action_uid IN ?", user, session, ids).Order("id ASC").Find(&rows).Error
+	return
+}

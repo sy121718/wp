@@ -62,6 +62,23 @@ func splitFeatures(raw string) []string {
 	return out
 }
 
+func trimDuplicatePeriod(price, period string) string {
+	price = strings.TrimSpace(price)
+	period = strings.TrimSpace(period)
+	if price == "" || period == "" {
+		return price
+	}
+	lp := strings.ToLower(price)
+	ls := strings.ToLower(period)
+	if strings.HasSuffix(lp, ls) {
+		trimmed := strings.TrimSpace(price[:len(price)-len(period)])
+		if trimmed != "" {
+			return trimmed
+		}
+	}
+	return price
+}
+
 func BuildView(p *Props, siteLink ...func(string) string) View {
 	var resolveLink func(string) string
 	if len(siteLink) > 0 {
@@ -109,8 +126,8 @@ func BuildView(p *Props, siteLink ...func(string) string) View {
 		plans = append(plans, PlanView{
 			Name:         strings.TrimSpace(pl.Name),
 			Desc:         strings.TrimSpace(pl.Desc),
-			MonthlyPrice: strings.TrimSpace(pl.MonthlyPrice),
-			YearlyPrice:  strings.TrimSpace(pl.YearlyPrice),
+			MonthlyPrice: trimDuplicatePeriod(pl.MonthlyPrice, monthlyPeriod),
+			YearlyPrice:  trimDuplicatePeriod(pl.YearlyPrice, yearlyPeriod),
 			Features:     feats,
 			HasFeatures:  len(feats) > 0,
 			CtaText:      ctaText,
@@ -126,8 +143,8 @@ func BuildView(p *Props, siteLink ...func(string) string) View {
 	return View{
 		HasPlans:      len(plans) > 0,
 		Plans:         plans,
-		MonthlyPrice:  strings.TrimSpace(p.MonthlyPrice),
-		YearlyPrice:   strings.TrimSpace(p.YearlyPrice),
+		MonthlyPrice:  trimDuplicatePeriod(p.MonthlyPrice, monthlyPeriod),
+		YearlyPrice:   trimDuplicatePeriod(p.YearlyPrice, yearlyPeriod),
 		MonthlyLabel:  ml,
 		YearlyLabel:   yl,
 		Badge:         badge,

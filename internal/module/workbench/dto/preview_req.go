@@ -64,3 +64,8 @@ func (r *DashboardQueryReq) BindQuery(v url.Values) error {
 	}
 	return nil
 }
+
+type MetricsQuery struct {
+	ProjectID string `form:"projectId" binding:"omitempty,uuid"`
+	Period    string `form:"period" binding:"required,oneof=today yesterday week month year"`
+}

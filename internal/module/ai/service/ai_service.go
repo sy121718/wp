@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -30,6 +31,12 @@ type Service struct {
 	streamClient *http.Client
 
 	calls CallLogWriter
+	pages PageSources
+}
+
+type PageSources struct {
+	Skills    aicontract.WorkbenchContextPort
+	Directory admincontract.AuthzContextService
 }
 
 // NewService 构造 AI 供应商 / 对话服务：密钥与调用流水都是构造型依赖。
@@ -48,13 +55,20 @@ func NewService(db *gorm.DB, cipherSecret string, calls CallLogWriter) *Service 
 
 // AILinkDeps 是 AI 的晚接依赖。
 type AILinkDeps struct {
+	Pages PageSources
 	// HTTPClient 覆盖上游客户端（测试注入用；生产在构造时固定）。
 	HTTPClient *http.Client
 }
 
 // Link 接齐 AI 的晚接端口。
 func (s *Service) Link(d AILinkDeps) {
-	if s == nil || d.HTTPClient == nil {
+	if s == nil {
+		return
+	}
+	if d.Pages.Skills != nil {
+		s.pages = d.Pages
+	}
+	if d.HTTPClient == nil {
 		return
 	}
 	s.client = d.HTTPClient

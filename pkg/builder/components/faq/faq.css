@@ -45,6 +45,7 @@
 /* 问题行：保留原生折叠，箭头独立于可换行的问题。 */
 & > .sky-faq-item > summary {
   list-style: none;
+  --ui-summary-marker: none;
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;

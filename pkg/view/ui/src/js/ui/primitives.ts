@@ -128,13 +128,24 @@
         if (left + pw > vw - edge) left = vw - edge - pw;
         if (left < edge) left = edge;
 
-        var side: 'top' | 'bottom' = 'bottom';
-        var top = tr.bottom + gap;
-        if (top + ph > vh - edge && tr.top - gap - ph >= edge) {
+        var side: 'top' | 'bottom' = (opts && opts.preferSide === 'top') ? 'top' : 'bottom';
+        var top: number;
+        if (side === 'top') {
             top = tr.top - gap - ph;
-            side = 'top';
-        } else if (top + ph > vh - edge) {
-            top = Math.max(edge, vh - edge - ph);
+            if (top < edge && tr.bottom + gap + ph <= vh - edge) {
+                top = tr.bottom + gap;
+                side = 'bottom';
+            } else if (top < edge) {
+                top = edge;
+            }
+        } else {
+            top = tr.bottom + gap;
+            if (top + ph > vh - edge && tr.top - gap - ph >= edge) {
+                top = tr.top - gap - ph;
+                side = 'top';
+            } else if (top + ph > vh - edge) {
+                top = Math.max(edge, vh - edge - ph);
+            }
         }
 
         panel.style.position = 'fixed';
