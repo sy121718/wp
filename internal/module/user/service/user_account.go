@@ -18,6 +18,7 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	usermodel "go_wp/internal/module/user/model"
 	"go_wp/pkg/crypto"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 )
@@ -354,7 +355,9 @@ func (s *Service) RequestPasswordReset(ctx context.Context, req *userdto.Passwor
 		},
 	})
 
-	_ = sendErr
+	if sendErr != nil {
+		logger.Scene("user").With("userId", e.ID).Error(sendErr, "发送密码重置邮件失败")
+	}
 	return nil
 }
 
@@ -521,7 +524,11 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	}
 	if err = s.createUser(ctx, tx, e); err != nil {
 		if tx != nil {
-			_ = tx.RollbackTo("sp_guest_user").Error
+			if rbErr := tx.RollbackTo("sp_guest_user").Error; rbErr != nil {
+				joined := errors.Join(err, rbErr)
+				logger.Scene("user").Error(joined, "回滚访客创建保存点失败")
+				return nil, joined
+			}
 		}
 		if again, aerr := s.findUserByEmail(ctx, tx, email); aerr == nil && again != nil && again.ID != 0 {
 			return &usercontract.GuestAccountResult{
@@ -532,7 +539,11 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	}
 	if perr := s.saveGuestProfile(ctx, tx, e.ID, in, now); perr != nil {
 		if tx != nil {
-			_ = tx.RollbackTo("sp_guest_user").Error
+			if rbErr := tx.RollbackTo("sp_guest_user").Error; rbErr != nil {
+				joined := errors.Join(perr, rbErr)
+				logger.Scene("user").Error(joined, "回滚访客资料保存点失败")
+				return nil, joined
+			}
 		}
 		return nil, perr
 	}
@@ -884,6 +895,11 @@ func (s *Service) sendVerifyMail(ctx context.Context, email, username, nickname,
 		},
 	})
 	if err != nil || outcome == nil {
+		if err != nil {
+			logger.Scene("user").Error(err, "发送验证邮件失败")
+		} else {
+			logger.Scene("user").Warn("发送验证邮件未返回回执")
+		}
 		return false, userenums.Err(userenums.ErrMailUnavailable)
 	}
 	return outcome.Queued && !outcome.Suppressed, nil
@@ -893,12 +909,14 @@ func (s *Service) sendWelcomeMail(ctx context.Context, email, name, locale strin
 	if s.mail == nil {
 		return
 	}
-	_, _ = s.mail.SendTransactional(ctx, &mailcontract.SendInput{
+	if _, err := s.mail.SendTransactional(ctx, &mailcontract.SendInput{
 		TemplateKey: welcomeTemplate,
 		Locale:      locale,
 		To:          email,
 		Vars:        map[string]any{"name": name, "site_name": s.siteName},
-	})
+	}); err != nil {
+		logger.Scene("user").With("err", err).Warn("发送欢迎邮件失败")
+	}
 }
 
 func newActivationKey() (plain, hash string, err error) {

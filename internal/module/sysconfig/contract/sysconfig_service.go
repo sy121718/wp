@@ -74,4 +74,9 @@ const (
 	KeyCDNCFZoneMap     = "cf_zone_map"
 	KeyCDNCFScheme      = "cf_scheme"
 	KeyCDNCFDebounce    = "cf_debounce"
+
+	KeyAIDefaultHomeTab         = "default_home_tab"
+	KeyAISEODefaultMode         = "seo_default_mode"
+	KeyAISEOExternalPaidEnabled = "seo_external_paid_enabled"
+	KeyAIMaxAutoRevisions       = "max_auto_revisions"
 )

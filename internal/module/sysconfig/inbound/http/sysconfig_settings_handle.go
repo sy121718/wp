@@ -177,11 +177,21 @@ func (h *AdminHandle) SystemPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
+	appearanceGroup, err := h.loadAppearanceGroup(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	cdnGroup, err := h.loadCDNGroup(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	return &sysconfigdto.SystemSettingsPageResp{
 		I18N:            i18nGroup,
 		Trade:           tradeGroup,
-		Appearance:      h.loadAppearanceGroup(ctx),
-		CDN:             h.loadCDNGroup(ctx),
+		Appearance:      appearanceGroup,
+		CDN:             cdnGroup,
 		LangOptions:     utils.AnySlice(langs),
 		CurrencyOptions: utils.AnySlice(currencies),
 		CountryOptions:  utils.AnySlice(countries),
@@ -217,13 +227,18 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 	return nil
 }
 
-func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) sysconfigdto.GroupViewResp {
+func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) (sysconfigdto.GroupViewResp, error) {
 	if ensurer, ok := h.svc.(appearanceEnsurer); ok {
-		_ = ensurer.EnsureAppearanceGroup(ctx)
+		if err := ensurer.EnsureAppearanceGroup(ctx); err != nil {
+			return sysconfigdto.GroupViewResp{}, err
+		}
 	}
 	g, err := h.svc.GetGroup(ctx, sysconfigcontract.GroupAppearance)
-	if err != nil || g == nil {
-		return sysconfigdto.GroupViewResp{Key: sysconfigcontract.GroupAppearance, Version: 0, Data: defaultAppearanceMap()}
+	if err != nil {
+		return sysconfigdto.GroupViewResp{}, err
+	}
+	if g == nil {
+		return sysconfigdto.GroupViewResp{Key: sysconfigcontract.GroupAppearance, Version: 0, Data: defaultAppearanceMap()}, nil
 	}
 	data := defaultAppearanceMap()
 	for k, v := range g.Data {
@@ -231,7 +246,7 @@ func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) sysconfigdto.Grou
 			data[k] = v
 		}
 	}
-	return sysconfigdto.GroupViewResp{Key: g.Key, Version: g.Version, Data: data}
+	return sysconfigdto.GroupViewResp{Key: g.Key, Version: g.Version, Data: data}, nil
 }
 
 func (h *AdminHandle) loadGroup(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, error) {

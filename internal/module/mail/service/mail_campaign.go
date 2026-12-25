@@ -307,7 +307,20 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 	}
 	// 抢占发送锁后再快照受众，避免并发启动产生两份重复受众与重复投递任务。
 	if err := s.snapshotAudience(ctx, c.ID, cond); err != nil {
-		_ = s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now})
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		clearErr := s.m.ClearSnapshotRecipients(cleanupCtx, c.ID)
+		revertErr := s.m.UpdateCampaignFields(cleanupCtx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now})
+		if clearErr != nil || revertErr != nil {
+			entry := logger.Scene("mail").With("campaign_id", c.ID)
+			if clearErr != nil {
+				entry = entry.With("clear_err", clearErr)
+			}
+			if revertErr != nil {
+				entry = entry.With("revert_err", revertErr)
+			}
+			entry.Error(err, "受众快照失败后清理残余快照或退回草稿失败")
+		}
 		return nil, err
 	}
 	startPhase := campaignPhaseFull
@@ -316,10 +329,19 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 	}
 	if err = enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: c.ID, AfterID: 0, Phase: startPhase}); err != nil {
 		// 群发禁止同步兜底：入队失败把活动退回草稿并清理本次受众快照，避免修改分群后误发旧受众。
-		_ = s.m.ClearSnapshotRecipients(ctx, c.ID)
-		if rerr := s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now}); rerr != nil {
-			logger.Scene("mail").With("campaign_id", c.ID).
-				Error(rerr, "启动失败后状态退回草稿也失败：活动停在发送中且无人投递")
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		clearErr := s.m.ClearSnapshotRecipients(cleanupCtx, c.ID)
+		revertErr := s.m.UpdateCampaignFields(cleanupCtx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now})
+		if clearErr != nil || revertErr != nil {
+			entry := logger.Scene("mail").With("campaign_id", c.ID)
+			if clearErr != nil {
+				entry = entry.With("clear_err", clearErr)
+			}
+			if revertErr != nil {
+				entry = entry.With("revert_err", revertErr)
+			}
+			entry.Error(err, "启动入队失败后清理快照或状态退回草稿失败：活动可能停在发送中且无人投递")
 		}
 		return nil, err
 	}

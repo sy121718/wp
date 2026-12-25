@@ -175,7 +175,10 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		resp.PagesCompare = cmp
 	}
 
-	topQueries, _ := s.TrafficTop(ctx, resp.Selected, "query", 20)
+	topQueries, err := s.TrafficTop(ctx, resp.Selected, "query", 20)
+	if err != nil {
+		return nil, err
+	}
 	resp.TopQueries = topQueries
 	if resp.ViewMode == trafficViewQueries && !resp.GSCBound && len(topQueries) == 0 {
 		resp.ViewMode = trafficViewPaths

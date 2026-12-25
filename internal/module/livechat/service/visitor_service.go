@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/clock"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 )
 
 // SignVisitorCookie 使用应用密钥对访客唯一标识进行 HMAC 签名，防止 Cookie 伪造。
@@ -302,9 +303,12 @@ func (s *Service) VisitorSendMessage(ctx context.Context, visitorKey, convID str
 	conv.LastMessageAt = now
 	conv.UpdatedAt = now
 	// 仅更新最近消息摘要/时间，避免用旧快照覆盖并发的接管状态或专属群绑定。
-	_ = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+	if terr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
 		return s.convs.TouchLastMessageTx(ctx, tx, pid, conv.ID, conv.LastMessagePreview, now, 0)
-	})
+	}); terr != nil {
+		logger.Scene("livechat").With("project_id", pid).With("conv_id", conv.ID).With("err", terr).
+			Warn("更新访客消息摘要失败")
+	}
 
 	created := []livechatdto.MessageResp{toMessageResp(vMsg)}
 	s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(vMsg))
@@ -458,9 +462,12 @@ func (s *Service) recordAIReply(ctx context.Context, st *livechatdto.SettingsRes
 	conv.LastMessageAt = now
 	conv.UpdatedAt = now
 	// 仅原子累加 AI token 与推进最近消息摘要，绝不用 AI 调用前的旧快照覆写并发状态/专属群。
-	_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
+	if terr := s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
 		return s.convs.TouchLastMessageTx(ctx, tx, conv.ProjectID, conv.ID, conv.LastMessagePreview, now, tokens)
-	})
+	}); terr != nil {
+		logger.Scene("livechat").With("project_id", conv.ProjectID).With("conv_id", conv.ID).With("err", terr).
+			Warn("更新 AI 回复消息摘要与 token 失败")
+	}
 	resp := toMessageResp(msg)
 	s.publishConvEvent(ctx, conv.ProjectID, conv.ID, "message", resp)
 	return &resp

@@ -81,10 +81,24 @@ func (s *Service) LaunchScheduledCampaigns(ctx context.Context, now time.Time, l
 	for _, id := range ids {
 		// 定时到点重新校验：模板可渲染、目标人数 > 0、账号可用。
 		if rerr := s.revalidateAndStart(ctx, id); rerr != nil {
-			logger.Scene("mail").With("campaign_id", id).Error(rerr, "定时活动到点校验失败，已置为失败")
-			_ = s.m.UpdateCampaignFields(ctx, id, map[string]any{
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			clearErr := s.m.ClearSnapshotRecipients(cleanupCtx, id)
+			uerr := s.m.UpdateCampaignFields(cleanupCtx, id, map[string]any{
 				"status": mailmodel.CampaignStatusFailed, "update_time": time.Now(),
 			})
+			cancel()
+			if uerr != nil || clearErr != nil {
+				entry := logger.Scene("mail").With("campaign_id", id)
+				if clearErr != nil {
+					entry = entry.With("clear_err", clearErr)
+				}
+				if uerr != nil {
+					entry = entry.With("writeback_err", uerr)
+				}
+				entry.Error(rerr, "定时活动到点校验失败后回写失败态或清理快照失败：活动滞留 sending")
+			} else {
+				logger.Scene("mail").With("campaign_id", id).Error(rerr, "定时活动到点校验失败，已置为失败")
+			}
 			continue
 		}
 		launched++

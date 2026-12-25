@@ -7,6 +7,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
@@ -620,7 +621,10 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 			return actionErr
 		}
 		if !due.IsZero() {
-			enqueueAutomationRun(runID, due)
+			if qerr := enqueueAutomationRun(runID, due); qerr != nil {
+				logger.Scene("mail").With("run_id", runID).With("due", due.Format(time.RFC3339)).With("err", qerr).
+					Warn("自动化实例延时入队失败，等待调度器兜底重投")
+			}
 			return nil
 		}
 		if node.Type == NodeTypeTag || node.Type == NodeTypeEmail {

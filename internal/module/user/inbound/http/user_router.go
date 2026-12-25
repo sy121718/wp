@@ -15,6 +15,7 @@ import (
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
@@ -128,13 +129,19 @@ func siteUserID(c *web.Ctx) uint64 {
 
 func (h *Handle) saveSiteLogin(c *web.Ctx, token string, remember bool) error {
 	if err := writeUserToken(c, token, remember); err != nil {
-		_ = h.svc.Logout(c.Request().Context(), token)
+		if logoutErr := h.svc.Logout(c.Request().Context(), token); logoutErr != nil {
+			logger.Scene("user").Error(logoutErr, "登录写会话失败后回滚登出失败")
+		}
 		return err
 	}
 	csrf, err := builtin.RotateCSRFTokenWith(c, userCSRFStore{})
 	if err != nil {
-		_ = h.svc.Logout(c.Request().Context(), token)
-		_ = clearUserSession(c)
+		if logoutErr := h.svc.Logout(c.Request().Context(), token); logoutErr != nil {
+			logger.Scene("user").Error(logoutErr, "登录轮换 CSRF 失败后回滚登出失败")
+		}
+		if clearErr := clearUserSession(c); clearErr != nil {
+			logger.Scene("user").Error(clearErr, "登录轮换 CSRF 失败后清理会话 Cookie 失败")
+		}
 		return err
 	}
 	c.SetHeader("X-CSRF-Token", csrf)

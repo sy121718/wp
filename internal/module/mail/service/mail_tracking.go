@@ -262,10 +262,18 @@ func (s *Service) RecordTrackEvent(_ context.Context, p maildto.TrackPayload, ev
 	if !queue.IsInited() {
 		return
 	}
-	_ = trackTask.Enqueue(TrackEventPayload{
+	if err := trackTask.Enqueue(TrackEventPayload{
 		CampaignID: p.CampaignID, ContactID: p.ContactID, LogID: p.LogID,
 		EventType: eventType, URL: p.URL, IP: ip, UserAgent: ua,
-	})
+	}); err != nil {
+		logger.Scene("mail").
+			With("campaign_id", p.CampaignID).
+			With("contact_id", p.ContactID).
+			With("log_id", p.LogID).
+			With("event_type", eventType).
+			With("err", err).
+			Warn("追踪事件入队失败")
+	}
 }
 
 func (s *Service) UnsubscribeByToken(ctx context.Context, token, ip, ua string) (email string, err error) {

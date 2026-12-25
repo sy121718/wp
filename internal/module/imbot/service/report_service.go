@@ -44,7 +44,10 @@ func (s *Service) ListReportJobs(ctx context.Context, projectID string) ([]imbot
 	if err != nil {
 		return nil, mapRLSErr(err)
 	}
-	bots, _ := s.bots.List(ctx)
+	bots, err := s.bots.List(ctx)
+	if err != nil {
+		return nil, mapRLSErr(err)
+	}
 	botMap := make(map[string]*imbotmodel.BotEntity, len(bots))
 	for _, b := range bots {
 		botMap[b.ID] = b
@@ -75,7 +78,10 @@ func (s *Service) GetReportJob(ctx context.Context, projectID, id string) (*imbo
 		}
 		return nil, mapRLSErr(err)
 	}
-	bot, _ := s.bots.Get(ctx, row.BotID)
+	bot, err := s.bots.Get(ctx, row.BotID)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, mapRLSErr(err)
+	}
 	resp := toReportJobResp(row, bot)
 	return &resp, nil
 }

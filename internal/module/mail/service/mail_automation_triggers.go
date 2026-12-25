@@ -189,7 +189,22 @@ func (s *Service) startRunWithAutomation(ctx context.Context, automation *mailmo
 
 		return false, nil
 	}
-	enqueueAutomationRun(e.ID, time.Time{})
+	if qerr := enqueueAutomationRun(e.ID, time.Time{}); qerr != nil {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		fallbackAt := time.Now()
+		rerr := s.m.UpdateRunFields(cleanupCtx, e.ID, map[string]any{
+			"status":      mailmodel.RunStatusWaiting,
+			"next_run_at": fallbackAt,
+			"update_time": fallbackAt,
+		})
+		entry := logger.Scene("mail").With("automation_id", automation.ID).With("run_id", e.ID)
+		if rerr != nil {
+			entry = entry.With("rollback_err", rerr)
+		}
+		entry.Error(qerr, "自动化实例即时入队失败，已尝试回退为 waiting")
+		return false, qerr
+	}
 	return true, nil
 }
 
@@ -292,7 +307,9 @@ func (s *Service) OnContactsCreated(ctx context.Context, contactIDs []uint64) {
 			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
 		}
 	}()
-	_, _ = s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerContactCreated, contactIDs, nil)
+	if _, err := s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerContactCreated, contactIDs, nil); err != nil {
+		logger.Scene("mail").With("trigger", mailmodel.TriggerContactCreated).Error(err, "批量触发联系人创建自动化失败")
+	}
 }
 
 // OnContactUnsubscribed 在联系人全部退订时触发自动化（contact_unsubscribed）。
@@ -325,7 +342,9 @@ func (s *Service) OnTagsAddedBatch(ctx context.Context, tag string, contactIDs [
 			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
 		}
 	}()
-	_, _ = s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerTagAdded, contactIDs, map[string]any{"tag": tag})
+	if _, err := s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerTagAdded, contactIDs, map[string]any{"tag": tag}); err != nil {
+		logger.Scene("mail").With("trigger", mailmodel.TriggerTagAdded).With("tag", tag).Error(err, "批量触发标签添加自动化失败")
+	}
 }
 
 func (s *Service) OnEmailOpened(ctx context.Context, contactID uint64) {
@@ -386,7 +405,9 @@ func (s *Service) fireTrigger(ctx context.Context, triggerType string, contactID
 			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
 		}
 	}()
-	_, _ = s.StartRunsByTrigger(ctx, triggerType, contactID, extra)
+	if _, err := s.StartRunsByTrigger(ctx, triggerType, contactID, extra); err != nil {
+		logger.Scene("mail").With("trigger", triggerType).With("contact_id", contactID).Error(err, "触发自动化失败")
+	}
 }
 
 // triggerParamsMatch 校验触发器参数：tag_added 比对标签，segment_joined 比对分群 id。
@@ -422,16 +443,15 @@ type AutomationRunPayload struct {
 
 var automationRunTask = queue.NewTask(TaskMailAutomationRun, queue.WithQueue("default"), queue.WithMaxRetry(3))
 
-func enqueueAutomationRun(runID uint64, at time.Time) {
+func enqueueAutomationRun(runID uint64, at time.Time) error {
 	if !queue.IsInited() || runID == 0 {
-		return
+		return nil
 	}
 	p := AutomationRunPayload{RunID: runID}
 	if at.IsZero() {
-		_ = automationRunTask.Enqueue(p)
-		return
+		return automationRunTask.Enqueue(p)
 	}
-	_ = automationRunTask.EnqueueAt(at, p)
+	return automationRunTask.EnqueueAt(at, p)
 }
 
 // RegisterAutomationTaskHandler 登记自动化推进处理器，复用本服务实例。

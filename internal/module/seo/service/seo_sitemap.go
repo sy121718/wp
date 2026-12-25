@@ -15,6 +15,7 @@ import (
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
+	"go_wp/pkg/logger"
 )
 
 const (
@@ -215,7 +216,12 @@ func (s *Service) recordSitemapFailure(ctx context.Context, projectID, source, r
 	if sid := firstTrimmed(siteID); sid != "" {
 		rec.SiteID = &sid
 	}
-	_ = s.m.AddSitemapSync(ctx, projectID, rec)
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := s.m.AddSitemapSync(cleanupCtx, projectID, rec); err != nil {
+		logger.Scene("seo.sitemap").With("project", projectID).With("source", source).With("reason", reason).
+			Error(err, "记录 Sitemap 同步失败状态失败")
+	}
 }
 
 func decodeSitemapBody(body []byte) ([]byte, error) {

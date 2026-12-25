@@ -657,14 +657,26 @@ func (s *Service) executeJobWorker(ctx context.Context, projectID string, job *s
 		ProjectID: projectID, SkillKey: job.SkillKey, Params: string(rawParams), ActorID: job.CreatedBy,
 	})
 	if err != nil {
-		_ = s.FinishToolCall(ctx, projectID, callID, "failed", "", jobErrorText(err))
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if ferr := s.FinishToolCall(cleanupCtx, projectID, callID, "failed", "", jobErrorText(err)); ferr != nil {
+			logger.Scene("seo.job").With("job", job.ID).With("call", callID).Error(ferr, "技能调用失败后回写工具调用记录失败")
+		}
 		return nil, nil, err
 	}
 	if res == nil || len(res.Result) == 0 {
-		_ = s.FinishToolCall(ctx, projectID, callID, "failed", "", "empty_result")
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if ferr := s.FinishToolCall(cleanupCtx, projectID, callID, "failed", "", "empty_result"); ferr != nil {
+			logger.Scene("seo.job").With("job", job.ID).With("call", callID).Error(ferr, "技能返回空结果后回写工具调用记录失败")
+		}
 		return nil, nil, seoenums.Err(seoenums.ErrJobDependency)
 	}
-	_ = s.FinishToolCall(ctx, projectID, callID, "succeeded", string(res.Result), "")
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if ferr := s.FinishToolCall(cleanupCtx, projectID, callID, "succeeded", string(res.Result), ""); ferr != nil {
+		logger.Scene("seo.job").With("job", job.ID).With("call", callID).Error(ferr, "技能调用成功后回写工具调用记录失败")
+	}
 	evidence, _ := json.Marshal(map[string]any{
 		"skill": job.SkillKey, "skillRunId": res.RunID, "status": res.Status,
 	})
@@ -688,7 +700,11 @@ func (s *Service) executeJobReviewer(ctx context.Context, projectID string, job 
 		_ = json.Unmarshal(worker.Result, &payload)
 	}
 	if worker == nil || worker.State != "succeeded" || len(payload.Hits) == 0 {
-		_ = s.RecordVerdict(ctx, projectID, job.ID, job.CreatedBy, reviewer, "revise", "worker_missing_evidence")
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if verr := s.RecordVerdict(cleanupCtx, projectID, job.ID, job.CreatedBy, reviewer, "revise", "worker_missing_evidence"); verr != nil {
+			logger.Scene("seo.job").With("job", job.ID).Error(verr, "审核退回时记录评审结论失败")
+		}
 		return nil, evidence, seoenums.Err(seoenums.ErrJobState)
 	}
 	if err := s.RecordVerdict(ctx, projectID, job.ID, job.CreatedBy, reviewer, "pass", ""); err != nil {

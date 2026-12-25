@@ -141,7 +141,11 @@ func (s *Service) executeReport(ctx context.Context, projectID string, run *seom
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			logger.Scene("seo.report").With("run", run.ID).Error(nil, "报告执行 panic")
-			_, _ = s.m.SetReportRunStatus(context.Background(), projectID, run.ID, "failed", "report_panic")
+			persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			if _, werr := s.m.SetReportRunStatus(persistCtx, projectID, run.ID, "failed", "report_panic"); werr != nil {
+				logger.Scene("seo.report").With("run", run.ID).Error(werr, "报告 panic 后回写失败态失败")
+			}
 		}
 	}()
 	if started, err := s.m.SetReportRunStatus(context.Background(), projectID, run.ID, "running", ""); err != nil || !started {

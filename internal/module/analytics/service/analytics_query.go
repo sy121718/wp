@@ -537,7 +537,9 @@ func StartAnalyticsRollupScheduler(ctx context.Context, svc *Service) func() {
 	}
 	return lifecycle.PeriodicTask{
 		Round: func(roundCtx context.Context) {
-			_, _ = svc.RollupRecent(roundCtx)
+			if _, err := svc.RollupRecent(roundCtx); err != nil {
+				logger.Scene("analytics").Error(err, "定时汇总最近访问统计失败")
+			}
 		},
 		Interval: rollupInterval,
 		Timeout:  5 * time.Minute,
@@ -603,7 +605,9 @@ func StartAnalyticsRetentionScheduler(ctx context.Context, svc *Service) func() 
 	}
 	return lifecycle.PeriodicTask{
 		Round: func(roundCtx context.Context) {
-			_ = svc.PurgeExpiredViews(roundCtx)
+			if err := svc.PurgeExpiredViews(roundCtx); err != nil {
+				logger.Scene("analytics").Error(err, "定时清理过期访问明细失败")
+			}
 		},
 		Interval: analyticsRetentionInterval,
 		Timeout:  5 * time.Minute,

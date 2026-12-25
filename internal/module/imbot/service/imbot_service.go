@@ -459,7 +459,10 @@ func (s *Service) ListDeliveryLogs(ctx context.Context, projectID string, page, 
 			return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)
 		}
 	}
-	bots, _ := s.bots.List(ctx)
+	bots, err := s.bots.List(ctx)
+	if err != nil {
+		return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)
+	}
 	botNames := make(map[string]string, len(bots))
 	for _, b := range bots {
 		botNames[b.ID] = b.Name

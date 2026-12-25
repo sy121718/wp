@@ -2,6 +2,7 @@ package adminmodel
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -112,14 +113,25 @@ func (m *AuditLogModel) Summary(ctx context.Context, projectID string) (AuditSum
 		return out, nil
 	}
 	db := m.db.WithContext(ctx)
-	_ = db.Model(&AuditLogEntity{}).Count(&out.Total).Error
-	_ = db.Model(&AuditLogEntity{}).Where("create_time >= date_trunc('day', now())").Count(&out.Today).Error
-	_ = db.Model(&AuditLogEntity{}).Where("status_code >= 400").Count(&out.Failed).Error
-	_ = db.Model(&AuditLogEntity{}).Where("operator_id > 0").Distinct("operator_id").Count(&out.ActiveOperators).Error
-	_ = m.withSettingScope(ctx, projectID, func(sdb *gorm.DB) error {
+	var errs []error
+	if err := db.Model(&AuditLogEntity{}).Count(&out.Total).Error; err != nil {
+		errs = append(errs, err)
+	}
+	if err := db.Model(&AuditLogEntity{}).Where("create_time >= date_trunc('day', now())").Count(&out.Today).Error; err != nil {
+		errs = append(errs, err)
+	}
+	if err := db.Model(&AuditLogEntity{}).Where("status_code >= 400").Count(&out.Failed).Error; err != nil {
+		errs = append(errs, err)
+	}
+	if err := db.Model(&AuditLogEntity{}).Where("operator_id > 0").Distinct("operator_id").Count(&out.ActiveOperators).Error; err != nil {
+		errs = append(errs, err)
+	}
+	if err := m.withSettingScope(ctx, projectID, func(sdb *gorm.DB) error {
 		return sdb.Model(&SettingAuditLogEntity{}).Count(&out.SettingTotal).Error
-	})
-	return out, nil
+	}); err != nil {
+		errs = append(errs, err)
+	}
+	return out, errors.Join(errs...)
 }
 
 func (m *AuditLogModel) applyAuditFilter(q *gorm.DB, f AuditQueryFilter) *gorm.DB {

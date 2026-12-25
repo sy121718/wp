@@ -2,12 +2,14 @@ package seoservice
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
+	"go_wp/pkg/logger"
 )
 
 const (
@@ -39,7 +41,11 @@ func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxP
 	if !ok {
 		return 0, context.Canceled
 	}
-	_ = s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-crawlStaleAfter))
+	if err := s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-crawlStaleAfter)); err != nil {
+		s.bgWg.Done()
+		logger.Scene("seo.crawl").With("project", projectID).Error(err, "清理过期抓取任务失败")
+		return 0, err
+	}
 	run := &seomodel.CrawlRun{
 		StartURL: startURL, Status: "queued", MaxPages: maxPages, MaxDepth: maxDepth,
 		StartedAt: s.now().UTC(), Evidence: seomodel.RawJSON(`{}`),
@@ -70,7 +76,14 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 	}()
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			_, _ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "failed", "internal_error")
+			logger.Scene("seo.crawl").With("project", projectID).With("run", run.ID).
+				Error(fmt.Errorf("panic recovered: %v", recovered), "抓取执行 panic")
+			persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			if _, werr := s.m.SetCrawlRunStatus(persistCtx, projectID, run.ID, "failed", "internal_error"); werr != nil {
+				logger.Scene("seo.crawl").With("project", projectID).With("run", run.ID).
+					Error(werr, "抓取 panic 后回写失败态失败")
+			}
 		}
 	}()
 	if started, err := s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "running", ""); err != nil || !started {
@@ -115,7 +128,14 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 		})
 	}
 	if err := s.m.SaveCrawlResult(context.Background(), projectID, run, pages, links, findings); err != nil {
-		_, _ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "failed", "save_failed")
+		logger.Scene("seo.crawl").With("project", projectID).With("run", run.ID).
+			Error(err, "保存抓取结果失败")
+		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		if _, werr := s.m.SetCrawlRunStatus(persistCtx, projectID, run.ID, "failed", "save_failed"); werr != nil {
+			logger.Scene("seo.crawl").With("project", projectID).With("run", run.ID).
+				Error(werr, "保存抓取结果失败后回写失败态失败")
+		}
 	}
 }
 

@@ -267,7 +267,10 @@ func (s *Service) sendActionConfirmCard(ctx context.Context, botID string, ev im
 	}
 	if _, err := s.sendCardWithBot(ctx, botID, card); err != nil {
 		// 若平台/当前消息不支持卡片，自动降级为纯文本提示
-		_ = s.replyInbound(ctx, botID, ev, md.String())
+		if rerr := s.replyInbound(ctx, botID, ev, md.String()); rerr != nil {
+			logger.Scene("imbot").With("botId", botID).With("msgId", ev.MessageID).With("card_err", err).
+				Error(rerr, "卡片发送失败后降级纯文本回复也失败")
+		}
 	}
 }
 

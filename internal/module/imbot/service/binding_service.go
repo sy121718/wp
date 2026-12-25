@@ -106,7 +106,10 @@ func (s *Service) ListBindings(ctx context.Context, adminUserID uint64, isSuper 
 		return nil, err
 	}
 
-	bots, _ := s.bots.List(ctx)
+	bots, err := s.bots.List(ctx)
+	if err != nil {
+		return nil, err
+	}
 	botMap := make(map[string]*imbotmodel.BotEntity, len(bots))
 	for _, b := range bots {
 		botMap[b.ID] = b

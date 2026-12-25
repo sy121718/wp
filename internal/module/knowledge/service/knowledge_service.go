@@ -27,6 +27,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/rls"
 )
@@ -558,6 +559,14 @@ func (s *Service) markSpaceStatusIfClaimedDetached(ctx context.Context, projectI
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(base), buildStatusTimeout)
 	defer cancel()
 	_, err := s.m.MarkSpaceStatusIfClaimed(cleanupCtx, projectID, spaceID, claimTime, status, errText)
+	if err != nil {
+		logger.Scene("knowledge").
+			With("project_id", projectID).
+			With("space_id", spaceID).
+			With("status", status).
+			With("reason", errText).
+			Error(err, "脱离取消信号收尾知识空间状态失败")
+	}
 	return err
 }
 
@@ -605,7 +614,7 @@ func (s *Service) buildSpace(ctx context.Context, projectID, spaceID string, wor
 	if !claimed {
 		// 队列租约过期后重试的 worker 可以接管崩溃遗留的短暂 building，避免任务被吞成成功。
 		if workerRetry {
-			claimed, claimTime, err = s.m.TakeoverSpaceBuilding(buildCtx, projectID, spaceID, s.now().Add(-buildingStaleTimeout))
+			claimed, claimTime, err = s.m.TakeoverSpaceBuilding(buildCtx, projectID, spaceID, s.now())
 			if err != nil {
 				return err
 			}

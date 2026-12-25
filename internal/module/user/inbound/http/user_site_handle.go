@@ -214,9 +214,8 @@ func VisitorIdentityMiddleware(svc usercontract.UserService) web.Middleware {
 
 func clearUserSession(c *web.Ctx) error {
 	sess, err := userSession(c)
-	if err != nil {
-
-		return nil
+	if sess == nil {
+		return err
 	}
 	sess.Values = make(map[interface{}]interface{})
 	sess.Options.MaxAge = -1

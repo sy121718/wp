@@ -62,7 +62,7 @@ func (s *Service) GetAuditSummary(ctx context.Context, projectID string) admindt
 	}
 	row, err := s.audit.Summary(ctx, projectID)
 	if err != nil {
-		return admindto.AuditSummaryResp{}
+		logger.Scene("audit").With("project_id", projectID).Error(err, "加载审计汇总指标失败")
 	}
 	return admindto.AuditSummaryResp{
 		Total:           row.Total,

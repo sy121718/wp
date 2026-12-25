@@ -23,7 +23,10 @@ import (
 )
 
 func TestWave5C_PublishConvEventNoDoubleEncode(t *testing.T) {
-	hub := realtime.New(realtime.Config{})
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	convID := uuid.NewString()
 	sub, err := hub.Subscribe(context.Background(), realtime.Scope{ProjectID: testLivechatProjectID, UserID: "v1"}, "livechat-conv-"+convID)
 	if err != nil {

@@ -133,12 +133,17 @@ func (s *Service) sendAgentReplyInternal(ctx context.Context, projectID string, 
 		return mapRLSErr(err)
 	}
 	// 坐席成功回复后清零连续超时计数。
-	ag, _ := s.agents.Get(ctx, adminUserID)
-	curPresence := livechatenums.PresenceOnline
-	if ag != nil && ag.Presence != "" {
-		curPresence = ag.Presence
+	if ag, gerr := s.agents.Get(ctx, adminUserID); gerr != nil {
+		logger.Scene("livechat").With("admin_id", adminUserID).With("err", gerr).Warn("读取坐席状态失败，跳过重置超时计数")
+	} else {
+		curPresence := livechatenums.PresenceOnline
+		if ag != nil && ag.Presence != "" {
+			curPresence = ag.Presence
+		}
+		if uerr := s.agents.UpsertPresence(ctx, adminUserID, curPresence, true, now); uerr != nil {
+			logger.Scene("livechat").With("admin_id", adminUserID).With("err", uerr).Warn("更新坐席在线状态并重置超时计数失败")
+		}
 	}
-	_ = s.agents.UpsertPresence(ctx, adminUserID, curPresence, true, now)
 
 	s.publishConvEvent(ctx, projectID, conv.ID, "message", toMessageResp(msg))
 	s.publishConvEvent(ctx, projectID, conv.ID, "status", map[string]any{
@@ -719,22 +724,31 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 		return livechatenums.Err(livechatenums.ErrLcNotFound)
 	}
 	if claimRes.Closed {
-		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
-			fmt.Sprintf("客户 #%d 会话已结束，无需接待。", claimRes.Conv.ShortCode))
+		if _, serr := s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
+			fmt.Sprintf("客户 #%d 会话已结束，无需接待。", claimRes.Conv.ShortCode)); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("admin_id", adminUserID).With("err", serr).Warn("发送会话已结束 IM 回执失败")
+		}
 		return nil
 	}
 	if !claimRes.Claimed {
-		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
-			fmt.Sprintf("客户 #%d（%s）已被客服「%s」抢先接手服务。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, s.agentDisplayName(ctx, claimRes.OwnerAdminID)))
+		if _, serr := s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
+			fmt.Sprintf("客户 #%d（%s）已被客服「%s」抢先接手服务。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, s.agentDisplayName(ctx, claimRes.OwnerAdminID))); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("admin_id", adminUserID).With("err", serr).Warn("发送会话已被认领 IM 回执失败")
+		}
 		return nil
 	}
 
-	ag, _ := s.agents.Get(ctx, adminUserID)
-	curPresence := livechatenums.PresenceOnline
-	if ag != nil && ag.Presence != "" {
-		curPresence = ag.Presence
+	if ag, gerr := s.agents.Get(ctx, adminUserID); gerr != nil {
+		logger.Scene("livechat").With("admin_id", adminUserID).With("err", gerr).Warn("读取坐席状态失败，跳过重置超时计数")
+	} else {
+		curPresence := livechatenums.PresenceOnline
+		if ag != nil && ag.Presence != "" {
+			curPresence = ag.Presence
+		}
+		if uerr := s.agents.UpsertPresence(ctx, adminUserID, curPresence, true, now); uerr != nil {
+			logger.Scene("livechat").With("admin_id", adminUserID).With("err", uerr).Warn("更新坐席在线状态并重置超时计数失败")
+		}
 	}
-	_ = s.agents.UpsertPresence(ctx, adminUserID, curPresence, true, now)
 
 	if sysMsg != nil {
 		s.publishConvEvent(ctx, conv.ProjectID, claimRes.Conv.ID, "message", toMessageResp(sysMsg))
@@ -808,7 +822,10 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 				roomNotice := fmt.Sprintf("[已接管客户 #%d]\n访客：%s\n%s\n\n网站 AI 已停止自动回复；直接在本群打字即可与客户沟通（`// 备注` 仅群内可见，`/ai` 交回智能客服，`/close` 结束本轮咨询，`/dissolve` 主动解散本群）。",
 					claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, summary)
 				if _, serr := s.imBridge.SendToRoom(ctx, roomBotID, chatID, roomNotice); serr != nil {
-					_ = s.imBridge.CloseDedicatedRoom(ctx, roomBotID, chatID)
+					if cerr := s.imBridge.CloseDedicatedRoom(ctx, roomBotID, chatID); cerr != nil {
+						logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("chat_id", chatID).With("err", cerr).
+							Warn("专属群首条通知发送失败后解散群失败")
+					}
 					chatID = ""
 				}
 			}
@@ -846,25 +863,33 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 				return mapRLSErr(persistErr)
 			}
 			if claimRes.PrevChatID != "" && claimRes.PrevChatID != chatID && claimRes.PrevBotID != "" {
-				_, _ = s.imBridge.SendToRoom(ctx, claimRes.PrevBotID, claimRes.PrevChatID,
-					fmt.Sprintf("客户 #%d（%s）已被客服「%s」接手服务，本群已暂停转发消息。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, senderName))
+				if _, serr := s.imBridge.SendToRoom(ctx, claimRes.PrevBotID, claimRes.PrevChatID,
+					fmt.Sprintf("客户 #%d（%s）已被客服「%s」接手服务，本群已暂停转发消息。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, senderName)); serr != nil {
+					logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("chat_id", claimRes.PrevChatID).With("err", serr).Warn("通知原专属群暂停转发失败")
+				}
 			}
-			_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
+			if _, serr := s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
 				fmt.Sprintf("已成功接管客户 #%d（%s），专属接待群「客户 | %s (#%d)」已就绪，请前往该群直接沟通（网站 AI 已自动静音）。",
-					claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, claimRes.Conv.VisitorName, claimRes.Conv.ShortCode))
+					claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, claimRes.Conv.VisitorName, claimRes.Conv.ShortCode)); serr != nil {
+				logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("admin_id", adminUserID).With("err", serr).Warn("发送专属群就绪 IM 回执失败")
+			}
 			return nil
 		}
 	} else if firstReply == "" && strings.TrimSpace(claimRes.Conv.IMChatID) != "" {
-		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
+		if _, serr := s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
 			fmt.Sprintf("您已在负责客户 #%d（%s），请直接前往专属群「客户 | %s (#%d)」沟通。",
-				claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, claimRes.Conv.VisitorName, claimRes.Conv.ShortCode))
+				claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, claimRes.Conv.VisitorName, claimRes.Conv.ShortCode)); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("admin_id", adminUserID).With("err", serr).Warn("发送已在负责提示 IM 回执失败")
+		}
 		return nil
 	}
 
 	if firstReply == "" {
-		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
+		if _, serr := s.imBridge.SendDirectViaBinding(ctx, botID, externalUserID,
 			fmt.Sprintf("已成功接管客户 #%d（%s），当前平台请直接在本私聊中回复客户（多客户请引用消息或以 #%d 内容发送）。",
-				claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, claimRes.Conv.ShortCode))
+				claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, claimRes.Conv.ShortCode)); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("admin_id", adminUserID).With("err", serr).Warn("发送私聊接管成功 IM 回执失败")
+		}
 	}
 	return nil
 }
@@ -1089,21 +1114,30 @@ func (s *Service) replyAndClaimFromRoom(ctx context.Context, projectID string, a
 		return livechatenums.Err(livechatenums.ErrLcNotFound)
 	}
 	if claimRes.Closed {
-		_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, "该会话已结束，消息未发送给访客（客户若再次回来提问会重新激活本群；如需清理请发 /dissolve）。")
+		if _, serr := s.imBridge.SendToRoom(ctx, botID, chatID, "该会话已结束，消息未发送给访客（客户若再次回来提问会重新激活本群；如需清理请发 /dissolve）。"); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("chat_id", chatID).With("err", serr).Warn("发送会话已结束群回执失败")
+		}
 		return nil
 	}
 	if !claimRes.Claimed {
-		_, _ = s.imBridge.SendToRoom(ctx, botID, chatID,
-			fmt.Sprintf("该客户当前已由客服「%s」接入服务中，本条消息未发送给访客。", s.agentDisplayName(ctx, claimRes.OwnerAdminID)))
+		if _, serr := s.imBridge.SendToRoom(ctx, botID, chatID,
+			fmt.Sprintf("该客户当前已由客服「%s」接入服务中，本条消息未发送给访客。", s.agentDisplayName(ctx, claimRes.OwnerAdminID))); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("chat_id", chatID).With("err", serr).Warn("发送会话已由他人接入群回执失败")
+		}
 		return nil
 	}
 
-	ag, _ := s.agents.Get(ctx, adminUserID)
-	curPresence := livechatenums.PresenceOnline
-	if ag != nil && ag.Presence != "" {
-		curPresence = ag.Presence
+	if ag, gerr := s.agents.Get(ctx, adminUserID); gerr != nil {
+		logger.Scene("livechat").With("admin_id", adminUserID).With("err", gerr).Warn("读取坐席状态失败，跳过重置超时计数")
+	} else {
+		curPresence := livechatenums.PresenceOnline
+		if ag != nil && ag.Presence != "" {
+			curPresence = ag.Presence
+		}
+		if uerr := s.agents.UpsertPresence(ctx, adminUserID, curPresence, true, now); uerr != nil {
+			logger.Scene("livechat").With("admin_id", adminUserID).With("err", uerr).Warn("更新坐席在线状态并重置超时计数失败")
+		}
 	}
-	_ = s.agents.UpsertPresence(ctx, adminUserID, curPresence, true, now)
 
 	if sysMsg != nil {
 		s.publishConvEvent(ctx, projectID, claimRes.Conv.ID, "message", toMessageResp(sysMsg))
@@ -1117,8 +1151,10 @@ func (s *Service) replyAndClaimFromRoom(ctx context.Context, projectID string, a
 		"assignedAdminId": claimRes.Conv.AssignedAdminID,
 	})
 	if claimRes.PrevChatID != "" && claimRes.PrevChatID != chatID && claimRes.PrevBotID != "" {
-		_, _ = s.imBridge.SendToRoom(ctx, claimRes.PrevBotID, claimRes.PrevChatID,
-			fmt.Sprintf("客户 #%d（%s）已被客服「%s」接手服务，本群已暂停转发消息。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, senderName))
+		if _, serr := s.imBridge.SendToRoom(ctx, claimRes.PrevBotID, claimRes.PrevChatID,
+			fmt.Sprintf("客户 #%d（%s）已被客服「%s」接手服务，本群已暂停转发消息。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, senderName)); serr != nil {
+			logger.Scene("livechat").With("conv_id", claimRes.Conv.ID).With("chat_id", claimRes.PrevChatID).With("err", serr).Warn("通知原专属群暂停转发失败")
+		}
 	}
 	return nil
 }

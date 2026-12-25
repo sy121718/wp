@@ -24,13 +24,18 @@ func defaultCDNViewMap() map[string]any {
 	}
 }
 
-func (h *AdminHandle) loadCDNGroup(ctx context.Context) sysconfigdto.GroupViewResp {
+func (h *AdminHandle) loadCDNGroup(ctx context.Context) (sysconfigdto.GroupViewResp, error) {
 	if mgr, ok := h.svc.(cdnManager); ok {
-		_ = mgr.EnsureCDNGroup(ctx)
+		if err := mgr.EnsureCDNGroup(ctx); err != nil {
+			return sysconfigdto.GroupViewResp{}, err
+		}
 	}
 	g, err := h.svc.GetGroup(ctx, sysconfigcontract.GroupCDN)
-	if err != nil || g == nil {
-		return sysconfigdto.GroupViewResp{Key: sysconfigcontract.GroupCDN, Version: 0, Data: defaultCDNViewMap()}
+	if err != nil {
+		return sysconfigdto.GroupViewResp{}, err
+	}
+	if g == nil {
+		return sysconfigdto.GroupViewResp{Key: sysconfigcontract.GroupCDN, Version: 0, Data: defaultCDNViewMap()}, nil
 	}
 	data := defaultCDNViewMap()
 	for k, v := range g.Data {
@@ -43,5 +48,5 @@ func (h *AdminHandle) loadCDNGroup(ctx context.Context) sysconfigdto.GroupViewRe
 			data[k] = v
 		}
 	}
-	return sysconfigdto.GroupViewResp{Key: g.Key, Version: g.Version, Data: data}
+	return sysconfigdto.GroupViewResp{Key: g.Key, Version: g.Version, Data: data}, nil
 }

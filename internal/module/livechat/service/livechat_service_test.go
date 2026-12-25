@@ -732,6 +732,10 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 	ctx := fakeClk.With(context.Background())
 	modSet := &stubModuleSettings{}
 	aiStub := &stubLcAI{tokens: 500}
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	svc := newServiceWithStores(
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
@@ -740,11 +744,11 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 			ModuleSettings: modSet,
 			AI:             aiStub,
 			Knowledge:      stubLcKnowledge{},
-			Hub:            realtime.New(realtime.Config{}),
+			Hub:            hub,
 		},
 	)
 
-	_, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
+	_, err = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
 		ProjectID:     testLivechatProjectID,
 		Enabled:       true,
 		DailyAIBudget: 400,
@@ -808,6 +812,10 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 		names: map[uint64]string{10: "销售小王", 20: "销售小李"},
 		roles: map[string][]uint64{"sales": {10, 20}},
 	}
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	svc := newServiceWithStores(
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
@@ -817,7 +825,7 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 			Admins:       admins,
 			RoleMembers:  admins,
 			IMBridge:     bridge,
-			Hub:          realtime.New(realtime.Config{}),
+			Hub:          hub,
 		},
 	)
 
@@ -979,6 +987,10 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 		names: map[uint64]string{10: "销售小王"},
 		roles: map[string][]uint64{"sales": {10}},
 	}
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	svc := newServiceWithStores(
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
@@ -988,10 +1000,10 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 			Admins:       admins,
 			RoleMembers:  admins,
 			IMBridge:     bridge,
-			Hub:          realtime.New(realtime.Config{}),
+			Hub:          hub,
 		},
 	)
-	_, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
+	_, err = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
 		ProjectID:            testLivechatProjectID,
 		Enabled:              true,
 		HandoffEnabled:       true,

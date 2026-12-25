@@ -16,6 +16,7 @@ import (
 	livechatmodel "go_wp/internal/module/livechat/model"
 	"go_wp/pkg/clock"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/schedule"
 )
 
@@ -191,7 +192,7 @@ func (s *Service) handoffInternalDepth(ctx context.Context, st *livechatdto.Sett
 	if sendErr != nil {
 		// 若当前这位销售 IM 投递失败，锁行合并已尝试名单后再继续找下一位，避免旧快照覆盖并发接管/结单。
 		conv.TriedAdminIDsJSON = triedRaw
-		_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
+		if txErr := s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
 			cur, gerr := s.convs.GetForUpdateTx(ctx, tx, conv.ProjectID, conv.ID)
 			if gerr != nil || cur == nil || cur.Status == livechatenums.StatusClosed || cur.Status == livechatenums.StatusHumanHandoff {
 				return gerr
@@ -202,7 +203,10 @@ func (s *Service) handoffInternalDepth(ctx context.Context, st *livechatdto.Sett
 			cur.UpdatedAt = now
 			conv.TriedAdminIDsJSON = mergedRaw
 			return s.convs.SaveStateTx(ctx, tx, cur)
-		})
+		}); txErr != nil {
+			logger.Scene("livechat").With("conv_id", conv.ID).With("picked_admin", picked).With("err", txErr).
+				Warn("派单失败后记录已尝试坐席名单失败")
+		}
 		if err := ctx.Err(); err != nil {
 			return nil, conv.Status, err
 		}
@@ -210,9 +214,12 @@ func (s *Service) handoffInternalDepth(ctx context.Context, st *livechatdto.Sett
 	}
 
 	if prevAdminID > 0 && prevAdminID != picked && prevBotID != "" && prevExtID != "" {
-		_, _ = s.imBridge.SendDirectViaBinding(ctx, prevBotID, prevExtID,
+		if _, rerr := s.imBridge.SendDirectViaBinding(ctx, prevBotID, prevExtID,
 			fmt.Sprintf("客户 #%d（%s）因暂未确认已同步推送给其他客服；对方认领前您仍可回复 #%d 接待 接手。",
-				conv.ShortCode, conv.VisitorName, conv.ShortCode))
+				conv.ShortCode, conv.VisitorName, conv.ShortCode)); rerr != nil {
+			logger.Scene("livechat").With("conv_id", conv.ID).With("prev_admin", prevAdminID).With("err", rerr).
+				Warn("改派通知原坐席失败")
+		}
 	}
 
 	adminNames := s.resolveAdminNames(ctx, []uint64{picked})
@@ -270,7 +277,10 @@ func (s *Service) handoffInternalDepth(ctx context.Context, st *livechatdto.Sett
 		}
 	} else if imMsgID != "" {
 		// 被动寻人不弹出打扰访客的系统气泡，但仍落一条内部 IM 引用映射以便坐席直接引用私聊消息认领。
-		_, _ = s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "im_ref", strconv.Itoa(conv.ShortCode), "", botID, imMsgID, now)
+		if _, merr := s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "im_ref", strconv.Itoa(conv.ShortCode), "", botID, imMsgID, now); merr != nil {
+			logger.Scene("livechat").With("conv_id", conv.ID).With("im_msg_id", imMsgID).With("err", merr).
+				Warn("写入派单 IM 引用映射失败")
+		}
 	}
 	s.publishConvEvent(ctx, conv.ProjectID, conv.ID, "status", map[string]any{
 		"sessionId":       conv.ID,
@@ -346,8 +356,11 @@ func (s *Service) forwardAIReplyToIMRoom(ctx context.Context, conv *livechatmode
 	if aiText == "" || strings.TrimSpace(conv.IMChatID) == "" || strings.TrimSpace(conv.IMBotID) == "" {
 		return
 	}
-	_, _ = s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID,
-		fmt.Sprintf("[智能客服已先行回复] %s", previewRunes(aiText, 300)))
+	if _, err := s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID,
+		fmt.Sprintf("[智能客服已先行回复] %s", previewRunes(aiText, 300))); err != nil {
+		logger.Scene("livechat").With("conv_id", conv.ID).With("chat_id", conv.IMChatID).With("err", err).
+			Warn("同步 AI 先行回复到专属群失败")
+	}
 }
 
 func (s *Service) forwardVisitorMsgToIM(ctx context.Context, conv *livechatmodel.ConversationEntity, text string, now time.Time) {
@@ -356,8 +369,17 @@ func (s *Service) forwardVisitorMsgToIM(ctx context.Context, conv *livechatmodel
 	}
 	if conv.Status == livechatenums.StatusHumanHandoff && conv.IMChatID != "" && conv.IMBotID != "" {
 		roomMsg := fmt.Sprintf("%s：%s", conv.VisitorName, text)
-		if msgID, err := s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID, roomMsg); err == nil && msgID != "" {
-			_, _ = s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "im_ref", strconv.Itoa(conv.ShortCode), "", conv.IMBotID, msgID, now)
+		msgID, err := s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID, roomMsg)
+		if err != nil {
+			logger.Scene("livechat").With("conv_id", conv.ID).With("chat_id", conv.IMChatID).
+				Error(err, "转发访客消息到专属群失败")
+			return
+		}
+		if msgID != "" {
+			if _, merr := s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "im_ref", strconv.Itoa(conv.ShortCode), "", conv.IMBotID, msgID, now); merr != nil {
+				logger.Scene("livechat").With("conv_id", conv.ID).With("im_msg_id", msgID).With("err", merr).
+					Warn("写入专属群消息 IM 引用映射失败")
+			}
 		}
 		return
 	}
@@ -375,7 +397,12 @@ func (s *Service) forwardVisitorMsgToIM(ctx context.Context, conv *livechatmodel
 	} else {
 		botID, extID, msgID, err = s.imBridge.SendDirectToAdmin(ctx, conv.AssignedAdminID, formatted)
 	}
-	if err == nil && msgID != "" {
+	if err != nil {
+		logger.Scene("livechat").With("conv_id", conv.ID).With("admin_id", conv.AssignedAdminID).
+			Error(err, "转发访客消息到坐席 IM 失败")
+		return
+	}
+	if msgID != "" {
 		// 写入一条带 IM 引用索引的轻量标记（不展示重复文本给访客，更新最近消息追踪用系统/隐式引用或直接挂到原访客消息？）。
 		// 这里写一条不展示冗余的占位？不，为了消息干净，只需在最后一条发送系统轨迹或挂在消息上：
 		// 直接补一条系统投递索引记录（若要前端不显示，也可只在收到新回复时记录）。这里记录一条系统投递标识或给最新消息补 im_msg_id。
@@ -383,13 +410,19 @@ func (s *Service) forwardVisitorMsgToIM(ctx context.Context, conv *livechatmodel
 		// 更简单的：前后端过滤掉空 content 系统记录？不，直接在 appendMessage 前就已经写过访客消息。
 		// 我们在 model 里补充过 CreateTx：这里直接存 IMBotID+IMMsgID，SenderType="system" 且前端不重复渲染空白内容，或简短写明关联。
 		// 为了聊天窗口干净，只存一条空文案且 SenderID="im_ref" 的内部关联行，前端只展示非空 content 消息！
-		_, _ = s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "im_ref", strconv.Itoa(conv.ShortCode), "", botID, msgID, now)
+		if _, merr := s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "im_ref", strconv.Itoa(conv.ShortCode), "", botID, msgID, now); merr != nil {
+			logger.Scene("livechat").With("conv_id", conv.ID).With("im_msg_id", msgID).With("err", merr).
+				Warn("写入私聊消息 IM 引用映射失败")
+		}
 		if conv.IMBotID == "" {
 			conv.IMBotID = botID
 			conv.IMExternalUserID = extID
-			_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
+			if berr := s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
 				return s.convs.BindDMRouteIfEmptyTx(ctx, tx, conv.ProjectID, conv.ID, botID, extID, now)
-			})
+			}); berr != nil {
+				logger.Scene("livechat").With("conv_id", conv.ID).
+					Error(berr, "回填会话私聊 IM 路由失败")
+			}
 		}
 	}
 }
@@ -446,7 +479,7 @@ func (s *Service) ProcessTimeouts(ctx context.Context) error {
 			}
 			for _, conv := range expired {
 				var claimedConv *livechatmodel.ConversationEntity
-				_ = s.convs.InProjectTx(runCtx, pid, func(tx *gorm.DB) error {
+				if claimErr := s.convs.InProjectTx(runCtx, pid, func(tx *gorm.DB) error {
 					cur, gerr := s.convs.GetForUpdateTx(runCtx, tx, pid, conv.ID)
 					if gerr != nil || cur == nil {
 						return gerr
@@ -462,18 +495,51 @@ func (s *Service) ProcessTimeouts(ctx context.Context) error {
 					}
 					claimedConv = cur
 					return nil
-				})
+				}); claimErr != nil {
+					logger.Scene("livechat").With("project_id", pid).With("conv_id", conv.ID).
+						Error(claimErr, "抢占超时待接单会话失败")
+					continue
+				}
 				if claimedConv == nil {
 					continue
 				}
 				prevAdmin := claimedConv.AssignedAdminID
 				if prevAdmin > 0 {
-					autoOff, _ := s.agents.RecordTimeout(runCtx, prevAdmin, st.MaxConsecutiveTimeouts, now)
+					autoOff, terr := s.agents.RecordTimeout(runCtx, prevAdmin, st.MaxConsecutiveTimeouts, now)
+					if terr != nil {
+						logger.Scene("livechat").With("project_id", pid).With("conv_id", claimedConv.ID).With("admin_id", prevAdmin).
+							Error(terr, "记录坐席响应超时失败")
+					}
 					if autoOff && s.imBridge != nil {
-						_, _, _, _ = s.imBridge.SendDirectToAdmin(runCtx, prevAdmin, "您连续未及时响应访客咨询，系统已自动将您的客服状态切换为「下线」。恢复接单请发送 /online。")
+						if _, _, _, serr := s.imBridge.SendDirectToAdmin(runCtx, prevAdmin, "您连续未及时响应访客咨询，系统已自动将您的客服状态切换为「下线」。恢复接单请发送 /online。"); serr != nil {
+							logger.Scene("livechat").With("admin_id", prevAdmin).With("err", serr).
+								Warn("发送连续超时自动下线通知失败")
+						}
 					}
 				}
-				_, _, _ = s.handoffInternal(runCtx, st, claimedConv, "", now, false, true)
+				if _, _, handoffErr := s.handoffInternal(runCtx, st, claimedConv, "", now, false, true); handoffErr != nil {
+					logger.Scene("livechat").With("project_id", pid).With("conv_id", claimedConv.ID).
+						Error(handoffErr, "超时改派会话失败，尝试恢复截止时间以便下轮重试")
+					restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(runCtx), 5*time.Second)
+					retryAt := now.Add(10 * time.Second)
+					restoreErr := s.convs.InProjectTx(restoreCtx, pid, func(tx *gorm.DB) error {
+						cur, gerr := s.convs.GetForUpdateTx(restoreCtx, tx, pid, claimedConv.ID)
+						if gerr != nil || cur == nil {
+							return gerr
+						}
+						if cur.Status != livechatenums.StatusPendingAgent || cur.AssignDeadlineAt != nil {
+							return nil
+						}
+						cur.AssignDeadlineAt = &retryAt
+						cur.UpdatedAt = now
+						return s.convs.SaveStateTx(restoreCtx, tx, cur)
+					})
+					cancel()
+					if restoreErr != nil {
+						logger.Scene("livechat").With("project_id", pid).With("conv_id", claimedConv.ID).
+							Error(restoreErr, "恢复超时会话截止时间失败")
+					}
+				}
 			}
 		}
 		return nil

@@ -297,7 +297,10 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 		names: map[uint64]string{101: "销售小王", 102: "销售小李"},
 		roles: map[string][]uint64{"sales": {101, 102}},
 	}
-	hub := realtime.New(realtime.Config{})
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	svc := newServiceWithStores(
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
@@ -598,6 +601,10 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 		names: map[uint64]string{101: "销售小王"},
 		roles: map[string][]uint64{"sales": {101}},
 	}
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	svc := newServiceWithStores(
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
@@ -607,7 +614,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 			Admins:       admins,
 			RoleMembers:  admins,
 			IMBridge:     bridge,
-			Hub:          realtime.New(realtime.Config{}),
+			Hub:          hub,
 		},
 	)
 
@@ -921,6 +928,10 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 		names: map[uint64]string{101: "销售小王", 102: "销售小李"},
 		roles: map[string][]uint64{"sales": {101, 102}},
 	}
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	svc := newServiceWithStores(
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
@@ -930,7 +941,7 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 			Admins:       admins,
 			RoleMembers:  admins,
 			IMBridge:     bridge,
-			Hub:          realtime.New(realtime.Config{}),
+			Hub:          hub,
 		},
 	)
 

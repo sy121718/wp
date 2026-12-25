@@ -139,7 +139,9 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 		// 请求取消或超时后原 ctx 已失效，必须脱离取消信号并给短超时以落库终态，避免永久卡在 running。
 		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
-		_ = s.m.FinishResearchTask(persistCtx, projectID, task)
+		if ferr := s.m.FinishResearchTask(persistCtx, projectID, task); ferr != nil {
+			logger.Scene("seo.research").With("task", task.ID).With("action", params.Action).Error(ferr, "DataForSEO 失败后落库任务终态失败")
+		}
 		logger.Scene("seo.research").With("action", params.Action).Error(runErr, "DataForSEO 拉取失败")
 		return nil, seoenums.Err(seoenums.ErrResearchFail)
 	}
@@ -152,7 +154,9 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 		defer cancel()
 		task.Status = "failed"
 		task.Error = "marshal_failed"
-		_ = s.m.FinishResearchTask(persistCtx, projectID, task)
+		if ferr := s.m.FinishResearchTask(persistCtx, projectID, task); ferr != nil {
+			logger.Scene("seo.research").With("task", task.ID).With("action", params.Action).Error(ferr, "DataForSEO 序列化失败后落库任务终态失败")
+		}
 		return nil, err
 	}
 	task.Result = seomodel.RawJSON(rawResult)

@@ -452,7 +452,12 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	}
 	if outcome.Kind == string(mailer.KindTemporary) {
 		// 重试耗尽（已达队列 MaxRetry）后必须落 failed，不能停在 pending。
-		if exhausted, _ := s.m.RetryExhausted(ctx, logID, 3); exhausted {
+		exhausted, rerr := s.m.RetryExhausted(ctx, logID, 3)
+		if rerr != nil {
+			logger.Scene("mail").With("log_id", logID).Error(rerr, "查询发送重试次数失败")
+			return outcome, rerr
+		}
+		if exhausted {
 			s.persistAfterSend(ctx, logID, "重试耗尽落库", func(tx *gorm.DB) error {
 				affected, uerr := s.m.UpdateLogResultIfStatusTx(ctx, tx, logID, []string{mailmodel.LogStatusPending}, map[string]any{
 					"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
@@ -646,14 +651,22 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 	}
 	in, err = s.PrepareOutbound(in, logID)
 	if err != nil {
-		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if uerr := s.m.UpdateLogResult(cleanupCtx, logID, map[string]any{
 			"status": mailmodel.LogStatusFailed, "error_kind": "prepare", "error_message": err.Error(),
-		})
+		}); uerr != nil {
+			logger.Scene("mail").With("log_id", logID).With("origin_err", err).Error(uerr, "准备发送失败后回写日志失败")
+		}
 		return nil, err
 	}
 	if queue.IsInited() {
 		if qerr := s.enqueueOutbound(in, logID); qerr != nil {
-			_ = s.MarkLogEnqueueFailed(ctx, logID, in.CampaignID, qerr.Error())
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			if uerr := s.MarkLogEnqueueFailed(cleanupCtx, logID, in.CampaignID, qerr.Error()); uerr != nil {
+				logger.Scene("mail").With("log_id", logID).With("origin_err", qerr).Error(uerr, "入队失败后回写日志失败")
+			}
 			return nil, qerr
 		}
 		return &maildto.SendResult{LogID: logID, To: to, Queued: true}, nil
@@ -664,7 +677,11 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 			return nil, rerr
 		} else if wait > 0 {
 			// 无队列时无法延迟重投：明确报错而不静默丢弃，操作者可改用队列或稍后再试。
-			_ = s.MarkLogEnqueueFailed(ctx, logID, in.CampaignID, "限速：需要等待 "+wait.String())
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			if uerr := s.MarkLogEnqueueFailed(cleanupCtx, logID, in.CampaignID, "限速：需要等待 "+wait.String()); uerr != nil {
+				logger.Scene("mail").With("log_id", logID).Error(uerr, "限速拒发后回写日志失败")
+			}
 			return nil, errRateLimited
 		}
 	}

@@ -221,7 +221,10 @@ func (s *Service) runBotLoop(ctx context.Context, botID string, drv im.Driver, d
 			fn := s.inFn
 			s.rtMu.RUnlock()
 			if fn != nil {
-				return fn(evCtx, botID, ev)
+				if err := fn(evCtx, botID, ev); err != nil {
+					logger.Scene("imbot").With("botId", botID).With("msgId", ev.MessageID).Error(err, "处理 IM 入站事件失败")
+					return err
+				}
 			}
 			return nil
 		})

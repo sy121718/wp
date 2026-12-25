@@ -114,7 +114,7 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 	s.markSync(ctx, projectID, seoenums.ProviderGSC, "running", "")
 	daily, raw, err := s.gscFetch(ctx, token, property, "date", dailyStart, end, 1000)
 	if err != nil {
-		s.markSync(ctx, projectID, seoenums.ProviderGSC, "error", err.Error())
+		s.markSyncError(ctx, projectID, seoenums.ProviderGSC, err.Error())
 		return false, fmt.Errorf("GSC 搜索表现读取失败: %w", err)
 	}
 	metrics, rows := gscDaily(daily)
@@ -156,7 +156,9 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 	if partial {
 		status = "partial"
 	}
-	s.markSync(ctx, projectID, seoenums.ProviderGSC, status, "")
+	if err := s.markSync(ctx, projectID, seoenums.ProviderGSC, status, ""); err != nil {
+		return partial, err
+	}
 	return partial, nil
 }
 
@@ -166,7 +168,7 @@ func (s *Service) syncGA4(ctx context.Context, token, projectID, property string
 	daily, raw, err := s.ga4Fetch(ctx, token, property, []string{"date"},
 		[]string{"sessions", "totalUsers", "screenPageViews", "engagedSessions", "keyEvents"}, dailyStart, end, 1000)
 	if err != nil {
-		s.markSync(ctx, projectID, seoenums.ProviderGA4, "error", err.Error())
+		s.markSyncError(ctx, projectID, seoenums.ProviderGA4, err.Error())
 		return fmt.Errorf("GA4 流量读取失败: %w", err)
 	}
 	metrics, rows := ga4Daily(daily, property)
@@ -182,16 +184,14 @@ func (s *Service) syncGA4(ctx context.Context, token, projectID, property string
 	landing, raw, err := s.ga4Fetch(ctx, token, property, []string{"landingPage"},
 		[]string{"sessions", "totalUsers", "engagedSessions", "keyEvents"}, start, end, 100)
 	if err != nil {
-		s.markSync(ctx, projectID, seoenums.ProviderGA4, "partial", "")
-		return nil
+		return s.markSync(ctx, projectID, seoenums.ProviderGA4, "partial", "")
 	}
 	rows = ga4LandingRows(landing, property)
 	if err := s.storeGA4Collection(ctx, projectID, "landing", []string{"landingPage"}, start, end, rows, raw); err != nil {
 		s.markSyncError(ctx, projectID, seoenums.ProviderGA4, err.Error())
 		return err
 	}
-	s.markSync(ctx, projectID, seoenums.ProviderGA4, "complete", "")
-	return nil
+	return s.markSync(ctx, projectID, seoenums.ProviderGA4, "complete", "")
 }
 
 func (s *Service) gscFetch(ctx context.Context, token, property, dimension string, start, end time.Time, limit int) (gscAPIResponse, []byte, error) {
@@ -453,15 +453,24 @@ func parseGA4Date(raw string) (time.Time, error) {
 	return time.Parse("2006-01-02", v)
 }
 
-func (s *Service) markSync(ctx context.Context, projectID, provider, status, errMsg string) {
-	_ = s.m.UpdateBindingSync(ctx, projectID, provider, status, truncate(errMsg, 500), s.now())
+func (s *Service) markSync(ctx context.Context, projectID, provider, status, errMsg string) error {
+	writeCtx := ctx
+	if status == "error" {
+		var cancel context.CancelFunc
+		writeCtx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+	}
+	if err := s.m.UpdateBindingSync(writeCtx, projectID, provider, status, truncate(errMsg, 500), s.now()); err != nil {
+		logger.Scene("seo.sync").With("project", projectID).With("provider", provider).With("status", status).
+			Error(err, "更新第三方流量同步状态失败")
+		return err
+	}
+	return nil
 }
 
 // markSyncError 用脱离取消信号的短超时上下文落库失败态，防止请求取消后 sync_status 永久卡在 running。
 func (s *Service) markSyncError(ctx context.Context, projectID, provider, errMsg string) {
-	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	defer cancel()
-	s.markSync(writeCtx, projectID, provider, "error", errMsg)
+	_ = s.markSync(ctx, projectID, provider, "error", errMsg)
 }
 
 // googleReportPeriods 返回按 Google PT 时区对齐到昨天的当前周期 [start, end] 与上一周期 [prevStart, prevEnd]。
