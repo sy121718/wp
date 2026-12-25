@@ -3555,3 +3555,149 @@ details[open] > summary::after { transform: rotate(0deg); }
 .livechat-msg-meta { margin-bottom: 0.25rem; }
 
 .livechat-msg-content { white-space: pre-wrap; }
+
+/* ===== 第四期 A 组：原生组合字段、成组帮助与动态重复行 ===== */
+.input-group {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--ui-control-h-md, 36px);
+    border: 1px solid var(--sky-c-border-input, #c7c9ce);
+    border-radius: var(--ui-r-sm, 6px);
+    background: var(--sky-c-surface, #fff);
+    overflow: hidden;
+    transition: border-color var(--ui-duration-fast, 120ms) ease, box-shadow var(--ui-duration-fast, 120ms) ease;
+}
+.input-group--sm { min-height: var(--ui-control-h-sm, 28px); }
+.input-group--lg { min-height: var(--ui-control-h-lg, 42px); }
+.input-group:focus-within {
+    border-color: var(--sky-c-primary, #1f2937);
+    outline: 2px solid color-mix(in srgb, var(--sky-c-primary, #1f2937) 28%, transparent);
+    outline-offset: 0;
+}
+.input-group--invalid,
+.input-group:has([aria-invalid="true"]) {
+    border-color: var(--sky-c-danger, #b34a4a);
+}
+.input-group--invalid:focus-within,
+.input-group:has([aria-invalid="true"]):focus-within {
+    outline-color: color-mix(in srgb, var(--sky-c-danger, #b34a4a) 28%, transparent);
+}
+.input-group > .form-input,
+.input-group > .form-select,
+.input-group > .input-group-input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.input-group > .form-input:focus,
+.input-group > .form-select:focus,
+.input-group > .input-group-input:focus {
+    outline: none;
+    box-shadow: none;
+}
+.input-group > .form-input:disabled,
+.input-group > .form-select:disabled,
+.input-group > .input-group-input:disabled {
+    cursor: not-allowed;
+    color: var(--sky-c-text-mute, #6b7280);
+}
+.input-group:has(:is(input, select):disabled) {
+    background: var(--sky-c-bg-soft, #f3f4f6);
+    opacity: .85;
+}
+.input-group-addon {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding-inline: 10px;
+    font-size: var(--ui-fs-sm, 13px);
+    color: var(--sky-c-text-secondary, #4b5563);
+    background: var(--sky-c-bg-soft, #f7f7f8);
+    white-space: nowrap;
+    user-select: none;
+}
+.input-group-addon:first-child { border-inline-end: 1px solid var(--sky-c-border, #e5e7eb); }
+.input-group-addon:last-child { border-inline-start: 1px solid var(--sky-c-border, #e5e7eb); }
+.input-group > .btn,
+.input-group-btn {
+    flex: 0 0 auto;
+    min-height: 0;
+    border-radius: 0;
+    border-block: 0;
+    border-inline-end: 0;
+    border-inline-start: 1px solid var(--sky-c-border, #e5e7eb);
+    box-shadow: none;
+}
+.input-group > .btn:focus-visible,
+.input-group-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #1f2937);
+    outline-offset: -2px;
+}
+
+.form-fieldset {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm, 6px);
+    min-width: 0;
+}
+.form-fieldset > legend {
+    padding-inline: 6px;
+    font-size: var(--ui-fs-sm, 13px);
+    font-weight: 600;
+    color: var(--sky-c-text, #111827);
+}
+.form-fieldset-help {
+    margin: 0 0 10px;
+    font-size: var(--ui-fs-xs, 12px);
+    color: var(--sky-c-text-mute, #6b7280);
+}
+
+.repeat-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.repeat-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm, 6px);
+    background: var(--sky-c-surface, #fff);
+}
+.repeat-row-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: var(--ui-control-h-sm, 28px);
+    padding-inline: 6px;
+    border-radius: var(--ui-r-xs, 4px);
+    background: var(--sky-c-bg-soft, #f3f4f6);
+    font-size: var(--ui-fs-xs, 12px);
+    font-variant-numeric: tabular-nums;
+    color: var(--sky-c-text-secondary, #4b5563);
+}
+.repeat-row-fields {
+    flex: 1 1 240px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    min-width: 0;
+}
+.repeat-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+}

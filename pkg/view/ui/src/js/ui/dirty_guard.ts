@@ -132,6 +132,17 @@
             };
             form.addEventListener('input', mark);
             form.addEventListener('change', mark);
+            form.addEventListener('reset', function () {
+                global.setTimeout(function () {
+                    if (!form.isConnected) { return; }
+                    if (WBUI.select && typeof WBUI.select.sync === 'function') {
+                        form.querySelectorAll<HTMLSelectElement>('select').forEach(function (sel) {
+                            WBUI.select!.sync(sel);
+                        });
+                    }
+                    syncDirty(form);
+                }, 0);
+            });
             // 局部写表单仅由 request.ts 实际接受的请求调用 beginSubmit/commitSubmit/endSubmit；
             // 前端 cancel/preventDefault 的 submit 不得污染待确认基线。整页提交的表单仍在 submit 时放行离开。
             if (form.hasAttribute('data-write')) {

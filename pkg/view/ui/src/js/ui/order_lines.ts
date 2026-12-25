@@ -46,10 +46,43 @@
         }
     }
 
+    var cloneSeq = 0;
+
+    function uniquifyRowIDs(fragment: DocumentFragment): void {
+        var nodes = Array.prototype.slice.call(fragment.querySelectorAll('[id]')) as HTMLElement[];
+        if (!nodes.length) { return; }
+        var map: Record<string, string> = {};
+        var suffix = '-r' + (++cloneSeq);
+        nodes.forEach(function (el) {
+            var oldId = el.id;
+            if (!oldId) { return; }
+            var nextId = oldId + suffix;
+            while (document.getElementById(nextId)) {
+                nextId = oldId + '-r' + (++cloneSeq);
+            }
+            map[oldId] = nextId;
+            el.id = nextId;
+        });
+        fragment.querySelectorAll('label[for]').forEach(function (lbl) {
+            var oldFor = lbl.getAttribute('for');
+            if (oldFor && map[oldFor]) { lbl.setAttribute('for', map[oldFor]); }
+        });
+        ['aria-describedby', 'aria-labelledby', 'aria-controls'].forEach(function (attr) {
+            fragment.querySelectorAll('[' + attr + ']').forEach(function (el) {
+                var val = el.getAttribute(attr);
+                if (!val) { return; }
+                var next = val.trim().split(/\s+/).map(function (tok) { return map[tok] || tok; }).join(' ');
+                el.setAttribute(attr, next);
+            });
+        });
+    }
+
     function addLine(root: HTMLElement): void {
         var tpl = document.querySelector<HTMLTemplateElement>('[data-order-line-template]');
         if (!tpl || !tpl.content) { return; }
-        root.appendChild(tpl.content.cloneNode(true) as DocumentFragment);
+        var frag = tpl.content.cloneNode(true) as DocumentFragment;
+        uniquifyRowIDs(frag);
+        root.appendChild(frag);
         // 新行里的 <select> 需要 select.js 重新接管（自绘控件）。
         WBUI!.scan(root);
         notifyChange(root);
