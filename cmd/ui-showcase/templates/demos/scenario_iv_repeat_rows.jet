@@ -1,0 +1,50 @@
+<form id="sc-iv-repeat-form" class="stack" data-dirty-guard>
+    <div class="repeat-rows" data-order-lines>
+        <div class="repeat-row" data-order-line>
+            <span class="repeat-row-index" data-order-line-index>1</span>
+            <div class="repeat-row-fields">
+                <div class="form-field">
+                    <label class="form-label" for="sc-rep-sku">{{t("scIvSkuLabel", "SKU 编码")}}</label>
+                    <input id="sc-rep-sku" name="sku" type="text" class="form-input" value="SKU-A01" aria-describedby="sc-rep-hint">
+                    <span id="sc-rep-hint" class="hint">{{t("scIvSkuHint", "克隆后自动重写唯一 ID")}}</span>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="sc-rep-qty">{{t("scIvQtyLabel", "数量")}}</label>
+                    <input id="sc-rep-qty" name="qty" type="number" class="form-input" value="2" min="1" step="1">
+                </div>
+            </div>
+            <div class="repeat-row-actions">
+                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up">{{t("scIvMoveUp", "上移")}}</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down">{{t("scIvMoveDown", "下移")}}</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove>{{t("scIvRemove", "删除")}}</button>
+            </div>
+        </div>
+    </div>
+    <template data-order-line-template>
+        <div class="repeat-row" data-order-line>
+            <span class="repeat-row-index" data-order-line-index>1</span>
+            <div class="repeat-row-fields">
+                <div class="form-field">
+                    <label class="form-label" for="sc-rep-sku">{{t("scIvSkuLabel", "SKU 编码")}}</label>
+                    <input id="sc-rep-sku" name="sku" type="text" class="form-input" value="SKU-NEW" aria-describedby="sc-rep-hint">
+                    <span id="sc-rep-hint" class="hint">{{t("scIvSkuHint", "克隆后自动重写唯一 ID")}}</span>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="sc-rep-qty">{{t("scIvQtyLabel", "数量")}}</label>
+                    <input id="sc-rep-qty" name="qty" type="number" class="form-input" value="1" min="1" step="1">
+                </div>
+            </div>
+            <div class="repeat-row-actions">
+                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up">{{t("scIvMoveUp", "上移")}}</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down">{{t("scIvMoveDown", "下移")}}</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove>{{t("scIvRemove", "删除")}}</button>
+            </div>
+        </div>
+    </template>
+    <div class="sc-row">
+        <button type="button" class="btn btn-sm" data-order-line-add>{{t("scIvAddRow", "新增明细行")}}</button>
+        <button type="submit" class="btn btn-sm btn-primary">{{t("scIvInspectOrder", "查看 FormData 顺序")}}</button>
+        <button type="reset" class="btn btn-sm btn-ghost">{{t("scIvResetBtn", "恢复初值")}}</button>
+    </div>
+    <p class="sc-status-log" id="sc-iv-repeat-log" role="status">{{t("scIvRepeatReady", "增删重排后点击查看同名键提交顺序。")}}</p>
+</form>

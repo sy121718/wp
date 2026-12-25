@@ -352,6 +352,33 @@ func newShowcaseHandler() (http.Handler, error) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": msg})
 	})
 
+	// 模拟上传端点（供第四期 B 组上传队列演示，仅内存响应，零落盘、零数据库）。
+	mux.HandleFunc("POST /showcase/mock-upload", func(w http.ResponseWriter, r *http.Request) {
+		mode := r.URL.Query().Get("mode")
+		if mode == "" {
+			mode = r.Header.Get("X-Showcase-Mode")
+		}
+		if mode == "slow" {
+			select {
+			case <-time.After(1200 * time.Millisecond):
+			case <-r.Context().Done():
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if mode == "fail" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 422, "message": "Simulated upload rejected (mock)"})
+			return
+		}
+		_ = r.ParseMultipartForm(4 << 20)
+		name := "mock-file"
+		if r.MultipartForm != nil && len(r.MultipartForm.File["file"]) > 0 {
+			name = r.MultipartForm.File["file"][0].Filename
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": 200, "message": "Simulated upload succeeded", "data": map[string]any{"name": name}})
+	})
+
 	mux.HandleFunc("GET /showcase/hits", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]any{"hits": writeHits.Load()})
@@ -601,6 +628,96 @@ func makeTranslator(lang string) func(key, fallback string, args ...any) string 
 		"scXADangerBtn":        "Danger confirm delete",
 		"scXADangerAsk":        "Delete demo item? (Cancel sends zero requests)",
 		"scXAHint":             "All four x-action modes use real Jet compilation against loopback mock endpoints (zero DB writes).",
+		"scIvGrpLegend":        "Quote & Clearable Filter (Native Input Groups)",
+		"scIvGrpHelp":          "Units are decorative and excluded from FormData; amounts submit as raw decimal strings.",
+		"scIvAmtLabel":         "Unit Price",
+		"scIvKwLabel":          "Keyword (helper button does not submit)",
+		"scIvClearBtn":         "Clear",
+		"scIvModeLabel":        "Mock receipt",
+		"scIvModeOk":           "200 OK",
+		"scIvMode422":          "422 Field error",
+		"scIvMode403":          "403 Forbidden (keep input)",
+		"scIvSubmitBtn":        "Submit mock",
+		"scIvResetBtn":         "Reset",
+		"scIvInputLogReady":    "Loopback mock endpoint only; zero DB writes.",
+		"scIvSkuLabel":         "SKU Code",
+		"scIvSkuHint":          "Unique IDs rewritten on clone",
+		"scIvQtyLabel":         "Qty",
+		"scIvMoveUp":           "Up",
+		"scIvMoveDown":         "Down",
+		"scIvRemove":           "Remove",
+		"scIvAddRow":           "Add row",
+		"scIvInspectOrder":     "Inspect FormData order",
+		"scIvRepeatReady":      "Add/remove/reorder rows then inspect duplicate key submission order.",
+		"scIvUqModeLabel":      "Mock upload response",
+		"scIvUqModeOk":         "Success (indeterminate)",
+		"scIvUqModeFail":       "Fail (manual retry)",
+		"scIvUqModeSlow":       "Slow (test cancel)",
+		"scIvUqHint":           "Memory-only mock; zero disk or DB writes",
+		"scIvUqReady":          "Pages without file queues never load upload_queue.js; native input works without JS.",
+		"scIvSingleDateLabel":  "Single date (native)",
+		"scIvRangeOneLabel":    "Range 1 (presets & clear)",
+		"scIvRangeTwoLabel":    "Range 2 (initial invalid order)",
+		"scIvFromAria":         "Start date",
+		"scIvToAria":           "End date",
+		"scIvInspectDate":      "Preview calendar values",
+		"scIvDateReady":        "Calendar values pass without UTC shift; invalid order keeps raw inputs and alerts.",
+		"scIvStateReady":       "Ready",
+		"scIvStateLoading":     "Loading",
+		"scIvStateRefresh":     "Stale refresh",
+		"scIvStateEmpty":       "Empty",
+		"scIvStateNoMatch":     "No match",
+		"scIvStateError":       "Partial error",
+		"scIvRefreshing":       "Refreshing while keeping existing rows...",
+		"scIvLoadError":        "Partial load failed, please retry.",
+		"scIvRetryBtn":         "Retry",
+		"scIvEmptyData":        "No records yet",
+		"scIvNoMatch":          "No matching filter results",
+		"scIvDataTableAria":    "Entity summary and state table",
+		"scIvColEntity":        "Entity",
+		"scIvColProgress":      "Progress",
+		"scIvColCount":         "Stock / Missing",
+		"scIvColNote":          "Long text",
+		"scIvWhTitle":          "Hangzhou Main",
+		"scIvWhTwoTitle":       "Chengdu Hub",
+		"scIvProgDet":          "Determinate 68%",
+		"scIvProgIndet":        "Indeterminate progress",
+		"scIvNoteShort":        "Long warehouse note preview...",
+		"scIvNoteFull":         "Full warehouse note accessible via keyboard Enter/Space without hover.",
+		"scIvExpand":           "Read full",
+		"scIvMissingLbl":       "Missing value",
+		"scIvSyncingBadge":     "Syncing",
+		"scIvHostAdmin":        "Admin host (ui.min.css + admin-ui.bundle)",
+		"scIvHostInspector":    "Inspector host (editor.css + data-wb-path)",
+		"scIvPairTextNum":      "Text / Number",
+		"scIvPairSelect":       "Select / Segment",
+		"scIvPairSwitch":       "Switch / Boolean",
+		"scIvPairColorRange":   "Color / Range",
+		"scIvOptLeft":          "Left",
+		"scIvOptCenter":        "Center",
+		"scIvOptRight":         "Right",
+		"scIvColorAria":        "Color value",
+		"scIvInsNumAria":       "Inspector number",
+		"scIvInsAlignAria":     "Inspector alignment",
+		"scIvInsRangeAria":     "Inspector range",
+		"scIvInsColorAria":     "Inspector color",
+		"uqStatusPending":      "Pending",
+		"uqUploading":          "Uploading...",
+		"uqStatusSuccess":      "Completed",
+		"uqStatusError":        "Failed",
+		"uqCancelled":          "Cancelled (server may still be processing)",
+		"uqActionRetry":        "Retry",
+		"uqActionCancel":       "Cancel",
+		"uqActionRemove":       "Remove",
+		"uqErrTooLarge":        "Exceeds server-indicated limit",
+		"uqEmptyQueue":         "No files selected",
+		"uqPickFiles":          "Choose files",
+		"uqDropHint":           "or drop files here",
+		"uqAllowExt":           "Allowed: ",
+		"uqMaxSize":            "Max size: ",
+		"uiExpandFull":         "Read full",
+		"uiValueMissing":       "Missing",
+		"uiRangeInvalid":       "Start date must not be after end date",
 	}
 	return func(key, fallback string, args ...any) string {
 		text := fallback

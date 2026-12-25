@@ -3387,6 +3387,14 @@
       "remark": "admin/system/i18n.html"
     },
     {
+      "key": "uiExpandFull",
+      "value": "Read full",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiFieldSite",
       "value": "Site",
       "scope": "admin_ui",
@@ -3481,6 +3489,14 @@
       "remark": ""
     },
     {
+      "key": "uiRangeInvalid",
+      "value": "Start date must not be after end date",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiRangeMonth",
       "value": "This month",
       "scope": "admin_ui",
@@ -3559,6 +3575,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiValueMissing",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "uiViewColumns",
@@ -3695,6 +3719,118 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uqActionCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqActionRemove",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqActionRetry",
+      "value": "Retry",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqAllowExt",
+      "value": "Allowed: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqCancelled",
+      "value": "Cancelled (server may still be processing)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqDropHint",
+      "value": "or drop files here",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqEmptyQueue",
+      "value": "No files selected",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqErrTooLarge",
+      "value": "Exceeds server-indicated limit",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqMaxSize",
+      "value": "Max size: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqPickFiles",
+      "value": "Choose files",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqStatusError",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqStatusPending",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqStatusSuccess",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqUploading",
+      "value": "Uploading...",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "urgactivated",

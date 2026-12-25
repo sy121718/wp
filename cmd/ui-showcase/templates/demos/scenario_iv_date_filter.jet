@@ -1,0 +1,29 @@
+<form id="sc-iv-date-form" class="stack" method="get" action="/">
+    <div class="sc-row">
+        <div class="form-field">
+            <label class="form-label" for="sc-iv-single-date">{{t("scIvSingleDateLabel", "单日（原生 date）")}}</label>
+            <input id="sc-iv-single-date" type="date" name="day" class="form-input" value="2024-02-29">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sc-iv-dr-from">{{t("scIvRangeOneLabel", "区间一（支持快捷与清除）")}}</label>
+            <div x-date-range>
+                <input id="sc-iv-dr-from" type="date" name="from" value="2026-03-01" aria-label='{{t("scIvFromAria", "开始日期")}}'>
+                <span data-wb-sep-toggle>~</span>
+                <input id="sc-iv-dr-to" type="date" name="to" value="2026-03-15" aria-label='{{t("scIvToAria", "结束日期")}}'>
+            </div>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sc-iv-dr2-from">{{t("scIvRangeTwoLabel", "区间二（初始非法顺序）")}}</label>
+            <div x-date-range>
+                <input id="sc-iv-dr2-from" type="date" name="bad_from" value="2026-05-20" aria-label='{{t("scIvFromAria", "开始日期")}}'>
+                <span data-wb-sep-toggle>~</span>
+                <input id="sc-iv-dr2-to" type="date" name="bad_to" value="2026-05-10" aria-label='{{t("scIvToAria", "结束日期")}}'>
+            </div>
+        </div>
+    </div>
+    <div class="sc-row">
+        <button type="submit" class="btn btn-sm btn-primary">{{t("scIvInspectDate", "预览日历值")}}</button>
+        <button type="reset" class="btn btn-sm btn-ghost">{{t("scIvResetBtn", "恢复初值")}}</button>
+    </div>
+    <p class="sc-status-log" id="sc-iv-date-log" role="status">{{t("scIvDateReady", "按日历值传递，不经 UTC 转换；非法顺序保留原输入并明确提示。")}}</p>
+</form>

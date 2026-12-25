@@ -1,0 +1,50 @@
+<div class="sc-dual-grid">
+    <section class="sc-dual-host">
+        <h3>{{t("scIvHostAdmin", "后台宿主（ui.min.css + admin-ui.bundle）")}}</h3>
+        <div class="form-field">
+            <label class="form-label" for="sc-dual-adm-num">{{t("scIvPairTextNum", "文本 / 数值")}}</label>
+            <input id="sc-dual-adm-num" type="number" class="form-input" value="24" min="0" max="100" step="1">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sc-dual-adm-sel">{{t("scIvPairSelect", "下拉 / 单选")}}</label>
+            <select id="sc-dual-adm-sel" class="form-select" data-ui-select>
+                <option value="left">{{t("scIvOptLeft", "左对齐")}}</option>
+                <option value="center" selected>{{t("scIvOptCenter", "居中")}}</option>
+                <option value="right">{{t("scIvOptRight", "右对齐")}}</option>
+            </select>
+        </div>
+        <label class="ui-switch"><input type="checkbox" role="switch" checked> <span>{{t("scIvPairSwitch", "开关 / 布尔")}}</span></label>
+        <div class="form-field">
+            <label class="form-label" for="sc-dual-adm-rng">{{t("scIvPairColorRange", "颜色 / 范围")}}</label>
+            <div class="sc-row">
+                <input id="sc-dual-adm-rng" type="range" class="wb-range" value="60" min="0" max="100">
+                <input type="text" class="form-input" value="#1f2937" aria-label='{{t("scIvColorAria", "颜色值")}}' data-wb-color-field>
+            </div>
+        </div>
+    </section>
+    <section class="sc-dual-host sc-dual-host--inspector">
+        <h3>{{t("scIvHostInspector", "检查器宿主（editor.css + data-wb-path）")}}</h3>
+        <div class="wb-field wb-field-compact">
+            <label>{{t("scIvPairTextNum", "文本 / 数值")}}</label>
+            <input type="number" data-wb-path="props.count" data-wb-kind="number" value="24" min="0" max="100" step="1" aria-label='{{t("scIvInsNumAria", "检查器数值")}}'>
+        </div>
+        <div class="wb-field wb-field-seg">
+            <label>{{t("scIvPairSelect", "下拉 / 单选")}}</label>
+            <div class="wb-seg" role="radiogroup" aria-label='{{t("scIvInsAlignAria", "检查器对齐")}}'>
+                <button type="button" class="wb-seg-btn" role="radio" aria-checked="false">{{t("scIvOptLeft", "左对齐")}}</button>
+                <button type="button" class="wb-seg-btn is-active" role="radio" aria-checked="true">{{t("scIvOptCenter", "居中")}}</button>
+                <button type="button" class="wb-seg-btn" role="radio" aria-checked="false">{{t("scIvOptRight", "右对齐")}}</button>
+            </div>
+        </div>
+        <div class="wb-field wb-field-check">
+            <label><input type="checkbox" data-wb-path="props.visible" data-wb-kind="bool" checked> {{t("scIvPairSwitch", "开关 / 布尔")}}</label>
+        </div>
+        <div class="wb-field">
+            <label>{{t("scIvPairColorRange", "颜色 / 范围")}}</label>
+            <div class="wb-range-row">
+                <input type="range" class="wb-range" value="60" min="0" max="100" aria-label='{{t("scIvInsRangeAria", "检查器范围")}}'>
+                <input type="text" data-wb-path="props.color" data-wb-kind="color" value="#1f2937" aria-label='{{t("scIvInsColorAria", "检查器颜色")}}'>
+            </div>
+        </div>
+    </section>
+</div>

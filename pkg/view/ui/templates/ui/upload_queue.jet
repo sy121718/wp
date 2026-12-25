@@ -6,10 +6,10 @@
      data-uq-field="{{fieldName}}"
      {{if maxBytes > 0}}data-uq-max-bytes="{{maxBytes}}"{{end}}
      data-uq-msg-pending="{{t("uqStatusPending", "等待中")}}"
-     data-uq-msg-uploading="{{t("uqStatusUploading", "上传中…")}}"
+     data-uq-msg-uploading="{{t("uqUploading", "上传中…")}}"
      data-uq-msg-success="{{t("uqStatusSuccess", "已完成")}}"
      data-uq-msg-error="{{t("uqStatusError", "失败")}}"
-     data-uq-msg-cancelled="{{t("uqStatusCancelled", "已取消（服务端可能仍在处理）")}}"
+     data-uq-msg-cancelled="{{t("uqCancelled", "已取消（服务端可能仍在处理）")}}"
      data-uq-msg-retry="{{t("uqActionRetry", "重试")}}"
      data-uq-msg-cancel="{{t("uqActionCancel", "取消")}}"
      data-uq-msg-remove="{{t("uqActionRemove", "移除")}}"

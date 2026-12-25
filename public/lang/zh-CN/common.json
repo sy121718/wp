@@ -3483,6 +3483,14 @@
       "remark": "admin/system/i18n.html"
     },
     {
+      "key": "uiExpandFull",
+      "value": "查看全文",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiFieldSite",
       "value": "站点",
       "scope": "admin_ui",
@@ -3569,6 +3577,14 @@
       "remark": ""
     },
     {
+      "key": "uiRangeInvalid",
+      "value": "开始日期不能晚于结束日期",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiRangeMonth",
       "value": "本月",
       "scope": "admin_ui",
@@ -3647,6 +3663,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiValueMissing",
+      "value": "缺失",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "uiViewColumns",
@@ -3783,6 +3807,118 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uqActionCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqActionRemove",
+      "value": "移除",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqActionRetry",
+      "value": "重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqAllowExt",
+      "value": "允许格式：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqCancelled",
+      "value": "已取消（服务端可能仍在处理）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqDropHint",
+      "value": "或将文件拖拽至此处",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqEmptyQueue",
+      "value": "尚未选择文件",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqErrTooLarge",
+      "value": "超出服务端提示的上限",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqMaxSize",
+      "value": "单文件上限：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqPickFiles",
+      "value": "选择文件",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqStatusError",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqStatusPending",
+      "value": "等待中",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqStatusSuccess",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uqUploading",
+      "value": "上传中…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "urgactivated",

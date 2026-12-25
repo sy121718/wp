@@ -15,7 +15,7 @@
 {{block expandableText(preview, full, expandLabel="")}}<details class="ui-text-expand">
     <summary>
         <span class="ui-text-expand-preview">{{preview}}</span>
-        <span class="ui-text-expand-toggle">{{if expandLabel != ""}}{{expandLabel}}{{else}}{{t("uiExpandFullText", "查看全文")}}{{end}}</span>
+        <span class="ui-text-expand-toggle">{{if expandLabel != ""}}{{expandLabel}}{{else}}{{t("uiExpandFull", "查看全文")}}{{end}}</span>
     </summary>
     <p class="ui-text-expand-full">{{full}}</p>
 </details>{{end}}

@@ -1,0 +1,13 @@
+{{import "/ui/upload_queue.jet"}}
+<div class="stack">
+    <div class="sc-row">
+        <label class="form-label" for="sc-iv-uq-mode">{{t("scIvUqModeLabel", "模拟上传响应")}}</label>
+        <select id="sc-iv-uq-mode" class="form-select form-select--compact">
+            <option value="ok">{{t("scIvUqModeOk", "成功（不定进度）")}}</option>
+            <option value="fail">{{t("scIvUqModeFail", "失败（可手动重试）")}}</option>
+            <option value="slow">{{t("scIvUqModeSlow", "慢速（便于测试取消）")}}</option>
+        </select>
+    </div>
+    {{yield uploadQueue(id="sc-iv-uq-input", action="/showcase/mock-upload", accept=".png,.jpg,.pdf,.txt", maxSizeLabel="5 MB", maxBytes=5242880, hint=t("scIvUqHint", "仅内存模拟，不写入磁盘或业务库"))}}
+    <p class="sc-status-log" id="sc-iv-uq-log" role="status">{{t("scIvUqReady", "无文件控件的页面不会加载 upload_queue.js；禁用脚本仍可使用原生选择器。")}}</p>
+</div>

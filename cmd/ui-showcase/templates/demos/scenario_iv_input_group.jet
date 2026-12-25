@@ -1,0 +1,35 @@
+<form id="sc-iv-input-form" class="stack" method="post" action="/showcase/mock-write" data-write data-write-feedback="inline" data-dirty-guard>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <fieldset class="form-fieldset">
+        <legend>{{t("scIvGrpLegend", "报价与可清空筛选（原生组合字段）")}}</legend>
+        <p id="sc-iv-grp-help" class="form-fieldset-help">{{t("scIvGrpHelp", "单位仅作装饰展示不进 FormData，金额按十进制字符串原样提交。")}}</p>
+        <div class="sc-row">
+            <div class="form-field">
+                <label class="form-label" for="sc-iv-amt">{{t("scIvAmtLabel", "单价金额")}}</label>
+                <div class="input-group">
+                    <span class="input-group-addon" aria-hidden="true">¥</span>
+                    <input id="sc-iv-amt" name="amount" type="text" class="form-input" value="120.50" inputmode="decimal" aria-describedby="sc-iv-grp-help">
+                    <span class="input-group-addon" aria-hidden="true">CNY</span>
+                </div>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="sc-iv-kw">{{t("scIvKwLabel", "关键词（辅助按钮不提交）")}}</label>
+                <div class="input-group">
+                    <input id="sc-iv-kw" name="title" type="text" class="form-input" value="demo-item" aria-describedby="sc-iv-grp-help">
+                    <button type="button" class="btn btn-sm btn-ghost" id="sc-iv-kw-clear">{{t("scIvClearBtn", "清空")}}</button>
+                </div>
+            </div>
+        </div>
+        <div class="sc-row">
+            <label class="form-label" for="sc-iv-mode">{{t("scIvModeLabel", "模拟回执")}}</label>
+            <select id="sc-iv-mode" name="mode" class="form-select form-select--compact">
+                <option value="ok">{{t("scIvModeOk", "200 成功")}}</option>
+                <option value="field-error">{{t("scIvMode422", "422 字段错误")}}</option>
+                <option value="403">{{t("scIvMode403", "403 拒绝（保留输入）")}}</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">{{t("scIvSubmitBtn", "提交模拟")}}</button>
+            <button type="reset" class="btn btn-sm btn-ghost">{{t("scIvResetBtn", "恢复初值")}}</button>
+        </div>
+    </fieldset>
+    <p class="sc-status-log" id="sc-iv-input-log" role="status">{{t("scIvInputLogReady", "仅回环模拟端点，不写入数据库。")}}</p>
+</form>

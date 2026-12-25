@@ -1,0 +1,49 @@
+{{import "/ui/data_display.jet"}}
+<div class="stack">
+    <div class="sc-row">
+        <button type="button" class="btn btn-sm" data-sc-list-state="ready">{{t("scIvStateReady", "正常数据")}}</button>
+        <button type="button" class="btn btn-sm" data-sc-list-state="loading">{{t("scIvStateLoading", "初次加载")}}</button>
+        <button type="button" class="btn btn-sm" data-sc-list-state="refresh">{{t("scIvStateRefresh", "保旧刷新")}}</button>
+        <button type="button" class="btn btn-sm" data-sc-list-state="empty">{{t("scIvStateEmpty", "空数据")}}</button>
+        <button type="button" class="btn btn-sm" data-sc-list-state="nomatch">{{t("scIvStateNoMatch", "无匹配")}}</button>
+        <button type="button" class="btn btn-sm" data-sc-list-state="error">{{t("scIvStateError", "局部失败")}}</button>
+    </div>
+    <div id="sc-iv-list-region" class="ui-refresh-region">
+        <div class="ui-refresh-bar" role="status" hidden>{{t("scIvRefreshing", "正在刷新，保留当前已显示结果…")}}</div>
+        <div class="ui-inline-error" role="alert" hidden>
+            <span>{{t("scIvLoadError", "局部加载失败，请重试。")}}</span>
+            <button type="button" class="btn btn-sm" data-sc-list-state="ready">{{t("scIvRetryBtn", "重试")}}</button>
+        </div>
+        <div data-sc-panel="loading" hidden>
+            <div x-skeleton lines=3></div>
+        </div>
+        <div data-sc-panel="empty" hidden>
+            <div x-empty><p class="empty-title">{{t("scIvEmptyData", "暂无记录")}}</p></div>
+        </div>
+        <div data-sc-panel="nomatch" hidden>
+            <div x-empty><p class="empty-title">{{t("scIvNoMatch", "无匹配筛选结果")}}</p></div>
+        </div>
+        <div class="ui-refresh-body" data-sc-panel="ready">
+            <table x-table :aria-label='t("scIvDataTableAria", "实体摘要与状态表")'>
+                <template x-slot="head">
+                    <th>{{t("scIvColEntity", "实体摘要")}}</th>
+                    <th>{{t("scIvColProgress", "进度")}}</th>
+                    <th>{{t("scIvColCount", "库存/缺失")}}</th>
+                    <th>{{t("scIvColNote", "长文本")}}</th>
+                </template>
+                <tr>
+                    <td>{{yield entitySummary(title=t("scIvWhTitle", "杭州总仓"), sub="WH-001", fallback="WH")}}</td>
+                    <td>{{yield progressBar(label=t("scIvProgDet", "确定进度 68%"), value=68, max=100)}}</td>
+                    <td>{{yield metricValue(valid=true, text="0")}}</td>
+                    <td>{{yield expandableText(preview=t("scIvNoteShort", "这是一段较长的仓储备注…"), full=t("scIvNoteFull", "这是一段完整的仓储备注，支持键盘 Enter/Space 展开查看，不依赖鼠标悬停。"), expandLabel=t("scIvExpand", "查看全文"))}}</td>
+                </tr>
+                <tr>
+                    <td>{{yield entitySummary(title=t("scIvWhTwoTitle", "成都分仓"), sub="WH-002", fallback="CD")}}</td>
+                    <td>{{yield progressBar(label=t("scIvProgIndet", "不定进度"))}}</td>
+                    <td>{{yield metricValue(valid=false, text="", missingLabel=t("scIvMissingLbl", "数据缺失"))}}</td>
+                    <td><span x-badge tone="info">{{t("scIvSyncingBadge", "同步中")}}</span></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
