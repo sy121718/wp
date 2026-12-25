@@ -13,26 +13,20 @@
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
         {{if len(.Projects) > 1}}
-        <div class="filter-field">
-            <label for="cart-adv-project">{{ t("crtAdvProject", "站点工程") }}</label>
-            <select class="form-select" id="cart-adv-project" name="project">
+        <select x-filter-field t:label="crtAdvProject|站点工程" class="form-select" id="cart-adv-project" name="project">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-        </div>
         {{else}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         {{end}}
-        <div class="filter-field">
-            <label for="cart-adv-status">{{ t("crtAdvStatus", "状态") }}</label>
-            <select class="form-select" id="cart-adv-status" name="status">
+        <select x-filter-field t:label="crtAdvStatus|状态" class="form-select" id="cart-adv-status" name="status">
                 <option value="">{{ t("crtAdvAll", "全部") }}</option>
                 <option value="abandoned"{{if .Status == "abandoned"}} selected{{end}}>{{ t("crtAdvAbandoned", "已弃购") }}</option>
                 <option value="active"{{if .Status == "active"}} selected{{end}}>{{ t("crtAdvActive", "进行中") }}</option>
                 <option value="completed"{{if .Status == "completed"}} selected{{end}}>{{ t("crtAdvCompleted", "已下单") }}</option>
             </select>
-        </div>
         <a x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")'></a>
     </form>
     </section>
