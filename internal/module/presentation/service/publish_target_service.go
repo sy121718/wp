@@ -458,12 +458,15 @@ func (s *PublishTargetService) executeWithdrawReceipt(ctx context.Context, item 
 	paths := utils.MergeTrimmed("", item.OldPaths)
 	pathArtifacts := item.PathArtifacts
 	if item.ID != "" && s.routes != nil && (len(pathArtifacts) == 0 || !item.BusinessCommitted) {
-		_ = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
-			row, lerr := s.routes.LoadDeactivationReceiptTx(ctx, tx,
+		if lerr := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+			row, rerr := s.routes.LoadDeactivationReceiptTx(ctx, tx,
 				pubcontract.ReceiptOwner{SourceType: pubcontract.ReceiptSourceProject, SourceID: projectID},
 				projectID, item.ID)
-			if lerr != nil || row == nil {
-				return lerr
+			if rerr != nil {
+				return rerr
+			}
+			if row == nil {
+				return fmt.Errorf("撤回回执 %s 记录不存在", item.ID)
 			}
 			if len(pathArtifacts) == 0 {
 				pathArtifacts = deactivationPathArtifacts(row.ReceiptData)
@@ -472,7 +475,11 @@ func (s *PublishTargetService) executeWithdrawReceipt(ctx context.Context, item 
 				paths = deactivationReceiptPaths(row.ReceiptData)
 			}
 			return nil
-		})
+		}); lerr != nil {
+			logger.Scene("presentation").With("project", projectID).With("site", siteID).
+				With("receipt", item.ID).Error(lerr, "读取撤回回执失败，保持回执 pending 等待收敛")
+			return lerr
+		}
 	}
 
 	var errs []error

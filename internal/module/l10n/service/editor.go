@@ -52,9 +52,11 @@ func (s *Service) EditorSlots(ctx context.Context, projectID, entityType, entity
 // 未启用多语种、或语种就是主语言时 Localized=false，编辑页保持原样。
 func (s *Service) EditFacts(ctx context.Context, projectID, entityType, entityID, lang string) (l10ncontract.EditFacts, error) {
 	facts := l10ncontract.EditFacts{ProjectID: projectID, EntityType: entityType, EntityID: entityID}
-	if s.locales != nil {
-		facts.Langs, facts.DefaultLang = s.locales(ctx, projectID)
+	langs, defLang, err := s.LocalesOf(ctx, projectID)
+	if err != nil {
+		return facts, err
 	}
+	facts.Langs, facts.DefaultLang = langs, defLang
 	lang = strings.TrimSpace(lang)
 	if lang == "" {
 		lang = facts.DefaultLang

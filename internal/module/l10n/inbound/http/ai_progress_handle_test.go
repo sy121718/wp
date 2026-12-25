@@ -81,7 +81,10 @@ func TestAIProgressFailureRankIsCapped(t *testing.T) {
 
 func newHub(t *testing.T) *realtime.Hub {
 	t.Helper()
-	hub := realtime.New(realtime.Config{})
+	hub, err := realtime.New(realtime.Config{})
+	if err != nil {
+		t.Fatalf("realtime.New: %v", err)
+	}
 	t.Cleanup(func() { _ = hub.Close() })
 	return hub
 }

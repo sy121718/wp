@@ -190,7 +190,10 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 	if renderMode != presentationdto.RenderModeDocument {
 		renderMode = presentationdto.RenderModeTemplate
 	}
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, inst.ProjectID, req.Lang)
+	langs, defaultLang, currentLang, err := h.canvasLangFacts(c, inst.ProjectID, req.Lang)
+	if err != nil {
+		return nil, err
+	}
 	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
 	meta.SaveBase = EditTargetInstance
 	meta.Version = new(inst.DraftVersion)

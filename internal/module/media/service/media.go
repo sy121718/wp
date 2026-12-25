@@ -48,6 +48,16 @@ func (s *Service) removeLocalObjectBestEffort(key string, attachmentID uint64) {
 	}
 }
 
+func removeLocalAbsBestEffort(absPath string, attachmentID uint64, reason string) {
+	if strings.TrimSpace(absPath) == "" {
+		return
+	}
+	if err := os.Remove(absPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		logger.Scene("media").With("attachment_id", attachmentID).With("path", absPath).
+			Warn(reason + ": " + err.Error())
+	}
+}
+
 const maxMIMETypeLen = 100
 
 func normalizeContentMIME(raw string) string {
@@ -729,11 +739,11 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 	}
 	targetAbs, err := localObjectPath(currentKey)
 	if err != nil {
-		_ = os.Remove(stagedAbs)
+		removeLocalAbsBestEffort(stagedAbs, id, "清理暂存文件失败")
 		return nil, err
 	}
 	if err := os.MkdirAll(filepath.Dir(targetAbs), 0o755); err != nil {
-		_ = os.Remove(stagedAbs)
+		removeLocalAbsBestEffort(stagedAbs, id, "清理暂存文件失败")
 		return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, err.Error())
 	}
 
@@ -742,12 +752,12 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 		// 每次换图使用独立备份路径，防止共享固定 .replace-bak 导致并发相互覆盖或删除。
 		backupAbs = fmt.Sprintf("%s.replace-bak.%d", targetAbs, time.Now().UnixNano())
 		if rerr := os.Rename(targetAbs, backupAbs); rerr != nil {
-			_ = os.Remove(stagedAbs)
+			removeLocalAbsBestEffort(stagedAbs, id, "清理暂存文件失败")
 			return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, rerr.Error())
 		}
 	}
 	if err := os.Rename(stagedAbs, targetAbs); err != nil {
-		_ = os.Remove(stagedAbs)
+		removeLocalAbsBestEffort(stagedAbs, id, "清理暂存文件失败")
 		if backupAbs != "" {
 			if rbErr := os.Rename(backupAbs, targetAbs); rbErr != nil {
 				logger.Scene("media").With("attachment_id", id).Error(rbErr, "换图失败后恢复原文件失败")
@@ -763,7 +773,7 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 				logger.Scene("media").With("attachment_id", id).Error(rbErr, "换图元数据回填失败且恢复原文件失败")
 			}
 		} else {
-			_ = os.Remove(targetAbs)
+			removeLocalAbsBestEffort(targetAbs, id, "回滚换图清理新文件失败")
 		}
 		if database.IsUniqueViolation(err) {
 			return nil, mediaenums.Err(mediaenums.ErrReplaceMD5Duplicated)
@@ -773,7 +783,7 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 		return nil, err
 	}
 	if backupAbs != "" {
-		_ = os.Remove(backupAbs)
+		removeLocalAbsBestEffort(backupAbs, id, "清理换图备份文件失败")
 	}
 
 	att.MD5 = &md5hex

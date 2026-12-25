@@ -179,6 +179,20 @@ func (h *projectOpenAPIHandle) ImportTheme(c *web.Ctx) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
+	if mw.IsDryRun(c) {
+		if _, perr := projectservice.ParseThemeSettings(req.Settings); perr != nil {
+			response.OpenAPIErrorAuto(c, projectErrScene, perr)
+			return
+		}
+		response.Success(c, response.DryRunResult{
+			DryRun:           true,
+			Summary:          fmt.Sprintf("Theme %s import validated (no write)", theme.Name),
+			WouldAffectCount: 1,
+			Warnings:         themeContrastStrings(req.Settings),
+			DiffPreview:      map[string]any{"themeId": theme.ID, "projectId": theme.ProjectID, "name": theme.Name},
+		})
+		return
+	}
 	res, err := h.svc.ImportTheme(c.Request().Context(), req.ID, req.Settings)
 	if err != nil {
 		response.OpenAPIErrorAuto(c, projectErrScene, err)

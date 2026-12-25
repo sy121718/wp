@@ -376,7 +376,11 @@ func (s *Service) UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdat
 		return nil, err
 	}
 	if newSource != oldSource {
-		_ = s.deactivateRedirectPath(effectiveSiteID, oldSource)
+		if derr := s.deactivateRedirectPath(effectiveSiteID, oldSource); derr != nil {
+			logger.Scene("page").With("site_id", effectiveSiteID).With("oldSource", oldSource).With("newSource", newSource).
+				Error(derr, "停用旧重定向路径失败")
+			return nil, ErrRedirectUnavailable
+		}
 	}
 	if enabled {
 		if werr := s.writeRedirectArtifactWithStatus(siteID, newSource, tail, statusCode); werr != nil {

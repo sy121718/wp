@@ -2,12 +2,15 @@ package l10nservice
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 
 	"gorm.io/gorm"
 
 	l10nmodel "go_wp/internal/module/l10n/model"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/realtime"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/task"
 )
@@ -138,7 +141,9 @@ func PublishProgressAfterCommit(ctx context.Context, tx *gorm.DB, out ProgressBr
 	}
 	publish := func() {
 		// 请求可能已经返回，广播不该跟着请求取消而丢。
-		_ = out.Publish(context.WithoutCancel(ctx), projectID, AIProgressChannel, AIProgressEvent, snapshot)
+		if err := out.Publish(context.WithoutCancel(ctx), projectID, AIProgressChannel, AIProgressEvent, snapshot); err != nil && !errors.Is(err, realtime.ErrClosed) {
+			logger.Scene("l10n").With("project_id", projectID).With("err", err).Warn("广播 AI 预译进度失败")
+		}
 	}
 	if !task.AfterCommit(txCtxOf(tx, ctx), publish) {
 		publish()

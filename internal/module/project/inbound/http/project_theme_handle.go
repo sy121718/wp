@@ -247,10 +247,10 @@ func (h *themeAdminHandle) PresetTheme(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := h.projects.ApplyThemePreset(c.Request().Context(), form.ID, form.Preset); err != nil {
+	theme, err := h.projects.ApplyThemePreset(c.Request().Context(), form.ID, form.Preset)
+	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	theme, _ := h.projects.GetTheme(c.Request().Context(), form.ID)
 	if theme != nil {
 		h.refreshThemePages(c, theme.ID, theme.Settings)
 	}

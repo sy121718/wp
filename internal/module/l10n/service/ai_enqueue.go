@@ -53,7 +53,11 @@ func (s *Service) EnqueueEntity(ctx context.Context, projectID, entityType, enti
 	}
 	langs := opt.Langs
 	if len(langs) == 0 {
-		langs = s.translationLangs(ctx, projectID)
+		var lerr error
+		langs, lerr = s.translationLangs(ctx, projectID)
+		if lerr != nil {
+			return 0, lerr
+		}
 	}
 	if len(langs) == 0 {
 		return 0, nil
@@ -143,7 +147,10 @@ func (s *Service) EnqueueAuto(ctx context.Context, projectID, entityType, entity
 		}()
 		runCtx, cancel := context.WithTimeout(base, 30*time.Second)
 		defer cancel()
-		_, _ = s.EnqueueEntity(runCtx, projectID, entityType, entityID, EnqueueOptions{Mode: l10nmodel.JobModeAuto})
+		if _, err := s.EnqueueEntity(runCtx, projectID, entityType, entityID, EnqueueOptions{Mode: l10nmodel.JobModeAuto}); err != nil {
+			logger.Scene("l10n").With("project_id", projectID).With("entity_type", entityType).With("entity_id", entityID).
+				Error(err, "自动预译后台补译入队失败")
+		}
 	}()
 }
 
@@ -165,11 +172,11 @@ func needsAIDraft(row l10n.Row, hasRow bool, sourceHash string) bool {
 }
 
 // translationLangs 返回工程需要翻译的语种（去掉主语言）。
-func (s *Service) translationLangs(ctx context.Context, projectID string) []string {
-	if s.locales == nil {
-		return nil
+func (s *Service) translationLangs(ctx context.Context, projectID string) ([]string, error) {
+	langs, defaultLang, err := s.LocalesOf(ctx, projectID)
+	if err != nil {
+		return nil, err
 	}
-	langs, defaultLang := s.locales(ctx, projectID)
 	out := make([]string, 0, len(langs))
 	for _, lang := range langs {
 		if strings.EqualFold(strings.TrimSpace(lang), strings.TrimSpace(defaultLang)) {
@@ -177,7 +184,7 @@ func (s *Service) translationLangs(ctx context.Context, projectID string) []stri
 		}
 		out = append(out, lang)
 	}
-	return out
+	return out, nil
 }
 
 // EnqueueBatch 按翻译中心当前筛选批量派发：sync 取 missing / stale / synced，draft 取 draft_ready / draft_stale。

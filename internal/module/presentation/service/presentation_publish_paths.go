@@ -73,7 +73,11 @@ func (s *Service) disposeOldPathsTx(ctx context.Context, tx *gorm.DB,
 	)
 	if withRedirect {
 		rule = pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID)
-		langs, _ = s.publishLangsOf(ctx, inst.ProjectID)
+		var lerr error
+		langs, lerr = s.publishLangsOf(ctx, inst.ProjectID)
+		if lerr != nil {
+			return lerr
+		}
 		defaultLang = projectcontract.DefaultLocale(ctx, s.project, inst.ProjectID)
 		if pubs, perr := s.m.ListPublicationsTx(tx, inst.ID); perr == nil && len(pubs) > 0 {
 			targetByLang = make(map[string]string, len(pubs))

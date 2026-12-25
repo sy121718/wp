@@ -92,7 +92,9 @@ func (s *Service) StartWorkers(ctx context.Context) func() {
 			case <-s.wake:
 			case <-ticker.C:
 			}
-			_, _ = s.RunOnce(ctx)
+			if _, err := s.RunOnce(ctx); err != nil && ctx.Err() == nil {
+				logger.Scene("l10n").Error(err, "AI 预译 worker 轮询执行失败")
+			}
 		}
 	}()
 	return func() {
@@ -118,10 +120,15 @@ func (s *Service) RunOnce(ctx context.Context) (RunStats, error) {
 		}
 		setting, err := s.settings.Get(ctx, projectID)
 		if err != nil {
+			logger.Scene("l10n").With("project_id", projectID).Error(err, "读取工程 AI 预译设置失败，跳过领取")
 			continue
 		}
 		jobs, err := s.claim(ctx, projectID, setting)
-		if err != nil || len(jobs) == 0 {
+		if err != nil {
+			logger.Scene("l10n").With("project_id", projectID).Error(err, "领取 AI 预译作业失败")
+			continue
+		}
+		if len(jobs) == 0 {
 			continue
 		}
 		// 领取即把 status 从 pending 改成 running，领取事务已提交，这里直接广播进度。
@@ -242,7 +249,11 @@ func (s *Service) executeJob(ctx context.Context, projectID string, job l10nmode
 		return l10nmodel.JobFailed, s.finish(ctx, projectID, job, l10nmodel.JobFailed, "l10nJobNoAI")
 	}
 
-	setting, _ := s.settings.Get(ctx, projectID)
+	setting, serr := s.settings.Get(ctx, projectID)
+	if serr != nil {
+		logger.Scene("l10n").With("project_id", projectID).With("job_id", job.ID).Error(serr, "执行作业前读取工程 AI 预译设置失败")
+		return l10nmodel.JobFailed, s.finish(ctx, projectID, job, l10nmodel.JobFailed, errorKeyOf(serr))
+	}
 	out, terr := s.translator.TranslateSlot(ctx, l10n.TranslateInput{
 		ProjectID: projectID, EntityType: job.EntityType, EntityID: job.EntityID,
 		SlotPath: job.SlotPath, Lang: job.Lang,

@@ -41,7 +41,9 @@ func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 	}
 	// 非主语言时检查器只解锁可本地化槽位：事实由 l10n 读口给（含归属与白名单校验），
 	// 模板按 FieldKind 渲染控件与保存/清空动作，不再输出整份组件字段。
-	h.fillL10nSlots(ctx, resp, strings.TrimSpace(req.ProjectID), *req)
+	if err := h.fillL10nSlots(ctx, resp, strings.TrimSpace(req.ProjectID), *req); err != nil {
+		return nil, err
+	}
 	return resp, nil
 }
 
@@ -66,19 +68,23 @@ func (h *Handle) OutlineTree(c *web.Ctx) (any, error) {
 }
 
 // fillL10nSlots 在主语言下保持原面板；非主语言时把槽位事实填进回执。
-func (h *Handle) fillL10nSlots(ctx context.Context, resp *workbenchdto.InspectorPanelResp, projectID string, req workbenchdto.InspectorPanelReq) {
-	lang, defaultLang := h.svc.NormalizeLang(ctx, projectID, req.Lang)
+func (h *Handle) fillL10nSlots(ctx context.Context, resp *workbenchdto.InspectorPanelResp, projectID string, req workbenchdto.InspectorPanelReq) error {
+	lang, defaultLang, err := h.svc.NormalizeLang(ctx, projectID, req.Lang)
+	if err != nil {
+		return err
+	}
 	entityType, entityID := strings.TrimSpace(req.EntityType), strings.TrimSpace(req.EntityID)
 	if lang == "" || lang == defaultLang || entityType == "" || entityID == "" || projectID == "" {
-		return
+		return nil
 	}
 	slots, err := h.svc.L10nSlots(ctx, projectID, entityType, entityID, lang)
 	if err != nil {
-		return
+		return nil
 	}
 	resp.L10nEnabled = true
 	resp.ProjectID, resp.EntityType, resp.EntityID, resp.Lang = projectID, entityType, entityID, lang
 	resp.Rows = l10nSlotViews(slots)
+	return nil
 }
 
 // l10nSlotViews 把 l10n 读口事实投影成检查器渲染数据。

@@ -79,11 +79,13 @@ func (p *pagedWithdrawRoutes) ClaimPendingReceipts(_ context.Context, req *pubco
 	for i := 0; i < n; i++ {
 		p.nextID++
 		out = append(out, pubcontract.PendingReceiptResp{
-			ID:         fmt.Sprintf("%d", p.nextID),
-			SourceType: pubcontract.ReceiptSourceProject,
-			Action:     pubcontract.ReceiptActionWithdrawTarget,
-			ProjectID:  "proj-1",
-			SiteID:     "11111111-1111-1111-1111-111111111111",
+			ID:                fmt.Sprintf("%d", p.nextID),
+			SourceType:        pubcontract.ReceiptSourceProject,
+			Action:            pubcontract.ReceiptActionWithdrawTarget,
+			ProjectID:         "00000000-0000-0000-0000-000000000001",
+			SiteID:            "11111111-1111-1111-1111-111111111111",
+			BusinessCommitted: true,
+			PathArtifacts:     map[string]pubcontract.ReceiptPathIdentity{"/__noop": {}},
 		})
 	}
 	return out, nil

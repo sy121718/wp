@@ -301,7 +301,10 @@ func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView
 	if out.ProjectID == "" && len(projects) > 0 {
 		out.ProjectID = projects[0].ID
 	}
-	defaultLang := h.defaultLangOf(ctx, out.ProjectID)
+	defaultLang, err := h.defaultLangOf(ctx, out.ProjectID)
+	if err != nil {
+		return out, err
+	}
 	langs, err := h.langOptions(ctx, out.ProjectID)
 	if err != nil {
 		return out, err
@@ -351,7 +354,10 @@ func (h *Handle) settingView(ctx context.Context, projectID string) l10ndto.Sett
 
 func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {
 	ctx := c.Request().Context()
-	defaultLang := h.defaultLangOf(ctx, req.ProjectID)
+	defaultLang, err := h.defaultLangOf(ctx, req.ProjectID)
+	if err != nil {
+		return l10ndto.EditorPageView{}, err
+	}
 	out := l10ndto.EditorPageView{
 		ProjectID: req.ProjectID, EntityType: req.EntityType,
 		DefaultLang: defaultLang, Lang: req.Lang,
@@ -435,13 +441,17 @@ func (h *Handle) projectOptions(ctx context.Context) ([]l10ncontract.ProjectOpti
 }
 
 // defaultLangOf 优先返回工程主语言；工程未配置主语言时回退系统默认语言。
-func (h *Handle) defaultLangOf(ctx context.Context, projectID string) string {
+func (h *Handle) defaultLangOf(ctx context.Context, projectID string) (string, error) {
 	if h.svc != nil && strings.TrimSpace(projectID) != "" {
-		if _, def := h.svc.LocalesOf(ctx, projectID); strings.TrimSpace(def) != "" {
-			return strings.TrimSpace(def)
+		_, def, err := h.svc.LocalesOf(ctx, projectID)
+		if err != nil {
+			return "", err
+		}
+		if strings.TrimSpace(def) != "" {
+			return strings.TrimSpace(def), nil
 		}
 	}
-	return i18n.GetDefaultLang()
+	return i18n.GetDefaultLang(), nil
 }
 
 // pickDefaultTargetLang 选出首个非主语言作为默认目标语种；只有主语言时退回首个可用语种。
@@ -459,7 +469,10 @@ func pickDefaultTargetLang(langs []string, defaultLang string) string {
 }
 
 func (h *Handle) langOptions(ctx context.Context, projectID string) ([]string, error) {
-	defaultLang := h.defaultLangOf(ctx, projectID)
+	defaultLang, err := h.defaultLangOf(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	// 主语言先进 seen 并排在首位，否则合并工程语言时会重复或错位。
 	seen := map[string]bool{defaultLang: true}
 	out := []string{defaultLang}
@@ -472,7 +485,11 @@ func (h *Handle) langOptions(ctx context.Context, projectID string) ([]string, e
 		out = append(out, lang)
 	}
 	if h.svc != nil && strings.TrimSpace(projectID) != "" {
-		if svcLangs, _ := h.svc.LocalesOf(ctx, projectID); len(svcLangs) > 0 {
+		svcLangs, _, err := h.svc.LocalesOf(ctx, projectID)
+		if err != nil {
+			return nil, err
+		}
+		if len(svcLangs) > 0 {
 			for _, lang := range svcLangs {
 				appendLang(lang)
 			}

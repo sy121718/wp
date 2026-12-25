@@ -57,7 +57,10 @@ func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 		return nil, facing.WithStatus(fail, http.StatusInternalServerError)
 	}
 
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, page.ProjectID, req.Lang)
+	langs, defaultLang, currentLang, err := h.canvasLangFacts(c, page.ProjectID, req.Lang)
+	if err != nil {
+		return nil, err
+	}
 	pagePQ := url.Values{}
 	pagePQ.Set("id", page.ID)
 	if strings.TrimSpace(currentLang) != "" {
@@ -78,13 +81,16 @@ func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 }
 
 // canvasLangFacts 解析本次编辑语种：空值回退主语言，同时给顶栏切换器列出启用语种。
-func (h *Handle) canvasLangFacts(c *web.Ctx, projectID, requested string) (langs []string, defaultLang, currentLang string) {
-	langs, defaultLang = h.svc.ProjectLangs(c.Request().Context(), projectID)
+func (h *Handle) canvasLangFacts(c *web.Ctx, projectID, requested string) (langs []string, defaultLang, currentLang string, err error) {
+	langs, defaultLang, err = h.svc.ProjectLangs(c.Request().Context(), projectID)
+	if err != nil {
+		return nil, "", "", err
+	}
 	currentLang = strings.TrimSpace(requested)
 	if currentLang == "" {
 		currentLang = defaultLang
 	}
-	return langs, defaultLang, currentLang
+	return langs, defaultLang, currentLang, nil
 }
 
 func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {
@@ -107,7 +113,10 @@ func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.Ed
 	if entityType != "" && entityID != "" {
 		meta.EntityType, meta.EntityID = new(entityType), new(entityID)
 	}
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, block.ProjectID, req.Lang)
+	langs, defaultLang, currentLang, err := h.canvasLangFacts(c, block.ProjectID, req.Lang)
+	if err != nil {
+		return nil, err
+	}
 	return renderCanvas(c, &meta, documentJSON, &workbenchdto.CanvasPageResp{
 		TitleKind:    "block",
 		TitleSubject: block.Name,
@@ -204,7 +213,10 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	meta.EntityID = new(entityID)
 	meta.NoEntity = new(noEntity)
 	meta.Version = new(tpl.DraftVersion)
-	langs, defaultLang, currentLang := h.canvasLangFacts(c, projectID, req.Lang)
+	langs, defaultLang, currentLang, err := h.canvasLangFacts(c, projectID, req.Lang)
+	if err != nil {
+		return nil, err
+	}
 	previewQS := workbenchservice.TemplatePreviewQuery(tpl.ID, entityType, entityID, projectID, currentLang)
 	return renderCanvas(c, &meta, documentJSON, &workbenchdto.CanvasPageResp{
 		TitleKind:    "template",

@@ -19,6 +19,7 @@ import (
 	mediarender "go_wp/internal/module/media/render"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/web"
@@ -374,7 +375,7 @@ func (h *Handle) Download(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	writeZipResponse(c, plan)
-	return nil, nil
+	return nil, response.ErrHandled
 }
 
 func (h *Handle) DownloadBatch(c *web.Ctx) (web.Result, error) {
@@ -391,7 +392,7 @@ func (h *Handle) DownloadBatch(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	writeZipResponse(c, plan)
-	return nil, nil
+	return nil, response.ErrHandled
 }
 
 // parseIDList 解析逗号分隔的附件 id，非法段与 0 值静默跳过。
@@ -420,7 +421,6 @@ func writeZipResponse(c *web.Ctx, plan *mediadto.DownloadPlan) {
 		collapseFilename(ascii), url.PathEscape(plan.FileName)))
 
 	zw := zip.NewWriter(c.Writer())
-	defer func() { _ = zw.Close() }()
 	for _, entry := range plan.Entries {
 		fh := &zip.FileHeader{
 			Name:     entry.Name,
@@ -429,24 +429,29 @@ func writeZipResponse(c *web.Ctx, plan *mediadto.DownloadPlan) {
 		}
 		w, err := zw.CreateHeader(fh)
 		if err != nil {
-
+			logger.Scene("media").With("entry", entry.Name).Error(err, "创建 ZIP 条目失败")
+			_ = c.AddError(err)
 			return
 		}
 		if entry.Content != "" {
 			if _, err := io.WriteString(w, entry.Content); err != nil {
+				logger.Scene("media").With("entry", entry.Name).Error(err, "写入 ZIP 条目内容失败")
+				_ = c.AddError(err)
 				return
 			}
 			continue
 		}
 		f, err := os.Open(entry.Path)
 		if err != nil {
-
 			text, renderErr := (mediarender.Renderer{}).PackageReadFailedText(entry.Name, response.RequestLanguage(c))
 			if renderErr != nil {
+				logger.Scene("media").With("entry", entry.Name).Error(renderErr, "生成 ZIP 读取失败说明失败")
 				_ = c.AddError(renderErr)
 				return
 			}
 			if _, err := io.WriteString(w, text); err != nil {
+				logger.Scene("media").With("entry", entry.Name).Error(err, "写入 ZIP 读取失败说明失败")
+				_ = c.AddError(err)
 				return
 			}
 			continue
@@ -454,8 +459,14 @@ func writeZipResponse(c *web.Ctx, plan *mediadto.DownloadPlan) {
 		_, err = io.Copy(w, f)
 		_ = f.Close()
 		if err != nil {
+			logger.Scene("media").With("entry", entry.Name).Error(err, "写入 ZIP 文件流失败")
+			_ = c.AddError(err)
 			return
 		}
+	}
+	if err := zw.Close(); err != nil {
+		logger.Scene("media").Error(err, "关闭 ZIP 输出流失败")
+		_ = c.AddError(err)
 	}
 }
 

@@ -48,8 +48,8 @@ func TestAttachmentJSONRoundTripsParseImport(t *testing.T) {
 // BUG-030: 翻译中心语种选项与默认目标语种以工程主语言为准，而非硬编码系统默认语言。
 func TestLangOptionsUsesProjectDefaultLocale(t *testing.T) {
 	svc := l10nservice.New(l10nservice.Deps{
-		Locales: func(_ context.Context, _ string) ([]string, string) {
-			return []string{"zh-CN", "en-US", "fr-FR"}, "en-US"
+		Locales: func(_ context.Context, _ string) ([]string, string, error) {
+			return []string{"zh-CN", "en-US", "fr-FR"}, "en-US", nil
 		},
 	})
 	h := NewHandle(svc, nil, func(_ context.Context, _ string) ([]string, error) {
@@ -57,7 +57,11 @@ func TestLangOptionsUsesProjectDefaultLocale(t *testing.T) {
 	})
 	ctx := context.Background()
 
-	if got := h.defaultLangOf(ctx, "p1"); got != "en-US" {
+	got, err := h.defaultLangOf(ctx, "p1")
+	if err != nil {
+		t.Fatalf("defaultLangOf 失败：%v", err)
+	}
+	if got != "en-US" {
 		t.Fatalf("defaultLangOf = %q, want en-US", got)
 	}
 	langs, err := h.langOptions(ctx, "p1")

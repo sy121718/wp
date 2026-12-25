@@ -39,7 +39,7 @@ type Deps struct {
 	Directory *Directory
 
 	// Locales 返回工程启用语种与主语言（组合根注入 project 读口）。
-	Locales func(ctx context.Context, projectID string) (langs []string, defaultLang string)
+	Locales func(ctx context.Context, projectID string) (langs []string, defaultLang string, err error)
 
 	// Translator 是槽位级 AI 翻译端口（实现在 ai 模块 outbound，由组合根注入）。
 	// nil 时手动派发返回 ErrTranslatorUnavailable，自动派发静默不入队。
@@ -65,7 +65,7 @@ type Service struct {
 	invalidator DependencyInvalidator
 	slugPolicy  func(ctx context.Context, projectID string) (publish.SlugPolicy, error)
 	directory   *Directory
-	locales     func(ctx context.Context, projectID string) (langs []string, defaultLang string)
+	locales     func(ctx context.Context, projectID string) (langs []string, defaultLang string, err error)
 
 	translator     l10n.SlotTranslator
 	jobs           *l10nmodel.JobModel
@@ -152,9 +152,9 @@ func (s *Service) SetTranslator(t l10n.SlotTranslator) {
 func (s *Service) Model() *l10nmodel.Model { return s.model }
 
 // LocalesOf 返回工程启用语种与主语言；未注入读口时返回零值。
-func (s *Service) LocalesOf(ctx context.Context, projectID string) (langs []string, defaultLang string) {
+func (s *Service) LocalesOf(ctx context.Context, projectID string) (langs []string, defaultLang string, err error) {
 	if s == nil || s.locales == nil {
-		return nil, ""
+		return nil, "", nil
 	}
 	return s.locales(ctx, projectID)
 }

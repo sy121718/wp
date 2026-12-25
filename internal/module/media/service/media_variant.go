@@ -20,7 +20,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/disintegration/imaging"
@@ -108,16 +107,41 @@ func localObjectPath(key string) (string, error) {
 }
 
 func writeLocalFile(absPath string, data []byte) error {
-	if err := os.MkdirAll(filepath.Dir(absPath), 0o755); err != nil {
+	dir := filepath.Dir(absPath)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("创建变体目录失败: %w", err)
 	}
-	fd, err := os.OpenFile(absPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|syscall.O_NOFOLLOW, 0o644)
+	tmp, err := os.CreateTemp(dir, ".variant-*")
 	if err != nil {
-		return err
+		return fmt.Errorf("创建变体临时文件失败: %w", err)
 	}
-	defer fd.Close()
-	_, err = fd.Write(data)
-	return err
+	tmpName := tmp.Name()
+	cleanup := func(cause error) error {
+		if rmErr := os.Remove(tmpName); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
+			logger.Scene("media").With("path", tmpName).Warn("清理变体临时文件失败: " + rmErr.Error())
+			return errors.Join(cause, fmt.Errorf("清理变体临时文件失败: %w", rmErr))
+		}
+		return cause
+	}
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return cleanup(fmt.Errorf("写入变体临时文件失败: %w", err))
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		return cleanup(fmt.Errorf("设置变体文件权限失败: %w", err))
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return cleanup(fmt.Errorf("同步变体临时文件失败: %w", err))
+	}
+	if err := tmp.Close(); err != nil {
+		return cleanup(fmt.Errorf("关闭变体临时文件失败: %w", err))
+	}
+	if err := os.Rename(tmpName, absPath); err != nil {
+		return cleanup(fmt.Errorf("落盘变体文件失败: %w", err))
+	}
+	return nil
 }
 
 func (s *Service) fillVariants(ctx context.Context, resps []mediato.AttachmentResp) {

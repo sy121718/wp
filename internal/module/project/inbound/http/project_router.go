@@ -139,7 +139,7 @@ func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
 	tg.POST("/preset", h.PresetTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "套用主题预设（支持 ?dryRun=true 预演）", Req: projectdto.ThemePresetReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 	tg.POST("/update", h.UpdateTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "更新主题设置（支持 ?dryRun=true 校验与对比度预演）", Req: projectdto.ThemeUpdateReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 	tg.GET("/export", h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
-	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导入并覆盖主题 JSON 设置", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, RequiresIdem: true})
+	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导入并覆盖主题 JSON 设置（支持 ?dryRun=true 预演校验）", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, sites *projectservice.SiteService) {

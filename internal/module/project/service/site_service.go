@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 
 	"github.com/google/uuid"
@@ -421,14 +422,20 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 		if err != nil {
 			return err
 		}
-		domains, _ = s.listDomainsWithClaims(txCtx, req.ProjectID, req.ID)
+		domains, err = s.listDomainsWithClaims(txCtx, req.ProjectID, req.ID)
+		if err != nil {
+			return err
+		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	if isActive && s.onReload != nil {
-		_ = s.onReload(ctx)
+		if rerr := s.onReload(ctx); rerr != nil {
+			logger.Scene("project").With("project", req.ProjectID).With("site", req.ID).Error(rerr, "站点更新后重载域名路由失败")
+			return nil, rerr
+		}
 	}
 	return toSiteResp(updated, domains), nil
 }
@@ -779,9 +786,11 @@ func (s *SiteService) VerifyDomainDNS(
 	records, terr := lookupTXT(ctx, challengeHost)
 	if terr != nil {
 		now := time.Now().UTC()
-		_ = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if uerr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			return s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "DNS TXT 查询失败", now)
-		})
+		}); uerr != nil {
+			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 查询失败重试状态失败")
+		}
 		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTXT), 400)
 	}
 	matched := false
@@ -793,9 +802,11 @@ func (s *SiteService) VerifyDomainDNS(
 	}
 	if !matched {
 		now := time.Now().UTC()
-		_ = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if uerr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			return s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "TXT 记录值不匹配", now)
-		})
+		}); uerr != nil {
+			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 不匹配重试状态失败")
+		}
 		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTXT), 400)
 	}
 	now := time.Now().UTC()

@@ -564,7 +564,11 @@ func (s *Service) UpdateURL(ctx context.Context, req *presentationdto.UpdateURLR
 		if newLogical == oldLogical {
 			return presentationenums.Err(presentationenums.ErrSamePath)
 		}
-		oldPubs, _ = s.m.ListPublications(ctx, inst.ID)
+		var perr error
+		oldPubs, perr = s.m.ListPublications(ctx, inst.ID)
+		if perr != nil {
+			return perr
+		}
 
 		return s.ensureLogicalPathFreeForSite(ctx, inst.ProjectID, inst.SiteID, newLogical, inst.ID)
 	}(); err != nil {

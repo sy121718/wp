@@ -6,6 +6,7 @@ import (
 	commerceport "go_wp/internal/builder/commerceport"
 	publish "go_wp/pkg/publish"
 	"hash/fnv"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -26,6 +27,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/logger"
 )
 
 const systemCreator = "00000000-0000-0000-0000-000000000000"
@@ -363,9 +365,10 @@ func (s *Service) PurgePresentationGarbage(ctx context.Context, before time.Time
 	if err != nil {
 		return 0, 0, err
 	}
+	var delErrs []error
 	for _, p := range projects {
 		if ctx.Err() != nil {
-			return deletedArtifacts, deletedSnapshots, ctx.Err()
+			return deletedArtifacts, deletedSnapshots, errors.Join(append(delErrs, ctx.Err())...)
 		}
 		var rows []presentationmodel.OrphanPresentationArtifact
 		var snaps int64
@@ -375,18 +378,23 @@ func (s *Service) PurgePresentationGarbage(ctx context.Context, before time.Time
 			return uerr
 		})
 		if terr != nil {
-			return deletedArtifacts, deletedSnapshots, terr
+			return deletedArtifacts, deletedSnapshots, errors.Join(append(delErrs, terr)...)
 		}
 		deletedSnapshots += int(snaps)
-		deletedArtifacts += len(rows)
 		if dryRun {
+			deletedArtifacts += len(rows)
 			continue
 		}
 		for _, row := range rows {
 			if row.ArtifactHash != "" && s.store != nil {
-				_ = s.store.DeleteArtifact(publish.ArtifactLocator(row.ArtifactHash), row.ArtifactHash)
+				if derr := s.store.DeleteArtifact(publish.ArtifactLocator(row.ArtifactHash), row.ArtifactHash); derr != nil && !errors.Is(derr, os.ErrNotExist) {
+					logger.Scene("presentation").With("project", p.ID).With("hash", row.ArtifactHash).Error(derr, "删除废弃实例产物文件失败")
+					delErrs = append(delErrs, derr)
+					continue
+				}
 			}
+			deletedArtifacts++
 		}
 	}
-	return deletedArtifacts, deletedSnapshots, nil
+	return deletedArtifacts, deletedSnapshots, errors.Join(delErrs...)
 }

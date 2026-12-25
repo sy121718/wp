@@ -14,9 +14,12 @@ import (
 func MergeAppearanceIntoDocument(doc, appearance json.RawMessage) (json.RawMessage, error) {
 	pageStructure, perr := ParseStructureBindings(doc)
 	if perr != nil {
-		pageStructure = builder.StructureBindings{}
+		return nil, perr
 	}
-	override, _ := ParseStructureOverride(doc)
+	override, oerr := ParseStructureOverride(doc)
+	if oerr != nil {
+		return nil, oerr
+	}
 	if len(appearance) == 0 || string(appearance) == "null" {
 		return mergeThemeAbsent(doc, pageStructure, override)
 	}

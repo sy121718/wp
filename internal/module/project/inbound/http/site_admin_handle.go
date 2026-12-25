@@ -18,46 +18,60 @@ type siteAdminHandle struct {
 	sites    *projectservice.SiteService
 }
 
-func (h *siteAdminHandle) sitesData(c *web.Ctx, projectID string) *projectdto.SiteManagePageResp {
+func (h *siteAdminHandle) sitesData(c *web.Ctx, projectID string) (*projectdto.SiteManagePageResp, error) {
 	ctx := c.Request().Context()
 	data := &projectdto.SiteManagePageResp{
 		CaddyBuiltIn: config.CaddyBuiltIn,
 	}
-	if projects, err := h.projects.List(ctx); err == nil {
-		data.Projects = projects
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return nil, err
 	}
+	data.Projects = projects
 	selected := projectcontract.PickSelected(projectID, data.Projects)
 	data.SelectedProjectID = selected
 	data.NoProjectEmpty = len(data.Projects) == 0
 	if selected != "" {
-		data.Sites, _ = h.sites.ListSites(ctx, selected)
-		data.Themes, _ = h.projects.ListThemes(ctx, selected)
+		sites, serr := h.sites.ListSites(ctx, selected)
+		if serr != nil {
+			return nil, serr
+		}
+		themes, terr := h.projects.ListThemes(ctx, selected)
+		if terr != nil {
+			return nil, terr
+		}
+		data.Sites = sites
+		data.Themes = themes
 	}
-	return data
+	return data, nil
 }
 
 func (h *siteAdminHandle) SiteListPage(c *web.Ctx) (any, error) {
-	return h.sitesData(c, queryParam(c, "projectId")), nil
+	return h.sitesData(c, queryParam(c, "projectId"))
 }
 
 func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
-	data := h.buildNewSiteDrawerData(ctx, queryParam(c, "projectId"))
-
-	return data, nil
+	return h.buildNewSiteDrawerData(ctx, queryParam(c, "projectId"))
 }
 
-func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID string) *projectdto.SiteManagePageResp {
+func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID string) (*projectdto.SiteManagePageResp, error) {
 	data := &projectdto.SiteManagePageResp{CaddyBuiltIn: config.CaddyBuiltIn}
-	if projects, err := h.projects.List(ctx); err == nil {
-		data.Projects = projects
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return nil, err
 	}
+	data.Projects = projects
 	selected := projectcontract.PickSelected(projectID, data.Projects)
 	data.SelectedProjectID = selected
 	if selected != "" {
-		data.Themes, _ = h.projects.ListThemes(ctx, selected)
+		themes, terr := h.projects.ListThemes(ctx, selected)
+		if terr != nil {
+			return nil, terr
+		}
+		data.Themes = themes
 	}
-	return data
+	return data, nil
 }
 
 func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) (any, error) {
@@ -155,7 +169,7 @@ func (h *siteAdminHandle) CreateSite(c *web.Ctx) (any, error) {
 	if cerr != nil {
 		return nil, cerr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (any, error) {
@@ -167,7 +181,7 @@ func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (any, error) {
 	if aerr := h.sites.ActivateSite(ctx, form.ProjectID, form.SiteID); aerr != nil {
 		return nil, aerr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) DisableSite(c *web.Ctx) (any, error) {
@@ -179,7 +193,7 @@ func (h *siteAdminHandle) DisableSite(c *web.Ctx) (any, error) {
 	if derr := h.sites.DisableSite(ctx, form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (any, error) {
@@ -191,7 +205,7 @@ func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (any, error) {
 	if derr := h.sites.SetDefaultSite(ctx, form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (any, error) {
@@ -203,7 +217,7 @@ func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (any, error) {
 	if derr := h.sites.DeleteDraftSite(ctx, form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) BindDomain(c *web.Ctx) (any, error) {
@@ -219,7 +233,7 @@ func (h *siteAdminHandle) BindDomain(c *web.Ctx) (any, error) {
 	}); berr != nil {
 		return nil, berr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) CheckDomain(c *web.Ctx) (any, error) {
@@ -246,7 +260,7 @@ func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) (any, error) {
 	if verr := h.sites.VerifyDomainDNS(ctx, form.ProjectID, form.SiteID, form.Domain, nil); verr != nil {
 		return nil, verr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (any, error) {
@@ -258,7 +272,7 @@ func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (any, error) {
 	if uerr := h.sites.UnbindDomain(ctx, form.ProjectID, form.SiteID, form.Domain); uerr != nil {
 		return nil, uerr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }
 
 func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (any, error) {
@@ -273,5 +287,5 @@ func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (any, error) {
 	}); aerr != nil {
 		return nil, aerr
 	}
-	return h.sitesData(c, form.ProjectID), nil
+	return h.sitesData(c, form.ProjectID)
 }

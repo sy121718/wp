@@ -430,7 +430,10 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 		res.Items = append(res.Items, item)
 	}
 	if !dryRun && len(gcPendingIDs) > 0 {
-		_, _ = s.artifacts.MarkPayloadState(ctx, gcPendingIDs, artifactcontract.PayloadStateGCPending)
+		if _, merr := s.artifacts.MarkPayloadState(ctx, gcPendingIDs, artifactcontract.PayloadStateGCPending); merr != nil {
+			logger.Scene("artifact").With("count", len(gcPendingIDs)).Error(merr, "标记共享产物待回收状态失败")
+			res.Failed += len(gcPendingIDs)
+		}
 	}
 	if !dryRun && len(deletedIDs) > 0 {
 		if _, merr := s.artifacts.MarkPayloadState(ctx, deletedIDs, artifactcontract.PayloadStateDeleted); merr != nil {
