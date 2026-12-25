@@ -96,4 +96,41 @@ func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T
 			t.Errorf("inspector_panel leaked admin write/form marker %q", forbid)
 		}
 	}
+
+	// 空选中态与条件隐藏态核验
+	var emptyBuf bytes.Buffer
+	if err := tpl.Execute(&emptyBuf, vars, map[string]any{"NodeID": ""}); err != nil {
+		t.Fatalf("execute empty inspector_panel.html: %v", err)
+	}
+	if !strings.Contains(emptyBuf.String(), "wb-empty") {
+		t.Errorf("expected wb-empty when NodeID empty, got %s", emptyBuf.String())
+	}
+
+	var condBuf bytes.Buffer
+	condData := map[string]any{
+		"NodeID": "node-hero-2",
+		"Sections": []editor.InspectorSection{
+			{
+				Key:  "style",
+				Open: true,
+				Fields: []editor.InspectorField{
+					{Key: "props.alt", UI: "text", Label: "替代文本", Value: "x", ShowIf: "props.visible==true", CondHidden: true},
+					{Key: "props.alignSeg", UI: "segment", Label: "对齐", Value: "left", SegmentDefault: true, Options: []editor.InspectorOption{
+						{Value: "left", Label: "左", Selected: true},
+						{Value: "right", Label: "右", Selected: false},
+					}},
+				},
+			},
+		},
+	}
+	if err := tpl.Execute(&condBuf, vars, condData); err != nil {
+		t.Fatalf("execute cond inspector_panel.html: %v", err)
+	}
+	condOut := condBuf.String()
+	if !strings.Contains(condOut, `data-wb-showif="props.visible==true" hidden`) {
+		t.Errorf("expected hidden conditional wrapper, got %s", condOut)
+	}
+	if !strings.Contains(condOut, `role="radiogroup"`) || !strings.Contains(condOut, `data-wb-seg-value="left"`) {
+		t.Errorf("expected segment radiogroup for shared enum control, got %s", condOut)
+	}
 }
