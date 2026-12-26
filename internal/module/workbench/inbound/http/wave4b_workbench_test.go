@@ -15,6 +15,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	productcontract "go_wp/internal/module/product/contract"
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
@@ -118,13 +119,14 @@ func TestWave4BProductSearchItemsEmptyKeywordAndMissingProject(t *testing.T) {
 }
 
 func TestWave4BL10nSlotViewsCopiesApprovedSourceAndSuggestions(t *testing.T) {
-	got := l10nSlotViews([]l10ncontract.EditorSlot{{
+	panel := workbenchdto.InspectorPanelResp{Slots: l10ncontract.EditorSlots{Rows: []l10ncontract.EditorSlot{{
 		Path:           "t1.text",
 		Source:         "新标题",
 		Approved:       "Old Title",
 		ApprovedSource: "旧标题",
 		Suggestions:    []l10ncontract.MemorySuggestion{{SourceText: "标题", Text: "Title"}},
-	}})
+	}}}}
+	got := panel.Slots.Rows
 	if len(got) != 1 || got[0].ApprovedSource != "旧标题" || len(got[0].Suggestions) != 1 || got[0].Suggestions[0].Text != "Title" {
 		t.Fatalf("ApprovedSource 或 Suggestions 丢失: %+v", got)
 	}

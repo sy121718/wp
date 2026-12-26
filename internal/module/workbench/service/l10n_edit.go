@@ -45,9 +45,9 @@ func (s *Service) NormalizeLang(ctx context.Context, projectID, lang string) (st
 }
 
 // L10nSlots 读取某实体在当前编辑语种下的槽位事实（含归属校验与白名单）。
-func (s *Service) L10nSlots(ctx context.Context, projectID, entityType, entityID, lang string) ([]l10ncontract.EditorSlot, error) {
+func (s *Service) L10nSlots(ctx context.Context, projectID, entityType, entityID, lang string) (l10ncontract.EditorSlots, error) {
 	if s == nil || s.slots == nil {
-		return nil, nil
+		return l10ncontract.EditorSlots{}, nil
 	}
 	return s.slots.EditorSlots(ctx, projectID, entityType, entityID, lang)
 }

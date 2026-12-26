@@ -17,14 +17,11 @@
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
-        <select name="projectId" class="form-select" aria-label="{{ t("l10nLblProject", "工程") }}">
-            {{range _, p := projects}}
-            <option value="{{p.ID}}"{{if p.ID == pid}} selected{{end}}>{{p.Name}}</option>
-            {{end}}
+        <select name="projectId" class="form-select" t:aria-label="l10nLblProject|工程">
+            <option x-for="p in projects" :value="p.ID" :selected="p.ID == pid">{{p.Name}}</option>
         </select>
-        <select name="type" class="form-select" aria-label="{{ t("l10nLblType", "内容类型") }}">
-            {{range _, t2 := types}}
-            <option value="{{t2}}"{{if t2 == etype}} selected{{end}}>
+        <select name="type" class="form-select" t:aria-label="l10nLblType|内容类型">
+            <option x-for="t2 in types" :value="t2" :selected="t2 == etype">
                 <template x-switch="t2">
                     <template x-case="page">{{t("l10nTypePage", "页面")}}</template>
                     <template x-case="block">{{t("l10nTypeBlock", "全局区块")}}</template>
@@ -35,20 +32,17 @@
                     <template x-default>{{t2}}</template>
                 </template>
             </option>
-            {{end}}
         </select>
-        <select name="lang" class="form-select" aria-label="{{ t("l10nLblLang", "目标语种") }}">
-            {{range _, l := langs}}
-            <option value="{{l}}"{{if l == lang}} selected{{end}}>{{l}}</option>
-            {{end}}
+        <select name="lang" class="form-select" t:aria-label="l10nLblLang|目标语种">
+            <option x-for="l in langs" :value="l" :selected="l == lang">{{l}}</option>
         </select>
-        <input x-search type="search" class="form-input" id="l10n-q" name="q" :value=".Keyword" :placeholder='t("l10nPhSearch", "按名称或路径搜索")' :aria-label='t("l10nPhSearch", "按名称或路径搜索")'>
-        <select x-multiselect multiple name="sync" id="l10n-sync" :label='t("l10nLblSync", "同步度")' :placeholder='t("l10nOptAll", "全部")'>
+        <input x-search type="search" class="form-input" id="l10n-q" name="q" :value=".Keyword" t:placeholder="l10nPhSearch|按名称或路径搜索" t:aria-label="l10nPhSearch|按名称或路径搜索">
+        <select x-multiselect multiple name="sync" id="l10n-sync" t:label="l10nLblSync|同步度" t:placeholder="l10nOptAll|全部">
             <option value="missing" t="l10nOptMissing" :selected='((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing")'>缺译</option>
             <option value="stale" t="l10nOptStale" :selected='((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale")'>原文已改</option>
             <option value="synced" t="l10nOptSynced" :selected='((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced")'>已同步</option>
         </select>
-        <select x-segmented name="draft" :label='t("l10nLblDraft", "草稿")'>
+        <select x-segmented name="draft" t:label="l10nLblDraft|草稿">
             <option value="" t="l10nOptAll" :selected='(.Draft == "")'>全部</option>
             <option value="draft_ready" t="l10nOptDraftRd" :selected='(.Draft == "draft_ready")'>待审草稿</option>
             <option value="draft_stale" t="l10nOptDraftSt" :selected='(.Draft == "draft_stale")'>草稿过期</option>
@@ -57,11 +51,11 @@
     </form>
     </section>
 
-    <section x-list-card :title='t("l10nTitle", "多语言内容")'>
+    <section x-list-card t:title="l10nTitle|多语言内容">
         {{if .AIAvailable}}
         <template x-slot="actions">
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-l10n-ai"
-                    data-drawer-size="wide" :data-drawer-title='t("l10nAISettings", "AI 预译")'>{{ t("l10nAISettings", "AI 预译") }}</button>
+                    data-drawer-size="wide" t:data-drawer-title="l10nAISettings|AI 预译" t="l10nAISettings">AI 预译</button>
         </template>
         {{end}}
         <table x-table class="data-table">
@@ -73,19 +67,16 @@
     <th></th>
 </template>
 
-                    {{if len(rows) == 0}}
-                    <tr><td x-empty-cell>{{emptyState(t("l10nEmpty", "没有匹配的内容实体"))}}</td></tr>
-                    {{end}}
-                    {{range _, r := rows}}
-                    <tr>
-                        <td class="cell-wrap" data-label="{{ t("l10nColEntity", "实体") }}"><strong>{{r.Title}}</strong></td>
-                        <td class="cell-wrap" data-label="{{ t("l10nColPath", "路径") }}">{{r.Path}}</td>
-                        <td data-label="{{ t("l10nColSlots", "槽位") }}">{{r.Slots}}</td>
-                        <td data-label="{{ t("l10nColState", "完成度") }}">
+                    <tr x-if="len(rows) == 0"><td x-empty-cell>{{emptyState(t("l10nEmpty", "没有匹配的内容实体"))}}</td></tr>
+                    <tr x-for="r in rows">
+                        <td class="cell-wrap" t:data-label="l10nColEntity|实体"><strong>{{r.Title}}</strong></td>
+                        <td class="cell-wrap" t:data-label="l10nColPath|路径">{{r.Path}}</td>
+                        <td t:data-label="l10nColSlots|槽位">{{r.Slots}}</td>
+                        <td t:data-label="l10nColState|完成度">
                             {{rowMax := r.Slots}}{{if rowMax < 1}}{{rowMax = 1}}{{end}}
                             <div class="l10n-list-state">
                                 <div class="l10n-list-progress">
-                                    <progress class="l10n-list-meter" value="{{r.Synced}}" max="{{rowMax}}"></progress>
+                                    <progress class="l10n-list-meter" :value="r.Synced" max="{{rowMax}}"></progress>
                                     <span class="l10n-list-ratio">{{r.Synced}}/{{r.Slots}}</span>
                                 </div>
                                 <div class="l10n-list-badges">
@@ -98,19 +89,17 @@
                             </div>
                         </td>
                         <td class="cell-actions">
-                            <a class="btn btn-sm" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", r.ID, "lang", lang) }}">{{ t("l10nActionEdit", "去翻译") }}</a>
+                            <a class="btn btn-sm" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", r.ID, "lang", lang) }}" t="l10nActionEdit">去翻译</a>
                         </td>
                     </tr>
-                    {{end}}
                 </table>
         {{pagerBar(.Pagination, .ReqPath)}}
     </section>
 
-    {{if .AIAvailable}}
-    <template id="tpl-l10n-ai">
+    <template x-if=".AIAvailable" id="tpl-l10n-ai">
         <div class="l10n-ai-panel">
             <section class="l10n-ai-box" data-sse-zone="/api/translations/ai/progress/stream?projectId={{pid}}" data-sse-event="progress">
-                <h3 class="l10n-ai-box-title">{{ t("l10nAiProgress", "AI 预译进度") }}</h3>
+                <h3 class="l10n-ai-box-title" t="l10nAiProgress">AI 预译进度</h3>
                 <div class="l10n-progress-track" data-sse-progress role="progressbar"
                      aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <span data-sse-progress-fill></span>
@@ -120,36 +109,31 @@
             </section>
             {{canAISettings := canAccess("/api/translations/settings", "POST")}}
             {{canAIBatch := canAccess("/api/translations/ai", "POST")}}
-            {{if canAISettings || canAIBatch}}
-            <section class="l10n-ai-box">
-                <h3 class="l10n-ai-box-title">{{ t("l10nAISettings", "AI 预译") }}</h3>
+            <section x-if="canAISettings || canAIBatch" class="l10n-ai-box">
+                <h3 class="l10n-ai-box-title" t="l10nAISettings">AI 预译</h3>
                 {{if canAISettings}}{{include "components/ai_settings.html" .Setting}}{{end}}
                 {{if canAIBatch}}
                 <form data-write class="action-row l10n-ai-batch-actions" method="post" action="/api/translations/ai" data-write-target="#l10n-op-result" data-write-swap="innerHTML">
                     {{csrfField()}}
                     <p class="form-hint" data-write-status role="status" hidden></p>
-                    <input type="hidden" name="projectId" value="{{pid}}">
-                    <input type="hidden" name="entityType" value="{{etype}}">
-                    <input type="hidden" name="lang" value="{{lang}}">
-                    <input type="hidden" name="q" value="{{.Keyword}}">
+                    <input type="hidden" name="projectId" :value="pid">
+                    <input type="hidden" name="entityType" :value="etype">
+                    <input type="hidden" name="lang" :value="lang">
+                    <input type="hidden" name="q" :value=".Keyword">
                     {{if isset(.Syncs) && len(.Syncs) > 0}}
-                        {{range _, sv := .Syncs}}
-                        <input type="hidden" name="sync" value="{{sv}}">
-                        {{end}}
+                        <input x-for="sv in .Syncs" type="hidden" name="sync" :value="sv">
                     {{else}}
-                        <input type="hidden" name="sync" value="{{.Sync}}">
+                        <input type="hidden" name="sync" :value=".Sync">
                     {{end}}
-                    <input type="hidden" name="draft" value="{{.Draft}}">
+                    <input type="hidden" name="draft" :value=".Draft">
                     <input type="hidden" name="mode" value="batch">
-                    <button type="submit" class="btn btn-sm" name="action" value="enqueue">{{ t("l10nAIBatch", "批量 AI 预译") }}</button>
-                    <button type="submit" class="btn btn-sm" name="action" value="approve">{{ t("l10nAIApprove", "批量审核通过") }}</button>
+                    <button type="submit" class="btn btn-sm" name="action" value="enqueue" t="l10nAIBatch">批量 AI 预译</button>
+                    <button type="submit" class="btn btn-sm" name="action" value="approve" t="l10nAIApprove">批量审核通过</button>
                 </form>
                 <div id="l10n-op-result"></div>
                 {{end}}
             </section>
-            {{end}}
         </div>
     </template>
-    {{end}}
 </div>
 {{end}}

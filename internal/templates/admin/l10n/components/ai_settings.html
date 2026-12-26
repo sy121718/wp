@@ -3,21 +3,19 @@
 <form id="l10n-ai-settings" data-write class="form-stack l10n-ai-settings-form" method="post" action="/api/translations/settings" data-write-target="#l10n-ai-settings" data-write-swap="outerHTML">
     {{csrfField()}}
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <input type="hidden" name="projectId" value="{{.ProjectID}}">
-    <input type="hidden" name="expectedVersion" value="{{.Version}}">
+    <input type="hidden" name="projectId" :value=".ProjectID">
+    <input type="hidden" name="expectedVersion" :value=".Version">
     <label class="form-check">
-        <input type="checkbox" name="autoTranslate" value="1"{{if .AutoTranslate}} checked{{end}}>
+        <input type="checkbox" name="autoTranslate" value="1" :checked=".AutoTranslate">
         {{ t("l10nAutoAI", "保存或发布时自动预译缺译/过期槽位") }}
     </label>
     <div class="form-grid">
-        <input x-field :label='t("l10nPhProvider", "AI 供应商（留空自动选择）")' class="form-input" id="l10n-ai-provider" type="text" name="providerKey" :value='.ProviderKey' :placeholder='t("l10nPhProvider", "AI 供应商（留空自动选择）")' autocomplete="off">
-        <input x-field :label='t("l10nPhModel", "模型（留空自动选择）")' class="form-input" id="l10n-ai-model" type="text" name="model" :value='.Model' :placeholder='t("l10nPhModel", "模型（留空自动选择）")' autocomplete="off">
-        <input x-field :label='t("l10nConcurrency", "并发")' class="form-input" id="l10n-ai-concurrency" type="number" name="maxConcurrency" min="1" max="8" :value='.MaxConcurrency'>
-        <input x-field :label='t("l10nBatchLimit", "单批上限")' class="form-input" id="l10n-ai-batchlimit" type="number" name="batchLimit" min="1" max="100" :value='.BatchLimit'>
+        <input x-field t:label="l10nPhProvider|AI 供应商（留空自动选择）" class="form-input" id="l10n-ai-provider" type="text" name="providerKey" :value='.ProviderKey' t:placeholder="l10nPhProvider|AI 供应商（留空自动选择）" autocomplete="off">
+        <input x-field t:label="l10nPhModel|模型（留空自动选择）" class="form-input" id="l10n-ai-model" type="text" name="model" :value='.Model' t:placeholder="l10nPhModel|模型（留空自动选择）" autocomplete="off">
+        <input x-field t:label="l10nConcurrency|并发" class="form-input" id="l10n-ai-concurrency" type="number" name="maxConcurrency" min="1" max="8" :value='.MaxConcurrency'>
+        <input x-field t:label="l10nBatchLimit|单批上限" class="form-input" id="l10n-ai-batchlimit" type="number" name="batchLimit" min="1" max="100" :value='.BatchLimit'>
     </div>
-    {{if canAccess("/api/translations/settings", "POST")}}
-    <div class="action-row">
-        <button type="submit" class="btn btn-sm">{{ t("l10nSaveAI", "保存设置") }}</button>
+    <div x-if='canAccess("/api/translations/settings", "POST")' class="action-row">
+        <button type="submit" class="btn btn-sm" t="l10nSaveAI">保存设置</button>
     </div>
-    {{end}}
 </form>

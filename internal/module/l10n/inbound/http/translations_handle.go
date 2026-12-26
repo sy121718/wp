@@ -226,15 +226,15 @@ func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) error {
 	}
 	h.attachmentJSON(c, map[string]any{
 		"entityType": data.EntityType, "entityId": data.EntityID, "lang": data.Lang,
-		"slots": exportSlots(data.Rows),
+		"slots": exportSlots(data.Slots.Rows),
 	})
 	return nil
 }
 
 // exportCSV 把槽位导成两列 CSV：路径与当前生效值（无生效值取草稿）。
-func exportCSV(data l10ndto.EditorPageView) string {
+func exportCSV(data l10ndto.EditorFacts) string {
 	lines := []string{"slot_path,text"}
-	for _, row := range data.Rows {
+	for _, row := range data.Slots.Rows {
 		text := row.Approved
 		if text == "" {
 			text = row.Draft
@@ -352,85 +352,17 @@ func (h *Handle) settingView(ctx context.Context, projectID string) l10ndto.Sett
 	}
 }
 
-func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {
+func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorFacts, error) {
 	ctx := c.Request().Context()
 	defaultLang, err := h.defaultLangOf(ctx, req.ProjectID)
 	if err != nil {
-		return l10ndto.EditorPageView{}, err
-	}
-	out := l10ndto.EditorPageView{
-		ProjectID: req.ProjectID, EntityType: req.EntityType,
-		DefaultLang: defaultLang, Lang: req.Lang,
+		return l10ndto.EditorFacts{}, err
 	}
 	langs, err := h.langOptions(ctx, req.ProjectID)
 	if err != nil {
-		return out, err
+		return l10ndto.EditorFacts{}, err
 	}
-	out.Langs = langs
-	if out.Lang == "" {
-		out.Lang = pickDefaultTargetLang(langs, defaultLang)
-	}
-	if req.EntityType == "" {
-		return out, nil
-	}
-	detail, err := h.svc.EntityDetailOf(ctx, req.ProjectID, req.EntityType, req.EntityID, out.Lang)
-	if err != nil {
-		return out, err
-	}
-	out.EntityID = detail.EntityID
-	out.EntityKind = detail.EntityKind
-	out.Lang = detail.Lang
-	out.Title = firstNonEmptyStr(detail.Title, detail.EntityID)
-	out.TypeKey, out.TypeFallb = entityTypeLabelOf(req.EntityType)
-	out.Path = detail.Path
-	memByPath, _ := h.svc.MemoryForSlots(ctx, req.ProjectID, out.Lang, detail.Slots, 5)
-	rows := make([]l10ndto.EditorRow, 0, len(detail.Slots))
-	for _, slot := range detail.Slots {
-		row := l10ndto.EditorRow{
-			Path: slot.Path, Kind: string(slot.Kind), Source: slot.Source,
-			Approved: slot.Approved, ApprovedSource: slot.ApprovedSource,
-			Draft: slot.Draft, DraftEngine: slot.DraftEngine, Version: slot.Version,
-			Missing: slot.Missing, Stale: slot.Stale, Synced: slot.Synced, DraftStale: slot.DraftStale,
-			Suggestions: memByPath[slot.Path],
-		}
-		rows = append(rows, row)
-	}
-	out.Rows = rows
-	return out, nil
-}
-
-// entityTypeLabelOf 把实体类型翻成中文名：编辑页标题不该出现 article_category 这种机器名。
-func entityTypeLabelOf(entityType string) (key, fallback string) {
-	switch entityType {
-	case "article":
-		return "l10nEntArticle", "文章"
-	case "article_category":
-		return "l10nEntArtCat", "文章分类"
-	case "product":
-		return "l10nEntProduct", "商品"
-	case "category":
-		return "l10nTypeCat", "商品分类"
-	case "page":
-		return "l10nEntPage", "页面"
-	case "block":
-		return "l10nEntBlock", "区块"
-	case "collection":
-		return "l10nEntCollect", "集合"
-	case "navigation":
-		return "l10nTypeNav", "导航"
-	default:
-		return "", entityType
-	}
-}
-
-// firstNonEmptyStr 交第一个非空串，用于标题兜底。
-func firstNonEmptyStr(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
+	return h.svc.Editor(ctx, req, defaultLang, langs)
 }
 
 func (h *Handle) projectOptions(ctx context.Context) ([]l10ncontract.ProjectOption, error) {

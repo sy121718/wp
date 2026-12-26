@@ -73,15 +73,15 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 	router.GET("/admin/translations/slots",
 		pageview.Slot("admin/l10n/components/slot_list", pageview.RenderFragment),
 		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.EditorPageView{
+			pageview.Render(c, l10ndto.EditorFacts{
 				ProjectID: "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
-				Rows: []l10ndto.EditorRow{
+				Slots: l10ndto.EditorSlots{Rows: []l10ndto.EditorRow{
 					{Path: "settings/seo/title", Kind: "plain", Source: "pageTitle", Version: 1, Missing: true},
 					{Path: "root/hd1/props/text", Kind: "text", Source: "aboutUs", Approved: "About us", Version: 2, Synced: true},
 					{Path: "route/slug", Kind: "slug", Source: "about", Approved: "about-us", Version: 3, Synced: true},
 					// html 槽位曾经因为 block 位置传参把整页打成 500，这里必须真实渲染一遍。
 					{Path: "root/hd1/props/html", Kind: "html", Source: "<p>aboutUs</p>", Draft: "<p>About us</p>", Version: 4, Missing: true},
-				},
+				}, Synced: 2, Todo: 2},
 			})
 		})
 	rec := httptest.NewRecorder()
@@ -109,11 +109,11 @@ func TestSlotListPrefersDraftOverApproved(t *testing.T) {
 	router.GET("/admin/translations/slots",
 		pageview.Slot("admin/l10n/components/slot_list", pageview.RenderFragment),
 		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.EditorPageView{
+			pageview.Render(c, l10ndto.EditorFacts{
 				ProjectID: "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
-				Rows: []l10ndto.EditorRow{
+				Slots: l10ndto.EditorSlots{Rows: []l10ndto.EditorRow{
 					{Path: "title", Kind: "plain", Source: "标题", Approved: "OLD_APPROVED", Draft: "NEW_DRAFT", Version: 2},
-				},
+				}, Todo: 1},
 			})
 		})
 	rec := httptest.NewRecorder()
@@ -167,9 +167,9 @@ func TestTranslationEditorNavigationBackLinkIncludesKind(t *testing.T) {
 	router.GET("/admin/translations/edit",
 		pageview.Slot("admin/l10n/translation_editor", pageview.RenderPage),
 		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.EditorPageView{
+			pageview.Render(c, l10ndto.EditorFacts{
 				ProjectID: "p1", EntityType: "navigation", EntityID: "nav-1", EntityKind: "footer",
-				DefaultLang: "zh-CN", Lang: "en-US", Langs: []string{"zh-CN", "en-US"},
+				DefaultLang: "zh-CN", Lang: "en-US", TargetLangs: []string{"en-US"},
 				Title: "About",
 			})
 		})

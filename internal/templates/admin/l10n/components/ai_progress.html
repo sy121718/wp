@@ -7,8 +7,7 @@
 <div class="l10n-progress-facts">
     <div class="form-hint">{{ t("l10nAiSum", "已完成 / 总数") }}：<strong>{{.Finished}}</strong> / {{.Total}}</div>
     <ul class="l10n-progress-status">
-        {{range _, row := .Rows}}
-        <li>
+        <li x-for="row in .Rows">
             <template x-switch="row.Status">
                 <template x-case="pending">{{ t("aiJobReady", "待开始") }}</template>
                 <template x-case="running">{{ t("aiJobRunning", "运行中") }}</template>
@@ -19,13 +18,12 @@
             </template>
             <strong>{{row.Count}}</strong>
         </li>
-        {{end}}
     </ul>
-    {{if .HasOldest}}<div class="form-hint">{{ t("l10nAiOldest", "最早开始") }}：{{ dateTime(.Oldest) }}</div>{{end}}
+    <div x-if=".HasOldest" class="form-hint">{{ t("l10nAiOldest", "最早开始") }}：{{ dateTime(.Oldest) }}</div>
     {{if len(.Failed) > 0}}
-    <div class="form-hint">{{ t("l10nAiFailures", "失败原因") }}</div>
+    <div class="form-hint" t="l10nAiFailures">失败原因</div>
     <ul class="l10n-progress-status">
-        {{range _, f := .Failed}}<li><span>{{ t(f.ErrorKey, t("wbStError", "操作失败")) }}</span> <strong>{{f.Count}}</strong></li>{{end}}
+        <li x-for="f in .Failed"><span>{{ t(f.ErrorKey, t("wbStError", "操作失败")) }}</span> <strong>{{f.Count}}</strong></li>
     </ul>
     {{end}}
 </div>

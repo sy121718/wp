@@ -1,6 +1,7 @@
 package templates
 
 import (
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"strings"
 	"testing"
 )
@@ -14,11 +15,11 @@ func TestL10nSlotListRendersRichTextSlot(t *testing.T) {
 		"EntityType": "article",
 		"EntityID":   "a1",
 		"Lang":       "en-US",
-		"Rows": []l10nTestSlot{
+		"Slots": l10ncontract.EditorSlots{Synced: 1, Todo: 2, Rows: []l10ncontract.EditorSlot{
 			{Path: "title", Kind: "plain", Source: "夏季新品", Approved: "Summer picks", Version: 2, Synced: true},
 			{Path: "body", Kind: "html", Source: "<p>正文</p>", Draft: "<p>Body</p>", DraftEngine: "ai", Version: 2, Missing: true},
 			{Path: "route/slug", Kind: "slug", Source: "about-us", Version: 2, Missing: true},
-		},
+		}},
 		"canAccess": func(path string, method ...string) bool {
 			return len(method) > 0 && method[0] == "POST" &&
 				(path == "/api/translations/ai" || path == "/api/translations/save" || path == "/api/translations/save-batch")

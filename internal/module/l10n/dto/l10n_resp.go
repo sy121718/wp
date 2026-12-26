@@ -115,21 +115,18 @@ type EditorRow struct {
 	Suggestions    []Suggestion
 }
 
-// EditorPageView 是翻译工作台的渲染事实。
-type EditorPageView struct {
-	ProjectID  string
-	EntityType string
-	EntityID   string
-	// TypeKey / TypeFallb 是实体类型的中文名（key + 中文兜底），模板取词即可。
-	TypeKey     string
-	TypeFallb   string
-	EntityKind  string
-	Title       string
-	Path        string
-	DefaultLang string
-	Lang        string
-	Langs       []string
-	Rows        []EditorRow
+// EditorSlots 汇总同一批槽位及其同步状态。
+type EditorSlots struct {
+	Rows         []EditorRow
+	Synced, Todo int
+}
+
+// EditorFacts 是翻译实体与目标语种下的槽位事实。
+type EditorFacts struct {
+	ProjectID, EntityType, EntityID, EntityKind string
+	Title, Path, DefaultLang, Lang              string
+	TargetLangs                                 []string
+	Slots                                       EditorSlots
 }
 
 // ImportResult 是导入回执：写入的槽位数。

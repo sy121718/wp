@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -83,31 +82,6 @@ func (h *Handle) fillL10nSlots(ctx context.Context, resp *workbenchdto.Inspector
 	}
 	resp.L10nEnabled = true
 	resp.ProjectID, resp.EntityType, resp.EntityID, resp.Lang = projectID, entityType, entityID, lang
-	resp.Rows = l10nSlotViews(slots)
+	resp.Slots = slots
 	return nil
-}
-
-// l10nSlotViews 把 l10n 读口事实投影成检查器渲染数据。
-func l10nSlotViews(slots []l10ncontract.EditorSlot) []workbenchdto.L10nSlotView {
-	out := make([]workbenchdto.L10nSlotView, 0, len(slots))
-	for _, slot := range slots {
-		var suggestions []workbenchdto.L10nSuggestion
-		if len(slot.Suggestions) > 0 {
-			suggestions = make([]workbenchdto.L10nSuggestion, 0, len(slot.Suggestions))
-			for _, sg := range slot.Suggestions {
-				suggestions = append(suggestions, workbenchdto.L10nSuggestion{
-					SourceText: sg.SourceText,
-					Text:       sg.Text,
-				})
-			}
-		}
-		out = append(out, workbenchdto.L10nSlotView{
-			Path: slot.Path, Kind: slot.Kind, Source: slot.Source, Approved: slot.Approved,
-			ApprovedSource: slot.ApprovedSource,
-			Draft:          slot.Draft, DraftEngine: slot.DraftEngine, Version: slot.Version, Missing: slot.Missing,
-			Stale: slot.Stale, Synced: slot.Synced, DraftStale: slot.DraftStale,
-			Suggestions: suggestions,
-		})
-	}
-	return out
 }

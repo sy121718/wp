@@ -1,5 +1,7 @@
 package workbenchdto
 
+import l10ncontract "go_wp/internal/module/l10n/contract"
+
 // OutlineTreeResp 是结构树片段的渲染数据：节点事实归 Go，DOM 与取词归 Jet 模板。
 type OutlineTreeResp struct {
 	Nodes any
@@ -18,29 +20,5 @@ type InspectorPanelResp struct {
 	EntityType  string
 	EntityID    string
 	Lang        string
-	Rows        []L10nSlotView
-}
-
-// L10nSlotView 是检查器里一条本地化槽位的事实（原文 + 译文 + 版本）。
-type L10nSlotView struct {
-	Path           string
-	Kind           string
-	Source         string
-	Approved       string
-	ApprovedSource string
-	Draft          string
-	DraftEngine    string
-	Version        int64
-	Missing        bool
-	Stale          bool
-	Synced         bool
-	DraftStale     bool
-	// Suggestions 是翻译记忆建议：工作台侧不预先请求候选，模板按空集合隐藏该按钮。
-	Suggestions []L10nSuggestion
-}
-
-// L10nSuggestion 是翻译记忆建议的一条事实（与翻译中心同形）。
-type L10nSuggestion struct {
-	SourceText string
-	Text       string
+	Slots       l10ncontract.EditorSlots
 }

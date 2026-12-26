@@ -59,35 +59,13 @@ type RouteReader interface {
 	RoutesFor(ctx context.Context, projectID string, ref l10n.EntityRef, defaultPath string, langs []string) ([]publish.RouteEntry, error)
 }
 
-// EditorSlot 是编辑期一个槽位的完整事实：主语言原文、已生效译文、草稿与版本。
-// 与翻译中心的 SlotView 同源，供就地编辑（工作台检查器、CMS 编辑页）读取。
-type EditorSlot struct {
-	Path           string
-	Kind           string
-	Source         string
-	Approved       string
-	ApprovedSource string
-	Draft          string
-	DraftEngine    string
-	Version        int64
-	Missing        bool
-	Stale          bool
-	Synced         bool
-	DraftStale     bool
-	// Suggestions 是翻译记忆里与当前主语言原文同语的已生效译文（最多一条），
-	// 供编辑页「套用记忆」按钮与提示使用。
-	Suggestions []MemorySuggestion
-}
-
-// MemorySuggestion 是翻译记忆的一条建议：同源文的已审译文。
-type MemorySuggestion struct {
-	SourceText string
-	Text       string
-}
+type EditorSlots = l10ndto.EditorSlots
+type EditorSlot = l10ndto.EditorRow
+type MemorySuggestion = l10ndto.Suggestion
 
 // SlotReader 由 l10n 模块实现：读某实体在某语种下的全部槽位事实（含归属校验）。
 type SlotReader interface {
-	EditorSlots(ctx context.Context, projectID, entityType, entityID, lang string) ([]EditorSlot, error)
+	EditorSlots(ctx context.Context, projectID, entityType, entityID, lang string) (EditorSlots, error)
 }
 
 // EditFacts 是编辑页/工作台共用的本地化编辑事实：语种清单 + 当前语种槽位。
@@ -101,7 +79,7 @@ type EditFacts struct {
 	Lang        string
 	// Localized 表示当前语种不是工程主语言：编辑页据此锁定非本地化字段。
 	Localized bool
-	Rows      []EditorSlot
+	Slots     EditorSlots
 }
 
 // EditReader 由 l10n 模块实现：一次给出编辑页所需的语种清单与槽位事实。

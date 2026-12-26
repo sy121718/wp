@@ -1,6 +1,7 @@
 package templates_test
 
 import (
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -30,9 +31,9 @@ func TestInspectorPanelRendersL10nSlots(t *testing.T) {
 			NodeID: "hd1", NodeType: "core.heading",
 			L10nEnabled: true,
 			ProjectID:   "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
-			Rows: []workbenchdto.L10nSlotView{
+			Slots: l10ncontract.EditorSlots{Synced: 1, Rows: []l10ncontract.EditorSlot{
 				{Path: "node/hd1/props/text", Kind: "plain", Source: "aboutUs", Approved: "About us", Version: 2, Synced: true},
-			},
+			}},
 		})
 	})
 	rec := httptest.NewRecorder()

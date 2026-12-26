@@ -1,6 +1,7 @@
 package templates
 
 import (
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"strings"
 	"testing"
 )
@@ -12,36 +13,14 @@ type l10nTestScore struct {
 	Grade string
 }
 
-// l10nTestSlot 复刻一枚译文槽位的渲染事实。
-type l10nTestSlot struct {
-	Path, Kind, Source, Approved, ApprovedSource, Draft, DraftEngine string
-	Version                                                          int64
-	Missing, Stale, Synced, DraftStale                               bool
-	Suggestions                                                      []l10nTestSuggestion
-}
-
-// l10nTestSuggestion 复刻翻译记忆建议的渲染事实。
-type l10nTestSuggestion struct {
-	SourceText, Text string
-}
-
-// l10nTestFacts 复刻编辑页语种与槽位事实（与 l10ncontract.EditFacts 同形）。
-type l10nTestFacts struct {
-	ProjectID, EntityType, EntityID string
-	Langs                           []string
-	DefaultLang, Lang               string
-	Localized                       bool
-	Rows                            []l10nTestSlot
-}
-
-func l10nEditorFacts(localized bool) l10nTestFacts {
-	return l10nTestFacts{
+func l10nEditorFacts(localized bool) l10ncontract.EditFacts {
+	return l10ncontract.EditFacts{
 		ProjectID: "pr1", EntityType: "article", EntityID: "a1", Lang: "en-US",
 		DefaultLang: "zh-CN", Langs: []string{"zh-CN", "en-US"}, Localized: localized,
-		Rows: []l10nTestSlot{{
+		Slots: l10ncontract.EditorSlots{Synced: 1, Rows: []l10ncontract.EditorSlot{{
 			Path: "title", Kind: "plain", Source: "夏季新品", Approved: "Summer picks",
 			ApprovedSource: "夏季新品", Version: 3, Synced: true,
-		}},
+		}}},
 	}
 }
 
