@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 
 	pagecontract "go_wp/internal/module/page/contract"
@@ -183,14 +184,26 @@ func TestSeoScorePreservesSharedAlgorithmWithoutPresentationFields(t *testing.T)
 	}
 	for i, section := range want.Sections {
 		got := out.Sections[i]
-		if got.Key != section.Key || got.Score != section.Score || got.Max != section.Max || got.Weight != section.Weight || got.Percent != section.Percent || len(got.Checks) != len(section.Checks) {
+		if got.Key != section.Key || got.Score != section.Score || got.Max != section.Max || got.Weight != section.Weight || got.Percent != section.Percent {
 			t.Fatalf("维度事实漂移：%+v vs %+v", got, section)
 		}
-		for j, check := range section.Checks {
-			if got.Checks[j] != (SeoScoreCheck{Key: check.Key, Score: check.Score, Max: check.Max, Skipped: check.Skipped}) {
-				t.Fatalf("检查项事实漂移：%+v vs %+v", got.Checks[j], check)
+		var issues []SeoScoreIssue
+		for _, check := range section.Checks {
+			if check.Skipped || check.Score >= check.Max {
+				continue
 			}
+			issues = append(issues, SeoScoreIssue{Key: check.Key, Score: check.Score, Max: check.Max})
 		}
+		if !slices.Equal(got.Issues, issues) {
+			t.Fatalf("问题列表漂移：%+v vs %+v", got.Issues, issues)
+		}
+	}
+}
+
+func TestSeoIssuesKeepOnlyDeductions(t *testing.T) {
+	got := seoIssues([]scoring.CheckResult{{Key: "skip", Skipped: true, Max: 5}, {Key: "full", Score: 5, Max: 5}, {Key: "zero"}, {Key: "partial", Score: 3, Max: 5}, {Key: "missing", Max: 5}})
+	if !slices.Equal(got, []SeoScoreIssue{{Key: "partial", Score: 3, Max: 5}, {Key: "missing", Max: 5}}) {
+		t.Fatalf("未达标项目错误：%+v", got)
 	}
 }
 

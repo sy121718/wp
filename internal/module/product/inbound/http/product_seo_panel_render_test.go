@@ -17,7 +17,7 @@ func TestProductSEOHTMLRendersFacts(t *testing.T) {
 				EntityID: "p1", EntityType: "product", ProjectID: "proj-1", Total: 91, ProfileType: tc.profile,
 				Title: "<script>bad()</script>", URL: "/a", Description: "说明",
 				Sections: []productservice.SeoScoreSection{{Key: "title", Score: 3, Max: 10, Percent: 30, Weight: 0.1234,
-					Checks: []productservice.SeoScoreCheck{{Key: "title_present", Score: 3, Max: 5}, {Key: "title_length", Score: 0, Max: 5, Skipped: true}, {Key: "meta_length", Score: 5, Max: 5}}}},
+					Issues: []productservice.SeoScoreIssue{{Key: "title_present", Score: 3, Max: 5}}}},
 				Duplicates: []productservice.SeoTitleDuplicate{{ID: "p2", Kind: "product", Title: "<img onerror=bad()>", Path: "/b"}},
 				Coverage:   productservice.SeoTitleCoverage{Omitted: []productservice.SeoTitleOmission{{Source: "article", Reason: "project_filter_unavailable"}}},
 			}

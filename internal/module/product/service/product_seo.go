@@ -79,10 +79,7 @@ func SeoScore(ctx context.Context, r ProductReadPort, insts SeoInstancePathReade
 	}
 	for _, section := range score.Sections {
 		fact := SeoScoreSection{Key: section.Key, Score: section.Score, Max: section.Max,
-			Weight: section.Weight, Percent: section.Percent, Checks: make([]SeoScoreCheck, 0, len(section.Checks))}
-		for _, check := range section.Checks {
-			fact.Checks = append(fact.Checks, SeoScoreCheck{Key: check.Key, Score: check.Score, Max: check.Max, Skipped: check.Skipped})
-		}
+			Weight: section.Weight, Percent: section.Percent, Issues: seoIssues(section.Checks)}
 		out.Sections = append(out.Sections, fact)
 	}
 	for _, duplicate := range scoring.DuplicateTitles(out.Title, index, input.SelfID) {
@@ -412,15 +409,23 @@ type SeoScoreSection struct {
 	Max     int
 	Weight  float64
 	Percent int
-	Checks  []SeoScoreCheck
+	Issues  []SeoScoreIssue
 }
 
-// SeoScoreCheck 保存检查项的得分及是否跳过。
-type SeoScoreCheck struct {
-	Key     string
-	Score   int
-	Max     int
-	Skipped bool
+// seoIssues 保留共享评分器计入扣分的检查项，按原检查顺序交付。
+func seoIssues(checks []scoring.CheckResult) []SeoScoreIssue {
+	var issues []SeoScoreIssue
+	for _, check := range checks {
+		if !check.Skipped && check.Score < check.Max {
+			issues = append(issues, SeoScoreIssue{Key: check.Key, Score: check.Score, Max: check.Max})
+		}
+	}
+	return issues
+}
+
+type SeoScoreIssue struct {
+	Key        string
+	Score, Max int
 }
 
 // SeoTitleDuplicate 标识同工程内标题重复的实体。

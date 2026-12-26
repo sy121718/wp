@@ -671,6 +671,7 @@ type CatalogListing struct {
 }
 
 type CatalogItem struct {
+	NextStatus string
 	*productdto.ProductResp
 	CategoryName, BrandName string
 	AdditionalCategories    int
@@ -712,6 +713,12 @@ func MatchCatalog(result *productdto.ProductListResp, q *productdto.ListReq, cat
 			continue
 		}
 		item := CatalogItem{ProductResp: p, BrandName: brandNames[p.BrandID]}
+		switch p.Status {
+		case productenums.StatusPublished:
+			item.NextStatus = productenums.StatusArchived
+		case productenums.StatusDraft, productenums.StatusArchived:
+			item.NextStatus = productenums.StatusPublished
+		}
 		first := len(categories)
 		for _, id := range p.CategoryIDs {
 			i, ok := catOrder[id]

@@ -285,10 +285,10 @@
                     <td x-row-actions>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
-                        {{if p.Status == "published"}}
+                        {{if p.NextStatus == "archived"}}
                         <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
                                 t:data-confirm="pRowArchAsk|下架该商品？" t="pRowArch">下架</button>
-                        {{else}}
+                        {{else if p.NextStatus == "published"}}
                         <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
                                 t:data-confirm="pRowPubAsk|上架该商品？未配置 SKU 的会被拒绝。" t="pRowPub">上架</button>
                         {{end}}
@@ -325,16 +325,12 @@
        提交时由原生表单脚本处理按钮上的 data-confirm。 *}
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{if canUpdate}}
+        {{if canUpdate && p.NextStatus != ""}}
         <form id="product-st-{{p.ID}}" data-write method="post" action="/admin/products/status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-reload class="hidden-form">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="p.ID">
-            {{if p.Status == "published"}}
-            <input type="hidden" name="status" value="archived">
-            {{else}}
-            <input type="hidden" name="status" value="published">
-            {{end}}
+            <input type="hidden" name="status" :value="p.NextStatus">
         </form>
         {{end}}
         {{if canDelete}}
