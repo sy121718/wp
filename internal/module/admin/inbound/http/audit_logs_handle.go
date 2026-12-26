@@ -2,12 +2,9 @@ package adminhttp
 
 import (
 	"context"
-	"net/http"
 
 	admindto "go_wp/internal/module/admin/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -62,21 +59,5 @@ func (h *Handle) AuditLogsExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := writeAuditExport(c.Writer(), format, cols, items); err != nil {
-		if !c.Written() {
-			export.ClearDownloadHeaders(c.Writer())
-			return nil, err
-		}
-		logger.Scene("admin").Error(err, "导出操作日志响应写入失败")
-		return nil, response.ErrHandled
-	}
-	return nil, response.ErrHandled
-}
-
-func writeAuditExport(w http.ResponseWriter, format string, cols []export.Column[admindto.AuditLogItem], items []admindto.AuditLogItem) error {
-	export.SetDownloadHeaders(w, "audit-logs", format)
-	if format == export.FormatJSON {
-		return export.WriteJSON(w, cols, items)
-	}
-	return export.WriteXLSX(w, "操作日志", cols, items)
+	return export.Serve(c, "admin", "audit-logs", "操作日志", format, cols, items)
 }

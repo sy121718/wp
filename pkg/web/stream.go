@@ -3,6 +3,7 @@ package web
 import (
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -47,6 +48,70 @@ func (r dataResult) Render(c *Ctx) error {
 	c.Header().Set("Content-Length", strconv.Itoa(len(r.body)))
 	c.Writer().WriteHeader(http.StatusOK)
 	_, err := c.Writer().Write(r.body)
+	return err
+}
+
+// Attachment 写出带 RFC 5987 文件名与 nosniff 保护的字节附件下载响应。
+func Attachment(filename, contentType string, body []byte) Result {
+	return attachmentResult{filename: filename, contentType: contentType, body: body}
+}
+
+type attachmentResult struct {
+	filename    string
+	contentType string
+	body        []byte
+}
+
+func (r attachmentResult) Render(c *Ctx) error {
+	cleaned := strings.Map(func(ch rune) rune {
+		if ch < 0x20 || ch == 0x7f || ch == '"' || ch == '\\' || ch == '/' || ch == ':' || ch == '*' || ch == '?' || ch == '<' || ch == '>' || ch == '|' {
+			return '_'
+		}
+		return ch
+	}, strings.TrimSpace(r.filename))
+	if cleaned == "" {
+		cleaned = "download"
+	}
+	asciiFallback := strings.Map(func(ch rune) rune {
+		if ch >= 0x20 && ch <= 0x7e && ch != '"' && ch != '\\' {
+			return ch
+		}
+		return '_'
+	}, cleaned)
+	if strings.Trim(asciiFallback, "._") == "" {
+		asciiFallback = "download"
+	}
+	if r.contentType != "" {
+		c.Header().Set("Content-Type", r.contentType)
+	}
+	c.Header().Set("Content-Disposition", `attachment; filename="`+asciiFallback+`"; filename*=UTF-8''`+url.PathEscape(cleaned))
+	c.Header().Set("X-Content-Type-Options", "nosniff")
+	c.Header().Set("Content-Length", strconv.Itoa(len(r.body)))
+	c.WriteHeader(http.StatusOK)
+	_, err := c.Writer().Write(r.body)
+	return err
+}
+
+// Text 写出指定状态码的纯文本响应。
+func Text(status int, text string) Result {
+	return textResult{status: status, text: text}
+}
+
+type textResult struct {
+	status int
+	text   string
+}
+
+func (r textResult) Render(c *Ctx) error {
+	status := r.status
+	if status <= 0 {
+		status = http.StatusOK
+	}
+	body := []byte(r.text)
+	c.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	c.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	c.WriteHeader(status)
+	_, err := c.Writer().Write(body)
 	return err
 }
 
@@ -158,7 +223,7 @@ type sseResult struct{ fn func(w SSEWriter) error }
 func (r sseResult) Render(c *Ctx) error {
 	h := c.Header()
 	h.Set("Content-Type", "text/event-stream; charset=utf-8")
-	h.Set("Cache-Control", "no-cache")
+	SetNoCache(h)
 	h.Set("Connection", "keep-alive")
 	h.Set("X-Accel-Buffering", "no")
 	c.Writer().WriteHeader(http.StatusOK)

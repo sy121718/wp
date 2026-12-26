@@ -56,7 +56,7 @@ func (m *Module) Setup() {
 	api := p.API.Group("/translations").Scene(translationErrScene)
 
 	api.JSON().GET("/list", h.TranslationsListJSON)
-	api.GET("/export", h.TranslationsExport)
+	api.GET("/export", web.NoStore, h.TranslationsExport)
 	api.Fragment().POST("/save", h.TranslationsWrite)
 	api.Fragment().POST("/save-batch", h.TranslationsBatchWrite)
 	api.Fragment().POST("/import", h.TranslationsImport)
@@ -73,7 +73,7 @@ func (m *Module) Setup() {
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
 	progress.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
 	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
-		mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
+		web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
 
 	if p.AdminPages == nil {
 		return

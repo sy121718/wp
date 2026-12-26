@@ -90,7 +90,10 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 	if router == nil || svc == nil {
 		return
 	}
-	publicAPI := router.Scene(orderErrScene).Group("/api/site/orders", middleware...)
+	publicMW := make([]web.Middleware, 0, len(middleware)+1)
+	publicMW = append(publicMW, web.NoStore)
+	publicMW = append(publicMW, middleware...)
+	publicAPI := router.Scene(orderErrScene).Group("/api/site/orders", publicMW...)
 	h := &PublicHandle{svc: svc}
 	read := publicAPI.JSON().Group("", mw.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	read.GET("", h.VisitorList)
@@ -223,6 +226,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.PageAuthz("/admin/orders"),
 		orderPages.OrdersPage).Name("admin.order.index")
 	pages.GET("/orders/export",
+		web.NoStore,
 		mw.PageAuthz("/api/order/export"),
 		orderPages.OrdersExport).Name("admin.order.export")
 	pages.GET("/my/orders",

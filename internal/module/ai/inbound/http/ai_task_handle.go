@@ -128,7 +128,7 @@ func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 	}
 
 	c.SetHeader("Content-Type", "text/event-stream")
-	c.SetHeader("Cache-Control", "no-cache")
+	web.SetNoCache(c.Header())
 	c.SetHeader("X-Accel-Buffering", "no")
 	w := c.Writer()
 	flusher, _ := w.(http.Flusher)

@@ -147,8 +147,8 @@ func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) error {
 	return nil
 }
 
-func (h *themeAdminHandle) ThemeRedirect(c *web.Ctx) {
-	c.Redirect(http.StatusMovedPermanently, "/admin/themes")
+func (h *themeAdminHandle) ThemeRedirect(c *web.Ctx) (web.Result, error) {
+	return web.Redirect(http.StatusMovedPermanently, "/admin/themes"), nil
 }
 
 func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
@@ -165,9 +165,7 @@ func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
 		filename = "theme"
 	}
 	filename = strings.NewReplacer("/", "-", "\\", "-", "\"", "", "\n", "", "\r", "").Replace(filename)
-	c.SetHeader("Content-Disposition", `attachment; filename="theme-`+filename+`.json"`)
-	c.Bytes(http.StatusOK, "application/json; charset=utf-8", settings)
-	return nil, nil
+	return web.Attachment("theme-"+filename+".json", "application/json; charset=utf-8", settings), nil
 }
 
 func (h *themeAdminHandle) ImportTheme(c *web.Ctx) error {

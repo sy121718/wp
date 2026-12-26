@@ -3,7 +3,6 @@ package presentationhttp
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -158,7 +157,5 @@ func (h *Handle) FormInboxExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.SetHeader("Content-Disposition", "attachment; filename=form-inbox.csv")
-	c.Bytes(http.StatusOK, "text/csv; charset=utf-8", data)
-	return nil, nil
+	return web.Attachment("form-inbox.csv", "text/csv; charset=utf-8", data), nil
 }

@@ -91,8 +91,8 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 	group.POST("/category/update", handle.CategoryUpdate)
 	group.POST("/category/delete", handle.CategoryDelete)
 
-	group.GET("/download", mw.NoWriteTimeout, handle.Download)
-	group.GET("/download/batch", mw.NoWriteTimeout, handle.DownloadBatch)
+	group.GET("/download", web.NoStore, mw.NoWriteTimeout, handle.Download)
+	group.GET("/download/batch", web.NoStore, mw.NoWriteTimeout, handle.DownloadBatch)
 	group.POST("/variants/generate", handle.GenerateVariants).OnSuccess(mediaenums.MsgSuccess)
 }
 

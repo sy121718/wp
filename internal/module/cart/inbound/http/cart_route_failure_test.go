@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	cartservice "go_wp/internal/module/cart/service"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -28,5 +30,21 @@ func TestCartPublicAddRejectsNonFormBodyAsParamError(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"code":400`) {
 		t.Fatalf("响应体应保留真实状态码：%s", rec.Body.String())
+	}
+}
+
+func TestCartPublicViewRouteHasNoStore(t *testing.T) {
+	engine := web.New(nil)
+	view.InstallOnRouter(engine)
+	m := &CartModule{
+		Service: &cartservice.Service{},
+		Deps:    CartDeps{Platform: &platform.Platform{Router: engine}},
+	}
+	m.Setup()
+
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/cart", nil))
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("GET /api/site/cart Cache-Control = %q，期望 no-store（status=%d）", got, rec.Code)
 	}
 }

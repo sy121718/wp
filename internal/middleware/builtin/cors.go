@@ -94,7 +94,7 @@ func originAllowedByPolicy(origin string, allowedOrigins []string, allowAny, ref
 
 func setCORSHeaders(c *web.Ctx, origin string, config CORSConfig) {
 	c.SetHeader("Access-Control-Allow-Origin", origin)
-	c.Writer().Header().Add("Vary", "Origin")
+	web.AddVary(c.Header(), "Origin")
 	c.SetHeader("Access-Control-Allow-Methods", strings.Join(config.AllowedMethods, ", "))
 	c.SetHeader("Access-Control-Allow-Headers", strings.Join(config.AllowedHeaders, ", "))
 	c.SetHeader("Access-Control-Allow-Credentials", "true")

@@ -3,12 +3,10 @@ package producthttp
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -59,17 +57,6 @@ func productExportColumns() []export.Column[productExportRow] {
 	}
 }
 
-func requestOrigin(r *http.Request) string {
-	if r == nil || strings.TrimSpace(r.Host) == "" {
-		return ""
-	}
-	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-	return scheme + "://" + r.Host
-}
-
 func absImageURL(origin, raw string) string {
 	u := strings.TrimSpace(raw)
 	if u == "" || strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") || origin == "" {
@@ -87,14 +74,11 @@ func (h *ProductHandle) ProductsExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	format, cols, projectID, rows, err := h.prepareProductsExport(c.Context(), requestOrigin(c.Request()), req)
+	format, cols, projectID, rows, err := h.prepareProductsExport(c.Context(), c.RequestOrigin(), req)
 	if err != nil {
 		return nil, err
 	}
-	if err := writeProductsExport(c.Writer(), projectID, format, cols, rows); err != nil {
-		return nil, err
-	}
-	return nil, response.ErrHandled
+	return export.Serve(c, "product", fmt.Sprintf("products-%s", projectID[:min(8, len(projectID))]), "商品", format, cols, rows)
 }
 
 func (h *ProductHandle) prepareProductsExport(ctx context.Context, origin string, req *productdto.ProductExportReq) (string, []export.Column[productExportRow], string, []productExportRow, error) {
@@ -213,14 +197,6 @@ func buildProductExportRow(item *productdto.ProductResp, origin string, catMap, 
 		Item: item, Categories: strings.Join(cats, ", "), Brand: brandMap[item.BrandID],
 		Tags: strings.Join(tgs, ", "), Images: imgs, MainImage: mainImg,
 	}
-}
-
-func writeProductsExport(w http.ResponseWriter, projectID, format string, cols []export.Column[productExportRow], rows []productExportRow) error {
-	export.SetDownloadHeaders(w, fmt.Sprintf("products-%s", projectID[:min(8, len(projectID))]), format)
-	if format == export.FormatJSON {
-		return export.WriteJSON(w, cols, rows)
-	}
-	return export.WriteXLSX(w, "商品", cols, rows)
 }
 
 func cleanQueryIDs(raw []string) []string {

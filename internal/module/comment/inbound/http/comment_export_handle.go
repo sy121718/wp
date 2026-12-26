@@ -3,14 +3,11 @@ package commenthttp
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	commentdto "go_wp/internal/module/comment/dto"
 	commentservice "go_wp/internal/module/comment/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -59,15 +56,14 @@ func (h *Handle) CommentsExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := writeCommentsExport(c.Writer(), selected, format, cols, rows); err != nil {
-		if !c.Written() {
-			export.ClearDownloadHeaders(c.Writer())
-			return nil, err
-		}
-		logger.Scene("comment").Error(err, "导出评论响应写入失败")
-		return nil, response.ErrHandled
+	prefix := selected
+	if len(prefix) > 8 {
+		prefix = prefix[:8]
 	}
-	return nil, response.ErrHandled
+	if prefix == "" {
+		prefix = "all"
+	}
+	return export.Serve(c, "comment", fmt.Sprintf("comments-%s", prefix), "评论", format, cols, rows)
 }
 
 func (h *Handle) prepareCommentsExport(
@@ -94,23 +90,4 @@ func (h *Handle) prepareCommentsExport(
 		return "", nil, "", nil, err
 	}
 	return format, cols, selected, rows, nil
-}
-
-func writeCommentsExport(w http.ResponseWriter, selected, format string, cols []export.Column[commentdto.AdminItem], rows []commentdto.AdminItem) error {
-	prefix := selected
-	if len(prefix) > 8 {
-		prefix = prefix[:8]
-	}
-	if prefix == "" {
-		prefix = "all"
-	}
-	export.SetDownloadHeaders(w, fmt.Sprintf("comments-%s", prefix), format)
-	switch format {
-	case export.FormatJSON:
-		return export.WriteJSON(w, cols, rows)
-	case export.FormatCSV:
-		return export.WriteCSV(w, cols, rows)
-	default:
-		return export.WriteXLSX(w, "评论", cols, rows)
-	}
 }

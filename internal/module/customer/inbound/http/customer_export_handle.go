@@ -1,13 +1,10 @@
 package customerhttp
 
 import (
-	"net/http"
-
 	customerdto "go_wp/internal/module/customer/dto"
 	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -46,23 +43,5 @@ func (h *CustomerHandle) CustomersExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, writeCustomerDownload(c.Writer(), format, cols, rows)
-}
-
-// writeCustomerDownload 只负责独立文件响应的媒体类型和字节流。
-func writeCustomerDownload(w http.ResponseWriter, format string, cols []export.Column[*usercontract.CustomerResp], rows []*usercontract.CustomerResp) error {
-	var err error
-	export.SetDownloadHeaders(w, "customers", format)
-	switch format {
-	case export.FormatJSON:
-		err = export.WriteJSON(w, cols, rows)
-	case export.FormatCSV:
-		err = export.WriteCSV(w, cols, rows)
-	default:
-		err = export.WriteXLSX(w, "客户", cols, rows)
-	}
-	if err != nil {
-		return err
-	}
-	return response.ErrHandled
+	return export.Serve(c, "customer", "customers", "客户", format, cols, rows)
 }

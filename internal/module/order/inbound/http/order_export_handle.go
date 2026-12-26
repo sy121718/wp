@@ -3,7 +3,6 @@ package orderhttp
 import (
 	"context"
 	"fmt"
-	"io"
 
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -45,13 +44,7 @@ func (h *Handle) OrdersExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	export.SetDownloadHeaders(c.Writer(), fmt.Sprintf("orders-%s", selected[:min(8, len(selected))]), format)
-	return web.WriteStream(func(w io.Writer) error {
-		if format == export.FormatJSON {
-			return export.WriteJSON(w, cols, rows)
-		}
-		return export.WriteXLSX(w, "订单", cols, rows)
-	}), nil
+	return export.Serve(c, "order", fmt.Sprintf("orders-%s", selected[:min(8, len(selected))]), "订单", format, cols, rows)
 }
 
 func (h *Handle) prepareOrdersExport(

@@ -106,7 +106,7 @@ func (m *CartModule) Setup() {
 	const requestsPerMinute = 90
 	ui := g.Group("/ui").Fragment()
 	data := g.JSON()
-	data.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
+	data.GET("", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	// 后台「弃购购物车」列表页。
 	if p.AdminPages != nil {
 		ah := &CartAdminHandle{svc: m.Service, projects: m.Deps.Projects}

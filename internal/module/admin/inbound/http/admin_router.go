@@ -264,7 +264,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	// 统一操作与审计日志页（管理 → 操作日志）
 	adminPages.GET("/system/audit-logs", mw.PageAuthz("/admin/system/audit-logs"), h.AuditLogsPage).Name("admin.system.auditLogs")
-	adminPages.Scene("audit_export").Stream().GET("/system/audit-logs/export", mw.CasbinMiddlewareForPathAs("/admin/system/audit-logs", http.MethodGet), h.AuditLogsExport).Name("admin.system.auditLogsExport")
+	adminPages.Scene("audit_export").Stream().GET("/system/audit-logs/export", web.NoStore, mw.CasbinMiddlewareForPathAs("/admin/system/audit-logs", http.MethodGet), h.AuditLogsExport).Name("admin.system.auditLogsExport")
 }
 
 // AdminDeps 是 admin 模块构造与挂载所需的依赖。

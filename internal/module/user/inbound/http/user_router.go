@@ -26,7 +26,8 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle, publicMW []web.Middlewar
 	if engine == nil || h == nil {
 		return
 	}
-	mwChain := make([]web.Middleware, 0, len(publicMW)+2)
+	mwChain := make([]web.Middleware, 0, len(publicMW)+3)
+	mwChain = append(mwChain, web.NoStore)
 	mwChain = append(mwChain, publicMW...)
 	mwChain = append(mwChain, attachUserSession(h.svc), VisitorCSRFMiddleware())
 	api := engine.Group("/api/site/user", mwChain...).Scene("user")

@@ -2,7 +2,6 @@ package l10nhttp
 
 import (
 	"context"
-	"net/http"
 	"sort"
 	"strings"
 
@@ -12,6 +11,7 @@ import (
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/web"
 )
@@ -184,26 +184,32 @@ func (h *Handle) TranslationsExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.writeExport(c, *req)
+	return h.writeExport(c, *req)
 }
 
-func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) error {
+func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) (web.Result, error) {
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		return l10nenums.Err(l10nenums.ErrInvalidParam)
+		return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 	data, err := h.editorData(c, req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if strings.EqualFold(strings.TrimSpace(req.Format), "csv") {
-		h.attachment(c, "localization-", "csv", exportCSV(data))
-		return nil
+		return web.Attachment("localization-localization.csv", "text/csv; charset=utf-8", []byte(exportCSV(data))), nil
 	}
-	h.attachmentJSON(c, map[string]any{
-		"entityType": data.EntityType, "entityId": data.EntityID, "lang": data.Lang,
-		"slots": exportSlots(data.Slots.Rows),
+	return exportJSONResult(data.EntityType, data.EntityID, data.Lang, data.Slots.Rows)
+}
+
+func exportJSONResult(entityType, entityID, lang string, rows []l10ndto.EditorRow) (web.Result, error) {
+	payload, err := json.Marshal(map[string]any{
+		"entityType": entityType, "entityId": entityID, "lang": lang,
+		"slots": exportSlots(rows),
 	})
-	return nil
+	if err != nil {
+		return nil, err
+	}
+	return web.Attachment("localization.json", "application/json; charset=utf-8", payload), nil
 }
 
 // exportCSV 把槽位导成两列 CSV：路径与当前生效值（无生效值取草稿）。
@@ -443,17 +449,6 @@ func (h *Handle) availableTypes() []string {
 		sort.Strings(out)
 	}
 	return out
-}
-
-func (h *Handle) attachment(c *web.Ctx, prefix, ext, body string) {
-	c.SetHeader("Content-Type", "text/csv; charset=utf-8")
-	c.SetHeader("Content-Disposition", "attachment; filename="+prefix+"localization."+ext)
-	c.String(http.StatusOK, body)
-}
-
-func (h *Handle) attachmentJSON(c *web.Ctx, payload any) {
-	c.SetHeader("Content-Disposition", "attachment; filename=localization.json")
-	c.JSON(http.StatusOK, payload)
 }
 
 type exportSlot struct {

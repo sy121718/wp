@@ -37,7 +37,7 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	mail.JSON().GET("/account/health", handle.AccountHealthAPI)
 	mail.JSON().GET("/account/domain-auth", handle.DomainAuthAPI)
 
-	mail.JSON().GET("/contact/export", handle.ContactExport)
+	mail.JSON().GET("/contact/export", web.PrivateNoStore, handle.ContactExport)
 	mail.JSON().POST("/contact/erase", handle.ContactErase)
 	mail.JSON().GET("/account/list", handle.AccountList)
 	mail.JSON().POST("/account/save", handle.AccountSave).OnSuccess(mailenums.MsgSaveSuccess)
@@ -131,9 +131,9 @@ func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingServic
 	limit := mw.RequestRateLimitMiddleware(120, time.Minute)
 	router.Stream().GET("/_t/o/:token", web.StrictNoStore, limit, h.Open)
 	router.Fragment().GET("/_t/c/:token", limit, h.Click)
-	router.Fragment().GET("/_t/u/:token", limit, h.Unsubscribe)
+	router.Fragment().GET("/_t/u/:token", web.NoStore, limit, h.Unsubscribe)
 	// RFC 8058 One-Click 退订：访客业务端点，token 验签即鉴权，不写权限表。
-	router.Fragment().POST("/_t/u/:token", limit, h.UnsubscribeOneClick)
+	router.Fragment().POST("/_t/u/:token", web.NoStore, limit, h.UnsubscribeOneClick)
 }
 
 // setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 限流 + 请求体上限，
@@ -157,10 +157,10 @@ func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceSe
 		mw.RequestRateLimitMiddleware(60, time.Minute),
 		mw.RequestBodyLimitMiddleware(64<<10, 64<<10),
 	}
-	router.Page().GET("/_t/p/:token", web.Chain(guard, h.Page)...)
-	router.Fragment().POST("/_t/p/:token", web.Chain(guard, h.Save)...)
-	router.Fragment().POST("/_t/p", web.Chain(guard, h.Save)...)
-	router.Fragment().GET("/_t/v/:token", web.Chain(guard, h.Confirm)...)
+	router.Page().GET("/_t/p/:token", web.Chain(append([]web.Middleware{web.NoStore}, guard...), h.Page)...)
+	router.Fragment().POST("/_t/p/:token", web.Chain(append([]web.Middleware{web.NoStore}, guard...), h.Save)...)
+	router.Fragment().POST("/_t/p", web.Chain(append([]web.Middleware{web.NoStore}, guard...), h.Save)...)
+	router.Fragment().GET("/_t/v/:token", web.Chain(append([]web.Middleware{web.NoStore}, guard...), h.Confirm)...)
 	// 公共订阅表单：访客面，限流 + 请求体上限；订阅服务校验一次性验证码。
 	router.Scene(mailErrScene).JSON().POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
 }

@@ -116,12 +116,5 @@ func (h *Handle) scopeOptions(ctx context.Context) []aidto.ScopeOption {
 
 // apiEndpointURL 按当前请求推出 Open API v1 根地址。
 func apiEndpointURL(c *web.Ctx) string {
-	scheme := "http"
-	if c.Request().TLS != nil {
-		scheme = "https"
-	}
-	if proto := strings.TrimSpace(c.GetHeader("X-Forwarded-Proto")); proto != "" {
-		scheme = proto
-	}
-	return scheme + "://" + c.Request().Host + "/api/v1"
+	return c.RequestOrigin() + "/api/v1"
 }

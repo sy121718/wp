@@ -42,7 +42,7 @@ func (h *AdminHandle) UIKitStream(c *web.Ctx) {
 func streamDemoSSE(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
 	header.Set("Content-Type", "text/event-stream; charset=utf-8")
-	header.Set("Cache-Control", "no-cache")
+	web.SetNoCache(header)
 	header.Set("Connection", "keep-alive")
 	header.Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)

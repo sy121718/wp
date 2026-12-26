@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"go_wp/pkg/web"
 )
 
 // DefaultHeartbeat 是 SSE 心跳间隔。
@@ -35,6 +37,7 @@ type sseHandler struct {
 }
 
 func (h *sseHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	web.SetNoStore(w.Header())
 	if h.cfg.Hub == nil || h.cfg.ScopeOf == nil || h.cfg.ChannelOf == nil {
 		http.Error(w, "实时通道未配置", http.StatusServiceUnavailable)
 		return
@@ -68,7 +71,7 @@ func (h *sseHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	header := w.Header()
 	header.Set("Content-Type", "text/event-stream; charset=utf-8")
-	header.Set("Cache-Control", "no-cache")
+	web.SetNoCache(header)
 	header.Set("Connection", "keep-alive")
 	// 反代（Nginx）对 SSE 的缓冲必须显式关闭，否则消息会被攒着不发。
 	header.Set("X-Accel-Buffering", "no")

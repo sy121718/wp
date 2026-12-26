@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -46,7 +45,7 @@ func (h *Handle) Preview(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
-	return nil, h.renderPreviewPage(c, page.ID, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
+	return h.renderPreviewPage(c, page.ID, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
 }
 
 // BlockPreview 预览全局块。
@@ -63,7 +62,7 @@ func (h *Handle) BlockPreview(c *web.Ctx) (web.Result, error) {
 	if err != nil || block == nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrBlockNotFound)
 	}
-	return nil, h.renderBlockPreview(c, block.ID, block.ProjectID, block.Document,
+	return h.renderBlockPreview(c, block.ID, block.ProjectID, block.Document,
 		req.EntityType, req.EntityID, req.ProjectID, req.Lang, req.Editor == "1")
 }
 
@@ -86,7 +85,7 @@ func (h *Handle) PreviewDraft(c *web.Ctx) (web.Result, error) {
 	if version != page.DraftVersion {
 		return nil, workbenchenums.Err(workbenchenums.ErrDraftVersionStale)
 	}
-	return nil, h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
+	return h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
 }
 
 // PreviewCandidate 在不创建 pages 记录、不占用正式路径、不写导航的前提下编译候选页面（P01）。
@@ -136,13 +135,13 @@ func previewQueryLang(c *web.Ctx) string {
 
 // renderPreviewPage 在页面预览前把真实页面 ID 写入请求上下文，供译审快照加载使用。
 func (h *Handle) renderPreviewPage(c *web.Ctx, pageID string, document json.RawMessage, projectID, currentPath string,
-	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) error {
+	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) (web.Result, error) {
 	c.SetRequest(c.Request().WithContext(pagecontract.WithPreviewPageID(c.Context(), pageID)))
 	return h.renderPreview(c, document, projectID, currentPath, withEditorBridge, lang, kind)
 }
 
 func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, currentPath string,
-	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) error {
+	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) (web.Result, error) {
 
 	html, outcome, err := h.svc.RenderPreview(c.Context(), document, projectID, currentPath,
 		lang, withEditorBridge)
@@ -151,18 +150,17 @@ func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, 
 		if withEditorBridge {
 			markup, err := renderEditorBridge(string(html), response.RequestText(c))
 			if err != nil {
-				return err
+				return nil, err
 			}
 			html = []byte(markup)
 		}
-		c.Bytes(http.StatusOK, "text/html; charset=utf-8", html)
-		return nil
+		return web.Bytes("text/html; charset=utf-8", html), nil
 	case workbenchservice.PreviewInvalidDocument:
-		return workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	case workbenchservice.PreviewCompileRejected:
-		return previewCompileRejectedErr(c, document, kind, err)
+		return nil, previewCompileRejectedErr(c, document, kind, err)
 	default:
-		return response.ErrInternal
+		return nil, response.ErrInternal
 	}
 }
 

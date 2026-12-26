@@ -112,16 +112,16 @@ func (h *aiWorkbenchHandle) Rewind(c *web.Ctx) (any, error) {
 func (h *aiWorkbenchHandle) Export(c *web.Ctx) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		c.Writer().WriteHeader(http.StatusUnauthorized)
+		c.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	q, err := binding.Query[aidto.WorkbenchExportQueryReq](c)
 	if err != nil {
-		c.Writer().WriteHeader(http.StatusBadRequest)
+		c.WriteHeader(http.StatusBadRequest)
 		return
 	}
 	if h.sessions == nil {
-		c.Writer().WriteHeader(http.StatusServiceUnavailable)
+		c.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
 	ctx := c.Context()
@@ -130,7 +130,7 @@ func (h *aiWorkbenchHandle) Export(c *web.Ctx) {
 	if strings.TrimSpace(q.TaskID) != "" && h.tasks != nil {
 		t, gerr := h.tasks.Get(ctx, uid, strings.TrimSpace(q.TaskID))
 		if gerr != nil {
-			c.Writer().WriteHeader(http.StatusNotFound)
+			c.WriteHeader(http.StatusNotFound)
 			return
 		}
 		task = t
@@ -139,23 +139,23 @@ func (h *aiWorkbenchHandle) Export(c *web.Ctx) {
 		}
 	}
 	if sessionID <= 0 {
-		c.Writer().WriteHeader(http.StatusBadRequest)
+		c.WriteHeader(http.StatusBadRequest)
 		return
 	}
 	data, eerr := h.sessions.ExportSession(ctx, sessionID, uid, task, 0)
 	if eerr != nil {
-		c.Writer().WriteHeader(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
 	payload, merr := json.MarshalIndent(data, "", "  ")
 	if merr != nil {
-		c.Writer().WriteHeader(http.StatusInternalServerError)
+		c.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 	filename := fmt.Sprintf("ai-session-%d.json", sessionID)
-	c.Writer().Header().Set("Content-Type", "application/json; charset=utf-8")
-	c.Writer().Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
-	c.Writer().WriteHeader(http.StatusOK)
+	c.SetHeader("Content-Type", "application/json; charset=utf-8")
+	c.SetHeader("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+	c.WriteHeader(http.StatusOK)
 	_, _ = c.Writer().Write(payload)
 }
 
@@ -358,11 +358,11 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 }
 
 func workbenchStreamFlusher(c *web.Ctx) func(aidto.WorkbenchStreamChunk) bool {
-	c.Writer().Header().Set("Content-Type", "text/event-stream")
-	c.Writer().Header().Set("Cache-Control", "no-cache")
-	c.Writer().Header().Set("Connection", "keep-alive")
-	c.Writer().Header().Set("X-Accel-Buffering", "no")
-	c.Writer().WriteHeader(http.StatusOK)
+	c.SetHeader("Content-Type", "text/event-stream")
+	web.SetNoCache(c.Header())
+	c.SetHeader("Connection", "keep-alive")
+	c.SetHeader("X-Accel-Buffering", "no")
+	c.WriteHeader(http.StatusOK)
 	_ = web.Flush(c.Writer())
 
 	return func(chunk aidto.WorkbenchStreamChunk) bool {

@@ -158,14 +158,7 @@ func acceptsGzip(header string) bool {
 }
 
 func addVaryAcceptEncoding(h http.Header) {
-	for _, value := range h.Values("Vary") {
-		for _, field := range strings.Split(value, ",") {
-			if field = strings.TrimSpace(field); field == "*" || strings.EqualFold(field, "Accept-Encoding") {
-				return
-			}
-		}
-	}
-	h.Add("Vary", "Accept-Encoding")
+	web.AddVary(h, "Accept-Encoding")
 }
 
 func shouldCompressGzip(h http.Header) bool {

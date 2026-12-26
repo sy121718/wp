@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -199,5 +201,45 @@ func TestClearDownloadHeadersKeepsResponsePolicy(t *testing.T) {
 		if h.Get("Content-Disposition") != "" || h.Get("Content-Type") != "" || h.Get("Cache-Control") != tc.want || h.Get("X-Content-Type-Options") != "nosniff" {
 			t.Fatalf("导出失败应恢复错误响应类型并保留策略 %q，实际 %v", tc.want, h)
 		}
+	}
+}
+
+func TestServeClearsHeadersBeforeWriteAndHandlesSuccess(t *testing.T) {
+	cols := sampleCols()
+	goodRows := []sampleRow{{ID: "p1", Title: "示例", Price: 12.5, Stock: 3}}
+	for _, format := range []string{FormatCSV, FormatJSON, FormatXLSX} {
+		t.Run("ok-"+format, func(t *testing.T) {
+			r := web.New(nil)
+			view.InstallOnRouter(r)
+			r.Stream().GET("/export", web.NoStore, func(c *web.Ctx) (web.Result, error) {
+				return Serve(c, "test", "demo", "示例", format, cols, goodRows)
+			})
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/export", nil))
+			if rec.Code != http.StatusOK || rec.Body.Len() == 0 {
+				t.Fatalf("format=%s 导出失败：%d len=%d", format, rec.Code, rec.Body.Len())
+			}
+			if !strings.Contains(rec.Header().Get("Content-Disposition"), "attachment;") {
+				t.Fatalf("format=%s 缺少 attachment 头：%q", format, rec.Header().Get("Content-Disposition"))
+			}
+		})
+	}
+
+	tooMany := make([]sampleRow, MaxRows+1)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.Stream().GET("/export", web.NoStore, func(c *web.Ctx) (web.Result, error) {
+		return Serve(c, "test", "demo", "示例", FormatCSV, cols, tooMany)
+	})
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/export", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("超限导出应返回 400，实际 %d", rec.Code)
+	}
+	if rec.Header().Get("Content-Disposition") != "" || strings.Contains(rec.Header().Get("Content-Type"), "text/csv") {
+		t.Fatalf("写前失败应清理下载头：%v", rec.Header())
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("写前失败应保留保护头：%v", rec.Header())
 	}
 }

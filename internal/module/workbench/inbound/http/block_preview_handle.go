@@ -20,12 +20,12 @@ func (h *Handle) BlockPreviewDraft(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.renderBlockPreview(c, block.ID, block.ProjectID, json.RawMessage(req.DraftDocument),
+	return h.renderBlockPreview(c, block.ID, block.ProjectID, json.RawMessage(req.DraftDocument),
 		req.EntityType, req.EntityID, req.ProjectID, previewLang(c, req.Lang), true)
 }
 
 func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, doc json.RawMessage,
-	rawEntityType, rawEntityID, rawProjectID, lang string, withEditorBridge bool) error {
+	rawEntityType, rawEntityID, rawProjectID, lang string, withEditorBridge bool) (web.Result, error) {
 	entityType := strings.TrimSpace(rawEntityType)
 	entityID := strings.TrimSpace(rawEntityID)
 	if entityType != "" && entityID != "" && h.templatePreview != nil {

@@ -3,14 +3,10 @@ package contenthttp
 import (
 	"context"
 	"fmt"
-	"net/http"
-	"strings"
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -30,36 +26,17 @@ func articleExportColumns() []export.Column[contentservice.ArticleExportRow] {
 	}
 }
 
-func articleRequestOrigin(r *http.Request) string {
-	if r == nil || strings.TrimSpace(r.Host) == "" {
-		return ""
-	}
-	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-	return scheme + "://" + r.Host
-}
-
 // ArticlesExport 按当前筛选条件或勾选 ID 导出文章列表（xlsx / json / csv）。
 func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[contentdto.ArticleExportQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Context(), articleRequestOrigin(c.Request()), q)
+	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Context(), c.RequestOrigin(), q)
 	if err != nil {
 		return nil, err
 	}
-	if err := writeArticlesExport(c.Writer(), projectID, format, cols, rows); err != nil {
-		if !c.Written() {
-			export.ClearDownloadHeaders(c.Writer())
-			return nil, err
-		}
-		logger.Scene("content").Error(err, "导出文章响应写入失败")
-		return nil, response.ErrHandled
-	}
-	return nil, response.ErrHandled
+	return export.Serve(c, "content", fmt.Sprintf("articles-%s", projectID[:min(8, len(projectID))]), "文章", format, cols, rows)
 }
 
 func (h *Handle) prepareArticlesExport(ctx context.Context, origin string, q *contentdto.ArticleExportQuery) (string, []export.Column[contentservice.ArticleExportRow], string, []contentservice.ArticleExportRow, error) {
@@ -73,15 +50,4 @@ func (h *Handle) prepareArticlesExport(ctx context.Context, origin string, q *co
 	}
 	rows, err := contentservice.ExportArticles(ctx, h.svc, h.projects, h.publishedEntities, &q.ArticleListQuery, q.IDs, origin)
 	return format, cols, q.ProjectID, rows, err
-}
-
-func writeArticlesExport(w http.ResponseWriter, projectID, format string, cols []export.Column[contentservice.ArticleExportRow], rows []contentservice.ArticleExportRow) error {
-	export.SetDownloadHeaders(w, fmt.Sprintf("articles-%s", projectID[:min(8, len(projectID))]), format)
-	if format == export.FormatCSV {
-		return export.WriteCSV(w, cols, rows)
-	}
-	if format == export.FormatJSON {
-		return export.WriteJSON(w, cols, rows)
-	}
-	return export.WriteXLSX(w, "文章", cols, rows)
 }

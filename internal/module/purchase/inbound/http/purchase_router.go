@@ -3,6 +3,7 @@ package purchasehttp
 import (
 	"net/http"
 
+	"go_wp/internal/middleware/builtin"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -58,7 +59,7 @@ func (h *Handle) CreateSource(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	return h.svc.CreateSource(c.Context(), req)
 }
 
@@ -67,7 +68,7 @@ func (h *Handle) UpdateSource(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	return h.svc.UpdateSource(c.Context(), req)
 }
 
@@ -92,7 +93,7 @@ func (h *Handle) DeleteSource(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	return nil, h.svc.DeleteSource(c.Context(), req)
 }
 
@@ -109,7 +110,7 @@ func (h *Handle) CreatePurchaseOrder(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	return h.svc.CreatePurchaseOrder(c.Context(), req)
 }
 
@@ -118,7 +119,7 @@ func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	op := operatorFromContext(c)
+	op := builtin.OperatorName(c)
 	req.OperatorID = &op
 	return h.svc.UpdatePurchaseOrder(c.Context(), req)
 }
@@ -144,7 +145,7 @@ func (h *Handle) RegisterReceipt(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	return h.svc.RegisterReceipt(c.Context(), req)
 }
 
@@ -153,7 +154,7 @@ func (h *Handle) RegisterProductionInbound(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	return h.svc.RegisterProductionInbound(c.Context(), req)
 }
 

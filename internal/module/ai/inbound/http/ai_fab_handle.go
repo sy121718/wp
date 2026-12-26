@@ -107,11 +107,11 @@ func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey
 
 // fabStreamFlusher 先写出 SSE 响应头，再返回逐条推送的函数；写出失败时返回 false 以便取消上游流。
 func fabStreamFlusher(c *web.Ctx) func(aidto.FabStreamChunk) bool {
-	c.Writer().Header().Set("Content-Type", "text/event-stream")
-	c.Writer().Header().Set("Cache-Control", "no-cache")
-	c.Writer().Header().Set("Connection", "keep-alive")
-	c.Writer().Header().Set("X-Accel-Buffering", "no")
-	c.Writer().WriteHeader(http.StatusOK)
+	c.SetHeader("Content-Type", "text/event-stream")
+	web.SetNoCache(c.Header())
+	c.SetHeader("Connection", "keep-alive")
+	c.SetHeader("X-Accel-Buffering", "no")
+	c.WriteHeader(http.StatusOK)
 	_ = web.Flush(c.Writer())
 
 	return func(chunk aidto.FabStreamChunk) bool {
@@ -153,9 +153,9 @@ func (h *aiWorkbenchHandle) FabHistory(c *web.Ctx) (any, error) {
 }
 
 func writeFabStreamError(c *web.Ctx, text string) {
-	c.Writer().Header().Set("Content-Type", "text/event-stream")
-	c.Writer().Header().Set("Cache-Control", "no-cache")
-	c.Writer().WriteHeader(http.StatusOK)
+	c.SetHeader("Content-Type", "text/event-stream")
+	web.SetNoCache(c.Header())
+	c.WriteHeader(http.StatusOK)
 	payload, _ := json.Marshal(aidto.FabStreamChunk{Kind: "error", Text: text})
 	_, _ = c.Writer().Write([]byte("data: " + string(payload) + "\n\n"))
 	_ = web.Flush(c.Writer())

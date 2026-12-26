@@ -2,11 +2,11 @@ package mailhttp
 
 import (
 	"errors"
+	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 
 	"net/http"
@@ -163,18 +163,10 @@ func (h *Handle) MailMarketingRedirect(c *web.Ctx) (web.Result, error) {
 	if encoded := query.Encode(); encoded != "" {
 		target += "?" + encoded
 	}
-	c.Redirect(http.StatusFound, target)
-	return nil, nil
+	return web.Redirect(http.StatusFound, target), nil
 }
 
 // ------------------------------------------------------ 联系人 HTML 写端点
-
-func mailContactOperator(c *web.Ctx) uint64 {
-	if id := mw.GetUserID(c); id > 0 {
-		return uint64(id)
-	}
-	return 0
-}
 
 func mailContactUintOfText(text string) (uint64, error) {
 	text = strings.TrimSpace(text)
@@ -207,7 +199,7 @@ func (h *Handle) ContactSave(c *web.Ctx) error {
 		Source:        form.Source,
 		ConsentSource: form.ConsentSource,
 		Status:        form.Status,
-		OperatorID:    mailContactOperator(c),
+		OperatorID:    builtin.CurrentUserID(c),
 	}
 
 	ctx := c.Context()
@@ -237,7 +229,7 @@ func (h *Handle) ContactDelete(c *web.Ctx) error {
 		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
 
-	operator := mailContactOperator(c)
+	operator := builtin.CurrentUserID(c)
 	ctx := c.Context()
 
 	if hasID {
@@ -285,7 +277,7 @@ func (h *Handle) ContactTag(c *web.Ctx) error {
 		return err
 	}
 
-	operator := mailContactOperator(c)
+	operator := builtin.CurrentUserID(c)
 	// 一次 service 调用：加与减、整批联系人在同一事务里完成。
 	_, terr := h.svc.TagContacts(c.Context(), &maildto.TagContactsReq{
 		IDs:        ids,

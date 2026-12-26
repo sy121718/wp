@@ -112,15 +112,13 @@ func (h *Handle) DevLogin(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if ok, deny := devLoginGuard(c); !ok {
-		c.String(http.StatusForbidden, response.MsgText(c, deny))
-		return nil, nil
+		return web.Text(http.StatusForbidden, response.MsgText(c, deny)), nil
 	}
 
 	res, err := h.admin.DevLogin(c.Context(), strings.TrimSpace(req.User))
 	if err != nil {
 		logger.Scene("admin").Error(err, "开发登录失败")
-		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginFailed, Fallback: "开发登录失败，详情见服务端日志"}))
-		return nil, nil
+		return web.Text(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginFailed, Fallback: "开发登录失败，详情见服务端日志"})), nil
 	}
 
 	if err := auth.SaveCookieSession(c, &auth.CookieSession{
@@ -128,13 +126,11 @@ func (h *Handle) DevLogin(c *web.Ctx) (web.Result, error) {
 		UserID:    res.UserID,
 	}, false); err != nil {
 		logger.Scene("admin").Error(err, "开发登录写会话失败")
-		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginSessionFailed, Fallback: "写会话失败，详情见服务端日志"}))
-		return nil, nil
+		return web.Text(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginSessionFailed, Fallback: "写会话失败，详情见服务端日志"})), nil
 	}
 	if _, err := builtin.RotateCSRFToken(c); err != nil {
 		logger.Scene("admin").Error(err, "开发登录轮换 CSRF token 失败")
-		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginCSRFFailed, Fallback: "轮换 CSRF token 失败，详情见服务端日志"}))
-		return nil, nil
+		return web.Text(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginCSRFFailed, Fallback: "轮换 CSRF token 失败，详情见服务端日志"})), nil
 	}
 
 	to := safeRedirect(req.To)

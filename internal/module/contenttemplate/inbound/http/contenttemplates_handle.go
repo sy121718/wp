@@ -246,8 +246,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 		}
 		entityID = sampleID
 	}
-	c.Redirect(http.StatusFound, workbenchTemplateURL(tpl.ID, tpl.EntityType, entityID, tpl.ProjectID))
-	return nil, nil
+	return web.Redirect(http.StatusFound, workbenchTemplateURL(tpl.ID, tpl.EntityType, entityID, tpl.ProjectID)), nil
 }
 
 func workbenchTemplateURL(templateID, entityType, entityID, projectID string) string {

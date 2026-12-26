@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -147,7 +148,7 @@ func (h *Handle) SourceCreate(c *web.Ctx) error {
 		return err
 	}
 
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	_, err = h.svc.CreateSource(c.Context(), req)
 	return err
 }
@@ -163,7 +164,7 @@ func (h *Handle) SourceUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	req.OperatorID = operatorFromContext(c)
+	req.OperatorID = builtin.OperatorName(c)
 	_, err = h.svc.UpdateSource(c.Context(), req)
 	return err
 }
@@ -175,7 +176,7 @@ func (h *Handle) SourceDelete(c *web.Ctx) error {
 	}
 
 	return h.svc.DeleteSource(c.Context(), &purchasedto.DeleteSourceReq{
-		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
+		ID: form.ID, ProjectID: form.ProjectID, OperatorID: builtin.OperatorName(c),
 	})
 }
 
@@ -186,7 +187,7 @@ func (h *Handle) SourcesBulkDelete(c *web.Ctx) error {
 	}
 
 	return h.svc.BulkDeleteSources(c.Context(), &purchasedto.BulkDeleteSourceReq{
-		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
+		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: builtin.OperatorName(c),
 	})
 }
 

@@ -59,8 +59,7 @@ func (h *paymentHandle) receive(c *web.Ctx, direction string) (web.Result, error
 	if ack == "" {
 		ack = "ok"
 	}
-	c.Bytes(http.StatusOK, "text/plain; charset=utf-8", []byte(ack))
-	return nil, nil
+	return web.Bytes("text/plain; charset=utf-8", []byte(ack)), nil
 }
 
 func notificationTarget(c *web.Ctx, direction string, raw []byte) (paymentdto.NotificationTarget, error) {

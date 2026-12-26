@@ -17,16 +17,16 @@ import (
 
 // BUG-026: JSON 导出不得包裹 {code,message,data} 信封，必须可直接回导入。
 func TestAttachmentJSONRoundTripsParseImport(t *testing.T) {
-	h := NewHandle(nil, nil, nil)
 	rec := httptest.NewRecorder()
 	c := webtest.Context(httptest.NewRequest(http.MethodGet, "/api/translations/export", nil), rec)
 
-	h.attachmentJSON(c, map[string]any{
-		"entityType": "page",
-		"entityId":   "pg-1",
-		"lang":       "en-US",
-		"slots":      exportSlots([]l10ndto.EditorRow{{Path: "title", Approved: "Hello"}}),
-	})
+	res, err := exportJSONResult("page", "pg-1", "en-US", []l10ndto.EditorRow{{Path: "title", Approved: "Hello"}})
+	if err != nil {
+		t.Fatalf("exportJSONResult 失败：%v", err)
+	}
+	if err := res.Render(c); err != nil {
+		t.Fatalf("渲染导出附件失败：%v", err)
+	}
 
 	body := rec.Body.String()
 	var probe map[string]any

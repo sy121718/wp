@@ -32,10 +32,10 @@ func resolveLivechatSiteProject(c *web.Ctx, raw string) (string, error) {
 const visitorCookieName = "gowp_lc_vid"
 
 func (h *Handle) ensureVisitorCookie(c *web.Ctx) string {
-	raw, _ := c.Cookie(visitorCookieName)
+	raw := c.CookieValue(visitorCookieName)
 	key, signed, changed := h.svc.VerifyOrIssueVisitorKey(raw)
 	if changed {
-		http.SetCookie(c.Writer(), &http.Cookie{
+		c.WriteCookie(&http.Cookie{
 			Name:     visitorCookieName,
 			Value:    signed,
 			Path:     "/",

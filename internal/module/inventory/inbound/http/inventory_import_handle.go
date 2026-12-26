@@ -1,8 +1,6 @@
 package inventoryhttp
 
 import (
-	"net/http"
-
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/binding"
@@ -21,11 +19,9 @@ func (h *Handle) InventoryStockImportForm(c *web.Ctx) (any, error) {
 
 // InventoryStockImportTemplate 下载导入模板：列名与解析器认的列一一对应，
 // 让人不必靠猜去拼表头（猜错的表现是「解析出 0 行」而不是报错）。
-func (h *Handle) InventoryStockImportTemplate(c *web.Ctx) {
-	c.SetHeader("Content-Type", "text/csv; charset=utf-8")
-	c.SetHeader("Content-Disposition", "attachment; filename=inventory-import-template.csv")
+func (h *Handle) InventoryStockImportTemplate(c *web.Ctx) (web.Result, error) {
 	// BOM 让 Excel 按 UTF-8 打开，否则中文列名会变乱码。
-	c.String(http.StatusOK, "\ufeffskuCode,name,quantity\r\nSKU-001,示例商品,10\r\n")
+	return web.Attachment("inventory-import-template.csv", "text/csv; charset=utf-8", []byte("\ufeffskuCode,name,quantity\r\nSKU-001,示例商品,10\r\n")), nil
 }
 
 // InventoryStockImportPreview 解析已入库的表格附件，返回逐行核对表。

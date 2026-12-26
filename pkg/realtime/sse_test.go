@@ -64,8 +64,8 @@ func TestSSEStreamsPublishedHTML(t *testing.T) {
 	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/event-stream") {
 		t.Fatalf("Content-Type 应为 text/event-stream, got=%s", ct)
 	}
-	if cc := resp.Header.Get("Cache-Control"); cc != "no-cache" {
-		t.Fatalf("Cache-Control 应为 no-cache, got=%s", cc)
+	if cc := resp.Header.Get("Cache-Control"); cc != "no-store, no-cache, must-revalidate, private" {
+		t.Fatalf("Cache-Control 应为 no-store, no-cache, must-revalidate, private, got=%s", cc)
 	}
 	if ab := resp.Header.Get("X-Accel-Buffering"); ab != "no" {
 		t.Fatalf("X-Accel-Buffering 应为 no, got=%s", ab)
@@ -124,6 +124,9 @@ func TestSSERejectsUnauthorizedIdentity(t *testing.T) {
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("应返回 401, got=%d", resp.StatusCode)
 	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("未认证 SSE 应返回 no-store, got=%q", cc)
+	}
 }
 
 // TestSSERejectsPrivateChannel 默认鉴权拒绝私密频道。
@@ -139,6 +142,9 @@ func TestSSERejectsPrivateChannel(t *testing.T) {
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("应返回 403, got=%d", resp.StatusCode)
+	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("拒绝的 SSE 应返回 no-store, got=%q", cc)
 	}
 }
 

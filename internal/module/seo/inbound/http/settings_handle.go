@@ -2,7 +2,6 @@ package seohttp
 
 import (
 	"net/http"
-	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	seodto "go_wp/internal/module/seo/dto"
@@ -108,7 +107,7 @@ func (h *SettingsHandle) GoogleConnect(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	http.SetCookie(c.Writer(), &http.Cookie{
+	c.WriteCookie(&http.Cookie{
 		Name:     seoservice.GoogleStateCookie,
 		Value:    begin.CookieValue,
 		Path:     "/admin/system/google",
@@ -117,8 +116,7 @@ func (h *SettingsHandle) GoogleConnect(c *web.Ctx) (web.Result, error) {
 		SameSite: http.SameSiteLaxMode,
 		Secure:   sitehttps.Enabled() || (c.Request() != nil && c.Request().TLS != nil),
 	})
-	c.Redirect(http.StatusFound, begin.AuthURL)
-	return nil, nil
+	return web.Redirect(http.StatusFound, begin.AuthURL), nil
 }
 
 // GoogleCallback 校验 state/PKCE、换取令牌并回到设置页。
@@ -130,8 +128,7 @@ func (h *SettingsHandle) GoogleCallback(c *web.Ctx) (web.Result, error) {
 	if err := h.completeOAuth(c, req); err != nil {
 		return nil, err
 	}
-	c.Redirect(http.StatusFound, "/admin/system/google")
-	return nil, nil
+	return web.Redirect(http.StatusFound, "/admin/system/google"), nil
 }
 
 func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq) error {
@@ -139,7 +136,7 @@ func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq)
 		h.clearGoogleStateCookie(c)
 		return seoenums.Err(seoenums.ErrOAuthFail)
 	}
-	cookieValue, _ := c.Cookie(seoservice.GoogleStateCookie)
+	cookieValue := c.CookieValue(seoservice.GoogleStateCookie)
 	if err := h.svc.CompleteGoogleOAuth(c.Context(), req.Code, req.State, cookieValue, builtin.CurrentUserID(c)); err != nil {
 		h.clearGoogleStateCookie(c)
 		return err
@@ -175,7 +172,7 @@ func (h *SettingsHandle) TrafficBindingsSave(c *web.Ctx) error {
 }
 
 func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {
-	http.SetCookie(c.Writer(), &http.Cookie{
+	c.WriteCookie(&http.Cookie{
 		Name:     seoservice.GoogleStateCookie,
 		Value:    "",
 		Path:     "/admin/system/google",
@@ -191,12 +188,5 @@ func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {
 func (h *SettingsHandle) googleCallbackURI(c *web.Ctx) string { return oauthRedirectURI(c) }
 
 func oauthRedirectURI(c *web.Ctx) string {
-	scheme := "http"
-	if c.Request().TLS != nil {
-		scheme = "https"
-	}
-	if proto := strings.TrimSpace(c.GetHeader("X-Forwarded-Proto")); proto != "" {
-		scheme = strings.ToLower(strings.Split(proto, ",")[0])
-	}
-	return scheme + "://" + c.Request().Host + "/admin/system/google/callback"
+	return c.RequestOrigin() + "/admin/system/google/callback"
 }

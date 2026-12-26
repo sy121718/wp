@@ -180,8 +180,8 @@ func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 }
 
 func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
-	*cookie = requestCookie(c, cartcontract.CartCookieName)
-	*visitor = requestCookie(c, "gw_vis")
+	*cookie = c.CookieValue(cartcontract.CartCookieName)
+	*visitor = c.CookieValue("gw_vis")
 	*userID = nil
 	if id := actor.VisitorID(c.Context()); id != 0 {
 		*userID = &id
@@ -196,20 +196,18 @@ func respondCartMutation(c *web.Ctx, receipt string, data *cartdto.CartSnapshot)
 	return web.OK(data)
 }
 
-func requestCookie(c *web.Ctx, name string) string { value, _ := c.Cookie(name); return value }
-
 func writeCartCookie(c *web.Ctx, value string) {
 	if strings.TrimSpace(value) == "" {
 		return
 	}
 	cookie := &http.Cookie{Name: cartcontract.CartCookieName, Value: value, Path: "/", MaxAge: cartcontract.CartCookieMaxAgeSeconds, HttpOnly: true, Secure: sitehttps.Enabled(), SameSite: http.SameSiteLaxMode}
 
-	c.Writer().Header().Add("Set-Cookie", cookie.String())
+	c.WriteCookie(cookie)
 }
 
 func checkoutRequestMetadata(c *web.Ctx, req *cartdto.CartCheckoutReq) {
-	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
-	req.Tracking = cartdto.TrackCookies{Current: requestCookie(c, "gw_src"), First: requestCookie(c, "gw_first"), Session: requestCookie(c, "gw_sess"), Trail: requestCookie(c, "gw_trail"), Visitor: requestCookie(c, "gw_vis")}
+	req.Cookie = c.CookieValue(cartcontract.CartCookieName)
+	req.Tracking = cartdto.TrackCookies{Current: c.CookieValue("gw_src"), First: c.CookieValue("gw_first"), Session: c.CookieValue("gw_sess"), Trail: c.CookieValue("gw_trail"), Visitor: c.CookieValue("gw_vis")}
 	req.UserID = nil
 	if id := actor.VisitorID(c.Context()); id != 0 {
 		req.UserID = &id

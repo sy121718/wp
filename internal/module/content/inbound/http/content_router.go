@@ -228,6 +228,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticlesPage).Name("admin.content.index")
 	pages.Scene("article_export").Stream().GET("/articles/export",
+		web.NoStore,
 		mw.PageAuthz("/api/content/export"),
 		articlePages.ArticlesExport).Name("admin.content.export")
 

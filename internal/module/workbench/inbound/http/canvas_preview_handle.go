@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	"net/http"
 	"net/url"
 	"strings"
 
@@ -38,7 +37,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 	}
 	withEditorBridge := req.Editor == "1"
 	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
-		return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
+		return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 			InstanceID: instanceID, ProjectID: req.ProjectID,
 		}, withEditorBridge)
 	}
@@ -52,7 +51,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-		return nil, h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, "", withEditorBridge)
+		return h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, "", withEditorBridge)
 	}
 	if h.templatePreview == nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplatePreviewNotAssembled)
@@ -62,7 +61,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 	if entityType == "" || entityID == "" {
 		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsRequired)
 	}
-	return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
+	return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
 		ProjectID: projectID,
 	}, withEditorBridge)
@@ -77,7 +76,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	templateID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	if req.InstanceID != "" && len(document) > 0 {
-		return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
+		return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 			InstanceID: req.InstanceID, ProjectID: req.ProjectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
 		}, true)
 	}
@@ -90,7 +89,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-		return nil, h.renderStructureTemplatePreview(c, document, projectID, req.Lang, true)
+		return h.renderStructureTemplatePreview(c, document, projectID, req.Lang, true)
 	}
 	if h.templatePreview == nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplatePreviewNotAssembled)
@@ -100,19 +99,19 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	if entityType == "" || entityID == "" {
 		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsIncomplete)
 	}
-	return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
+	return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
 		ProjectID: projectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
 	}, true)
 }
 
 func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMessage,
-	projectID, rawLang string, withEditorBridge bool) error {
+	projectID, rawLang string, withEditorBridge bool) (web.Result, error) {
 	if h.pages == nil {
-		return workbenchenums.Err(workbenchenums.ErrStructureTemplatePreviewNotAssembled)
+		return nil, workbenchenums.Err(workbenchenums.ErrStructureTemplatePreviewNotAssembled)
 	}
 	if len(document) == 0 {
-		return workbenchenums.Err(workbenchenums.ErrTemplateDocumentEmpty)
+		return nil, workbenchenums.Err(workbenchenums.ErrTemplateDocumentEmpty)
 	}
 	lang := strings.TrimSpace(rawLang)
 	if lang == "" {
@@ -121,12 +120,12 @@ func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMes
 	return h.renderPreview(c, document, projectID, "", withEditorBridge, lang, workbenchservice.PreviewDocStructureTemplate)
 }
 
-func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.PreviewInstanceReq, withEditorBridge bool) error {
+func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.PreviewInstanceReq, withEditorBridge bool) (web.Result, error) {
 	if req != nil && strings.TrimSpace(req.Lang) == "" {
 		req.Lang = previewQueryLang(c)
 	}
 	if h.templatePreview == nil {
-		return workbenchenums.Err(workbenchenums.ErrContentTemplatePreviewNotAssembled)
+		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplatePreviewNotAssembled)
 	}
 	res, err := h.templatePreview.PreviewInstance(c.Context(), req)
 	if err != nil {
@@ -134,17 +133,16 @@ func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.Previ
 		logger.Scene("content_template").With("path", c.Request().URL.Path).Error(err, "模板编译失败")
 
 		key, _ := workbenchservice.TemplatePreviewFacingKey(err.Error())
-		return compileRejection(key)
+		return nil, compileRejection(key)
 	}
 	html := res.HTML
 	if withEditorBridge {
 		html, err = renderEditorBridge(html, response.RequestText(c))
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
-	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(html))
-	return nil
+	return web.Bytes("text/html; charset=utf-8", []byte(html)), nil
 }
 
 // SetInstanceOverrideDeps 注入呈现实例服务；由模块构造期接齐。

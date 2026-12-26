@@ -1,7 +1,6 @@
 package mailhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -102,9 +101,7 @@ func (h *Handle) ContactExport(c *web.Ctx) (web.Result, error) {
 	if serr != nil {
 		return nil, serr
 	}
-	c.SetHeader("Content-Disposition", `attachment; filename="contact-`+strconv.FormatUint(q.ID, 10)+`.json"`)
-	c.Bytes(http.StatusOK, "application/json; charset=utf-8", payload)
-	return nil, nil
+	return web.Attachment("contact-"+strconv.FormatUint(q.ID, 10)+".json", "application/json; charset=utf-8", payload), nil
 }
 
 // ContactErase 彻底删除联系人（GDPR，保留哈希邮箱的抑制记录）。

@@ -73,22 +73,7 @@ func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle 
 }
 
 func operatorFromContext(c *web.Ctx) (id uint64, name string) {
-	name = strings.TrimSpace(mw.GetUsername(c))
-	if v, exists := c.Get("user_id"); exists {
-		switch t := v.(type) {
-		case uint64:
-			id = t
-		case int64:
-			id = uint64(t)
-		case int:
-			id = uint64(t)
-		case string:
-			if n, perr := strconv.ParseUint(t, 10, 64); perr == nil {
-				id = n
-			}
-		}
-	}
-	return id, name
+	return builtin.CurrentUserID(c), strings.TrimSpace(mw.GetUsername(c))
 }
 
 // CreateOrder 创建订单（JSON 数据出口）。

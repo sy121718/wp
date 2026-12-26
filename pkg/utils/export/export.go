@@ -19,6 +19,8 @@ import (
 
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 
 	"github.com/xuri/excelize/v2"
@@ -168,6 +170,31 @@ func ClearDownloadHeaders(w http.ResponseWriter) {
 	h := w.Header()
 	h.Del("Content-Type")
 	h.Del("Content-Disposition")
+}
+
+// Serve 统一写出表格导出响应；尚未写正文前失败自动清理下载头并转交错误出口，
+// 已写出正文后失败只记日志并返回 response.ErrHandled。
+func Serve[T any](c *web.Ctx, scene, baseName, sheetName, format string, cols []Column[T], rows []T) (web.Result, error) {
+	w := c.Writer()
+	SetDownloadHeaders(w, baseName, format)
+	var err error
+	switch format {
+	case FormatJSON:
+		err = WriteJSON(w, cols, rows)
+	case FormatCSV:
+		err = WriteCSV(w, cols, rows)
+	default:
+		err = WriteXLSX(w, sheetName, cols, rows)
+	}
+	if err != nil {
+		if !c.Written() {
+			ClearDownloadHeaders(w)
+			return nil, err
+		}
+		logger.Scene(scene).Error(err, "导出响应写入失败")
+		return nil, response.ErrHandled
+	}
+	return nil, response.ErrHandled
 }
 
 func extOf(format string) string {

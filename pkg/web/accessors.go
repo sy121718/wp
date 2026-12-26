@@ -86,6 +86,29 @@ func (c *Ctx) GetHeader(name string) string {
 	return c.req.Header.Get(name)
 }
 
+// RequestOrigin 按当前请求与可信代理协议头推出请求来源（scheme://host）。
+func (c *Ctx) RequestOrigin() string {
+	if c == nil || c.req == nil {
+		return ""
+	}
+	host := strings.TrimSpace(c.req.Host)
+	if host == "" {
+		return ""
+	}
+	scheme := "http"
+	if c.req.TLS != nil {
+		scheme = "https"
+	}
+	if proto := strings.TrimSpace(c.GetHeader("X-Forwarded-Proto")); proto != "" {
+		first, _, _ := strings.Cut(proto, ",")
+		switch strings.ToLower(strings.TrimSpace(first)) {
+		case "http", "https":
+			scheme = strings.ToLower(strings.TrimSpace(first))
+		}
+	}
+	return scheme + "://" + host
+}
+
 // SetHeader 写响应头（写出前有效）。
 func (c *Ctx) SetHeader(name, value string) {
 	c.Header().Set(name, value)

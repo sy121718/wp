@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/auth"
 	"go_wp/pkg/web"
 )
 
@@ -162,5 +163,37 @@ func TestSiteCacheMiddlewareWithEdgeMaxAge(t *testing.T) {
 	guarded.ServeHTTP(gRec, httptest.NewRequest(http.MethodGet, "/shop", nil))
 	if got := gRec.Header().Get("Cache-Control"); got != "private, no-store" {
 		t.Fatalf("受保护页面缓存头不应被覆盖: %q", got)
+	}
+}
+
+func TestAccessGuardPreservesExistingVaryHeader(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	if err := auth.Init(auth.Config{}); err != nil {
+		t.Fatalf("初始化会话密钥失败: %v", err)
+	}
+	newGuardTestSite(t, map[string]guardTestEntry{
+		"members-only": {HTML: "<html><body>SECRET</body></html>", Access: passwordGuard(t, "s3cret")},
+	})
+
+	r := web.New(nil)
+	r.Use(func(c *web.Ctx) {
+		c.SetHeader("Vary", "Origin")
+		c.Next()
+	})
+	r.Use(AccessGuardMiddleware(""))
+	r.POST(AccessUnlockPath, AccessUnlockHandler())
+	r.NoRoute(func(c *web.Ctx) { c.String(http.StatusOK, "CONTENT") })
+
+	_, cookies := guardUnlock(r, "/members-only", "s3cret")
+	rec := guardGet(r, "/members-only", cookies...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("解锁后应放行，实际 %d", rec.Code)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Fatalf("受保护页面应为 private, no-store，实际 %q", got)
+	}
+	vary := strings.ToLower(strings.Join(rec.Header().Values("Vary"), ","))
+	if !strings.Contains(vary, "origin") || !strings.Contains(vary, "cookie") {
+		t.Fatalf("Vary 应同时保留 Origin 和 Cookie，实际 %v", rec.Header().Values("Vary"))
 	}
 }

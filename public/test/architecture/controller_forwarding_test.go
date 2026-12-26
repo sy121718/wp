@@ -16,6 +16,8 @@ func controllerForwarding(f *ast.File, report func(ast.Node, string)) {
 	webName := importAlias(f, "go_wp/pkg/web")
 	bindName := importAlias(f, "go_wp/pkg/binding")
 	responseName := importAlias(f, "go_wp/pkg/response")
+	httpName := importAlias(f, "net/http")
+	exportName := importAlias(f, "go_wp/pkg/utils/export")
 	from := func(x ast.Expr, name string) bool {
 		id, ok := x.(*ast.Ident)
 		return ok && id.Obj == nil && id.Name == name
@@ -58,6 +60,16 @@ func controllerForwarding(f *ast.File, report func(ast.Node, string)) {
 			if len(node.Lhs) != 2 || len(node.Rhs) != 1 {
 				break
 			}
+			// 禁止丢弃错误读取 Cookie：用 c.CookieValue 代替 v, _ := c.Cookie(...)。
+			if isIdent(node.Lhs[1], "_") {
+				if call, ok := node.Rhs[0].(*ast.CallExpr); ok {
+					if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Cookie" {
+						if id, ok := sel.X.(*ast.Ident); ok && params[id.Obj] {
+							report(call, "使用 c.CookieValue 读取可选 Cookie")
+						}
+					}
+				}
+			}
 			id, ok := node.Lhs[0].(*ast.Ident)
 			if !ok || id.Obj == nil {
 				break
@@ -86,6 +98,48 @@ func controllerForwarding(f *ast.File, report func(ast.Node, string)) {
 			case "Success":
 				if from(sel.X, responseName) {
 					report(node, "使用路由声明的数据出口")
+				}
+			case "SetCookie":
+				if from(sel.X, httpName) {
+					report(node, "使用 c.WriteCookie 设置响应 Cookie")
+				}
+			case "SetDownloadHeaders", "ClearDownloadHeaders", "WriteXLSX", "WriteJSON", "WriteCSV":
+				if from(sel.X, exportName) {
+					report(node, "表格导出统一使用 export.Serve")
+				}
+			case "Redirect", "Bytes", "String", "JSON":
+				if id, ok := sel.X.(*ast.Ident); ok && params[id.Obj] {
+					report(node, "返回 web.Redirect / web.Bytes / web.Attachment / web.Text 或路由声明的数据出口")
+				}
+			case "SetHeader":
+				if id, ok := sel.X.(*ast.Ident); ok && params[id.Obj] && len(node.Args) == 2 {
+					if lit, ok := node.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if k, err := strconv.Unquote(lit.Value); err == nil && strings.EqualFold(k, "Set-Cookie") {
+							report(node, "使用 c.WriteCookie 设置响应 Cookie")
+						}
+					}
+				}
+			case "Header", "WriteHeader":
+				if call, ok := sel.X.(*ast.CallExpr); ok {
+					if m, ok := call.Fun.(*ast.SelectorExpr); ok && m.Sel.Name == "Writer" {
+						if id, ok := m.X.(*ast.Ident); ok && params[id.Obj] {
+							report(node, "使用 c.Header() / c.SetHeader() / c.WriteHeader()")
+						}
+					}
+				}
+			case "Add":
+				if len(node.Args) == 2 {
+					if lit, ok := node.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if k, err := strconv.Unquote(lit.Value); err == nil && strings.EqualFold(k, "Set-Cookie") {
+							if hdr, ok := sel.X.(*ast.CallExpr); ok {
+								if m, ok := hdr.Fun.(*ast.SelectorExpr); ok && m.Sel.Name == "Header" {
+									if id, ok := m.X.(*ast.Ident); ok && params[id.Obj] {
+										report(node, "使用 c.WriteCookie 设置响应 Cookie")
+									}
+								}
+							}
+						}
+					}
 				}
 			case "Validate":
 				if id, ok := sel.X.(*ast.Ident); ok && bound[id.Obj] && len(node.Args) == 0 {
@@ -233,8 +287,8 @@ func TestControllerForwardingSamples(t *testing.T) {
 		{"显式特殊缓存策略", `func save(c *w.Ctx){q,_:=b.Form[Q](c);c.SetHeader("Cache-Control","private, no-store")}`, 1},
 		{"写入者别名", `func read(c *w.Ctx){ out:=c.Writer(); headers:=out.Header(); headers.Add("cache-control","private, No-Store, must-revalidate") }`, 1},
 		{"请求别名与常量", `const policy="private, "+"no-store";func read(c *w.Ctx){ other:=c; other.SetHeader("Cache-"+"Control",policy) }`, 1},
-		{"响应头方法别名", `func read(c *w.Ctx){ set:=c.Writer().Header().Set; set("Cache-Control","no-store") }`, 1},
-		{"直接写响应头", `func read(c *w.Ctx){ c.Writer().Header().Set("Cache-Control","no-store") }`, 1},
+		{"响应头方法别名", `func read(c *w.Ctx){ set:=c.Writer().Header().Set; set("Cache-Control","no-store") }`, 2},
+		{"直接写响应头", `func read(c *w.Ctx){ c.Writer().Header().Set("Cache-Control","no-store") }`, 2},
 		{"直接使用头", `func read(c *w.Ctx){ headers:=c.Header(); headers.Set("CACHE-CONTROL", "no-store") }`, 1},
 		{"响应头下标", `func read(c *w.Ctx){ c.Header()["Cache-Control"]=[]string{"no-store"} }`, 1},
 		{"HTTP 响应头", `func read(writer http.ResponseWriter){ writer.Header().Add("Cache-Control","no-store") }`, 1},
@@ -247,7 +301,7 @@ func TestControllerForwardingSamples(t *testing.T) {
 		{"普通同名方法", `func read(c *record){c.NoStore();c.PrivateNoStore();w:=record{};w.SetNoStore(c.Header())}`, 0},
 		{"页面缓存标记", `func (result) PageNoStore() bool{return true}`, 1},
 		{"下载失败清理", `func clear(out http.ResponseWriter){header:=out.Header();header.Del("Content-Type");header.Del("Content-Disposition");header.Del("Cache-Control")}`, 1},
-		{"保留流与删除", `func stream(c *w.Ctx){h:=c.Writer().Header();h.Del("Cache-Control");h.Set("Cache-Control","no-cache");c.SetHeader("Cache-Control","");h.Add("X-Example","no-store")}`, 0},
+		{"保留流与删除", `func stream(c *w.Ctx){h:=c.Header();h.Del("Cache-Control");h.Set("Cache-Control","no-cache");c.SetHeader("Cache-Control","");h.Add("X-Example","no-store")}`, 0},
 		{"同名业务对象", `func read(c *record){c.SetHeader("Cache-Control","no-store");c.Writer().Header().Set("Cache-Control","no-store")};func (record) PageNoStore(id int) bool{return true}`, 0},
 		{"纯数据透传", "func list(c *w.Ctx)(any,error){x,e:=svc.Read();if e!=nil{return nil,e};return x,nil}", 1},
 		{"数据接口无业务返回值", "func write(c *w.Ctx)(any,error){if e:=svc.Write();e!=nil{return nil,e};return nil,nil}", 1},
@@ -262,6 +316,11 @@ func TestControllerForwardingSamples(t *testing.T) {
 		{"单值读取", `func read(c *w.Ctx){_=c.Request().URL.Query().Get("id");_=c.Request().Header.Get("Accept-Language")}`, 2},
 		{"完整查询与Cookie属性", `func read(c *w.Ctx){sign(c.Request().URL.Query());ck,_:=c.Request().Cookie("key");_=ck.Path}`, 0},
 		{"请求上下文和直接写出", "func read(c *w.Ctx){r.Success(c,svc.Read(c.Request().Context()))}", 2},
+		{"直写响应原语拦截", `func write(c *w.Ctx){c.Redirect(302,"/a");c.Bytes(200,"text/plain",nil);c.String(200,"ok");c.JSON(200,nil)}`, 4},
+		{"Writer 冗余绕道拦截", `func stream(c *w.Ctx){c.Writer().Header().Set("Content-Type","text/plain");c.Writer().WriteHeader(200)}`, 2},
+		{"手写 SetCookie 和忽略错误读 Cookie", `func ck(c *w.Ctx){http.SetCookie(c.Writer(),nil);c.SetHeader("Set-Cookie","a=1");c.Header().Add("Set-Cookie","b=2");v,_:=c.Cookie("a");_=v}`, 4},
+		{"导出样板拦截", `func exp(c *w.Ctx){e.SetDownloadHeaders(c.Writer(),"a","csv");e.ClearDownloadHeaders(c.Writer());_=e.WriteXLSX(c.Writer(),"s",nil,nil);_=e.WriteJSON(c.Writer(),nil,nil);_=e.WriteCSV(c.Writer(),nil,nil)}`, 5},
+		{"统一原语放行", `func ok(c *w.Ctx)(w.Result,error){c.SetHeader("Content-Type","text/plain");c.WriteHeader(200);c.WriteCookie(nil);_=c.CookieValue("a");_=w.Redirect(302,"/a");_=w.Attachment("a.csv","text/csv",nil);_=w.Text(200,"ok");return e.Serve(c,"s","a","s","csv",nil,nil)}`, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, err := parser.ParseFile(token.NewFileSet(), "probe.go", `package probe
@@ -269,6 +328,7 @@ func TestControllerForwardingSamples(t *testing.T) {
  import "net/http"
  import b "go_wp/pkg/binding"
  import r "go_wp/pkg/response"
+ import e "go_wp/pkg/utils/export"
  //nolint
  `+tc.src, 0)
 			if err != nil {

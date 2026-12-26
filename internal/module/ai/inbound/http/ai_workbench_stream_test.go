@@ -65,3 +65,20 @@ func TestWorkbenchTurnFailureSSE(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkbenchStreamFlusherPreservesNoStore(t *testing.T) {
+	const strict = "no-store, no-cache, must-revalidate, private"
+	for _, preset := range []string{"no-store", "private, no-store"} {
+		t.Run(preset, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			c := webtest.Context(nil, rec)
+			c.SetRequest(httptest.NewRequest(http.MethodPost, "/stream", nil))
+			c.Header().Set("Cache-Control", preset)
+			flush := workbenchStreamFlusher(c)
+			flush(aidto.WorkbenchStreamChunk{Kind: "text", Text: "ok"})
+			if got := rec.Result().Header.Get("Cache-Control"); got != strict {
+				t.Fatalf("上游 %q 经 SSE 写出器后应为 %q，实际 %q", preset, strict, got)
+			}
+		})
+	}
+}

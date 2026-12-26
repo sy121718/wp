@@ -225,7 +225,7 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 		if GuardAllows(c, guard, entry) {
 			// 受保护页面即使放行也不得进入 CDN / 共享缓存，避免私密内容泄漏给未登录访客。
 			c.PrivateNoStore()
-			c.SetHeader("Vary", "Cookie")
+			web.AddVary(c.Header(), "Cookie")
 			c.Next()
 			return
 		}

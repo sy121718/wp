@@ -34,6 +34,7 @@ func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 			mw.PageAuthz("/api/comment/list"),
 			handle.CommentsPage).Name("admin.comment.comments")
 		adminPages.GET("/comments/export",
+			web.NoStore,
 			mw.PageAuthz("/api/comment/export"),
 			handle.CommentsExport).Name("admin.comment.export")
 	}

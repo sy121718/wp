@@ -27,7 +27,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projects
 	themeGroup.JSON().POST("/update", theme.Update)
 	themeGroup.JSON().POST("/delete", theme.Delete)
 	themeGroup.JSON().POST("/preset", theme.Preset)
-	themeGroup.JSON().GET("/export", theme.Export)
+	themeGroup.JSON().GET("/export", web.NoStore, theme.Export)
 	themeGroup.JSON().POST("/import", theme.Import)
 	themeGroup.JSON().POST("/copy", theme.Copy)
 
@@ -139,7 +139,7 @@ func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
 	tg := api.Group("/themes")
 	tg.POST("/preset", h.PresetTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/preset", Method: "POST"}}, Summary: "套用主题预设（支持 ?dryRun=true 预演）", Req: projectdto.ThemePresetReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 	tg.POST("/update", h.UpdateTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/update", Method: "POST"}}, Summary: "更新主题设置（支持 ?dryRun=true 校验与对比度预演）", Req: projectdto.ThemeUpdateReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
-	tg.GET("/export", h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/export", Method: "GET"}}, Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
+	tg.GET("/export", web.NoStore, h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/export", Method: "GET"}}, Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
 	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/import", Method: "POST"}}, Summary: "导入并覆盖主题 JSON 设置（支持 ?dryRun=true 预演校验）", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
@@ -190,7 +190,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages.SuccessFragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesSettingsSave")
 
-		adminPages.GET("/themes/export", mw.PageAuthz("/api/theme/export"), themes.ExportTheme).Name("admin.project.themesExport")
+		adminPages.GET("/themes/export", web.NoStore, mw.PageAuthz("/api/theme/export"), themes.ExportTheme).Name("admin.project.themesExport")
 		adminPages.SuccessFragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/import"), themes.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesImport")
 		adminPages.SuccessFragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/copy"), themes.CopyTheme).OnSuccess(projectenums.ThemeOKCreated, "主题已创建").Name("admin.project.themesCopy")
 		adminPages.SuccessFragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/preset"), themes.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesPreset")

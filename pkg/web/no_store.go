@@ -16,6 +16,37 @@ func SetNoStore(header http.Header) {
 	setNoStore(header, noStore)
 }
 
+// SetNoCache 用于 SSE 等流式响应设置 no-cache。若上游已声明 no-store、private 或
+// must-revalidate，升级为最严格的策略，避免覆写降级。
+func SetNoCache(header http.Header) {
+	for _, value := range header.Values("Cache-Control") {
+		for part := range strings.SplitSeq(value, ",") {
+			switch strings.ToLower(strings.TrimSpace(part)) {
+			case "no-store", "private", "must-revalidate":
+				header.Set("Cache-Control", strictNoStore)
+				return
+			}
+		}
+	}
+	header.Set("Cache-Control", "no-cache")
+}
+
+// AddVary 向 Vary 响应头去重追加字段，避免覆写上游已有的协商头；已存在 * 或同名字段时跳过。
+func AddVary(header http.Header, field string) {
+	field = strings.TrimSpace(field)
+	if field == "" {
+		return
+	}
+	for _, value := range header.Values("Vary") {
+		for part := range strings.SplitSeq(value, ",") {
+			if token := strings.TrimSpace(part); token == "*" || strings.EqualFold(token, field) {
+				return
+			}
+		}
+	}
+	header.Add("Vary", field)
+}
+
 func setNoStore(header http.Header, policy string) {
 	for _, value := range header.Values("Cache-Control") {
 		for part := range strings.SplitSeq(value, ",") {
