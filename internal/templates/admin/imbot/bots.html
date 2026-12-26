@@ -126,12 +126,8 @@
         <div x-tab-panel panel="imbot-bindings">
             <section x-list-card t:title="imBindTit|管理员 IM 绑定">
                 <template x-slot="actions">
-                    <form x-if="canBindCode" data-write method="post" action="/api/imbot/binding/code"
-                          data-write-target="#imbot-bind-code-box" data-write-swap="innerHTML">
-                        {{csrfField()}}
+                    <form x-if="canBindCode" x-action method="post" action="/api/imbot/binding/code" target="#imbot-bind-code-box">
                         <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">＋ {{ t("imBindAdd", "绑定我的 IM") }}</button>
-                        <div data-write-result hidden></div>
-                        <p class="form-hint" data-write-status role="status" hidden></p>
                     </form>
                 </template>
 

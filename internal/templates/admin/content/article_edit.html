@@ -196,12 +196,10 @@
         {{if !.ImportHasPublished}}
         <div x-alert tone="warning" live="assertive">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</div>
         {{end}}
-        <form method="post" action="/admin/articles/import-preview" data-write data-write-target="#article-import-result" data-write-swap="innerHTML">
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/articles/import-preview" target="#article-import-result">
             <input type="hidden" name="projectId" :value="form.ProjectID">
             <input type="hidden" name="id" :value="form.ID">
             <button type="submit" class="btn" t="artImportPrev">预览转换结果</button>
-            <div data-write-status role="status" hidden></div>
         </form>
         <form x-if='canAccess("/api/page/create", "POST")' method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-article-imported-link]">
             {{csrfField()}}

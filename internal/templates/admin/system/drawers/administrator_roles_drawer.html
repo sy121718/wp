@@ -1,9 +1,6 @@
 {* @route GET /admin/administrators/roles/drawer *}
-<form data-drawer-fragment class="perm-drawer" method="post" action="/api/admin/role/save" data-write-target="result" data-write-swap="innerHTML"
-      data-write="update" data-write-close="[data-drawer]" data-write-reload>
-    {{csrfField()}}
-    <p data-write-status role="status" aria-live="polite" hidden></p>
-    <div data-write-result hidden></div>
+<form x-drawer method="post" id="admin-roles-drawer-form" class="perm-drawer" action="/api/admin/role/save"
+      t:saveLabel="admRoleSave|保存角色" t:cancelLabel="uiActionCancel|取消" :allowed='len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")'>
     <input type="hidden" name="user_id" :value=".Account.ID">
     <p class="perm-intro" t="admRoleIntro">勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。</p>
     {{if len(.Rows) == 0}}
@@ -24,8 +21,4 @@
         {{end}}
     </div>
     {{end}}
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        <button x-if='len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")' data-requires-js hidden type="submit" class="btn btn-primary" t="admRoleSave">保存角色</button>
-    </div>
 </form>

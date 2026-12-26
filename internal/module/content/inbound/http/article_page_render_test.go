@@ -69,6 +69,7 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 			switch path {
 			case "/api/content/create", "/api/content/update", "/api/content/delete",
 				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url",
+				"/admin/articles/rebuild", "/admin/articles/import-preview",
 				"/admin/articles/delete",
 				"/admin/article-categories/create", "/admin/article-categories/update", "/admin/article-categories/delete":
 				return true

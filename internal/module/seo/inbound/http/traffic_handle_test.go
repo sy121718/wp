@@ -125,6 +125,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 			CanAccess: func(_ *web.Ctx, path, method string) bool {
 				return method == http.MethodPost && path == "/admin/traffic/sync"
 			},
+			Resource: func(_ *web.Ctx, path, _ string) *view.Resource { return &view.Resource{URL: path, Title: "同步"} },
 		})
 		t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 		body := renderTrafficTemplate(t, "/admin/traffic", "admin/traffic/overview.html", true, &seodto.TrafficPageResp{

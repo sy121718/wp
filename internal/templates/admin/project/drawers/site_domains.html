@@ -40,31 +40,23 @@
                 </div>
                 <div class="sites-domain-actions">
                     {{if canVerifyDomain}}
-                    <form data-write method="post" action="/admin/sites/domains/check" data-write-target="#domain-check-{{idx}}" data-write-swap="innerHTML">
+                    <form x-action method="post" action="/admin/sites/domains/check" :target='sprintf("#domain-check-%s", idx)'>
                         <input type="hidden" name="projectId" :value="d.ProjectID">
                         <input type="hidden" name="siteId" :value="d.SiteID">
                         <input type="hidden" name="domain" :value="d.Domain">
-                        {{csrfField()}}
-                        <p class="form-hint" data-write-status role="status" hidden></p>
                         <button class="btn btn-sm" type="submit" t="sitesCheckDns">检测解析</button>
                     </form>
-                    <form x-if='d.VerifyStatus != "verified"' data-write method="post" action="/admin/sites/domains/verify" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                    <form x-if='d.VerifyStatus != "verified"' x-action method="post" action="/admin/sites/domains/verify" reload>
                         <input type="hidden" name="projectId" :value="d.ProjectID">
                         <input type="hidden" name="siteId" :value="d.SiteID">
                         <input type="hidden" name="domain" :value="d.Domain">
-                        {{csrfField()}}
-                        <div data-write-result hidden></div>
-                        <p class="form-hint" data-write-status role="status" hidden></p>
                         <button class="btn btn-sm btn-primary" type="submit" t="sitesVerifyDns">验证 DNS</button>
                     </form>
                     {{end}}
-                    <form x-if="canUnbindDomain" data-write method="post" action="/admin/sites/domains/unbind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                    <form x-if="canUnbindDomain" x-action method="post" action="/admin/sites/domains/unbind" reload>
                         <input type="hidden" name="projectId" :value="d.ProjectID">
                         <input type="hidden" name="siteId" :value="d.SiteID">
                         <input type="hidden" name="domain" :value="d.Domain">
-                        {{csrfField()}}
-                        <div data-write-result hidden></div>
-                        <p class="form-hint" data-write-status role="status" hidden></p>
                         <button class="btn btn-sm btn-ghost text-danger" type="submit" t="sitesUnbind">解绑</button>
                     </form>
                 </div>

@@ -22,7 +22,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 			contains: []string{
 				`queryURL("/admin/payments/settings/form", "project"`,
 				`/admin/payments/settings/test`,
-				`data-write`, `{{csrfField()}}`,
+				`x-action`,
 				`{{t(ch.LabelKey, ch.Title)}}`,
 			},
 		},

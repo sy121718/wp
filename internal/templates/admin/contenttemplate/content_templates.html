@@ -130,12 +130,9 @@
                         {{if tpl.IsDefault}}
                         <span x-badge tone="success" t="tplActiveBadge">当前生效</span>
                         {{else if canActivate}}
-                        <form method="post" action="/api/contenttemplate/activate" data-write data-write-reload
-                              data-write-target="result" data-write-swap="innerHTML">
-                            {{csrfField()}}
-                            <button type="submit" name="id" :value="tpl.ID" data-requires-js hidden class="btn btn-sm" t="tplActivate">设为生效</button>
-                            <div data-write-result hidden></div>
-                            <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
+                        <form x-action method="post" action="/api/contenttemplate/activate" reload>
+                            <input type="hidden" name="id" :value="tpl.ID">
+                            <button type="submit" data-requires-js hidden class="btn btn-sm" t="tplActivate">设为生效</button>
                         </form>
                         {{else}}
                         <span class="text-mute text-sm">—</span>

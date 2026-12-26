@@ -50,13 +50,9 @@
                             <div x-if="sp.LastError" class="form-hint">{{sp.LastError}}</div>
                         </td>
                         <td x-row-actions>
-                            <form x-if="sp.CanBuild" data-write method="post" action="/admin/knowledge/spaces/build"
-                                  data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                                {{csrfField()}}
+                            <form x-if="sp.CanBuild" x-action method="post" action="/admin/knowledge/spaces/build" reload>
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="space_id" :value="sp.ID">
-                                <div data-write-result hidden></div>
-                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost" t="kbBuild">构建向量</button>
                             </form>
                         </td>

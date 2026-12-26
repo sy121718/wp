@@ -135,13 +135,9 @@
                         <td t:data-label="aiTasksColURL|URL">{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>
                         <td t:data-label="aiTaskCreatedAt|创建">{{task.CreatedAt}}</td>
                         <td x-row-actions>
-                            <form x-if="task.CanComplete" data-write method="post" action="/admin/ai/tasks/done" data-write-target="result"
-                                  data-write-swap="innerHTML" data-write-reload>
-                                {{csrfField()}}
+                            <form x-if="task.CanComplete" x-action method="post" action="/admin/ai/tasks/done" reload>
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="task_id" :value="task.ID">
-                                <div data-write-result hidden></div>
-                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost" t="aiTaskMarkDone">标记完成</button>
                             </form>
                         </td>

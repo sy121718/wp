@@ -38,8 +38,8 @@ func TestMembershipTemplatesDeclareWriteAPIs(t *testing.T) {
 					t.Errorf("missing API %s", api)
 				}
 			}
-			// 按实际结果区元素计数。
-			results := strings.Count(tc.body, "<div data-write-result>")
+			// 按实际结果区元素计数（x-action 输出 <span data-write-result>）。
+			results := strings.Count(tc.body, "<div data-write-result>") + strings.Count(tc.body, "<span data-write-result>")
 			// 页头另有一个页面级提示位，所以错误区按「不少于表单数」判定。
 			// 抽屉根表单带 data-drawer-fragment，页面内表单只带 data-write，两种都算。
 			forms := strings.Count(tc.body, "data-write ")

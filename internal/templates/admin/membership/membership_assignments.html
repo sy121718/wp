@@ -85,11 +85,7 @@
                 <td t:data-label="mbrAsnColAsnAt|生效时间">{{dateTime(r.AssignedAt)}}</td>
                 <td x-row-actions>
                     {{if r.Source == sourceManual}}
-                    <form x-if="canUnlock" data-write method="post" action="/api/membership/assign/unlock" data-write-target="result"
-                          data-write-swap="innerHTML" data-write-reload>
-                        {{csrfField()}}
-                        <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
+                    <form x-if="canUnlock" x-action method="post" action="/api/membership/assign/unlock" reload>
                         <input type="hidden" name="projectId" :value="selectedProject">
                         <input type="hidden" name="userId" :value="r.UserID">
                         <button data-requires-js hidden type="submit" class="btn btn-sm" t="mbrAsnUnlock">解除锁定</button>

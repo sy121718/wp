@@ -25,11 +25,9 @@
             <a class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}" t="artEditTemplate">编辑详情页模板</a>
             {{end}}
             {{if .InstanceExists && canRebuild}}
-            <form method="post" action="/admin/articles/rebuild" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            <form x-action method="post" action="/admin/articles/rebuild" reload>
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
-                <div data-write-result></div><div data-write-status role="status" hidden></div>
-                {{csrfField()}}
                 <input type="hidden" name="id" :value="form.ID">
                 <button class="btn" type="submit" t="artRepublish">重新发布</button>
             </form>

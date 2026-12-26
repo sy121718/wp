@@ -11,13 +11,9 @@
     </p>
 
     <div x-if=".FindingCount > 0" class="action-row">
-        <form x-if='canAccess("/admin/ai/tasks/from-report", "POST")' data-write method="post" action="/admin/ai/tasks/from-report"
-              data-write-target="result" data-write-swap="innerHTML">
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/ai/tasks/from-report">
             <input type="hidden" name="project" :value=".ProjectID">
             <input type="hidden" name="run_id" :value=".ID">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
             <button class="btn" type="submit">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
         </form>
         <span x-if=".TaskCount" class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>

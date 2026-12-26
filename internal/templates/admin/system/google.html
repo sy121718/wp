@@ -32,12 +32,8 @@
 
         <div x-if=".Configured && canSaveGoogle" class="action-row">
             <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}" t="seoConnect">连接 Google</a>
-            <form x-if=".Connected" data-write method="post" action="/admin/system/google/disconnect"
-                  data-write-target="result" data-write-swap="innerHTML" data-write-reload
-                  t:data-confirm="seoDiscAsk|断开 Google 授权连接？断开后需要重新授权才能同步数据。">
-                {{csrfField()}}
-                <div data-write-result hidden></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
+            <form x-if=".Connected" x-action method="post" action="/admin/system/google/disconnect" reload
+                  t:confirm="seoDiscAsk|断开 Google 授权连接？断开后需要重新授权才能同步数据。">
                 <button type="submit" class="btn btn-danger" t="seoDisconnect">断开连接</button>
             </form>
         </div>
@@ -57,10 +53,7 @@
             </form>
 
         <div x-if="canSaveGoogle" class="conn-test">
-            <form data-write method="post" action="/admin/system/google/test"
-                  data-write-target="#seo-google-test-result" data-write-swap="innerHTML">
-                {{csrfField()}}
-                <p class="form-hint" data-write-status role="status" hidden></p>
+            <form x-action method="post" action="/admin/system/google/test" target="#seo-google-test-result">
                 <button type="submit" class="btn btn-sm" t="seoConnTest">测试连通性</button>
             </form>
             <div id="seo-google-test-result" role="region" aria-live="polite"></div>

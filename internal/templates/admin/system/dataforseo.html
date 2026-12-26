@@ -32,10 +32,7 @@
            它是一次 POST，因此必须是标准写表单：data-write 宿主 + CSRF 载荷，
            缺少表单的提交按钮 会被写协议层拒绝（既没有令牌也没有失败区）。 *}
         <div class="conn-test">
-            <form data-write method="post" action="/admin/system/dataforseo/test"
-                  data-write-target="#seo-dfs-test-result" data-write-swap="innerHTML">
-                {{csrfField()}}
-                <p class="form-hint" data-write-status role="status" hidden></p>
+            <form x-action method="post" action="/admin/system/dataforseo/test" target="#seo-dfs-test-result">
                 <button type="submit" class="btn btn-sm" t="seoConnTest">测试连通性</button>
             </form>
             <div id="seo-dfs-test-result" role="region" aria-live="polite"></div>

@@ -52,10 +52,7 @@
                         {{if canTranslate}}
                         <a class="btn btn-sm btn-primary" :href='sprintf("/admin/translations/edit?projectId=%s&type=page&entityId=%s&lang=%s", projectID, r.PageID, r.Lang)' t="l10nGoTranslate">去翻译</a>
                         {{end}}
-                        <form x-if="canCancel" data-write method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
-                              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                            <div data-write-result hidden></div>
-                            {{csrfField()}}
+                        <form x-if="canCancel" x-action method="post" :action='route("admin.page.translationMissCancel", "project", projectID)' reload>
                             <input type="hidden" name="pageId" :value="r.PageID">
                             <input type="hidden" name="lang" :value="r.Lang">
                             <button type="submit" class="btn btn-sm btn-danger" t="pgMissActCancel">取消该语言</button>

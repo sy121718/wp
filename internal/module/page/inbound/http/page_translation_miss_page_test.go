@@ -119,6 +119,7 @@ func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httpt
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
+		Resource:  func(_ *web.Ctx, path, _ string) *pageview.Resource { return &pageview.Resource{URL: path, Title: "资源"} },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)

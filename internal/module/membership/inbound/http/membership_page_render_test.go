@@ -45,7 +45,7 @@ func membershipRenderData(lang string) map[string]any {
 			if m == "GET" && (strings.HasPrefix(u, "/admin/membership/tiers/new") || strings.HasPrefix(u, "/admin/membership/tiers/edit")) {
 				return &pageview.Resource{URL: u, Title: u}
 			}
-			if m == "POST" && u == "/api/membership/tier/delete" {
+			if m == "POST" && (u == "/api/membership/tier/delete" || u == "/api/membership/assign/unlock") {
 				return &pageview.Resource{URL: u, Title: u}
 			}
 			return nil

@@ -70,14 +70,10 @@
                 <button x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
                         :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "code", ch.Code)'
                         :title='t(ch.LabelKey, ch.Title)' t="payConfigure">配置</button>
-                <form x-if='canAccess("/admin/payments/settings/test", "POST")' method="post" action="/admin/payments/settings/test" data-write
-                      data-write-target="result" data-write-swap="innerHTML">
-                    {{csrfField()}}
+                <form x-action method="post" action="/admin/payments/settings/test">
                     <input type="hidden" name="projectId" :value="selectedProject">
                     <input type="hidden" name="code" :value="ch.Code">
                     <button class="btn btn-sm" type="submit" t="payTest">测试连接</button>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                    <div data-write-result role="status"></div>
                 </form>
             </div>
         </article>

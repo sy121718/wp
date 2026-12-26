@@ -404,6 +404,7 @@ func ctTestLogHasRawError(t *testing.T, rawErr error) bool {
 func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
+		Resource:  func(_ *web.Ctx, path, _ string) *pageview.Resource { return &pageview.Resource{URL: path, Title: "设为生效"} },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	rec := renderContentTemplatesPage(t, ctTemplatesStub{list: []*contenttemplatedto.TemplateResp{
@@ -418,7 +419,7 @@ func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
 	}
 	_, block, _ := strings.Cut(body, activate)
 	form, _, closed := strings.Cut(block, "</form>")
-	if !closed || !strings.Contains(form, `type="submit" name="id" value="tpl-1"`) || strings.Contains(form, `name="ids"`) || strings.Contains(form, "data-write-include") {
+	if !closed || !strings.Contains(form, `name="id" value="tpl-1"`) || !strings.Contains(form, `type="submit"`) || strings.Contains(form, `name="ids"`) || strings.Contains(form, "data-write-include") {
 		t.Errorf("激活按钮必须提交当前模板 id，且不能引入批量勾选项：%s", form)
 	}
 	// 批量删除表单必须收窄到只包批量条；勾选框靠 form 属性关联。

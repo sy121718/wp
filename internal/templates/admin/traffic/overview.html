@@ -53,13 +53,9 @@
                 <noscript><button class="btn" type="submit" t="trfApply">查看</button></noscript>
             </form>
             {{if googleBound}}
-            <form x-if='canAccess("/admin/traffic/sync", "POST")' data-write method="post" action="/admin/traffic/sync"
-                  data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                {{csrfField()}}
+            <form x-action method="post" action="/admin/traffic/sync" reload>
                 <input type="hidden" name="project" :value="sel">
                 <input type="hidden" name="days" :value="days">
-                <div data-write-result hidden></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-primary" t="trfSync">同步数据</button>
             </form>
             {{else}}
