@@ -248,6 +248,11 @@ func paramInt(raw json.RawMessage, key string) int64 {
 	return 0
 }
 
+func discountRuleActive(r *ordermodel.DiscountRuleEntity, now time.Time) bool {
+	return r != nil && r.Status == 1 && (r.StartsAt == nil || !now.Before(*r.StartsAt)) &&
+		(r.EndsAt == nil || !now.After(*r.EndsAt))
+}
+
 // EvaluateDiscountRules 评估规则集：按 priority 升序（rules 已排序），
 // 命中条件后按动作算折扣；非 stackable 命中后停止继续评估。
 func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountContext) []AppliedDiscount {
@@ -261,13 +266,7 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 		remaining[i] = it.LineTotal
 	}
 	for _, r := range rules {
-		if r == nil || r.Status != 1 {
-			continue
-		}
-		if r.StartsAt != nil && c.Now.Before(*r.StartsAt) {
-			continue
-		}
-		if r.EndsAt != nil && c.Now.After(*r.EndsAt) {
+		if !discountRuleActive(r, c.Now) {
 			continue
 		}
 		if !matchDiscountConditions(c, r.Conditions) {

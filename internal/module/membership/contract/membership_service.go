@@ -8,6 +8,11 @@ import (
 	"go_wp/pkg/utils"
 )
 
+type (
+	ListAssignmentsReq = membershipdto.ListAssignmentsReq
+	ListTiersReq       = membershipdto.ListTiersReq
+)
+
 // Membership 是用户在指定工程生效的会员等级、归属和权益。
 type Membership struct {
 	UserID          uint64          `json:"userId"`

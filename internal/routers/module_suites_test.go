@@ -51,7 +51,10 @@ func TestModulePlanCoreAndSuites(t *testing.T) {
 	for _, m := range core.Modules {
 		coreNames[m.Name] = true
 	}
-	for _, module := range []string{"product", "inventory", "mail", "seo"} {
+	if !coreNames["user"] {
+		t.Fatal("核心计划缺少访客账户模块")
+	}
+	for _, module := range []string{"product", "inventory", "mail", "seo", "customer"} {
 		if coreNames[module] {
 			t.Fatalf("核心计划不应包含套件模块 %s", module)
 		}
@@ -65,6 +68,9 @@ func TestModulePlanCoreAndSuites(t *testing.T) {
 		names := map[string]bool{}
 		for _, m := range plan.Modules {
 			names[m.Name] = true
+		}
+		if names["customer"] != (suite.Name == "commerce") {
+			t.Fatalf("客户后台应随交易套件启用，当前套件 %s", suite.Name)
 		}
 		for _, module := range suite.Modules {
 			if !names[module] {

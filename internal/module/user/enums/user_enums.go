@@ -94,36 +94,6 @@ const (
 )
 
 const (
-	KeyCustomerCohortTitle              = "custCohTitle"
-	KeyCustomerCohortUnavailable        = "custCohUnavail"
-	KeyCustomersHeading                 = "custHeading"
-	KeyCustomerDetailHeading            = "custDtlHeading"
-	KeyCustomerActionDisable            = "custActionOff"
-	KeyCustomerActionEnable             = "custActionOn"
-	KeyCustomerCapabilityMissing        = "custListNoCap"
-	KeyCustomerFormInvalidID            = "custFormBadId"
-	KeyCustomerOrdersUnavailable        = "custOrdUnavail"
-	KeyCustomerBulkNoneSelected         = "custBulkNoneSel"
-	KeyCustomerFilterRfmUnavailable     = "custFiltRfmNA"
-	KeyCustomerFilterSegmentUnavailable = "custFiltSegNA"
-	KeyCustomerFilterActUnavailable     = "custFiltActNA"
-	KeyCustomerFilterTierTruncated      = "custFiltTierCut"
-	KeyCustomerFilterTierUnavailable    = "custFiltTierNA"
-	KeyCustomerOverviewTitle            = "custOvTitle"
-	KeyCustomerActivityTitle            = "custActTitle"
-	KeyCustomerRfmTitle                 = "custRfmTitle"
-	KeyCustomerRfmTabAll                = "custRfmTabAll"
-	KeyCustomerRfmSegmentVip            = "custRfmSegVip"
-	KeyCustomerRfmSegmentPotential      = "custRfmPossible"
-	KeyCustomerRfmSegmentLowValue       = "custRfmLowValue"
-	KeyCustomerRfmUnavailable           = "custRfmUnavail"
-	KeyCustomerMembershipUnavailable    = "custMbrUnavail"
-	KeyCustomerMembershipNoProject      = "custMbrNoProj"
-	KeyCustomerMembershipFailed         = "custMbrFailed"
-	KeyCustomerProjectInvalid           = "custProjBad"
-)
-
-const (
 	LabelStatusAll      = "全部"
 	LabelStatusActive   = "正常"
 	LabelStatusDisabled = "已停用"
@@ -168,11 +138,7 @@ func Err(key string) error {
 	switch key {
 	case ErrNotLoggedIn, ErrBadCredentials, ErrSessionExpired:
 		status = http.StatusUnauthorized
-	case KeyCustomerCapabilityMissing, KeyCustomerCohortUnavailable, KeyCustomerRfmUnavailable, KeyCustomerFilterActUnavailable, KeyCustomerFilterSegmentUnavailable, KeyCustomerFilterRfmUnavailable, KeyCustomerFilterTierUnavailable:
-		status = http.StatusServiceUnavailable
-	case KeyCustomerFilterTierTruncated:
-		status = http.StatusUnprocessableEntity
-	case KeyCustomerProjectInvalid, ErrAccountLocked, ErrAccountDisabled, ErrAccountPending, ErrPasswordLoginUnavailable:
+	case ErrAccountLocked, ErrAccountDisabled, ErrAccountPending, ErrPasswordLoginUnavailable:
 		status = http.StatusForbidden
 	case ErrUserNotFound, ErrSessionNotFound:
 		status = http.StatusNotFound

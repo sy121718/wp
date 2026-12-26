@@ -131,6 +131,7 @@ type OrderDeps struct {
 	Product    productcontract.CheckoutSnapshotPort
 	Inventory  inventorycontract.InventoryService
 	Guest      usercontract.GuestAccountProvisioner
+	Customers  orderservice.CustomerReader
 	Webhooks   webhookcontract.Dispatcher
 	Membership membershipcontract.Reader
 
@@ -173,10 +174,11 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		panic("order.NewOrderModule 缺少 Inventory：订货模式建单必须有库存预占端口")
 	}
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:         d.Platform.DB,
-		Product:    d.Product,
-		Inventory:  d.Inventory,
-		Guest:      d.Guest,
+		DB:        d.Platform.DB,
+		Product:   d.Product,
+		Inventory: d.Inventory,
+		Guest:     d.Guest,
+		Customers: d.Customers, Corrections: d.Corrections,
 		Webhooks:   d.Webhooks,
 		Projects:   d.Projects,
 		Dict:       d.Dict,
@@ -184,11 +186,6 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		FX:         d.FX,
 		Mail:       d.Mail,
 	})
-	var roleReader usercontract.UserRoleReader
-	if rr, ok := d.Guest.(usercontract.UserRoleReader); ok {
-		roleReader = rr
-	}
-	svc.Link(orderservice.OrderLinkDeps{Corrections: d.Corrections, Users: roleReader})
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
 }

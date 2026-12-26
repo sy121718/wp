@@ -2,15 +2,15 @@ package orderservice
 
 import (
 	"context"
-	correctioncontract "go_wp/internal/module/correction/contract"
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	"strings"
 	"sync"
 	"time"
 
 	"gorm.io/gorm"
 
+	correctioncontract "go_wp/internal/module/correction/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	mailcontract "go_wp/internal/module/mail/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -63,12 +63,7 @@ type Service struct {
 	// mail 是订单状态通知邮件端口（未接入时只跳过通知，不影响订单流程）。
 	mail mailcontract.MailService
 
-	// users 是用户角色读取端口（折扣规则 user_roles 条件用）。
-	users usercontract.UserRoleReader
-
-	// customerLabels 是可选的客户基本资料读口回调（RFM 列表姓名/邮箱补齐用），
-	// 通过函数字段保存以避免单个 Service 对 user/contract 声明超过 2 个字段。
-	customerLabels func(ctx context.Context, ids []uint64) (map[uint64][2]string, error)
+	customers CustomerReader
 
 	cacheOnce           sync.Once
 	settingsCache       *cache.LocalCache[string, orderdto.OrderSettingsReq]
@@ -114,59 +109,23 @@ func (s *Service) orderDiscountRulesCache() *cache.LocalCache[string, []*ordermo
 	return s.discountRulesCache
 }
 
-// OrderLinkDeps 是订单域的晚接依赖。
-type OrderLinkDeps struct {
-	// Inventory 是库存服务与出库/退货入库端口。
-	Inventory inventorycontract.InventoryService
-	// Corrections 是冻结单据的版本化更正框架。
-	Corrections correctioncontract.Service
-	// Users 是用户角色读取端口（可选）。
-	Users usercontract.UserRoleReader
-	// Customers 是客户基本资料读取端口（可选，用于 RFM 列表姓名/邮箱补齐）。
-	Customers usercontract.BasicCustomerReader
-}
-
-// Link 接齐订单域的晚接端口；nil 字段不覆盖已接好的端口。
-func (s *Service) Link(d OrderLinkDeps) {
-	if s == nil {
-		return
-	}
-	if d.Inventory != nil {
-		s.inventory = d.Inventory
-	}
-	if d.Corrections != nil {
-		s.corrections = d.Corrections
-	}
-	if d.Users != nil {
-		s.users = d.Users
-	}
-	if d.Customers != nil {
-		reader := d.Customers
-		s.customerLabels = func(ctx context.Context, ids []uint64) (map[uint64][2]string, error) {
-			people, err := reader.ByIDs(ctx, ids)
-			if err != nil {
-				return nil, err
-			}
-			out := make(map[uint64][2]string, len(people))
-			for id, info := range people {
-				if info != nil {
-					out[id] = [2]string{info.DisplayName, info.Email}
-				}
-			}
-			return out, nil
-		}
-	}
+// CustomerReader 读取折扣判断所需的角色及客户统计所需的批量基础资料。
+type CustomerReader interface {
+	usercontract.UserRoleReader
+	ByIDs(ctx context.Context, ids []uint64) (map[uint64]*usercontract.CustomerBasic, error)
 }
 
 // ServiceDeps 是构造订单服务所需的全部依赖。
 type ServiceDeps struct {
-	DB        *gorm.DB
-	Product   productcontract.CheckoutSnapshotPort
-	Inventory inventorycontract.InventoryService
-	Guest     usercontract.GuestAccountProvisioner
-	Webhooks  webhookcontract.Dispatcher
-	Projects  projectcontract.ProjectIDs
-	Dict      sysconfigcontract.DictReader
+	DB          *gorm.DB
+	Product     productcontract.CheckoutSnapshotPort
+	Inventory   inventorycontract.InventoryService
+	Guest       usercontract.GuestAccountProvisioner
+	Customers   CustomerReader
+	Corrections correctioncontract.Service
+	Webhooks    webhookcontract.Dispatcher
+	Projects    projectcontract.ProjectIDs
+	Dict        sysconfigcontract.DictReader
 
 	// FX 是汇率只读契约（基础层 fx）；由启动层注入。
 	FX         fxcontract.Service
@@ -187,6 +146,7 @@ func NewService(d ServiceDeps) *Service {
 		carriers:  ordermodel.NewOrderCarrierModel(d.DB),
 
 		product: d.Product, inventory: d.Inventory, guest: d.Guest,
+		customers: d.Customers, corrections: d.Corrections,
 		webhooks: d.Webhooks, projects: d.Projects,
 		dict: d.Dict, membership: d.Membership, fx: d.FX,
 		mail: d.Mail,

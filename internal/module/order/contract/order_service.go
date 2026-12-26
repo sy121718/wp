@@ -187,8 +187,11 @@ type CustomerOrderSummaryReader interface {
 }
 
 type CustomerActivityReader interface {
+	CustomerActivityIDsReader
 	CustomerActivityByRange(ctx context.Context, req *orderdto.CustomerActivityReq) (res *orderdto.CustomerActivityResp, err error)
+}
 
+type CustomerActivityIDsReader interface {
 	CustomerActivityIDsByRange(ctx context.Context, req *orderdto.CustomerActivityIDsReq) (res *orderdto.CustomerActivityIDsResp, err error)
 }
 
@@ -203,8 +206,11 @@ type CustomerSegmentReader interface {
 }
 
 type CustomerRfmReader interface {
+	CustomerRfmSegmentReader
 	CustomerRfmByRange(ctx context.Context, req *orderdto.CustomerRfmReq) (res *orderdto.CustomerRfmResp, err error)
+}
 
+type CustomerRfmSegmentReader interface {
 	CustomerRfmSegmentIDsByRange(ctx context.Context, req *orderdto.CustomerRfmSegmentIDsReq) (res *orderdto.CustomerRfmSegmentIDsResp, err error)
 }
 

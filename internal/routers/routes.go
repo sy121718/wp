@@ -14,7 +14,6 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
-	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
@@ -115,9 +114,6 @@ func (a *assembly) installModules() error {
 	}
 	if w.content != nil {
 		w.content.Link(contenthttp.ContentDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
-	}
-	if w.users != nil {
-		w.users.Link(userhttp.UserDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
 	}
 	if err := a.setupModules(w); err != nil {
 		return err

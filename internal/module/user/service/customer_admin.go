@@ -14,6 +14,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
+	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	usermodel "go_wp/internal/module/user/model"
@@ -24,10 +25,7 @@ import (
 	"go_wp/pkg/utils"
 )
 
-const (
-	customerDefaultPageSize = 20
-	customerMaxPageSize     = 100
-)
+const customerDefaultPageSize = 20
 
 // CreateCustomer 由运营在后台直接建站内客户账号：
 //
@@ -200,7 +198,7 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
-	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerDefaultPageSize, customerMaxPageSize)
+	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerDefaultPageSize, usercontract.CustomerMaxPageSize)
 	if req.Page > 0 {
 		offset = pagination.PageOffset(req.Page, limit)
 	}

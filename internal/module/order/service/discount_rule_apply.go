@@ -52,6 +52,21 @@ func (s *Service) invalidateDiscountRules(projectID string) {
 	s.orderDiscountRulesCache().Delete(pid)
 }
 
+// 仅当生效规则使用角色条件时才读取角色，读取失败不能当作无角色继续计价。
+func discountNeedsRoles(rules []*ordermodel.DiscountRuleEntity, now time.Time) bool {
+	for _, rule := range rules {
+		if !discountRuleActive(rule, now) {
+			continue
+		}
+		for _, cond := range rule.Conditions {
+			if cond != nil && cond.Kind == "user_roles" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // evaluateDiscountRules 按工程规则评估本次下单可享的折扣规则金额（分），不改其它状态。
 func (s *Service) evaluateDiscountRules(ctx context.Context, projectID string, req *orderdto.CreateOrderReq,
 	items []*ordermodel.OrderItemEntity, subtotal int64, userID *uint64, now time.Time) ([]AppliedDiscount, error) {
@@ -79,10 +94,12 @@ func (s *Service) evaluateDiscountRules(ctx context.Context, projectID string, r
 	}
 	if userID != nil {
 		c.UserID, c.LoggedIn = *userID, true
-		if s.users != nil {
-			if roles, rerr := s.users.UserRoles(ctx, []uint64{*userID}); rerr == nil {
-				c.UserRoles = roles[*userID]
+		if s.customers != nil && discountNeedsRoles(rules, now) {
+			roles, err := s.customers.UserRoles(ctx, []uint64{*userID})
+			if err != nil {
+				return nil, err
 			}
+			c.UserRoles = roles[*userID]
 		}
 	}
 	if c.OrderCount, c.TotalSpent, err = s.orders.CustomerOrderStats(ctx, projectID, userID, req.CustomerEmail); err != nil {

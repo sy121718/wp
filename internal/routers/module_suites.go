@@ -13,6 +13,7 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
+	customerhttp "go_wp/internal/module/customer/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
@@ -61,6 +62,7 @@ func ModuleManifests() []modulekit.Manifest {
 		contenthttp.Manifest(),
 		contenttemplatehttp.Manifest(),
 		correctionhttp.Manifest(),
+		customerhttp.Manifest(),
 		fxhttp.Manifest(),
 		i18nhttp.Manifest(),
 		imbothttp.Manifest(),
@@ -97,7 +99,7 @@ func ModuleManifests() []modulekit.Manifest {
 // 需要独立二进制时按 ModulePlan 的结果裁剪组合根。
 func ModuleSuites() []modulekit.Suite {
 	return []modulekit.Suite{
-		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase"}},
+		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase", "customer"}},
 		{Name: "mail", Modules: []string{"mail"}},
 		{Name: "insight", Modules: []string{"analytics", "seo", "knowledge", "skill", "ai", "imbot", "livechat"}},
 	}

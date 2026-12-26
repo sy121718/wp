@@ -58,7 +58,7 @@ func TestCustomerListMatchesDisplayName(t *testing.T) {
 	mkCustomer(t, m, "alice", "alice@example.com", "艾丽丝的店", usermodel.UserStatusActive, day(2026, 9, 1))
 	mkCustomer(t, m, "bob", "bob@example.com", "鲍勃", usermodel.UserStatusActive, day(2026, 9, 2))
 
-	res, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{Keyword: "艾丽丝", Status: userdto.CustomerStatusAll})
+	res, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{Keyword: "艾丽丝", Status: userenums.StatusAll})
 	if err != nil {
 		t.Fatalf("列表查询失败: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestCustomerListFiltersEmailVerifiedAndRegisterRange(t *testing.T) {
 	}
 
 	only, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{
-		Status: userdto.CustomerStatusAll, EmailVerified: userdto.EmailVerifiedYes})
+		Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedYes})
 	if err != nil {
 		t.Fatalf("已验证筛选失败: %v", err)
 	}
@@ -96,7 +96,7 @@ func TestCustomerListFiltersEmailVerifiedAndRegisterRange(t *testing.T) {
 	}
 
 	none, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{
-		Status: userdto.CustomerStatusAll, EmailVerified: userdto.EmailVerifiedNo})
+		Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedNo})
 	if err != nil {
 		t.Fatalf("未验证筛选失败: %v", err)
 	}
@@ -106,7 +106,7 @@ func TestCustomerListFiltersEmailVerifiedAndRegisterRange(t *testing.T) {
 
 	from, to := day(2026, 9, 1), day(2026, 9, 30)
 	ranged, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{
-		Status: userdto.CustomerStatusAll, RegisteredFrom: utils.NewJSONTimePtr(&from), RegisteredTo: utils.NewJSONTimePtr(&to)})
+		Status: userenums.StatusAll, RegisteredFrom: utils.NewJSONTimePtr(&from), RegisteredTo: utils.NewJSONTimePtr(&to)})
 	if err != nil {
 		t.Fatalf("注册时间范围筛选失败: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestCustomerListRejectsInvertedRegisterRange(t *testing.T) {
 	}
 	from, to := day(2026, 10, 1), day(2026, 9, 1)
 	_, err := svc.ListCustomers(context.Background(), &userdto.CustomerListReq{
-		Status: userdto.CustomerStatusAll, RegisteredFrom: utils.NewJSONTimePtr(&from), RegisteredTo: utils.NewJSONTimePtr(&to)})
+		Status: userenums.StatusAll, RegisteredFrom: utils.NewJSONTimePtr(&from), RegisteredTo: utils.NewJSONTimePtr(&to)})
 	if err == nil || err.Error() != userenums.ErrInvalidParam {
 		t.Fatalf("起止颠倒应报 %q，实得 %v", userenums.ErrInvalidParam, err)
 	}
@@ -146,7 +146,7 @@ func TestCustomerCountersJudgeLockByTime(t *testing.T) {
 		t.Fatalf("设置过期锁定失败: %v", err)
 	}
 
-	res, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{Status: userdto.CustomerStatusAll})
+	res, err := svc.ListCustomers(ctx, &userdto.CustomerListReq{Status: userenums.StatusAll})
 	if err != nil {
 		t.Fatalf("列表查询失败: %v", err)
 	}

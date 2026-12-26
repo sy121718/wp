@@ -5,8 +5,8 @@ package templates
 import (
 	"fmt"
 	"github.com/chromedp/chromedp"
+	customerdto "go_wp/internal/module/customer/dto"
 	orderdto "go_wp/internal/module/order/dto"
-	userdto "go_wp/internal/module/user/dto"
 	"go_wp/pkg/test/browser"
 	jet "go_wp/pkg/view/engine"
 	"net/http"
@@ -134,7 +134,7 @@ func TestRound5TabLazyWidgetAndChartBrowser(t *testing.T) {
 			http.Error(w, "temporary failure", http.StatusInternalServerError)
 			return
 		}
-		data := &userdto.CustomerRfmAnalysis{SelectedProject: "p1", Range: userdto.CustomerOverviewRangeResp{From: "2026-12-01", To: "2026-12-10"},
+		data := &customerdto.CustomerRfmAnalysis{SelectedProject: "p1", Range: customerdto.CustomerOverviewRangeResp{From: "2026-12-01", To: "2026-12-10"},
 			Report: &orderdto.CustomerRfmResp{
 				Segments:    []orderdto.CustomerRfmSegment{{Key: "vip", Count: 5, SharePct: 50}, {Key: "potential", Count: 3, SharePct: 30}, {Key: "low_value", Count: 2, SharePct: 20}},
 				ScoreSeries: []*orderdto.CustomerRfmScoreRow{{Score: 1, Recency: 1, Frequency: 2, Monetary: 1}, {Score: 5, Recency: 4, Frequency: 3, Monetary: 5}},

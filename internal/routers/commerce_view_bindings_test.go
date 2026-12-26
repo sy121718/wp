@@ -5,10 +5,12 @@ import (
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	cartservice "go_wp/internal/module/cart/service"
+	customerhttp "go_wp/internal/module/customer/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	orderservice "go_wp/internal/module/order/service"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	purchaseservice "go_wp/internal/module/purchase/service"
+	userservice "go_wp/internal/module/user/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -20,11 +22,16 @@ func TestCommerceViewBindings(t *testing.T) {
 		p := &platform.Platform{Router: r, API: r.Group("/api"), AdminPages: r.Group("/admin").Page()}
 		(&carthttp.CartModule{Service: new(cartservice.Service), Deps: carthttp.CartDeps{Platform: p}}).Setup()
 		(&purchasehttp.PurchaseModule{Service: new(purchaseservice.Service), Deps: purchasehttp.PurchaseDeps{Platform: p}}).Setup()
-		(&orderhttp.OrderModule{Service: new(orderservice.Service), Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
+		orders := new(orderservice.Service)
+		(&orderhttp.OrderModule{Service: orders, Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
+		customers := customerhttp.NewCustomerModule(customerhttp.CustomerDeps{Platform: p, Users: new(userservice.Service), Orders: orders})
+		customers.Setup()
 		want := map[string]struct {
 			method, name, template string
 			protocol               web.Protocol
 		}{
+			"/admin/customers":                       {"GET", "admin.user.customers", "admin/user/customers.html", web.ProtocolHTMLPage},
+			"/admin/customers/overview/rfm":          {"GET", "admin.user.customersOverviewRfm", "admin/user/components/customer_rfm_panel.html", web.ProtocolHTMLFragment},
 			"/admin/cart/abandoned":                  {"GET", "admin.cart.abandoned", "admin/cart/abandoned_carts.html", web.ProtocolHTMLPage},
 			"/admin/inventory/purchases/return-form": {"GET", "admin.purchase.purchasesReturnForm", "admin/purchase/drawers/purchase_return_form.html", web.ProtocolHTMLFragment},
 			"/admin/orders/bulk-finish":              {"POST", "admin.order.bulkFinish", "admin/order/components/order_bulk_finish_result.html", web.ProtocolHTMLFragment},

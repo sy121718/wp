@@ -246,7 +246,7 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 			Segment:       r.Segment,
 		})
 	}
-	if s.customerLabels != nil && len(res.Items) > 0 {
+	if s.customers != nil && len(res.Items) > 0 {
 		ids := make([]uint64, 0, len(res.Items))
 		for _, it := range res.Items {
 			if it.UserID > 0 {
@@ -254,14 +254,14 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 			}
 		}
 		if len(ids) > 0 {
-			people, perr := s.customerLabels(ctx, ids)
+			people, perr := s.customers.ByIDs(ctx, ids)
 			if perr != nil {
 				return nil, perr
 			}
 			for i := range res.Items {
-				if info, ok := people[uint64(res.Items[i].UserID)]; ok && res.Items[i].UserID > 0 {
-					res.Items[i].Name = info[0]
-					res.Items[i].Email = info[1]
+				if info := people[uint64(res.Items[i].UserID)]; info != nil && res.Items[i].UserID > 0 {
+					res.Items[i].Name = info.DisplayName
+					res.Items[i].Email = info.Email
 				}
 			}
 		}

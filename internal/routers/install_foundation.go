@@ -23,6 +23,7 @@ import (
 	"go_wp/pkg/queue"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func (a *assembly) installFoundation(w *moduleWiring) {
@@ -50,7 +51,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 
 	w.users = userhttp.NewUserModule(userhttp.UserDeps{
 		Platform: w.platform, Mail: w.mail.Service, SiteName: w.appName,
-		Projects: w.projects.Service,
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 	})
 	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigDeps{
 		Platform: w.platform,

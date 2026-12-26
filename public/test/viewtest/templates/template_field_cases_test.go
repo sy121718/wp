@@ -7,6 +7,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	customerdto "go_wp/internal/module/customer/dto"
 	i18ndto "go_wp/internal/module/i18n/dto"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	knowledgedto "go_wp/internal/module/knowledge/dto"
@@ -27,7 +28,6 @@ import (
 	seodto "go_wp/internal/module/seo/dto"
 	skilldto "go_wp/internal/module/skill/dto"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
-	userdto "go_wp/internal/module/user/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	assignment "go_wp/pkg/assignment"
 	"testing"
@@ -188,11 +188,11 @@ var releaseViews = []ReleaseFieldViewForTest{
 	{Name: "admin/traffic/components/sitemap.html", Data: &seodto.SitemapPanelResp{}},
 	{Name: "admin/traffic/components/top.html", Data: &seodto.TrafficTopResp{}},
 	{Name: "admin/traffic/components/trend.html", Data: &seodto.TrafficTrendResp{}},
-	{Name: "admin/user/customer_cohort", Data: &userdto.CustomerCohort{}},
-	{Name: "admin/user/customer_detail.html", Data: &userdto.CustomerDetailPageResp{}},
-	{Name: "admin/user/customer_overview", Data: &userdto.CustomerGrowth{}},
-	{Name: "admin/user/customer_rfm", Data: &userdto.CustomerRfmAnalysis{}},
-	{Name: "admin/user/customers.html", Data: &userdto.CustomersListPageResp{}},
+	{Name: "admin/user/customer_cohort", Data: &customerdto.CustomerCohort{}},
+	{Name: "admin/user/customer_detail.html", Data: &customerdto.CustomerDetailPageResp{}},
+	{Name: "admin/user/customer_overview", Data: &customerdto.CustomerGrowth{}},
+	{Name: "admin/user/customer_rfm", Data: &customerdto.CustomerRfmAnalysis{}},
+	{Name: "admin/user/customers.html", Data: &customerdto.CustomersListPageResp{}},
 	{Name: "admin/content/components/article_import", Data: &contentdto.ArticleImportPreviewView{}, Bare: true},
 	{Name: "workbench/diagnostics_list", Data: &workbenchdto.DiagnosticsResp{}, Bare: true},
 	{Name: "workbench/global_panel", Data: &projectdto.GlobalPanelView{}, Bare: true},

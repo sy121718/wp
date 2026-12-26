@@ -3,15 +3,16 @@ package routers
 import (
 	"context"
 	"strings"
-	mailservice "go_wp/internal/module/mail/service"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
+	customerhttp "go_wp/internal/module/customer/inbound/http"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	"go_wp/internal/module/fx/outbound/ecb"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	mailservice "go_wp/internal/module/mail/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
@@ -92,6 +93,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Product:        products,
 		Inventory:      inventories,
 		Guest:          users,
+		Customers:      users,
 		Webhooks:       w.webhooks.Service,
 		FX:             w.fx.Service,
 		Mail:           w.mail.Service,
@@ -114,6 +116,11 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 		Projects: w.projects.Service,
+	})
+
+	w.customers = customerhttp.NewCustomerModule(customerhttp.CustomerDeps{
+		Platform: w.platform, Users: users, Projects: projects, Orders: w.orders.Service,
+		Membership: members, MembershipAdmin: members, MembershipTiers: members,
 	})
 
 	w.purchases = purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{

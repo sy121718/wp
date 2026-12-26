@@ -4,8 +4,10 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -112,8 +114,8 @@ func splitModuleImport(importPath string) (module string, lastSeg string, ok boo
 	}
 	rest := strings.TrimPrefix(importPath, prefix)
 	segs := strings.Split(rest, "/")
-	if len(segs) < 2 {
-		return "", "", false
+	if len(segs) == 1 {
+		return rest, "", rest != ""
 	}
 	return segs[0], segs[len(segs)-1], true
 }
@@ -209,5 +211,73 @@ func repoRootFrom(dir string) string {
 			return ""
 		}
 		dir = parent
+	}
+}
+
+// 按模块合并所有生产包的导入边。即使 Go 包没有成环，两个模块也可能经不同的
+// contract、DTO 或枚举反向依赖。跨域组合应放在同时依赖它们的上层模块。
+func TestModuleDependenciesAcyclic(t *testing.T) {
+	base := filepath.Join(repoRoot(t), "internal", "module")
+	edges := make(map[string]map[string]string)
+	err := filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		rel, err := filepath.Rel(base, path)
+		if err != nil {
+			return err
+		}
+		from, _, ok := strings.Cut(filepath.ToSlash(rel), "/")
+		if !ok {
+			return nil
+		}
+		imports, err := parseImports(path)
+		if err != nil {
+			return err
+		}
+		for _, imp := range imports {
+			to, _, ok := splitModuleImport(imp)
+			if !ok || to == from {
+				continue
+			}
+			if edges[from] == nil {
+				edges[from] = make(map[string]string)
+			}
+			edges[from][to] = rel + " -> " + imp
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(edges) == 0 {
+		t.Fatal("没有扫描到任何跨模块依赖")
+	}
+	complete := make(map[string]bool)
+	var visit func(string, []string)
+	visit = func(name string, stack []string) {
+		if complete[name] {
+			return
+		}
+		if start := slices.Index(stack, name); start >= 0 {
+			cycle := append(stack[start:], name)
+			var evidence []string
+			for i, from := range cycle[:len(cycle)-1] {
+				evidence = append(evidence, edges[from][cycle[i+1]])
+			}
+			t.Errorf("模块依赖成环 %s，请将跨域编排移至上层模块\n%s", strings.Join(cycle, " -> "), strings.Join(evidence, "\n"))
+			return
+		}
+		stack = append(stack, name)
+		for _, next := range slices.Sorted(maps.Keys(edges[name])) {
+			visit(next, stack)
+		}
+		complete[name] = true
+	}
+	for _, name := range slices.Sorted(maps.Keys(edges)) {
+		visit(name, nil)
 	}
 }

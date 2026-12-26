@@ -6,9 +6,6 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
-	membershipcontract "go_wp/internal/module/membership/contract"
-	ordercontract "go_wp/internal/module/order/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
@@ -22,38 +19,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// setupUserRoutes 挂访客面与后台客户 API；它只由 Setup 调用。
-//
-// 会话 CookieStore 与访问守卫登录探针是**启动期的包级状态**，已改成启动层显式调用
-// （SetupVisitorSessionStore / SetVisitorLoginProbe），不在这里顺手装。
-func setupUserRoutes(engine *web.Router, api *web.Router, svc *userservice.Service, publicMW []web.Middleware) {
-	if svc == nil {
-		return
-	}
-	h := NewHandle(svc)
-	setupSiteUserRoutes(engine, h, publicMW)
-
-	// *userservice.Service 对 CustomerAdminPort 的实现由 service 包的编译期断言保证，
-	// 这里直接传，不再做运行期断言。
-	setupCustomerAdminRoutes(api, svc)
-}
-
-// setupCustomerAdminRoutes 挂后台客户 JSON 接口；它只由 Setup 调用。
-func setupCustomerAdminRoutes(rg *web.Router, svc usercontract.CustomerAdminPort) {
-	if rg == nil || svc == nil {
-		return
-	}
-	h := NewCustomerHandle(svc)
-	g := rg.Group("/customer").Scene(userCustomerErrScene)
-	g.JSON().GET("/list", h.ListCustomers)
-	g.JSON().GET("/get", h.GetCustomer)
-	g.Fragment().POST("/create", h.CreateCustomer)
-	g.Fragment().POST("/status", h.SetCustomerStatus)
-	g.Fragment().POST("/unlock", h.UnlockCustomer)
-	g.Fragment().POST("/bulk-status", h.BulkCustomerStatus)
-	g.Fragment().POST("/bulk-unlock", h.BulkCustomerUnlock)
-}
-
 const (
 	userSensitiveRateLimit  = 10
 	userSensitiveRateWindow = time.Minute
@@ -66,7 +31,7 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle, publicMW []web.Middlewar
 	mwChain := make([]web.Middleware, 0, len(publicMW)+2)
 	mwChain = append(mwChain, publicMW...)
 	mwChain = append(mwChain, attachUserSession(h.svc), VisitorCSRFMiddleware())
-	api := engine.Group("/api/site/user", mwChain...).Scene(userErrScene)
+	api := engine.Group("/api/site/user", mwChain...).Scene("user")
 	ui := api.Group("/ui").Fragment()
 	jsonAPI := api.JSON()
 	jsonAPI.GET("/session", h.SiteSession)
@@ -196,24 +161,13 @@ func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
 	}
 }
 
-// UserDeps 是 user 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+// UserDeps 是 user 模块唯一的装配依赖声明。
 type UserDeps struct {
 	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
 
 	Mail             usercontract.MailSender
 	SiteName         string
 	PublicMiddleware []web.Middleware
-
-	Orders          ordercontract.CustomerOrderSummaryReader
-	Growth          ordercontract.CustomerGrowthReader
-	Segments        ordercontract.CustomerSegmentReader
-	Rfm             ordercontract.CustomerRfmReader
-	Cohort          ordercontract.CustomerCohortReader
-	Activity        ordercontract.CustomerActivityReader
-	Membership      membershipcontract.Reader
-	MembershipAdmin membershipcontract.AssignmentAdminPort
-	MembershipTiers membershipcontract.TierAdminPort
 }
 
 // UserModule 是 user 模块的装配结果。
@@ -230,41 +184,7 @@ func NewUserModule(d UserDeps) *UserModule {
 	}
 }
 
-// Link 接齐客户后台页所需的晚接端口。
-func (m *UserModule) Link(d UserDeps) {
-	if d.Orders != nil {
-		m.Deps.Orders = d.Orders
-	}
-	if d.Growth != nil {
-		m.Deps.Growth = d.Growth
-	}
-	if d.Segments != nil {
-		m.Deps.Segments = d.Segments
-	}
-	if d.Rfm != nil {
-		m.Deps.Rfm = d.Rfm
-	}
-	if d.Cohort != nil {
-		m.Deps.Cohort = d.Cohort
-	}
-	if d.Activity != nil {
-		m.Deps.Activity = d.Activity
-	}
-	if d.Membership != nil {
-		m.Deps.Membership = d.Membership
-	}
-	if d.MembershipAdmin != nil {
-		m.Deps.MembershipAdmin = d.MembershipAdmin
-	}
-	if d.MembershipTiers != nil {
-		m.Deps.MembershipTiers = d.MembershipTiers
-	}
-	if len(d.PublicMiddleware) > 0 {
-		m.Deps.PublicMiddleware = d.PublicMiddleware
-	}
-}
-
-// Setup 是 user 模块唯一入口：访客会话、访客面、后台 API、客户页面与工具都从这里挂。
+// Setup 是 user 模块唯一入口：注册访客会话与账户路由。
 func (m *UserModule) Setup() error {
 	if m == nil || m.Deps.Platform == nil {
 		return nil
@@ -273,73 +193,9 @@ func (m *UserModule) Setup() error {
 		return err
 	}
 	p := m.Deps.Platform
-	setupUserRoutes(p.Router, p.API, m.Service, m.Deps.PublicMiddleware)
+	setupSiteUserRoutes(p.Router, NewHandle(m.Service), m.Deps.PublicMiddleware)
 	SetVisitorLoginProbe(m.Service)
-	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Projects, m.Deps.Membership,
-		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.Activity, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
 	return nil
-}
-
-// setupCustomerPages 挂客户后台页面；它只由 Setup 调用。
-func setupCustomerPages(pages *web.Router,
-	users usercontract.CustomerAdminPort,
-	orders ordercontract.CustomerOrderSummaryReader,
-	projects projectcontract.ProjectLister,
-	membership membershipcontract.Reader,
-	growth ordercontract.CustomerGrowthReader,
-	segments ordercontract.CustomerSegmentReader,
-	rfm ordercontract.CustomerRfmReader,
-	cohort ordercontract.CustomerCohortReader,
-	activity ordercontract.CustomerActivityReader,
-	membershipAdmin membershipcontract.AssignmentAdminPort,
-	membershipTiers membershipcontract.TierAdminPort) {
-	if pages == nil {
-		return
-	}
-	pages = pages.Scene(userErrScene)
-
-	h := NewCustomerHandle(users, CustomerPageWiring{
-		Orders: orders, Projects: projects,
-		Ports: CustomerPagePorts{
-			Membership: membership, Growth: growth, Segments: segments,
-			Rfm: rfm, Cohort: cohort, Activity: activity,
-			MembershipAdmin: membershipAdmin, MembershipTiers: membershipTiers,
-		},
-	})
-
-	pages.GET("/customers",
-		mw.PageAuthz("/api/customer/list"),
-		h.CustomersPage).Name("admin.user.customers")
-	pages.Stream().GET("/customers/export",
-		mw.PageAuthz("/api/user/customer/export"),
-		h.CustomersExport).Name("admin.user.customersExport")
-
-	pages.GET("/customers/overview",
-		mw.PageAuthz("/api/customer/list"),
-		h.CustomerOverviewPage).Name("admin.user.customersOverview")
-	mw.GuardFragment(pages.Group("").Fragment().GET("/customers/overview/rfm",
-		h.CustomerRfmPanelFragment).Name("admin.user.customersOverviewRfm"), "/api/customer/list")
-
-	pages.GET("/customers/rfm",
-		mw.PageAuthz("/api/customer/list"),
-		h.CustomerRfmPage).Name("admin.user.customersRfm")
-
-	pages.GET("/customers/cohort",
-		mw.PageAuthz("/api/customer/list"),
-		h.CustomerCohortPage).Name("admin.user.customersCohort")
-
-	pages.GET("/customers/activity",
-		mw.PageAuthz("/api/customer/list"),
-		h.CustomerActivityPage).Name("admin.user.customersActivity")
-
-	pages.GET("/customers/detail",
-		mw.PageAuthz("/api/customer/list"),
-		h.CustomerDetailPage).Name("admin.user.customersDetail")
-
-	// 新建客户抽屉：绑定建客写权限，与列表页新建按钮一致。
-	pages.GET("/customers/new",
-		mw.PageAuthzAs("/api/customer/create", http.MethodPost),
-		h.CustomerNewDrawer).Fragment().Name("admin.user.customersNew")
 }
 
 // VisitorCSRFMiddleware 签发或校验访客令牌；会话与个人响应（含失败）均不可缓存。

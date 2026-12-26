@@ -24,6 +24,7 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
+	customerhttp "go_wp/internal/module/customer/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
@@ -43,7 +44,6 @@ import (
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	orderhttp "go_wp/internal/module/order/inbound/http"
-	orderservice "go_wp/internal/module/order/service"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagehttp "go_wp/internal/module/page/inbound/http"
@@ -113,6 +113,7 @@ type moduleWiring struct {
 	inventories *inventoryhttp.InventoryModule
 	membership  *membershiphttp.MembershipModule
 	orders      *orderhttp.OrderModule
+	customers   *customerhttp.CustomerModule
 	payments    *paymenthttp.PaymentModule
 	fx          *fxhttp.FxModule
 	overviews   *overviewhttp.OverviewModule
@@ -320,7 +321,6 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 			return nil
 		})
 	}
-	w.orders.Service.Link(orderservice.OrderLinkDeps{Customers: w.users.Service})
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: templates,
 		TemplateExistence:  templates,
@@ -328,13 +328,6 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Pages:              pageSvc,
 		Presentations:      instances,
 		Dict:               w.sysconfig.Service,
-	})
-	w.users.Link(userhttp.UserDeps{
-		Orders: orders, Growth: orders, Segments: orders,
-		Rfm: orders, Cohort: orders, Activity: orders,
-		Membership:      w.membership.Service,
-		MembershipAdmin: w.membership.Service,
-		MembershipTiers: w.membership.Service,
 	})
 	// 商品/文章/导航编辑页的语种栏与槽位区读口（非主语言时锁定非本地化字段）。
 	w.products.SetEditReader(w.l10n)
@@ -394,6 +387,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	if err := w.users.Setup(); err != nil {
 		return err
 	}
+	w.customers.Setup()
 	w.projects.Setup()
 	w.media.Setup()
 	w.mail.Setup()
