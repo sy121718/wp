@@ -6,10 +6,7 @@
     <input type="hidden" name="skuCode" :value=".SKUCode">
     <p class="hint" t="revalHint">重估只改该仓该 SKU 的主币种移动加权平均成本，影响后续出库；历史流水与已冻结单据不变。</p>
     <div class="form-grid">
-        <div class="form-field form-field--wide">
-            <label class="form-label" t="skuColCode">SKU 编码</label>
-            <input class="form-input" type="text" :value='.SKUCode' readonly>
-        </div>
+        <input x-field t:label="skuColCode|SKU 编码" id="reval-sku" wide class="form-input" type="text" :value='.SKUCode' readonly>
         <input x-field t:label="revalCost|新成本（主币种）" class="form-input" id="reval-cost" type="text" name="afterCost" inputmode="decimal" required autocomplete="off">
         <textarea x-field t:label="corrReason|原因" wide class="form-textarea" id="reval-reason" name="reason" rows="3" required maxlength="500"></textarea>
         <div class="form-field form-field--wide">

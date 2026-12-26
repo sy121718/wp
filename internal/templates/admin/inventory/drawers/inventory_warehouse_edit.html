@@ -37,12 +37,8 @@
         </select>
         <input x-field t:label="invPhSort|排序" class="form-input" id="wh-edit-sort" type="number" name="sort" :value='w.Sort' inputmode="numeric" step="1">
         <input x-field t:label="whDeductOrder|扣减优先级" class="form-input" id="wh-edit-priority" type="number" name="deductPriority" :value='w.DeductPriority' inputmode="numeric" step="1" min="0">
-        <div class="form-field form-field--wide">
-            <label class="checkbox"><input type="checkbox" name="sellable" value="1" :checked="w.Sellable"> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
-        </div>
-        <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="third_party" :hidden='w.Type != "third_party"'>
-            <label class="checkbox"><input type="checkbox" data-show-if-key="thirdPartyConfig" value="1" :checked="hasConfig"> {{ t("whTpEnable", "配置第三方仓对接信息") }}</label>
-        </div>
+        <input x-checkbox-field t:label="whSellable|参与销售（可售与预占只计入参与销售的仓）" wide type="checkbox" name="sellable" value="1" :checked="w.Sellable">
+        <input x-checkbox-field t:label="whTpEnable|配置第三方仓对接信息" wide data-show-if-field="type" data-show-if-value="third_party" :field-hidden='w.Type != "third_party"' type="checkbox" data-show-if-key="thirdPartyConfig" value="1" :checked="hasConfig">
         <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1" :hidden="!hasConfig">
             <input x-field t:label="whProvider|对接方" class="form-input" id="wh-edit-provider" type="text" name="provider" :value='thirdParty.Provider ?? ""' autocomplete="off">
             <input x-field t:label="whExternalCode|外部仓代码" class="form-input" id="wh-edit-external" type="text" name="externalCode" :value='thirdParty.ExternalCode ?? ""' autocomplete="off">
@@ -51,9 +47,7 @@
             <input x-field t:label="whCredential|API 凭据" class="form-input" id="wh-edit-credential" type="password" name="apiCredential" autocomplete="new-password"
                    :placeholder="credentialHint">
             <input x-field t:label="whSecretRef|凭据引用名" class="form-input" id="wh-edit-secret" type="text" name="secretRef" :value='thirdParty.SecretRef ?? ""' autocomplete="off">
-            <div class="form-field">
-                <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1" :checked="thirdParty.AllowsShipping ?? false"> {{ t("whAllowsShip", "允许发货") }}</label>
-            </div>
+            <input x-checkbox-field t:label="whAllowsShip|允许发货" type="checkbox" name="allowsShipping" value="1" :checked="thirdParty.AllowsShipping ?? false">
         </div>
     </div>
 </form>

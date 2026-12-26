@@ -136,50 +136,6 @@ func (s *Service) GetSKU(ctx context.Context, projectID, skuCode string) (*inven
 	return r, nil
 }
 
-// ListSKUs 分页列出 SKU 主档。
-func (s *Service) ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error) {
-	if req == nil {
-		req = &inventorydto.ListSKUReq{}
-	}
-	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	page, size := 1, 50
-	if req.Page > 0 {
-		page = req.Page
-	}
-	if req.Size > 0 && req.Size <= 200 {
-		size = req.Size
-	}
-	f := inventorymodel.SKUFilter{ProjectID: projectID, Keyword: req.Keyword, Status: req.Status}
-	total, cerr := s.m.CountSKUs(ctx, f)
-	if cerr != nil {
-		return nil, cerr
-	}
-	list, lerr := s.m.ListSKUs(ctx, f, size, (page-1)*size)
-	if lerr != nil {
-		return nil, lerr
-	}
-	codes := make([]string, 0, len(list))
-	for _, e := range list {
-		codes = append(codes, e.SKUCode)
-	}
-	agg, aerr := s.aggregateSKUStock(ctx, projectID, codes)
-	if aerr != nil {
-		return nil, aerr
-	}
-	out := make([]*inventorydto.SKUResp, 0, len(list))
-	for _, e := range list {
-		r := toSKUResp(e)
-		if a := agg[strings.ToUpper(e.SKUCode)]; a != nil {
-			r.OnHand, r.Available, r.Reserved = a.OnHand, a.Available, a.Reserved
-		}
-		out = append(out, r)
-	}
-	return &inventorydto.SKUPageResp{List: out, Total: total, Page: page, Size: size}, nil
-}
-
 // aggregateSKUStock 按 SKU 聚合可售/预占/在库合计（仅计启用且参与销售的仓）。
 func (s *Service) aggregateSKUStock(ctx context.Context, projectID string, codes []string) (
 	map[string]*inventorycontract.SKUAvailability, error) {

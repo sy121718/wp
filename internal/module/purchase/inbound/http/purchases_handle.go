@@ -2,7 +2,6 @@ package purchasehttp
 
 import (
 	"context"
-	"net/http"
 
 	"strconv"
 	"strings"
@@ -16,7 +15,6 @@ import (
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/utils"
 )
@@ -273,7 +271,7 @@ func (h *Handle) PurchaseProductionPage(c *web.Ctx) (any, error) {
 func (h *Handle) PurchaseCreate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseCreateFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	req := form.CreateReq(mw.GetUsername(c))
@@ -290,7 +288,7 @@ func (h *Handle) PurchaseCreate(c *web.Ctx) error {
 func (h *Handle) PurchaseUpdate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseCreateFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	req := form.CreateReq(mw.GetUsername(c))
@@ -335,7 +333,7 @@ func (h *Handle) PurchaseReceipt(c *web.Ctx) error {
 func (h *Handle) PurchaseProduction(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.ProductionFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -351,7 +349,7 @@ func (h *Handle) PurchaseProduction(c *web.Ctx) error {
 func (h *Handle) PurchaseFinish(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -367,7 +365,7 @@ func (h *Handle) PurchaseFinish(c *web.Ctx) error {
 func (h *Handle) PurchaseCancel(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -384,7 +382,7 @@ func (h *Handle) PurchaseCancel(c *web.Ctx) error {
 func (h *Handle) PurchaseBulkCancel(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseBulkCancelReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -400,7 +398,7 @@ func (h *Handle) PurchaseBulkCancel(c *web.Ctx) error {
 func (h *Handle) PurchasePlace(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -416,7 +414,7 @@ func (h *Handle) PurchasePlace(c *web.Ctx) error {
 func (h *Handle) PurchaseException(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -432,7 +430,7 @@ func (h *Handle) PurchaseException(c *web.Ctx) error {
 func (h *Handle) PurchaseResume(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

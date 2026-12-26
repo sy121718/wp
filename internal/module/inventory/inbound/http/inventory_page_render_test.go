@@ -72,13 +72,6 @@ func (s *inventoryPageRenderStub) ListMovements(context.Context, *inventorydto.L
 	return s.movements, nil
 }
 
-func (s *inventoryPageRenderStub) CountMovements(context.Context, *inventorydto.ListMovementReq) (int64, error) {
-	if s.movementsErr != nil {
-		return 0, s.movementsErr
-	}
-	return int64(len(s.movements)), nil
-}
-
 func (s *inventoryPageRenderStub) ListMovementsPage(_ context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
 	if s.movementsErr != nil {
 		return nil, s.movementsErr

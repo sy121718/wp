@@ -185,6 +185,7 @@ const (
 )
 
 var errStatuses = map[string]int{
+	ErrInvalidParam:    http.StatusBadRequest,
 	ErrPayApplyInvalid: http.StatusUnprocessableEntity,
 	ErrPayApplyOver:    http.StatusConflict,
 	ErrPayBillInvalid:  http.StatusNotFound,

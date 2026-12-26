@@ -30,10 +30,7 @@
                 <input x-field t:label="poSetCur|默认币种" t:help="poSetCurHint|新建采购单时预填的币种；留空则跟随站点主币种。" class="form-input" id="ps-cur" type="text" name="defaultCurrency" :value='st.DefaultCurrency' maxlength="8" t:placeholder="poSetCurPh|空 = 站点主币种">
                 <input x-field t:label="poSetTerm|默认账期（天）" t:help="poSetTermHint|新建采购单的默认付款账期天数，用于计算到期日。" class="form-input" id="ps-term" type="number" name="defaultTermDays" :value='st.DefaultTermDays' min="0">
                 <input x-field t:label="poSetPrefix|采购单号前缀" t:help="poSetPrefixHint|新建采购单的单号前缀，最多 8 个字符。" class="form-input" id="ps-prefix" type="text" name="codePrefix" :value='st.CodePrefix' maxlength="8">
-                <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="requireReceiptVoucher" value="1" :checked="st.RequireReceiptVoucher"> {{ t("poSetVoucher", "收货必须上传凭证") }}</label>
-                    <p class="hint" t="poSetVouchHint">开启后，采购收货时必须上传凭证才能提交。</p>
-                </div>
+                <input x-checkbox-field t:label="poSetVoucher|收货必须上传凭证" wide t:help="poSetVouchHint|开启后，采购收货时必须上传凭证才能提交。" type="checkbox" name="requireReceiptVoucher" value="1" :checked="st.RequireReceiptVoucher">
             </div>
             <div x-if="canSave" class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>

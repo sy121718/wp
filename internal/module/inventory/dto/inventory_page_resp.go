@@ -168,16 +168,6 @@ type InventoryPageResp struct {
 	WarehouseTypes []WarehouseTypeOptionResp
 }
 
-// ComputeHasFilter 判断库存流水列表当前是否启用了筛选条件。
-func (r *InventoryPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return r.FilterTimeFrom != "" || r.FilterTimeTo != "" || r.FilterSKU != "" ||
-		len(r.FilterWarehouses) > 0 || r.FilterWarehouse != "" || r.FilterDirection != "" ||
-		len(r.FilterReasons) > 0 || r.FilterReason != ""
-}
-
 // TransferListPageResp 是调拨单页的渲染数据。
 type TransferListPageResp struct {
 	Title string `view:"title"`
@@ -195,14 +185,6 @@ type TransferListPageResp struct {
 
 	ListQuery  string
 	Pagination pagination.Page
-}
-
-// ComputeHasFilter 判断调拨单列表当前是否启用了筛选条件。
-func (r *TransferListPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return len(r.FilterStatuses) > 0 || r.FilterStatus != "" || r.Keyword != ""
 }
 
 // StockSKUListPageResp 是仓库商品 SKU 页的渲染数据。
@@ -224,15 +206,6 @@ type StockSKUListPageResp struct {
 
 	ListQuery  string
 	Pagination pagination.Page
-}
-
-// ComputeHasFilter 判断仓库 SKU 列表当前是否启用了筛选条件。
-func (r *StockSKUListPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return len(r.FilterWarehouses) > 0 || r.FilterWarehouse != "" ||
-		r.FilterKeyword != "" || r.FilterStatus != "" || r.FilterProductID != ""
 }
 
 // InventoryAdjustPageResp 是库存调整（盘点 / 报损）独立页的渲染数据。

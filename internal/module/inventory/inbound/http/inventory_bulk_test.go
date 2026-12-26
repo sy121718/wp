@@ -20,7 +20,6 @@ type inventoryBulkSpy struct {
 	alertReq       *inventorydto.BulkStockAlertThresholdReq
 	approveBulkReq *inventorydto.TransferBulkReq
 	cancelBulkReq  *inventorydto.TransferBulkReq
-	skuList        []*inventorydto.SKUResp
 	err            error
 }
 
@@ -65,14 +64,6 @@ func (s *inventoryBulkSpy) BulkCancelTransfers(_ context.Context, req *inventory
 		return s.err
 	}
 	return nil
-}
-
-func (s *inventoryBulkSpy) ListSKUs(_ context.Context, _ *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error) {
-	return &inventorydto.SKUPageResp{
-		List:  s.skuList,
-		Total: int64(len(s.skuList)),
-		Page:  1,
-	}, nil
 }
 
 func TestInventoryBulkHandlers(t *testing.T) {

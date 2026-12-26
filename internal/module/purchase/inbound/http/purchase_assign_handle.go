@@ -1,7 +1,6 @@
 package purchasehttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,7 +10,6 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
@@ -54,7 +52,7 @@ func (h *Handle) PurchaseAssignForm(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(query.ProjectID)
 	recordID := strings.TrimSpace(query.RecordID)
 	if projectID == "" || recordID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
 	ctx := c.Request().Context()
@@ -93,13 +91,13 @@ func (h *Handle) PurchaseAssignForm(c *web.Ctx) (any, error) {
 func (h *Handle) PurchaseAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseAssignFormReq](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	if projectID == "" || recordID == "" {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

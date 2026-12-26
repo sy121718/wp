@@ -40,9 +40,7 @@
                 <input x-field t:label="poFeeShip|整单运费" class="form-input" id="po-new-shipping" type="number" name="shippingFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
                 <input x-field t:label="poFeeTax|整单税费" class="form-input" id="po-new-tax" type="number" name="taxFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
                 <input x-field t:label="poFeeOther|其他费用" t:help="poFeeHint|整单费用，收货时按整单订购件数摊进每件的单位到岸成本。" class="form-input" id="po-new-other" type="number" name="otherFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
-                <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="asDraft" value="1"> {{ t("purSaveDraft", "存为草稿（先不下单，之后在详情页点「下单」）") }}</label>
-                </div>
+                <input x-checkbox-field t:label="purSaveDraft|存为草稿（先不下单，之后在详情页点「下单」）" wide type="checkbox" name="asDraft" value="1">
             </div>
 
             <div class="form-inline">

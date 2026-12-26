@@ -36,7 +36,6 @@ type InventoryService interface {
 	BareSKUsByVariant(ctx context.Context, projectID string) (map[string]string, error)
 
 	// SKU 主档
-	ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error)
 	GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error)
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
 	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
@@ -66,8 +65,6 @@ type InventoryService interface {
 	UpdateStock(ctx context.Context, req *inventorydto.UpdateStockReq) (res *inventorydto.StockResp, err error)
 
 	UpdateStockStatus(ctx context.Context, req *inventorydto.UpdateStockStatusReq) (res *inventorydto.StockResp, err error)
-
-	CountWarehouseSKUsByFilter(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (total int64, err error)
 
 	ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (rows []inventorydto.StockSKURowResp, err error)
 
@@ -99,8 +96,6 @@ type InventoryService interface {
 	EstimateCost(ctx context.Context, ref Ref, lines []SKULine) (map[string]float64, error)
 
 	ListMovements(ctx context.Context, req *inventorydto.ListMovementReq) (list []*inventorydto.MovementResp, err error)
-
-	CountMovements(ctx context.Context, req *inventorydto.ListMovementReq) (n int64, err error)
 
 	ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (res *inventorydto.MovementPageResp, err error)
 
@@ -180,8 +175,6 @@ type TransferService interface {
 	ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) (list []*inventorydto.TransferStockOptionResp, err error)
 
 	ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (list []*inventorydto.TransferRowResp, err error)
-
-	CountTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (n int64, err error)
 
 	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (res *inventorydto.TransferPageResp, err error)
 

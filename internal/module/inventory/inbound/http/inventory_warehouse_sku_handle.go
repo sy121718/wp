@@ -1,7 +1,7 @@
 package inventoryhttp
 
 import (
-	"net/http"
+	inventoryservice "go_wp/internal/module/inventory/service"
 
 	"strings"
 
@@ -11,7 +11,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
@@ -44,19 +43,11 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		return nil, err
 	}
 
-	warehouseIDs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs)
+	filter, hasFilter := inventoryservice.StockFilter(selected, query)
 	rows := []inventorydto.StockSKURowResp{}
 	var pg pagination.Page
 	if selected != "" {
-		res, serr := h.svc.ListStockSKURowsPage(ctx, &inventorydto.ListWarehouseSKUReq{
-			ProjectID:    selected,
-			WarehouseIDs: warehouseIDs,
-			Keyword:      strings.TrimSpace(query.Keyword),
-			Status:       strings.TrimSpace(query.Status),
-			ProductID:    strings.TrimSpace(query.ProductID),
-			Page:         query.Page,
-			Size:         query.Limit,
-		})
+		res, serr := h.svc.ListStockSKURowsPage(ctx, filter)
 		if serr != nil {
 			return nil, serr
 		}
@@ -68,16 +59,16 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		SelectedProject:  selected,
 		Warehouses:       warehouses,
 		Rows:             rows,
-		FilterWarehouse:  singleInventoryString(warehouseIDs),
-		FilterWarehouses: warehouseIDs,
-		FilterKeyword:    strings.TrimSpace(query.Keyword),
-		FilterStatus:     strings.TrimSpace(query.Status),
-		FilterProductID:  strings.TrimSpace(query.ProductID),
+		FilterWarehouse:  filter.WarehouseID,
+		FilterWarehouses: filter.WarehouseIDs,
+		FilterKeyword:    filter.Keyword,
+		FilterStatus:     filter.Status,
+		FilterProductID:  filter.ProductID,
 		StatusOptions:    stockStatusOptions(),
 		ListQuery:        binding.ListQuery(c, inventorySKUBackKeys...),
 		Pagination:       pg,
 	}
-	resp.HasFilter = resp.ComputeHasFilter()
+	resp.HasFilter = hasFilter
 	return resp, nil
 }
 
@@ -125,7 +116,7 @@ func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if id == "" || warehouseID == "" || sku == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	// 按主键精确查询单行，避免默认分页上限与模糊 Keyword 匹配导致编辑抽屉误报 404。
 	ctx := c.Request().Context()
@@ -198,7 +189,7 @@ func (h *Handle) InventoryStockStatus(c *web.Ctx) error {
 func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.BulkStockAlertThresholdReq](c)
 	if err != nil {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

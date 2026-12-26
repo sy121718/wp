@@ -1,7 +1,6 @@
 package inventoryhttp
 
 import (
-	"go_wp/pkg/pagination"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -123,30 +122,6 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (any, error) {
 		SelectedDirection: strings.TrimSpace(query.Direction),
 		ListQuery:         binding.ListQuery(c, inventoryStockBackKeys...),
 	}, nil
-}
-
-func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs []string,
-	direction string, reasonCodes []string, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, pg pagination.Page, err error) {
-	ctx := c.Request().Context()
-	out = []inventorydto.MovementRowResp{}
-	if projectID == "" {
-		return out, pg, nil
-	}
-
-	res, err := h.svc.ListMovementsPage(ctx, &inventorydto.ListMovementReq{
-		ProjectID: projectID, SKUCode: sku, WarehouseIDs: warehouseIDs,
-		Direction: direction, ReasonCodes: reasonCodes,
-		TimeFrom: timeFrom, TimeTo: timeTo,
-		Page: page, Size: limit,
-	})
-	if err != nil {
-		return nil, pg, err
-	}
-
-	for _, m := range res.List {
-		out = append(out, movementRowResp(m))
-	}
-	return out, res.Pagination, nil
 }
 
 const inventoryErrScene = "inventory"

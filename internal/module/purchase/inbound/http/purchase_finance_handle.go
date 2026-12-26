@@ -2,7 +2,6 @@ package purchasehttp
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -13,7 +12,6 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -149,7 +147,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) (any, error) {
 func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseSettingsForm](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	in := &purchaseservice.PurchaseSettings{
@@ -175,7 +173,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) error {
 func (h *purchaseFinanceHandle) RecordBill(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.BillForm](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	orderIDs := []string{}
@@ -201,7 +199,7 @@ func (h *purchaseFinanceHandle) RecordBill(c *web.Ctx) error {
 func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PaymentForm](c)
 	if err != nil {
-		return facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
 	orderIDs := []string{}

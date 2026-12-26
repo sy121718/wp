@@ -2,7 +2,7 @@ package inventoryhttp
 
 import (
 	"context"
-	"net/http"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -11,9 +11,8 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils"
+
 	"go_wp/pkg/web"
 )
 
@@ -40,13 +39,11 @@ func (h *Handle) transfersData(c *web.Ctx,
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.ProjectID, projects)
-	statuses := utils.MergeTrimmed(query.Status, query.Statuses)
+	filter, hasFilter := inventoryservice.TransferFilter(selected, *query)
 	list := []*inventorydto.TransferRowResp{}
 	var pg pagination.Page
 	if selected != "" {
-		query.ProjectID = selected
-		query.Statuses = statuses
-		res, lerr := h.transfers.ListTransfersPage(ctx, query)
+		res, lerr := h.transfers.ListTransfersPage(ctx, filter)
 		if lerr != nil {
 			return nil, lerr
 		}
@@ -56,23 +53,19 @@ func (h *Handle) transfersData(c *web.Ctx,
 	if werr != nil {
 		return nil, werr
 	}
-	statusSingle := ""
-	if len(statuses) == 1 {
-		statusSingle = statuses[0]
-	}
 	resp := &inventorydto.TransferListPageResp{
 		Warehouses:      warehouses,
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Rows:            list,
-		FilterStatus:    statusSingle,
-		FilterStatuses:  statuses,
-		Keyword:         query.Keyword,
+		FilterStatus:    filter.Status,
+		FilterStatuses:  filter.Statuses,
+		Keyword:         filter.Keyword,
 		StatusOptions:   transferStatusOptions(),
 		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
 		Pagination:      pg,
 	}
-	resp.HasFilter = resp.ComputeHasFilter()
+	resp.HasFilter = hasFilter
 	return resp, nil
 }
 
@@ -80,7 +73,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[inventorydto.GetTransferReq](c)
 	if err != nil || strings.TrimSpace(req.ID) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	projects, selected, err := h.transferPageBasics(c, req.ProjectID)
 	if err != nil {
@@ -127,7 +120,7 @@ func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 	return func(c *web.Ctx) (any, error) {
 		req, err := binding.Query[inventorydto.GetTransferReq](c)
 		if err != nil || strings.TrimSpace(req.ID) == "" {
-			return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+			return nil, enums.Err(enums.ErrInvalidParams)
 		}
 		projects, selected, warehouses, err := h.transferPageWarehouses(c, req.ProjectID)
 		if err != nil {
@@ -200,7 +193,7 @@ func (h *Handle) CreateTransfer(c *web.Ctx) (web.Result, error) {
 	// 明细行是真正的结构化输入：明确 JSON 请求（builder 收集行），输出仍是 Jet 片段。
 	req, err := binding.JSON[inventorydto.CreateTransferReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
@@ -316,7 +309,7 @@ func (h *Handle) CancelTransfer(c *web.Ctx) error {
 func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.TransferBulkReq](c)
 	if err != nil {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	form.OperatorID, form.OperatorName = transferOperatorOf(c)
@@ -334,7 +327,7 @@ func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) error {
 func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.TransferBulkReq](c)
 	if err != nil {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -381,7 +374,7 @@ func transferStatusOptions() []inventorydto.OptionResp {
 
 type inventoryTransferContract interface {
 	ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) ([]*inventorydto.TransferRowResp, error)
-	CountTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (int64, error)
+
 	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error)
 	GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error)
 	CreateTransfer(ctx context.Context, req *inventorydto.CreateTransferReq) (*inventorydto.TransferResp, error)

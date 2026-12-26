@@ -1,12 +1,5 @@
 package inventorydto
 
-import (
-	"fmt"
-	"net/url"
-	"strconv"
-	"strings"
-)
-
 type TransferLineReq struct {
 	StockID  string `form:"stockId" json:"stockId" binding:"required"`
 	Quantity int    `form:"quantity" json:"quantity"`
@@ -25,34 +18,6 @@ type CreateTransferReq struct {
 
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
-
-func (r *CreateTransferReq) BindForm(vals url.Values) error {
-	lines := make([]TransferLineReq, 0, 4)
-	for idx := 0; idx < maxTransferFormLines; idx++ {
-		base := fmt.Sprintf("lines[%d].", idx)
-		stockID := strings.TrimSpace(vals.Get(base + "stockId"))
-		if stockID == "" {
-
-			continue
-		}
-		qty := 0
-		if raw := strings.TrimSpace(vals.Get(base + "quantity")); raw != "" {
-			n, err := strconv.Atoi(raw)
-			if err != nil {
-
-				return fmt.Errorf("quantity of %s is not an integer", base)
-			}
-			qty = n
-		}
-		lines = append(lines, TransferLineReq{StockID: stockID, Quantity: qty})
-	}
-	if len(lines) > 0 {
-		r.Lines = lines
-	}
-	return nil
-}
-
-const maxTransferFormLines = 200
 
 type TransferShipReq struct {
 	ProjectID     string  `form:"projectId" json:"projectId"`

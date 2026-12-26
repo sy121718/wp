@@ -1,7 +1,6 @@
 package inventoryhttp
 
 import (
-	"net/http"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -9,7 +8,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
@@ -69,7 +67,7 @@ func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if id == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	row, err := h.svc.EditableReason(ctx, data.SelectedProject, id)

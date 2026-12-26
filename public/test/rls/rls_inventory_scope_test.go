@@ -134,19 +134,19 @@ func TestRLS_InventoryScope_MovementListAndCount(t *testing.T) {
 		t.Fatalf("工程 B 应只见自己的 1 条流水，实际 %+v", rowsB)
 	}
 
-	nA, err := f.im.CountMovements(ctx, inventorymodel.MovementFilter{ProjectID: f.pA})
+	nA, err := f.im.MovementTotals(ctx, inventorymodel.MovementFilter{ProjectID: f.pA})
 	if err != nil {
 		t.Fatalf("数工程 A 的流水失败: %v", err)
 	}
-	if nA != 2 {
-		t.Errorf("工程 A 的流水条数应为 2，实际 %d —— 缺作用域时恒 0", nA)
+	if nA.RowCount != 2 {
+		t.Errorf("工程 A 的流水条数应为 2，实际 %d —— 缺作用域时恒 0", nA.RowCount)
 	}
-	nB, err := f.im.CountMovements(ctx, inventorymodel.MovementFilter{ProjectID: f.pB})
+	nB, err := f.im.MovementTotals(ctx, inventorymodel.MovementFilter{ProjectID: f.pB})
 	if err != nil {
 		t.Fatalf("数工程 B 的流水失败: %v", err)
 	}
-	if nB != 1 {
-		t.Errorf("工程 B 的流水条数应为 1，实际 %d", nB)
+	if nB.RowCount != 1 {
+		t.Errorf("工程 B 的流水条数应为 1，实际 %d", nB.RowCount)
 	}
 }
 
@@ -215,8 +215,8 @@ func TestRLS_InventoryScope_RejectsMissingProjectID(t *testing.T) {
 				_, err := f.im.ListMovementRows(ctx, inventorymodel.MovementFilter{ProjectID: bad}, 10, 0)
 				return err
 			}},
-			{"CountMovements(inventory_stock_movements)", func() error {
-				_, err := f.im.CountMovements(ctx, inventorymodel.MovementFilter{ProjectID: bad})
+			{"MovementTotals(inventory_stock_movements)", func() error {
+				_, err := f.im.MovementTotals(ctx, inventorymodel.MovementFilter{ProjectID: bad})
 				return err
 			}},
 		}

@@ -57,22 +57,6 @@ func (m *Model) ListSKUs(ctx context.Context, f SKUFilter, limit, offset int) ([
 	return out, err
 }
 
-func (m *Model) CountSKUs(ctx context.Context, f SKUFilter) (int64, error) {
-	var n int64
-	err := rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&SKUEntity{}).Where("project_id = ?", f.ProjectID)
-		if f.Status != "" {
-			q = q.Where("status = ?", f.Status)
-		}
-		if kw := strings.TrimSpace(f.Keyword); kw != "" {
-			like := "%" + kw + "%"
-			q = q.Where("(sku_code ILIKE ? OR name ILIKE ? OR barcode = ?)", like, like, kw)
-		}
-		return q.Count(&n).Error
-	})
-	return n, err
-}
-
 func (m *Model) GetSKU(ctx context.Context, projectID, skuCode string) (*SKUEntity, error) {
 	e := &SKUEntity{}
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {

@@ -20,15 +20,6 @@ type CreateSKUReq struct {
 // UpdateSKUReq 改 SKU 主档（与新建同字段，别名复用）。
 type UpdateSKUReq = CreateSKUReq
 
-// ListSKUReq 列 SKU 主档。
-type ListSKUReq struct {
-	ProjectID string `form:"project" json:"projectId"`
-	Keyword   string `form:"keyword" json:"keyword"`
-	Status    string `form:"status" json:"status"`
-	Page      int    `form:"page" json:"page"`
-	Size      int    `form:"size" json:"size"`
-}
-
 // SKUResp 是 SKU 主档的展示对象。
 type SKUResp struct {
 	SKUCode             string `json:"skuCode"`
@@ -49,12 +40,4 @@ type SKUResp struct {
 	Reserved   int    `json:"reserved"`
 	CreateTime string `json:"createTime"`
 	UpdateTime string `json:"updateTime"`
-}
-
-// SKUPageResp 是 SKU 主档列表页结果。
-type SKUPageResp struct {
-	List  []*SKUResp `json:"list"`
-	Total int64      `json:"total"`
-	Page  int        `json:"page"`
-	Size  int        `json:"size"`
 }

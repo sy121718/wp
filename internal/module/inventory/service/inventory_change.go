@@ -260,64 +260,45 @@ func (s *Service) ListMovements(ctx context.Context, req *inventorydto.ListMovem
 	if err != nil {
 		return nil, err
 	}
-	page, size := movementPageArgs(req)
+	page, size := pagination.NormalizePageParams(req.Page, req.Size, movementDefaultPageSize, movementMaxPageSize)
+	return s.movementRows(ctx, filter, page, size)
+}
+
+func (s *Service) movementRows(ctx context.Context, filter inventorymodel.MovementFilter, page, size int) ([]*inventorydto.MovementResp, error) {
 	rows, err := s.m.ListMovementRows(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
-	list = make([]*inventorydto.MovementResp, 0, len(rows))
+	list := make([]*inventorydto.MovementResp, 0, len(rows))
 	for _, r := range rows {
 		list = append(list, toMovementResp(r))
 	}
 	return list, nil
 }
 
-func (s *Service) CountMovements(ctx context.Context, req *inventorydto.ListMovementReq) (n int64, err error) {
+func (s *Service) ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
 	filter, err := s.movementFilter(ctx, req)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return s.m.CountMovements(ctx, filter)
-}
-
-func (s *Service) ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
-	if req != nil && req.Size <= 0 {
-		copyReq := *req
-		copyReq.Size = 50
-		req = &copyReq
-	}
-	if req == nil {
-		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
-	page, size := movementPageArgs(req)
-	total, err := s.CountMovements(ctx, req)
+	// 汇总查询已含总条数，明细沿用同一组过滤条件。
+	row, err := s.m.MovementTotals(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	pg := pagination.NewPage(total, page, size)
-	page = pg.Page
-	if total == 0 {
-		return &inventorydto.MovementPageResp{
-			Pagination: pg,
-			List:       []*inventorydto.MovementResp{},
-			Total:      0,
-			Page:       1,
-			Limit:      size,
-		}, nil
+	page, size := pagination.NormalizePageParams(req.Page, req.Size, 50, movementMaxPageSize)
+	pg := pagination.NewPage(row.RowCount, page, size)
+	result := &inventorydto.MovementPageResp{
+		Pagination: pg, Page: pg.Page, Limit: size, Total: row.RowCount, List: []*inventorydto.MovementResp{},
+		Totals: &inventorydto.MovementTotalsResp{InQty: row.InQty, OutQty: row.OutQty, AdjustQty: row.AdjustQty, Count: row.RowCount},
 	}
-	scoped := *req
-	scoped.Page, scoped.Size = page, size
-	list, err := s.ListMovements(ctx, &scoped)
-	if err != nil {
-		return nil, err
+	if row.RowCount > 0 {
+		result.List, err = s.movementRows(ctx, filter, pg.Page, size)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return &inventorydto.MovementPageResp{
-		Pagination: pg,
-		List:       list,
-		Total:      total,
-		Page:       page,
-		Limit:      size,
-	}, nil
+	return result, nil
 }
 
 func (s *Service) movementFilter(ctx context.Context, req *inventorydto.ListMovementReq) (filter inventorymodel.MovementFilter, err error) {
@@ -1021,23 +1002,6 @@ func normalizeDirectionOrEmpty(direction string) (out string, err error) {
 	return normalizeDirection(direction)
 }
 
-func movementPageArgs(req *inventorydto.ListMovementReq) (page, size int) {
-	page, size = 1, movementDefaultPageSize
-	if req == nil {
-		return page, size
-	}
-	if req.Page > 0 {
-		page = req.Page
-	}
-	if req.Size > 0 {
-		size = req.Size
-		if size > movementMaxPageSize {
-			size = movementMaxPageSize
-		}
-	}
-	return page, size
-}
-
 func parseMovementTime(raw string, endOfDay bool) (out *time.Time, err error) {
 	value := strings.TrimSpace(raw)
 	if value == "" {
@@ -1546,21 +1510,6 @@ func distinctLineSKUs(items []changeItem) []string {
 		out = append(out, strings.ToUpper(v))
 	}
 	return out
-}
-
-// MovementTotals 按流水的同一组筛选条件汇总入库 / 出库 / 调整件数与条数。
-func (s *Service) MovementTotals(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementTotalsResp, error) {
-	filter, err := s.movementFilter(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	row, err := s.m.MovementTotals(ctx, filter)
-	if err != nil {
-		return nil, err
-	}
-	return &inventorydto.MovementTotalsResp{
-		InQty: row.InQty, OutQty: row.OutQty, AdjustQty: row.AdjustQty, Count: row.RowCount,
-	}, nil
 }
 
 // AdjustmentOptions 按预选方向过滤可用于当前库存变动的启用原因。

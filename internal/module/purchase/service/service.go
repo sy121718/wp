@@ -2,7 +2,6 @@ package purchaseservice
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	"gorm.io/gorm"
@@ -18,7 +17,6 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 )
 
 type Service struct {
@@ -78,7 +76,7 @@ var _ purchasecontract.PurchaseService = (*Service)(nil)
 
 // missingDependencyError 是装配缺陷的 fail-closed 错误：缺必需端口时不放行校验或汇率冻结。
 func missingDependencyError() error {
-	return facing.WithStatus(facing.New(enums.ErrSystemError), http.StatusInternalServerError)
+	return enums.Err(enums.ErrSystemError)
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {

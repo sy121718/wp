@@ -196,11 +196,12 @@ type MovementResp struct {
 }
 
 type MovementPageResp struct {
-	Pagination pagination.Page `json:"-"`
-	List       []*MovementResp `json:"list"`
-	Total      int64           `json:"total"`
-	Page       int             `json:"page"`
-	Limit      int             `json:"limit"`
+	Totals     *MovementTotalsResp `json:"-"`
+	Pagination pagination.Page     `json:"-"`
+	List       []*MovementResp     `json:"list"`
+	Total      int64               `json:"total"`
+	Page       int                 `json:"page"`
+	Limit      int                 `json:"limit"`
 }
 
 type StockChangeResp struct {

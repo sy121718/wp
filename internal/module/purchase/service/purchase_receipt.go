@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	mediaenums "go_wp/internal/module/media/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"strconv"
 	"strings"
@@ -587,7 +589,7 @@ func (s *Service) resolveReceiptAttachments(ctx context.Context, ids []int64) ([
 	}
 	resolved, err := s.media.ListByIDs(ctx, uids)
 	if err != nil {
-		if strings.Contains(err.Error(), "ErrAttMissing") {
+		if facing.KeyOf(err) == mediaenums.ErrAttachmentNotFound {
 			return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
 		}
 		return nil, err

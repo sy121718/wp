@@ -3,10 +3,8 @@ package inventoryhttp
 import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 
-	"net/http"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -77,7 +75,7 @@ func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if id == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	wh, err := h.svc.GetWarehouse(ctx, &inventorydto.GetWarehouseReq{

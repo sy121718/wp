@@ -1,9 +1,6 @@
 /* ui/transfer_lines.js — 调拨建单的明细行控件（选源仓 → 拉该仓可售的货 → 逐行填件数）。
 
- * 为什么要有它：表单没有嵌套数组语法（实测：lines[0].stockId=x 绑不出 []TransferLineReq），
- * 所以行必须由前端渲染成 lines[i].stockId / lines[i].quantity 的**扁平键**，DTO 的
- * BindForm 才收得到。手写三个固定行不行：一个调拨单可能有十几行货。
- *
+ * 控件按行编号，inventory_transfer.ts 在提交前将各行组装为 JSON 明细。
  * 候选来自 /api/inventory/transfer/stock-options?warehouseId=…（只回可售 > 0 的行）：
  * 摆一条可售为 0 的货，选中之后必然报「库存不足」—— 那不是信息更全，是把失败推迟到点击之后。
  *

@@ -1,7 +1,6 @@
 package inventorydto
 
 import (
-	"net/url"
 	"strings"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -12,13 +11,11 @@ type ReasonFormReq struct {
 	ProjectID string `form:"projectId"`
 	ID        string `form:"id"`
 
-	Code      string `form:"code"`
-	Name      string `form:"name"`
-	Direction string `form:"direction"`
-	Status    string `form:"status"`
-	Sort      string `form:"sort"`
-
-	submitted map[string]bool
+	Code      string  `form:"code"`
+	Name      *string `form:"name"`
+	Direction string  `form:"direction"`
+	Status    string  `form:"status"`
+	Sort      string  `form:"sort"`
 }
 
 // ReasonDeleteFormReq 是列表页删除自定义原因的表单入参。
@@ -32,23 +29,15 @@ func (r ReasonDeleteFormReq) DeleteReq() *DeleteReasonReq {
 	return &DeleteReasonReq{ID: r.ID, ProjectID: r.ProjectID}
 }
 
-var reasonFormKeys = []string{"code", "name", "direction", "status", "sort"}
-
-func (r *ReasonFormReq) BindForm(values url.Values) error {
-	r.submitted = make(map[string]bool, len(reasonFormKeys))
-	for _, key := range reasonFormKeys {
-		_, r.submitted[key] = values[key]
-	}
-	return nil
-}
-
-func (r *ReasonFormReq) Submitted(key string) bool { return r.submitted[key] }
-
 func (r *ReasonFormReq) CreateReq() *CreateReasonReq {
+	var name string
+	if r.Name != nil {
+		name = strings.TrimSpace(*r.Name)
+	}
 	return &CreateReasonReq{
 		ProjectID: strings.TrimSpace(r.ProjectID),
 		Code:      strings.TrimSpace(r.Code),
-		Name:      strings.TrimSpace(r.Name),
+		Name:      name,
 		Direction: strings.TrimSpace(r.Direction),
 		Sort:      formInt(r.Sort, 0),
 	}
@@ -56,13 +45,14 @@ func (r *ReasonFormReq) CreateReq() *CreateReasonReq {
 
 func (r *ReasonFormReq) UpdateReq() *UpdateReasonReq {
 	req := &UpdateReasonReq{ProjectID: strings.TrimSpace(r.ProjectID), ID: strings.TrimSpace(r.ID)}
-	if name := strings.TrimSpace(r.Name); r.Submitted("name") {
+	if r.Name != nil {
+		name := strings.TrimSpace(*r.Name)
 		req.Name = &name
 	}
 	if status := strings.TrimSpace(r.Status); status != "" {
 		req.Status = &status
 	}
-	if sortRaw := strings.TrimSpace(r.Sort); r.Submitted("sort") && sortRaw != "" {
+	if sortRaw := strings.TrimSpace(r.Sort); sortRaw != "" {
 		sort := formInt(sortRaw, 0)
 		req.Sort = &sort
 	}

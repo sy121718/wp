@@ -32,10 +32,6 @@ type b3bInventoryFactsStub struct {
 	movementsTotal int64
 }
 
-func (s *b3bInventoryFactsStub) CountMovements(context.Context, *inventorydto.ListMovementReq) (int64, error) {
-	return s.movementsTotal, nil
-}
-
 func (s *b3bInventoryFactsStub) ListMovementsPage(_ context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
 	if s.movementsErr != nil {
 		return nil, s.movementsErr

@@ -682,81 +682,56 @@ func transferStockOptionLimit(limit int) int {
 	return limit
 }
 
-func (s *Service) ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (
-	list []*inventorydto.TransferRowResp, err error) {
+func (s *Service) transferQuery(ctx context.Context, req *inventorydto.ListTransferReq) (inventorymodel.TransferListFilter, pagination.Paging, error) {
 	if req == nil {
-		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return inventorymodel.TransferListFilter{}, pagination.Paging{}, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
-	if perr != nil {
-		return nil, perr
+	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return inventorymodel.TransferListFilter{}, pagination.Paging{}, err
 	}
-	page, size := transferPageArgs(req.Page, req.Size)
-	rows, err := s.m.ListTransfers(ctx, inventorymodel.TransferListFilter{
-		ProjectID: projectID,
-		Status:    strings.TrimSpace(req.Status),
-		Statuses:  utils.MergeTrimmed(req.Status, req.Statuses),
-		Keyword:   strings.TrimSpace(req.Keyword),
-	}, size, pagination.PageOffset(page, size))
+	filter := inventorymodel.TransferListFilter{ProjectID: projectID, Status: strings.TrimSpace(req.Status), Statuses: utils.MergeTrimmed(req.Status, req.Statuses), Keyword: strings.TrimSpace(req.Keyword)}
+	return filter, pagination.NormalizePaging(req.Page, req.Size, defaultPageSize, maxPageSize), nil
+}
+
+func (s *Service) ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) ([]*inventorydto.TransferRowResp, error) {
+	filter, paging, err := s.transferQuery(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	list = make([]*inventorydto.TransferRowResp, 0, len(rows))
-	for _, r := range rows {
-		list = append(list, toTransferRowResp(r))
+	return s.transferRows(ctx, filter, paging.Size, paging.Offset)
+}
+
+func (s *Service) transferRows(ctx context.Context, filter inventorymodel.TransferListFilter, limit, offset int) ([]*inventorydto.TransferRowResp, error) {
+	rows, err := s.m.ListTransfers(ctx, filter, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	list := make([]*inventorydto.TransferRowResp, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, toTransferRowResp(row))
 	}
 	return list, nil
 }
 
-func (s *Service) CountTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (n int64, err error) {
-	if req == nil {
-		return 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
-	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
-	if perr != nil {
-		return 0, perr
-	}
-	return s.m.CountTransfers(ctx, inventorymodel.TransferListFilter{
-		ProjectID: projectID,
-		Status:    strings.TrimSpace(req.Status),
-		Statuses:  utils.MergeTrimmed(req.Status, req.Statuses),
-		Keyword:   strings.TrimSpace(req.Keyword),
-	})
-}
-
 func (s *Service) ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error) {
-	if req == nil {
-		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
-	page, size := transferPageArgs(req.Page, req.Size)
-	total, err := s.CountTransfers(ctx, req)
+	filter, paging, err := s.transferQuery(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	pg := pagination.NewPage(total, page, size)
-	page = pg.Page
-	if total == 0 {
-		return &inventorydto.TransferPageResp{
-			Pagination: pg,
-			List:       []*inventorydto.TransferRowResp{},
-			Total:      0,
-			Page:       1,
-			Limit:      size,
-		}, nil
-	}
-	scoped := *req
-	scoped.Page, scoped.Size = page, size
-	list, err := s.ListTransfers(ctx, &scoped)
+	total, err := s.m.CountTransfers(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	return &inventorydto.TransferPageResp{
-		Pagination: pg,
-		List:       list,
-		Total:      total,
-		Page:       page,
-		Limit:      size,
-	}, nil
+	pg := pagination.NewPage(total, paging.Page, paging.Size)
+	result := &inventorydto.TransferPageResp{Pagination: pg, List: []*inventorydto.TransferRowResp{}, Total: total, Page: pg.Page, Limit: pg.Limit}
+	if total > 0 {
+		result.List, err = s.transferRows(ctx, filter, pg.Limit, pg.Start-1)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return result, nil
 }
 
 func (s *Service) GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (
@@ -913,7 +888,7 @@ func (s *Service) resolveAttachmentIDs(ctx context.Context, ids []int64) ([]int6
 	}
 	resolved, err := s.media.ListByIDs(ctx, uids)
 	if err != nil {
-		if strings.Contains(err.Error(), inventoryenums.ErrAttachmentNotFound) {
+		if facing.KeyOf(err) == inventoryenums.ErrAttachmentNotFound {
 			return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
 		}
 		return nil, err
@@ -930,20 +905,6 @@ func (s *Service) resolveAttachmentIDs(ctx context.Context, ids []int64) ([]int6
 		}
 	}
 	return out, nil
-}
-
-func transferPageArgs(page, size int) (outPage, outSize int) {
-	outPage, outSize = 1, defaultPageSize
-	if page > 0 {
-		outPage = page
-	}
-	if size > 0 {
-		outSize = size
-	}
-	if outSize > maxPageSize {
-		outSize = maxPageSize
-	}
-	return outPage, outSize
 }
 
 func transferActions(status string) inventorydto.TransferActions {

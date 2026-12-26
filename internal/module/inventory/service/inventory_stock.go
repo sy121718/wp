@@ -547,28 +547,35 @@ func NormalizeExternalSKU(raw string) (string, error) {
 }
 
 func (s *Service) ListWarehouseSKUs(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (list []*inventorydto.WarehouseSKUResp, err error) {
-	page, size := warehouseSKUPageArgs(req)
-	var projectID string
-	if projectID, err = s.resolveProjectID(ctx, listWarehouseSKUProjectID(req)); err != nil {
-		return nil, err
-	}
-	id := ""
-	if req != nil {
-		id = strings.TrimSpace(req.ID)
-	}
-	rows, err := s.m.ListWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
-		ProjectID:    projectID,
-		ID:           id,
-		WarehouseID:  strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
-		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
-		Keyword:      strings.TrimSpace(listWarehouseSKUKeyword(req)),
-		Status:       strings.TrimSpace(listWarehouseSKUStatus(req)),
-		ProductID:    strings.TrimSpace(listWarehouseSKUProductID(req)),
-	}, size, pagination.PageOffset(page, size))
+	filter, paging, err := s.warehouseSKUQuery(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	list = make([]*inventorydto.WarehouseSKUResp, 0, len(rows))
+	return s.warehouseSKUList(ctx, filter, paging.Size, paging.Offset)
+}
+
+func (s *Service) warehouseSKUQuery(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (inventorymodel.WarehouseSKUFilter, pagination.Paging, error) {
+	if req == nil {
+		req = &inventorydto.ListWarehouseSKUReq{}
+	}
+	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return inventorymodel.WarehouseSKUFilter{}, pagination.Paging{}, err
+	}
+	filter := inventorymodel.WarehouseSKUFilter{
+		ProjectID: projectID, ID: strings.TrimSpace(req.ID), WarehouseID: strings.TrimSpace(req.WarehouseID),
+		WarehouseIDs: utils.MergeTrimmed(req.WarehouseID, req.WarehouseIDs),
+		Keyword:      strings.TrimSpace(req.Keyword), Status: strings.TrimSpace(req.Status), ProductID: strings.TrimSpace(req.ProductID),
+	}
+	return filter, pagination.NormalizePaging(req.Page, req.Size, defaultWarehouseSKUSize, maxWarehouseSKUSize), nil
+}
+
+func (s *Service) warehouseSKUList(ctx context.Context, filter inventorymodel.WarehouseSKUFilter, limit, offset int) ([]*inventorydto.WarehouseSKUResp, error) {
+	rows, err := s.m.ListWarehouseSKUs(ctx, filter, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	list := make([]*inventorydto.WarehouseSKUResp, 0, len(rows))
 	for _, r := range rows {
 		list = append(list, toWarehouseSKUResp(r))
 	}
@@ -744,57 +751,6 @@ func (s *Service) toWarehouseSKURespFromEntity(ctx context.Context, e *inventory
 		resp.WarehouseCode, resp.WarehouseName, resp.IsDefault = wh.Code, wh.Name, wh.IsDefault
 	}
 	return resp
-}
-
-func warehouseSKUPageArgs(req *inventorydto.ListWarehouseSKUReq) (page, size int) {
-	inPage, inSize := 0, 0
-	if req != nil {
-		inPage, inSize = req.Page, req.Size
-	}
-	paging := pagination.NormalizePaging(inPage, inSize, defaultWarehouseSKUSize, maxWarehouseSKUSize)
-	return paging.Page, paging.Size
-}
-
-func listWarehouseSKUProjectID(req *inventorydto.ListWarehouseSKUReq) string {
-	if req == nil {
-		return ""
-	}
-	return req.ProjectID
-}
-
-func listWarehouseSKUWarehouseID(req *inventorydto.ListWarehouseSKUReq) string {
-	if req == nil {
-		return ""
-	}
-	return req.WarehouseID
-}
-
-func listWarehouseSKUWarehouseIDs(req *inventorydto.ListWarehouseSKUReq) []string {
-	if req == nil {
-		return nil
-	}
-	return utils.MergeTrimmed(req.WarehouseID, req.WarehouseIDs)
-}
-
-func listWarehouseSKUKeyword(req *inventorydto.ListWarehouseSKUReq) string {
-	if req == nil {
-		return ""
-	}
-	return req.Keyword
-}
-
-func listWarehouseSKUStatus(req *inventorydto.ListWarehouseSKUReq) string {
-	if req == nil {
-		return ""
-	}
-	return req.Status
-}
-
-func listWarehouseSKUProductID(req *inventorydto.ListWarehouseSKUReq) string {
-	if req == nil {
-		return ""
-	}
-	return req.ProductID
 }
 
 func (s *Service) VariantDeletionFactsTx(ctx context.Context, tx *gorm.DB, projectID string, variantIDs, stockIDs []string) (*inventorycontract.VariantDeletionFacts, error) {

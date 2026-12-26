@@ -202,26 +202,6 @@ func (s *Service) UpdateStockStatus(ctx context.Context, req *inventorydto.Updat
 	return s.toStockResp(ctx, out), nil
 }
 
-func (s *Service) CountWarehouseSKUsByFilter(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (total int64, err error) {
-	var projectID string
-	if projectID, err = s.resolveProjectID(ctx, listWarehouseSKUProjectID(req)); err != nil {
-		return 0, err
-	}
-	id := ""
-	if req != nil {
-		id = strings.TrimSpace(req.ID)
-	}
-	return s.m.CountWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
-		ProjectID:    projectID,
-		ID:           id,
-		WarehouseID:  strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
-		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
-		Keyword:      strings.TrimSpace(listWarehouseSKUKeyword(req)),
-		Status:       strings.TrimSpace(listWarehouseSKUStatus(req)),
-		ProductID:    strings.TrimSpace(listWarehouseSKUProductID(req)),
-	})
-}
-
 func normalizeFreight(p *float64) (*float64, error) {
 	if p == nil {
 		return nil, nil
@@ -245,54 +225,35 @@ func (s *Service) ListStockSKURowsPage(ctx context.Context, req *inventorydto.Li
 	if req == nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	page, size := warehouseSKUPageArgs(req)
-	total, err := s.CountWarehouseSKUsByFilter(ctx, req)
+	filter, paging, err := s.warehouseSKUQuery(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	pg := pagination.NewPage(total, page, size)
-	page = pg.Page
-	if total == 0 {
-		return &inventorydto.StockSKUPageResult{
-			Pagination: pg,
-			Rows:       []inventorydto.StockSKURowResp{},
-			Total:      0,
-			Page:       1,
-			Limit:      size,
-		}, nil
-	}
-	scoped := *req
-	scoped.Page, scoped.Size = page, size
-	rows, err := s.ListStockSKURows(ctx, &scoped)
+	total, err := s.m.CountWarehouseSKUs(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	return &inventorydto.StockSKUPageResult{
-		Pagination: pg,
-		Rows:       rows,
-		Total:      total,
-		Page:       page,
-		Limit:      size,
-	}, nil
+	pg := pagination.NewPage(total, paging.Page, paging.Size)
+	result := &inventorydto.StockSKUPageResult{Pagination: pg, Rows: []inventorydto.StockSKURowResp{}, Total: total, Page: pg.Page, Limit: pg.Limit}
+	if total > 0 {
+		result.Rows, err = s.stockSKURows(ctx, filter, pg.Limit, pg.Start-1)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return result, nil
 }
 
-func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (rows []inventorydto.StockSKURowResp, err error) {
-	var projectID string
-	if projectID, err = s.resolveProjectID(ctx, listWarehouseSKUProjectID(req)); err != nil {
+func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) ([]inventorydto.StockSKURowResp, error) {
+	filter, paging, err := s.warehouseSKUQuery(ctx, req)
+	if err != nil {
 		return nil, err
 	}
-	scoped := inventorydto.ListWarehouseSKUReq{
-		ProjectID:    projectID,
-		ID:           strings.TrimSpace(req.ID),
-		WarehouseID:  listWarehouseSKUWarehouseID(req),
-		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
-		Keyword:      listWarehouseSKUKeyword(req),
-		Status:       listWarehouseSKUStatus(req),
-		ProductID:    listWarehouseSKUProductID(req),
-		Page:         req.Page,
-		Size:         req.Size,
-	}
-	list, err := s.ListWarehouseSKUs(ctx, &scoped)
+	return s.stockSKURows(ctx, filter, paging.Size, paging.Offset)
+}
+
+func (s *Service) stockSKURows(ctx context.Context, filter inventorymodel.WarehouseSKUFilter, limit, offset int) ([]inventorydto.StockSKURowResp, error) {
+	list, err := s.warehouseSKUList(ctx, filter, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -306,7 +267,7 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 			stockIDs = append(stockIDs, r.ID)
 		}
 	}
-	byStock, codes := s.usageOf(ctx, projectID, stockIDs)
+	byStock, codes := s.usageOf(ctx, filter.ProjectID, stockIDs)
 	for _, r := range list {
 		if r == nil {
 			continue

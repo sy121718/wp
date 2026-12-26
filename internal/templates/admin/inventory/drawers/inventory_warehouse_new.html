@@ -20,15 +20,9 @@
         </select>
         <input x-field t:label="invPhSort|排序" class="form-input" id="wh-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
         <input x-field t:label="whDeductOrder|扣减优先级" class="form-input" id="wh-new-priority" type="number" name="deductPriority" value="100" inputmode="numeric" step="1" min="0">
-                <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="sellable" value="1" checked> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
-                </div>
-        <div class="form-field">
-            <label class="checkbox"><input type="checkbox" name="isDefault" value="1"> {{ t("invSetDefault", "设为默认仓") }}</label>
-        </div>
-        <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="third_party" hidden>
-            <label class="checkbox"><input type="checkbox" data-show-if-key="thirdPartyConfig" value="1"> {{ t("whTpEnable", "配置第三方仓对接信息") }}</label>
-        </div>
+                <input x-checkbox-field t:label="whSellable|参与销售（可售与预占只计入参与销售的仓）" wide type="checkbox" name="sellable" value="1" checked>
+        <input x-checkbox-field t:label="invSetDefault|设为默认仓" type="checkbox" name="isDefault" value="1">
+        <input x-checkbox-field t:label="whTpEnable|配置第三方仓对接信息" wide data-show-if-field="type" data-show-if-value="third_party" field-hidden type="checkbox" data-show-if-key="thirdPartyConfig" value="1">
         <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1" hidden>
             <input x-field t:label="whProvider|对接方" class="form-input" id="wh-new-provider" type="text" name="provider" t:placeholder="whPhProvider|第三方服务商名称，如 菜鸟仓配" autocomplete="off">
             <input x-field t:label="whExternalCode|外部仓代码" class="form-input" id="wh-new-external" type="text" name="externalCode" t:placeholder="whPhExtCode|对方系统里的仓库代码" autocomplete="off">
@@ -36,9 +30,7 @@
             <input x-field t:label="whContact|联系人" class="form-input" id="wh-new-contact" type="text" name="contact" autocomplete="off">
             <input x-field t:label="whCredential|API 凭据" class="form-input" id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" t:placeholder="whPhCredential|留空表示不修改；填写后加密存储，页面只回显掩码">
             <input x-field t:label="whSecretRef|凭据引用名" class="form-input" id="wh-new-secret" type="text" name="secretRef" t:placeholder="whPhSecretRef|如 kms://warehouse/nanjing，值由部署侧配置" autocomplete="off">
-            <div class="form-field">
-                <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1"> {{ t("whAllowsShip", "允许发货") }}</label>
-            </div>
+            <input x-checkbox-field t:label="whAllowsShip|允许发货" type="checkbox" name="allowsShipping" value="1">
         </div>
     </div>
 </form>

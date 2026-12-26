@@ -289,13 +289,6 @@ func (m *Model) scanMovementRows(ctx context.Context, q *gorm.DB, f MovementFilt
 	return q.Scan(list).Error
 }
 
-func (m *Model) CountMovements(ctx context.Context, f MovementFilter) (n int64, err error) {
-	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		return applyMovementFilter(movementRowsQuery(ctx, tx), f).Count(&n).Error
-	})
-	return n, err
-}
-
 func (m *Model) reasonDB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&ReasonEntity{})
 }

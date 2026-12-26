@@ -1,15 +1,13 @@
 package inventoryhttp
 
 import (
-	"context"
-
-	"strings"
+	inventoryservice "go_wp/internal/module/inventory/service"
+	"go_wp/pkg/pagination"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 
-	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
 	"go_wp/pkg/web"
 )
@@ -45,14 +43,19 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 		return nil, err
 	}
 
-	warehouseIDs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs)
-	reasonCodes := utils.MergeTrimmed(query.ReasonCode, query.ReasonCodes)
-	rows, pg, err := h.listMovements(c, selected, strings.TrimSpace(query.SKUCode),
-		warehouseIDs, strings.TrimSpace(query.Direction),
-		reasonCodes, strings.TrimSpace(query.TimeFrom),
-		strings.TrimSpace(query.TimeTo), query.Page, query.Limit)
-	if err != nil {
-		return nil, err
+	filter, hasFilter := inventoryservice.MovementFilter(selected, query)
+	rows := []inventorydto.MovementRowResp{}
+	var pg pagination.Page
+	var totals *inventorydto.MovementTotalsResp
+	if selected != "" {
+		result, err := h.svc.ListMovementsPage(ctx, filter)
+		if err != nil {
+			return nil, err
+		}
+		pg, totals = result.Pagination, result.Totals
+		for _, row := range result.List {
+			rows = append(rows, movementRowResp(row))
+		}
 	}
 	resp := &inventorydto.InventoryPageResp{
 		Projects:         projectOptions(projects),
@@ -61,38 +64,20 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 		Reasons:          reasons,
 		Directions:       directionOptions(),
 		Movements:        rows,
-		FilterSKU:        strings.TrimSpace(query.SKUCode),
-		FilterWarehouse:  singleInventoryString(warehouseIDs),
-		FilterWarehouses: warehouseIDs,
-		FilterDirection:  strings.TrimSpace(query.Direction),
-		FilterReason:     singleInventoryString(reasonCodes),
-		FilterReasons:    reasonCodes,
-		FilterTimeFrom:   strings.TrimSpace(query.TimeFrom),
-		FilterTimeTo:     strings.TrimSpace(query.TimeTo),
+		FilterSKU:        filter.SKUCode,
+		FilterWarehouse:  filter.WarehouseID,
+		FilterWarehouses: filter.WarehouseIDs,
+		FilterDirection:  filter.Direction,
+		FilterReason:     filter.ReasonCode,
+		FilterReasons:    filter.ReasonCodes,
+		FilterTimeFrom:   filter.TimeFrom,
+		FilterTimeTo:     filter.TimeTo,
 		ListQuery:        binding.ListQuery(c, inventoryMovementsBackKeys...),
 		Pagination:       pg,
 	}
-	resp.HasFilter = resp.ComputeHasFilter()
-	// 汇总按同一筛选条件算；端口未装配（旧测试桩）时不显示汇总区。
-	if reader, ok := h.svc.(interface {
-		MovementTotals(context.Context, *inventorydto.ListMovementReq) (*inventorydto.MovementTotalsResp, error)
-	}); ok && selected != "" {
-		if totals, terr := reader.MovementTotals(ctx, &inventorydto.ListMovementReq{
-			ProjectID: selected, SKUCode: strings.TrimSpace(query.SKUCode), WarehouseIDs: warehouseIDs,
-			Direction: strings.TrimSpace(query.Direction), ReasonCodes: reasonCodes,
-			TimeFrom: strings.TrimSpace(query.TimeFrom), TimeTo: strings.TrimSpace(query.TimeTo),
-		}); terr == nil {
-			resp.MovementTotals = totals
-		}
-	}
+	resp.HasFilter = hasFilter
+	resp.MovementTotals = totals
 	return resp, nil
-}
-
-func singleInventoryString(vals []string) string {
-	if len(vals) == 1 {
-		return vals[0]
-	}
-	return ""
 }
 
 func movementRowResp(m *inventorydto.MovementResp) inventorydto.MovementRowResp {

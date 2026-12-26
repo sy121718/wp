@@ -7,10 +7,8 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
-
 
 // InventoryStockImportForm 渲染「选目标仓 + 从媒体库选表格」的第一步抽屉。
 func (h *Handle) InventoryStockImportForm(c *web.Ctx) (any, error) {
@@ -41,7 +39,7 @@ func (h *Handle) InventoryStockImportPreview(c *web.Ctx) (any, error) {
 	}
 	attachmentID := query.FirstAttachmentID()
 	if attachmentID == 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	res, err := h.svc.ParseStockImportAttachment(ctx, query.ProjectID, query.WarehouseID, attachmentID)

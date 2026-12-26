@@ -197,6 +197,7 @@ const (
 )
 
 var errStatuses = map[string]int{
+	ErrInvalidParam: http.StatusBadRequest,
 
 	ErrWarehouseNotFound:    http.StatusNotFound,
 	ErrWarehouseSKUNotFound: http.StatusNotFound,

@@ -2,9 +2,7 @@ package inventoryhttp
 
 import (
 	"context"
-	"net/http"
 	"strconv"
-	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -12,7 +10,6 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
@@ -49,7 +46,7 @@ func (h *skuCatalogHandle) CostRevalForm(c *web.Ctx) (any, error) {
 func (h *skuCatalogHandle) CostRevalSubmit(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.CostRevalForm](c)
 	if err != nil {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -67,11 +64,11 @@ func (h *skuCatalogHandle) CostRevalSubmit(c *web.Ctx) error {
 
 // InventoryAlertsPage 渲染库存预警三 Tab 清单页。
 func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) (any, error) {
-	q, err := binding.Query[inventorydto.ListSKUReq](c)
+	q, err := binding.Query[inventorydto.ProjectPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	list, selected, err := h.skuCatalogProjects(c, q.ProjectID)
+	list, selected, err := h.skuCatalogProjects(c, q.Project)
 	if err != nil {
 		return nil, err
 	}
@@ -104,11 +101,11 @@ func (h *skuCatalogHandle) alertsData(c *web.Ctx, list []projectcontract.Project
 
 // InventorySettingsPage 渲染仓库设置页。
 func (h *skuCatalogHandle) InventorySettingsPage(c *web.Ctx) (any, error) {
-	q, err := binding.Query[inventorydto.ListSKUReq](c)
+	q, err := binding.Query[inventorydto.ProjectPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	list, selected, err := h.skuCatalogProjects(c, q.ProjectID)
+	list, selected, err := h.skuCatalogProjects(c, q.Project)
 	if err != nil {
 		return nil, err
 	}
@@ -127,45 +124,17 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *web.Ctx) (any, error) {
 func (h *skuCatalogHandle) InventorySettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.InventorySettingsForm](c)
 	if err != nil {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
-	}
-
-	ctx := c.Request().Context()
-	req := form.ToReq()
-	err = h.svc.SaveInventorySettings(ctx, strings.TrimSpace(form.ProjectID),
-		toServiceSettings(req), operatorIDStr(c), builtin.OperatorName(c))
-	if err != nil {
 		return err
 	}
-
-	return nil
+	return h.svc.SaveInventorySettings(c.Request().Context(), form.ProjectID, &form.InventorySettingsReq, operatorIDStr(c), builtin.OperatorName(c))
 }
 
 func operatorIDStr(c *web.Ctx) string {
 	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 }
 
-func toServiceSettings(r *inventorydto.InventorySettingsReq) *inventorycontract.InventorySettings {
-	return &inventorycontract.InventorySettings{
-		AlertEnabled: r.AlertEnabled, DefaultLeadDays: r.DefaultLeadDays,
-		DefaultSafetyDays: r.DefaultSafetyDays, ReplenishCycleDays: r.ReplenishCycleDays,
-		OverstockDays:  r.OverstockDays,
-		StatWindowDays: r.StatWindowDays, MinHistoryDays: r.MinHistoryDays,
-		InTransitIncluded: r.InTransitIncluded, FallbackThreshold: r.FallbackThreshold,
-		RequireShipVoucher:     r.RequireShipVoucher,
-		RequireTransferVoucher: r.RequireTransferVoucher, RequireReturnVoucher: r.RequireReturnVoucher,
-		RequireRevalVoucher: r.RequireRevalVoucher,
-	}
-}
-
 // inventoryContractSvc 是 SKU 目录 / 预警 / 设置页需要的能力。
 type inventoryContractSvc interface {
-	ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error)
-	GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error)
-	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
-	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
-	BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) error
-	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
 	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
 	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)
 	SaveInventorySettings(ctx context.Context, projectID string, in *inventorycontract.InventorySettings, operatorID, operatorName string) error

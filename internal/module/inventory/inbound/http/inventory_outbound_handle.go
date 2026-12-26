@@ -1,7 +1,6 @@
 package inventoryhttp
 
 import (
-	"net/http"
 	"strings"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -9,7 +8,6 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -140,7 +138,7 @@ func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) (any, erro
 func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ShipOutboundReq](c)
 	if err != nil {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
@@ -174,7 +172,7 @@ func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) (any, err
 func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReceiveReturnInboundReq](c)
 	if err != nil || len(form.LineItemID) == 0 {
-		return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusBadRequest)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)

@@ -27,10 +27,6 @@ func (s *transferPageRenderStub) ListTransfers(context.Context, *inventorydto.Li
 	return s.rows, nil
 }
 
-func (s *transferPageRenderStub) CountTransfers(context.Context, *inventorydto.ListTransferReq) (int64, error) {
-	return s.total, nil
-}
-
 func (s *transferPageRenderStub) ListTransfersPage(_ context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error) {
 	page, size := 1, 20
 	if req != nil {
