@@ -19,13 +19,13 @@ type ResultHandler = func(c *Ctx) (Result, error)
 // ErrorHandler 在控制器返回非 nil error 时由底座调用（按路由声明的协议与 Scene 输出）。
 type ErrorHandler func(c *Ctx, scene string, err error)
 
-// SuccessHandler 在控制器返回 web.Success() / web.SuccessMessage() 时由底座调用。
+// SuccessHandler 按路由声明或动态成功结果输出操作回执与 HTML 提示片段。
 type SuccessHandler func(c *Ctx, key, fallback string, args ...string)
 
 // ViewPreparer 在视图渲染前合并请求期 Assign 数据、视图结构体与共享页面上下文。
 type ViewPreparer func(c *Ctx, bare bool, assigned Data, data any) (status int, prepared any)
 
-// JSONResponder 在启用统一响应信封时接管 OK / OKMsg 的取词与写出。
+// JSONResponder 在启用统一响应信封时接管数据响应的取词与写出。
 type JSONResponder func(c *Ctx, status int, message string, data any) error
 
 // Result 声明「这次请求要写出什么」。写出由 Router 统一执行，
@@ -146,11 +146,6 @@ type jsonResult struct {
 // OK 返回 200 + 统一信封。
 func OK(data any) Result { return jsonResult{data: data} }
 
-// OKMsg 返回 200 + 指定消息（消息文本由调用方给出，本包不取词）。
-func OKMsg(message string, data any) Result {
-	return jsonResult{message: message, data: data}
-}
-
 func (r jsonResult) Render(c *Ctx) error {
 	if c.hooks != nil && c.hooks.jsonResponder != nil {
 		return c.hooks.jsonResponder(c, http.StatusOK, r.message, r.data)
@@ -164,15 +159,12 @@ type successResult struct {
 	args     []string
 }
 
-// Success 输出写操作默认“操作成功”提示组件。
-func Success() Result { return successResult{} }
-
 // Done 仅在写入无错误时输出默认成功提示，失败交给路由的错误出口。
 func Done(err error) (Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Success(), nil
+	return successResult{}, nil
 }
 
 // SuccessMessage 输出带明确消息键与兜底文案的写操作成功提示组件。

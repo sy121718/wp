@@ -78,7 +78,7 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 // usesUnifiedFailureExit 识别经 pkg/view 统一失败出口写入的模块。
 func usesUnifiedFailureExit(src string) bool {
 	for _, marker := range []string{
-		".FailStatus(", ".FailScene(", ".FailParam(", ".FailMessage(",
+		".FailStatus(", ".FailScene(", ".FailMessage(",
 	} {
 		if strings.Contains(src, marker) {
 			return true

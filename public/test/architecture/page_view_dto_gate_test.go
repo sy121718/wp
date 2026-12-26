@@ -33,7 +33,7 @@ func legacyViewLiteral(parents []ast.Node) bool {
 			switch name {
 			case "View", "BareView", "Block", "Fragment", "FragmentStatus", "HTML", "Render", "RenderPage", "RenderBare", "RenderFragment", "Assign", "AssignMap":
 				return true
-			case "JSON", "OK", "OKMsg", "Created", "Success", "SuccessWithMessage", "Marshal", "writeRPCResult", "writeJSON", "append":
+			case "JSON", "OK", "Created", "Success", "SuccessWithMessage", "Marshal", "writeRPCResult", "writeJSON", "append":
 				return false
 			}
 		case *ast.FuncDecl:

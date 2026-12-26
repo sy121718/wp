@@ -50,6 +50,13 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 			t.Errorf("生成的 %s 语法错误: %v", rel, err)
 		}
 	}
+	handler, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_handle.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(handler), "c.Request().Context()") || !strings.Contains(string(handler), "return h.svc.List(c.Context(), req)") {
+		t.Error("生成的控制器应直接传递请求上下文和服务结果")
+	}
 	router, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_router.go"))
 	if err != nil {
 		t.Fatal(err)

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
@@ -116,9 +117,16 @@ func TestFailStatusKeepsPreRenderedTextFact(t *testing.T) {
 	}
 }
 
-func TestFailParamUsesSharedParamKey(t *testing.T) {
+func TestQueryBindingFailureDefaultsToJSON(t *testing.T) {
 	engine := web.New(nil)
-	engine.GET("/data", func(c *web.Ctx) { FailParam(c, "test") })
+	engine.GET("/data", func(c *web.Ctx) {
+		_, err := binding.Query[struct {
+			ID int `form:"id" binding:"required"`
+		}](c)
+		if err != nil {
+			FailScene(c, "test", err)
+		}
+	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/data", nil))
 	if rec.Code != http.StatusBadRequest {

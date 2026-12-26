@@ -12,7 +12,7 @@ import (
 )
 
 // TestControllerBusinessStructsLiveInDTO 守住控制器与 DTO 的边界：
-// 请求体由 binding.ParseJSON/ParseForm/ParseQuery 绑定的类型必须声明在 dto；
+// 请求体由 binding.JSON/Form/Query 绑定的类型必须声明在 dto；
 // 带 view tag 的模板视图类型也不得留在 inbound/http。
 func TestControllerBusinessStructsLiveInDTO(t *testing.T) {
 	root := repoRoot(t)
@@ -74,7 +74,7 @@ func TestControllerBusinessStructsLiveInDTO(t *testing.T) {
 						if sel, ok := idx.X.(*ast.SelectorExpr); ok {
 							if pkgIdent, ok := sel.X.(*ast.Ident); ok && pkgIdent.Name == "binding" {
 								switch sel.Sel.Name {
-								case "JSON", "Form", "Query", "ParseJSON", "ParseForm", "ParseQuery":
+								case "JSON", "Form", "Query":
 									if id, ok := idx.Index.(*ast.Ident); ok {
 										bound[id.Name] = rel
 									}

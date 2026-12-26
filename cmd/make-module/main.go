@@ -774,7 +774,7 @@ func (h *Handle) ListPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.List(c.Request().Context(), req)
+	return h.svc.List(c.Context(), req)
 }
 
 // FormFragment 渲染新建 / 编辑抽屉片段。
@@ -783,7 +783,7 @@ func (h *Handle) FormFragment(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Form(c.Request().Context(), req)
+	return h.svc.Form(c.Context(), req)
 }
 
 // Create 处理新建写请求。
@@ -792,7 +792,7 @@ func (h *Handle) Create(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.Create(c.Request().Context(), req)
+	return h.svc.Create(c.Context(), req)
 }
 
 // Update 处理编辑写请求。
@@ -801,7 +801,7 @@ func (h *Handle) Update(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.Update(c.Request().Context(), req)
+	return h.svc.Update(c.Context(), req)
 }
 
 // Delete 处理删除写请求。
@@ -810,7 +810,7 @@ func (h *Handle) Delete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.Delete(c.Request().Context(), req)
+	return h.svc.Delete(c.Context(), req)
 }
 `
 

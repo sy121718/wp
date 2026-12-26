@@ -75,7 +75,7 @@ func TestWriteDTOsHaveFormTag(t *testing.T) {
 	}
 }
 
-// 以导入路径和声明名定位 binding.Form[T]、binding.ParseForm[T]，不按裸类型名跨模块匹配。
+// 以导入路径和声明名定位 binding.Form[T]、binding.Form[T]，不按裸类型名跨模块匹配。
 func boundFormTypes(f *ast.File, pkg string) []string {
 	imports := map[string]string{}
 	for _, imp := range f.Imports {
@@ -100,7 +100,7 @@ func boundFormTypes(f *ast.File, pkg string) []string {
 			return true
 		}
 		sel, ok := idx.X.(*ast.SelectorExpr)
-		if !ok || (sel.Sel.Name != "Form" && sel.Sel.Name != "ParseForm") {
+		if !ok || sel.Sel.Name != "Form" {
 			return true
 		}
 		owner, ok := sel.X.(*ast.Ident)
@@ -127,7 +127,7 @@ func TestBoundFormTypesDistinguishProtocols(t *testing.T) {
  media "go_wp/internal/module/media/dto"
  nav "go_wp/internal/module/navigation/dto"
  )
- func save(){ bind.JSON[media.DeleteReq](c); bind.Form[nav.DeleteReq](c);bind.ParseForm[LocalReq](c) }`, 0)
+ func save(){ bind.JSON[media.DeleteReq](c); bind.Form[nav.DeleteReq](c);bind.Form[LocalReq](c) }`, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
