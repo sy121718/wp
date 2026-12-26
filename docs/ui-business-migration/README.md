@@ -92,8 +92,8 @@ node --test internal/templates/static/js/media-admin-upload.test.cjs internal/te
 
 ## 五、关键门禁约束与专用保留/受阻原因
 
-- **Jet 指令实测约束**：`<span x-badge>` 必填 `tone`（词表 `ok|warn|danger|mute|info|success`）；`<template x-switch>` 的 `x-case` 按字符串比较，`int` 型枚举字段保留 `{{if}}` 分支。
-- **徽标短标签门禁**：`public/test/architecture/templates/props_contract_test.go` 的 `TestComponentPropsCallSitesAreExplicit` 硬性要求全仓 `badgeCalls >= 190`（当前 191 处，通过），因此已合规 `{{badge(...)}}` 保留。
+- **Jet 指令**：`x-switch` 按字符串比较，分支可直接标在原生元素上，详见[部件手册](../ui-components.md)。
+- **徽标迁移**：后续已移除通用 `badge(...)` 和调用次数下限。`TestComponentPropsCallSitesAreExplicit` 检查旧写法是否回流，`TestBadgeToneVocabulary` 检查 `x-badge` 的配色，实际显示由渲染用例覆盖。
 - **Batch 09 `media_upload.html`（唯一受阻项，严禁强迁）**：存在 7 项硬缺口需改 Go 后端或 `pkg/view/ui` 才能无损接线（`category_id` 缺失、`defaultTransport` 丢弃 `body.data`、未下发整数 `maxBytes`、并发语义差异、重试语义过宽、`setTransport` 全局单例且无分类选择器插槽、`media_single_source_gate_test.go` 白名单约束）。
 - **动态行与专用交互保留**：订单/采购/调拨三套动态行独立保留；`data-tree-table`、`grant_menu_tree.html`、`data-attach-pick`、`data-ai-fab-file`、工作台协议、`livechat`/`mail` 画布编辑器与 `media.html` 双视图均完整保留。
 - **外围边界 40 份**：零后台控件、写入协议或 HTMX 泄漏（详情见 `外围边界.tsv` 与证据包 `outer-boundary-summary.md`）。

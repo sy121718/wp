@@ -39,7 +39,7 @@
 8. **恢复默认**：`i18n.RestoreDefault(ctx, key, lang)` 从内嵌 JSON 取出厂值写回 `item_value` 并置 `customized = false`。内嵌中不存在的运营自建词条不提供恢复默认，只支持编辑或删除。
 9. **`scope` 不参与失效判定**：站点重建是否发生由构建期实际读取的 key 依赖决定，不按 `scope = 'site_ui'` 过滤。被静态站点复用的公共词条与状态枚举同样会触发重建。
 10. **业务枚举只声明事实，不产展示档位**：模块 `enums` 给业务错误 key + 状态码、业务状态的 `Value` + `LabelKey`，不写颜色 / 档位字段，也不产 `facing.Msg` 成品句。
-11. **档位与徽标归前端**：模板用 `enumBadge(kind, value, label)` 出徽标、`enumTone(kind, value)` 出档位；两者由 `pkg/view/jet` 提供，`enumBadge` 只委托 `admin/partials/enum_badge.html` 渲染，片段里调 `badge(tone, label)`，不取词。枚举到档位的映射只有一份（`pkg/view/jet/enum_tone.go`），Go 侧不再有 `XxxStatusTone` 之类的函数。
+11. **档位与徽标归前端**：普通徽标使用 `<span x-badge>`，枚举徽标用 `enumBadge(kind, value, label)`。枚举配色由 [Jet 片段](../pkg/view/ui/templates/admin/partials/enum_badge_class.html) 统一选择，文案由调用点取词。
 12. **逐 key 依赖采集**：Page 与 Presentation 构建期经 `pkg/builder/core.RenderContext.Text` 记录实际取过的 key，产物依赖按 `i18n:key:<key>` 逐条登记到 `page_dependencies` / `presentation_dependencies`。改、恢复默认或删除词条时按这些 key 精准标记受影响页面待重建；未被任何页面引用的后台文案 key 不触发重建。没有逐 key 事实的旧产物仍保留 `i18n:site` 粗粒度行，按保守口径整体失效，一次重建后自然转精准。
 13. **后台对照视图**：`/admin/i18n` 按 `item_key` 聚合，一行展示各语言译文；支持按 scope、分类、关键词、仅看 `customized = true`、指定语言缺译筛选。行内保存单条译文（缺译走新建、已有走更新），`customized` 且存在出厂种子时提供一键恢复默认；失败统一进列表卡头部的唯一失败区。
 

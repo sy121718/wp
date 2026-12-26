@@ -72,6 +72,23 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ---
 
+### 文本缺省、列表和资源地址
+
+空指针、缺键或未定义变量使用 `??` 指定缺省值。空字符串、0 和 false 会原样保留。空字符串也要替换时用 `textOr`，第二个参数只在需要时求值。布尔开关和数字零有特殊含义时，按原业务条件判断。
+
+```jet
+<input name="name" :value='account.Name ?? ""'>
+<td>{{textOr(row.Remark, "—")}}</td>
+<td>{{textOr(row.OperatorName, t("auditAnon", "未登录"))}}</td>
+<span>{{join(row.TagNames, "、")}}</span>
+<link rel="stylesheet" :href='assetURL("/static/css/ui.min.css")'>
+<script defer :src='assetURL("/static/js/ui/theme-boot.js")'></script>
+```
+
+`join` 按数组或切片的顺序连接文本，保留空项。需要逐项渲染链接、图标或取词时保留循环。动态词条的键可能为空时，`t(key, fallback)` 在无键时直接显示兜底。
+
+`assetURL` 接收站内 `/static/` 路径，不带查询串或片段。版本来自本次请求的 `jsVer`，缺失时使用 `0`。脚本只在开标签绑定 `:src`，脚本正文不按 HTML 指令展开。
+
 ### 日期区间与独立空态
 
 日期区间只增强当前容器中的两个原生日期输入。以下示例使用商品概览的查询字段，重置时保留工程。未加载脚本时，标签、日期输入与提交按钮仍可直接使用。
@@ -104,17 +121,28 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 ### 同一字段的多分支显示
 
-检查器分组标题可以按当前分组的 `s.Key` 选择文案。Jet 对表达式求值一次，只渲染匹配的内容，控制用的 `template` 不进入页面。
+Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支只输出一个元素时，把 `x-case` 或 `x-default` 写在元素上。下面是商品列表、详情和编辑页共用的[商品状态](../internal/templates/admin/product/components/product_status.html)。
+
+```html
+<template x-switch="status">
+    <span x-case="draft" x-badge tone="warning" t="pStatusDraft">草稿</span>
+    <span x-case="published" x-badge tone="success" t="pStatusLive">已上架</span>
+    <span x-case="archived" x-badge tone="danger" t="pStatusArchived">已下架</span>
+    <span x-default x-badge tone="mute">{{status}}</span>
+</template>
+```
+
+纯文本或多个节点用 `template`。纯文本可直接加 `t`，输出只包含译文。带插值的文案可在分支正文调用 `t(...)`。
 
 ```html
 <template x-switch="s.Key">
-    <template x-case="content"><span t="wbInsSectionCnt">内容</span></template>
-    <template x-case="style"><span t="wbSecStyle">基础</span></template>
+    <template x-case="content" t="wbInsSectionCnt">内容</template>
+    <template x-case="style" t="wbSecStyle">基础</template>
     <template x-default>{{s.Key}}</template>
 </template>
 ```
 
-每个 `x-case` 填一个不重复的字符串字面量。至少写一个分支。可选的 `x-default` 放在最后。分支之间仅放空白和注释。
+分支必须是 `x-switch` 的直接子元素。每个 `x-case` 填一个不重复的字符串字面量，至少写一个分支。可选的 `x-default` 放在最后。分支之间仅放空白和注释。
 
 ### 原生增强与浏览器组件的边界
 
@@ -329,7 +357,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 |---|---|---|
 | `alert_shell.html` | `alertOpen(tone="info", title="", live="")` / `alertClose()` | 常驻语义提示条（`info/success/warning/danger`）；`live` 可选 `""`/`"polite"`（`role="status"`）/`"assertive"`（`role="alert"`）；支持 `actions` 插槽（写在 `alertClose()` 之前） |
 | `stat_shell.html` | `statGridOpen(cols="")` / `statGridClose()`、`statCard(label, value, note="", delta="", deltaTone="flat", href="")` | 指标网格（`cols` 可选 `""`/`"three"`/`"six"`）与 KPI 卡；`deltaTone` 支持 `up/down/flat`；`href` 走 `safeURL`；支持 `header`/`footer` 插槽（写在 `statCard(...)` 之前） |
-| `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `{{badge(...)}}` 或链接 |
+| `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `<span x-badge>` 或链接 |
 
 ```jet
 <div x-alert tone="warning" :title='t("uiKitAlert", "语义提示")' live="polite">
@@ -562,7 +590,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 | 标签 | 参数 | 说明 |
 |---|---|---|
-| `badge(tone, label)` | `success/warning/danger/mute/info` + 已取词文案 | 通用状态徽标 |
+| `<span x-badge>` | `tone` 或 `:tone` 选择配色，正文支持 `t` 和嵌套元素 | 通用状态徽标 |
 | `taskBadge(status)` | 抓取任务状态枚举 | 状态 → 配色固定映射 |
 | `aiJobBadge(state)` | AI 任务状态枚举 | 同上 |
 | `severityBadge(severity)` | 严重度枚举 | 同上 |
@@ -572,7 +600,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `pagerBar(...)` | 见 1.4 | 分页条 |
 
 ```jet
-{{badge("success", t("admin.menus.status.enabled", "启用"))}}
+<span x-badge tone="success" t="discOn">启用</span>
 {{taskBadge(.Status)}}
 {{csrfField()}}
 {{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)),
@@ -595,7 +623,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 ```
 
 短标签的实现是「Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`」——新增短标签照
-`pkg/view/jet/partial_funcs.go` 的 `badgeGlobal` 模式写，**不得在 Go 里拼 HTML 或属性串**。
+`pkg/view/jet/partial_funcs.go` 的 `taskBadgeGlobal` 模式写，**不得在 Go 里拼 HTML 或属性串**。
 
 ---
 
