@@ -27,8 +27,8 @@
     {{if len(o.Items) > 0}}
     <table x-table class="data-table">
         <template x-slot="head"><th t="owProducts">商品</th><th t="owReturnQty">退货数量</th><th t="owReshipQty">换发 / 补寄数量</th></template><tr x-for="item in o.Items"><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>
-                <td t:data-label="owReturnQty|退货数量"><input type="hidden" name="returnItemIds" :value="item.ID"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReturnQty", "退货数量")}} {{item.ProductName}}"></td>
-                <td t:data-label="owReshipQty|换发 / 补寄数量"><input type="hidden" name="reshipItemIds" :value="item.ID"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReshipQty", "换发 / 补寄数量")}} {{item.ProductName}}"></td></tr>
+                <td t:data-label="owReturnQty|退货数量"><input type="hidden" name="returnItemIds" :value="item.ID"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" :aria-label='sprintf("%s %s", t("owReturnQty", "退货数量"), item.ProductName)'></td>
+                <td t:data-label="owReshipQty|换发 / 补寄数量"><input type="hidden" name="reshipItemIds" :value="item.ID"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" :aria-label='sprintf("%s %s", t("owReshipQty", "换发 / 补寄数量"), item.ProductName)'></td></tr>
     </table>
     {{end}}
 </form>

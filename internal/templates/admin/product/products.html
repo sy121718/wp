@@ -185,7 +185,7 @@
                         <span x-if='p.ProductType == "bundle"' x-badge tone="info" t="pTypeBundle">套装</span>
                         {{if len(p.Variants) > 0}}
                         <span class="peek-host" data-wb-hover="pin">
-                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" aria-label="{{ t("pVars", "变体数") }} {{p.VariantCount}}">{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
+                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='sprintf("%s %v", t("pVars", "变体数"), p.VariantCount)'>{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
                             <template class="wb-hover-panel">
                                 <div class="peek-panel peek-panel--variants">
                                     <div class="peek-head">

@@ -5,8 +5,8 @@
 <p class="form-hint" data-write-status role="status" hidden></p>
 {{csrfField()}}
 <input type="hidden" name="projectId" :value="project">
-<input x-field :label='t("brandNameLabel", "品牌名称")' class="form-input" id="brand-q-name" type="text" name="name" :value='item.Name ?? ""' placeholder="{{ t("brandNameEg", "品牌名称（如 山野）") }}" required>
-<input x-field :label='t("brandSlugLabel", "URL 段")' class="form-input" id="brand-q-slug" type="text" name="slug" :value='item.Slug ?? ""' placeholder="{{ t("brandSlugPh", "URL 段（留空自动生成）") }}" autocomplete="off">
+<input x-field :label='t("brandNameLabel", "品牌名称")' class="form-input" id="brand-q-name" type="text" name="name" :value='item.Name ?? ""' t:placeholder="brandNameEg|品牌名称（如 山野）" required>
+<input x-field :label='t("brandSlugLabel", "URL 段")' class="form-input" id="brand-q-slug" type="text" name="slug" :value='item.Slug ?? ""' t:placeholder="brandSlugPh|URL 段（留空自动生成）" autocomplete="off">
 <div class="form-field">
     <label class="form-label" t="prdBrandLblLogo">品牌 logo</label>
     {{logoVal := item.Logo ?? ""}}

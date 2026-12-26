@@ -1,21 +1,12 @@
 {{c := .WorkbenchCards ?? nil}}
-<div x-if="c && (c.Pending || c.Aftersale || c.Completed)" class="stat-grid">
-    {{if c.Pending}}
-    <a class="card stat-card" href="{{ route("admin.order.pending", "project", .SelectedProject) }}">
-        <div class="stat-label" t="owPending">待处理订单</div><div class="stat-value">{{c.PendingCount}}</div>
-        <div>{{t("owUnshipped", "未发货 / 待分包")}} {{c.UnshippedCount}} · {{t("owAwaitFinish", "已发待完结")}} {{c.AwaitingFinishCount}}</div>
-    </a>
-    {{end}}
-    {{if c.Aftersale}}
-    <a class="card stat-card" href="{{ route("admin.order.returns", "project", .SelectedProject) }}">
-        <div class="stat-label" t="owAftersale">售后单</div><div class="stat-value">{{c.AftersaleCount}}</div>
-        <div>{{t("owAwaitStock", "待仓库处理")}} {{c.AwaitingWarehouseCount}} · {{t("owAwaitRefund", "待退款")}} {{c.AwaitingRefundCount}}</div>
-    </a>
-    {{end}}
-    {{if c.Completed}}
-    <a class="card stat-card" href="{{ route("admin.order.completed", "project", .SelectedProject) }}">
-        <div class="stat-label" t="owCompleted">已完结订单</div><div class="stat-value">{{c.CompletedCount}}</div>
-        <div>{{t("owMonthRevenue", "本月完结净实收")}} {{money(c.CompletedRevenue, currencyPrefix(c.Currency))}}</div>
-    </a>
-    {{end}}
+<div x-if="c && (c.Pending || c.Aftersale || c.Completed)" x-stat-grid>
+    <div x-if="c.Pending" x-stat t:label="owPending|待处理订单" :value="c.PendingCount"
+         :href='route("admin.order.pending", "project", .SelectedProject)'
+         :note='sprintf("%s %v · %s %v", t("owUnshipped", "未发货 / 待分包"), c.UnshippedCount, t("owAwaitFinish", "已发待完结"), c.AwaitingFinishCount)'></div>
+    <div x-if="c.Aftersale" x-stat t:label="owAftersale|售后单" :value="c.AftersaleCount"
+         :href='route("admin.order.returns", "project", .SelectedProject)'
+         :note='sprintf("%s %v · %s %v", t("owAwaitStock", "待仓库处理"), c.AwaitingWarehouseCount, t("owAwaitRefund", "待退款"), c.AwaitingRefundCount)'></div>
+    <div x-if="c.Completed" x-stat t:label="owCompleted|已完结订单" :value="c.CompletedCount"
+         :href='route("admin.order.completed", "project", .SelectedProject)'
+         :note='sprintf("%s %s", t("owMonthRevenue", "本月完结净实收"), money(c.CompletedRevenue, currencyPrefix(c.Currency)))'></div>
 </div>

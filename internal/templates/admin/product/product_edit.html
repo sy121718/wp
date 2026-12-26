@@ -115,7 +115,7 @@
                     <option value="archived" t="pStatusArchived">已下架</option>
                 </select>
             <input x-field :label='t("pEditDefPrice", "默认价格")' type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" :value='p.DefaultPrice ?? ""'
-                       inputmode="decimal" placeholder="{{ t("pEditPrice", "留空即不设置") }}" autocomplete="off">
+                       inputmode="decimal" t:placeholder="pEditPrice|留空即不设置" autocomplete="off">
         </div>
 
         <div class="pd-tax-media-grid" id="pd-media">
@@ -192,7 +192,7 @@
         <div class="form-grid">
             <input x-field t:label="pUnit|单位" type="text" class="form-input" id="product-edit-unit" name="unit" :value="p.Unit" autocomplete="off">
             <input x-field :label='t("pWeight", "重量")' type="number" step="any" class="form-input" id="product-edit-weight" name="weight" :value='p.Weight ?? ""'
-                       inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
+                       inputmode="decimal" t:placeholder="pEditWeight|留空即不设置" autocomplete="off">
         </div>
         <div class="custom-specs" data-custom-specs>
             <div class="custom-specs-head">
@@ -339,7 +339,7 @@
                             {{if v.BelowCost}} <span x-badge tone="danger" t="pBelowCost">低于成本</span>{{end}}
                         </td>
                         <td t:data-label="pComparePrice|售价">
-                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}" :disabled="!canVariantSave">
+                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" t:aria-label="pComparePrice|售价" :disabled="!canVariantSave">
                         </td>
                         <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
                         <td t:data-label="ovColAvail|可用库存">
@@ -516,7 +516,7 @@
                     <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
                 <input x-field :label='t("pStockLimit", "可售上限（留空按仓库库存）")' class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
-                       :value='v.StockLimit ?? ""' placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
+                       :value='v.StockLimit ?? ""' t:placeholder="pStockLimitPh|不能超过所选仓库可用库存">
             </div>
             <div class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
                 <div class="form-grid">
@@ -570,7 +570,7 @@
                     <option value="0" t="pVarOff">停用</option>
                 </select>
                 <input x-field t:label="pPrice|折扣价" class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" :value="v.Price" required>
-                <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
+                <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" :value='v.ComparePrice ?? ""' t:placeholder="pCompareHint|原售价，留空按折扣价展示">
             </div>
             {{managesStock := len(v.SKULines) > 0}}
             {{curSKU := ""}}{{curQty := 1}}

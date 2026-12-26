@@ -26,13 +26,9 @@
 
 {{range .Views}}
 {{if .Type == "stat"}}
-<div class="stat-grid">
+<div x-stat-grid>
     {{range .Stat.Items}}
-    <div class="card stat-card">
-        <div class="stat-label">{{.Label}}</div>
-        <div class="stat-value">{{.Value}}</div>
-        <div x-if='.Delta != ""' class="stat-note">{{.Delta}}</div>
-    </div>
+    <div x-stat :label=".Label" :value=".Value" :note=".Delta"></div>
     {{end}}
 </div>
 <p x-if="len(.Stat.Items) == 0" class="form-hint" t="aiBlocksEmpty">暂无数据</p>

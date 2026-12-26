@@ -161,7 +161,7 @@
                         </option>
                     </select>
                 </label>
-                <input type="text" class="form-input" name="urlPath" placeholder="{{t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", detailPath))}}">
+                <input type="text" class="form-input" name="urlPath" :placeholder='t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", detailPath))'>
             </div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="action-row">

@@ -15,9 +15,9 @@
     <input type="hidden" name="projectId" :value="selectedProject">
     <input x-if="c" type="hidden" name="id" :value="c.ID">
     <div class="form-grid">
-        <input x-field :label='t("carrierColCode", "代码")' id="carrier-drawer-code" type="text" class="form-input" name="code" required maxlength="32" :value='c.Code ?? ""' autocomplete="off" placeholder="{{t("carrierCodePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
-        <input x-field :label='t("carrierColName", "名称")' id="carrier-drawer-name" type="text" class="form-input" name="name" required maxlength="64" :value='c.Name ?? ""' autocomplete="off" placeholder="{{t("carrierNamePh", "如 顺丰速运")}}">
-        <input x-field :label='t("carrierTrackUrl", "跟踪页模板")' wide :help='t("shipTrackHelp", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")' id="carrier-drawer-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" :value='c.TrackingURLTemplate ?? ""' autocomplete="off" placeholder="{{t("shipTrackURLPh", "如 https://example.com/track?no={tracking_no}")}}">
+        <input x-field :label='t("carrierColCode", "代码")' id="carrier-drawer-code" type="text" class="form-input" name="code" required maxlength="32" :value='c.Code ?? ""' autocomplete="off" t:placeholder="carrierCodePh|如 SF / YTO（工程内唯一，大小写不敏感）">
+        <input x-field :label='t("carrierColName", "名称")' id="carrier-drawer-name" type="text" class="form-input" name="name" required maxlength="64" :value='c.Name ?? ""' autocomplete="off" t:placeholder="carrierNamePh|如 顺丰速运">
+        <input x-field :label='t("carrierTrackUrl", "跟踪页模板")' wide :help='t("shipTrackHelp", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")' id="carrier-drawer-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" :value='c.TrackingURLTemplate ?? ""' autocomplete="off" t:placeholder="shipTrackURLPh|如 https://example.com/track?no={tracking_no}">
         <input x-field :label='t("carrierColSort", "排序")' id="carrier-drawer-sort" type="number" class="form-input" name="sort" :value='c.Sort ?? "0"' inputmode="numeric" step="1">
     </div>
 </form>

@@ -81,7 +81,7 @@
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}" t="mlAccActionEdit">编辑</a>
           {{end}}
           {{if canTestAccount}}
-          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("mlAccActionTest", "测试发送")}} · {{a.Name}}" t="mlAccActionTest">测试发送</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" :data-drawer-title='sprintf("%s · %s", t("mlAccActionTest", "测试发送"), a.Name)' t="mlAccActionTest">测试发送</button>
           {{end}}
           {{if canDefaultAccount && a.CanSetDefault}}
           <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm" t="mlAccSetDefault">设为默认</button>

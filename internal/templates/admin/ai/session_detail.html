@@ -20,23 +20,11 @@
 
     <section class="card card-body">
         <div class="stack">
-            <div class="stat-grid">
-                <div class="stat-card">
-                    <div class="stat-label" t="aiDetailProv">供应商 / 模型</div>
-                    <div class="stat-value stat-value-sm">{{.Detail.ProviderKey}}{{if .Detail.ModelID != ""}} / {{.Detail.ModelID}}{{end}}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label" t="aiDetailEvents">事件条数</div>
-                    <div class="stat-value">{{.Detail.EventCount}}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label" t="aiDetailVisible">当前上下文</div>
-                    <div class="stat-value">{{.Detail.VisibleTokens}}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label" t="aiCompacts">已折叠</div>
-                    <div class="stat-value">{{.Detail.CompactCount}}</div>
-                </div>
+            <div x-stat-grid>
+                <div x-stat t:label="aiDetailProv|供应商 / 模型" :value='joinNonEmpty(" / ", .Detail.ProviderKey, .Detail.ModelID)'></div>
+                <div x-stat t:label="aiDetailEvents|事件条数" :value=".Detail.EventCount"></div>
+                <div x-stat t:label="aiDetailVisible|当前上下文" :value=".Detail.VisibleTokens"></div>
+                <div x-stat t:label="aiCompacts|已折叠" :value=".Detail.CompactCount"></div>
             </div>
 
             <h2 class="card-title" t="aiTimeline">事件时间线</h2>

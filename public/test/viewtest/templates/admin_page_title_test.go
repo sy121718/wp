@@ -285,7 +285,7 @@ func TestOverviewTitlesUseDistinctBilingualSeeds(t *testing.T) {
 				if !strings.Contains(title, want) || topbar != want {
 					t.Fatalf("%s 的页面标题与顶栏应显示 %q，实际 %q / %q", page.template, want, title, topbar)
 				}
-				if page.key == "poOvTitle" && !strings.Contains(out, `<p class="stat-value">1234.56</p>`) {
+				if page.key == "poOvTitle" && !strings.Contains(out, `<div class="stat-value">1234.56</div>`) {
 					t.Fatal("采购总额应按主币单位显示两位小数")
 				}
 			})

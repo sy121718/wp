@@ -20,6 +20,7 @@ var (
 	reLegacyTableOpen       = regexp.MustCompile(`<table[^>]*\bx-table\b`)
 	reLegacyTableClose      = regexp.MustCompile(`</table>`)
 	reHandwrittenDataList   = regexp.MustCompile(`<dl[^>]*\bclass="[^"]*\bkv\b|\bclass="[^"]*\bkv-item\b`)
+	rePlainTAttr            = regexp.MustCompile(`\b(?:aria-label|placeholder|title|data-label)="\{\{\s*t\(\s*"[^"]+"\s*,\s*"[^"]+"\s*\)\s*\}\}"`)
 )
 
 func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(importTarget string) []string) []string {
@@ -41,6 +42,18 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	}
 	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
 		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>、<div x-data-cell>")
+	}
+	if strings.HasPrefix(slash, "internal/templates/admin/") {
+		// 跳过开标签内 {{if ...}} 条件属性，仅拦截纯单键 t("k", "fb") 属性插值。
+		for _, line := range strings.Split(content, "\n") {
+			if strings.Contains(line, "{{if ") {
+				continue
+			}
+			if rePlainTAttr.MatchString(line) {
+				errs = append(errs, slash+": 请将 attr=\"{{t(\"key\", \"兜底\")}}\" 改写为 t:attr=\"key|兜底\"")
+				break
+			}
+		}
 	}
 	if strings.Contains(content, "list_tools.html") || strings.Contains(content, "select_field.html") {
 		errs = append(errs, slash+": 引用了已删除的废弃公共部件 list_tools.html / select_field.html")
@@ -183,6 +196,9 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		{"后台 Jet 注释提及 trix 放行", "internal/templates/admin/demo.html", `{* 文档说明 trix.umd.min.js 由 boot 加载 *}`, false},
 		{"后台手写 dl.kv 拦截", "internal/templates/admin/demo.html", `<dl class="kv"><div class="kv-item"><dt>a</dt><dd>b</dd></div></dl>`, true},
 		{"后台 x-data-list 放行", "internal/templates/admin/demo.html", `<dl x-data-list><div x-data-item label="a" value="b"></div></dl>`, false},
+		{"后台纯单键 placeholder t() 拦截", "internal/templates/admin/demo.html", `<input placeholder="{{ t("k", "兜底") }}">`, true},
+		{"后台 t:placeholder 放行", "internal/templates/admin/demo.html", `<input t:placeholder="k|兜底">`, false},
+		{"后台条件属性 t() 放行", "internal/templates/admin/demo.html", `<li{{if x}} title="{{t("k", "兜底")}}"{{end}}></li>`, false},
 		{"workbench 引入 trix 放行", "internal/templates/workbench/layout.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, false},
 		{"x-pagination 放行", "internal/templates/admin/demo.html", `<nav x-pagination :page=".Pagination" path="/admin/x"></nav>`, false},
 		{"废弃部件引用拦截", "internal/templates/admin/demo.html", `{{import "../partials/list_tools.html"}}`, true},
