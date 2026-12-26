@@ -66,7 +66,7 @@ func membershipJSONRecorder(t *testing.T, lang string, err error) (int, string) 
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Group("").Scene(membershipErrScene).Fragment().POST("/admin/api/membership/tier/create", func(c *web.Ctx) (web.Result, error) {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost,

@@ -1,9 +1,7 @@
 package navigationhttp
 
 import (
-	"net/http"
-	"strings"
-
+	"errors"
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
@@ -13,6 +11,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"net/http"
 
 	"go_wp/pkg/web"
 )
@@ -45,7 +44,7 @@ func (h *Handle) Create(c *web.Ctx) error {
 
 	_, err = h.svc.Create(ctx, req)
 	if err != nil {
-		return navigationErr(c, err)
+		return navigationFailure(c, err)
 	}
 
 	return nil
@@ -64,7 +63,7 @@ func (h *Handle) Update(c *web.Ctx) error {
 
 	_, err = h.svc.Update(ctx, req)
 	if err != nil {
-		return navigationErr(c, err)
+		return navigationFailure(c, err)
 	}
 
 	return nil
@@ -82,7 +81,7 @@ func (h *Handle) Move(c *web.Ctx) error {
 
 	_, err = h.svc.SwapMove(ctx, req)
 	if err != nil {
-		return navigationErr(c, err)
+		return navigationFailure(c, err)
 	}
 
 	// 边界移动是合法结果（没有可交换的邻居），按钮在模板侧已按首末项禁用；
@@ -97,7 +96,7 @@ func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		return nil, navigationErr(c, err)
+		return nil, navigationFailure(c, err)
 	}
 	return web.OKMsg(navigationenums.MsgDetailSuccess, res), nil
 }
@@ -109,7 +108,7 @@ func (h *Handle) List(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		return nil, navigationErr(c, err)
+		return nil, navigationFailure(c, err)
 	}
 	return web.OKMsg(navigationenums.MsgListSuccess, list), nil
 }
@@ -127,43 +126,21 @@ func (h *Handle) Delete(c *web.Ctx) error {
 
 	err = h.svc.Delete(ctx, formReq)
 	if err != nil {
-		return navigationErr(c, err)
+		return navigationFailure(c, err)
 	}
 
 	return nil
 }
 
-func navigationErr(c *web.Ctx, err error) error {
-	return facing.WithStatus(navigationFailure(c, err), navigationErrorStatus(err))
-}
-
-func navigationErrorStatus(err error) int {
-	// 错误自己声明的状态（批量拒绝、超限、带状态包装）优先：它比按键猜更准确。
-	if status, ok := facing.StatusOf(err); ok {
-		return status
-	}
-	fact, ok := facing.FactOf(err)
-	if !ok || !fact.Business {
-		return http.StatusInternalServerError
-	}
-
-	key, _, _ := strings.Cut(fact.Key, "|")
-	// 状态只在 enums 声明一次；这里沿用同一份声明，不再维护第二份 switch。
-	return navigationenums.StatusFor(key)
-}
-
 const navigationErrScene = "navigation"
 
-const navigationInternalKey = navigationenums.InternalKey
-
 func navigationFailure(c *web.Ctx, err error) error {
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
+	// 只有无业务事实、无协议状态的故障才需要导航专属兜底。
+	var explicit facing.Statused
+	var limit *http.MaxBytesError
+	if errors.As(err, &explicit) || errors.As(err, &limit) || facing.IsBusinessError(err) {
 		return err
 	}
 	logger.Scene(navigationErrScene).With("user_id", builtin.CurrentUserID(c)).Error(err, "navigation 接口内部错误")
-	return facing.New(navigationInternalKey)
+	return navigationenums.Err(navigationenums.InternalKey)
 }
-
-var navNoticeItemMissing = facing.Msg{Key: navigationenums.MsgNavMissing, Fallback: "菜单项不存在"}
-
-var navInvalidParamMsg = facing.Msg{Key: navigationenums.MsgNavBadParam, Fallback: "参数错误"}

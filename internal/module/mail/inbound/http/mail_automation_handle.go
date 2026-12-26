@@ -78,7 +78,7 @@ func (h *Handle) MailAutomationsBulkDelete(c *web.Ctx) error {
 		return mailInvalidParamErr()
 	}
 
-	ids, err := mailBatchIDs(form.IDs)
+	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
 	if err != nil {
 		return err
 	}

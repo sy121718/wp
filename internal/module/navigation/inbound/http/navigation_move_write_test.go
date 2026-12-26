@@ -17,6 +17,7 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -181,10 +182,13 @@ func TestNavigationUpdateMoveErrorStatus(t *testing.T) {
 		err      error
 		wantCode int
 	}{
-		{"未找到", errors.New(navigationenums.ErrNotFound), http.StatusNotFound},
-		{"版本冲突", errors.New(navigationenums.ErrStaleVersion), http.StatusConflict},
-		{"参数非法", errors.New(navigationenums.ErrInvalidParam), http.StatusBadRequest},
-		{"同级排序并列", errors.New(navigationenums.ErrSortTied), http.StatusBadRequest},
+		{"未找到", navigationenums.Err(navigationenums.ErrNotFound), http.StatusNotFound},
+		{"版本冲突", navigationenums.Err(navigationenums.ErrStaleVersion), http.StatusConflict},
+		{"参数非法", navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest},
+		{"同级排序并列", navigationenums.Err(navigationenums.ErrSortTied), http.StatusBadRequest},
+		{"显式状态优先", facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusUnprocessableEntity), http.StatusUnprocessableEntity},
+		{"无消息键的显式状态", facing.WithStatus(errors.New("SQLSTATE 42P01"), http.StatusTooManyRequests), http.StatusTooManyRequests},
+		{"请求体超限", &http.MaxBytesError{Limit: 100}, http.StatusRequestEntityTooLarge},
 		{"未归口的内部错误", errors.New("boom: SQLSTATE 42P01"), http.StatusInternalServerError},
 	}
 	for _, tc := range cases {
@@ -211,7 +215,7 @@ func TestNavigationUpdateMoveMessageFollowsRequestLanguage(t *testing.T) {
 		{"zh-CN", "词条-同级排序并列"},
 		{"en-US", "entry-sort-tied"},
 	} {
-		stub := &moveWriteNavigationStub{err: errors.New(navigationenums.ErrSortTied)}
+		stub := &moveWriteNavigationStub{err: navigationenums.Err(navigationenums.ErrSortTied)}
 		rec := postMoveWrite(t, newMoveWriteRouter(stub), tc.lang, moveBody(map[string]string{
 			"action": "move", "id": "nav-1", "dir": "up",
 		}))

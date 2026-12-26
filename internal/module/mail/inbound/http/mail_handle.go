@@ -1,8 +1,6 @@
 package mailhttp
 
 import (
-	"errors"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -10,12 +8,9 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
-	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/mailer"
 
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -40,12 +35,6 @@ type Handle struct {
 func NewHandle(svc mailcontract.MailService, assignments *assignment.Store,
 	assignables assignment.Directory) *Handle {
 	return &Handle{svc: svc, assignments: assignments, assignables: assignables}
-}
-
-type mailMsg = facing.Msg
-
-func mailLabelMsg(pair mailenums.LabelPair) mailMsg {
-	return mailMsg{Key: pair.Key, Fallback: pair.Fallback}
 }
 
 // mailIDOfText 把表单里的数字串转成无符号整数；空串或非数字返回 0。
@@ -126,39 +115,6 @@ func mailVisitorLogError(c *web.Ctx, err error, msg string) {
 	logger.Scene(mailErrScene).
 		With("path", c.Request().URL.Path).
 		Error(err, msg)
-}
-
-func mailTestSendFailedLabel(kind string) mailenums.LabelPair {
-	switch strings.TrimSpace(kind) {
-	case string(mailer.KindTemporary):
-		return mailenums.TestSendFailedTemporary
-	case string(mailer.KindPermanent):
-		return mailenums.TestSendFailedPermanent
-	case string(mailer.KindConfiguration):
-		return mailenums.TestSendFailedConfiguration
-	default:
-		return mailenums.TestSendFailedUnknown
-	}
-}
-
-func mailTestSendFailedMsg(c *web.Ctx, kind, detail string) mailMsg {
-	if strings.TrimSpace(detail) != "" {
-		logger.Scene(mailErrScene).
-			With("user_id", builtin.CurrentUserID(c)).
-			With("path", c.Request().URL.Path).
-			With("kind", kind).
-			Error(errors.New(detail), "测试邮件发送失败")
-	}
-	return mailLabelMsg(mailTestSendFailedLabel(kind))
-}
-
-// mailBatchIDs 把归一交给 service（去重、上限与解析都是业务规则），失败按 400 返回。
-func mailBatchIDs(raw []string) ([]uint64, error) {
-	ids, err := mailservice.NormalizeBatchIDs(raw)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return ids, nil
 }
 
 func mailInvalidParamErr() error {

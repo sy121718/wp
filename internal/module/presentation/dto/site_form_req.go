@@ -13,7 +13,7 @@ type SiteFormSubmitReq struct {
 	Fields       map[string]string
 }
 
-// SiteFormSubmitForm 是浏览器表单的显式入口形态（binding.ParseForm 绑定）：
+// SiteFormSubmitForm 是浏览器表单的显式入口形态（binding.Form 绑定）：
 // project、page_path、_form 仅定位当前发布声明，不作为归属或权限事实。
 type SiteFormSubmitForm struct {
 	Project  string `form:"project"`

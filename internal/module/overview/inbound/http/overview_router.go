@@ -2,7 +2,6 @@ package overviewhttp
 
 import (
 	"errors"
-	"net/http"
 	"strings"
 	"time"
 
@@ -11,7 +10,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/utils"
@@ -89,7 +87,7 @@ func (h *overviewHandle) overviewScope(c *web.Ctx) (*overviewdto.OverviewQuery, 
 	}
 	list, lerr := h.projects.List(c.Request().Context())
 	if lerr != nil {
-		return nil, nil, "", facing.WithStatus(lerr, http.StatusInternalServerError)
+		return nil, nil, "", lerr
 	}
 	return q, list, projectcontract.PickSelected(q.Project, list), nil
 }
@@ -98,11 +96,7 @@ func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *over
 	if selected == "" {
 		return &inventorycontract.WarehouseOverviewStats{}, nil
 	}
-	stats, err := h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
-	}
-	return stats, nil
+	return h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
 }
 
 // PurchaseOverviewPage 渲染采购概览。

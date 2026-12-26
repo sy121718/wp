@@ -165,7 +165,7 @@ func TestNavigationDeleteSingleShape(t *testing.T) {
 }
 
 func TestNavigationDeleteBulkShape(t *testing.T) {
-	stub := &navigationDeleteStub{failFor: map[string]error{"b": errors.New(navigationenums.ErrNotFound)}}
+	stub := &navigationDeleteStub{failFor: map[string]error{"b": navigationenums.Err(navigationenums.ErrNotFound)}}
 	engine := newNavigationDeleteRouter(t, stub)
 
 	rec := postNavigationDeleteAt(t, engine, "/api/navigation/delete-bulk", url.Values{"ids": {"a", "b"}})
@@ -185,7 +185,7 @@ func TestNavigationDeleteBulkFailureIsOneMessage(t *testing.T) {
 	injectNavigationEntries(t, map[string]map[string]string{
 		navigationenums.ErrNotFound: {"zh-CN": "词条-导航项不存在", "en-US": "entry-navigation-item-missing"},
 	})
-	stub := &navigationDeleteStub{failFor: map[string]error{"b": errors.New(navigationenums.ErrNotFound)}}
+	stub := &navigationDeleteStub{failFor: map[string]error{"b": navigationenums.Err(navigationenums.ErrNotFound)}}
 	engine := newNavigationDeleteRouter(t, stub)
 
 	for _, tc := range []struct{ name, lang, want string }{
@@ -213,8 +213,8 @@ func TestNavigationDeleteBulkFailureNeverLeaksInternals(t *testing.T) {
 	initNavigationDeleteLogger(t)
 
 	for _, err := range []error{
-		errors.New(navigationenums.ErrNotFound),
-		errors.New(navigationenums.ErrPathTaken + "|/about"),
+		navigationenums.Err(navigationenums.ErrNotFound),
+		navigationenums.Err(navigationenums.ErrPathTaken + "|/about"),
 		errors.New(`SQLSTATE 42P01: relation "navigations" does not exist`),
 	} {
 		stub := &navigationDeleteStub{failFor: map[string]error{"bad": err}}
@@ -249,7 +249,7 @@ func TestNavigationDeletePassesRawIDsToService(t *testing.T) {
 }
 
 func TestNavigationDeleteEmptyValuesGoToService(t *testing.T) {
-	stub := &navigationDeleteStub{failFor: map[string]error{"": errors.New(navigationenums.ErrInvalidParam)}}
+	stub := &navigationDeleteStub{failFor: map[string]error{"": navigationenums.Err(navigationenums.ErrInvalidParam)}}
 	engine := newNavigationDeleteRouter(t, stub)
 
 	rec := postNavigationDeleteAt(t, engine, "/api/navigation/delete-bulk", url.Values{"ids": {""}})

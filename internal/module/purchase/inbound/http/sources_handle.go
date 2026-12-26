@@ -3,7 +3,6 @@ package purchasehttp
 import (
 	"bytes"
 	"context"
-	"errors"
 	"strconv"
 	"strings"
 
@@ -15,7 +14,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
-	bulkids "go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -215,27 +213,12 @@ func (h *Handle) SourceDelete(c *web.Ctx) error {
 func (h *Handle) SourcesBulkDelete(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceBulkFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	if tooMany := purchaseBulkIDsTooMany(form.IDs); tooMany != nil {
-		return purchaseMsgErr(purchaseBulkIDsMsg(c, tooMany))
-	}
-
-	ctx := c.Request().Context()
-
-	err = h.svc.BulkDeleteSources(ctx, &purchasedto.BulkDeleteSourceReq{
-		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
-	})
-	if err != nil {
-		var tooMany *bulkids.IDsError
-		if errors.As(err, &tooMany) {
-			return purchaseMsgErr(purchaseBulkIDsMsg(c, err))
-		}
 		return err
 	}
 
-	return nil
+	return h.svc.BulkDeleteSources(c.Request().Context(), &purchasedto.BulkDeleteSourceReq{
+		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
+	})
 }
 
 func (h *Handle) sourceSummary(ctx context.Context, projectID string) (out purchasedto.SourceSummaryView, ok bool) {

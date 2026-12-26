@@ -6,6 +6,7 @@ import (
 
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/bulkids"
 )
 
 type SourceFormReq struct {
@@ -136,4 +137,10 @@ type SourceDeleteFormReq struct {
 type SourceBulkFormReq struct {
 	ProjectID string   `form:"projectId"`
 	IDs       []string `form:"ids"`
+}
+
+// Validate 按去重后的数量拒绝超限提交，原始 ID 顺序交给服务处理。
+func (r *SourceBulkFormReq) Validate() error {
+	_, err := bulkids.Normalize(r.IDs)
+	return err
 }

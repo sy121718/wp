@@ -383,7 +383,7 @@ func TestMembershipErrStatusMapsBusinessKeys(t *testing.T) {
 		if !ok || !fact.Business {
 			t.Fatalf("%v 未被判成业务错误", tc.err)
 		}
-		if got := membershipErrStatus(fact); got != tc.want {
+		if got := web.ErrorStatus(tc.err); got != tc.want {
 			t.Errorf("%v → %d，期望 %d", tc.err, got, tc.want)
 		}
 	}

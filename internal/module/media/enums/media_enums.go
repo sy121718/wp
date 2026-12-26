@@ -90,7 +90,7 @@ const (
 //	500 我们这边出错，用户改什么都没用
 //
 // 未登记的 key 返回 0，表示「这个 key 没声明状态」，由出口按归口处理 —— 注意
-// pkg/response.ErrorStatus 的第二档会把「业务事实但无状态」判成 400，所以凡是
+// pkg/web.ErrorStatus 的第二档会把「业务事实但无状态」判成 400，所以凡是
 // 语义上不是 400 的业务错误都必须在这里登记，否则会静默降级成 400。
 func StatusOf(key string) int {
 	switch key {

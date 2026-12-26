@@ -71,7 +71,13 @@ var EntitlementKinds = []string{KindFreeShipping, KindDiscount}
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
-	case ErrInvalidParam:
+	case ErrNotFound:
+		return facing.WithStatus(err, http.StatusNotFound)
+	case ErrRecalcUnavailable:
+		return facing.WithStatus(err, http.StatusServiceUnavailable)
+	case ErrTierNameTaken, ErrThresholdTaken, ErrDefaultTierExists, ErrDefaultTierRequired, ErrTierInUse, ErrManualNotLocked:
+		return facing.WithStatus(err, http.StatusConflict)
+	case ErrInvalidParam, ErrDefaultTierMissing, ErrEntitlementKind, ErrEntitlementValue, ErrThresholdInvalid, ErrUserRequired, ErrProjectRequired:
 		return facing.WithStatus(err, http.StatusBadRequest)
 	}
 	return err

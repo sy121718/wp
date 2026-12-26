@@ -143,7 +143,7 @@ func (h *Handle) MailContactsBulkStatus(c *web.Ctx) error {
 		return mailenums.Err(mailenums.NoticeContactStatusBad)
 	}
 
-	ids, err := mailBatchIDs(form.IDs)
+	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
 	if err != nil {
 		return err
 	}
@@ -279,7 +279,7 @@ func (h *Handle) ContactDelete(c *web.Ctx) error {
 		return nil
 	}
 
-	ids, err := mailBatchIDs(form.IDs)
+	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
 	if err != nil {
 		return err
 	}
@@ -308,7 +308,7 @@ func (h *Handle) ContactTag(c *web.Ctx) error {
 		return mailenums.Err(mailenums.ErrContactTagEmpty)
 	}
 
-	ids, err := mailBatchIDs(form.IDs)
+	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
 	if err != nil {
 		return err
 	}

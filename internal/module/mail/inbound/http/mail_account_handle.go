@@ -1,13 +1,16 @@
 package mailhttp
 
 import (
-	"net/http"
+	"errors"
+	"strings"
+
+	"go_wp/internal/middleware/builtin"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
@@ -152,10 +155,14 @@ func (h *Handle) MailAccountTest(c *web.Ctx) error {
 		return err
 	}
 	if !res.OK {
-		if msg := mailTestSendFailedMsg(c, res.ErrorKind, res.Error); !msg.Empty() {
-			return facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
+		if strings.TrimSpace(res.Error) != "" {
+			logger.Scene(mailErrScene).
+				With("user_id", builtin.CurrentUserID(c)).
+				With("path", c.Request().URL.Path).
+				With("kind", res.ErrorKind).
+				Error(errors.New(res.Error), "测试邮件发送失败")
 		}
-		return mailenums.Err(mailenums.ErrInternal)
+		return mailenums.TestSendFailure(res.ErrorKind)
 	}
 
 	return nil
@@ -169,7 +176,7 @@ func (h *Handle) MailAccountsBulkDelete(c *web.Ctx) error {
 		return mailInvalidParamErr()
 	}
 
-	ids, err := mailBatchIDs(form.IDs)
+	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
 	if err != nil {
 		return err
 	}

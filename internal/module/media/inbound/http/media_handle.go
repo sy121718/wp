@@ -18,7 +18,6 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediarender "go_wp/internal/module/media/render"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/storage/upload"
@@ -92,7 +91,7 @@ func (h *Handle) MediaEditPage(c *web.Ctx) (any, error) {
 
 	tree, terr := h.svc.CategoryTree(ctx)
 	if terr != nil {
-		return nil, facing.WithStatus(terr, http.StatusInternalServerError)
+		return nil, terr
 	}
 
 	extra := mediadto.ParseExtraInfo(att.ExtraInfo)
@@ -272,12 +271,7 @@ func (h *Handle) References(c *web.Ctx) (any, error) {
 func (h *Handle) CategoryTree(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 
-	tree, err := h.svc.CategoryTree(ctx)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
-	}
-
-	return tree, nil
+	return h.svc.CategoryTree(ctx)
 }
 
 func (h *Handle) CategoryCreate(c *web.Ctx) (any, error) {

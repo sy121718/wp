@@ -5,7 +5,6 @@ import (
 	"errors"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/pkg/l10n"
-	"net/http"
 	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -20,22 +19,18 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) navEditFailureErr(c *web.Ctx, err error) error {
-	// 保留错误真实状态码（409 冲突 / 500 内部错误等），避免全部降级为 400。
-	return facing.WithStatus(navigationFailure(c, err), navigationErrorStatus(err))
-}
+var errNavBadParam = facing.WithFallback(navigationenums.Err(navigationenums.MsgNavBadParam), "参数错误")
 
 func (h *Handle) navEditOwnedRowErr(c *web.Ctx, echo navigationdto.NavigationEditEcho) error {
 	if echo.ID == "" || echo.ProjectID == "" || echo.Kind != normalizeNavKind(echo.Kind) {
-		return facing.WithStatus(facing.NewMessage(navInvalidParamMsg.Key, navInvalidParamMsg.Fallback), http.StatusBadRequest)
+		return errNavBadParam
 	}
 	item, err := h.svc.Get(c.Request().Context(), &navigationdto.GetReq{ID: echo.ID})
 	if err != nil && facing.KeyOf(err) != navigationenums.ErrNotFound {
-		logger.Scene("page").With("id", echo.ID).Error(err, "核对导航编辑归属失败")
-		return facing.WithStatus(facing.New(navigationInternalKey), http.StatusInternalServerError)
+		return navigationFailure(c, err)
 	}
 	if item == nil || item.ProjectID != echo.ProjectID || item.Kind != echo.Kind {
-		return facing.WithStatus(facing.NewMessage(navNoticeItemMissing.Key, navNoticeItemMissing.Fallback), http.StatusNotFound)
+		return facing.WithFallback(navigationenums.Err(navigationenums.MsgNavMissing), "菜单项不存在")
 	}
 	return nil
 }
@@ -302,28 +297,15 @@ func navEditEchoOf(form *navigationdto.PanelForm) navigationdto.NavigationEditEc
 	}
 }
 
-// bindNavEditForm 绑定导航编辑抽屉的表单；失败交统一错误出口。
-func (h *Handle) bindNavEditForm(c *web.Ctx) (*navigationdto.PanelForm, error) {
-	form, err := binding.Form[navigationdto.PanelForm](c)
-	if err != nil {
-		return nil, facing.WithStatus(facing.NewMessage(navInvalidParamMsg.Key, navInvalidParamMsg.Fallback), http.StatusBadRequest)
-	}
-	return form, nil
-}
-
-func navEditInvalidParamErr() error {
-	return facing.WithStatus(facing.NewMessage(navInvalidParamMsg.Key, navInvalidParamMsg.Fallback), http.StatusBadRequest)
-}
-
 func (h *Handle) NavigationUpdate(c *web.Ctx) (web.Result, error) {
-	form, err := h.bindNavEditForm(c)
+	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
 		return nil, err
 	}
 	id := strings.TrimSpace(form.ID)
 	echo := navEditEchoOf(form)
 	if id == "" || strings.TrimSpace(echo.UpdatedAt) == "" {
-		return nil, navEditInvalidParamErr()
+		return nil, errNavBadParam
 	}
 	if err := h.navEditOwnedRowErr(c, echo); err != nil {
 		return nil, err
@@ -343,7 +325,7 @@ func (h *Handle) NavigationUpdate(c *web.Ctx) (web.Result, error) {
 	}
 	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "更新导航项失败")
-		return nil, h.navEditFailureErr(c, err)
+		return nil, navigationFailure(c, err)
 	}
 	return web.SuccessMessage(navDoneNotice.Key, navDoneNotice.Fallback, navDoneNotice.Args...), nil
 }
@@ -356,14 +338,14 @@ type BlockPanelPort interface {
 }
 
 func (h *Handle) PanelSet(c *web.Ctx) (web.Result, error) {
-	form, err := h.bindNavEditForm(c)
+	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
 		return nil, err
 	}
 	id := strings.TrimSpace(form.ID)
 	echo := navEditEchoOf(form)
 	if id == "" || strings.TrimSpace(echo.UpdatedAt) == "" {
-		return nil, navEditInvalidParamErr()
+		return nil, errNavBadParam
 	}
 	if err := h.navEditOwnedRowErr(c, echo); err != nil {
 		return nil, err
@@ -379,7 +361,7 @@ func (h *Handle) PanelSet(c *web.Ctx) (web.Result, error) {
 	}
 	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "设置菜单悬浮面板失败")
-		return nil, h.navEditFailureErr(c, err)
+		return nil, navigationFailure(c, err)
 	}
 	return web.SuccessMessage(navDoneNotice.Key, navDoneNotice.Fallback, navDoneNotice.Args...), nil
 }
@@ -388,7 +370,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
-		return nil, navEditInvalidParamErr()
+		return nil, err
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	kind := normalizeNavKind(form.Kind)
@@ -400,7 +382,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 	}
 	if h.blocks == nil {
 		logger.Scene("page").With("project", projectID).Error(errPanelUnavailable, "新建面板块失败：块能力未装配")
-		return nil, facing.WithStatus(facing.New(navigationInternalKey), http.StatusInternalServerError)
+		return nil, navigationenums.Err(navigationenums.InternalKey)
 	}
 	name := panelBlockName(response.RequestText(c), kind, title)
 	ctx := c.Request().Context()
@@ -409,7 +391,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 	})
 	if err != nil {
 		logger.Scene("page").With("project_id", projectID).Error(err, "新建面板块失败")
-		return nil, h.navEditFailureErr(c, err)
+		return nil, navigationFailure(c, err)
 	}
 
 	return navigationdto.CreatedPanel{BlockID: created.ID, ProjectID: projectID, Kind: kind, MenuID: menuID}, nil

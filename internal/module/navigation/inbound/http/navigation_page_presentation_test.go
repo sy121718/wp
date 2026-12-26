@@ -254,7 +254,7 @@ func TestNavigationsPageFacingErrorTextResolvesPerRequestLanguage(t *testing.T) 
 			entries: map[string]map[string]string{
 				navigationenums.ErrPathTaken: {"zh-CN": "同工程同类型下已存在相同路径的导航项", "en-US": "A navigation item with the same path already exists in this project and type."},
 			},
-			err:    errors.New(navigationenums.ErrPathTaken),
+			err:    navigationenums.Err(navigationenums.ErrPathTaken),
 			want:   "同工程同类型下已存在相同路径的导航项",
 			absent: []string{"MsgInternalError"},
 		},
@@ -264,7 +264,7 @@ func TestNavigationsPageFacingErrorTextResolvesPerRequestLanguage(t *testing.T) 
 			entries: map[string]map[string]string{
 				navigationenums.ErrPathTaken: {"zh-CN": "同工程同类型下已存在相同路径的导航项", "en-US": "A navigation item with the same path already exists in this project and type."},
 			},
-			err:    errors.New(navigationenums.ErrPathTaken),
+			err:    navigationenums.Err(navigationenums.ErrPathTaken),
 			want:   "A navigation item with the same path already exists in this project and type.",
 			absent: []string{"MsgInternalError"},
 		},
@@ -273,7 +273,7 @@ func TestNavigationsPageFacingErrorTextResolvesPerRequestLanguage(t *testing.T) 
 			name:       "纯 key / 词条缺席 → 归口文案",
 			acceptLang: "en-US",
 			entries:    nil,
-			err:        errors.New(navigationenums.ErrPathTaken),
+			err:        navigationenums.Err(navigationenums.ErrPathTaken),
 			want:       response.InternalFallback,
 			absent:     []string{navigationenums.ErrPathTaken, "uiInternalErr"},
 		},

@@ -3,15 +3,14 @@ package presentationhttp
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 )
@@ -31,7 +30,7 @@ func (h *SiteFormHandle) Submit(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, honeypot, err := h.parseSubmit(c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	if !honeypot {
 		ctx := c.Request().Context()
@@ -107,7 +106,7 @@ func (h *Handle) FormInboxBulkDelete(c *web.Ctx) (web.Result, error) {
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
 func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmitReq, bool, error) {
-	head, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c)
+	head, err := binding.Form[presentationdto.SiteFormSubmitForm](c)
 	if err != nil {
 		return nil, false, err
 	}
@@ -142,7 +141,7 @@ func collectSiteFormFields(values map[string][]string) (map[string]string, error
 		switch name {
 		case "project", "page_path", "_form", "_hp":
 			if name != "_hp" && len(v) != 1 {
-				return nil, errors.New("表单定位字段重复")
+				return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 			}
 		default:
 			if len(v) > 0 {

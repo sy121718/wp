@@ -3,7 +3,6 @@ package membershiphttp
 import (
 	"context"
 	membershipservice "go_wp/internal/module/membership/service"
-	"net/http"
 
 	"strings"
 
@@ -12,7 +11,6 @@ import (
 	membershipenums "go_wp/internal/module/membership/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web"
 )
@@ -62,7 +60,7 @@ func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 	if selected != "" {
 		rows, err = h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
 		if err != nil {
-			return nil, membershipStatusErr(err)
+			return nil, err
 		}
 
 	}
@@ -108,7 +106,7 @@ func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int6
 	if tierID > 0 {
 		tier, err := h.svc.GetTier(ctx, &membershipdto.GetTierReq{ProjectID: selected, TierID: tierID})
 		if err != nil {
-			return nil, membershipStatusErr(err)
+			return nil, err
 		}
 		data.Tier, data.IsEdit = tier, true
 	}
@@ -138,12 +136,12 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 	if selected != "" {
 		tiers, err := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
 		if err != nil {
-			return nil, membershipStatusErr(err)
+			return nil, err
 		}
 		tierOptions = membershipTierOptions(tiers)
 		res, err := h.svc.ListAssignmentsPage(ctx, filter)
 		if err != nil {
-			return nil, membershipStatusErr(err)
+			return nil, err
 		}
 		rows, err = h.assignRows(ctx, res.Items)
 		if err != nil {
@@ -218,42 +216,7 @@ func membershipTierOptions(tiers []*membershipdto.TierResp) []membershipdto.Tier
 	return out
 }
 
-// membershipStatusErr 给业务错误补上真实状态码（404/409/503），
-// 让统一失败出口按声明语义而不是一律 400 渲染。
-func membershipStatusErr(err error) error {
-	if err == nil {
-		return nil
-	}
-	fact, business := facing.FactOf(err)
-	if !business {
-		return err
-	}
-	return facing.WithStatus(err, membershipErrStatus(fact))
-}
-
 const membershipErrScene = "membership"
-
-var membershipConflictKeys = map[string]struct{}{
-	membershipenums.ErrTierNameTaken:       {},
-	membershipenums.ErrThresholdTaken:      {},
-	membershipenums.ErrDefaultTierExists:   {},
-	membershipenums.ErrDefaultTierRequired: {},
-	membershipenums.ErrTierInUse:           {},
-	membershipenums.ErrManualNotLocked:     {},
-}
-
-func membershipErrStatus(fact facing.Fact) int {
-	switch fact.Key {
-	case membershipenums.ErrNotFound:
-		return http.StatusNotFound
-	case membershipenums.ErrRecalcUnavailable:
-		return http.StatusServiceUnavailable
-	}
-	if _, ok := membershipConflictKeys[fact.Key]; ok {
-		return http.StatusConflict
-	}
-	return http.StatusBadRequest
-}
 
 type Handle struct {
 	svc      membershipcontract.MembershipService
@@ -308,7 +271,7 @@ func (h *Handle) ListTiers(c *web.Ctx) (any, error) {
 
 	list, err := h.svc.ListTiers(ctx, req)
 	if err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 
 	return list, nil
@@ -324,7 +287,7 @@ func (h *Handle) GetTier(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.GetTier(ctx, req)
 	if err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 
 	return res, nil
@@ -340,7 +303,7 @@ func (h *Handle) CreateTier(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if _, err := h.svc.CreateTier(c.Request().Context(), req); err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.SuccessMessage(membershipenums.MsgTierCreated, "等级已创建"), nil
 }
@@ -355,7 +318,7 @@ func (h *Handle) UpdateTier(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if _, err := h.svc.UpdateTier(c.Request().Context(), req); err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.SuccessMessage(membershipenums.MsgTierUpdated, "等级已更新"), nil
 }
@@ -370,7 +333,7 @@ func (h *Handle) DeleteTier(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.DeleteTier(c.Request().Context(), req); err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.SuccessMessage(membershipenums.MsgTierDeleted, "等级已删除"), nil
 }
@@ -385,7 +348,7 @@ func (h *Handle) SaveEntitlements(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if _, err := h.svc.SaveEntitlements(c.Request().Context(), req); err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.SuccessMessage(membershipenums.MsgEntitlementSaved, "权益已保存"), nil
 }
@@ -398,7 +361,7 @@ func (h *Handle) ListAssignments(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.ListAssignmentsPage(c.Request().Context(), req)
 	if err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 
 	return map[string]any{"list": res.Items, "total": res.Total}, nil
@@ -414,7 +377,7 @@ func (h *Handle) AssignSet(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if _, err := h.svc.AssignManual(c.Request().Context(), req); err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.SuccessMessage(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）"), nil
 }
@@ -429,7 +392,7 @@ func (h *Handle) AssignUnlock(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.UnlockManual(c.Request().Context(), req); err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.SuccessMessage(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属"), nil
 }
@@ -444,7 +407,7 @@ func (h *Handle) Resolve(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.Resolve(ctx, req.ProjectID, req.UserID)
 	if err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 
 	return res, nil
@@ -458,7 +421,7 @@ func (h *Handle) Recalc(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	res, err := h.svc.RecalcProject(ctx, req)
 	if err != nil {
-		return nil, membershipStatusErr(err)
+		return nil, err
 	}
 	return web.Data{
 		"Scanned": res.Scanned,

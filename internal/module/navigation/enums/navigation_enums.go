@@ -45,11 +45,11 @@ func StatusFor(key string) int {
 		key = base
 	}
 	switch key {
-	case ErrNotFound:
+	case ErrNotFound, MsgNavMissing:
 		return http.StatusNotFound
 	case ErrPathTaken, ErrStaleVersion:
 		return http.StatusConflict
-	case ErrInvalidParam, ErrInvalidKind, ErrInvalidSource, ErrInvalidTarget,
+	case MsgNavBadParam, ErrInvalidParam, ErrInvalidKind, ErrInvalidSource, ErrInvalidTarget,
 		ErrInvalidParent, ErrProjectRequired, ErrSortTied, ErrBatchReject, NoPublicPath:
 		return http.StatusBadRequest
 	}

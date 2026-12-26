@@ -133,7 +133,7 @@ func TestNavigationJSONErrorTranslatesByRequestLanguage(t *testing.T) {
 		navigationenums.ErrNotFound: {"zh-CN": "词条-导航项不存在", "en-US": "entry-item-missing"},
 	})
 
-	engine := newNavigationErrRouter(t, &navigationErrStub{err: errors.New(navigationenums.ErrNotFound)})
+	engine := newNavigationErrRouter(t, &navigationErrStub{err: navigationenums.Err(navigationenums.ErrNotFound)})
 	for _, lang := range []struct{ accept, want string }{
 		{"zh-CN", "词条-导航项不存在"},
 		{"en-US", "entry-item-missing"},
@@ -205,7 +205,7 @@ func TestNavigationJSONErrorNormalizesDetailProtocol(t *testing.T) {
 
 func TestNavigationJSONErrorHidesInternalAndKeepsParamProtocol(t *testing.T) {
 	injectNavigationEntries(t, map[string]map[string]string{
-		navigationInternalKey:           {"zh-CN": "词条-操作失败", "en-US": "entry-internal"},
+		navigationenums.InternalKey:     {"zh-CN": "词条-操作失败", "en-US": "entry-internal"},
 		navigationenums.ErrInvalidParam: {"zh-CN": "词条-参数无效：%s", "en-US": "entry-invalid: %s"},
 	})
 
@@ -235,7 +235,7 @@ func TestNavigationJSONErrorHidesInternalAndKeepsParamProtocol(t *testing.T) {
 
 	// 带参事实在写端点验：update 走表单，错误片段按请求语言填参。
 	engine = newNavigationErrRouter(t, &navigationErrStub{
-		err: errors.New(navigationenums.ErrInvalidParam + "|/about"),
+		err: navigationenums.Err(navigationenums.ErrInvalidParam + "|/about"),
 	})
 	code, html := callNavigationHTML(t, engine, navigationErrRoutes[1], "zh-CN")
 	if code != http.StatusBadRequest {

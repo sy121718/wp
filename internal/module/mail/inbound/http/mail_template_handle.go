@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 // MailTemplatesPage 渲染邮件模板列表页。
 func (h *Handle) MailTemplatesPage(c *web.Ctx) (any, error) {
 	tq, err := binding.Query[maildto.MailTemplateQuery](c)
@@ -93,7 +92,7 @@ func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) error {
 		return mailInvalidParamErr()
 	}
 
-	ids, err := mailBatchIDs(form.IDs)
+	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
 	if err != nil {
 		return err
 	}
