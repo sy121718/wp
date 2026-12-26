@@ -43,7 +43,8 @@ func setup() {
  x.AdminPages.Fragment().GET("/partial", h.Show).Name("partial")
  g.POST("/update", h.Update).Action().Name("save")
  pages.GET("/raw", h.Raw).Stream().Name("raw")
- pages.GET("/data", h.Data).JSON().Name("data")
+ pages.GET("/data", h.Data).JSON().OnSuccess("queryOK").Name("data")
+ adminPages.SuccessFragment().POST("/cancel",h.Cancel).OnSuccess(key, "已取消").Name("cancel")
  pages.GET("/long", func(){ println(")") }).
     Scene("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx").
     Fragment(tpl.Name).Name("long")
@@ -58,7 +59,7 @@ func setup() {
 	if err := registerNamedRoutesFromFile(r, "/admin", path); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"full": "/full", "part": "/fragment", "group": "/group/child/list", "plain": "/plain", "partial": "/partial", "save": "/update", "raw": "/raw", "data": "/data", "long": "/long"}
+	want := map[string]string{"full": "/full", "part": "/fragment", "group": "/group/child/list", "plain": "/plain", "partial": "/partial", "save": "/update", "raw": "/raw", "data": "/data", "cancel": "/cancel", "long": "/long"}
 	if len(r.RouteNames()) != len(want) {
 		t.Errorf("识别了 %v", r.RouteNames())
 	}

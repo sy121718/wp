@@ -30,8 +30,8 @@ func TestActionProtocol(t *testing.T) {
 	view.InstallOnRouter(r)
 	group := r.Group("/admin").Action()
 	group.POST("/done", func(c *web.Ctx) (web.Result, error) { return web.Done(nil) })
-	group.POST("/message", func(c *web.Ctx) (web.Result, error) { return web.SuccessMessage("custom", "Saved %s", "A|B"), nil })
-	group.POST("/unknown", func(c *web.Ctx) (web.Result, error) { return web.SuccessMessage("notInWords", ""), nil })
+	group.POST("/message", func(c *web.Ctx) error { return nil }).OnSuccess("custom", "Saved %s", "A|B")
+	group.POST("/unknown", func(c *web.Ctx) error { return nil }).OnSuccess("notInWords")
 	group.POST("/missing", func(c *web.Ctx) (web.Result, error) {
 		return web.Done(facing.WithStatus(facing.New("ErrMissing"), 409))
 	})
@@ -51,7 +51,7 @@ func TestActionProtocol(t *testing.T) {
 	group.POST("/form", func(c *web.Ctx) (web.Result, error) { _, err := binding.Form[input](c); return web.Done(err) })
 	group.POST("/json", func(c *web.Ctx) (web.Result, error) { _, err := binding.JSON[input](c); return web.Done(err) })
 	r.JSON().POST("/early", func(c *web.Ctx) { view.FailStatus(c, 403, "auth", errors.New("private")); c.Abort() }, func(c *web.Ctx) (web.Result, error) { t.Fatal("提前拒绝后不得调用控制器"); return nil, nil }).Action()
-	r.JSON().POST("/ordinary", func(c *web.Ctx) (web.Result, error) { return web.OK("normal"), nil })
+	r.JSON().POST("/ordinary", func(c *web.Ctx) (any, error) { return "normal", nil })
 	for _, tc := range []struct {
 		path, body string
 		status     int
@@ -112,5 +112,33 @@ func TestActionProtocol(t *testing.T) {
 	r.ServeHTTP(rec, req)
 	if rec.Header().Get("X-UI-Action") != "" || !strings.Contains(rec.Body.String(), `"data":"normal"`) {
 		t.Fatal(rec.Body.String())
+	}
+}
+
+func TestFixedJSONRouteMessage(t *testing.T) {
+	defer i18n.InjectForTest(nil, nil)
+	i18n.InjectForTest(map[string]map[string]string{
+		"uiOpSuccess": {"en-US": "Saved"},
+		"listed":      {"zh-CN": "已读取", "en-US": "Loaded"},
+	}, nil)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	data := func(*web.Ctx) (any, error) { return []int{3}, nil }
+	r.JSON().GET("/list", data).OnSuccess("listed")
+	r.JSON().GET("/other", data).OnSuccess("missingKey")
+	for _, tc := range []struct{ path, lang, want string }{
+		{"/list", "zh-CN", "已读取"}, {"/list", "en-US", "Loaded"}, {"/other", "en-US", "Saved"},
+	} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+		req.Header.Set("Accept-Language", tc.lang)
+		r.ServeHTTP(rec, req)
+		var got struct {
+			Message string
+			Data    []int
+		}
+		if rec.Code != 200 || jsonx.Unmarshal(rec.Body.Bytes(), &got) != nil || got.Message != tc.want || len(got.Data) != 1 || got.Data[0] != 3 || rec.Header().Get("X-UI-Action") != "" {
+			t.Errorf("%s %s 消息或数据错误 %d %s", tc.path, tc.lang, rec.Code, rec.Body.String())
+		}
 	}
 }

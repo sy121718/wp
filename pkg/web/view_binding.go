@@ -66,6 +66,9 @@ func (r *Router) BindViews() error {
 			}
 			continue
 		}
+		if rt.kind == fragmentSuccessHandler {
+			return fmt.Errorf("%s 成功片段不能重复绑定视图", key)
+		}
 		if rt.protocol != ProtocolHTMLPage && rt.protocol != ProtocolHTMLFragment {
 			return fmt.Errorf("%s 不是 HTML 路由", key)
 		}
@@ -120,9 +123,13 @@ func (c *Ctx) Respond(data any, err error) (Result, error) {
 	}
 	switch c.Protocol {
 	case ProtocolJSON:
-		return OK(data), nil
+		var key string
+		if c.route != nil {
+			key = c.route.success.key
+		}
+		return jsonResult{message: key, data: data}, nil
 	case ProtocolAction:
-		return nil, fmt.Errorf("web: 操作消息不接收业务数据，请使用 Done 或 Success")
+		return nil, fmt.Errorf("web: 操作消息不接收业务数据，请使用 error 处理器")
 	case ProtocolHTMLPage, ProtocolHTMLFragment:
 		if c.route == nil {
 			return nil, fmt.Errorf("web: 请求未匹配路由")

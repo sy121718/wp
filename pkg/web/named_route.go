@@ -36,7 +36,7 @@ func (h *RouteHandle) Scene(name string) *RouteHandle {
 func (h *RouteHandle) withProtocol(p Protocol) *RouteHandle {
 	if h != nil && h.route != nil {
 		checkHandlerProtocol(h.route.kind, p, h.route.pattern)
-		if h.route.explicitProtocol && h.route.protocol != p {
+		if (h.route.explicitProtocol || h.route.success.key != "") && h.route.protocol != p {
 			panic("web: 路由协议冲突 " + h.route.pattern)
 		}
 		h.route.explicitProtocol = true
@@ -61,6 +61,30 @@ func (h *RouteHandle) Action() *RouteHandle { return h.withProtocol(ProtocolActi
 
 // JSON 显式声明此路由响应 JSON 数据。
 func (h *RouteHandle) JSON() *RouteHandle { return h.withProtocol(ProtocolJSON) }
+
+// OnSuccess 为固定成功响应指定消息键。JSON 数据只取键，操作回执可追加兜底和位置参数。
+// 路由只保存消息事实，按请求语言取词仍由各协议的共享出口完成。
+func (h *RouteHandle) OnSuccess(key string, text ...string) *RouteHandle {
+	rt := h.route
+	if strings.TrimSpace(key) == "" || rt.success.key != "" {
+		panic("web: 成功消息键为空或重复声明 " + rt.pattern)
+	}
+	switch rt.kind {
+	case actionHandler, fragmentSuccessHandler:
+		if len(text) > 0 {
+			rt.success.fallback = text[0]
+			rt.success.args = append([]string(nil), text[1:]...)
+		}
+	case dataHandler:
+		if rt.protocol != ProtocolJSON || len(text) != 0 {
+			panic("web: 数据处理器仅允许为 JSON 指定成功消息键 " + rt.pattern)
+		}
+	default:
+		panic("web: 显式结果处理器不能声明固定成功消息 " + rt.pattern)
+	}
+	rt.success.key = key
+	return h
+}
 
 // Stream 显式声明此路由响应字节流。
 func (h *RouteHandle) Stream() *RouteHandle { return h.withProtocol(ProtocolStream) }

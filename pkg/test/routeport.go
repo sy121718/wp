@@ -18,7 +18,7 @@ import (
 // 按 prefix 注册进 router 并装配模板 route() 的反查端口。
 //
 // 测试里渲染出的链接因此与生产完全一致，而名字表不用手抄：路由改名或新增后测试自动跟随。
-// 只认紧跟在本次调用结束括号之后的 `.Name(...)`，不做窗口模糊匹配。
+// 只沿同一条路由调用链查找名称，跳过消息、协议等不影响路径的声明。
 func InstallNamedRoutePort(t testing.TB, router *web.Router, prefix string, files ...string) {
 	t.Helper()
 	if router == nil {
@@ -120,7 +120,7 @@ func namedRoute(router *web.Router, expr ast.Expr) *web.RouteHandle {
 					return nil
 				}
 				groups = append(groups, routeLiteral(group))
-			case "Page", "Fragment", "Action", "JSON", "Stream", "Scene", "Use", "SetMeta", "OpenAPI":
+			case "Page", "Fragment", "Action", "JSON", "Stream", "Scene", "SuccessFragment", "OnSuccess", "WithMeta", "Use", "SetMeta", "OpenAPI":
 				// 协议和场景不改变反查路径，参数可以是常量或模板字面量。
 			default:
 				return nil

@@ -26,30 +26,49 @@ var ErrEmptyJSONBody = errors.New("web: JSON 端点请求体为空")
 // defaultMultipartMemory 与 gin 的默认值一致（32 MiB），超出落磁盘临时文件。
 const defaultMultipartMemory = 32 << 20
 
-func bindForm(req *http.Request, dst any, multipartOnly bool, before ...func(url.Values) error) error {
+// requestForm 只解析请求体。表单分支探测与随后 DTO 绑定复用同一份值。
+func requestForm(req *http.Request, multipartOnly bool) (url.Values, map[string][]*multipart.FileHeader, error) {
 	mt, ok := formMediaType(req)
 	if multipartOnly && mt != "multipart/form-data" {
-		return ErrNotMultipart
+		return nil, nil, ErrNotMultipart
 	}
 	if !ok {
-		return ErrFormContentType
+		return nil, nil, ErrFormContentType
 	}
 	var values url.Values
 	var files map[string][]*multipart.FileHeader
 	if mt == "multipart/form-data" {
-		if err := req.ParseMultipartForm(defaultMultipartMemory); err != nil {
-			return err
+		if req.MultipartForm == nil {
+			if err := req.ParseMultipartForm(defaultMultipartMemory); err != nil {
+				return nil, nil, err
+			}
 		}
 		if req.MultipartForm != nil {
 			values = req.MultipartForm.Value
 			files = req.MultipartForm.File
 		}
 	} else {
-		if err := req.ParseForm(); err != nil {
-			return err
+		if req.PostForm == nil {
+			if err := req.ParseForm(); err != nil {
+				return nil, nil, err
+			}
 		}
 		// PostForm 只含正文，Form 还会混入查询串。
 		values = req.PostForm
+	}
+	return values, files, nil
+}
+
+// HasFormField 仅报告表单正文是否包含指定字段，空串也算提交。
+func (c *Ctx) HasFormField(name string) (bool, error) {
+	values, _, err := requestForm(c.req, false)
+	return values.Has(name), err
+}
+
+func bindForm(req *http.Request, dst any, multipartOnly bool, before ...func(url.Values) error) error {
+	values, files, err := requestForm(req, multipartOnly)
+	if err != nil {
+		return err
 	}
 	for _, check := range before {
 		if err := check(values); err != nil {
@@ -90,14 +109,7 @@ func bindJSON(req *http.Request, dst any) error {
 
 // validateJSONTarget 在 JSON 绑定成功后执行 DTO 的 binding tag 校验。
 //
-// 表单与查询串在 pkg/binding 的 ParseForm/ParseQuery 里绑定后都会调
-// validate.Validate；JSON 少这一步，所有 binding:"required" 类判据在 JSON
-// 写入口整体失效 —— 缺必填、枚举越界、超长都会被绑成零值直接进 service。
-// 收敛在 bindJSON 一处即可覆盖全部 JSON 入口：Ctx.BindJSON / BindJSONInto、
-// binding.JSON / ParseJSON、Ctx.BindJSON / BindJSONInto。
-//
-// validate.Validate 只做一次只读的 validator.Struct，重复调用无副作用，
-// 所以上层（如 binding.JSON 的 DTO Validate()）需要再校验时不必去重。
+// Ctx.BindJSONInto 与 binding.JSON 共用此处的结构体校验，后者另行执行 DTO 的 Validate。
 // 非结构体目标（map、切片等）没有 tag 可校验，保持原有绑定语义不变。
 func validateJSONTarget(dst any) error {
 	rv := reflect.ValueOf(dst)
@@ -165,6 +177,23 @@ func fillStruct(dst any, values url.Values, tagName string) error {
 		}
 		if field.PkgPath != "" {
 			continue // 未导出字段不参与绑定
+		}
+		// 返回列表的条件只从本次解析的查询串提取，忽略客户端拼好的 ListQuery。
+		if tagName == "query" && field.Name == "ListQuery" {
+			if keys, ok := field.Tag.Lookup("listquery"); ok {
+				if field.Type.Kind() != reflect.String {
+					return errors.New("web: listquery 需要字符串字段")
+				}
+				selected := url.Values{}
+				for key := range strings.SplitSeq(keys, ",") {
+					key = strings.TrimSpace(key)
+					if value := strings.TrimSpace(values.Get(key)); key != "" && value != "" {
+						selected.Set(key, value)
+					}
+				}
+				elem.Field(i).SetString(selected.Encode())
+				continue
+			}
 		}
 		if tagName == "form" {
 			if prefix := field.Tag.Get("formPrefix"); prefix != "" {

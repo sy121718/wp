@@ -30,12 +30,13 @@ func Success(c *web.Ctx, data ...interface{}) {
 
 	writeResponse(c, http.StatusOK, Response{
 		Code:    http.StatusOK,
-		Message: translate(c, enums.MsgOperationSuccess),
+		Message: ResolveSuccess(c, "", ""),
 		Data:    responseData,
 	})
 }
 
-func SuccessWithMessage(c *web.Ctx, message string, data ...interface{}) {
+// SuccessWithMessage 解析路由声明的成功消息键，缺词时使用默认成功消息。
+func SuccessWithMessage(c *web.Ctx, key string, data ...interface{}) {
 	var responseData interface{}
 	if len(data) > 0 {
 		responseData = data[0]
@@ -43,7 +44,7 @@ func SuccessWithMessage(c *web.Ctx, message string, data ...interface{}) {
 
 	writeResponse(c, http.StatusOK, Response{
 		Code:    http.StatusOK,
-		Message: translate(c, message),
+		Message: ResolveSuccess(c, key, ""),
 		Data:    responseData,
 	})
 }

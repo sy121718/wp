@@ -238,6 +238,13 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 			view, declared = declarations.all[key]
 		}
 		action, data := directHandler(handler)
+		if group.protocol == "SuccessFragment" {
+			if !action || binding != nil || declared || protocol != "SuccessFragment" {
+				return fmt.Errorf("%s 公共成功片段仅允许纯操作，不能另绑模板或协议", key)
+			}
+			out[handler] = handlerView{nonViewOnly: true}
+			continue
+		}
 		if action {
 			if binding != nil || (protocol != "" && protocol != "Action" && protocol != "Page") {
 				return fmt.Errorf("%s 纯消息处理器与 %s 协议冲突", key, protocol)
@@ -338,9 +345,9 @@ func routeGroupOf(info *types.Info, expr ast.Expr, locals map[types.Object]ast.E
 				}
 				group.prefix += strings.TrimSuffix(part, "/")
 			}
-		case "Page", "Fragment", "Action", "JSON", "Stream":
+		case "Page", "Fragment", "Action", "JSON", "Stream", "SuccessFragment":
 			group.protocol = sel.Sel.Name
-		case "Scene", "With":
+		case "Scene", "With", "WithMeta":
 		default:
 			return routeGroup{}
 		}

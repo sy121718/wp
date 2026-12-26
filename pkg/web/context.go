@@ -410,7 +410,7 @@ func ipInPrefixes(ip netip.Addr, prefixes []netip.Prefix) bool {
 
 // Form 绑定表单请求体（只读 body，urlencoded 与 multipart 都接受）。
 //
-// 与 pkg/binding.ParseForm 语义一致：非表单编码直接报错，不退回零值。
+// 与 pkg/binding.Form 语义一致：非表单编码直接报错，不退回零值。
 func (c *Ctx) Form[Req any]() (*Req, error) {
 	var req Req
 	return &req, c.BindFormInto(&req)

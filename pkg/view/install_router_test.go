@@ -53,9 +53,7 @@ func TestInstallOnRouterEndToEnd(t *testing.T) {
 		c.Assign("Item", "片段项")
 		return c.Block("admin/demo/page.html", "part"), nil
 	}).Fragment()
-	admin.POST("/save", func(c *web.Ctx) (web.Result, error) {
-		return web.Success(), nil
-	}).Fragment()
+	admin.SuccessFragment().POST("/save", func(c *web.Ctx) error { return nil })
 	admin.POST("/fail-fragment", func(c *web.Ctx) (web.Result, error) {
 		return nil, facing.WithStatus(facing.NewMessage("demoFail", "保存失败"), http.StatusUnprocessableEntity)
 	}).Fragment()
@@ -64,8 +62,8 @@ func TestInstallOnRouterEndToEnd(t *testing.T) {
 	})
 
 	api := r.Group("/api").Scene("demo").JSON()
-	api.GET("/ok", func(c *web.Ctx) (web.Result, error) {
-		return web.OK(map[string]any{"x": 1}), nil
+	api.GET("/ok", func(c *web.Ctx) (any, error) {
+		return map[string]any{"x": 1}, nil
 	})
 	api.GET("/fail", func(c *web.Ctx) (web.Result, error) {
 		return nil, facing.WithStatus(facing.NewMessage("apiFail", "参数无效"), http.StatusBadRequest)
@@ -85,7 +83,7 @@ func TestInstallOnRouterEndToEnd(t *testing.T) {
 		t.Fatalf("Block 渲染失败：code=%d body=%q", rec.Code, rec.Body.String())
 	}
 
-	// 3. web.Success()
+	// 3. 固定成功片段
 	rec = httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/admin/save", nil))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "data-success") {
@@ -129,7 +127,7 @@ func TestSuccessUsesDeclaredProtocol(t *testing.T) {
 	view.InstallOnRouter(r)
 	api := r.Group("/api").JSON()
 	api.POST("/default", func(*web.Ctx) (web.Result, error) {
-		return web.Success(), nil
+		return web.Done(nil)
 	})
 	custom := func(*web.Ctx) (web.Result, error) {
 		return web.SuccessMessage("demoSaved", "已保存%s条", "3"), nil

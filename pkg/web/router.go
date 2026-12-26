@@ -50,6 +50,7 @@ type handlerKind uint8
 const (
 	resultHandler handlerKind = iota
 	actionHandler
+	fragmentSuccessHandler
 	dataHandler
 )
 
@@ -57,6 +58,7 @@ const implicitProtocol Protocol = -1
 
 // route 是编译后的路由条目：段级模式，`{name}` 捕获单段。
 type route struct {
+	success          successResult
 	kind             handlerKind
 	explicitProtocol bool // 只记录路由自身声明，模板 block 或 bare 可以细化组级页面默认值。
 	bindView         bool
@@ -125,6 +127,7 @@ type Router struct {
 	scene           string
 	defaultProto    Protocol
 	hasDefaultProto bool
+	successFragment bool
 	trustProxies    bool
 	fallback        *fallbacks
 	hooks           *routerHooks
@@ -188,6 +191,7 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 		scene:           r.scene,
 		defaultProto:    r.defaultProto,
 		hasDefaultProto: r.hasDefaultProto,
+		successFragment: r.successFragment,
 		trustProxies:    r.trustProxies,
 		fallback:        r.fallback, // 兜底与路由表同源：子组声明即全表生效
 		hooks:           r.hooks,
@@ -246,6 +250,9 @@ func (r *Router) Scene(name string) *Router {
 
 func (r *Router) withProtocol(p Protocol) *Router {
 	cp := r.clone()
+	if r.successFragment && p != ProtocolHTMLFragment {
+		panic("web: 成功片段协议冲突")
+	}
 	cp.defaultProto = p
 	cp.hasDefaultProto = true
 	return cp
@@ -256,6 +263,14 @@ func (r *Router) Page() *Router { return r.withProtocol(ProtocolHTMLPage) }
 
 // Fragment 返回默认协议为局部 HTML 片段的路由组视图，不修改原 Router 实例。
 func (r *Router) Fragment() *Router { return r.withProtocol(ProtocolHTMLFragment) }
+
+// SuccessFragment 显式指定纯操作成功后返回公共 HTML 提示片段。
+// 普通 Fragment 仍需视图或显式结果，普通 error 处理器仍使用 Action。
+func (r *Router) SuccessFragment() *Router {
+	cp := r.Fragment()
+	cp.successFragment = true
+	return cp
+}
 
 // Action 返回默认协议为操作消息的路由组，不改变原路由组。
 func (r *Router) Action() *Router { return r.withProtocol(ProtocolAction) }
@@ -273,7 +288,7 @@ func (r *Router) SetErrorHandler(fn ErrorHandler) {
 	}
 }
 
-// SetSuccessHandler 注册统一的 web.Success()/SuccessMessage() 出口（装配期调用一次）。
+// SetSuccessHandler 注册统一的 操作成功消息 出口（装配期调用一次）。
 func (r *Router) SetSuccessHandler(fn SuccessHandler) {
 	if r != nil && r.hooks != nil {
 		r.hooks.successHandler = fn
@@ -404,7 +419,15 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, handlerKind)
 	switch v := args[len(args)-1].(type) {
 	case func(*Ctx) error:
 		kind = actionHandler
-		handler = func(c *Ctx) Result { return c.complete(Done(v(c))) }
+		handler = func(c *Ctx) Result {
+			if err := v(c); err != nil {
+				return c.complete(nil, err)
+			}
+			if c.route == nil {
+				return c.complete(nil, errors.New("web: 操作未匹配路由"))
+			}
+			return c.route.success
+		}
 	case func(*Ctx) (any, error):
 		kind = dataHandler
 		handler = func(c *Ctx) Result {
@@ -443,7 +466,7 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, handlerKind)
 }
 
 func checkHandlerProtocol(kind handlerKind, p Protocol, path string) {
-	if kind == actionHandler && p != ProtocolAction || kind == dataHandler && p != ProtocolHTMLPage && p != ProtocolHTMLFragment && p != ProtocolJSON {
+	if kind == fragmentSuccessHandler && p != ProtocolHTMLFragment || kind == actionHandler && p != ProtocolAction || kind == dataHandler && p != ProtocolHTMLPage && p != ProtocolHTMLFragment && p != ProtocolJSON {
 		panic("web: 路由 " + path + " 处理器签名与协议 " + p.String() + " 冲突")
 	}
 }
@@ -482,6 +505,12 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 			}
 			p, declaredProto = declared, true
 		}
+	}
+	if r.successFragment {
+		if kind != actionHandler {
+			panic("web: 成功片段只接受 error 处理器 " + full)
+		}
+		kind = fragmentSuccessHandler
 	}
 	if kind == actionHandler && !explicit && p == ProtocolHTMLPage {
 		p, declaredProto = ProtocolAction, true

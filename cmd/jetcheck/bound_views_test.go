@@ -22,6 +22,8 @@ func (*Router) GET(string,...any) *RouteHandle{return nil}
 func (*Router) POST(string,...any) *RouteHandle{return nil}
 func (*Router) Page() *Router{return nil}
 func (*Router) Fragment() *Router{return nil}
+func (*Router) SuccessFragment() *Router{return nil}
+func (*RouteHandle) OnSuccess(string,...string) *RouteHandle{return nil}
 func (*Router) Action() *Router{return nil}
 func (*Router) JSON() *Router{return nil}
 type RouteHandle struct{}
@@ -229,6 +231,7 @@ func TestDirectReturnsUseServiceResult(t *testing.T) {
  p.AdminPages.GET("/drawer",h.Data2).Fragment("drawer.html")
  p.API.JSON().GET("/list",h.Data)
  p.AdminPages.POST("/save",h.Write)
+ p.AdminPages.SuccessFragment().POST("/notice",h.Write).OnSuccess("done")
  `, map[string]string{
 		"list.html":   "{* @route GET /admin/list *}\n{{.Orders}}{{.MissingList}}",
 		"drawer.html": "{{.MissingDrawer}}",
@@ -279,5 +282,12 @@ func TestDirectReturnsCheckStaticBindingOnly(t *testing.T) {
 	_, err = checkGroupedRespond(t, `p.AdminPages.GET("/rows",h.Data).Page()`, map[string]string{"rows.html": "{* @route GET /admin/rows block=rows *}\n{{block rows()}}{{.Orders}}{{end}}"})
 	if err == nil || !strings.Contains(err.Error(), "block") {
 		t.Fatalf("显式 Page 与 block 不应同时生效: %v", err)
+	}
+}
+
+func TestSuccessFragmentRejectsData(t *testing.T) {
+	_, err := checkGroupedRespond(t, `p.AdminPages.SuccessFragment().POST("/wrong",h.Data)`, map[string]string{"other.html": "{{.Orders}}"})
+	if err == nil || !strings.Contains(err.Error(), "公共成功片段") {
+		t.Fatalf("错误签名未被拒绝: %v", err)
 	}
 }

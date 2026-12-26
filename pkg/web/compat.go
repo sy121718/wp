@@ -126,7 +126,7 @@ func (c *Ctx) Aborted() bool { return c.aborted }
 
 // JSON 原样序列化 data（与 gin 的 c.JSON 同义：调用方给的形状就是响应形状）。
 //
-// 需要统一信封的出口用 web.OK / OKMsg，它们走 jsonResult。
+// 统一信封由 JSON 路由的数据处理器输出，固定成功消息通过 OnSuccess 声明。
 func (c *Ctx) JSON(status int, data any) {
 	if c.Written() {
 		return
