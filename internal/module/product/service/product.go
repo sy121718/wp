@@ -1166,13 +1166,17 @@ func variantSKULines(v *productmodel.VariantEntity) []productdto.VariantSKULineR
 }
 
 func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
+	nextEnabled := "1"
+	if v.Enabled {
+		nextEnabled = "0"
+	}
 	return &productdto.VariantResp{
 		ID: v.ID, ProductID: v.ProductID, SKUCode: v.SKUCode, Barcode: v.Barcode,
 		Price: v.Price, ComparePrice: v.ComparePrice,
 		Image: v.Image, OptionValues: json.Or(v.OptionValues, "{}"),
 		SKULines:   variantSKULines(v),
 		StockLimit: v.StockLimit,
-		Enabled:    v.Enabled, Sort: v.Sort,
+		Enabled:    v.Enabled, NextEnabled: nextEnabled, Sort: v.Sort,
 		CreatedAt: utils.NewJSONTime(v.CreatedAt), UpdatedAt: utils.NewJSONTime(v.UpdatedAt),
 	}
 }

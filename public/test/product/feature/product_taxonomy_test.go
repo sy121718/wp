@@ -423,18 +423,32 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 
-	engine.Use(func(c *web.Ctx) {
-
+	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/product/category/create", "POST /api/product/category/delete",
+				"POST /api/product/brand/create", "POST /api/product/brand/delete",
+				"POST /api/product/update", "GET /admin/product-categories/new", "GET /admin/product-brands/new":
+				return true
+			}
+			return false
+		},
 	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 
-	engine.GET("/admin/product-categories", handle.ProductCategoriesPage)
+	engine.GET("/admin/product-categories", handle.ProductCategoriesPage).Name("admin.product.categories")
+	engine.GET("/admin/product-categories/new", handle.ProductCategoryNewPage).Name("admin.product.categoriesNew")
+	engine.GET("/admin/product-brands/new", handle.ProductBrandNewPage).Name("admin.product.brandsNew")
 
-	engine.GET("/admin/product-brands", handle.ProductBrandsPage)
+	engine.GET("/admin/product-brands", handle.ProductBrandsPage).Name("admin.product.brands")
 	engine.GET("/admin/products", handle.ProductsPage)
 
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)

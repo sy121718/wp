@@ -41,6 +41,7 @@
             {{end}}
         </template>
 
+            {{if canBulk}}
             <form data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
@@ -53,6 +54,7 @@
                 </div>
                 {{end}}
 
+            {{end}}
                 <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="brandActions|操作" t:ariaLabel="brandListTitle|品牌列表">
 <template x-slot="head">
     <th t="brandNameCol">品牌</th>
@@ -99,7 +101,7 @@
                         </tr>
                         {{end}}
                         </table>
-            </form>
+            {{if canBulk}}</form>{{end}}
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
         </section>

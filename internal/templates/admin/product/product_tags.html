@@ -54,6 +54,7 @@
                 {{end}}
             </template>
 
+                {{if canBulk}}
                 <form data-write data-dirty-guard method="post" action="/api/product/tag/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                     <input type="hidden" name="projectId" :value="selectedProject">
                     <div data-write-result></div>
@@ -66,6 +67,7 @@
                     </div>
                     {{end}}
 
+                {{end}}
                     <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tagActions|操作" t:ariaLabel="tagListTitle|标签列表">
 <template x-slot="head">
     <th t="tagNameCol">标签</th>
@@ -115,7 +117,7 @@
                                     {{if canUpdate}}
                                     <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}" t="uiActEdit">编辑</a>
                                     {{end}}
-                                    {{if (canRecalc || canUpdate) && tag.Kind == "rule"}}
+                                    {{if canRecalc && tag.CanRecalc}}
                                     <button data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm" t="tagListRecalc">重算</button>
                                     {{end}}
                                     {{if canDelete}}
@@ -125,7 +127,7 @@
                             </tr>
                             {{end}}
                             </table>
-                </form>
+                {{if canBulk}}</form>{{end}}
 
                 <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
             </section>
@@ -164,7 +166,7 @@
 
     {{if hasActions}}
     {{range _, tag := .Result.Items}}
-    {{if (canRecalc || canUpdate) && tag.Kind == "rule"}}
+    {{if canRecalc && tag.CanRecalc}}
     <form data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-{{tag.ID}}" class="hidden-form">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="tagId" :value="tag.ID">

@@ -89,24 +89,25 @@ type ProductWarehouseStockResp struct {
 }
 
 type VariantResp struct {
-	ID           string               `json:"id"`
-	ProductID    string               `json:"productId"`
-	SKUCode      string               `json:"skuCode"`
-	Barcode      string               `json:"barcode"`
-	Price        float64              `json:"price"`
-	ComparePrice *float64             `json:"comparePrice"`
-	CostPrice    *float64             `json:"costPrice"`
-	Image        string               `json:"image"`
-	OptionValues json.RawMessage      `json:"optionValues"`
-	SKULines     []VariantSKULineResp `json:"skuLines"`
-	Enabled      bool                 `json:"enabled"`
-	Sort         int                  `json:"sort"`
+	NextEnabled        string               `json:"-"`
+	ID                 string               `json:"id"`
+	ProductID          string               `json:"productId"`
+	SKUCode            string               `json:"skuCode"`
+	Barcode            string               `json:"barcode"`
+	Price              float64              `json:"price"`
+	ComparePrice       *float64             `json:"comparePrice"`
+	CostPrice          *float64             `json:"costPrice"`
+	Image              string               `json:"image"`
+	OptionValues       json.RawMessage      `json:"optionValues"`
+	SKULines           []VariantSKULineResp `json:"skuLines"`
+	Enabled            bool                 `json:"enabled"`
+	Sort               int                  `json:"sort"`
 	Available          int                  `json:"available"`
 	WarehouseAvailable int                  `json:"warehouseAvailable"`
 	StockLimit         *int                 `json:"stockLimit"`
 	StockTotal         int                  `json:"stockTotal"`
-	CreatedAt    utils.JSONTime       `json:"createdAt"`
-	UpdatedAt    utils.JSONTime       `json:"updatedAt"`
+	CreatedAt          utils.JSONTime       `json:"createdAt"`
+	UpdatedAt          utils.JSONTime       `json:"updatedAt"`
 
 	// BelowCost 是「售价低于 SKU 构成当前成本合计」的事实，
 	// 只在工程开启成本提醒且该变体命中时由 service 标记，界面据此提示。

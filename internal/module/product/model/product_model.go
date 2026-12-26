@@ -885,6 +885,19 @@ func (m *Model) CreateVariantTx(ctx context.Context, tx *gorm.DB, e *VariantEnti
 	return tx.WithContext(ctx).Create(e).Error
 }
 
+func (m *Model) UpdateVariantEnabledTx(ctx context.Context, tx *gorm.DB, productID, id string, enabled bool, at time.Time) error {
+	result := tx.WithContext(ctx).Model(&VariantEntity{}).
+		Where("product_id = ? AND id = ?", productID, id).
+		Updates(map[string]any{"enabled": enabled, "update_time": at})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (m *Model) UpdateVariantTx(ctx context.Context, tx *gorm.DB, e *VariantEntity) (err error) {
 	return tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ?", e.ID).Save(e).Error
 }

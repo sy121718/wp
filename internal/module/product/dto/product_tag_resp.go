@@ -12,7 +12,8 @@ type TagResp struct {
 	Name      string `json:"name"`
 	Slug      string `json:"slug"`
 
-	Kind string `json:"kind"`
+	Kind      string `json:"kind"`
+	CanRecalc bool   `json:"-"`
 
 	RuleType string `json:"ruleType"`
 

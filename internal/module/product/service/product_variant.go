@@ -179,8 +179,14 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 			v.Sort = *req.Sort
 		}
 		v.UpdatedAt = time.Now().UTC()
-		if uerr := s.m.UpdateVariantTx(ctx, tx, v); uerr != nil {
-			return uerr
+		if req.Enabled != nil && req.SKUCode == nil && req.Barcode == nil && req.Price == nil &&
+			req.ComparePrice == nil && !req.ClearCompare && req.SKULines == nil && !req.ClearStockLimit &&
+			req.StockLimit == nil && req.Image == nil && req.OptionValues == nil && req.Sort == nil {
+			if err := s.m.UpdateVariantEnabledTx(ctx, tx, v.ProductID, v.ID, v.Enabled, v.UpdatedAt); err != nil {
+				return mapNotFound(err)
+			}
+		} else if err := s.m.UpdateVariantTx(ctx, tx, v); err != nil {
+			return err
 		}
 
 		if xerr := s.enqueueProductInvalidationTx(ctx, tx, projectID, v.ProductID); xerr != nil {

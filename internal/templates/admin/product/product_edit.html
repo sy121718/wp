@@ -23,10 +23,9 @@
 {{canVariantCreate := canAccess("/api/product/variant/create", "POST")}}
 {{canVariantGenerate := canAccess("/api/product/variant/generate", "POST")}}
 {{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
-{{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
 {{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")}}
-{{hasVariantActions := canViewStock || canVariantSave}}
+{{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
@@ -357,7 +356,7 @@
                             {{if canUpdate}}
                             <button type="submit" form="variant-toggle-{{v.ID}}"
                                     class="btn btn-sm variant-status-btn {{if v.Enabled}}is-on{{else}}is-off{{end}}"
-                                    title="{{if v.Enabled}}{{ t("pClickDisable", "点击停用") }}{{else}}{{ t("pClickEnable", "点击启用") }}{{end}}">
+                                    title="{{if v.NextEnabled == "1"}}{{ t("pClickEnable", "点击启用") }}{{else}}{{ t("pClickDisable", "点击停用") }}{{end}}">
                                 {{if v.Enabled}}{{ t("pVarOn", "启用") }}{{else}}{{ t("pVarOff", "停用") }}{{end}}
                             </button>
                             {{else}}
@@ -514,7 +513,7 @@
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="v.ID">
-        <input type="hidden" name="enabled" value="{{if v.Enabled}}0{{else}}1{{end}}">
+        <input type="hidden" name="enabled" :value="v.NextEnabled">
         <div data-write-result></div>
         <p data-write-status role="status" hidden></p>
     </form>

@@ -609,7 +609,7 @@ func (s *Service) tagDetail(ctx context.Context, e *productmodel.ProductTagEntit
 func toTagResp(e *productmodel.ProductTagEntity) *productdto.TagResp {
 	resp := &productdto.TagResp{
 		ID: e.ID, ProjectID: e.ProjectID, Name: e.Name, Slug: e.Slug,
-		Kind: e.Kind, RuleType: e.RuleType,
+		Kind: e.Kind, CanRecalc: e.Kind == productenums.TagKindRule, RuleType: e.RuleType,
 		RuleParams: json.Or(e.RuleParams, "{}"),
 		RuleValues: tagRuleValues(e.RuleParams),
 		Sort:       e.Sort,

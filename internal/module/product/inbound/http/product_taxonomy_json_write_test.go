@@ -190,7 +190,7 @@ func TestBrandPageUsesNativeHTMLWrites(t *testing.T) {
 }
 
 func TestTagPageUsesNativeHTMLWrites(t *testing.T) {
-	h := taxonomyHandle(&productPageReaderStub{tags: []*productdto.TagResp{{ID: "t2", Name: "自动标签", Kind: productenums.TagKindRule, RuleType: productenums.TagRuleNewArrival, RuleValues: productdto.RuleValuesResp{Days: 30, HasDays: true}}}})
+	h := taxonomyHandle(&productPageReaderStub{tags: []*productdto.TagResp{{ID: "t2", Name: "自动标签", Kind: productenums.TagKindRule, CanRecalc: true, RuleType: productenums.TagRuleNewArrival, RuleValues: productdto.RuleValuesResp{Days: 30, HasDays: true}}}})
 	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-tags", "/admin/product-tags?project=p1", taxonomyAllButtons())
 	if rec.Code != http.StatusOK {
 		t.Fatalf("整页 GET 状态码 = %d, want 200", rec.Code)

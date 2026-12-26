@@ -150,6 +150,34 @@ func TestUpdateVariantNeverFillsDefaults(t *testing.T) {
 		t.Fatalf("前置条件：变体初始价应为 88，实际 %v", v.Price)
 	}
 
+	for _, enabled := range []bool{!v.Enabled, v.Enabled} {
+		next := "0"
+		if enabled {
+			next = "1"
+		}
+		if v.NextEnabled != next {
+			t.Fatalf("启停目标应为 %s，实际 %s", next, v.NextEnabled)
+		}
+		updated, err := f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: v.ID, ProjectID: f.projectID, Enabled: &enabled})
+		if err != nil || updated.Enabled != enabled {
+			t.Fatalf("启停变体失败，得到 %+v，%v", updated, err)
+		}
+		product, err := f.svc.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
+		if err != nil || len(product.Variants) != 2 {
+			t.Fatalf("回读变体失败，得到 %+v，%v", product, err)
+		}
+		saved, other := product.Variants[0], product.Variants[1]
+		if saved.ID != v.ID {
+			saved, other = other, saved
+		}
+		if first := p.Variants[0]; other.ID != first.ID || other.Enabled != first.Enabled || other.SKUCode != first.SKUCode || other.Price != first.Price {
+			t.Fatalf("启停不应改动同商品的首个变体，得到 %+v", other)
+		}
+		if saved.ID != v.ID || saved.Enabled != enabled || saved.Price != 88 || saved.SKUCode != v.SKUCode || saved.NextEnabled == next {
+			t.Fatalf("启停写入范围或下一次目标错误，得到 %+v", saved)
+		}
+		v = saved
+	}
 	zero := 0.0
 	got, err := f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: v.ID, Price: &zero})
 	if err != nil {

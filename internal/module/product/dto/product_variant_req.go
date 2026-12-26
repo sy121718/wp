@@ -194,6 +194,9 @@ type VariantQuickEditFormReq struct {
 
 // BindForm 区分只切换启用状态、清除可选字段和显式零值。
 func (f *VariantQuickEditFormReq) BindForm(vals url.Values) error {
+	if vals.Has("enabled") && (len(vals["enabled"]) != 1 || (f.Enabled != "0" && f.Enabled != "1")) {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
 	if vals.Has("price") && strings.TrimSpace(vals.Get("price")) == "" {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}

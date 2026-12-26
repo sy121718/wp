@@ -36,7 +36,7 @@ func TestQuickEditPriceBinding(t *testing.T) {
 		c.SetRequest(r)
 		return binding.Form[VariantQuickEditFormReq](c)
 	}
-	for _, raw := range []string{"price=", "price=-1", "comparePrice=NaN", "price=Inf", "price=1,299", "comparePrice=5abc", "price=10-2", "price=1e400", "stockLimit=2.5", "manageStock=1&skuQty=-1"} {
+	for _, raw := range []string{"enabled=", "enabled=2", "enabled=1&enabled=0", "price=", "price=-1", "comparePrice=NaN", "price=Inf", "price=1,299", "comparePrice=5abc", "price=10-2", "price=1e400", "stockLimit=2.5", "manageStock=1&skuQty=-1"} {
 		if _, err := form(raw); err == nil {
 			t.Errorf("应拒绝 %s", raw)
 		}
@@ -54,7 +54,7 @@ func TestQuickEditPriceBinding(t *testing.T) {
 		t.Fatal(err)
 	}
 	req = f.ToReq()
-	if req.Price != nil || req.ComparePrice != nil || req.ClearCompare || req.Image != nil || req.ClearStockLimit {
+	if req.Enabled == nil || *req.Enabled || req.Price != nil || req.ComparePrice != nil || req.ClearCompare || req.Image != nil || req.ClearStockLimit {
 		t.Fatalf("切换状态不应修改其他字段 %+v", req)
 	}
 	// BUG-152：manageStock=1 但表单未提交 stockLimit 与 image 时，不能清空既有可售上限与图片。

@@ -43,6 +43,7 @@
 
             {{if .Query.Keyword != ""}}<p role="status">{{t("catMatchInfo", "匹配 {count} 条；上级路径仅供定位", map("count", .Result.MatchTotal))}}</p>{{end}}
 
+            {{if canBulk}}
             <form data-write data-dirty-guard method="post" action="/api/product/category/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-category-tree-form data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
@@ -55,6 +56,7 @@
                 </div>
                 {{end}}
 
+            {{end}}
                 <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="catActions|操作" t:ariaLabel="catListTitle|分类树">
 <template x-slot="head">
     <th t="catNameCol">分类</th>
@@ -105,7 +107,7 @@
                         {{end}}
                         {{end}}
                         </table>
-            </form>
+            {{if canBulk}}</form>{{end}}
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
         </section>
