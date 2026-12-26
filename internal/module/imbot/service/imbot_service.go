@@ -249,11 +249,6 @@ func (s *Service) SaveBot(ctx context.Context, req *imbotdto.BotFormReq) (*imbot
 	if strings.TrimSpace(s.cipherSecret) == "" {
 		return nil, imbotenums.Err(imbotenums.ErrImCipherNA)
 	}
-	status := imbotenums.StatusEnabled
-	if req.Status == imbotenums.StatusDisabled {
-		status = imbotenums.StatusDisabled
-	}
-
 	now := clock.Now(ctx)
 	var saved *imbotmodel.BotEntity
 	err := s.bots.InTx(ctx, func(tx *gorm.DB) error {
@@ -276,7 +271,7 @@ func (s *Service) SaveBot(ctx context.Context, req *imbotdto.BotFormReq) (*imbot
 				AppID:        req.AppID,
 				SecretCipher: cipher,
 				BaseURL:      req.BaseURL,
-				Status:       status,
+				Status:       req.Status,
 				Remark:       req.Remark,
 				CreatedAt:    now,
 				UpdatedAt:    now,
@@ -309,7 +304,7 @@ func (s *Service) SaveBot(ctx context.Context, req *imbotdto.BotFormReq) (*imbot
 			AppID:        req.AppID,
 			SecretCipher: cipher,
 			BaseURL:      req.BaseURL,
-			Status:       status,
+			Status:       cur.Status,
 			Remark:       req.Remark,
 			CreatedAt:    cur.CreatedAt,
 			UpdatedAt:    now,

@@ -89,7 +89,7 @@
                             {{end}}
                             {{if canStatus}}
                             <button data-requires-js hidden type="submit" form="bot-status-{{b.ID}}" class="btn btn-sm">
-                                {{if b.Status == 1}}{{ t("imActDisable", "停用") }}{{else}}{{ t("imActEnable", "启用") }}{{end}}
+                                {{if b.NextStatus == 0}}{{ t("imActDisable", "停用") }}{{else}}{{ t("imActEnable", "启用") }}{{end}}
                             </button>
                             {{end}}
                             {{if canDel}}

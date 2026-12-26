@@ -54,6 +54,27 @@ type BotFormReq struct {
 	Remark    string `form:"remark" json:"remark"`
 }
 
+// 新建时选择初始状态，编辑已有机器人只能通过独立的启停操作改状态。
+func (r *BotFormReq) ValidatePresence(vals url.Values) error {
+	if len(vals["id"]) > 1 {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	if strings.TrimSpace(vals.Get("id")) != "" {
+		if vals.Has("status") {
+			return imbotenums.Err(imbotenums.ErrImBadParam)
+		}
+		return nil
+	}
+	return requireBotStatus(vals)
+}
+
+func requireBotStatus(vals url.Values) error {
+	if states := vals["status"]; len(states) != 1 || (states[0] != "0" && states[0] != "1") {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	return nil
+}
+
 func (r *BotFormReq) Validate() error {
 	if r == nil {
 		return imbotenums.Err(imbotenums.ErrImBadParam)
@@ -66,6 +87,7 @@ func (r *BotFormReq) Validate() error {
 	r.BaseURL = strings.TrimSpace(r.BaseURL)
 	r.Remark = strings.TrimSpace(r.Remark)
 	return validate.Check(
+		validate.OneOf(&r.Status, imbotenums.Err(imbotenums.ErrImBadParam), imbotenums.StatusDisabled, imbotenums.StatusEnabled),
 		validate.When(r.ID != "", func() error { return checkUUID(r.ID) }),
 		validate.RequireString(&r.Name, imbotenums.Err(imbotenums.ErrImBadParam)),
 		validate.MaxRunes(&r.Name, 120, imbotenums.Err(imbotenums.ErrImBadParam)),
@@ -102,6 +124,13 @@ func (r *BotIDReq) Validate() error {
 type BotStatusReq struct {
 	ID     string `form:"id" json:"id"`
 	Status int    `form:"status" json:"status"`
+}
+
+func (r *BotStatusReq) ValidatePresence(vals url.Values) error {
+	if len(vals["id"]) != 1 {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	return requireBotStatus(vals)
 }
 
 func (r *BotStatusReq) Validate() error {

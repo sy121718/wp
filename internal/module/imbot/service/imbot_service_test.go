@@ -363,9 +363,12 @@ func TestBotCRUDAndSecretPreservation(t *testing.T) {
 		Name:     "飞书运营机器人-改",
 		Platform: imbotenums.PlatformFeishu,
 		AppID:    "cli_1",
-		Status:   imbotenums.StatusEnabled,
+		Status:   imbotenums.StatusDisabled,
 	}); err != nil {
 		t.Fatalf("编辑失败: %v", err)
+	}
+	if bots.rows[created.ID].Status != imbotenums.StatusEnabled {
+		t.Fatal("编辑不应绕过独立启停操作")
 	}
 	if bots.rows[created.ID].SecretCipher != origCipher {
 		t.Fatal("编辑留空密钥不应覆盖原密钥")

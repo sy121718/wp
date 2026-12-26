@@ -130,7 +130,7 @@ func (m *BotModel) UpdateTx(ctx context.Context, tx *gorm.DB, e *BotEntity) (int
 	}
 	res := db.WithContext(ctx).Model(&BotEntity{}).
 		Where("id = ? AND deleted_at IS NULL", e.ID).
-		Select("name", "platform", "app_id", "secret_cipher", "base_url", "status", "remark", "update_time").
+		Select("name", "platform", "app_id", "secret_cipher", "base_url", "remark", "update_time").
 		Updates(e)
 	return res.RowsAffected, res.Error
 }
