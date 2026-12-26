@@ -7,7 +7,6 @@
 {{block pageTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{loadError := .["LoadError"]}}
 {{canCreate := canAccess("/api/inventory/reason/create", "POST")}}
 {{canUpdate := canAccess("/api/inventory/reason/update", "POST")}}
 {{canDelete := canAccess("/api/inventory/reason/delete", "POST")}}
@@ -17,12 +16,6 @@
 {{if canCreate}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
 <div class="stack">
     {{yield inventorySettingsTabs(act="reasons", proj=selectedProject)}}
-    {{if loadError}}
-    <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-    </section>
-    {{else}}
 
     <section x-list-card>
             <template x-slot="actions">
@@ -134,5 +127,4 @@
         </div>
     </section>
 </div>
-{{end}}
 {{end}}

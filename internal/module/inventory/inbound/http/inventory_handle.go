@@ -2,7 +2,6 @@ package inventoryhttp
 
 import (
 	"context"
-	"net/http"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -10,8 +9,6 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -64,7 +61,7 @@ func (h *Handle) CreateWarehouse(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.CreateWarehouse(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgCreateSuccess, res), nil
 }
@@ -76,7 +73,7 @@ func (h *Handle) UpdateWarehouse(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.UpdateWarehouse(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgUpdateSuccess, res), nil
 }
@@ -88,7 +85,7 @@ func (h *Handle) GetWarehouse(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.GetWarehouse(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusNotFound)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgDetailSuccess, res), nil
 }
@@ -100,7 +97,7 @@ func (h *Handle) ListWarehouses(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListWarehouses(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
@@ -111,7 +108,7 @@ func (h *Handle) DeleteWarehouse(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.DeleteWarehouse(c.Request().Context(), req); err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgDeleteSuccess, nil), nil
 }
@@ -123,7 +120,7 @@ func (h *Handle) EnsureStock(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.EnsureStock(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgCreateSuccess, res), nil
 }
@@ -135,7 +132,7 @@ func (h *Handle) GetStock(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.GetStock(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusNotFound)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgDetailSuccess, res), nil
 }
@@ -147,7 +144,7 @@ func (h *Handle) ListStocksBySKU(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListStocksBySKU(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
@@ -159,7 +156,7 @@ func (h *Handle) ListStocks(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListStocks(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
@@ -172,7 +169,7 @@ func (h *Handle) ChangeStock(c *web.Ctx) (web.Result, error) {
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	res, err := h.svc.ChangeStock(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgChangeSuccess, res), nil
 }
@@ -185,7 +182,7 @@ func (h *Handle) DeductStock(c *web.Ctx) (web.Result, error) {
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	res, err := h.svc.DeductStock(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgDeductSuccess, res), nil
 }
@@ -197,7 +194,7 @@ func (h *Handle) ListMovements(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListMovements(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
@@ -209,7 +206,7 @@ func (h *Handle) ListReasons(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.ListReasons(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgListSuccess, list), nil
 }
@@ -221,7 +218,7 @@ func (h *Handle) CreateReason(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.CreateReason(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgCreateSuccess, res), nil
 }
@@ -233,7 +230,7 @@ func (h *Handle) UpdateReason(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.UpdateReason(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgUpdateSuccess, res), nil
 }
@@ -245,7 +242,7 @@ func (h *Handle) DeleteReason(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.DeleteReason(c.Request().Context(), req); err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(inventoryenums.MsgDeleteSuccess, web.Data{"id": req.ID}), nil
 }
@@ -261,8 +258,6 @@ var (
 
 	inventoryTransferBackKeys = []string{"projectId", "status", "keyword", "page", "limit"}
 )
-
-func inventoryMsgText(c *web.Ctx, m facing.Msg) string { return response.MsgText(c, m) }
 
 func projectOptions(in []projectcontract.ProjectResp) []inventorydto.ProjectOptionResp {
 	out := make([]inventorydto.ProjectOptionResp, 0, len(in))

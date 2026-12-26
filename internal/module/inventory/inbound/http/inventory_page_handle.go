@@ -2,17 +2,12 @@ package inventoryhttp
 
 import (
 	"go_wp/pkg/pagination"
-	"net/http"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
-	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/safepath"
 )
@@ -155,81 +150,3 @@ func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs [
 }
 
 const inventoryErrScene = "inventory"
-
-func inventoryErrMsg(c *web.Ctx, err error) facing.Msg {
-	return inventoryErrMsgOf(c, text.FactOf(c, inventoryErrScene, err))
-}
-
-func inventoryErrMsgOf(c *web.Ctx, f facing.Fact) facing.Msg {
-	if f.Key == "" {
-		return facing.Msg{}
-	}
-	if !f.Business {
-		return response.InternalMsg()
-	}
-	if f.Tail != "" {
-		if detail := inventoryErrDetailText(c, f.Tail); detail != "" {
-
-			return facing.Msg{Fallback: response.ArgsText(c, f.Key, inventoryErrFallback(f.Key), nil) + "：" + detail}
-		}
-	}
-	return facing.Msg{Key: f.Key, Fallback: inventoryErrFallback(f.Key)}
-}
-
-func inventoryErrText(c *web.Ctx, err error) string {
-	return inventoryMsgText(c, inventoryErrMsg(c, err))
-}
-
-func inventoryErrDetailText(c *web.Ctx, tail string) string {
-	return response.RenderDetailText(c, inventoryErrScene, tail, inventoryenums.ErrDetailFallbacks)
-}
-
-var (
-	inventoryBulkWarehouseDone = facing.Msg{Key: inventoryenums.InventoryBulkWarehouseDone, Fallback: "已删除 %s 个仓库"}
-	inventoryBulkReasonPartial = facing.Msg{Key: inventoryenums.InventoryBulkReasonPartial, Fallback: "已更新 %s 个原因，%s 个未能更新"}
-	inventoryBulkReasonDone    = facing.Msg{Key: inventoryenums.InventoryBulkReasonDone, Fallback: "已更新 %s 个原因"}
-)
-
-func inventoryErrFallback(key string) string { return key }
-
-type inventoryLoadFailedView map[string]any
-
-func (inventoryLoadFailedView) PageStatus() int   { return http.StatusInternalServerError }
-func (inventoryLoadFailedView) PageNoStore() bool { return true }
-
-func inventoryPageErrorData(c *web.Ctx, err error) inventoryLoadFailedView {
-	return inventoryLoadFailedView{
-		"Projects":        []projectcontract.ProjectResp{},
-		"SelectedProject": "",
-
-		"SelectedVariant":  "",
-		"SelectedSKU":      "",
-		"Warehouses":       []inventorydto.WarehouseRowResp{},
-		"WarehouseTypes":   []map[string]any{},
-		"VariantOptions":   []map[string]any{},
-		"StockRows":        []inventorydto.StockByWarehouseRowResp{},
-		"Reasons":          []inventorydto.ReasonRowResp{},
-		"AdjustReasons":    []inventorydto.ReasonRowResp{},
-		"AdjustDirections": []inventorydto.OptionResp{},
-		"Directions":       []inventorydto.OptionResp{},
-		"Movements":        []inventorydto.MovementRowResp{},
-
-		"Rows":             []inventorydto.StockSKURowResp{},
-		"FilterKeyword":    "",
-		"FilterStatus":     "",
-		"FilterStatuses":   []string{},
-		"StatusOptions":    []inventorydto.OptionResp{},
-		"FilterWarehouse":  "",
-		"FilterWarehouses": []string{},
-		"FilterDirection":  "",
-		"FilterReason":     "",
-		"FilterReasons":    []string{},
-		"FilterTimeFrom":   "",
-		"FilterTimeTo":     "",
-
-		"ListQuery": "",
-
-		"LoadFailed": true,
-		"LoadError":  inventoryErrText(c, err),
-	}
-}

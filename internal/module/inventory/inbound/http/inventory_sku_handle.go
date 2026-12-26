@@ -34,7 +34,6 @@ func (h *skuCatalogHandle) skuCatalogProjects(c *web.Ctx, projectID string) (
 	return list, projectcontract.PickSelected(projectID, list), nil
 }
 
-
 // CostRevalForm 渲染成本重估抽屉。
 func (h *skuCatalogHandle) CostRevalForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.CostRevalQuery](c)
@@ -74,11 +73,11 @@ func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) (any, error) {
 	}
 	list, selected, err := h.skuCatalogProjects(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 	view, err := h.alertsData(c, list, selected)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 	return view, nil
 }
@@ -111,12 +110,12 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *web.Ctx) (any, error) {
 	}
 	list, selected, err := h.skuCatalogProjects(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 	ctx := c.Request().Context()
 	settings, err := h.svc.GetInventorySettings(ctx, selected)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 	return &inventorydto.InventorySettingsPageResp{
 		Projects: list, SelectedProject: selected, Settings: settings,

@@ -22,7 +22,6 @@ const outboundPath = "/admin/inventory/outbound"
 
 const returnInboundPath = "/admin/inventory/return-inbound"
 
-
 type inventoryOutboundHandle struct {
 	svc      inventorycontract.InventoryService
 	projects projectcontract.ProjectLister
@@ -47,7 +46,7 @@ func (h *inventoryOutboundHandle) loadList(c *web.Ctx, outbound bool) (*inventor
 	ctx := c.Request().Context()
 	list, err := h.projects.List(ctx)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 	selected := projectcontract.PickSelected(q.ProjectID, list)
 	// 服务层按工程读数据：必须把规范化后的工程回填进查询，否则列表按空工程拿到空结果。

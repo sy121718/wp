@@ -27,7 +27,7 @@ func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (any, error) {
 	}
 	data, err := h.stockSKUsData(c, query)
 	if err != nil {
-		return inventoryPageErrorData(c, err), nil
+		return nil, err
 	}
 	return data, nil
 }

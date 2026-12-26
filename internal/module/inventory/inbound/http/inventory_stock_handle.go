@@ -2,12 +2,10 @@ package inventoryhttp
 
 import (
 	"context"
-	"net/http"
 
 	builtin "go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -80,11 +78,5 @@ func (h *Handle) StockAlert(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	res, err := h.svc.StockAlert(ctx, query.ProjectID)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-
-	return res, nil
+	return h.svc.StockAlert(c.Request().Context(), query.ProjectID)
 }

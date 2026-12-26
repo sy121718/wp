@@ -1,0 +1,69 @@
+package inventoryhttp
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryenums "go_wp/internal/module/inventory/enums"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
+)
+
+type warehouseFailure struct {
+	inventorycontract.InventoryService
+	err   error
+	calls int
+}
+
+func (s *warehouseFailure) GetWarehouse(context.Context, *inventorydto.GetWarehouseReq) (*inventorydto.WarehouseResp, error) {
+	s.calls++
+	return nil, s.err
+}
+func (s *warehouseFailure) DeleteWarehouse(context.Context, *inventorydto.DeleteWarehouseReq) error {
+	s.calls++
+	return s.err
+}
+
+func TestInventoryJSONServiceErrorStatus(t *testing.T) {
+	raw := errors.New("private warehouse query")
+	for _, tc := range []struct {
+		name, method, path, body string
+		err                      error
+		status, calls            int
+	}{
+		{"绑定缺 ID", "GET", "/warehouse", "", raw, 400, 0},
+		{"查询失败", "GET", "/warehouse?id=1", "", raw, 500, 1},
+		{"仓库不存在", "GET", "/warehouse?id=1", "", inventoryenums.Err(inventoryenums.ErrWarehouseNotFound), 404, 1},
+		{"请求体无效", "POST", "/delete", "{", raw, 400, 0},
+		{"删除失败", "POST", "/delete", `{"id":"1"}`, raw, 500, 1},
+		{"删除默认仓库", "POST", "/delete", `{"id":"1"}`, inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault), 409, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &warehouseFailure{err: tc.err}
+			h := NewHandle(svc, InventoryPagePorts{})
+			r := web.New(nil)
+			view.InstallOnRouter(r)
+			r.Scene(inventoryErrScene).GET("/warehouse", h.GetWarehouse).JSON()
+			r.Scene(inventoryErrScene).POST("/delete", h.DeleteWarehouse).JSON()
+			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			if tc.method == http.MethodPost {
+				req.Header.Set("Content-Type", "application/json")
+			}
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			var result struct {
+				Code int `json:"code"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || result.Code != tc.status || rec.Code != tc.status || svc.calls != tc.calls || strings.Contains(rec.Body.String(), raw.Error()) {
+				t.Fatalf("HTTP %d 查询 %d 次，响应 %s", rec.Code, svc.calls, rec.Body.String())
+			}
+		})
+	}
+}

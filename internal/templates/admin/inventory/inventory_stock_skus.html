@@ -5,18 +5,11 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
-{{loadError := .["LoadError"]}}
 {{filterWarehouse := .FilterWarehouse}}
 {{filterKeyword := .FilterKeyword}}
 {{filterStatus := .FilterStatus}}
 {{filterProduct := .FilterProductID}}
 <div class="stack">
-    {{if loadError}}
-    <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-    </section>
-    {{else}}
     <section x-list-filter>
             <form method="get" action="/admin/inventory/skus" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
@@ -180,5 +173,4 @@
         {{end}}
     </section>
 </div>
-{{end}}
 {{end}}

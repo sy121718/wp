@@ -24,7 +24,7 @@ func (h *Handle) InventoryMovementsPage(c *web.Ctx) (any, error) {
 	}
 	data, err := h.movementsData(c, query)
 	if err != nil {
-		return inventoryPageErrorData(c, err), nil
+		return nil, err
 	}
 	return data, nil
 }

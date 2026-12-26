@@ -18,18 +18,11 @@
 {{selectedProject := .SelectedProject}}
 {{rows := .Movements}}
 {{reasons := .Reasons}}
-{{loadError := .["LoadError"]}}
 {{filterSKU := .FilterSKU ?? ""}}
 {{filterDirection := .FilterDirection ?? ""}}
 {{filterTimeFrom := .FilterTimeFrom ?? ""}}
 {{filterTimeTo := .FilterTimeTo ?? ""}}
 <div class="stack">
-    {{if loadError}}
-    <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-    </section>
-    {{else}}
     <section x-list-filter>
             <form method="get" action="/admin/inventory/movements" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
@@ -150,6 +143,5 @@
            翻页不丢条件 —— 丢了条件会让人以为「记录变多了」，实际是筛选被清掉。 *}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
-    {{end}}
 </div>
 {{end}}

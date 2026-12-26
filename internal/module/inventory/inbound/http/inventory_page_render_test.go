@@ -182,11 +182,11 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		variantOptions = catalog[0]
 	}
 	h := NewHandle(inv, InventoryPagePorts{Projects: projects, VariantOptions: variantOptions})
-	router.GET("/admin/inventory/movements", h.InventoryMovementsPage)
-	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
-	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
-	router.GET("/admin/inventory/reasons/new", h.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
-	router.GET("/admin/inventory/reasons/edit", h.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
+	router.Scene(inventoryErrScene).GET("/admin/inventory/movements", h.InventoryMovementsPage)
+	router.Scene(inventoryErrScene).GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
+	router.Scene(inventoryErrScene).GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
+	router.Scene(inventoryErrScene).GET("/admin/inventory/reasons/new", h.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
+	router.Scene(inventoryErrScene).GET("/admin/inventory/reasons/edit", h.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
 	for _, prefix := range []string{"/admin/inventory/movements", "/admin/inventory/warehouses", "/admin/inventory/reasons"} {
 		if err := router.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
@@ -201,7 +201,7 @@ func assertInventoryHTMLFailurePage(t *testing.T, rec *httptest.ResponseRecorder
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("取数失败的状态码应为 500，得到 %d：%s", rec.Code, body)
 	}
-	if !strings.Contains(body, "badge badge-danger") || !strings.Contains(body, "系统内部错误，请稍后重试") {
+	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(body, "data-ui-error") || !strings.Contains(body, "系统内部错误，请稍后重试") {
 		t.Errorf("失败页应渲染失败槽与归口文案，实际：%s", body)
 	}
 	for _, leak := range []string{rawErr.Error(), html.EscapeString(rawErr.Error()), internalErrorKey} {
@@ -214,69 +214,38 @@ func assertInventoryHTMLFailurePage(t *testing.T, rec *httptest.ResponseRecorder
 	}
 }
 
-func assertInventoryFailurePage(t *testing.T, rec *httptest.ResponseRecorder, rawErr error, emptyText string) {
-	t.Helper()
-	body := rec.Body.String()
-	if rec.Code != http.StatusInternalServerError {
-		t.Fatalf("取数失败的状态码应为 500，得到 %d：%s", rec.Code, body)
-	}
-
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Errorf("失败出口应为 JSON，得到 %q", ct)
-	}
-	for _, banned := range []string{"<!DOCTYPE", `class="admin-layout"`, "</body>", "</html>", `id="adminRail"`} {
-		if strings.Contains(body, banned) {
-			t.Errorf("失败出口不该渲染页壳（出现 %q）：%s", banned, body)
-		}
-	}
-
-	if !strings.Contains(body, "系统内部错误，请稍后重试") {
-		t.Errorf("失败响应应带归口文案，实际：%s", body)
-	}
-	for _, leak := range []string{rawErr.Error(), html.EscapeString(rawErr.Error()), internalErrorKey} {
-		if strings.Contains(body, leak) {
-			t.Errorf("失败响应不应出现 %q：%s", leak, body)
-		}
-	}
-
-	if emptyText != "" && strings.Contains(body, emptyText) {
-		t.Errorf("装载失败被渲染成了空态（%q）：两档必须分开：%s", emptyText, body)
-	}
-}
-
 func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 
 	rawErr := errors.New(`pq: relation "inventory_stocks" does not exist`)
 	emptyMovements := `<p class="empty-title">没有符合条件的库存流水</p>`
 
 	for _, tc := range []struct {
-		name        string
-		path        string
-		inv         *inventoryPageRenderStub
-		projects    projectcontract.ProjectLister
-		catalog     func(context.Context, string) ([]VariantOptionItem, error)
-		emptyText   string
-		htmlFailure bool
+		name      string
+		path      string
+		inv       *inventoryPageRenderStub
+		projects  projectcontract.ProjectLister
+		catalog   func(context.Context, string) ([]VariantOptionItem, error)
+		emptyText string
 	}{
 		{
 			name: "库存流水 / 工程列表没读到", path: "/admin/inventory/movements",
 			inv:      &inventoryPageRenderStub{},
-			projects: &inventoryPageRenderProjects{listErr: rawErr}, emptyText: emptyMovements, htmlFailure: true,
+			projects: &inventoryPageRenderProjects{listErr: rawErr}, emptyText: emptyMovements,
 		},
 		{
 			name: "库存流水 / 仓库列表没读到", path: "/admin/inventory/movements",
 			inv:      &inventoryPageRenderStub{warehousesErr: rawErr},
-			projects: &inventoryPageRenderProjects{}, emptyText: emptyMovements, htmlFailure: true,
+			projects: &inventoryPageRenderProjects{}, emptyText: emptyMovements,
 		},
 		{
 			name: "库存流水 / 原因字典没读到", path: "/admin/inventory/movements",
 			inv:      &inventoryPageRenderStub{reasonsErr: rawErr},
-			projects: &inventoryPageRenderProjects{}, emptyText: emptyMovements, htmlFailure: true,
+			projects: &inventoryPageRenderProjects{}, emptyText: emptyMovements,
 		},
 		{
 			name: "库存流水 / 流水没读到", path: "/admin/inventory/movements",
 			inv:      &inventoryPageRenderStub{movementsErr: rawErr},
-			projects: &inventoryPageRenderProjects{}, emptyText: emptyMovements, htmlFailure: true,
+			projects: &inventoryPageRenderProjects{}, emptyText: emptyMovements,
 		},
 		{
 			name: "仓库管理 / 工程列表没读到", path: "/admin/inventory/warehouses",
@@ -309,17 +278,7 @@ func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 
-			if tc.path == "/admin/inventory/warehouses" || tc.path == "/admin/inventory/reasons" {
-				if rec.Code != 500 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), "data-ui-error") || !strings.Contains(rec.Body.String(), "系统内部错误，请稍后重试") || strings.Contains(rec.Body.String(), tc.emptyText) || strings.Contains(rec.Body.String(), rawErr.Error()) || strings.Contains(rec.Body.String(), html.EscapeString(rawErr.Error())) || strings.Contains(rec.Body.String(), internalErrorKey) {
-					t.Fatalf("%s 读取失败未返回脱敏错误页 %d", tc.path, rec.Code)
-				}
-				return
-			}
-			if tc.htmlFailure {
-				assertInventoryHTMLFailurePage(t, rec, rawErr, tc.emptyText)
-				return
-			}
-			assertInventoryFailurePage(t, rec, rawErr, tc.emptyText)
+			assertInventoryHTMLFailurePage(t, rec, rawErr, tc.emptyText)
 		})
 	}
 }
@@ -328,8 +287,7 @@ func TestInventoryPageLoadFailureFollowsRequestLanguage(t *testing.T) {
 	rawErr := errors.New(`pq: relation "inventory_warehouses" does not exist`)
 
 	entries := map[string]map[string]string{
-		internalErrorKey:  {"zh-CN": "系统内部错误，请稍后重试", "en-US": "Something went wrong. Please try again later"},
-		"uiLoadFailTitle": {"zh-CN": "这一页的数据没能读出来", "en-US": "This page could not load its data"},
+		internalErrorKey: {"zh-CN": "系统内部错误，请稍后重试", "en-US": "Something went wrong. Please try again later"},
 	}
 
 	for _, tc := range []struct {
@@ -337,16 +295,15 @@ func TestInventoryPageLoadFailureFollowsRequestLanguage(t *testing.T) {
 		acceptLang string
 		entries    map[string]map[string]string
 		wantMsg    string
-		wantTitle  string
 	}{
 		{name: "zh-CN", acceptLang: "zh-CN", entries: entries,
-			wantMsg: "系统内部错误，请稍后重试", wantTitle: "这一页的数据没能读出来"},
+			wantMsg: "系统内部错误，请稍后重试"},
 		{name: "en-US", acceptLang: "en-US", entries: entries,
-			wantMsg: "Something went wrong. Please try again later", wantTitle: "This page could not load its data"},
+			wantMsg: "Something went wrong. Please try again later"},
 		{
 
 			name: "词条缺席回落兜底", acceptLang: "en-US", entries: nil,
-			wantMsg: "系统内部错误，请稍后重试", wantTitle: "这一页的数据没能读出来",
+			wantMsg: "系统内部错误，请稍后重试",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

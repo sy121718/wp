@@ -27,7 +27,7 @@ func (h *Handle) InventoryTransfersPage(c *web.Ctx) (any, error) {
 	}
 	data, err := h.transfersData(c, query)
 	if err != nil {
-		return inventoryPageErrorData(c, err), nil
+		return nil, err
 	}
 	return data, nil
 }

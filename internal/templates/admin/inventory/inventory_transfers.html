@@ -6,14 +6,7 @@
 
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
-{{loadError := .["LoadError"]}}
 <div class="stack">
-    {{if loadError}}
-    <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-    </section>
-    {{else}}
     <section x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="projectId" :value="selectedProject">
@@ -143,6 +136,5 @@
         </form>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
     </section>
-    {{end}}
 </div>
 {{end}}

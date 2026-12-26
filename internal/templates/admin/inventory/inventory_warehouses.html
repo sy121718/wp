@@ -5,19 +5,12 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{loadError := .["LoadError"]}}
 {{canUpdate := canAccess("/api/inventory/warehouse/update", "POST")}}
 {{canDelete := canAccess("/api/inventory/warehouse/delete", "POST")}}
 {{canEnterSkus := canAccess("/api/inventory/stock/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canEnterSkus || canUpdate || canDelete}}
 <div class="stack">
-    {{if loadError}}
-    <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-    </section>
-    {{else}}
 
     <section x-list-card>
             <template x-slot="actions">
@@ -107,5 +100,4 @@
         {{end}}
     </section>
 </div>
-{{end}}
 {{end}}
