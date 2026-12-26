@@ -14,7 +14,7 @@ func TestMembershipTemplatesDeclareWriteAPIs(t *testing.T) {
 	tierNew := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(nil))
 	tierEdit := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(map[string]any{
 		"IsEdit": true,
-		"Tier":   &membershipdto.MembershipTierEdit{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
+		"Tier":   &membershipdto.TierResp{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
 	}))
 	assign := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
 	if !strings.Contains(tier, `data-drawer-src="/admin/membership/tiers/new?drawer=1&amp;project=p-1"`) {

@@ -70,15 +70,13 @@ func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	selected := h.pickProject(query.Project, projects)
-	rows := []membershipdto.MembershipTierRow{}
+	rows := []*membershipdto.TierResp{}
 	if selected != "" {
-		list, err := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
+		rows, err = h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
 		if err != nil {
 			return nil, membershipStatusErr(err)
 		}
-		for _, tier := range list {
-			rows = append(rows, membershipTierRowOf(tier))
-		}
+
 	}
 
 	return &membershipdto.MembershipTiersPageResp{
@@ -94,53 +92,35 @@ func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 
 // MembershipTierNewDrawer 渲染新建等级抽屉。
 func (h *Handle) MembershipTierNewDrawer(c *web.Ctx) (any, error) {
-	data, err := h.tierDrawerData(c, 0)
+	query, err := binding.Query[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-
-	return data, nil
+	return h.tierDrawerData(c.Request().Context(), query.Project, 0)
 }
 
-// MembershipTierEditDrawer 渲染编辑等级抽屉；tierId 来自列表行的编辑按钮。
 func (h *Handle) MembershipTierEditDrawer(c *web.Ctx) (any, error) {
-	query, err := binding.Query[membershipdto.TiersPageQuery](c)
+	query, err := binding.Query[membershipdto.TierEditQuery](c)
 	if err != nil {
 		return nil, err
 	}
-
-	data, err := h.tierDrawerData(c, formInt64(query.Edit, 0))
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.tierDrawerData(c.Request().Context(), query.Project, query.Edit)
 }
 
-// tierDrawerData 是新建与编辑抽屉的共同数据准备：tierID 为 0 时是新建。
-func (h *Handle) tierDrawerData(c *web.Ctx, tierID int64) (*membershipdto.MembershipTierFormDrawerResp, error) {
-	query, err := binding.Query[membershipdto.TiersPageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	ctx := c.Request().Context()
+func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int64) (*membershipdto.MembershipTierFormDrawerResp, error) {
 	projects, err := h.listProjects(ctx)
 	if err != nil {
 		return nil, err
 	}
-	selected := h.pickProject(query.Project, projects)
+	selected := h.pickProject(project, projects)
 	if selected == "" {
 		return nil, facing.WithStatus(membershipenums.Err(membershipenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	data := &membershipdto.MembershipTierFormDrawerResp{SelectedProject: selected}
 	if tierID > 0 {
-		list, lerr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
-		if lerr != nil {
-			return nil, lerr
-		}
-		tier := membershipTierEditOf(list, tierID)
-		if tier == nil {
-			return nil, facing.WithStatus(membershipenums.Err(membershipenums.ErrNotFound), http.StatusNotFound)
+		tier, err := h.svc.GetTier(ctx, &membershipdto.GetTierReq{ProjectID: selected, TierID: tierID})
+		if err != nil {
+			return nil, membershipStatusErr(err)
 		}
 		data.Tier, data.IsEdit = tier, true
 	}
@@ -218,32 +198,6 @@ func parseAssignmentPageQuery(query *membershipdto.AssignmentsPageQuery) ([]int6
 		filterUser = uint64(rawUser)
 	}
 	return filterTiers, filterTier, strings.TrimSpace(query.Source), filterUser, query.Page, query.Limit
-}
-
-func membershipTierRowOf(tier *membershipdto.TierResp) membershipdto.MembershipTierRow {
-	row := membershipdto.MembershipTierRow{
-		CanDelete:       tier.CanDelete,
-		ID:              tier.ID,
-		Name:            tier.Name,
-		SortOrder:       tier.SortOrder,
-		ThresholdAmount: tier.ThresholdAmount,
-		IsDefault:       tier.IsDefault,
-		Remark:          tier.Remark,
-	}
-	for _, ent := range tier.Entitlements {
-		switch ent.Kind {
-		case membershipenums.KindFreeShipping:
-			row.FreeShipping = ent.ValueInt == 1
-			if row.FreeShipping {
-				row.HasEntitlement = true
-			}
-		case membershipenums.KindDiscount:
-			row.HasDiscount = true
-			row.DiscountPercent = ent.ValueInt
-			row.HasEntitlement = true
-		}
-	}
-	return row
 }
 
 // CustomerLabel 是会员归属页展示客户所需的最小姓名与邮箱信息。
@@ -326,36 +280,6 @@ func membershipTierOptions(tiers []*membershipdto.TierResp, selected []int64) []
 		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name, Selected: selectedSet[tier.ID]})
 	}
 	return out
-}
-
-func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *membershipdto.MembershipTierEdit {
-	if tierID <= 0 {
-		return nil
-	}
-	for _, tier := range list {
-		if tier.ID != tierID {
-			continue
-		}
-		edit := &membershipdto.MembershipTierEdit{
-			ID:              tier.ID,
-			Name:            tier.Name,
-			SortOrder:       tier.SortOrder,
-			ThresholdAmount: tier.ThresholdAmount,
-			Remark:          tier.Remark,
-			IsDefault:       tier.IsDefault,
-		}
-		for _, ent := range tier.Entitlements {
-			switch ent.Kind {
-			case membershipenums.KindFreeShipping:
-				edit.FreeShipping = ent.ValueInt == 1
-			case membershipenums.KindDiscount:
-				edit.HasDiscount = true
-				edit.DiscountPercent = ent.ValueInt
-			}
-		}
-		return edit
-	}
-	return nil
 }
 
 // membershipStatusErr 给业务错误补上真实状态码（404/409/503），

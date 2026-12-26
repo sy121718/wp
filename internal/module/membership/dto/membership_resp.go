@@ -12,10 +12,14 @@ type EntitlementResp struct {
 }
 
 type TierResp struct {
-	CanDelete bool   `json:"-"`
-	ID        int64  `json:"id"`
-	ProjectID string `json:"projectId"`
-	Name      string `json:"name"`
+	FreeShipping    bool   `json:"-"`
+	HasDiscount     bool   `json:"-"`
+	DiscountPercent int64  `json:"-"`
+	HasEntitlement  bool   `json:"-"`
+	CanDelete       bool   `json:"-"`
+	ID              int64  `json:"id"`
+	ProjectID       string `json:"projectId"`
+	Name            string `json:"name"`
 
 	SortOrder int `json:"sortOrder"`
 

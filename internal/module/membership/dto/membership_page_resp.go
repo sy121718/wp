@@ -6,38 +6,6 @@ import (
 	"go_wp/pkg/utils"
 )
 
-// MembershipTierRow 是会员等级列表的一行事实；文案与金额显示由模板取词 / 换算。
-type MembershipTierRow struct {
-	CanDelete bool
-	ID        int64
-	Name      string
-	SortOrder int
-
-	ThresholdAmount int64
-	IsDefault       bool
-	Remark          string
-
-	FreeShipping bool
-
-	HasDiscount     bool
-	DiscountPercent int64
-
-	HasEntitlement bool
-}
-
-// MembershipTierEdit 是等级编辑区的回填事实：门槛保持分，折扣保持原始数值。
-type MembershipTierEdit struct {
-	ID              int64
-	Name            string
-	SortOrder       int
-	ThresholdAmount int64
-	Remark          string
-	FreeShipping    bool
-	HasDiscount     bool
-	DiscountPercent int64
-	IsDefault       bool
-}
-
 // MembershipAssignRow 是会员归属列表的一行事实。
 type MembershipAssignRow struct {
 	ID     int64
@@ -57,7 +25,7 @@ type MembershipTiersPageResp struct {
 	Title           string
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
-	Tiers           []MembershipTierRow
+	Tiers           []*TierResp
 
 	HasTiers bool
 
@@ -69,7 +37,7 @@ type MembershipTiersPageResp struct {
 // Tier 为 nil 表示新建；非 nil 表示编辑该等级。
 type MembershipTierFormDrawerResp struct {
 	SelectedProject string
-	Tier            *MembershipTierEdit
+	Tier            *TierResp
 	IsEdit          bool
 }
 

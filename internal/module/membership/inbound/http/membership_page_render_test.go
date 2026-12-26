@@ -122,7 +122,7 @@ func tiersPageFixture(over map[string]any) map[string]any {
 		"title": "mbrTtl", "menu": "membership",
 		"Projects":        []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}},
 		"SelectedProject": "p-1",
-		"Tiers": []membershipdto.MembershipTierRow{
+		"Tiers": []*membershipdto.TierResp{
 			{ID: 1, Name: "普通会员", SortOrder: 0, ThresholdAmount: 0, IsDefault: true},
 			{ID: 2, CanDelete: true, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
 				FreeShipping: true, HasDiscount: true, DiscountPercent: 5, HasEntitlement: true},
@@ -171,7 +171,7 @@ func TestMembershipTiersPageRenders(t *testing.T) {
 
 func TestMembershipTiersPageConvertsCentsInTemplate(t *testing.T) {
 	body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
-		"Tiers": []membershipdto.MembershipTierRow{
+		"Tiers": []*membershipdto.TierResp{
 			{ID: 3, Name: "黄金会员", SortOrder: 2, ThresholdAmount: 100005,
 				HasDiscount: true, DiscountPercent: 20, HasEntitlement: true},
 		},
@@ -187,7 +187,7 @@ func TestMembershipTiersPageConvertsCentsInTemplate(t *testing.T) {
 func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
 	body := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(map[string]any{
 		"IsEdit": true,
-		"Tier": &membershipdto.MembershipTierEdit{
+		"Tier": &membershipdto.TierResp{
 			ID: 2, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
 			Remark: "满千升级", FreeShipping: true, HasDiscount: true, DiscountPercent: 5,
 		},
@@ -210,7 +210,7 @@ func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
 func TestMembershipTiersPageEditLeavesDiscountEmptyWithoutEntitlement(t *testing.T) {
 	body := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(map[string]any{
 		"IsEdit": true,
-		"Tier":   &membershipdto.MembershipTierEdit{ID: 1, Name: "普通会员", ThresholdAmount: 0, IsDefault: true},
+		"Tier":   &membershipdto.TierResp{ID: 1, Name: "普通会员", ThresholdAmount: 0, IsDefault: true},
 	}))
 	if !strings.Contains(body, `name="discountPercent"`) || strings.Contains(body, `name="discountPercent" min="1" max="100" step="1" inputmode="numeric"
                    value="0"`) {
@@ -220,7 +220,7 @@ func TestMembershipTiersPageEditLeavesDiscountEmptyWithoutEntitlement(t *testing
 
 func TestMembershipTiersPageEmpty(t *testing.T) {
 	empty := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
-		"Tiers": []membershipdto.MembershipTierRow{}, "HasTiers": false,
+		"Tiers": []*membershipdto.TierResp{}, "HasTiers": false,
 	}))
 	if !strings.Contains(empty, "这个工程还没有等级") {
 		t.Errorf("空态文案缺失")
@@ -314,32 +314,6 @@ func TestMembershipAssignSetSelectHasNoAllOption(t *testing.T) {
 	}
 	if !strings.Contains(seg, `value="2"`) {
 		t.Errorf("真实等级没进选项：%s", seg)
-	}
-}
-
-func TestMembershipTierRowOfKeepsFacts(t *testing.T) {
-	row := membershipTierRowOf(&membershipdto.TierResp{
-		ID: 7, Name: "黄金会员", ThresholdAmount: 100005,
-		Entitlements: []membershipdto.EntitlementResp{
-			{Kind: membershipenums.KindDiscount, ValueInt: 20},
-			{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
-		},
-	})
-	if row.ThresholdAmount != 100005 {
-		t.Errorf("门槛应保持分（100005），实际 %d", row.ThresholdAmount)
-	}
-	if !row.FreeShipping || !row.HasDiscount || row.DiscountPercent != 20 {
-		t.Errorf("权益视图 = %+v", row)
-	}
-	if !row.HasEntitlement {
-		t.Errorf("有权益时 HasEntitlement 应为真")
-	}
-}
-
-func TestMembershipTierRowOfNoEntitlement(t *testing.T) {
-	row := membershipTierRowOf(&membershipdto.TierResp{ID: 1, Name: "普通会员"})
-	if row.HasEntitlement || row.FreeShipping || row.HasDiscount || row.DiscountPercent != 0 {
-		t.Errorf("无权益视图 = %+v", row)
 	}
 }
 

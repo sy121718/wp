@@ -254,10 +254,18 @@ func toTierResp(e *membershipmodel.TierEntity, ents []*membershipmodel.Entitleme
 		UpdateTime:      toJSONTime(e.UpdateTime),
 	}
 	for _, ent := range ents {
+		switch ent.Kind {
+		case membershipenums.KindFreeShipping:
+			res.FreeShipping = ent.ValueInt == 1
+		case membershipenums.KindDiscount:
+			res.HasDiscount = true
+			res.DiscountPercent = ent.ValueInt
+		}
 		res.Entitlements = append(res.Entitlements, membershipdto.EntitlementResp{
 			Kind: ent.Kind, ValueInt: ent.ValueInt,
 		})
 	}
+	res.HasEntitlement = res.FreeShipping || res.HasDiscount
 	return res
 }
 

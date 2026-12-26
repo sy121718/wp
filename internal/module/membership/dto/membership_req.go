@@ -17,7 +17,11 @@ type ListTiersReq struct {
 // TiersPageQuery 是会员等级页的查询串。
 type TiersPageQuery struct {
 	Project string `form:"project"`
-	Edit    string `form:"edit"`
+}
+
+type TierEditQuery struct {
+	Project string `form:"project"`
+	Edit    int64  `form:"edit" binding:"required,gt=0" validate:"required,gt=0"`
 }
 
 // AssignmentsPageQuery 是会员归属页的查询串。

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	membershipdto "go_wp/internal/module/membership/dto"
-	membershipenums "go_wp/internal/module/membership/enums"
 )
 
 func TestTierFormReqClearsRemarkWhenSubmittedEmpty(t *testing.T) {
@@ -54,29 +53,5 @@ func TestParseAssignmentPageQueryRejectsNegativeUserID(t *testing.T) {
 	_, _, _, userID2, _, _ := parseAssignmentPageQuery(&membershipdto.AssignmentsPageQuery{UserID: "42"})
 	if userID2 != 42 {
 		t.Fatalf("正数 userId 应原样解析为 42，实际 %d", userID2)
-	}
-}
-
-func TestMembershipTierRowOfFreeShippingZero(t *testing.T) {
-	row := membershipTierRowOf(&membershipdto.TierResp{
-		ID:   1,
-		Name: "普通",
-		Entitlements: []membershipdto.EntitlementResp{
-			{Kind: membershipenums.KindFreeShipping, ValueInt: 0},
-		},
-	})
-	if row.FreeShipping || row.HasEntitlement {
-		t.Fatalf("free_shipping=0 时 FreeShipping 与 HasEntitlement 都应为 false，实际 %+v", row)
-	}
-
-	rowOn := membershipTierRowOf(&membershipdto.TierResp{
-		ID:   2,
-		Name: "黄金",
-		Entitlements: []membershipdto.EntitlementResp{
-			{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
-		},
-	})
-	if !rowOn.FreeShipping || !rowOn.HasEntitlement {
-		t.Fatalf("free_shipping=1 时 FreeShipping 与 HasEntitlement 都应为 true，实际 %+v", rowOn)
 	}
 }
