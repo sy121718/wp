@@ -1,16 +1,5 @@
-# page-view-dto-allow — 页面视图出口台账（**双向精确匹配**）。
-#
-# 门禁：public/test/architecture/page_view_dto_gate_test.go（原
-# scripts/check-page-view-dto.sh + scripts/page-view-scan.py 已迁入 Go 架构测试）。
-#
-# 目标形态（product / masterdata 已走完）：
-#   路由    adminui.PageSlot(<模板名>)
-#   handler pageview.Render(c, view)
-#   视图    dto 里的强类型结构体（字段名 = 模板契约）
-#
-# 当前全仓页面视图已清零：控制器不再用 gin.H 现场拼模板数据，也不再直接 c.HTML 整页。
-# 台账保留为双向精确匹配：一旦新文件重新引入 gin.H / c.HTML，判据立即变红。
-#
-# 格式：<文件> gin=<n> html=<n>；末行 --total 是本仓当前值（**双向精确匹配**）。
-
+# 页面与片段由模板 @route 或路由 .Page / .Fragment 绑定。
+# 显式选模板时返回 c.View、c.Fragment、c.BareView 或 c.Block。
+# gin 记录旧框架的页面数据字面量，html 记录绕过共享出口的 web.Ctx.HTML 调用。
+# 两项均已清零，不允许添加例外。正常传递 DTO 或 web.Data 不计入。
 --total gin=0 html=0

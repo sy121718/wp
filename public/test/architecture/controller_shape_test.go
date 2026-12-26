@@ -26,11 +26,10 @@ var (
 	// 路由入口 Setup<Mod>Routes 不处理请求，只接收成品服务、构造句柄并挂载路由。
 	// 服务构造与跨模块接线由启动组合根负责。
 	controllerFileName = regexp.MustCompile(`^[a-z0-9_]+_(router|handle)\.go$`)
-	// 只禁**自动合并**的入口：ShouldBind/Bind 会按 Content-Type 选 binder 并把
-	// query 并进表单，写 body 与查询串的边界因此不存在。原生显式绑定
-	// （ShouldBindWith/ShouldBindJSON/ShouldBindQuery）与手工读表单属另一条判据。
-	controllerAutoBindMethods = map[string]bool{
-		"ShouldBind": true, "Bind": true,
+	// 控制器不直接使用 web.Ctx 的底层绑定方法。严格文件上传保留 FormMultipart。
+	controllerRawBindMethods = map[string]bool{
+		"Bind": true, "ShouldBind": true, "ShouldBindWith": true, "ShouldBindJSON": true, "ShouldBindQuery": true,
+		"BindJSONInto": true, "BindFormInto": true, "BindQueryInto": true, "BindJSON": true, "BindQuery": true,
 	}
 	// 手工逐字段读表单：按文件棘轮，只减不增。
 	controllerManualFormMethods = map[string]bool{
@@ -84,11 +83,43 @@ func TestControllerFileNames(t *testing.T) {
 	}
 }
 
-// TestControllerNoAutoBinding 禁止自动合并的绑定入口（ShouldBind / Bind）。
-//
-// 它们按 Content-Type 选 binder 并把 query 并进表单，写 body 与查询串的边界因此不存在。
-// 原生显式绑定是规范允许的：ShouldBindWith(FormPost/FormMultipart)、ShouldBindJSON、
-// ShouldBindQuery，以及 pkg/binding 的 ParseForm / ParseJSON / Query。
+// controllerBindingBypasses 检查方法选择器，覆盖泛型调用、方法值和重命名的请求变量。
+func controllerBindingBypasses(file *ast.File) []*ast.SelectorExpr {
+	bindingNames := map[string]bool{}
+	for _, imp := range file.Imports {
+		if strings.Trim(imp.Path.Value, "`\"") != "go_wp/pkg/binding" {
+			continue
+		}
+		name := "binding"
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		bindingNames[name] = true
+	}
+	var bad []*ast.SelectorExpr
+	ast.Inspect(file, func(n ast.Node) bool {
+		if index, ok := n.(*ast.IndexExpr); ok {
+			if sel, ok := index.X.(*ast.SelectorExpr); ok && sel.Sel.Name == "Form" {
+				if id, ok := sel.X.(*ast.Ident); !ok || !bindingNames[id.Name] || id.Obj != nil {
+					bad = append(bad, sel)
+				}
+			}
+		}
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if controllerRawBindMethods[sel.Sel.Name] {
+			bad = append(bad, sel)
+			return true
+		}
+
+		return true
+	})
+	return bad
+}
+
+// TestControllerNoAutoBinding 要求通过 pkg/binding 分离正文与查询串并执行 DTO 校验。
 func TestControllerNoAutoBinding(t *testing.T) {
 	root := repoRoot(t)
 	fset := token.NewFileSet()
@@ -103,20 +134,9 @@ func TestControllerNoAutoBinding(t *testing.T) {
 			for path, file := range pkg.Files {
 				rel, _ := filepath.Rel(root, path)
 				rel = filepath.ToSlash(rel)
-				ast.Inspect(file, func(n ast.Node) bool {
-					call, ok := n.(*ast.CallExpr)
-					if !ok {
-						return true
-					}
-					sel, ok := call.Fun.(*ast.SelectorExpr)
-					if !ok || !controllerAutoBindMethods[sel.Sel.Name] {
-						return true
-					}
-					t.Errorf("%s:%d：控制器不用自动绑定的 %s（按 Content-Type 选 binder 且合并 query）—— "+
-						"普通写用 ShouldBindWith(..., binding.FormPost)，复杂输入用 ShouldBindJSON，查询用 ShouldBindQuery",
-						rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
-					return true
-				})
+				for _, sel := range controllerBindingBypasses(file) {
+					t.Errorf("%s:%d：%s 绕过统一绑定，请按协议使用 binding.Form[T](c)、binding.JSON[T](c) 或 binding.Query[T](c)，文件上传使用 c.FormMultipart", rel, fset.Position(sel.Pos()).Line, sel.Sel.Name)
+				}
 			}
 		}
 	}
@@ -149,7 +169,7 @@ func TestControllerNoManualFormReads(t *testing.T) {
 					}
 					seen[rel] = true
 					if !pendingControllerBinding[rel] {
-						t.Errorf("%s:%d：控制器不手工逐字段读表单 %s —— 绑定成 DTO（原生显式绑定或 ParseForm）",
+						t.Errorf("%s:%d：控制器不手工逐字段读表单 %s —— 用 binding.Form[T](c) 绑定并校验 DTO",
 							rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
 					}
 					return true
@@ -341,6 +361,23 @@ func TestControllerNoNormalization(t *testing.T) {
 	for rel := range pendingControllerNormalize {
 		if !seen[rel] {
 			t.Errorf("pendingControllerNormalize 登记了 %s，但该文件已不做归一 —— 请删掉这条登记", rel)
+		}
+	}
+}
+
+func TestControllerBindingBypasses(t *testing.T) {
+	for expr, want := range map[string]int{
+		"req.Form[Input]()": 1, "req.BindJSON[Input]()": 1, "req.BindQuery[Input]()": 1, "req.BindFormInto(&dst)": 1,
+		"req.BindQueryInto(&dst)": 1, "req.BindJSONInto(&dst)": 1, "req.ShouldBind(&dst)": 1, "req.ShouldBindWith(&dst, binder)": 1,
+		"req.FormMultipart(&file)": 0, "input.Form[Input](req)": 0, "input.JSON[Input](req)": 0, "input.Query[Input](req)": 0,
+		"input.ParseForm[Input](req)": 0, "svc.BindDomain(ctx, req)": 0,
+	} {
+		f, err := parser.ParseFile(token.NewFileSet(), "probe.go", `package demo;import input "go_wp/pkg/binding";func handle(req *web.Ctx){`+expr+"}", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(controllerBindingBypasses(f)); got != want {
+			t.Errorf("%s 应命中 %d 次，实际 %d", expr, want, got)
 		}
 	}
 }

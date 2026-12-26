@@ -2,169 +2,79 @@ package architecture
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
-	"unicode/utf8"
 )
 
-// 页面 GET 的视图出口形状门禁（原 scripts/check-page-view-dto.sh +
-// scripts/page-view-scan.py 的 Go 测试版）。
-//
-// 目标形态（product / masterdata 已走完）：
-//
-//	路由：adminui.PageSlot(<模板名>)      —— 模板名与渲染实现在装配点声明
-//	handler：pageview.Render(c, view)     —— 控制器不持模板名、不 import 渲染层
-//	视图：dto 里的强类型结构体             —— 字段名就是模板契约
-//
-// ## 为什么是文件级台账而不是全局总量
-//
-// 第一版只守两个全局数字（gin.H 总数、c.HTML 总数）。它能挡住“整体变多”，但挡不住
-// 最要紧的一类漂移：A 文件少写 5 处、B 文件多写 5 处 —— 总量不变，而新代码已经
-// 搬到不该去的地方。总量是收敛节奏的度量，文件级是“不要往新文件里搬”的守卫。
-//
-// 台账格式（public/test/architecture/testdata/page-view-dto-allow.txt）：
-//
-//	<文件相对路径> gin=<n> html=<n>     —— 该文件当前容许的 gin.H / c.HTML 数量
-//	--total gin=<n> html=<n>            —— 全仓总量上限（收敛节奏的度量）
-//
-// 判据（四条，全过才绿）：
-//  1. 每个文件的 gin.H / c.HTML 不得超过台账里它自己的数（往已知文件里加也拦）；
-//  2. 不在台账里的文件出现 gin.H / c.HTML → 红灯（新文件不许引入）；
-//  3. 全仓总量不得超过 --total（整体只能往下走）；
-//  4. 双向精确匹配：低于台账（总量或逐文件）也失败，减了必须同步记账。
-//
-// 判据只认「页面 GET 的出口」：gin.H 用在片段出口与 JSON 响应里不算违规
-// （那里的键不是模板契约），所以扫描范围限定在 inbound/http 的控制器文件。
+// 页面可由路由绑定模板，或在需要显式选择时返回 web.Result。
+// web.Data 和 DTO 都能传递业务事实。这里仅防止旧框架的视图字面量与
+// web.Ctx.HTML 直写重新进入控制器，普通 JSON、片段和内部数据构造保持独立。
 const pageViewDTOAllowFile = "public/test/architecture/testdata/page-view-dto-allow.txt"
 
-var (
-	// pageViewJSONEgressRe 是 JSON 出口与 type 别名声明：整条语句出现即不计 gin.H。
-	pageViewJSONEgressRe = regexp.MustCompile(
-		`response\.Success|response\.Error|response\.OK|SuccessWithMessage` +
-			`|web\.OK\(|web\.OKMsg\(|web\.Created\(` +
-			`|\.JSON\(|writeRPCResult|writeJSON|json\.Marshal` +
-			`|^type [A-Za-z]+ gin\.H`,
-	)
-	// pageViewContainerRe 是容器类型与空字面量，按语句内前缀判断。
-	pageViewContainerRe = regexp.MustCompile(`(\[\]|map\[string\])gin\.H|gin\.H\{\}`)
-	// pageViewRenderExitRe 是渲染出口：出现时不能再按内部结构构造器豁免函数体。
-	pageViewRenderExitRe = regexp.MustCompile(
-		`pageview\.Render|adminui\.RenderPage|adminui\.RenderBare|view\.Render\(` +
-			`|c\.View\(|c\.ViewStatus\(|c\.Fragment\(|c\.FragmentStatus\(|c\.BareView\(|c\.Block\(`,
-	)
-	// pageViewNonViewReturnRe 是返回内部结构（map / []gin.H）的函数签名。
-	pageViewNonViewReturnRe = regexp.MustCompile(
-		`^func\b[^{]*\b(map\[string\](any|interface\{\})|\[\]gin\.H|map\[string\]gin\.H)\s*\{`,
-	)
-	pageViewTopLevelDeclRe  = regexp.MustCompile(`^(func|type|var|const)\b`)
-	pageViewGinLiteralRe    = regexp.MustCompile(`gin\.H\{`)
-	pageViewEmptyGinLiteral = regexp.MustCompile(`^gin\.H\{\s*\}`)
-	pageViewAppendArgEndRe  = regexp.MustCompile(`append\([^)]*,\s*$`)
-)
-
-// stripPageViewLineComment 去掉一行里的 `//` 行尾注释（与扫描脚本的 `//.*$` 同口径）。
-func stripPageViewLineComment(line string) string {
-	if i := strings.Index(line, "//"); i >= 0 {
-		return line[:i]
-	}
-	return line
-}
-
-// pageViewStatements 按括号深度切语句。
-//
-// 两条边界：
-//   - 括号深度归零（一条完整的表达式 / 调用结束）；
-//   - 顶格开始的 func / type / var / const（Go 的顶层声明）。
-//
-// 第二条是必须的：函数体内“深度先归零、紧跟一串无括号的语句”如果只按深度切，
-// 会把整个函数黏成一条语句 —— 于是函数体里任意一处 gin.H 都会被整条语句上的
-// JSON 出口顺带豁免（或顺带计入）。
-func pageViewStatements(src string) []string {
-	var out, cur []string
-	depth := 0
-	for _, line := range strings.Split(src, "\n") {
-		code := stripPageViewLineComment(line)
-		startsToplevel := pageViewTopLevelDeclRe.MatchString(line)
-		if startsToplevel && depth == 0 && len(cur) > 0 {
-			out = append(out, strings.Join(cur, "\n"))
-			cur = nil
-		}
-		cur = append(cur, line)
-		depth += strings.Count(code, "(") + strings.Count(code, "{") + strings.Count(code, "[")
-		depth -= strings.Count(code, ")") + strings.Count(code, "}") + strings.Count(code, "]")
-		if depth <= 0 {
-			out = append(out, strings.Join(cur, "\n"))
-			cur = nil
-			depth = 0
-		}
-	}
-	if len(cur) > 0 {
-		out = append(out, strings.Join(cur, "\n"))
-	}
-	return out
-}
-
-// pageViewRunePrefix 返回 s 在字节位置 end 之前最多 maxRunes 个字符的前缀。
-// Python 切片按字符计窗口；这里按 rune 回退保持等价，避免中文把窗口截短。
-func pageViewRunePrefix(s string, end, maxRunes int) string {
-	if end > len(s) {
-		end = len(s)
-	}
-	start := end
-	count := 0
-	for start > 0 && count < maxRunes {
-		_, size := utf8.DecodeLastRuneInString(s[:start])
-		start -= size
-		count++
-	}
-	return s[start:end]
-}
-
-// countPageViewDTOs 在源码字符串上跑一遍判据，返回 (gin.H 页面视图数, c.HTML 数)。
-//
-// 一条 gin.H 算页面视图，当且仅当它所在的那条语句最终交给模板。不计入的四类：
-//   - JSON 出口语句里的 gin.H（不是模板契约）；
-//   - 空字面量 gin.H{}（没有键，不可能是视图）；
-//   - []gin.H / map[string]gin.H（容器类型与 append）；
-//   - 内部结构构造器：函数签名返回 map[string]any / []gin.H / map[string]gin.H 时，
-//     函数体里攒的 gin.H 是中间产物；但语句里出现渲染出口时不豁免。
-//
-// 注释里提到的 gin.H 不是代码，先剔掉注释行再数；c.HTML 按原文出现次数计。
-func countPageViewDTOs(src string) (int, int) {
-	gin := 0
-	for _, st := range pageViewStatements(src) {
-		if pageViewJSONEgressRe.MatchString(st) {
-			continue
-		}
-		if pageViewNonViewReturnRe.MatchString(strings.TrimSpace(st)) && !pageViewRenderExitRe.MatchString(st) {
-			continue
-		}
-		// 注释里提到的 gin.H（技术说明）不是代码：先把注释行剔掉再数。
-		lines := strings.Split(st, "\n")
-		for i, line := range lines {
-			lines[i] = stripPageViewLineComment(line)
-		}
-		codeOnly := strings.Join(lines, "\n")
-		for _, loc := range pageViewGinLiteralRe.FindAllStringIndex(codeOnly, -1) {
-			start := loc[0]
-			// 前缀要在整条语句里往前看，不能只看当前位置（`[]gin.H {` 的 `{` 是函数体）。
-			prefix := pageViewRunePrefix(codeOnly, start, 24)
-			if pageViewContainerRe.MatchString(prefix) || pageViewAppendArgEndRe.MatchString(prefix) {
-				continue
+// 对每个字面量单独判定最近的出口，同一函数中的 JSON 返回不豁免页面分支。
+func legacyViewLiteral(parents []ast.Node) bool {
+	for i := len(parents) - 1; i >= 0; i-- {
+		switch n := parents[i].(type) {
+		case *ast.CallExpr:
+			var name string
+			switch fn := n.Fun.(type) {
+			case *ast.SelectorExpr:
+				name = fn.Sel.Name
+			case *ast.Ident:
+				name = fn.Name
 			}
-			// 赋值形式的空字面量（`data := gin.H{}` / `data = gin.H{}`）是临时容器，不是拼好的视图。
-			if pageViewEmptyGinLiteral.MatchString(codeOnly[start:]) {
-				continue
+			switch name {
+			case "View", "BareView", "Block", "Fragment", "FragmentStatus", "HTML", "Render", "RenderPage", "RenderBare", "RenderFragment", "Assign", "AssignMap":
+				return true
+			case "JSON", "OK", "OKMsg", "Created", "Success", "SuccessWithMessage", "Marshal", "writeRPCResult", "writeJSON", "append":
+				return false
 			}
-			gin++
+		case *ast.FuncDecl:
+			// 返回集合的内部数据构造器，显式渲染由上面的分支优先识别。
+			if n.Type.Results != nil && len(n.Type.Results.List) == 1 {
+				switch n.Type.Results.List[0].Type.(type) {
+				case *ast.MapType, *ast.ArrayType:
+					return false
+				}
+			}
+			return true
 		}
 	}
-	return gin, strings.Count(src, "c.HTML(")
+	return true
+}
+
+func countPageViewDTOs(file *ast.File) (legacy, html int) {
+	var stack []ast.Node
+	ast.Inspect(file, func(node ast.Node) bool {
+		if node == nil {
+			stack = stack[:len(stack)-1]
+			return false
+		}
+		switch v := node.(type) {
+		case *ast.CallExpr:
+			// HTML(status, template, data) 与单参数的安全 HTML 类型转换分开。
+			if sel, ok := v.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "HTML" && len(v.Args) == 3 {
+				html++
+			}
+		case *ast.CompositeLit:
+			sel, ok := v.Type.(*ast.SelectorExpr)
+			if ok && sel.Sel.Name == "H" && len(v.Elts) > 0 {
+				if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "gin" && legacyViewLiteral(stack) {
+					legacy++
+				}
+			}
+		}
+		stack = append(stack, node)
+		return true
+	})
+	return legacy, html
 }
 
 // pageViewCounts 是单个文件或台账总量的页面视图计数。
@@ -206,7 +116,11 @@ func scanPageViewDTOFiles(root string) (map[string]pageViewCounts, error) {
 		if rerr != nil {
 			return fmt.Errorf("读取 %s 失败：%w", rel, rerr)
 		}
-		gin, html := countPageViewDTOs(string(raw))
+		file, err := parser.ParseFile(token.NewFileSet(), rel, raw, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		gin, html := countPageViewDTOs(file)
 		counts[rel] = pageViewCounts{Gin: gin, HTML: html}
 		return nil
 	})
@@ -358,6 +272,9 @@ func TestPageViewDTOGate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("解析 %s 失败：%v", pageViewDTOAllowFile, err)
 	}
+	if ledger.Total != (pageViewCounts{}) || len(ledger.Files) != 0 {
+		t.Fatal("已退役的视图入口不得重新登记额度")
+	}
 	counts, err := scanPageViewDTOFiles(root)
 	if err != nil {
 		t.Fatalf("扫描页面视图出口失败：%v", err)
@@ -372,7 +289,7 @@ func TestPageViewDTOGate(t *testing.T) {
 	}
 	if violations := evaluatePageViewDTOLedger(counts, ledger); len(violations) > 0 {
 		t.Fatalf("页面视图出口台账未通过：\n  %s\n台账：%s\n"+
-			"新页面请用 dto 强类型视图 + adminui.PageSlot + pageview.Render（照 product / masterdata）",
+			"固定页面或片段用模板 @route、路由 .Page / .Fragment 绑定；需显式选模板时返回 c.View、c.Fragment、c.BareView 或 c.Block",
 			strings.Join(violations, "\n  "), pageViewDTOAllowFile)
 	}
 	t.Logf("✓ 页面视图出口台账精确匹配（扫描范围：internal/module/*/inbound/http · %d 个控制器文件 · gin.H %d · c.HTML %d）",
@@ -389,6 +306,31 @@ func TestPageViewDTOScanCases(t *testing.T) {
 		wantHTML int
 	}{
 		{
+			name: "路由绑定与显式选择允许 web.Data 和 DTO",
+			src: `package x
+ func bound(ctx *web.Ctx) (any,error){return web.Data{"Items":items},nil}
+ func explicit(ctx *web.Ctx)(web.Result,error){return ctx.View("page.html",dto),nil}
+ func fragment(ctx *web.Ctx)(web.Result,error){return ctx.Fragment("row.html",web.Data{"Item":row}),nil}
+ `,
+		}, {
+			name: "重命名请求变量仍识别直写，注释和字符串不计",
+			src: `package x
+ func handler(ctx *web.Ctx){
+  // c.HTML(200, "page.html", nil)
+  _="c.HTML("
+  _=template.HTML(value)
+  ctx.HTML(200,"page.html",nil)
+ }
+ `, wantHTML: 1,
+		}, {
+			name: "同一函数中的数据返回不能掩盖旧视图出口",
+			src: `package x
+ func handler(c *web.Ctx)(web.Result,error){
+  if api { return web.OK(gin.H{"ok":true}),nil }
+  return c.View("page.html",gin.H{"Item":item}),nil
+ }
+ `, wantGin: 1,
+		}, {
 			name: "交给模板的 gin.H 计为页面视图",
 			src: `package x
 func handler() {
@@ -509,7 +451,7 @@ func handler() {
 		{
 			name: "跨行 JSON-RPC 载荷里的 gin.H 不计",
 			src: `package x
-func handler(c *Ctx, id int) {
+func handler(c *web.Ctx, id int) {
     writeRPCResult(c, id,
         gin.H{"ok": true},
     )
@@ -562,7 +504,7 @@ func meta() map[string]interface{} {
 		{
 			name: "返回内部结构但含 c.BareView 渲染出口时仍计入",
 			src: `package x
-func pageMap(c *Ctx) map[string]any {
+func pageMap(c *web.Ctx) map[string]any {
     c.BareView("demo.html", gin.H{"Title": "t"})
     return nil
 }
@@ -572,7 +514,7 @@ func pageMap(c *Ctx) map[string]any {
 		{
 			name: "c.HTML 直出按出现次数统计",
 			src: `package x
-func handler(c *Ctx) {
+func handler(c *web.Ctx) {
     c.HTML(200, "a.html", nil)
     c.HTML(200, "b.html", nil)
 }
@@ -582,7 +524,11 @@ func handler(c *Ctx) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			gotGin, gotHTML := countPageViewDTOs(tc.src)
+			file, err := parser.ParseFile(token.NewFileSet(), "probe.go", tc.src, parser.SkipObjectResolution)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gotGin, gotHTML := countPageViewDTOs(file)
 			if gotGin != tc.wantGin || gotHTML != tc.wantHTML {
 				t.Fatalf("计数不符：got gin.H=%d c.HTML=%d，want gin.H=%d c.HTML=%d\n源码：\n%s",
 					gotGin, gotHTML, tc.wantGin, tc.wantHTML, tc.src)
