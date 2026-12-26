@@ -10,19 +10,13 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 // ProductSettingsPage 渲染商品设置页。
 func (h *ProductHandle) ProductSettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[productdto.ProductSettingsQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	data, err := h.svc.SettingsPageFacts(ctx, q.Project)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.svc.SettingsPageFacts(c.Context(), q.Project)
 }
 
 // ProductSettingsSave 保存商品设置。
@@ -43,14 +37,8 @@ func (h *ProductHandle) ProductSettingsSave(c *web.Ctx) error {
 		NewBadgeDays:            formInt(form.NewBadgeDays),
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.SaveProductSettings(ctx, strings.TrimSpace(form.ProjectID), in,
+	return h.svc.SaveProductSettings(c.Context(), strings.TrimSpace(form.ProjectID), in,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 // formInt 解析设置表单里的可选数字字段：空串或非法值归零（范围收敛归 service）。
@@ -69,11 +57,5 @@ func (h *ProductHandle) ProductSettingsTemplateBind(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.BindFrontTemplate(ctx, form, builtin.CurrentUserID(c), builtin.OperatorName(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.BindFrontTemplate(c.Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
 }

@@ -550,10 +550,10 @@ func newMasterDataAPIEngine(f *mdFixture) *web.Router {
 	view.InstallOnRouter(engine)
 	g := engine.Group("").Scene("masterdata").JSON()
 	handle := masterdatahttp.NewHandle(f.changes, nil)
-	g.GET("/api/masterdata/change/list", handle.ListChanges)
-	g.GET("/api/masterdata/change/count", handle.CountChanges)
-	g.GET("/api/masterdata/change/entities", handle.ListEntities)
-	g.GET("/api/masterdata/change/entity", handle.EntityTimeline)
+	g.GET("/api/masterdata/change/list", handle.ListChanges).JSON().OnSuccess(masterdataenums.MsgListSuccess)
+	g.GET("/api/masterdata/change/count", handle.CountChanges).JSON().OnSuccess(masterdataenums.MsgListSuccess)
+	g.GET("/api/masterdata/change/entities", handle.ListEntities).JSON().OnSuccess(masterdataenums.MsgListSuccess)
+	g.GET("/api/masterdata/change/entity", handle.EntityTimeline).JSON().OnSuccess(masterdataenums.MsgListSuccess)
 	return engine
 }
 

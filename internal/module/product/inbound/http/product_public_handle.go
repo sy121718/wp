@@ -45,12 +45,7 @@ func (h *ProductPublicHandle) Variants(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	data, err := h.variants.PublicVariants(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.variants.PublicVariants(c.Context(), req)
 }
 
 // List 读取访客面商品目录事实。
@@ -63,12 +58,7 @@ func (h *ProductPublicHandle) List(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	data, err := h.catalog.PublicCatalog(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.catalog.PublicCatalog(c.Context(), req)
 }
 
 // Get 读取访客面商品选项事实。
@@ -81,10 +71,5 @@ func (h *ProductPublicHandle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	data, err := h.options.PublicProductOptions(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.options.PublicProductOptions(c.Context(), req)
 }

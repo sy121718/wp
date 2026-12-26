@@ -3,6 +3,7 @@ package projecthttp
 import (
 	"context"
 	"fmt"
+	projectenums "go_wp/internal/module/project/enums"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -84,7 +85,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	})
 	// 生产保存端点：真实处理器，失败与成功都走共享出口。
 	pageview.InstallOnRouter(engine)
-	engine.Group("").Fragment().POST("/admin/themes/settings/save", h.SaveThemeSettings)
+	engine.Group("").SuccessFragment().POST("/admin/themes/settings/save", h.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
 	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
 	if err := engine.Group("/workbench").BindViews(); err != nil {
 		t.Fatal(err)

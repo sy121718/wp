@@ -28,6 +28,13 @@ type ProductListPageReq struct {
 	Page      int    `form:"page"`
 }
 
+type ProductExportReq struct {
+	ProductListPageReq
+	Format string   `form:"format"`
+	Fields []string `form:"fields"`
+	IDs    []string `form:"ids"`
+}
+
 type ProductDetailPageReq struct {
 	ProjectID string `form:"project"`
 

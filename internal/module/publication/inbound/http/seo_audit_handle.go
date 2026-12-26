@@ -23,10 +23,5 @@ func (h *SeoAuditHandle) SeoAudit(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	result, err := h.run(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return h.run(c.Context(), req)
 }

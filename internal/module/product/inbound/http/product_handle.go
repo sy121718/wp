@@ -10,7 +10,6 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
@@ -99,13 +98,7 @@ func (h *ProductHandle) Create(c *web.Ctx) (any, error) {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	res, err := h.svc.Create(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.Create(c.Context(), req)
 }
 
 // Update 接收编辑器的结构化对象，交 Service 在同一事务内更新主体与投放账本。
@@ -117,39 +110,26 @@ func (h *ProductHandle) Update(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.Update(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.Update(c.Context(), req)
+	return err
 }
 
 // Get 读取单个商品事实。
-func (h *ProductHandle) Get(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) Get(c *web.Ctx) (any, error) {
 	req, err := binding.Query[productdto.GetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Get(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(productenums.MsgDetailSuccess, res), nil
+	return h.svc.Get(c.Context(), req)
 }
 
 // List 读取商品列表事实。
-func (h *ProductHandle) List(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[productdto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.QueryProducts(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(productenums.MsgListSuccess, list), nil
+	return h.svc.QueryProducts(c.Context(), req)
 }
 
 // Delete 只绑定写入 body，操作人始终取自当前登录态。
@@ -161,13 +141,7 @@ func (h *ProductHandle) Delete(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	err = h.svc.Delete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.Delete(c.Context(), req)
 }
 
 // BulkDelete 保留 Service 的整批原子语义。
@@ -177,13 +151,8 @@ func (h *ProductHandle) BulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.BulkDeleteProducts(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.BulkDeleteProducts(c.Context(), req)
+	return err
 }
 
 // CreateVariant 绑定变体创建表单并注入可信操作人。
@@ -195,27 +164,18 @@ func (h *ProductHandle) CreateVariant(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.CreateVariant(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.CreateVariant(c.Context(), req)
+	return err
 }
 
 // UpdateVariant 接收变体结构化对象并交 JSON 结果。
-func (h *ProductHandle) UpdateVariant(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) UpdateVariant(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[productdto.UpdateVariantReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.UpdateVariant(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(productenums.MsgUpdateSuccess, res), nil
+	return h.svc.UpdateVariant(c.Context(), req)
 }
 
 // DeleteVariant 删除变体并交统一成功出口。
@@ -227,27 +187,17 @@ func (h *ProductHandle) DeleteVariant(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	err = h.svc.DeleteVariant(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.DeleteVariant(c.Context(), req)
 }
 
 // GenerateVariants 按属性组合生成变体并交 JSON 结果。
-func (h *ProductHandle) GenerateVariants(c *web.Ctx) (web.Result, error) {
+func (h *ProductHandle) GenerateVariants(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[productdto.GenerateVariantsReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.GenerateVariants(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(productenums.MsgVariantGenerateSuccess, res), nil
+	return h.svc.GenerateVariants(c.Context(), req)
 }
 
 // SaveVariantList 保存编辑器提交的变体列表。
@@ -259,13 +209,8 @@ func (h *ProductHandle) SaveVariantList(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.SaveVariantList(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.SaveVariantList(c.Context(), req)
+	return err
 }
 
 // AddRating 接收标准表单并返回完整评分区域，不替换商品编辑器。
@@ -275,8 +220,7 @@ func (h *ProductHandle) AddRating(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	ctx := c.Request().Context()
-	res, err := h.svc.AddRating(ctx, req)
+	res, err := h.svc.AddRating(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -289,8 +233,7 @@ func (h *ProductHandle) DeleteRating(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.DeleteRating(ctx, req)
+	res, err := h.svc.DeleteRating(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

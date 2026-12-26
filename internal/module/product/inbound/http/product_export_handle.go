@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 
 	productdto "go_wp/internal/module/product/dto"
@@ -84,11 +83,11 @@ func absImageURL(origin, raw string) string {
 
 // ProductsExport 按当前筛选条件或勾选 ID 导出商品列表（xlsx / json）。
 func (h *ProductHandle) ProductsExport(c *web.Ctx) (web.Result, error) {
-	req, err := binding.Query[productdto.ProductListPageReq](c)
+	req, err := binding.Query[productdto.ProductExportReq](c)
 	if err != nil {
 		return nil, err
 	}
-	format, cols, projectID, rows, err := h.prepareProductsExport(c.Request().Context(), c.Request().URL.Query(), requestOrigin(c.Request()), req)
+	format, cols, projectID, rows, err := h.prepareProductsExport(c.Context(), requestOrigin(c.Request()), req)
 	if err != nil {
 		return nil, err
 	}
@@ -98,12 +97,12 @@ func (h *ProductHandle) ProductsExport(c *web.Ctx) (web.Result, error) {
 	return nil, response.ErrHandled
 }
 
-func (h *ProductHandle) prepareProductsExport(ctx context.Context, qs url.Values, origin string, req *productdto.ProductListPageReq) (string, []export.Column[productExportRow], string, []productExportRow, error) {
-	format, err := export.ParseFormat(qs.Get("format"))
+func (h *ProductHandle) prepareProductsExport(ctx context.Context, origin string, req *productdto.ProductExportReq) (string, []export.Column[productExportRow], string, []productExportRow, error) {
+	format, err := export.ParseFormat(req.Format)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	cols, err := export.ResolveColumns(productExportColumns(), qs["fields"])
+	cols, err := export.ResolveColumns(productExportColumns(), req.Fields)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
@@ -115,7 +114,7 @@ func (h *ProductHandle) prepareProductsExport(ctx context.Context, qs url.Values
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	rows, err := h.collectProductExportRows(ctx, scope.ProjectID, req, cleanQueryIDs(qs["ids"]), origin, catMap, brandMap, tagMap)
+	rows, err := h.collectProductExportRows(ctx, scope.ProjectID, &req.ProductListPageReq, cleanQueryIDs(req.IDs), origin, catMap, brandMap, tagMap)
 	return format, cols, scope.ProjectID, rows, err
 }
 

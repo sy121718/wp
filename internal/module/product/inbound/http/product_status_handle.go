@@ -16,13 +16,7 @@ func (h *ProductHandle) ProductStatusUpdate(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	err = h.svc.UpdateStatus(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.UpdateStatus(c.Context(), req)
 }
 
 // BulkProductStatus 是批量上架 / 下架 / 归档。
@@ -34,13 +28,8 @@ func (h *ProductHandle) BulkProductStatus(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.BulkUpdateStatus(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.BulkUpdateStatus(c.Context(), req)
+	return err
 }
 
 // BulkProductCategory 是批量改分类。
@@ -52,11 +41,6 @@ func (h *ProductHandle) BulkProductCategory(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.BulkUpdateCategory(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.BulkUpdateCategory(c.Context(), req)
+	return err
 }

@@ -39,13 +39,7 @@ func (h *ProductHandle) ReapplyDetailTemplatePreset(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.ReapplyDetailTemplatePreset(ctx, h.modePort, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.ReapplyDetailTemplatePreset(c.Context(), h.modePort, req)
 }
 
 // RollbackDetailTemplateDocument 回滚详情模板文档到指定快照。
@@ -55,13 +49,7 @@ func (h *ProductHandle) RollbackDetailTemplateDocument(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.RollbackDetailTemplateDocument(ctx, h.modePort, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.RollbackDetailTemplateDocument(c.Context(), h.modePort, req)
 }
 
 // CreateDetailTemplate 新建命名详情模板。
@@ -71,13 +59,7 @@ func (h *ProductHandle) CreateDetailTemplate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.CreateDetailTemplate(ctx, h.templateDeps, req.ProjectID, req.Name, req.CopyFrom)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.CreateDetailTemplate(c.Context(), h.templateDeps, req.ProjectID, req.Name, req.CopyFrom)
 }
 
 // PublishDetailTemplate 发布详情模板到商品的路径。
@@ -87,13 +69,7 @@ func (h *ProductHandle) PublishDetailTemplate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.PublishDetailTemplate(ctx, h.templateDeps, req.ProjectID, req.SiteID, req.ProductID, req.TemplateID, req.URLPath)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.PublishDetailTemplate(c.Context(), h.templateDeps, req.ProjectID, req.SiteID, req.ProductID, req.TemplateID, req.URLPath)
 }
 
 // ApplyDetailTemplate 把模板绑定到商品。
@@ -103,13 +79,7 @@ func (h *ProductHandle) ApplyDetailTemplate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.ApplyDetailTemplate(ctx, h.templateDeps.Instances, req.ProjectID, req.ProductID, req.TemplateID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.ApplyDetailTemplate(c.Context(), h.templateDeps.Instances, req.ProjectID, req.ProductID, req.TemplateID)
 }
 
 // UpdateDetailTemplateURL 改写商品详情页路径。
@@ -119,13 +89,7 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.UpdateDetailTemplateURL(ctx, h.templateDeps.Instances, req.ProjectID, req.ProductID, req.NewPath, req.WithRedirect)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.UpdateDetailTemplateURL(c.Context(), h.templateDeps.Instances, req.ProjectID, req.ProductID, req.NewPath, req.WithRedirect)
 }
 
 // ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
@@ -136,7 +100,7 @@ func (h *ProductHandle) ProductDetailTemplatePageWithSites(sites projectcontract
 }
 
 func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projectcontract.SiteReader) (any, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	req, err := binding.Query[productdto.ProductDetailTemplatePageReq](c)
 	if err != nil {
 		return nil, err
@@ -197,7 +161,7 @@ func resolveTemplatePageSites(ctx context.Context, sites projectcontract.SiteRea
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。
 func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	req, err := binding.Query[productdto.ProductDetailTemplateNewPageReq](c)
 	if err != nil {
 		return nil, err
@@ -227,15 +191,10 @@ func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (any, error) {
 }
 
 // ProductDetailTemplatePreview 预览详情模板（数据接口，成功仍交 JSON）。
-func (h *ProductHandle) ProductDetailTemplatePreview(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *ProductHandle) ProductDetailTemplatePreview(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.DetailTemplatePreviewReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := productservice.PreviewProductDetailTemplate(c.Request().Context(), h.svc, h.instances, req.ProjectID, req.ProductID, req.TemplateID)
-	if err != nil {
-		return nil, err
-	}
-	return web.OK(res), nil
+	return productservice.PreviewProductDetailTemplate(c.Context(), h.svc, h.instances, req.ProjectID, req.ProductID, req.TemplateID)
 }

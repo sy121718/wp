@@ -133,3 +133,9 @@ type SiteActionForm struct {
 	IsPrimary string `form:"isPrimary"`
 	ThemeID   string `form:"themeId"`
 }
+
+// SiteQuery 的工程在新建和列表页可省略，站点路径参数仍由路由提供。
+type SiteQuery struct {
+	ProjectID string `form:"projectId"`
+	SiteID    string `form:"siteId"`
+}

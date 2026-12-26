@@ -29,7 +29,7 @@ func postSiteScriptsSave(t *testing.T, projects projectcontract.ProjectService, 
 	view.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := projecthttp.NewSiteSettingsAdminHandle(projects, nil, nil)
-	router.Group("").Fragment().POST("/admin/settings/scripts/save", h.SaveSiteScripts)
+	router.Group("").SuccessFragment().POST("/admin/settings/scripts/save", h.SaveSiteScripts).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存")
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/settings/scripts/save", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

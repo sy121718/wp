@@ -128,7 +128,7 @@ func TestIndexingPageSiteFilterRender(t *testing.T) {
 	t.Run("DTO siteId 绑定校验 UUID", func(t *testing.T) {
 		engine := web.New(nil)
 		engine.GET("/q", func(c *web.Ctx) {
-			q, err := binding.ParseQuery[seodto.IndexingQuery](c)
+			q, err := binding.Query[seodto.IndexingQuery](c)
 			if err != nil {
 				c.String(http.StatusBadRequest, "bad")
 				return

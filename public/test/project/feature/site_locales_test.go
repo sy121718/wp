@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	projectdto "go_wp/internal/module/project/dto"
+	projectenums "go_wp/internal/module/project/enums"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
@@ -38,7 +39,7 @@ func newSiteLocalesEnv(t *testing.T) (*web.Router, *projectservice.Service, stri
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/settings", handle.SiteSettings)
 	router.Fragment().POST("/admin/settings/locales/rows", handle.LocaleRowsFragment)
-	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot("admin/project/settings.html", pageview.RenderPage), handle.SaveSiteLocales)
+	router.SuccessFragment().POST("/admin/settings/locales/save", pageview.Slot("admin/project/settings.html", pageview.RenderPage), handle.SaveSiteLocales).OnSuccess(projectenums.SiteLocalesSaved, "语言清单已保存。")
 	if err := router.Group("/admin/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

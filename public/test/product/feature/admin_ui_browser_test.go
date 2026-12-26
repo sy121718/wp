@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	productenums "go_wp/internal/module/product/enums"
 	pageview "go_wp/pkg/view"
 	"net"
 	"net/http"
@@ -73,8 +74,8 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 	pages.GET("/admin/product-tags", h.ProductTagsPage)
 
 	write := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
-	router.GET("/api/product/category/parents", write.ProductCategoryParents)
-	router.GET("/api/product/tag/products", write.ListTagProducts)
+	router.GET("/api/product/category/parents", write.ProductCategoryParents).JSON().OnSuccess(productenums.MsgListSuccess)
+	router.GET("/api/product/tag/products", write.ListTagProducts).JSON().OnSuccess(productenums.MsgListSuccess)
 	router.POST("/api/product/category/seo-score", h.CategorySeoScore).Fragment("admin/product/components/product_seo_panel.html")
 	router.POST("/api/product/brand/seo-score", h.BrandSeoScore).Fragment("admin/product/components/product_seo_panel.html")
 	router.POST("/api/product/category/update", write.UpdateCategory)

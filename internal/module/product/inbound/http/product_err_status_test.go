@@ -50,7 +50,7 @@ func productErrStatusRequest(t *testing.T, err error, method, path, body string)
 	view.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewProductHandle(ProductHandleDeps{Service: errStatusSvc{err: err}, DetailDeps: productservice.DetailTemplateDeps{}})
-	engine.GET("/product/get", h.Get)
+	engine.GET("/product/get", h.Get).JSON().OnSuccess(productenums.MsgDetailSuccess)
 	engine.POST("/product/update", h.Update)
 	engine.Group("").Fragment().POST("/api/product/create", h.Create)
 	if err := engine.Group("/api/product/create").BindViews(); err != nil {

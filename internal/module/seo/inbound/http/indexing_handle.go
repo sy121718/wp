@@ -27,7 +27,7 @@ func (h *IndexingHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	data, err := h.svc.IndexingPage(ctx, query.Project, query.Run, query.SiteID)
 	if err != nil {
@@ -63,14 +63,7 @@ func (h *IndexingHandle) Summary(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.IndexSummary(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.IndexSummary(c.Context(), query.Project)
 }
 
 // Reasons 渲染未收录原因区块。
@@ -80,14 +73,7 @@ func (h *IndexingHandle) Reasons(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.IndexReasons(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.IndexReasons(c.Context(), query.Project)
 }
 
 // URLs 渲染原因下钻的 URL 证据。
@@ -97,14 +83,7 @@ func (h *IndexingHandle) URLs(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.IndexURLs(ctx, query.Project, query.Reason, query.Page)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.IndexURLs(c.Context(), query.Project, query.Reason, query.Page)
 }
 
 // ImportSnapshot 导入一份 Page Indexing 快照。
@@ -114,14 +93,7 @@ func (h *IndexingHandle) ImportSnapshot(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.ImportIndexSnapshot(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.ImportIndexSnapshot(c.Context(), req)
 }
 
 // Sitemap 渲染 Sitemap 区块。
@@ -131,14 +103,7 @@ func (h *IndexingHandle) Sitemap(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.SitemapPanel(ctx, query.Project, query.SiteID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.SitemapPanel(c.Context(), query.Project, query.SiteID)
 }
 
 // SitemapSync 抓取并覆盖 Sitemap URL。
@@ -148,14 +113,7 @@ func (h *IndexingHandle) SitemapSync(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SyncSitemap(ctx, req.Project, req.URL, req.SiteID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SyncSitemap(c.Context(), req.Project, req.URL, req.SiteID)
 }
 
 // CrawlPanel 渲染抓取批次与规则证据。
@@ -165,14 +123,7 @@ func (h *IndexingHandle) CrawlPanel(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.CrawlPanel(ctx, query.Project, query.Run)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.CrawlPanel(c.Context(), query.Project, query.Run)
 }
 
 // CrawlEvidence 渲染共享给 SEO 控制台的最近抓取证据。
@@ -182,14 +133,7 @@ func (h *IndexingHandle) CrawlEvidence(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.CrawlPanel(ctx, query.Project, 0)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.CrawlPanel(c.Context(), query.Project, 0)
 }
 
 // StartCrawl 发起一次受限抓取。
@@ -199,14 +143,8 @@ func (h *IndexingHandle) StartCrawl(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.StartCrawl(ctx, req.Project, req.URL, req.MaxPages, req.MaxDepth)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.StartCrawl(c.Context(), req.Project, req.URL, req.MaxPages, req.MaxDepth)
+	return err
 }
 
 // CancelCrawl 取消排队或运行中的抓取。
@@ -216,12 +154,5 @@ func (h *IndexingHandle) CancelCrawl(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.CancelCrawl(ctx, req.Project, req.RunID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.CancelCrawl(c.Context(), req.Project, req.RunID)
 }

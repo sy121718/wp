@@ -19,8 +19,8 @@ type DetailReq struct {
 	ID string `form:"id" json:"id" binding:"required"`
 }
 
-// ThemeProjectQuery 是主题接口按工程过滤的查询串输入。
-type ThemeProjectQuery struct {
+// ProjectIDQuery 是按工程标识过滤的查询串输入。
+type ProjectIDQuery struct {
 	ProjectID string `form:"projectId" binding:"required"`
 }
 

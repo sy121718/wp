@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
+	productenums "go_wp/internal/module/product/enums"
 	"net/http"
 	"regexp"
 	"sort"
@@ -96,7 +97,7 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	if err := engine.Group("/admin/product-tags").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
+	engine.Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts).OnSuccess(productenums.MsgListSuccess)
 	return &tagPageFixture{engine: engine, db: db, projects: projects, counter: counter}
 }
 

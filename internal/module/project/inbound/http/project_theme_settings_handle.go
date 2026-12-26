@@ -24,29 +24,29 @@ func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (any, error) {
 		return nil, facing.WithFallback(projectenums.Err(projectenums.ErrThemeIDRequired), "缺少主题 id")
 	}
 
-	return projectservice.ThemeSettings(c.Request().Context(), h.projects, themeID)
+	return projectservice.ThemeSettings(c.Context(), h.projects, themeID)
 }
 
-func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) (web.Result, error) {
+func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) error {
 	form, err := binding.Form[projectdto.ThemeSettingsFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	id := strings.TrimSpace(form.ID)
 	if id == "" {
-		return nil, projectenums.Err(projectenums.ErrThemeIDRequired)
+		return projectenums.Err(projectenums.ErrThemeIDRequired)
 	}
-	_, err = projectservice.SaveThemeForm(c.Request().Context(), h.projects, id, form)
+	_, err = projectservice.SaveThemeForm(c.Context(), h.projects, id, form)
 	if err != nil {
 		var invalid *projectservice.InvalidThemeForm
 		if errors.As(err, &invalid) {
-			return nil, projectenums.Err(projectenums.MsgThemeSettingsInvalid)
+			return projectenums.Err(projectenums.MsgThemeSettingsInvalid)
 		}
-		return nil, err
+		return err
 	}
 	if h.refreshThemePages(c, id) != 0 {
-		return nil, facing.NewMessage(projectenums.MsgThemeSettingsRefreshFailed,
+		return facing.NewMessage(projectenums.MsgThemeSettingsRefreshFailed,
 			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。")
 	}
-	return web.SuccessMessage(themeSettingsSavedMsg.Key, themeSettingsSavedMsg.Fallback), nil
+	return nil
 }

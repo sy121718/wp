@@ -6,8 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"regexp"
+
 	"strings"
 	"testing"
 
@@ -46,7 +45,7 @@ func postSiteSettingsSave(t *testing.T, projects projectcontract.ProjectService,
 	t.Helper()
 	router := newProjectUITestEngine(t)
 	h := NewSiteSettingsAdminHandle(projects, nil, nil)
-	router.Group("").Fragment().POST("/admin/settings/save", h.SaveSiteSettings)
+	router.Group("").SuccessFragment().POST("/admin/settings/save", h.SaveSiteSettings).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存")
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/settings/save", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -256,37 +255,15 @@ func TestSiteSettingsTemplateRendersShippingFields(t *testing.T) {
 }
 
 func TestSiteSettingsWriteKeysAreRegistered(t *testing.T) {
-	// 短键与枚举标识符可以不同，按声明解析实际值。
-	enums, err := os.ReadFile("../../enums/project_enums.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	declared := map[string]string{}
-	for _, decl := range regexp.MustCompile(`(?m)^\s*(?:const\s+)?([A-Za-z0-9_]+)\s*=\s*"([A-Za-z0-9._-]+)"`).FindAllSubmatch(enums, -1) {
-		declared[string(decl[1])] = string(decl[2])
-	}
-	re := regexp.MustCompile(`projectMsgOf\(projectenums\.([A-Za-z0-9_]+),`)
-	var matches [][]string
-	for _, name := range []string{"project_handle.go", "project_settings_handle.go", "project_theme_handle.go", "project_theme_settings_handle.go"} {
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatalf("读取站点设置页源码失败（路径假设变了要同步改）: %v", err)
-		}
-		matches = append(matches, re.FindAllStringSubmatch(string(src), -1)...)
-	}
-	if len(matches) == 0 {
-		t.Fatal("没有从源码里提取到任何受控文案出口：判据的空转形态（正则或调用形态变了）")
-	}
 	registered := make(map[string]bool, len(projectWriteTextKeys))
 	for _, k := range projectWriteTextKeys {
 		registered[k] = true
 	}
-	for _, m := range matches {
-		if key := declared[m[1]]; key == "" || !registered[key] {
-			t.Errorf("写侧枚举 %s 的词条 %q 未登记进 projectWriteTextKeys", m[1], key)
+	for _, key := range []string{projectenums.ThemeOKCreated, projectenums.ThemeOKDeleted, projectenums.MsgSiteSettingsSaved, projectenums.SiteLocalesSaved, projectenums.ThemeSettingsOKSaved} {
+		if !registered[key] {
+			t.Errorf("写入提示 %s 未登记进 projectWriteTextKeys", key)
 		}
 	}
-
 	for _, key := range []string{projectenums.ErrShippingBaseFeeInvalid, projectenums.ErrShippingFreeThresholdInvalid} {
 		if !registered[key] {
 			t.Errorf("运费提示 %s 未登记进 projectWriteTextKeys", key)

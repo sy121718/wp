@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectenums "go_wp/internal/module/project/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -74,7 +75,7 @@ func newCMS008Env(t *testing.T) *cms008Fixture {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/settings", handle.SiteSettings)
 	router.Fragment().POST("/admin/settings/locales/rows", handle.LocaleRowsFragment)
-	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot("admin/project/settings.html", pageview.RenderPage), handle.SaveSiteLocales)
+	router.SuccessFragment().POST("/admin/settings/locales/save", pageview.Slot("admin/project/settings.html", pageview.RenderPage), handle.SaveSiteLocales).OnSuccess(projectenums.SiteLocalesSaved, "语言清单已保存。")
 	if err := router.Group("/admin/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

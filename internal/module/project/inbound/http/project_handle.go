@@ -23,22 +23,20 @@ func NewHandle(svc projectcontract.ProjectService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.CreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Create(c.Request().Context(), req)
+	res, err := h.svc.Create(c.Context(), req)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
-	return web.OKMsg(projectenums.MsgProjectCreated, res), nil
+	return res, nil
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	res, err := h.svc.List(ctx)
+	res, err := h.svc.List(c.Context())
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
@@ -52,9 +50,7 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.Detail(ctx, req)
+	res, err := h.svc.Detail(c.Context(), req)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
@@ -62,16 +58,16 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 	return res, nil
 }
 
-func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Update(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[projectdto.UpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Update(c.Request().Context(), req)
+	res, err := h.svc.Update(c.Context(), req)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
-	return web.OKMsg(projectenums.MsgProjectUpdated, res), nil
+	return res, nil
 }
 
 // 只有底层未知故障需要按领域选择提示。保留显式错误、字段与请求体限制。
@@ -93,14 +89,12 @@ type ThemeHandle struct {
 }
 
 func (h *ThemeHandle) List(c *web.Ctx) (any, error) {
-	query, err := binding.Query[projectdto.ThemeProjectQuery](c)
+	query, err := binding.Query[projectdto.ProjectIDQuery](c)
 	if err != nil {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListThemes(ctx, query.ProjectID)
+	res, err := h.svc.ListThemes(c.Context(), query.ProjectID)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -114,9 +108,7 @@ func (h *ThemeHandle) Create(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.CreateTheme(ctx, req)
+	res, err := h.svc.CreateTheme(c.Context(), req)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -130,9 +122,7 @@ func (h *ThemeHandle) Update(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.UpdateTheme(ctx, req)
+	res, err := h.svc.UpdateTheme(c.Context(), req)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -146,9 +136,7 @@ func (h *ThemeHandle) Delete(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.DeleteTheme(ctx, req.ID)
+	err = h.svc.DeleteTheme(c.Context(), req.ID)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -200,10 +188,6 @@ var projectWriteTextKeys = []string{
 // projectErrScene 只进日志与失败事件归类；对用户可见的是消息事实本身。
 const projectErrScene = "project"
 
-func projectMsgOf(key, fallback string) facing.Msg {
-	return facing.Msg{Key: key, Fallback: fallback}
-}
-
 func projectParamErr() error {
 	return projectenums.Err(projectenums.ErrInvalidParam)
 }
@@ -214,9 +198,7 @@ func (h *ThemeHandle) Preset(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ApplyThemePreset(ctx, req.ID, req.Preset)
+	res, err := h.svc.ApplyThemePreset(c.Context(), req.ID, req.Preset)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -230,9 +212,7 @@ func (h *ThemeHandle) Export(c *web.Ctx) (any, error) {
 		return nil, projectParamErr()
 	}
 
-	ctx := c.Request().Context()
-
-	name, settings, err := h.svc.ExportTheme(ctx, id)
+	name, settings, err := h.svc.ExportTheme(c.Context(), id)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -246,9 +226,7 @@ func (h *ThemeHandle) Import(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ImportTheme(ctx, req.ID, req.Settings)
+	res, err := h.svc.ImportTheme(c.Context(), req.ID, req.Settings)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -262,9 +240,7 @@ func (h *ThemeHandle) Copy(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.CopyTheme(ctx, req)
+	res, err := h.svc.CopyTheme(c.Context(), req)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}

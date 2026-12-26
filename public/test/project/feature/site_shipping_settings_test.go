@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectenums "go_wp/internal/module/project/enums"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"net/http"
@@ -38,7 +39,7 @@ func newSiteShippingEnv(t *testing.T) (*web.Router, *projectservice.Service, str
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/settings", handle.SiteSettings)
 	// 与生产注册一致：写入口声明 HTML 片段协议，失败走共享失败出口而不是 JSON。
-	router.Group("").Fragment().POST("/admin/settings/save", handle.SaveSiteSettings)
+	router.Group("").SuccessFragment().POST("/admin/settings/save", handle.SaveSiteSettings).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存")
 	if err := router.Group("/admin/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

@@ -64,10 +64,10 @@ func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := gBase.Fragment()
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/list", handle.List)
-	gJSON.GET("/get", handle.Get)
-	gJSON.POST("/variant/generate", handle.GenerateVariants)
-	gJSON.POST("/variant/update", handle.UpdateVariant)
+	gJSON.GET("/list", handle.List).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/get", handle.Get).OnSuccess(productenums.MsgDetailSuccess)
+	gJSON.POST("/variant/generate", handle.GenerateVariants).OnSuccess(productenums.MsgVariantGenerateSuccess)
+	gJSON.POST("/variant/update", handle.UpdateVariant).OnSuccess(productenums.MsgUpdateSuccess)
 	gJSON.POST("/variant/preview", handle.PreviewVariant)
 
 	gHTML.POST("/create", handle.Create)
@@ -103,8 +103,8 @@ func registerProductAttributeAPI(g *web.Router, handle *ProductHandle) {
 	gBase := g.Scene(productScene)
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/attribute/list", handle.ListAttributes)
-	gJSON.GET("/attribute/get", handle.GetAttribute)
+	gJSON.GET("/attribute/list", handle.ListAttributes).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/attribute/get", handle.GetAttribute).OnSuccess(productenums.MsgDetailSuccess)
 
 	gBase.POST("/attribute/create", handle.CreateAttribute)
 	gBase.POST("/attribute/update", handle.UpdateAttribute)
@@ -117,11 +117,11 @@ func registerProductTaxonomyAPI(g *web.Router, handle *ProductHandle) {
 	gBase := g.Scene(productScene)
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/category/list", handle.ListCategories)
-	gJSON.GET("/category/parents", handle.ProductCategoryParents)
-	gJSON.GET("/category/get", handle.GetCategory)
-	gJSON.GET("/brand/list", handle.ListBrands)
-	gJSON.GET("/brand/get", handle.GetBrand)
+	gJSON.GET("/category/list", handle.ListCategories).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/category/parents", handle.ProductCategoryParents).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/category/get", handle.GetCategory).OnSuccess(productenums.MsgDetailSuccess)
+	gJSON.GET("/brand/list", handle.ListBrands).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/brand/get", handle.GetBrand).OnSuccess(productenums.MsgDetailSuccess)
 
 	gBase.POST("/category/create", handle.CreateCategory)
 	gBase.POST("/category/update", handle.UpdateCategory)
@@ -137,10 +137,10 @@ func registerProductTagAPI(g *web.Router, handle *ProductHandle) {
 	gBase := g.Scene(productScene)
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/tag/list", handle.ListTags)
-	gJSON.GET("/tag/get", handle.GetTag)
-	gJSON.GET("/tag/products", handle.ListTagProducts)
-	gJSON.GET("/tag/rule-types", handle.ListTagRuleTypes)
+	gJSON.GET("/tag/list", handle.ListTags).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/tag/get", handle.GetTag).OnSuccess(productenums.MsgDetailSuccess)
+	gJSON.GET("/tag/products", handle.ListTagProducts).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/tag/rule-types", handle.ListTagRuleTypes).OnSuccess(productenums.MsgListSuccess)
 
 	gBase.POST("/tag/create", handle.CreateTag)
 	gBase.POST("/tag/update", handle.UpdateTag)
@@ -153,10 +153,10 @@ func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
 	gBase := g.Scene(productScene)
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/pricing/rules", handle.ListPricingRuleTypes)
-	gJSON.GET("/pricing/roundings", handle.ListPricingRoundingOptions)
-	gJSON.GET("/pricing/history", handle.ListPriceAdjustments)
-	gJSON.GET("/pricing/adjustment", handle.GetPriceAdjustment)
+	gJSON.GET("/pricing/rules", handle.ListPricingRuleTypes).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/pricing/roundings", handle.ListPricingRoundingOptions).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/pricing/history", handle.ListPriceAdjustments).OnSuccess(productenums.MsgListSuccess)
+	gJSON.GET("/pricing/adjustment", handle.GetPriceAdjustment).OnSuccess(productenums.MsgDetailSuccess)
 	gJSON.POST("/bulk-pricing", handle.BulkPricing)
 
 	gBase.POST("/pricing/preview", handle.PreviewPricing).Fragment()

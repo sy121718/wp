@@ -3,6 +3,7 @@ package producthttp
 import (
 	"context"
 	productdto "go_wp/internal/module/product/dto"
+	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
@@ -25,7 +26,7 @@ func TestProductCategoryParentsReturnsFacts(t *testing.T) {
 	stub := &parentSearchStub{}
 	h := NewProductHandle(ProductHandleDeps{Service: stub, DetailDeps: productservice.DetailTemplateDeps{}})
 	engine := web.New(nil)
-	engine.GET("/pick", h.ProductCategoryParents)
+	engine.GET("/pick", h.ProductCategoryParents).JSON().OnSuccess(productenums.MsgListSuccess)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/pick?project=p1&keyword=衣&page=2", nil))
 	if rec.Code != 200 {

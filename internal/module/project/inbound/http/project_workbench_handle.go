@@ -25,7 +25,7 @@ func (h *workbenchPanelHandle) SettingsPanel(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return projectservice.WorkbenchSettings(c.Request().Context(), h.projects, *req)
+	return projectservice.WorkbenchSettings(c.Context(), h.projects, *req)
 }
 
 func WorkbenchSeoScorePanel(c *web.Ctx) (any, error) {

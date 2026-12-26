@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectenums "go_wp/internal/module/project/enums"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"net/http"
@@ -58,7 +59,7 @@ func TestSaveSiteScriptsMarksStaleOnlyWhenChanged(t *testing.T) {
 		// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 		engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 		engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		engine.Group("").Fragment().POST("/admin/settings/scripts/save", h.SaveSiteScripts)
+		engine.Group("").SuccessFragment().POST("/admin/settings/scripts/save", h.SaveSiteScripts).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存")
 		req := httptest.NewRequest(http.MethodPost, "/admin/settings/scripts/save", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		rec := httptest.NewRecorder()

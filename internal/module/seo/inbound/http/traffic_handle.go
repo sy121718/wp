@@ -36,9 +36,7 @@ func (h *TrafficHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.TrafficPage(ctx, query)
+	data, err := h.svc.TrafficPage(c.Context(), query)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +52,7 @@ func (h *TrafficHandle) attachTrafficSiteScope(c *web.Ctx, data *seodto.TrafficP
 	}
 	var sites []projectcontract.SiteResp
 	if h.sites != nil && data.Selected != "" {
-		if list, serr := h.sites.ListSites(c.Request().Context(), data.Selected); serr == nil {
+		if list, serr := h.sites.ListSites(c.Context(), data.Selected); serr == nil {
 			sites = list
 		}
 	}
@@ -69,14 +67,7 @@ func (h *TrafficHandle) KPIs(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.TrafficKPI(ctx, query.Project, query.Days, query.SiteID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.TrafficKPI(c.Context(), query.Project, query.Days, query.SiteID)
 }
 
 // Trend 渲染同轴每日对比趋势区块。
@@ -86,14 +77,7 @@ func (h *TrafficHandle) Trend(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.TrafficTrend(ctx, query.Project, query.Days, query.SiteID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.TrafficTrend(c.Context(), query.Project, query.Days, query.SiteID)
 }
 
 // PagesCompare 渲染「本站路径访问 vs GSC 页面表现 vs GA4 落地页会话」对照表区块。
@@ -103,14 +87,7 @@ func (h *TrafficHandle) PagesCompare(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.TrafficPagesCompare(ctx, query.Project, query.Days, 20, query.SiteID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.TrafficPagesCompare(c.Context(), query.Project, query.Days, 20, query.SiteID)
 }
 
 // SearchPage 渲染搜索表现页壳。
@@ -120,54 +97,27 @@ func (h *TrafficHandle) SearchPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.TrafficSearchDashboard(ctx, query.Project, query.Days)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.TrafficSearchDashboard(c.Context(), query.Project, query.Days)
 }
 
 // TopQueries 渲染查询排行区块。
 func (h *TrafficHandle) TopQueries(c *web.Ctx) (any, error) {
-	data, err := h.loadTop(c, "query")
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.loadTop(c, "query")
 }
 
 // TopPages 渲染页面排行区块。
 func (h *TrafficHandle) TopPages(c *web.Ctx) (any, error) {
-	data, err := h.loadTop(c, "page")
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.loadTop(c, "page")
 }
 
 // TopCountries 渲染国家排行区块。
 func (h *TrafficHandle) TopCountries(c *web.Ctx) (any, error) {
-	data, err := h.loadTop(c, "country")
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.loadTop(c, "country")
 }
 
 // TopDevices 渲染设备排行区块。
 func (h *TrafficHandle) TopDevices(c *web.Ctx) (any, error) {
-	data, err := h.loadTop(c, "device")
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.loadTop(c, "device")
 }
 
 // Landing 渲染 GA4 落地页排行区块。
@@ -177,9 +127,7 @@ func (h *TrafficHandle) Landing(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	rows, err := h.svc.TrafficLanding(ctx, query.Project, 10)
+	rows, err := h.svc.TrafficLanding(c.Context(), query.Project, 10)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +140,7 @@ func (h *TrafficHandle) loadTop(c *web.Ctx, kind string) (*seodto.TrafficTopResp
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.svc.TrafficTop(c.Request().Context(), query.Project, kind, 10)
+	rows, err := h.svc.TrafficTop(c.Context(), query.Project, kind, 10)
 	if err != nil {
 		return nil, err
 	}
@@ -206,12 +154,5 @@ func (h *TrafficHandle) Sync(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SyncProject(ctx, req.Project, req.Days)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SyncProject(c.Context(), req.Project, req.Days)
 }

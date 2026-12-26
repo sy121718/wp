@@ -43,7 +43,7 @@ func TestImportThemeAcceptsFormJSON(t *testing.T) {
 	h := NewThemeAdminHandle(svc, noopThemePages{})
 
 	router := newProjectUITestEngine(t)
-	router.Fragment().POST("/admin/themes/import", h.ImportTheme)
+	router.SuccessFragment().POST("/admin/themes/import", h.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
 
 	form := url.Values{
 		"id":       {"theme-1"},
@@ -78,8 +78,8 @@ func TestThemeWriteErrorsKeepStatus(t *testing.T) {
 	svc := &stubImportProjectService{}
 	h := NewThemeAdminHandle(svc, noopThemePages{})
 	router := newProjectUITestEngine(t)
-	router.Fragment().POST("/admin/themes/import", h.ImportTheme)
-	router.Fragment().POST("/admin/themes/create", h.CreateTheme)
+	router.SuccessFragment().POST("/admin/themes/import", h.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
+	router.SuccessFragment().POST("/admin/themes/create", h.CreateTheme).OnSuccess(projectenums.ThemeOKCreated, "主题已创建")
 	for path, form := range map[string]string{"/admin/themes/create": "projectId=project-1&name=test", "/admin/themes/import": "id=theme-1&settings=%7B%7D"} {
 		for _, status := range []int{http.StatusConflict, http.StatusInternalServerError} {
 			svc.failure = errors.New("private theme failure")

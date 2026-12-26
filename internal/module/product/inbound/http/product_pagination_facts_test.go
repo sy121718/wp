@@ -3,6 +3,7 @@ package producthttp
 import (
 	"context"
 	"errors"
+	productenums "go_wp/internal/module/product/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"net/http"
@@ -147,7 +148,7 @@ func (s *tagHitsStub) ListTagProducts(context.Context, *productdto.ListTagProduc
 func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 	want := &productdto.TagProductsListResp{TagID: "t1", TagName: "标签", Total: 45, Page: 2, PageSize: 20, Items: []*productdto.TagProductResp{{ID: "p1", Name: "商品"}}}
 	engine := web.New(nil)
-	engine.GET("/api/product/tag/products", NewProductHandle(ProductHandleDeps{Service: &tagHitsStub{resp: want}, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
+	engine.JSON().GET("/api/product/tag/products", NewProductHandle(ProductHandleDeps{Service: &tagHitsStub{resp: want}, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts).OnSuccess(productenums.MsgListSuccess)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?projectId=p1&id=t1&page=2&size=20", nil))
 	var result struct {
@@ -162,7 +163,7 @@ func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 }
 func TestTagProductsAPIFailureIsJSON(t *testing.T) {
 	engine := web.New(nil)
-	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", NewProductHandle(ProductHandleDeps{Service: &tagHitsStub{err: errors.New("SQLSTATE secret_table")}, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
+	engine.Scene("product").JSON().GET("/api/product/tag/products", NewProductHandle(ProductHandleDeps{Service: &tagHitsStub{err: errors.New("SQLSTATE secret_table")}, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts).OnSuccess(productenums.MsgListSuccess)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?id=t1&projectId=p1", nil))
 	assertProductJSONFailure(t, "标签命中读取失败", rec, 500, "内部错误")

@@ -79,7 +79,7 @@ func (h *ProductHandle) TaxonomyLandingPreview(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := productservice.PreviewTaxonomyLanding(c.Request().Context(), h.templateDeps, req)
+	res, err := productservice.PreviewTaxonomyLanding(c.Context(), h.templateDeps, req)
 	if err != nil {
 		return nil, err
 	}
@@ -93,13 +93,7 @@ func (h *ProductHandle) TaxonomyLandingApplyTemplate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.ApplyTaxonomyLandingTemplate(ctx, h.templateDeps, h.modePort, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.ApplyTaxonomyLandingTemplate(c.Context(), h.templateDeps, h.modePort, req)
 }
 
 // TaxonomyLandingPublish 构建并发布分类/品牌/标签静态落地页。
@@ -109,13 +103,7 @@ func (h *ProductHandle) TaxonomyLandingPublish(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.PublishTaxonomyLanding(ctx, h.templateDeps, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.PublishTaxonomyLanding(c.Context(), h.templateDeps, req)
 }
 
 // TaxonomyLandingVisualOpen 打开分类/品牌/标签的可视化画布工作台链接。
@@ -124,8 +112,7 @@ func (h *ProductHandle) TaxonomyLandingVisualOpen(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	url, err := productservice.OpenTaxonomyLandingVisual(ctx, h.templateDeps, req)
+	url, err := productservice.OpenTaxonomyLandingVisual(c.Context(), h.templateDeps, req)
 	if err != nil {
 		return nil, err
 	}
@@ -139,11 +126,5 @@ func (h *ProductHandle) TaxonomyLandingReset(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = productservice.ResetTaxonomyLandingTemplate(ctx, h.templateDeps, h.modePort, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return productservice.ResetTaxonomyLandingTemplate(c.Context(), h.templateDeps, h.modePort, req)
 }

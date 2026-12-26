@@ -3,6 +3,7 @@ package projecthttp
 import (
 	"context"
 	"errors"
+	projectenums "go_wp/internal/module/project/enums"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -87,7 +88,7 @@ func TestThemeReadErrorStatus(t *testing.T) {
 			r := newProjectUITestEngine(t)
 			h := NewThemeAdminHandle(&projectReadFailure{themeErr: tc.err}, nil)
 			r.Stream().GET("/admin/themes/export", h.ExportTheme)
-			r.Fragment().POST("/admin/themes/preset", h.PresetTheme)
+			r.SuccessFragment().POST("/admin/themes/preset", h.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
 			for _, req := range []*http.Request{
 				httptest.NewRequest(http.MethodGet, "/admin/themes/export?id=1", nil),
 				httptest.NewRequest(http.MethodPost, "/admin/themes/preset", strings.NewReader("id=1&preset=reset")),

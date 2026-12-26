@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectenums "go_wp/internal/module/project/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -57,7 +58,7 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Group("").Fragment().POST("/admin/themes/settings/save", h.SaveThemeSettings)
+	engine.Group("").SuccessFragment().POST("/admin/themes/settings/save", h.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。")
 
 	form := url.Values{
 		"id":             {theme.ID},

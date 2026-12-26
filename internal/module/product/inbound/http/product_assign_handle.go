@@ -31,16 +31,16 @@ func (h *ProductHandle) myProductIDs(c *web.Ctx) ([]string, error) {
 	if uid == 0 {
 		return []string{}, nil
 	}
-	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}
-	return h.assignments.VisibleRecordIDs(c.Request().Context(), productAssignModule, uid, roles)
+	return h.assignments.VisibleRecordIDs(c.Context(), productAssignModule, uid, roles)
 }
 
 // ProductAssignForm 渲染商品分配抽屉。
 func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	query, err := binding.Query[productdto.ProductAssignQueryReq](c)
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (any, error) {
 
 // ProductAssignSave 整体替换商品的分配。
 func (h *ProductHandle) ProductAssignSave(c *web.Ctx) error {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	form, err := binding.Form[productdto.ProductAssignFormReq](c)
 	if err != nil {
 		return err
@@ -94,13 +94,8 @@ func (h *ProductHandle) ProductAssignSave(c *web.Ctx) error {
 		return err
 	}
 
-	err = h.assignments.Replace(ctx, productAssignModule,
+	return h.assignments.Replace(ctx, productAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 // seoTitleSources 交出 SEO 标题查重所需的外部来源。
@@ -129,8 +124,7 @@ func (h *ProductHandle) seoScorePanel(c *web.Ctx, kind scoring.PageKind) (*produ
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := productservice.SeoScore(ctx, h.svc, h.instances, h.seoTitleSources(), kind, req, response.RequestLanguage(c))
+	res, err := productservice.SeoScore(c.Context(), h.svc, h.instances, h.seoTitleSources(), kind, req, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}

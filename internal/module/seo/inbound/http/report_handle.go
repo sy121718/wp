@@ -24,14 +24,7 @@ func (h *ReportHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.ReportsPage(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.ReportsPage(c.Context(), query.Project)
 }
 
 // Run 发起一次报告运行。
@@ -41,14 +34,8 @@ func (h *ReportHandle) Run(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.StartReport(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.StartReport(c.Context(), req)
+	return err
 }
 
 // Detail 渲染一次报告运行的状态与结果。
@@ -58,14 +45,7 @@ func (h *ReportHandle) Detail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.ReportRunDetail(ctx, query.Project, query.Run)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.ReportRunDetail(c.Context(), query.Project, query.Run)
 }
 
 // Cancel 取消排队或运行中的报告。
@@ -75,12 +55,5 @@ func (h *ReportHandle) Cancel(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.CancelReport(ctx, req.Project, req.RunID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.CancelReport(c.Context(), req.Project, req.RunID)
 }

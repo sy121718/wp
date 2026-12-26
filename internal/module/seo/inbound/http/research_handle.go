@@ -24,14 +24,7 @@ func (h *ResearchHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.KeywordsPage(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.KeywordsPage(c.Context(), query.Project)
 }
 
 // Run 直接拉取一次 DataForSEO 结果。
@@ -41,12 +34,5 @@ func (h *ResearchHandle) Run(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.RunResearch(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.RunResearch(c.Context(), req)
 }

@@ -3,6 +3,7 @@ package projecthttp
 import (
 	"context"
 	"errors"
+	projectenums "go_wp/internal/module/project/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -55,7 +56,7 @@ func TestThemeSettingsSaveFailureIsFragment(t *testing.T) {
 				engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 				engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 				engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-				engine.Group("").Fragment().POST("/admin/themes/settings/save", h.SaveThemeSettings)
+				engine.Group("").SuccessFragment().POST("/admin/themes/settings/save", h.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
 				rec := httptest.NewRecorder()
 				req := httptest.NewRequest(http.MethodPost, "/admin/themes/settings/save", strings.NewReader(tc.form.Encode()))
 				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

@@ -118,59 +118,59 @@ func TestWave4C_DTORejectsMalformedProjectUUID(t *testing.T) {
 	const validJob = "22222222-2222-4222-8222-222222222222"
 
 	checkForm("SitemapSyncReq", url.Values{"project": {"bad"}, "siteId": {validSite}, "url": {"https://example.com/sitemap.xml"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.SitemapSyncReq](c)
+		_, err := binding.Form[seodto.SitemapSyncReq](c)
 		return err
 	})
 	checkForm("SitemapSyncReq_MissingSite", url.Values{"project": {validJob}, "url": {"https://example.com/sitemap.xml"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.SitemapSyncReq](c)
+		_, err := binding.Form[seodto.SitemapSyncReq](c)
 		return err
 	})
 	checkForm("CrawlStartReq", url.Values{"project": {"bad"}, "url": {"https://example.com/"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.CrawlStartReq](c)
+		_, err := binding.Form[seodto.CrawlStartReq](c)
 		return err
 	})
 	checkForm("CrawlCancelReq", url.Values{"project": {"bad"}, "run_id": {"1"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.CrawlCancelReq](c)
+		_, err := binding.Form[seodto.CrawlCancelReq](c)
 		return err
 	})
 	checkForm("ReportRunReq", url.Values{"project": {"bad"}, "report": {"quick-wins"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.ReportRunReq](c)
+		_, err := binding.Form[seodto.ReportRunReq](c)
 		return err
 	})
 	checkForm("ResearchRunReq", url.Values{"project": {"bad"}, "action": {"keyword_metrics"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.ResearchRunReq](c)
+		_, err := binding.Form[seodto.ResearchRunReq](c)
 		return err
 	})
 	checkForm("JobCreateReq", url.Values{"project": {"bad"}, "goal": {"check"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.JobCreateReq](c)
+		_, err := binding.Form[seodto.JobCreateReq](c)
 		return err
 	})
 	checkForm("JobControlReq", url.Values{"project": {"bad"}, "job_id": {validJob}, "action": {"start"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.JobControlReq](c)
+		_, err := binding.Form[seodto.JobControlReq](c)
 		return err
 	})
 	checkForm("JobBudgetReq", url.Values{"project": {"bad"}, "currency": {"USD"}, "limit": {"100"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.JobBudgetReq](c)
+		_, err := binding.Form[seodto.JobBudgetReq](c)
 		return err
 	})
 	checkForm("JobApprovalDecisionReq", url.Values{"project": {"bad"}, "approval_id": {validJob}, "decision": {"approved"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.JobApprovalDecisionReq](c)
+		_, err := binding.Form[seodto.JobApprovalDecisionReq](c)
 		return err
 	})
 	checkForm("IndexSnapshotReq", url.Values{"project": {"bad"}, "report_date": {"2026-11-22"}, "indexed": {"1"}, "not_indexed": {"0"}, "reasons": {"[]"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.IndexSnapshotReq](c)
+		_, err := binding.Form[seodto.IndexSnapshotReq](c)
 		return err
 	})
 	checkForm("ReportTaskCreateReq", url.Values{"project": {"bad"}, "run_id": {"1"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.ReportTaskCreateReq](c)
+		_, err := binding.Form[seodto.ReportTaskCreateReq](c)
 		return err
 	})
 	checkForm("TaskDoneReq", url.Values{"project": {"bad"}, "task_id": {"1"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.TaskDoneReq](c)
+		_, err := binding.Form[seodto.TaskDoneReq](c)
 		return err
 	})
 	checkForm("TaskVerdictReq", url.Values{"project": {"bad"}, "task_id": {"1"}, "decision": {"approved"}}, func(c *web.Ctx) error {
-		_, err := binding.ParseForm[seodto.TaskVerdictReq](c)
+		_, err := binding.Form[seodto.TaskVerdictReq](c)
 		return err
 	})
 }

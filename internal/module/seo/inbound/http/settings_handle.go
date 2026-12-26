@@ -33,9 +33,7 @@ func (h *SettingsHandle) GooglePage(c *web.Ctx) (any, error) {
 	}
 
 	canEdit := view.CanAccess(c, "/admin/system/traffic-bindings/save", http.MethodPost)
-	ctx := c.Request().Context()
-
-	data, err := h.svc.GoogleSettings(ctx, query.Project, canEdit)
+	data, err := h.svc.GoogleSettings(c.Context(), query.Project, canEdit)
 	if err != nil {
 		return nil, err
 	}
@@ -53,14 +51,7 @@ func (h *SettingsHandle) GoogleSave(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SaveGoogleClient(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SaveGoogleClient(c.Context(), req)
 }
 
 // connTestData 把自检结果与失败事实交给片段：页面只拿「成没成 + 错误 key」，
@@ -81,30 +72,19 @@ func connTestData(res *seodto.ConnTestResp, err error) map[string]any {
 // 为什么不用表单里刚填的值：自检回答的是「现在这套配置能不能用」；
 // 要试新凭据，先保存再测 —— 否则「测通了但没保存」是最容易骗过自己的那种通过。
 func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	res, err := h.svc.TestDataForSEOWithSaved(ctx)
+	res, err := h.svc.TestDataForSEOWithSaved(c.Context())
 	return connTestData(res, err), nil
 }
 
 // GoogleTest 探活 GSC / GA4 并回报各自可见的资源数。
 func (h *SettingsHandle) GoogleTest(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	res, err := h.svc.TestGoogleConnection(ctx)
+	res, err := h.svc.TestGoogleConnection(c.Context())
 	return connTestData(res, err), nil
 }
 
 // DataForSEOPage 渲染 DataForSEO 凭据配置。
 func (h *SettingsHandle) DataForSEOPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	data, err := h.svc.DataForSEOSettings(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.DataForSEOSettings(c.Context())
 }
 
 // DataForSEOSave 保存 DataForSEO 凭据；成功交统一 Action 出口。
@@ -114,31 +94,17 @@ func (h *SettingsHandle) DataForSEOSave(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SaveDataForSEO(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SaveDataForSEO(c.Context(), req)
 }
 
 // ExtensionsPage 渲染数据库扩展能力与初始化命令。
 func (h *SettingsHandle) ExtensionsPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	data, err := h.svc.Extensions(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.Extensions(c.Context())
 }
 
 // GoogleConnect 发起 Google OAuth：state/PKCE 放短期 Cookie，浏览器跳转授权页。
 func (h *SettingsHandle) GoogleConnect(c *web.Ctx) (web.Result, error) {
-	begin, err := h.svc.BeginGoogleOAuth(c.Request().Context(), oauthRedirectURI(c), builtin.CurrentUserID(c))
+	begin, err := h.svc.BeginGoogleOAuth(c.Context(), oauthRedirectURI(c), builtin.CurrentUserID(c))
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +140,7 @@ func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq)
 		return seoenums.Err(seoenums.ErrOAuthFail)
 	}
 	cookieValue, _ := c.Cookie(seoservice.GoogleStateCookie)
-	if err := h.svc.CompleteGoogleOAuth(c.Request().Context(), req.Code, req.State, cookieValue, builtin.CurrentUserID(c)); err != nil {
+	if err := h.svc.CompleteGoogleOAuth(c.Context(), req.Code, req.State, cookieValue, builtin.CurrentUserID(c)); err != nil {
 		h.clearGoogleStateCookie(c)
 		return err
 	}
@@ -184,14 +150,7 @@ func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq)
 
 // GoogleDisconnect 清掉授权令牌；客户端配置保留。
 func (h *SettingsHandle) GoogleDisconnect(c *web.Ctx) error {
-	ctx := c.Request().Context()
-
-	err := h.svc.DisconnectGoogle(ctx)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.DisconnectGoogle(c.Context())
 }
 
 // TrafficBindings 渲染站点设置里的「流量绑定」片段。
@@ -202,14 +161,7 @@ func (h *SettingsHandle) TrafficBindings(c *web.Ctx) (any, error) {
 	}
 
 	canEdit := view.CanAccess(c, "/admin/system/traffic-bindings/save", http.MethodPost)
-	ctx := c.Request().Context()
-
-	data, err := h.svc.TrafficBindings(ctx, query.Project, canEdit)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.TrafficBindings(c.Context(), query.Project, canEdit)
 }
 
 // TrafficBindingsSave 保存工程 GSC/GA4 属性。
@@ -219,14 +171,7 @@ func (h *SettingsHandle) TrafficBindingsSave(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SaveBindings(ctx, req.Project, req.GSCProperty, req.GA4Property)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SaveBindings(c.Context(), req.Project, req.GSCProperty, req.GA4Property)
 }
 
 func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {

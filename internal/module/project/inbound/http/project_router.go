@@ -3,6 +3,7 @@ package projecthttp
 import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	projectenums "go_wp/internal/module/project/enums"
 	projecttasks "go_wp/internal/module/project/inbound/tasks"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -31,10 +32,10 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projects
 	themeGroup.JSON().POST("/copy", theme.Copy)
 
 	group := g.Group("/project", mw.SessionAuthMiddleware()).Scene(projectErrScene)
-	group.JSON().POST("/create", handle.Create)
+	group.JSON().POST("/create", handle.Create).OnSuccess(projectenums.MsgProjectCreated)
 	group.JSON().GET("/list", handle.List)
 	group.JSON().GET("/detail", handle.Detail)
-	group.JSON().POST("/update", handle.Update)
+	group.JSON().POST("/update", handle.Update).OnSuccess(projectenums.MsgProjectUpdated)
 
 	if sites != nil {
 		sh := NewSiteHandle(sites)
@@ -178,21 +179,21 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")
 
-		adminPages.Fragment().POST("/themes/create", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
+		adminPages.SuccessFragment().POST("/themes/create", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).OnSuccess(projectenums.ThemeOKCreated, "主题已创建").Name("admin.project.themesCreate")
 
-		adminPages.Fragment().POST("/themes/delete", mw.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).Name("admin.project.themesDelete")
+		adminPages.SuccessFragment().POST("/themes/delete", mw.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).OnSuccess(projectenums.ThemeOKDeleted, "主题已删除").Name("admin.project.themesDelete")
 
 		adminPages.GET("/themes/settings",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeSettings).Name("admin.project.themesSettings")
 
-		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
-			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
+		adminPages.SuccessFragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
+			themes.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesSettingsSave")
 
 		adminPages.GET("/themes/export", mw.PageAuthz("/api/theme/export"), themes.ExportTheme).Name("admin.project.themesExport")
-		adminPages.Fragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/import"), themes.ImportTheme).Name("admin.project.themesImport")
-		adminPages.Fragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/copy"), themes.CopyTheme).Name("admin.project.themesCopy")
-		adminPages.Fragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/preset"), themes.PresetTheme).Name("admin.project.themesPreset")
+		adminPages.SuccessFragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/import"), themes.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesImport")
+		adminPages.SuccessFragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/copy"), themes.CopyTheme).OnSuccess(projectenums.ThemeOKCreated, "主题已创建").Name("admin.project.themesCopy")
+		adminPages.SuccessFragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/preset"), themes.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesPreset")
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
@@ -200,15 +201,15 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 			mw.PageAuthz("/api/project/detail"),
 			settings.SiteSettings).Name("admin.project.settings")
 
-		adminPages.Fragment().POST("/settings/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
+		adminPages.SuccessFragment().POST("/settings/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存").Name("admin.project.settingsSave")
 
 		// 站点脚本会在访客页执行：写权限独立为高权限码，不能随普通项目更新权限下放。
-		adminPages.Fragment().POST("/settings/scripts/save", mw.CasbinMiddlewareForPath("/admin/settings/scripts/save"), settings.SaveSiteScripts).Name("admin.project.settingsScriptsSave")
+		adminPages.SuccessFragment().POST("/settings/scripts/save", mw.CasbinMiddlewareForPath("/admin/settings/scripts/save"), settings.SaveSiteScripts).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存").Name("admin.project.settingsScriptsSave")
 
 		adminPages.Fragment().POST("/settings/locales/rows", mw.CasbinMiddlewareForPath("/api/project/update"),
 			settings.LocaleRowsFragment).Name("admin.project.settingsLocalesRows")
 
-		adminPages.Fragment().POST("/settings/locales/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteLocales).Name("admin.project.settingsLocalesSave")
+		adminPages.SuccessFragment().POST("/settings/locales/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteLocales).OnSuccess(projectenums.SiteLocalesSaved, siteLocalesSavedFallback).Name("admin.project.settingsLocalesSave")
 
 	}
 	if workbenchPages != nil {

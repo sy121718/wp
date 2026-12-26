@@ -40,52 +40,40 @@ func NewHandle(svc masterdatacontract.MasterDataService, projects projectcontrac
 	return &Handle{svc: svc, projects: projects}
 }
 
-func (h *Handle) ListChanges(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListChanges(c *web.Ctx) (any, error) {
 	req, err := binding.Query[masterdatadto.ListChangeReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListChanges(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(masterdataenums.MsgListSuccess, list), nil
+	return h.svc.ListChanges(c.Context(), req)
 }
 
-func (h *Handle) CountChanges(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CountChanges(c *web.Ctx) (any, error) {
 	req, err := binding.Query[masterdatadto.ListChangeReq](c)
 	if err != nil {
 		return nil, err
 	}
-	total, err := h.svc.CountChanges(c.Request().Context(), req)
+	total, err := h.svc.CountChanges(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OKMsg(masterdataenums.MsgListSuccess, map[string]any{"total": total}), nil
+	return map[string]any{"total": total}, nil
 }
 
-func (h *Handle) ListEntities(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListEntities(c *web.Ctx) (any, error) {
 	req, err := binding.Query[masterdatadto.ListEntityReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListEntities(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(masterdataenums.MsgListSuccess, list), nil
+	return h.svc.ListEntities(c.Context(), req)
 }
 
-func (h *Handle) EntityTimeline(c *web.Ctx) (web.Result, error) {
+func (h *Handle) EntityTimeline(c *web.Ctx) (any, error) {
 	req, err := binding.Query[masterdatadto.EntityTimelineReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.EntityTimeline(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(masterdataenums.MsgListSuccess, res), nil
+	return h.svc.EntityTimeline(c.Context(), req)
 }
 
 // masterDataFilterValues 把筛选摊成页面链接的查询参数。
@@ -136,7 +124,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err

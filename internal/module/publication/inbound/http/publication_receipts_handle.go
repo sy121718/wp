@@ -9,9 +9,7 @@ import (
 
 func PublicationPendingReceipts(svc pubcontract.PublicationService) func(c *web.Ctx) (any, error) {
 	return func(c *web.Ctx) (any, error) {
-		ctx := c.Request().Context()
-
-		list, err := svc.ListPendingReceipts(ctx)
+		list, err := svc.ListPendingReceipts(c.Context())
 		if err != nil {
 			logger.Scene("publication").With("path", c.Request().URL.Path).Error(err, "待处理回执查询失败")
 			return nil, pubenums.Err(pubenums.ErrInternal)

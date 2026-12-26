@@ -2,6 +2,7 @@ package masterdatahttp
 
 import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
+	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
@@ -53,10 +54,10 @@ func setupMasterDataRoutes(api *web.Router, adminPages *web.Router,
 
 	g := api.Group("/masterdata").Scene(masterDataErrScene).JSON()
 
-	g.GET("/change/list", handle.ListChanges)
-	g.GET("/change/count", handle.CountChanges)
-	g.GET("/change/entities", handle.ListEntities)
-	g.GET("/change/entity", handle.EntityTimeline)
+	g.GET("/change/list", handle.ListChanges).OnSuccess(masterdataenums.MsgListSuccess)
+	g.GET("/change/count", handle.CountChanges).OnSuccess(masterdataenums.MsgListSuccess)
+	g.GET("/change/entities", handle.ListEntities).OnSuccess(masterdataenums.MsgListSuccess)
+	g.GET("/change/entity", handle.EntityTimeline).OnSuccess(masterdataenums.MsgListSuccess)
 
 	setupMasterDataPages(adminPages, svc, project)
 }

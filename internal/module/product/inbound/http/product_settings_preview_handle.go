@@ -20,7 +20,7 @@ func (h *ProductHandle) ProductTemplatePreviewFrame(c *web.Ctx) (web.Result, err
 		return nil, err
 	}
 	html, noticeKey, noticeFallback := productservice.CompileSettingsTemplatePreview(
-		c.Request().Context(), h.svc, h.instances, req.Project, req.Template)
+		c.Context(), h.svc, h.instances, req.Project, req.Template)
 	if noticeKey != "" {
 		return previewNotice(c, noticeKey, noticeFallback), nil
 	}

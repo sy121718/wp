@@ -459,7 +459,7 @@ func newTagPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 	engine.GET("/admin/product-tags", handle.ProductTagsPage)
 
-	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
+	engine.Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts).OnSuccess(productenums.MsgListSuccess)
 	engine.GET("/admin/products", handle.ProductsPage)
 
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)

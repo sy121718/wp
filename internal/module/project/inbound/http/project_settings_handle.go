@@ -66,7 +66,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 
 	data := &projectdto.SiteSettingsPageResp{}
 	data.CanEditScripts = pageview.CanAccess(c, "/admin/settings/scripts/save", "POST")
-	projects, err := h.projects.List(c.Request().Context())
+	projects, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +74,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 	data.Selected = projectcontract.PickSelected(strings.TrimSpace(query.Project), projects)
 
 	if h.dict != nil {
-		data.LangOptions, err = h.dict.ListDictOptions(c.Request().Context(), "language")
+		data.LangOptions, err = h.dict.ListDictOptions(c.Context(), "language")
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +82,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 	if data.Selected == "" {
 		return data, nil
 	}
-	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: data.Selected})
+	project, err := h.projects.Detail(c.Context(), &projectcontract.DetailReq{ID: data.Selected})
 	if err != nil {
 		return nil, err
 	}
@@ -147,33 +147,33 @@ func langURLOffWarning(mode string, rows []projectdto.LocaleRowResp) bool {
 	return enabled > 1
 }
 
-func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) (web.Result, error) {
+func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) error {
 	form, err := binding.Form[projectdto.SiteSettingsForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	form.ProjectID = strings.TrimSpace(form.ProjectID)
-	changed, err := projectservice.SaveSiteSettings(c.Request().Context(), h.projects, form)
+	changed, err := projectservice.SaveSiteSettings(c.Context(), h.projects, form)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), form.ProjectID, changed)
-	return web.SuccessMessage(siteSettingsSavedMsg.Key, siteSettingsSavedMsg.Fallback), nil
+	h.markPagesStaleForSiteSettingsChange(c.Context(), form.ProjectID, changed)
+	return nil
 }
 
 // SaveSiteScripts 保存站点自定义 Head / Body 脚本（独立高权限写端点）。
-func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) (web.Result, error) {
+func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) error {
 	form, err := binding.Form[projectdto.SiteScriptsForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	changed, err := h.projects.UpdateScripts(ctx, form)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	h.markPagesStaleForSiteSettingsChange(ctx, form.ProjectID, changed)
-	return web.SuccessMessage(siteSettingsSavedMsg.Key, siteSettingsSavedMsg.Fallback), nil
+	return nil
 }
 
 func (h *siteSettingsAdminHandle) markPagesStaleForSiteSettingsChange(ctx context.Context, projectID string, changed bool) {
@@ -193,7 +193,7 @@ func (h *siteSettingsAdminHandle) markI18nStaleForProject(ctx context.Context, p
 }
 
 func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) ([]projectdto.LocaleRowResp, error) {
-	rows, err := h.projects.ListLocales(c.Request().Context(), projectID)
+	rows, err := h.projects.ListLocales(c.Context(), projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +203,7 @@ func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) ([]
 			langs = append(langs, r.Lang)
 		}
 	}
-	impacts, err := h.localeImpactsOf(c.Request().Context(), projectID, langs)
+	impacts, err := h.localeImpactsOf(c.Context(), projectID, langs)
 	if err != nil {
 		return nil, err
 	}
@@ -287,8 +287,7 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (any, error) {
 				langs = append(langs, r.Lang)
 			}
 		}
-		ctx := c.Request().Context()
-		impacts, err := h.localeImpactsOf(ctx, projectID, langs)
+		impacts, err := h.localeImpactsOf(c.Context(), projectID, langs)
 		if err != nil {
 			return nil, err
 		}
@@ -299,17 +298,17 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (any, error) {
 	return &projectdto.LocaleRowsView{Locales: rows}, nil
 }
 
-func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) (web.Result, error) {
+func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) error {
 	form, err := binding.Form[projectdto.LocalesForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
-		return nil, facing.WithFallback(projectenums.Err(projectenums.ErrProjectRequired), "请先选择要操作的站点工程")
+		return facing.WithFallback(projectenums.Err(projectenums.ErrProjectRequired), "请先选择要操作的站点工程")
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	before, beforeErr := h.projects.ListLocales(ctx, projectID)
 	if beforeErr != nil {
 		logger.Scene("settings").With("project", projectID).Error(beforeErr, "读取语言清单失败，按已变更处理")
@@ -345,13 +344,13 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) (web.Result, error
 	after, err := h.projects.SaveLocales(ctx, req)
 	if err != nil {
 		logger.Scene("settings").With("project", projectID).Error(err, "保存语言清单失败")
-		return nil, saveSiteLocalesErr(err)
+		return saveSiteLocalesErr(err)
 	}
 	modeChanged := modeRaw != "" && (beforeModeErr != nil || strings.TrimSpace(beforeMode) != modeRaw)
 	if beforeErr != nil || !localesEqual(before, after) || modeChanged {
 		h.markPagesStaleForLocaleChange(ctx, projectID, true)
 	}
-	return web.SuccessMessage(localesSavedMsg.Key, localesSavedMsg.Fallback), nil
+	return nil
 }
 
 func saveSiteLocalesErr(err error) error {
@@ -401,11 +400,3 @@ func localesEqual(a, b []projectdto.LocaleResp) bool {
 	}
 	return true
 }
-
-var (
-	siteSettingsSavedMsg = facing.Msg{Key: projectenums.MsgSiteSettingsSaved, Fallback: "站点设置已保存"}
-
-	localesSavedMsg = facing.Msg{Key: projectenums.SiteLocalesSaved, Fallback: siteLocalesSavedFallback}
-
-	themeSettingsSavedMsg = facing.Msg{Key: projectenums.ThemeSettingsOKSaved, Fallback: themeSettingsSavedTextFallback}
-)
