@@ -2,7 +2,6 @@ package membershipdto
 
 import (
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -64,10 +63,6 @@ type MembershipTiersPageResp struct {
 
 	KindFreeShippingValue string
 	KindDiscountValue     string
-
-	LoadErr facing.Fact
-
-	LoadFailed bool
 }
 
 // MembershipTierFormDrawerResp 是会员等级新建/编辑抽屉的渲染数据。
@@ -96,9 +91,6 @@ type MembershipAssignmentsPageResp struct {
 	Total int64
 
 	SourceManual string
-
-	LoadErr    facing.Fact
-	LoadFailed bool
 
 	RecalcAvailable bool
 	Pagination      pagination.Page

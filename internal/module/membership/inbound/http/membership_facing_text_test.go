@@ -2,7 +2,6 @@ package membershiphttp
 
 import (
 	"context"
-	"go_wp/pkg/web/webtest"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +14,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/jsonx"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -57,13 +55,6 @@ var membershipFacingInjectedEntries = map[string]map[string]string{
 	membershipenums.ErrTierNameTaken:      {"zh-CN": "等级名已被占用", "en-US": "EN-NAME-TAKEN"},
 	membershipenums.ErrDefaultTierMissing: {"zh-CN": "该工程没有默认等级", "en-US": "EN-NO-DEFAULT-TIER"},
 	"ErrMbrInternal":                      {"zh-CN": "服务内部错误", "en-US": "EN-INTERNAL"},
-}
-
-func membershipFacingCtx(t *testing.T, lang string) *web.Ctx {
-	t.Helper()
-	c := webtest.Context(nil, httptest.NewRecorder())
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/api/membership/tiers?lang="+lang, nil))
-	return c
 }
 
 func membershipJSONRecorder(t *testing.T, lang string, err error) (int, string) {
@@ -128,25 +119,6 @@ func TestMembershipJSONInternalErrorUsesFacingKey(t *testing.T) {
 	}
 	if msg == "" || strings.Contains(msg, "membership_tiers") || strings.Contains(msg, "pq:") {
 		t.Errorf("message = %q，期望归口词条（不泄漏原文）", msg)
-	}
-}
-
-func TestMembershipTextGivesLocalizedSentence(t *testing.T) {
-	i18n.InjectForTest(membershipFacingInjectedEntries, nil)
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	for _, tc := range []struct{ lang, want string }{{"zh-CN", "该工程没有默认等级：p-1"}, {"en-US", "EN-NO-DEFAULT-TIER: p-1"}} {
-		fact := pageview.PageErrorFact(membershipFacingCtx(t, tc.lang), membershipErrScene, membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, "p-1"))
-		body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{"lang": tc.lang, "LoadErr": fact}))
-		if !strings.Contains(body, tc.want) {
-			t.Errorf("%s 未显示 %q", tc.lang, tc.want)
-		}
-	}
-}
-func TestMembershipTextInternalErrorStaysGeneric(t *testing.T) {
-	fact := pageview.PageErrorFact(membershipFacingCtx(t, "zh-CN"), membershipErrScene, errString("pq: secret"))
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{"LoadErr": fact}))
-	if strings.Contains(body, "secret") || !strings.Contains(body, response.InternalFallback) {
-		t.Errorf("内部错误未归口")
 	}
 }
 

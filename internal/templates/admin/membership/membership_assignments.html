@@ -19,8 +19,6 @@
 <div class="stack">
     <noscript><p class="form-hint" t="mbrWriteNoJs">本页的写操作需要 JavaScript，请开启 JavaScript 后重试。</p></noscript>
 
-    <p x-if=".LoadFailed" class="badge badge-warning" role="alert" t="mbrLoadFailed">工程列表没读出来，本页数据未加载，请稍后重试。</p>
-    {{if .LoadErr.Key}}{{include "components/load_error.html" .LoadErr}}{{end}}
     <p x-if="!.RecalcAvailable" class="badge" role="status" t="mbrAsnRecalcNA">自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。</p>
 
     {* ===== 筛选 ===== *}
