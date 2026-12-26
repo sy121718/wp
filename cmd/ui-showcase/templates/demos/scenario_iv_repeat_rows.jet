@@ -3,15 +3,8 @@
         <div class="repeat-row" data-order-line>
             <span class="repeat-row-index" data-order-line-index>1</span>
             <div class="repeat-row-fields">
-                <div class="form-field">
-                    <label class="form-label" for="sc-rep-sku">{{t("scIvSkuLabel", "SKU 编码")}}</label>
-                    <input id="sc-rep-sku" name="sku" type="text" class="form-input" value="SKU-A01" aria-describedby="sc-rep-hint">
-                    <span id="sc-rep-hint" class="hint">{{t("scIvSkuHint", "克隆后自动重写唯一 ID")}}</span>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sc-rep-qty">{{t("scIvQtyLabel", "数量")}}</label>
-                    <input id="sc-rep-qty" name="qty" type="number" class="form-input" value="2" min="1" step="1">
-                </div>
+                <input x-field t:label="scIvSkuLabel|SKU 编码" t:help="scIvSkuHint|克隆后自动重写唯一 ID" id="sc-rep-sku" name="sku" type="text" class="form-input" value="SKU-A01">
+                <input x-field t:label="scIvQtyLabel|数量" id="sc-rep-qty" name="qty" type="number" class="form-input" value="2" min="1" step="1">
             </div>
             <div class="repeat-row-actions">
                 <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up">{{t("scIvMoveUp", "上移")}}</button>
@@ -24,15 +17,8 @@
         <div class="repeat-row" data-order-line>
             <span class="repeat-row-index" data-order-line-index>1</span>
             <div class="repeat-row-fields">
-                <div class="form-field">
-                    <label class="form-label" for="sc-rep-sku">{{t("scIvSkuLabel", "SKU 编码")}}</label>
-                    <input id="sc-rep-sku" name="sku" type="text" class="form-input" value="SKU-NEW" aria-describedby="sc-rep-hint">
-                    <span id="sc-rep-hint" class="hint">{{t("scIvSkuHint", "克隆后自动重写唯一 ID")}}</span>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sc-rep-qty">{{t("scIvQtyLabel", "数量")}}</label>
-                    <input id="sc-rep-qty" name="qty" type="number" class="form-input" value="1" min="1" step="1">
-                </div>
+                <input x-field t:label="scIvSkuLabel|SKU 编码" t:help="scIvSkuHint|克隆后自动重写唯一 ID" id="sc-rep-sku" name="sku" type="text" class="form-input" value="SKU-NEW">
+                <input x-field t:label="scIvQtyLabel|数量" id="sc-rep-qty" name="qty" type="number" class="form-input" value="1" min="1" step="1">
             </div>
             <div class="repeat-row-actions">
                 <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up">{{t("scIvMoveUp", "上移")}}</button>

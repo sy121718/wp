@@ -17,7 +17,7 @@
     <button type="button" class="btn btn-sm btn-ghost" data-confirm='{{t("scConfirmMsg", "确认执行此演示操作？（点击取消应零提交）")}}' id="sc-confirm-cancel-btn">{{t("scConfirmBtn", "触发取消确认")}}</button>
 </div>
 
-{{include "/admin/partials/pagination.html" map("Present", true, "Page", .Pagination, "ReqPath", .ReqPath, "PageParam", "page", "LimitParam", "")}}
+<nav x-pagination :page=".Pagination" :path=".ReqPath" limit-param=""></nav>
 
 <div x-empty>
     <p class="empty-title">{{t("scEmptyTitle", "暂无匹配的演示记录")}}</p>

@@ -28,7 +28,7 @@ func TestPrepareInjectsShellFactsWithRealPipeline(t *testing.T) {
 	engine := web.New(nil)
 
 	loader := jet.NewInMemLoader()
-	loader.Set("probe.html", `{{ .["NavItems"] }}|{{if isset(.NavItems) && len(.NavItems) > 0}}true{{else}}false{{end}}|{{ .["SidebarPinned"] }}|{{ .["csrf_token"] }}`)
+	loader.Set("probe.html", `{{ .["NavItems"] }}|{{if len(.NavItems) > 0}}true{{else}}false{{end}}|{{ .["SidebarPinned"] }}|{{ .["csrf_token"] }}`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
 	engine.GET("/admin/products", func(c *web.Ctx) {

@@ -359,3 +359,22 @@ func dashName(name string) string {
 	}
 	return b.String()
 }
+
+func TestMemoryCategorySelectionInEditorAndFilter(t *testing.T) {
+	data := groupDData(map[string]any{
+		"Query":        map[string]any{"Panel": "memory", "ProjectID": "", "SiteID": "", "Search": "", "Category": "experience"},
+		"Paging":       map[string]any{"Page": 1, "HasPagination": false},
+		"MemoryAction": "pause",
+		"Memories":     []any{},
+	})
+	out := renderAdminPage(t, "ai/drawers/manage.html", data)
+	for id, options := range map[string]int{"aim-category-new": 3, "aim-filter-category": 4} {
+		field := regexp.MustCompile(`(?s)<select [^>]*id="` + id + `"[^>]*>.*?</select>`).FindString(out)
+		if strings.Count(field, "<option ") != options || strings.Count(field, " selected") != 1 || !strings.Contains(field, `value="experience" selected`) {
+			t.Errorf("选项或已选类别错误 %s %s", id, field)
+		}
+	}
+	if !strings.Contains(out, `for="aim-category-new"`) {
+		t.Error("记忆编辑的类别字段失去关联标签")
+	}
+}
