@@ -6,18 +6,12 @@
 {{canPublish := canAccess("/api/page/publish", "POST")}}
 {{canEdit := canAccess("/api/page/draft/save", "POST")}}
 {{canViewDetail := canAccess("/api/page/detail")}}
-{{canBulk := canPublish && .Available && .Total > 0}}
+{{canBulk := canPublish && .Total > 0}}
 {{hasActions := canPublish || canEdit}}
 {{selectedProj := .SelectedProject ?? ""}}
 {{filterKW := .FilterKeyword ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-
-    {{if !.Available}}
-    <div x-alert tone="warning" live="polite"><p t="pgImpactUnavail">本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。</p></div>
-    {{else if .Total == 0}}
-    <p class="stat-note" t="pgImpactNone">当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。</p>
-    {{end}}
 
     {{if isset(.Projects) && len(.Projects) > 0}}
     <section x-list-filter>
@@ -39,7 +33,7 @@
     <section x-list-card :title='sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total)'>
     <template x-slot="actions">
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}" t="pgListListHead">页面列表</a>
-        {{if canPublish && .Available && .Total > 0}}
+        {{if canPublish && .Total > 0}}
         <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden t:data-confirm="pgStaleAllAsk|立即重建当前筛选范围内全部待重建页面？" t="pgStaleAllBtn">全部重建</button>
         {{end}}
     </template>
@@ -60,11 +54,7 @@
 
                 {{if len(.Rows) == 0}}
                 <tr><td x-empty-cell>
-                    {{if .Available}}
                     {{emptyState(t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
-                    {{else}}
-                    <p class="stat-note" role="status" t="pgImpactNAShort">清单本次不可用，上方提示说明了原因。</p>
-                    {{end}}
                 </td></tr>
                 {{else}}
                 <tr x-for="p in .Rows">
@@ -94,7 +84,7 @@
         <p x-if=".Truncated" class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
     </section>
 
-    {{if canPublish && .Available && .Total > 0}}
+    {{if canPublish && .Total > 0}}
     <form data-write id="stale-rebuild-all" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="all" value="1">

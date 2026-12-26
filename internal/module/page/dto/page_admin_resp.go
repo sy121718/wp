@@ -26,8 +26,6 @@ type PagesPageResp struct {
 
 	Blueprints []BlueprintOption
 
-	Err facing.Msg
-
 	ReceiptPending int64
 	ReceiptOldest  string
 
@@ -110,15 +108,12 @@ type PageDetailPageResp struct {
 
 	Publications []PagePublicationResp
 	LangStates   []PageLangResp
-
-	Err facing.Msg
 }
 
 // PagesStalePageResp 是全站待重建清单整页的渲染事实。
 type PagesStalePageResp struct {
 	Title string `view:"title"`
 
-	Available       bool
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	FilterKeyword   string
@@ -191,8 +186,6 @@ type PageListStateOptionResp struct {
 // PageHistoryListResp 是工作台修订历史片段的数据。
 type PageHistoryListResp struct {
 	Revisions []HistoryRowResp
-
-	Error facing.Msg
 }
 
 // HistoryRowResp 是修订历史的一行事实。
@@ -223,12 +216,6 @@ type PageLangResp struct {
 
 // RedirectPageResp 是重定向管理页的渲染事实；文案由模板取词。
 type RedirectPageResp struct {
-	ErrKey string
-
-	CreateSource string
-	CreateTarget string
-	CreateFailed bool
-
 	Projects        []RedirectProjectOptionResp
 	Sites           []projectcontract.SiteResp
 	SelectedProject string
@@ -345,12 +332,9 @@ type TranslationGroupResp struct {
 
 // TranslationMissPageResp 是内容缺译报告页的渲染事实。
 type TranslationMissPageResp struct {
-	CSRFToken       string
-	Projects        any
+	Projects        []projectcontract.ProjectResp
 	SelectedProject string
-	Rows            any
-
-	Err facing.Msg
+	Rows            []TranslationMissResp
 }
 
 // TranslationErrorsResp 是译文保存的逐行失败片段数据。

@@ -2,6 +2,8 @@ package pagehttp
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
@@ -77,7 +79,7 @@ func TestRedirectCreatePageFailureRendersError(t *testing.T) {
 	if rec.Header().Get("X-UI-Action") != "1" {
 		t.Fatalf("业务失败应走统一 Action 出口：status=%d body=%s", rec.Code, body)
 	}
-	if rec.Code < http.StatusBadRequest || !strings.Contains(body, `"code":400`) {
+	if rec.Code != http.StatusConflict || !strings.Contains(body, `"code":409`) {
 		t.Fatalf("业务失败应返回错误状态与 JSON：%d %s", rec.Code, body)
 	}
 	if strings.Contains(body, "ErrRedirTaken") || strings.Contains(body, "admin.redirect.err") {
@@ -97,5 +99,29 @@ func TestRedirectDrawerRejectsAmbiguousPath(t *testing.T) {
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-redirects/form?project=p1&path=/old", nil))
 	if rec.Code != http.StatusBadRequest && rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("未拒绝双站同路径编辑请求，得到 %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestRedirectCreatePreservesFailures(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		err    error
+		status int
+	}{
+		{"目标不存在", pageservice.ErrRedirectNotFound, http.StatusNotFound},
+		{"依赖不可用", pageservice.ErrRedirectUnavailable, http.StatusServiceUnavailable},
+		{"内部失败", errors.New("private SQLSTATE 42P01"), http.StatusInternalServerError},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			router := newPageErrEngine(t)
+			router.POST("/admin/page-redirects/create", NewHandle(&redirectCreateStub{createErr: tc.err}).RedirectCreatePage)
+			req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader("project=p1&sourcePath=/old&targetPath=/next"))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != tc.status || rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), fmt.Sprintf(`"code":%d`, tc.status)) || strings.Contains(rec.Body.String(), "SQLSTATE") {
+				t.Fatalf("写入失败应保留错误状态，实际 %d %s", rec.Code, rec.Body.String())
+			}
+		})
 	}
 }

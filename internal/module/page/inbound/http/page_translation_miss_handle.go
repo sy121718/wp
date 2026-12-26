@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strings"
 
-	"go_wp/internal/middleware/builtin"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -15,10 +14,8 @@ import (
 	"go_wp/pkg/web"
 )
 
-// PageTranslationMissesTemplate 是内容缺译报告整页模板。
 // errPagesServiceMissing 表示页面服务未装配（装配缺陷，不是用户输入问题）。
 var errPagesServiceMissing = errors.New("pages service 未装配")
-
 
 // pageOf 读页面明细（含所属工程）。
 func (h *pagesAdminHandle) pageOf(c *web.Ctx, pageID string) (*pagecontract.PageResp, error) {
@@ -49,29 +46,30 @@ func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) (any, error) {
 		return nil, pageInvalidParamErr()
 	}
 
-	projectID, rows, errFact := h.translationMissFacts(c, filter.Project)
-	view := h.translationMissPageData(c, projectID, rows, errFact)
-
-	return view, nil
-}
-
-// translationMissFacts 解析工程并取出缺译行；工程缺失时给界面事实，不报错。
-func (h *pagesAdminHandle) translationMissFacts(c *web.Ctx, projectFilter string) (string, []pagedto.TranslationMissResp, pageMsg) {
-	projectID := strings.TrimSpace(projectFilter)
-	if projectID == "" && h.projects != nil {
-		if list, lerr := h.projects.List(c.Request().Context()); lerr == nil && len(list) == 1 {
-			projectID = list[0].ID
+	ctx := c.Request().Context()
+	projectID := strings.TrimSpace(filter.Project)
+	var projects []projectdto.ProjectResp
+	if h.projects != nil {
+		projects, err = h.projects.List(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if projectID == "" && len(projects) == 1 {
+			projectID = projects[0].ID
 		}
 	}
+	view := &pagedto.TranslationMissPageResp{Projects: projects, SelectedProject: projectID, Rows: []pagedto.TranslationMissResp{}}
 	if projectID == "" {
-		return "", nil, pageMsg{Key: pageenums.MsgTrProjNeeded,
-			Fallback: "请先选择站点工程：缺译报告按工程统计"}
+		return view, nil
 	}
-	list, err := h.pages.UntranslatedPageLangs(c.Request().Context(), projectID)
+	if h.pages == nil {
+		return nil, errPagesServiceMissing
+	}
+	view.Rows, err = h.pages.UntranslatedPageLangs(ctx, projectID)
 	if err != nil {
-		return projectID, nil, pageErrMsg(c, err)
+		return nil, err
 	}
-	return projectID, list, pageMsg{}
+	return view, nil
 }
 
 func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) (web.Result, error) {
@@ -82,29 +80,8 @@ func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) (web.Result, error)
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
 	if _, err := h.pages.ExcludePageLang(c.Request().Context(), pageID, lang); err != nil {
-		return nil, pageMsgErr(pageErrMsg(c, err))
+		return nil, err
 	}
 	return web.SuccessMessage(pageenums.TranslationMissCanceled,
 		"已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里"), nil
-}
-
-func (h *pagesAdminHandle) translationMissPageData(c *web.Ctx, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *pagedto.TranslationMissPageResp {
-	token, terr := builtin.EnsureCSRFToken(c)
-	if terr != nil {
-		token = ""
-	}
-
-	projects := []projectdto.ProjectResp{}
-	if h.projects != nil {
-		if list, lerr := h.projects.List(c.Request().Context()); lerr == nil {
-			projects = list
-		}
-	}
-	return &pagedto.TranslationMissPageResp{
-		CSRFToken:       token,
-		Projects:        projects,
-		SelectedProject: projectID,
-		Rows:            rows,
-		Err:             errFact,
-	}
 }

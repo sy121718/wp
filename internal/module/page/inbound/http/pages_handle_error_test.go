@@ -55,3 +55,33 @@ func TestRedirectPageLoadFailureReturnsJSON(t *testing.T) {
 		t.Errorf("内部错误原文漏进了响应：%s", body)
 	}
 }
+
+type missingTranslationsFailure struct {
+	pagecontract.PageService
+}
+
+func (missingTranslationsFailure) UntranslatedPageLangs(context.Context, string) ([]pagedto.TranslationMissResp, error) {
+	return nil, errors.New("private SQLSTATE 42P01")
+}
+
+func TestTranslationMissesPagePreservesFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		h     *pagesAdminHandle
+		query string
+	}{
+		{"工程列表", &pagesAdminHandle{projects: failingProjectList{err: errors.New("private SQLSTATE 42P01")}}, ""},
+		{"缺译列表", &pagesAdminHandle{pages: missingTranslationsFailure{}}, "?project=p1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			router := newPageErrEngine(t)
+			router.GET("/admin/page-translation-misses", tc.h.TranslationMissesPage).Page("admin/page/page_translation_misses.html")
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-translation-misses"+tc.query, nil))
+			body := rec.Body.String()
+			if rec.Code != http.StatusInternalServerError || !strings.Contains(body, "</html>") || strings.Contains(body, "SQLSTATE") || strings.Contains(body, "请先选择站点工程") || strings.Contains(body, "没有缺译的页面") {
+				t.Fatalf("缺译报告读取失败应返回脱敏 500，实际 %d %s", rec.Code, body)
+			}
+		})
+	}
+}

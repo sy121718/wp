@@ -20,6 +20,8 @@ import (
 	"testing"
 )
 
+func pageMsgText(c *web.Ctx, m pageMsg) string { return response.MsgText(c, m) }
+
 func pageErrCtx(t *testing.T, rawErr string) *web.Ctx {
 	t.Helper()
 	return pageQueryCtx(t, "err", rawErr)
@@ -231,7 +233,7 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 	}
 }
 
-func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
+func TestPagesListReturns500OnProjectLoadFailure(t *testing.T) {
 	router := web.New(nil)
 	view.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
@@ -245,8 +247,8 @@ func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/test/pages", nil))
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("装载失败应降级渲染（HTTP 200 + 页壳），实际 %d，body=%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("装载失败应返回 HTTP 500，实际 %d，body=%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "</html>") {

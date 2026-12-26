@@ -22,7 +22,7 @@
       "key": "ErrBlueprintNA",
       "value": "蓝图能力未接入，暂时无法从蓝图创建页面",
       "scope": "response",
-      "httpCode": 500,
+      "httpCode": 503,
       "category": "page",
       "remark": "internal/module/page/enums/page_enums.go: ErrBlueprintUnavailable 此前无 zh-CN / en-US 词条"
     },
@@ -30,7 +30,7 @@
       "key": "ErrDraftClash",
       "value": "草稿版本已更新，请刷新后重试",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 409,
       "category": "error",
       "remark": "internal/module/page/enums/page_enums.go"
     },
@@ -102,7 +102,7 @@
       "key": "ErrNoStagedArtf",
       "value": "无暂存产物，请先构建",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 409,
       "category": "error",
       "remark": "internal/module/page/enums/page_enums.go"
     },
@@ -142,7 +142,7 @@
       "key": "ErrPathOccupied",
       "value": "页面访问路径已被占用",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 409,
       "category": "error",
       "remark": "internal/module/page/enums/page_enums.go"
     },
@@ -158,7 +158,7 @@
       "key": "ErrRebuildNeed",
       "value": "草稿已变更，请重新构建后再发布",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 409,
       "category": "error",
       "remark": "internal/module/page/enums/page_enums.go"
     },
@@ -206,7 +206,7 @@
       "key": "ErrRedirectLoop",
       "value": "该重定向会形成循环跳转，已拒绝",
       "scope": "response",
-      "httpCode": 409,
+      "httpCode": 400,
       "category": "page",
       "remark": "internal/module/page/enums/page_enums.go: ErrRedirectLoop 此前无 zh-CN / en-US 词条"
     },
@@ -214,7 +214,7 @@
       "key": "ErrRedirectNA",
       "value": "重定向能力未接入，暂时无法管理重定向",
       "scope": "response",
-      "httpCode": 500,
+      "httpCode": 503,
       "category": "page",
       "remark": "internal/module/page/enums/page_enums.go: ErrRedirectUnavailable 此前无 zh-CN / en-US 词条"
     },
@@ -222,7 +222,7 @@
       "key": "ErrRevertNoTgt",
       "value": "回滚目标产物不存在",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 404,
       "category": "error",
       "remark": "internal/module/page/enums/page_enums.go"
     },

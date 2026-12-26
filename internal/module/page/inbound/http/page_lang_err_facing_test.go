@@ -61,7 +61,7 @@ func TestPageLangSentinelsCarryTheirOwnFacingText(t *testing.T) {
 				t.Fatalf("%v 没被判定成业务错误", tc.err)
 			}
 
-			msg := pageErrMsg(c, tc.err)
+			msg := fact
 			if msg.Key != tc.key {
 				t.Errorf("Key = %q，want %q", msg.Key, tc.key)
 			}
@@ -72,7 +72,7 @@ func TestPageLangSentinelsCarryTheirOwnFacingText(t *testing.T) {
 				t.Errorf("业务错误的 Fallback 应为空串（文案归词库），实际 %q", msg.Fallback)
 			}
 
-			if text := response.MsgText(c, msg); !strings.Contains(text, tc.text) {
+			if text := response.ResolveFailure(c, 400, pageErrScene, tc.err).Message; !strings.Contains(text, tc.text) {
 				t.Errorf("出口文案 = %q，不含 %q", text, tc.text)
 			}
 		})

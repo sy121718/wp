@@ -59,15 +59,35 @@ func TestPageCreateFromBlueprint(t *testing.T) {
 	}
 }
 
-func TestPageCreateWithoutBlueprintRejectsEmptyDocument(t *testing.T) {
+func TestPageCreateWithoutBlueprintInitializesBlankDocument(t *testing.T) {
 	db, pageSvc, projectID := newPageService(t)
 	ctx := context.Background()
-
-	if _, err := pageSvc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
-		DraftPath: "/no-doc",
-	}); err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidParam) {
-		t.Fatalf("既无文档也无蓝图时应返回 %s，实际: %v", pageenums.ErrInvalidParam, err)
+	req := &pagedto.CreateReq{
+		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/no-doc",
+	}
+	created, err := pageSvc.Create(ctx, req)
+	if err != nil {
+		t.Fatalf("未传蓝图和文档时应初始化空白画布，得到 %v", err)
+	}
+	detail, err := pageSvc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: created.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Settings struct {
+			Layout struct {
+				Mode string `json:"mode"`
+			} `json:"layout"`
+		} `json:"settings"`
+		Root []json.RawMessage `json:"root"`
+	}
+	if err := json.Unmarshal(detail.DraftDocument, &doc); err != nil || doc.Settings.Layout.Mode != "full" || doc.Root == nil || len(doc.Root) != 0 || detail.DraftVersion != 1 {
+		t.Fatalf("初始版本或空白画布不正确，版本 %d，文档 %s，错误 %v", detail.DraftVersion, detail.DraftDocument, err)
+	}
+	req.DraftPath = "/invalid-doc"
+	req.DraftDocument = json.RawMessage("{")
+	if _, err := pageSvc.Create(ctx, req); err == nil || !strings.Contains(err.Error(), pageenums.ErrInvalidDocument) {
+		t.Fatalf("显式传入损坏文档必须拒绝，得到 %v", err)
 	}
 }
 

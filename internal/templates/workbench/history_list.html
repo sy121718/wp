@@ -2,9 +2,7 @@
 {* 修订历史列表，按服务端提供的版本与路径展示。 *}
 
 
-{{if .Error.Key != "" || .Error.Fallback != ""}}
-<p class="wb-empty">{{t(.Error.Key, .Error.Fallback, .Error.Args)}}</p>
-{{else if len(.Revisions) == 0}}
+{{if len(.Revisions) == 0}}
 <p class="wb-empty">{{t("wbHistoryEmpty", "还没有修订历史。每次保存草稿都会生成一条快照。")}}</p>
 {{else}}
 {{range _, r := .Revisions}}

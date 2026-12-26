@@ -13,7 +13,6 @@
 {{canBulk := canDelete && (selectedSiteID != "" || (isset(.Sites) && len(.Sites) == 1))}}
 {{createURL := queryURL("/admin/page-redirects/form", "project", selectedProject)}}
 {{if selectedSiteID != ""}}{{createURL = queryURL(createURL, "siteId", selectedSiteID)}}{{end}}
-{{errKey := .ErrKey}}
 {{projects := .Projects}}
 {{items := .Items}}
 {{filterKW := .FilterKeyword ?? ""}}
@@ -22,9 +21,6 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
-    {{if errKey != ""}}
-    <div x-alert tone="danger" live="assertive"><p>{{t(errKey, "操作未完成")}}</p></div>
-    {{end}}
     {{if len(projects) == 0}}
     <div x-alert tone="warning"><p t="redirNoProject">还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。</p></div>
     {{end}}

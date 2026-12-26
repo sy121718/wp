@@ -25,10 +25,6 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
-    {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <div x-alert tone="warning" live="assertive"><p>{{t("pgListLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
-    {{end}}{{end}}
-
     {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
     {{if isset(.ReceiptKnown) && .ReceiptKnown}}{{if .ReceiptAlert}}
     <div x-alert tone="warning" live="polite"><p>
@@ -131,12 +127,7 @@
                         </div>
                         {{else}}
                         <p class="empty-title" t="pgListEmptyTtl">还没有页面</p>
-                        {{if len(.Projects) == 0}}
-                        {{if !isset(.Err) || (.Err.Key == "" && .Err.Fallback == "")}}
-                        <div x-if="canCreateProject" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
-                        {{end}}
-                        {{else}}
-                        {{end}}
+                        <div x-if="len(.Projects) == 0 && canCreateProject" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
                         {{end}}
                     </div>
                 </td></tr>

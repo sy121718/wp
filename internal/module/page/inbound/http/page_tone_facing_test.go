@@ -1,9 +1,6 @@
 package pagehttp
 
 import (
-	"go_wp/pkg/web/webtest"
-	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"testing"
 
@@ -11,11 +8,10 @@ import (
 )
 
 func TestRedirectPageDataCarriesCountsNotTones(t *testing.T) {
-	c := webtest.Context(nil, httptest.NewRecorder())
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/page/redirect", nil))
-
-	data := redirectPageData(c, nil, "")
-
+	data := redirectPageData(&pagedto.RedirectListResp{MultiHopCount: 3, LoopCount: 2}, &pagedto.RedirectListReq{})
+	if data.MultiHopCount != 3 || data.LoopCount != 2 {
+		t.Fatal("重定向列表丢失计数事实")
+	}
 	typ := reflect.TypeOf(*data)
 	for _, field := range []string{"MultiHopCount", "LoopCount"} {
 		if _, ok := typ.FieldByName(field); !ok {

@@ -12,7 +12,6 @@
 {{hasActions := canTranslate || canCancel}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    <div x-if='.Err.Key != "" || .Err.Fallback != ""' x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
 
     {{if len(.Projects) > 1}}
     <section x-list-filter>
@@ -38,7 +37,9 @@
     <th t="pgMissColMisses">缺失情况</th>
 </template>
 
-                {{if len(.Rows) == 0}}
+                {{if !projectID}}
+                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="MsgTrProjNeeded">请先选择站点工程：缺译报告按工程统计</p></div></td></tr>
+                {{else if len(.Rows) == 0}}
                 <tr>
                     <td x-empty-cell><div x-empty><p class="empty-title" t="pgMissEmpty">没有缺译的页面：所有已产出的语言都取到了译文。</p></div></td>
                 </tr>

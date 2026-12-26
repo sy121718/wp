@@ -1,16 +1,13 @@
 package pagehttp
 
 import (
-	"errors"
 	"strings"
 
-	"go_wp/internal/middleware/builtin"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
 
@@ -27,7 +24,7 @@ func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return redirectPageDataWithFilter(c, res, filter, ""), nil
+	return redirectPageData(res, filter), nil
 }
 
 // RedirectNewPage 渲染重定向新建页：工程上下文来自列表筛选。
@@ -125,23 +122,17 @@ func (h *Handle) RedirectCreatePage(c *web.Ctx) error {
 		return pageInvalidParamErr()
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.CreateRedirect(ctx, req)
-	if err != nil {
-		return pageMsgErr(redirectErrMsg(redirectErrKey(err)))
-	}
-
-	return nil
+	_, err = h.svc.CreateRedirect(c.Request().Context(), req)
+	return err
 }
 
 func (h *Handle) RedirectCreate(c *web.Ctx) (web.Result, error) {
 	req, bindErr := binding.Form[pagedto.RedirectCreateReq](c)
 	if bindErr != nil {
-		return nil, pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return nil, pageInvalidParamErr()
 	}
 	if _, err := h.svc.CreateRedirect(c.Request().Context(), req); err != nil {
-		return nil, pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+		return nil, err
 	}
 	msg := redirectOkMsg(pageenums.RedirectResultCreated)
 	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
@@ -151,10 +142,10 @@ func (h *Handle) RedirectCreate(c *web.Ctx) (web.Result, error) {
 func (h *Handle) RedirectUpdate(c *web.Ctx) (web.Result, error) {
 	req, bindErr := binding.Form[pagedto.RedirectUpdateReq](c)
 	if bindErr != nil {
-		return nil, pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return nil, pageInvalidParamErr()
 	}
 	if _, err := h.svc.UpdateRedirect(c.Request().Context(), req); err != nil {
-		return nil, pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+		return nil, err
 	}
 	msg := redirectOkMsg(pageenums.RedirectResultCreated)
 	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
@@ -164,14 +155,14 @@ func (h *Handle) RedirectUpdate(c *web.Ctx) (web.Result, error) {
 func (h *Handle) RedirectToggle(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectToggleReq](c)
 	if bindErr != nil {
-		return pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return pageInvalidParamErr()
 	}
 
 	ctx := c.Request().Context()
 
 	_, err := h.svc.ToggleRedirect(ctx, req)
 	if err != nil {
-		return pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+		return err
 	}
 
 	return nil
@@ -180,10 +171,10 @@ func (h *Handle) RedirectToggle(c *web.Ctx) error {
 func (h *Handle) RedirectDelete(c *web.Ctx) (web.Result, error) {
 	req, bindErr := binding.Form[pagedto.RedirectDeleteReq](c)
 	if bindErr != nil {
-		return nil, pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return nil, pageInvalidParamErr()
 	}
 	if err := h.svc.DeleteRedirect(c.Request().Context(), req); err != nil {
-		return nil, pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+		return nil, err
 	}
 	msg := redirectOkMsg(pageenums.RedirectResultDeleted)
 	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
@@ -192,10 +183,10 @@ func (h *Handle) RedirectDelete(c *web.Ctx) (web.Result, error) {
 func (h *Handle) RedirectMerge(c *web.Ctx) (web.Result, error) {
 	req, bindErr := binding.Form[pagedto.RedirectMergeReq](c)
 	if bindErr != nil {
-		return nil, pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return nil, pageInvalidParamErr()
 	}
 	if _, err := h.svc.MergeRedirectChain(c.Request().Context(), req); err != nil {
-		return nil, pageMsgErr(redirectErrMsg(redirectErrKey(err)))
+		return nil, err
 	}
 	msg := redirectOkMsg(pageenums.RedirectResultMerged)
 	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
@@ -204,7 +195,7 @@ func (h *Handle) RedirectMerge(c *web.Ctx) (web.Result, error) {
 func (h *Handle) RedirectBulkDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[pagedto.RedirectBulkDeleteFormReq](c)
 	if err != nil {
-		return nil, pageMsgErr(redirectErrMsg(pageenums.RedirectErrInvalid))
+		return nil, pageInvalidParamErr()
 	}
 	// 原始路径原样交给 service：规范化、去重、归属复核都归 service，
 	// 要么全成，要么整批拒绝，控制器不统计跳过数。
@@ -218,74 +209,17 @@ func (h *Handle) RedirectBulkDelete(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
 }
 
-func redirectPageDataWithFilter(c *web.Ctx, res *pagedto.RedirectListResp, filter *pagedto.RedirectListReq, errKey string) *pagedto.RedirectPageResp {
-	view := redirectPageData(c, res, errKey)
-	if filter != nil {
-		view.FilterKeyword = strings.TrimSpace(filter.Keyword)
-		view.FilterStatus = strings.TrimSpace(filter.Status)
-		view.FilterEnabled = strings.TrimSpace(filter.Enabled)
+func redirectPageData(res *pagedto.RedirectListResp, filter *pagedto.RedirectListReq) *pagedto.RedirectPageResp {
+	view := &pagedto.RedirectPageResp{
+		Projects: res.Projects, Sites: res.Sites, SelectedSiteID: res.SelectedSiteID, SelectedProject: res.ProjectID,
+		Items: res.Items, Total: res.Total, EffectiveCount: res.EffectiveCount, MultiHopCount: res.MultiHopCount, LoopCount: res.LoopCount,
+		FilterKeyword: strings.TrimSpace(filter.Keyword), FilterStatus: strings.TrimSpace(filter.Status), FilterEnabled: strings.TrimSpace(filter.Enabled),
 	}
 	view.HasFilter = view.ComputeHasFilter()
 	return view
 }
 
-func redirectPageData(c *web.Ctx, res *pagedto.RedirectListResp, errKey string) *pagedto.RedirectPageResp {
-	token, err := builtin.EnsureCSRFToken(c)
-	if err != nil {
-
-		token = ""
-	}
-
-	_ = token
-	view := &pagedto.RedirectPageResp{
-		ErrKey:          errKey,
-		Projects:        []pagedto.RedirectProjectOptionResp{},
-		Items:           []pagedto.RedirectItemResp{},
-		SelectedProject: "",
-	}
-	if res != nil {
-		view.Projects = res.Projects
-		view.Sites, view.SelectedSiteID = res.Sites, res.SelectedSiteID
-		view.SelectedProject = res.ProjectID
-		view.Items = res.Items
-		view.Total = res.Total
-		view.EffectiveCount = res.EffectiveCount
-		view.MultiHopCount = res.MultiHopCount
-		view.LoopCount = res.LoopCount
-	}
-	return view
-}
-
-func redirectErrKey(err error) string {
-	switch {
-	case err == nil:
-		return ""
-	case errors.Is(err, pageservice.ErrRedirectOccupied), errors.Is(err, pageservice.ErrPathOccupied):
-		return pageenums.RedirectErrOccupied
-	case errors.Is(err, pageservice.ErrRedirectTargetMiss):
-		return pageenums.RedirectErrTargetMissing
-	case errors.Is(err, pageservice.ErrRedirectLoop):
-		return pageenums.RedirectErrLoop
-	case errors.Is(err, pageservice.ErrRedirectNotFound):
-		return pageenums.RedirectErrNotFound
-	case errors.Is(err, pageservice.ErrRedirectUnavailable):
-		return pageenums.RedirectErrUnavailable
-	case errors.Is(err, pageservice.ErrInvalidParam), errors.Is(err, pageservice.ErrInvalidPath):
-		return pageenums.RedirectErrInvalid
-	default:
-		logger.Scene("page").Error(err, "重定向操作失败")
-		return pageenums.RedirectErrInternal
-	}
-}
-
 func redirectOkMsg(code string) pageMsg {
 	key, fallback := pageenums.RedirectResultLabel(strings.TrimSpace(code))
 	return pageMsg{Key: key, Fallback: fallback}
-}
-
-func redirectErrMsg(key string) pageMsg {
-	if strings.TrimSpace(key) == "" {
-		return pageMsg{}
-	}
-	return pageMsg{Key: strings.TrimSpace(key), Fallback: "操作未完成"}
 }

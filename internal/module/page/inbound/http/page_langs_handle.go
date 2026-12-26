@@ -6,7 +6,6 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -27,10 +26,10 @@ func (h *pagesAdminHandle) PageLangRepublish(c *web.Ctx) (web.Result, error) {
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
 	if lang == "" {
-		return nil, pageMsgErr(pageErrMsg(c, pageservice.ErrInvalidParam))
+		return nil, pageInvalidParamErr()
 	}
 	if rerr := h.republishLang(c.Request().Context(), pageID, lang); rerr != nil {
-		return nil, pageMsgErr(pageErrMsg(c, rerr))
+		return nil, rerr
 	}
 	return web.SuccessMessage(pageenums.LangRepublished,
 		"已重新发布该语言：产物已上线，切换器 / hreflang / sitemap 同步恢复"), nil
@@ -57,7 +56,7 @@ func (h *pagesAdminHandle) applyPageLangChange(c *web.Ctx, restore bool) (web.Re
 		_, err = h.pages.ExcludePageLang(c.Request().Context(), pageID, lang)
 	}
 	if err != nil {
-		return nil, pageMsgErr(pageErrMsg(c, err))
+		return nil, err
 	}
 	if restore {
 		return web.SuccessMessage(pageenums.LangRestored,

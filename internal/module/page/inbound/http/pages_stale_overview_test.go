@@ -26,6 +26,10 @@ func staleOverviewHandle(t *testing.T, projects []projectcontract.ProjectResp,
 
 func renderStalePage(t *testing.T, h *pagesAdminHandle) *httptest.ResponseRecorder {
 	t.Helper()
+	return stalePageResponse(t, h, http.StatusOK)
+}
+func stalePageResponse(t *testing.T, h *pagesAdminHandle, wantStatus int) *httptest.ResponseRecorder {
+	t.Helper()
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
@@ -36,7 +40,7 @@ func renderStalePage(t *testing.T, h *pagesAdminHandle) *httptest.ResponseRecord
 	}
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages/stale", nil))
-	if rec.Code != http.StatusOK {
+	if rec.Code != wantStatus {
 		t.Fatalf("渲染 /admin/pages/stale 失败：%d，body=%s", rec.Code, rec.Body.String())
 	}
 	return rec
@@ -107,9 +111,12 @@ func TestPagesStaleOverviewEmptyState(t *testing.T) {
 func TestPagesStaleOverviewUnavailableIsNotZeroConclusion(t *testing.T) {
 	raw := `pq: relation "pages" does not exist (SQLSTATE 42P01)`
 	h, _ := staleOverviewHandle(t, twoProjects(), nil, errors.New(raw))
-	body := renderStalePage(t, h).Body.String()
+	if overview := h.staleOverview(t.Context()); overview.Available {
+		t.Error("附属概览失败时必须标明不可用")
+	}
+	body := stalePageResponse(t, h, http.StatusInternalServerError).Body.String()
 
-	if !strings.Contains(body, "本次读不到全站待重建清单") {
+	if !strings.Contains(body, "系统内部错误") {
 		t.Error("取数失败必须显示失败态")
 	}
 	if strings.Contains(body, "当前没有待重建的页面") {
