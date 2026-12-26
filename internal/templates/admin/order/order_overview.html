@@ -26,19 +26,8 @@
         </div>
     </header>
 
-
     <section class="card">
-        {{yield orderSettlementFilter(
-            path="/admin/orders/overview",
-            project=.SelectedProject,
-            projects=.Projects,
-            s=.Settlement,
-            showPayments=true,
-            payments=.PaymentOptions,
-            curPay=.FilterPayment,
-            showSources=true,
-            sources=.SourceOptions,
-            curSrc=.FilterSource)}}
+        {{yield orderSettlementFilter(path="/admin/orders/overview", overview=true)}}
     </section>
 
     {* ===== 工作台快捷卡：待处理订单 / 售后单 / 已完结订单（原订单管理页，按账号权限给出） ===== *}

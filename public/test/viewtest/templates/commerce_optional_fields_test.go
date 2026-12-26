@@ -1,12 +1,14 @@
 package templates
 
 import (
+	"maps"
 	"strings"
 	"testing"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	productdto "go_wp/internal/module/product/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 
 	"golang.org/x/net/html"
 )
@@ -31,6 +33,55 @@ func TestInventoryStockTrackingStates(t *testing.T) {
 	}
 	if peHasAttr(quantities[1], "disabled") || peAttr(quantities[1], "value") != "0" {
 		t.Fatal("开启跟踪时零库存必须可编辑并保留数值 0")
+	}
+}
+
+func TestOrderSettlementFilter(t *testing.T) {
+	settlement := &orderdto.SettlementSummary{From: "2026-01-01", To: "2026-01-31", Grain: "week", Currency: "CNY"}
+	overview := &orderdto.OrderOverviewPageResp{
+		SelectedProject: "p2", Projects: []projectcontract.ProjectResp{{ID: "p1"}, {ID: "p2"}}, Settlement: settlement,
+		PaymentOptions: []string{"cash", "card"}, FilterPayment: "card",
+		SourceOptions: []string{"direct", "email"}, FilterSource: "email",
+	}
+	for _, tc := range []struct {
+		page  string
+		data  any
+		extra map[string]string
+	}{
+		{"overview", overview, map[string]string{"paymentMethod": "card", "utmSource": "email"}},
+		{"overview", &orderdto.OrderOverviewPageResp{SelectedProject: "p2", Settlement: settlement}, map[string]string{"paymentMethod": "", "utmSource": ""}},
+		{"completed", &orderdto.CompletedWorkbenchView{SelectedProject: "p2", Settlement: settlement}, nil},
+	} {
+		root := defectDOM(t, "admin/order/order_"+tc.page+".html", defectPageData(tc.data))
+		forms := peAll(root, func(n *html.Node) bool {
+			return peEl(n, "form") && peAttr(n, "action") == "/admin/orders/"+tc.page && peHasAttr(n, "data-auto-filter")
+		})
+		if len(forms) != 1 || peAttr(forms[0], "method") != "get" {
+			t.Fatalf("%s 应有一个 GET 自动筛选表单", tc.page)
+		}
+		values := map[string]string{}
+		for _, n := range peAll(forms[0], func(n *html.Node) bool { return peHasAttr(n, "name") }) {
+			name := peAttr(n, "name")
+			if peEl(n, "select") {
+				options := peAll(n, func(o *html.Node) bool { return peEl(o, "option") })
+				if len(options) == 0 {
+					t.Fatalf("%s 缺少选项", name)
+				}
+				values[name] = peAttr(options[0], "value")
+				for _, option := range options {
+					if peHasAttr(option, "selected") {
+						values[name] = peAttr(option, "value")
+					}
+				}
+			} else if peAttr(n, "type") != "radio" || peHasAttr(n, "checked") {
+				values[name] = peAttr(n, "value")
+			}
+		}
+		want := map[string]string{"project": "p2", "from": settlement.From, "to": settlement.To, "grain": settlement.Grain, "preset": "custom"}
+		maps.Copy(want, tc.extra)
+		if !maps.Equal(values, want) {
+			t.Errorf("%s 筛选值为 %v，期望 %v", tc.page, values, want)
+		}
 	}
 }
 

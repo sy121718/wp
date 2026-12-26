@@ -10,7 +10,7 @@
 {{cur := currencyPrefix(.Settlement.Currency)}}
 <div class="stack">
     <section x-list-filter>
-    {{yield orderSettlementFilter(path="/admin/orders/completed", project=p, projects=.Projects, s=.Settlement)}}
+        {{yield orderSettlementFilter(path="/admin/orders/completed")}}
     </section>
 
     {* 三块按用途切 Tab：周期趋势 / 商品销量 / 订单明细 —— 原来纵向平铺读到最后要翻三次屏。 *}
