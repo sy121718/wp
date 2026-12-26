@@ -19,14 +19,22 @@ type TaskRow struct {
 	CanComplete  bool
 }
 
+// JobCounts 统计当前列表中的工作流，每个任务至多计入一项。
+type JobCounts struct {
+	Running int
+	Failed  int
+	Done    int
+}
+
 // TasksPageResp 是任务列表页的数据。
 type TasksPageResp struct {
-	Projects []ProjectOption
-	Selected string
-	Jobs     []JobRow
-	Budgets  []BudgetView
-	Tasks    []TaskRow
-	Pending  int
+	Projects  []ProjectOption
+	Selected  string
+	Jobs      []JobRow
+	JobCounts JobCounts
+	Budgets   []BudgetView
+	Tasks     []TaskRow
+	Pending   int
 }
 
 // ReviewPageResp 是待审批队列的数据。

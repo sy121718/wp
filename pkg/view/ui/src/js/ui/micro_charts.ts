@@ -340,24 +340,9 @@
         });
     }
 
-    // 6. 实时任务计数汇总
-    function initLiveTasks(scope: ParentNode): void {
-        WBUI.eachInScope(scope, '[data-wb-live-tasks]', function (host) {
-            var counts: Record<string, number> = { running: 0, done: 0, failed: 0, queued: 0 };
-            host.querySelectorAll<HTMLElement>('[data-task-state]').forEach(function (row) {
-                var st = row.getAttribute('data-task-state') || 'queued';
-                counts[st] = (counts[st] || 0) + 1;
-            });
-            (['running', 'done', 'failed', 'queued'] as const).forEach(function (k) {
-                var out = host.querySelector<HTMLElement>('[data-run-count="' + k + '"]');
-                if (out) out.textContent = String(counts[k] || 0);
-            });
-        });
-    }
-
     var sparkGradSeq = 0;
 
-    // 7. KPI 卡片迷你趋势折线（折线 + 垂直渐变填充 + 末点）
+    // 6. KPI 卡片迷你趋势折线（折线 + 垂直渐变填充 + 末点）
     function initSparklines(scope: ParentNode): void {
         WBUI.eachInScope(scope, '[data-wb-sparkline]', function (host) {
             if (!WBUI.markOnce(host, 'Sparkline')) return;
@@ -469,7 +454,6 @@
         initDotBars(root);
         initForecast(root);
         initScanRings(root);
-        initLiveTasks(root);
         initSparklines(root);
     }
 

@@ -63,7 +63,7 @@
     WBUI.lazy({ url: '/static/js/ui/media-gallery.js', selector: '[data-media-gallery], [data-gallery-grid]' });
     WBUI.lazy({ url: '/static/js/ui/attachment_pick.js', selector: '[data-attach-pick]' });
     WBUI.lazy({ url: '/static/js/ui/upload_queue.js', selector: '[data-upload-queue]' });
-    WBUI.lazy({ url: '/static/js/ui/micro_charts.js', selector: '[data-wb-gauge], [data-wb-donut], [data-wb-dot-bars], [data-wb-forecast], [data-wb-scan-ring], [data-wb-live-tasks], [data-wb-sparkline]' });
+    WBUI.lazy({ url: '/static/js/ui/micro_charts.js', selector: '[data-wb-gauge], [data-wb-donut], [data-wb-dot-bars], [data-wb-forecast], [data-wb-scan-ring], [data-wb-sparkline]' });
     WBUI.lazy({ url: '/static/js/ui/ai-trend.js', selector: '[data-trend-svg]' });
     // 商品概览的销售趋势折线图（时间序列模式由 data-compare-order="time" 声明）。
     WBUI.lazy({ url: '/static/js/ui/compare-chart.js', selector: '[data-compare-chart]' });

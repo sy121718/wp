@@ -42,11 +42,11 @@
                             t:data-drawer-title="aiJobCreate|新建任务">＋ {{t("aiJobCreate", "新建任务")}}</button>
                     {{end}}
                 </template>
-                <div class="stack" data-wb-live-tasks>
+                <div class="stack">
                     <div class="action-row">
-                        <span x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong></span>
-                        <span x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong></span>
-                        <span x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong></span>
+                        <span x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong>{{.JobCounts.Running}}</strong></span>
+                        <span x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong>{{.JobCounts.Done}}</strong></span>
+                        <span x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong>{{.JobCounts.Failed}}</strong></span>
                     </div>
                     <table x-table class="data-table" :actions="hasJobActions" t:actionsLabel="aiJobActions|操作" t:ariaLabel="aiJobsTitle|任务工作流">
 <template x-slot="head">
@@ -59,7 +59,7 @@
 </template>
 
                         {{range _, job := .Jobs}}
-                        <tr data-task-state='{{if job.Running > 0}}running{{else if job.Failed > 0}}failed{{else if job.State == "succeeded" || job.State == "done"}}done{{else}}queued{{end}}'>
+                        <tr>
                             <td t:data-label="aiJobGoal|任务目标"><a class="row-title-link" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
                             <td t:data-label="aiTaskStatus|状态">{{aiJobBadge(job.State)}}</td>
                             <td t:data-label="aiJobProgress|进度">

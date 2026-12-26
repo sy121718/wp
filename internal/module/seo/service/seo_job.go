@@ -77,6 +77,7 @@ func (s *Service) TasksPage(ctx context.Context, projectID string) (*seodto.Task
 	for i := range jobs {
 		resp.Jobs = append(resp.Jobs, jobRowOf(&jobs[i], progress[jobs[i].ID]))
 	}
+	resp.JobCounts = countJobs(resp.Jobs)
 	budgets, err := s.m.ListBudgets(ctx, selected)
 	if err != nil {
 		return nil, err
@@ -711,6 +712,20 @@ func (s *Service) executeJobReviewer(ctx context.Context, projectID string, job 
 		return nil, evidence, err
 	}
 	return []byte(`{"verdict":"pass"}`), evidence, nil
+}
+
+func countJobs(rows []seodto.JobRow) (counts seodto.JobCounts) {
+	for _, row := range rows {
+		switch {
+		case row.Running > 0:
+			counts.Running++
+		case row.Failed > 0:
+			counts.Failed++
+		case row.State == "succeeded" || row.State == "done":
+			counts.Done++
+		}
+	}
+	return counts
 }
 
 func jobRowOf(job *seomodel.Job, progress seomodel.JobNodeCounts) seodto.JobRow {

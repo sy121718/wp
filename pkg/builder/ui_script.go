@@ -77,7 +77,7 @@ var uiBlocks = []uiBlock{
 	{file: "priority_toolbar.js", needsPrimitives: true, attrs: []string{"data-wb-priority-bar"}, scanControl: true},
 	{file: "token_search.js", attrs: []string{"data-wb-token-search", "data-wb-ghost-complete"}, scanControl: true},
 	{file: "privacy_mask.js", attrs: []string{"data-wb-private", "data-wb-dropzone"}, scanControl: true},
-	{file: "micro_charts.js", attrs: []string{"data-wb-sparkline", "data-wb-gauge", "data-wb-donut", "data-wb-dot-bars", "data-wb-forecast", "data-wb-scan-ring", "data-wb-live-tasks"}, scanControl: true},
+	{file: "micro_charts.js", attrs: []string{"data-wb-sparkline", "data-wb-gauge", "data-wb-donut", "data-wb-dot-bars", "data-wb-forecast", "data-wb-scan-ring"}, scanControl: true},
 	{file: "select.js", needsPrimitives: true, attrs: []string{"data-ui-select"}},
 	{file: "showif.js", attrs: []string{"data-show-if-field"}, noStyle: true, scanControl: true},
 	{file: "modal.js", needsPrimitives: true, attrs: []string{"data-modal", "data-modal-open", "data-modal-close"}},
