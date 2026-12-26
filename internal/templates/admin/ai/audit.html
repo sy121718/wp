@@ -65,7 +65,7 @@
                 </tr>
                 {{else}}
                 <tr x-for="row in .Rows">
-                    <td class="text-mute text-sm" t:data-label="auditColTime|时间">{{formatTime(row.CreateTime)}}</td>
+                    <td class="text-mute text-sm" t:data-label="auditColTime|时间">{{dateTime(row.CreateTime)}}</td>
                     <td t:data-label="auditColTool|工具"><code>{{row.ToolName}}</code></td>
                     <td class="text-mute" t:data-label="auditColSession|会话">{{row.SessionID}}</td>
                     <td t:data-label="auditColStatus|状态">

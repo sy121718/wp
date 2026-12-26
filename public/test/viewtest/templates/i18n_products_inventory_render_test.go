@@ -12,6 +12,7 @@ import (
 	"go_wp/public/test/support/htmltest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func groupDSet(t *testing.T) *jet.Set {
@@ -277,7 +278,7 @@ func TestGroupDPricingPageRenders(t *testing.T) {
 		"History": []map[string]any{{
 			"RuleType": "cost_markup", "RuleValues": map[string]any{"Value": 1.0, "HasValue": true},
 			"Scope": "sku", "Rounding": "none",
-			"ChangedCount": 1, "VariantCount": 1, "CreatedAt": "2026-01-01T10:00:00Z", "OperatorID": "u1",
+			"ChangedCount": 1, "VariantCount": 1, "CreatedAt": time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC), "OperatorID": "u1",
 			"FilterParts": []map[string]any{}, "Note": "国庆前提价",
 			"Items": []map[string]any{{
 				"ProductName": "商品一", "SKUCode": "SKU1", "OldPrice": 10.00, "NewPrice": 12.00, "Diff": +2.00,

@@ -154,24 +154,6 @@ func NavBranchActive(item NavItem, owner string) bool {
 	return navBranchContains(item, owner)
 }
 
-// NavOpen 判断目录节点是否应展开。
-func NavOpen(item NavItem, currentPath string) bool {
-	current := navEffectiveCurrent([]NavItem{item}, currentPath)
-	if current == "" {
-		return false
-	}
-	owner := navOwnerKey(item, current)
-	if owner == "" {
-		return false
-	}
-	for _, child := range item.Children {
-		if navBranchContains(child, owner) {
-			return true
-		}
-	}
-	return navMatchKey(item.Path) == owner && len(item.Children) > 0
-}
-
 // NavHasSubnav 判断当前路径所属的一级分组是否有子菜单。
 //
 // 侧栏二级栏只在这个条件下渲染：仪表盘这类一级直接链接页没有二级内容，

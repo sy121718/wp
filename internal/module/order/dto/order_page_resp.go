@@ -111,7 +111,6 @@ type OrderNewPageResp struct {
 	CurrencyOptions []CountryOptionResp
 
 	Form any
-	Echo any
 }
 
 // SkuOptionResp 是建单页可选 SKU 的渲染数据。

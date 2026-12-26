@@ -2,6 +2,7 @@ package viewtest
 
 import (
 	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/view"
 	"go_wp/pkg/view/engine/loaders/multi"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
@@ -60,11 +61,11 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil))
 			c.Request().Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)
-			if err := c.View("admin/navigation/navigation_edit.html", &navdto.NavigationEditPageResp{
+			if err := c.View("admin/navigation/navigation_edit.html", view.PreparePage(c, view.MapOf(&navdto.NavigationEditPageResp{
 				Echo: navdto.NavigationEditEcho{
 					ID: "68aa3641-64aa-4000-a000-000000000002", ProjectID: projectID, Kind: "header", Title: "Guide", Path: "/guide", Target: nav.Value, UpdatedAt: "2026-11-19T12:00:00Z",
 				},
-			}).Render(c); err != nil {
+			}))).Render(c); err != nil {
 				t.Fatalf("导航编辑片段未渲染：%v", err)
 			}
 			if len(c.Errors()) != 0 || rec.Code != http.StatusOK {

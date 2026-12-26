@@ -59,16 +59,16 @@
         {{csrfField()}}
         <input type="hidden" name="project" :value="selectedProject">
         {* 幂等键：同一份表单重复提交（含失败后刷新重放）只落一单。 *}
-        <input type="hidden" name="requestId" value="{{formValue(.Echo, "requestId", .Form.RequestID)}}">
+        <input type="hidden" name="requestId" value="{{.Form.RequestID}}">
 
         <div class="grid-split">
             <div class="stack">
                 <section class="card card-body" id="ord-sec-customer">
                     <h2 class="card-title" t="ordNewCustomer">客户</h2>
                     <div class="form-grid">
-                        <input x-field t:label="ordNewEmail|客户邮箱（必填）" wide class="form-input" type="email" id="order-new-email" name="customerEmail" :value='formValue(.Echo, "customerEmail", .Form.Email)' t:placeholder="ordNewPhEmail|客户联系用邮箱，如 customer@example.com" autocomplete="off" required>
-                        <input x-field t:label="ordNewCustName|客户姓名" class="form-input" type="text" id="order-new-name" name="customerName" :value='formValue(.Echo, "customerName", .Form.CustomerName)' t:placeholder="ordCustNamePh|电话单 / 线下单建议填上，列表的「客户」列才认得出人" autocomplete="off">
-                        <input x-field t:label="ordNewCustPhone|客户电话" class="form-input" type="text" id="order-new-phone" name="customerPhone" :value='formValue(.Echo, "customerPhone", .Form.CustomerPhone)' autocomplete="off">
+                        <input x-field t:label="ordNewEmail|客户邮箱（必填）" wide class="form-input" type="email" id="order-new-email" name="customerEmail" :value='.Form.Email' t:placeholder="ordNewPhEmail|客户联系用邮箱，如 customer@example.com" autocomplete="off" required>
+                        <input x-field t:label="ordNewCustName|客户姓名" class="form-input" type="text" id="order-new-name" name="customerName" :value='.Form.CustomerName' t:placeholder="ordCustNamePh|电话单 / 线下单建议填上，列表的「客户」列才认得出人" autocomplete="off">
+                        <input x-field t:label="ordNewCustPhone|客户电话" class="form-input" type="text" id="order-new-phone" name="customerPhone" :value='.Form.CustomerPhone' autocomplete="off">
                     </div>
                 </section>
 
@@ -147,23 +147,23 @@
                                 </option>
                                 {{end}}
                             </select>
-                        <input x-field t:label="ordNewShipName|收货人" class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off">
-                        <input x-field t:label="ordNewShipPhone|收货人电话" class="form-input" type="text" id="order-new-ship-phone" name="shipPhone" :value='formValue(.Echo, "shipPhone", .Form.Ship.Phone)' autocomplete="off">
-                        <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-ship-province" name="shipProvince" :value='formValue(.Echo, "shipProvince", .Form.Ship.Province)' autocomplete="off">
-                        <input x-field t:label="ordNewCity|市" class="form-input" type="text" id="order-new-ship-city" name="shipCity" :value='formValue(.Echo, "shipCity", .Form.Ship.City)' autocomplete="off">
-                        <input x-field t:label="ordNewDistrict|区 / 县" class="form-input" type="text" id="order-new-ship-district" name="shipDistrict" :value='formValue(.Echo, "shipDistrict", .Form.Ship.District)' autocomplete="off">
-                        <input x-field t:label="ordNewAddress|详细地址" wide class="form-input" type="text" id="order-new-ship-address" name="shipAddress" :value='formValue(.Echo, "shipAddress", .Form.Ship.Address)' autocomplete="off">
-                        <input x-field t:label="ordNewZip|邮编" class="form-input" type="text" id="order-new-ship-zip" name="shipZip" :value='formValue(.Echo, "shipZip", .Form.Ship.Zip)' autocomplete="off">
+                        <input x-field t:label="ordNewShipName|收货人" class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='.Form.Ship.Name' autocomplete="off">
+                        <input x-field t:label="ordNewShipPhone|收货人电话" class="form-input" type="text" id="order-new-ship-phone" name="shipPhone" :value='.Form.Ship.Phone' autocomplete="off">
+                        <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-ship-province" name="shipProvince" :value='.Form.Ship.Province' autocomplete="off">
+                        <input x-field t:label="ordNewCity|市" class="form-input" type="text" id="order-new-ship-city" name="shipCity" :value='.Form.Ship.City' autocomplete="off">
+                        <input x-field t:label="ordNewDistrict|区 / 县" class="form-input" type="text" id="order-new-ship-district" name="shipDistrict" :value='.Form.Ship.District' autocomplete="off">
+                        <input x-field t:label="ordNewAddress|详细地址" wide class="form-input" type="text" id="order-new-ship-address" name="shipAddress" :value='.Form.Ship.Address' autocomplete="off">
+                        <input x-field t:label="ordNewZip|邮编" class="form-input" type="text" id="order-new-ship-zip" name="shipZip" :value='.Form.Ship.Zip' autocomplete="off">
                     </div>
                 </section>
 
                 <section class="card card-body" id="ord-sec-bill">
                     <h2 class="card-title" t="ordNewBilling">账单地址</h2>
                     <label class="checkbox" for="order-new-same-billing">
-                        <input type="checkbox" id="order-new-same-billing" name="sameBilling" value="1" :checked='formChecked(.Echo, "sameBilling", .Form.SameBilling)'>
+                        <input type="checkbox" id="order-new-same-billing" name="sameBilling" value="1" :checked='.Form.SameBilling'>
                         <span t="ordSameBill">同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）</span>
                     </label>
-                    <div class="form-grid" data-show-if-field="sameBilling" data-show-if-value="" :hidden='formChecked(.Echo, "sameBilling", .Form.SameBilling)'>
+                    <div class="form-grid" data-show-if-field="sameBilling" data-show-if-value="" :hidden='.Form.SameBilling'>
                         <select x-field t:label="ordNewCountry|国家 / 地区" x-if=".BillCountries" class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
                                 {{range .BillCountries}}
                                 <option :value=".Code" :selected=".Selected">
@@ -171,13 +171,13 @@
                                 </option>
                                 {{end}}
                             </select>
-                        <input x-field t:label="ordNewBillName|账单联系人" class="form-input" type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off">
-                        <input x-field t:label="ordNewBillPhone|账单电话" class="form-input" type="text" id="order-new-bill-phone" name="billPhone" :value='formValue(.Echo, "billPhone", .Form.Bill.Phone)' autocomplete="off">
-                        <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-bill-province" name="billProvince" :value='formValue(.Echo, "billProvince", .Form.Bill.Province)' autocomplete="off">
-                        <input x-field t:label="ordNewCity|市" class="form-input" type="text" id="order-new-bill-city" name="billCity" :value='formValue(.Echo, "billCity", .Form.Bill.City)' autocomplete="off">
-                        <input x-field t:label="ordNewDistrict|区 / 县" class="form-input" type="text" id="order-new-bill-district" name="billDistrict" :value='formValue(.Echo, "billDistrict", .Form.Bill.District)' autocomplete="off">
-                        <input x-field t:label="ordNewAddress|详细地址" wide class="form-input" type="text" id="order-new-bill-address" name="billAddress" :value='formValue(.Echo, "billAddress", .Form.Bill.Address)' autocomplete="off">
-                        <input x-field t:label="ordNewZip|邮编" class="form-input" type="text" id="order-new-bill-zip" name="billZip" :value='formValue(.Echo, "billZip", .Form.Bill.Zip)' autocomplete="off">
+                        <input x-field t:label="ordNewBillName|账单联系人" class="form-input" type="text" id="order-new-bill-name" name="billName" :value='.Form.Bill.Name' autocomplete="off">
+                        <input x-field t:label="ordNewBillPhone|账单电话" class="form-input" type="text" id="order-new-bill-phone" name="billPhone" :value='.Form.Bill.Phone' autocomplete="off">
+                        <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-bill-province" name="billProvince" :value='.Form.Bill.Province' autocomplete="off">
+                        <input x-field t:label="ordNewCity|市" class="form-input" type="text" id="order-new-bill-city" name="billCity" :value='.Form.Bill.City' autocomplete="off">
+                        <input x-field t:label="ordNewDistrict|区 / 县" class="form-input" type="text" id="order-new-bill-district" name="billDistrict" :value='.Form.Bill.District' autocomplete="off">
+                        <input x-field t:label="ordNewAddress|详细地址" wide class="form-input" type="text" id="order-new-bill-address" name="billAddress" :value='.Form.Bill.Address' autocomplete="off">
+                        <input x-field t:label="ordNewZip|邮编" class="form-input" type="text" id="order-new-bill-zip" name="billZip" :value='.Form.Bill.Zip' autocomplete="off">
                     </div>
                 </section>
             </div>
@@ -193,25 +193,25 @@
                                 </option>
                                 {{end}}
                             </select>
-                        <input x-field t:label="ordNewShipYuan|运费（元）" t:help="ordShipYuanHint|按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。" class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' t:placeholder="ordPhShipYuan|如 15 或 15.50；留空按 0" autocomplete="off">
-                        <input x-field t:label="ordNewCoupon|优惠码" class="form-input" type="text" id="order-new-coupon" name="couponCode" :value='formValue(.Echo, "couponCode", .Form.CouponCode)' t:placeholder="ordNewPhCoupon|可选；填了以服务端试算为准" autocomplete="off">
+                        <input x-field t:label="ordNewShipYuan|运费（元）" t:help="ordShipYuanHint|按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。" class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='.Form.ShippingTotal' t:placeholder="ordPhShipYuan|如 15 或 15.50；留空按 0" autocomplete="off">
+                        <input x-field t:label="ordNewCoupon|优惠码" class="form-input" type="text" id="order-new-coupon" name="couponCode" :value='.Form.CouponCode' t:placeholder="ordNewPhCoupon|可选；填了以服务端试算为准" autocomplete="off">
                     </div>
                 </section>
 
                 <section class="card card-body">
                     <h2 class="card-title" t="ordNewPayment">支付与备注</h2>
                     <div class="form-stack">
-                        <input x-field t:label="ordNewPayMethod|支付方式（码）" class="form-input" type="text" id="order-new-pay-method" name="paymentMethod" :value='formValue(.Echo, "paymentMethod", .Form.PayMethod)' t:placeholder="ordPayWayPh|如 paypal" autocomplete="off">
-                        <input x-field t:label="ordNewPayTitle|支付方式（展示名）" class="form-input" type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)' t:placeholder="ordNewPhPayTtl|如 PayPal（模拟）" autocomplete="off">
-                        <textarea x-field t:label="ordNewRemark|客户备注" class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" t:placeholder="ordNewPhRemark|客户说的话（可选）">{{formValue(.Echo, "remark", .Form.Remark)}}</textarea>
-                        <textarea x-field t:label="ordNewAdminNote|后台备注" class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" t:placeholder="ordAdminNotePh|这单的来龙去脉（如「电话单，客户要求顺丰」）">{{formValue(.Echo, "adminNote", .Form.AdminNote)}}</textarea>
+                        <input x-field t:label="ordNewPayMethod|支付方式（码）" class="form-input" type="text" id="order-new-pay-method" name="paymentMethod" :value='.Form.PayMethod' t:placeholder="ordPayWayPh|如 paypal" autocomplete="off">
+                        <input x-field t:label="ordNewPayTitle|支付方式（展示名）" class="form-input" type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='.Form.PayTitle' t:placeholder="ordNewPhPayTtl|如 PayPal（模拟）" autocomplete="off">
+                        <textarea x-field t:label="ordNewRemark|客户备注" class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" t:placeholder="ordNewPhRemark|客户说的话（可选）">{{.Form.Remark}}</textarea>
+                        <textarea x-field t:label="ordNewAdminNote|后台备注" class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" t:placeholder="ordAdminNotePh|这单的来龙去脉（如「电话单，客户要求顺丰」）">{{.Form.AdminNote}}</textarea>
                     </div>
                 </section>
 
                 <section class="card card-body">
                     <h2 class="card-title" t="ordNewAccount">客户账号</h2>
                     <label class="checkbox" for="order-new-provision">
-                        <input type="checkbox" id="order-new-provision" name="provisionGuestAccount" value="1" :checked='formChecked(.Echo, "provisionGuestAccount", .Form.ProvisionAccount)'>
+                        <input type="checkbox" id="order-new-provision" name="provisionGuestAccount" value="1" :checked='.Form.ProvisionAccount'>
                         <span t="ordNewProvision">同时给客户开号，并把初始密码发到这个邮箱</span>
                     </label>
                 </section>

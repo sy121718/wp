@@ -29,7 +29,7 @@
                         <span x-if='tpl.ID == defaultTplID' x-badge tone="info" t="uiDef">默认</span>
                     </li>
                 </ul>
-                {{else if .TemplateCatalog.Items}}
+                {{else}}
                 <p class="hint" t="pNewTplNoneHint">暂无商品详情模板，将使用默认结构发布。</p>
                 {{end}}
             {{else}}

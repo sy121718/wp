@@ -1,6 +1,8 @@
 package inventoryhttp
 
 import (
+	"time"
+
 	inventoryservice "go_wp/internal/module/inventory/service"
 	"go_wp/pkg/pagination"
 
@@ -77,6 +79,7 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 }
 
 func movementRowResp(m *inventorydto.MovementResp) inventorydto.MovementRowResp {
+	createdAt, _ := time.Parse(time.RFC3339, m.CreatedAt)
 	return inventorydto.MovementRowResp{
 		ID: m.ID, StockID: m.StockID, SKUCode: m.SKUCode,
 		StockName: m.StockName, StockImageURL: m.StockImageURL,
@@ -90,6 +93,6 @@ func movementRowResp(m *inventorydto.MovementResp) inventorydto.MovementRowResp 
 		OperatorID: m.OperatorID, OperatorName: m.OperatorName,
 		AttachmentIDs: m.AttachmentIDs, BatchID: m.BatchID,
 		UnitCostText: money.FormatYuanOrDash(m.UnitCost),
-		CreatedAt:    m.CreatedAt,
+		CreatedAt:    createdAt,
 	}
 }

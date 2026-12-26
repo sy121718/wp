@@ -3,7 +3,6 @@ package jet
 import (
 	"fmt"
 	"math"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -85,36 +84,6 @@ func TestCurrencyPrefix(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.expr, func(t *testing.T) {
 			if got := mustRender(t, c.expr, nil); got != c.expect {
-				t.Fatalf("期望 %q，实际 %q", c.expect, got)
-			}
-		})
-	}
-}
-
-func TestFormChecked(t *testing.T) {
-	vars := jet.VarMap{}
-	vars.Set("echo", url.Values{"sameBilling": {"1"}, "empty": {""}, "zero": {"0"}})
-	var nilEcho url.Values
-	vars.Set("nilEcho", nilEcho)
-
-	cases := []struct {
-		expr   string
-		expect string
-	}{
-
-		{`{{if formChecked(echo, "sameBilling", false)}}checked{{else}}no{{end}}`, "checked"},
-
-		{`{{if formChecked(echo, "absent", true)}}checked{{else}}no{{end}}`, "checked"},
-		{`{{if formChecked(echo, "absent", false)}}checked{{else}}no{{end}}`, "no"},
-
-		{`{{if formChecked(echo, "empty", true)}}checked{{else}}no{{end}}`, "no"},
-		{`{{if formChecked(echo, "zero", true)}}checked{{else}}no{{end}}`, "no"},
-
-		{`{{if formChecked(nilEcho, "sameBilling", true)}}checked{{else}}no{{end}}`, "checked"},
-	}
-	for _, c := range cases {
-		t.Run(c.expr, func(t *testing.T) {
-			if got := mustRender(t, c.expr, vars); got != c.expect {
 				t.Fatalf("期望 %q，实际 %q", c.expect, got)
 			}
 		})
@@ -433,33 +402,5 @@ func TestFillLeavesUnknownPlaceholderVisible(t *testing.T) {
 func TestFillRejectsNonStringName(t *testing.T) {
 	if _, err := renderGlobal(t, `{{ fill("减 {value}%", 1, 20) }}`, nil); err == nil {
 		t.Fatal("非字符串占位符名应当渲染失败")
-	}
-}
-
-func TestFormValue(t *testing.T) {
-	vars := jet.VarMap{}
-	vars.Set("echo", url.Values{
-		"name":  {"用户刚打的字"},
-		"empty": {""},
-	})
-	var nilEcho url.Values
-	vars.Set("nilEcho", nilEcho)
-
-	cases := []struct {
-		expr   string
-		expect string
-	}{
-		{`{{ formValue(echo, "name", "库里的旧值") }}`, "用户刚打的字"},
-		{`{{ formValue(echo, "empty", "库里的旧值") }}`, ""},
-		{`{{ formValue(echo, "absent", "库里的旧值") }}`, "库里的旧值"},
-		{`{{ formValue(nilEcho, "name", "库里的旧值") }}`, "库里的旧值"},
-		{`{{ formValue(nilEcho, "name", "") }}`, ""},
-	}
-	for _, c := range cases {
-		t.Run(c.expr, func(t *testing.T) {
-			if got := mustRender(t, c.expr, vars); got != c.expect {
-				t.Fatalf("期望 %q，实际 %q", c.expect, got)
-			}
-		})
 	}
 }

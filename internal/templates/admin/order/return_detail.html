@@ -34,7 +34,7 @@
 
 
     {{if .Detail}}
-    {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}
+    {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}{{moneyPrefix := ""}}{{if o}}{{moneyPrefix = currencyPrefix(o.Currency)}}{{end}}
     <section class="card card-body">
         <dl class="kv">
             <div class="kv-item"><dt t="retDtlOrder">订单</dt><dd><a href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a></dd></div>
@@ -51,7 +51,7 @@
             <div class="kv-item"><dt t="retDtlReviewAt">审核时间</dt><dd>{{dateTime(r.ReviewedAt)}}</dd></div>
             <div class="kv-item"><dt t="retDtlRecvdAt">入库时间</dt><dd>{{dateTime(r.ReceivedAt)}}</dd></div>
             <div class="kv-item"><dt t="retDtlRfdAt">退款时间</dt><dd>{{dateTime(r.RefundedAt)}}</dd></div>
-            <div class="kv-item"><dt t="retDtlRefundSum">退款合计</dt><dd><strong>{{money(r.RefundAmount)}}</strong></dd></div>
+            <div class="kv-item"><dt t="retDtlRefundSum">退款合计</dt><dd><strong>{{money(r.RefundAmount, moneyPrefix)}}</strong></dd></div>
             <div class="kv-item"><dt t="retDtlTxn">退款流水号</dt><dd>{{r.TransactionID}}</dd></div>
             <div class="kv-item kv-item--wide"><dt t="retDtlAdminNote">审核意见</dt><dd>{{r.AdminNote}}</dd></div>
         </dl>
@@ -70,10 +70,10 @@
                 <td t:data-label="retColProduct|商品">{{it.ProductName}}</td>
                 <td t:data-label="retColVariant|规格">{{it.VariantLabel}}</td>
                 <td data-label="SKU"><code>{{it.SKU}}</code></td>
-                <td t:data-label="retColUnitPrice|单价">{{money(it.UnitPrice)}}</td>
+                <td t:data-label="retColUnitPrice|单价">{{money(it.UnitPrice, moneyPrefix)}}</td>
                 <td t:data-label="retColQuantity|申请数量">{{it.Quantity}}</td>
                 <td t:data-label="retColRecvdQty|已入库数量">{{it.ReceivedQuantity}}</td>
-                <td t:data-label="retColLineRfd|行退款额">{{money(it.RefundAmount)}}</td>
+                <td t:data-label="retColLineRfd|行退款额">{{money(it.RefundAmount, moneyPrefix)}}</td>
                 <td t:data-label="retReturnable|可退数量">{{it.Returnable}}</td>
             </tr>
         </table>

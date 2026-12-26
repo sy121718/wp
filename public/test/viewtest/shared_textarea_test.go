@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/builder/components/form"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
 	viewjet "go_wp/pkg/view/jet"
 	"go_wp/pkg/view/ui"
 )
@@ -88,7 +89,7 @@ func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
 		c.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/settings", nil))
 		viewjet.AttachScope(c)
-		if err := c.View("admin/project/settings.html", &projectdto.SiteSettingsPageResp{Selected: "p1", Projects: []projectdto.ProjectResp{{ID: "p1"}}, SiteDesc: value}).Render(c); err != nil {
+		if err := c.View("admin/project/settings.html", view.PreparePage(c, view.MapOf(&projectdto.SiteSettingsPageResp{Selected: "p1", Projects: []projectdto.ProjectResp{{ID: "p1"}}, SiteDesc: value}))).Render(c); err != nil {
 			t.Fatalf("站点设置页渲染失败：%v", err)
 		}
 		if len(c.Errors()) != 0 || rec.Code != http.StatusOK {

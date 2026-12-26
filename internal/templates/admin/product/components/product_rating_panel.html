@@ -24,7 +24,7 @@
             <tr x-for="r in rating.Items">
                 <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
                 <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
-                <td t:data-label="pRatingsTime|时间">{{formatTime(r.CreatedAt)}}</td>
+                <td t:data-label="pRatingsTime|时间">{{dateTime(r.CreatedAt)}}</td>
                 <td x-row-actions>
                     <form x-action method="post" action="/api/product/rating/delete"
                           :target='sprintf("#product-ratings-%s", rating.ProductID)' swap="outerHTML"

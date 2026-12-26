@@ -99,7 +99,7 @@
             </td></tr>
             {{else}}
             <tr x-for="m in rows">
-                <td t:data-label="invMoveColTime|时间">{{formatTime(m.CreatedAt)}}</td>
+                <td t:data-label="invMoveColTime|时间">{{dateTime(m.CreatedAt)}}</td>
                 <td t:data-label="moveColItem|货品">
                     <div class="cell-stack">
                         <img x-if="m.StockImageURL" class="cell-thumb" :src="m.StockImageURL" alt="" loading="lazy">

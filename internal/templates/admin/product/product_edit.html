@@ -24,7 +24,6 @@
 {{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
-<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" t:aria-label="pEditNav|页面导航">
@@ -342,7 +341,7 @@
                         <td t:data-label="pComparePrice|售价">
                             <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}" :disabled="!canVariantSave">
                         </td>
-                        <td t:data-label="pCostPrice|成本价">{{amountDash(v.CostPrice)}}</td>
+                        <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
                         <td t:data-label="ovColAvail|可用库存">
                             {{if len(v.SKULines) == 0}}
                             <span class="text-mute" t="pStockUnlim">不限</span>
@@ -687,6 +686,5 @@
     </div>
 </dialog>{{end}}
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
-<script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
 <script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

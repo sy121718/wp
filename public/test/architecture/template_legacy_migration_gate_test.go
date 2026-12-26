@@ -9,7 +9,10 @@ import (
 )
 
 var (
+	reJetComment            = regexp.MustCompile(`(?s)\{\*.*?\*\}`)
 	reLegacyPagerBar        = regexp.MustCompile(`\bpagerBar\s*\(`)
+	reRetiredTemplateFuncs  = regexp.MustCompile(`\b(?:formValue|formChecked|percentChangeDir|navOpen|amountDash|formatTime)\s*\(`)
+	reLegacyFieldOpen       = regexp.MustCompile(`\{\{\s*yield\s+fieldOpen\s*\(`)
 	reLegacyEmptyRowArgs    = regexp.MustCompile(`<tr[^>]*\bx-empty-row\b[^>]*\b(?::?(?:cols|selectable))\s*=`)
 	reLegacyImportDirective = regexp.MustCompile(`\{\{\s*import\s+"([^"]+)"\s*\}\}`)
 	reLegacyBlockDecl       = regexp.MustCompile(`\{\{\s*block\s+([a-zA-Z_]\w*)\s*\(`)
@@ -21,9 +24,19 @@ var (
 func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(importTarget string) []string) []string {
 	var errs []string
 	slash := filepath.ToSlash(relPath)
+	content = reJetComment.ReplaceAllString(content, "")
 
 	if reLegacyPagerBar.MatchString(content) {
 		errs = append(errs, slash+": 已退役的 pagerBar(...) 调用，请改用 <nav x-pagination>")
+	}
+	if m := reRetiredTemplateFuncs.FindString(content); m != "" {
+		errs = append(errs, slash+": 已退役的 Jet 全局函数调用 "+strings.TrimSpace(m)+"，请改用当前原语（如 dateTime / textOr(amount(...), \"—\")）")
+	}
+	if reLegacyFieldOpen.MatchString(content) {
+		errs = append(errs, slash+": 已退役的 {{yield fieldOpen(...)}}，请改用原生 <input/select x-field>")
+	}
+	if strings.HasPrefix(slash, "internal/templates/admin/") && strings.Contains(content, "trix.umd.min.js") {
+		errs = append(errs, slash+": 后台模板禁止手工引入 trix.umd.min.js，已由 lazy-controls.ts 按 [data-rich-editor] 按需加载")
 	}
 	if strings.Contains(content, "list_tools.html") || strings.Contains(content, "select_field.html") {
 		errs = append(errs, slash+": 引用了已删除的废弃公共部件 list_tools.html / select_field.html")
@@ -159,6 +172,12 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		wantHit bool
 	}{
 		{"pagerBar 拦截", "internal/templates/admin/demo.html", `{{pagerBar(.Pagination, "/admin/x")}}`, true},
+		{"退役全局函数拦截", "internal/templates/admin/demo.html", `{{formatTime(.CreatedAt)}}`, true},
+		{"退役 amountDash 拦截", "internal/templates/admin/demo.html", `{{amountDash(.Price)}}`, true},
+		{"fieldOpen 拦截", "internal/templates/admin/demo.html", `{{yield fieldOpen(id="a", label="b")}}`, true},
+		{"后台手工引入 trix 拦截", "internal/templates/admin/demo.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, true},
+		{"后台 Jet 注释提及 trix 放行", "internal/templates/admin/demo.html", `{* 文档说明 trix.umd.min.js 由 boot 加载 *}`, false},
+		{"workbench 引入 trix 放行", "internal/templates/workbench/layout.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, false},
 		{"x-pagination 放行", "internal/templates/admin/demo.html", `<nav x-pagination :page=".Pagination" path="/admin/x"></nav>`, false},
 		{"废弃部件引用拦截", "internal/templates/admin/demo.html", `{{import "../partials/list_tools.html"}}`, true},
 		{"x-table 内 empty-row 冗余参数拦截", "internal/templates/admin/demo.html", "<table x-table>\n<tr x-empty-row :cols='3'></tr>\n</table>", true},

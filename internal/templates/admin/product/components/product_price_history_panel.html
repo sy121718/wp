@@ -21,7 +21,7 @@
             <tr><td x-empty-cell>{{ t("pdPriceEmpty", "这个商品还没有调价记录。") }}</td></tr>
             {{else}}
             <tr x-for="a in .PriceAdjustments">
-                <td t:data-label="prColTime|时间">{{formatTime(a.CreatedAt)}}</td>
+                <td t:data-label="prColTime|时间">{{dateTime(a.CreatedAt)}}</td>
                 <td t:data-label="prColRule|规则">
                     <template x-switch="a.RuleType">
                         <template x-case="cost_multiple" t="prRuleMultiple">成本倍数</template>

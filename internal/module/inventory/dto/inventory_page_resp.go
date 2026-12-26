@@ -1,6 +1,10 @@
 package inventorydto
 
-import "go_wp/pkg/pagination"
+import (
+	"time"
+
+	"go_wp/pkg/pagination"
+)
 
 // OptionResp 是页面下拉项：只交值与顺序，标签由模板取词。
 type OptionResp struct {
@@ -72,7 +76,7 @@ type MovementRowResp struct {
 	BatchID        string
 
 	UnitCostText string
-	CreatedAt    string
+	CreatedAt    time.Time
 }
 
 // ReasonRowResp 是变动原因字典页的行渲染数据。

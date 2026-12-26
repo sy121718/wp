@@ -122,7 +122,6 @@ func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp)
 		CurrencyOptions: currencyOptionViews(h.currencyList(c), form.Currency),
 
 		Form: form,
-		Echo: couponEcho(c),
 	}
 	return view, nil
 }

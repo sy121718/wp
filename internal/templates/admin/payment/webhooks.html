@@ -31,7 +31,7 @@
 
             <tr x-if="len(.Logs) == 0"><td x-empty-cell><div x-empty><p class="empty-title" t="payNoLogs">这个工程还没有回调日志</p></div></td></tr>
             <tr x-for="row in .Logs">
-                <td t:data-label="payTime|时间">{{formatTime(row.CreateTime)}}</td>
+                <td t:data-label="payTime|时间">{{dateTime(row.CreateTime)}}</td>
                 <td t:data-label="payOrder|订单号"><code>{{row.OrderNo}}</code></td>
                 <td t:data-label="payChannel|通道">{{row.Driver}}</td>
                 <td t:data-label="payDirection|方向">

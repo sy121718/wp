@@ -278,19 +278,6 @@ func couponFilterStatusValue(raw string) (value string, ok bool) {
 	return strings.TrimSpace(raw), false
 }
 
-func couponEcho(c *web.Ctx) url.Values {
-	if c == nil || c.Request() == nil {
-		return url.Values{}
-	}
-	_ = c.Request().ParseMultipartForm(couponEchoMemory)
-	if c.Request().PostForm == nil {
-		return url.Values{}
-	}
-	return c.Request().PostForm
-}
-
-const couponEchoMemory = 32 << 20
-
 // ------------------------------------------------------------ 优惠码数据接口
 
 // ListCoupons 列出优惠码（JSON 数据出口）。

@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // renderPropsPartial 用真实模板源渲染一个公共片段，入参是 props struct，取词走执行期 t。
@@ -295,12 +296,12 @@ func TestPaginationBadgeThroughRealPages(t *testing.T) {
 	data["TotalText"] = "45"
 	data["Rows"] = []any{
 		map[string]any{
-			"CreateTime": "2026-11-18 10:00", "ToolName": "search", "SessionID": int64(7),
+			"CreateTime": time.Date(2026, 11, 18, 10, 0, 0, 0, time.UTC), "ToolName": "search", "SessionID": int64(7),
 			"Status": "ok", "LatencyMs": 12, "ResultLen": 100, "Truncated": false,
 			"ArgumentsSummary": "{}", "ResultSummary": "{}",
 		},
 		map[string]any{
-			"CreateTime": "2026-11-18 10:01", "ToolName": "fetch", "SessionID": int64(7),
+			"CreateTime": time.Date(2026, 11, 18, 10, 1, 0, 0, time.UTC), "ToolName": "fetch", "SessionID": int64(7),
 			"Status": "failed", "LatencyMs": 40, "ResultLen": 5, "Truncated": true,
 			"ArgumentsSummary": "{}", "ResultSummary": "{}",
 		},

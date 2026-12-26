@@ -53,7 +53,7 @@
                         <template x-default>{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", rounding))}}</template>
                     </template>
                 </span>
-                <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt)))}}{{end}}</span>
+                <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", dateTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", dateTime(a.CreatedAt)))}}{{end}}</span>
             </summary>
             <p x-if="len(a.FilterParts) > 0" class="hint">{{t("prFilterLabel", "筛选条件：")}}
                 {{range i, f := a.FilterParts}}{{if i > 0}}；{{end}}

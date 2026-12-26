@@ -3,7 +3,6 @@ package jet
 import (
 	"fmt"
 	"math"
-	"net/url"
 	"path"
 	"reflect"
 	"slices"
@@ -36,8 +35,6 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("siteDateTime", siteDateTime)
 	set.AddGlobal("dateTimeSecond", dateTimeSecond)
 	set.AddGlobal("fill", fill)
-	set.AddGlobal("formValue", formValue)
-	set.AddGlobal("formChecked", formChecked)
 	set.AddGlobal("joinNonEmpty", joinNonEmpty)
 	set.AddGlobal("join", joinValues)
 	set.AddGlobal("textOr", jet.Func(textOr))
@@ -47,7 +44,6 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("has", has)
 	set.AddGlobal("currencyPrefix", currencyPrefix)
 	set.AddGlobal("percentChange", percentChange)
-	set.AddGlobal("percentChangeDir", percentChangeDir)
 	set.AddGlobal("sprintf", sprintf)
 	set.AddGlobal("queryURL", queryURL)
 	set.AddGlobal("pageBase", pageBase)
@@ -55,7 +51,6 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("safeImgSrc", safeImgSrc)
 	set.AddGlobal("jsonScript", jsonScriptGlobal())
 	set.AddGlobal("route", route)
-	set.AddGlobal("formatTime", formatTime)
 	set.AddGlobal("truncateWidth", truncateWidth)
 	set.AddGlobal("icon", iconGlobal())
 	set.AddGlobal("taskBadge", taskBadgeGlobal(set))
@@ -70,12 +65,10 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("statSpark", statSparkGlobal(set))
 	set.AddGlobal("paginationProps", paginationPropsGlobal())
 	set.AddGlobal("amount", amount)
-	set.AddGlobal("amountDash", amountDash)
 	set.AddGlobal("tokens", tokens)
 	set.AddGlobal("tone", tone)
 	set.AddGlobal("latency", latency)
 	set.AddGlobal("navActive", NavActive)
-	set.AddGlobal("navOpen", NavOpen)
 	set.AddGlobal("navBranchActive", NavBranchActive)
 	set.AddGlobal("navHasSubnav", NavHasSubnav)
 	set.AddGlobal("navOwner", NavOwner)
@@ -257,32 +250,6 @@ func fill(pattern string, kv ...any) string {
 	return out
 }
 
-func formValue(echo url.Values, name string, fallback any) string {
-	if echo != nil {
-		if v, ok := echo[name]; ok && len(v) > 0 {
-			return v[0]
-		}
-	}
-	return stringify(fallback)
-}
-
-func formChecked(echo url.Values, name string, fallback bool) bool {
-	if echo != nil {
-		if v, ok := echo[name]; ok {
-			if len(v) == 0 {
-				return false
-			}
-			switch strings.ToLower(strings.TrimSpace(v[0])) {
-			case "", "0", "false", "off", "no":
-				return false
-			default:
-				return true
-			}
-		}
-	}
-	return fallback
-}
-
 func stringify(v any) string {
 	if isNil(v) {
 		return ""
@@ -299,20 +266,6 @@ func percentChange(v any, digits int) string {
 		return "+" + percent(f, digits)
 	}
 	return percent(f, digits)
-}
-
-func percentChangeDir(v any) string {
-	if isNil(v) {
-		return "none"
-	}
-	switch f := toFloat64("percentChangeDir", v); {
-	case f > 0:
-		return "up"
-	case f < 0:
-		return "down"
-	default:
-		return "flat"
-	}
 }
 
 // IsNil 是模板辅助函数的导出名，供适配层与测试使用。
@@ -430,13 +383,6 @@ func amount(v any) string {
 		return ""
 	}
 	return strconv.FormatFloat(toFloat64("amount", v), 'f', -1, 64)
-}
-
-func amountDash(v any) string {
-	if !amountPresent(v) {
-		return "—"
-	}
-	return strconv.FormatFloat(toFloat64("amountDash", v), 'f', -1, 64)
 }
 
 func amountPresent(v any) bool {
@@ -620,46 +566,6 @@ func pageBase(raw string, drop ...string) string {
 
 func truncateWidth(raw any, width int) string {
 	return utils.TruncateDisplayWidth(stringify(raw), width)
-}
-
-func formatTime(raw any) string {
-	switch v := raw.(type) {
-	case time.Time:
-		if v.IsZero() {
-			return ""
-		}
-		return v.Local().Format("2006-01-02 15:04")
-	case *time.Time:
-		if v == nil || v.IsZero() {
-			return ""
-		}
-		return v.Local().Format("2006-01-02 15:04")
-	case utils.JSONTime:
-		// JSONTime 内部就是 time.Time：先走类型分支，才不会退到字符串兜底再被按 UTC 解析一次。
-		if v.IsZero() {
-			return ""
-		}
-		return v.Time().Local().Format("2006-01-02 15:04")
-	case *utils.JSONTime:
-		if v == nil || v.IsZero() {
-			return ""
-		}
-		return v.Time().Local().Format("2006-01-02 15:04")
-	}
-	s := strings.TrimSpace(stringify(raw))
-	if s == "" {
-		return ""
-	}
-	if t, err := time.Parse(time.RFC3339, s); err == nil {
-		return t.Local().Format("2006-01-02 15:04")
-	}
-	// 不带时区的字面量按本地时区解释：time.Parse 会当成 UTC，再 Local() 就多加了 8 小时。
-	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02 15:04", "2006-01-02"} {
-		if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
-			return t.Format("2006-01-02 15:04")
-		}
-	}
-	return s
 }
 
 func slotKey(path string) string {

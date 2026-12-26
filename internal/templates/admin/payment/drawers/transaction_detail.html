@@ -33,8 +33,8 @@
         <div class="kv-item"><dt t="payFee">手续费</dt><dd>{{tx.Currency}} {{tx.FeeFixedText}} · {{tx.FeeRateBPS}} ‱</dd></div>
         <div class="kv-item"><dt t="payTradeNo">网关交易号</dt><dd>{{if tx.ProviderTradeNo}}<code>{{tx.ProviderTradeNo}}</code>{{else}}—{{end}}</dd></div>
         <div class="kv-item"><dt t="payIdemKey">幂等键</dt><dd>{{if tx.IdempotencyKey}}<code>{{tx.IdempotencyKey}}</code>{{else}}—{{end}}</dd></div>
-        <div class="kv-item"><dt t="payTime">时间</dt><dd>{{formatTime(tx.CreateTime)}}</dd></div>
-        <div class="kv-item"><dt t="payPaidAt">支付完成</dt><dd>{{if tx.PaidAt}}{{formatTime(tx.PaidAt)}}{{else}}—{{end}}</dd></div>
+        <div class="kv-item"><dt t="payTime">时间</dt><dd>{{dateTime(tx.CreateTime)}}</dd></div>
+        <div class="kv-item"><dt t="payPaidAt">支付完成</dt><dd>{{if tx.PaidAt}}{{dateTime(tx.PaidAt)}}{{else}}—{{end}}</dd></div>
         <div x-if="tx.ErrorCode || tx.ErrorMessage" class="kv-item"><dt t="payError">错误</dt><dd>{{tx.ErrorCode}} {{tx.ErrorMessage}}</dd></div>
     </dl>
     <section x-if="len(tx.ActionPayload) > 0">

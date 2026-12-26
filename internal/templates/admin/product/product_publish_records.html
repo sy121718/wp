@@ -106,7 +106,7 @@
                     <span x-if="!r.HasInstance" class="move-meta" t="pPubNoInstHint">还没有详情页实例：在编辑页选一套详情页模板并发布</span>
                     </div>
                 </td>
-                <td t:data-label="pPubLiveAt|发布时间">{{if r.Online}}{{formatTime(r.PublishedAt)}}{{else}}—{{end}}</td>
+                <td t:data-label="pPubLiveAt|发布时间">{{if r.Online}}{{dateTime(r.PublishedAt)}}{{else}}—{{end}}</td>
                 <td t:data-label="pPubArtifact|产物版本">
                     <div class="cell-stack">
                     {{if r.ArtifactVersion}}<span>v{{r.ArtifactVersion}}</span>{{else}}—{{end}}

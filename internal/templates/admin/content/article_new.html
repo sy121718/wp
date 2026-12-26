@@ -9,7 +9,6 @@
 {{block body()}}
 {{include "../partials/rich_words.html"}}
 {{form := .Form}}
-<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 <div class="stack article-new-page">
     <header class="page-head page-head--sticky">
@@ -96,6 +95,5 @@
         </section>
     </form>
 </div>
-<script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
 <script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

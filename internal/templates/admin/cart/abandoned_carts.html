@@ -94,7 +94,7 @@
             <tr x-empty-row t:title="crtAdvEmpty|还没有购物车快照。"></tr>
             {{end}}
             </table>
-    <nav x-pagination :page=".Pagination" path="/admin/cart/abandoned"></nav>
+    <nav x-pagination :page=".Pagination" :path='queryURL("/admin/cart/abandoned", "project", selectedProject, "status", .Status)'></nav>
     </section>
 </div>
 

@@ -9,7 +9,7 @@ import (
 // 支付后台三个页面 + 三个抽屉的静态契约：
 //
 //	· 设置页是「渠道卡片网格」而不是表单页 —— 卡面必须有配置抽屉入口与测试连接写表单；
-//	· 列表页空态整行进 tbody（colspan 与表头列数一致）、金额走 money()、时间走 formatTime()；
+//	· 列表页空态整行进 tbody（colspan 与表头列数一致）、金额走 money()、时间走 dateTime()；
 //	· 详情抽屉是只读片段（data-drawer-fragment + data-drawer-readonly），且不带写表单。
 func TestPaymentAdminTemplatesContract(t *testing.T) {
 	cases := []struct {
@@ -31,7 +31,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 			contains: []string{
 				`<table x-table`, `x-row-actions`, `x-empty-cell`,
 				`{{row.Currency}} {{row.AmountText}}`,
-				`{{formatTime(row.CreateTime)}}`,
+				`{{dateTime(row.CreateTime)}}`,
 				`queryURL("/admin/payments/transactions/detail", "project"`,
 			},
 			absent: []string{`money(row.AmountMinor`},
@@ -39,7 +39,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		{
 			file: "webhooks.html",
 			contains: []string{
-				`<table x-table`, `x-empty-cell`, `{{formatTime(row.CreateTime)}}`,
+				`<table x-table`, `x-empty-cell`, `{{dateTime(row.CreateTime)}}`,
 				`queryURL("/admin/payments/webhooks/detail", "project"`,
 			},
 			// 列表页不再铺报文原文：原文只在详情抽屉里展示。

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 // renderShell 把磁盘上的壳片段与一段内联调用点拼成一个 Jet 集再渲染：
@@ -435,7 +436,7 @@ func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 	data["Transactions"] = []map[string]any{{
 		"OrderNo": "A-1", "ChannelCode": "wechat", "Driver": "wechat", "Kind": "payment", "Status": "paid",
 		// 金额走 money(cents, symbol)：必须是整数分，字符串会被模板函数拒绝。
-		"AmountMinor": int64(1999), "Currency": "CNY", "CreateTime": "2026-01-02 03:04:05",
+		"AmountMinor": int64(1999), "Currency": "CNY", "CreateTime": time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
 	}}
 	data["Query"] = map[string]any{"ProjectID": "p1", "OrderNo": "", "Code": "", "Status": ""}
 	data["Pagination"] = pagination.NewPage(120, 3, 25)

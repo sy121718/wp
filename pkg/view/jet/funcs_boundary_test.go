@@ -3,7 +3,6 @@ package jet
 import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -83,10 +82,9 @@ func TestBoundaryRawDisablesEscapingOnURLText(t *testing.T) {
 func TestBoundaryTypedNilPointerRendersNilLiteral(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"n.jet": `DIRECT=[{{ .Row.NilPtr }}] VIA_FN=[{{ formValue(.Echo, "x", .Row.NilPtr) }}]`,
+		"n.jet": `DIRECT=[{{ .Row.NilPtr }}] VIA_FN=[{{ trim(.Row.NilPtr) }}]`,
 	})
-	var nilEcho url.Values
-	data := map[string]any{"Row": bpRow{NilPtr: nil}, "Echo": nilEcho}
+	data := map[string]any{"Row": bpRow{NilPtr: nil}}
 	out, err := bpRender(t, set, "n.jet", data)
 	if err != nil {
 		t.Fatalf("不该报错，实际 %v", err)
@@ -105,7 +103,7 @@ func TestBoundaryNilLiteralIsNotAValidArgument(t *testing.T) {
 	}{
 		{"dateTime(nil)", `{{ dateTime(nil) }}`},
 		{"percentChange(nil, 1)", `{{ percentChange(nil, 1) }}`},
-		{"formValue(nil, x, fb)", `{{ formValue(nil, "x", "fb") }}`},
+		{"trim(nil)", `{{ trim(nil) }}`},
 		{"dateTime(字符串时间)", `{{ dateTime("2026-01-02 15:04") }}`},
 	}
 	for _, tc := range cases {
@@ -141,33 +139,17 @@ func TestBoundaryNilLiteralIsNotAValidArgument(t *testing.T) {
 func TestBoundaryTypedNilArgumentIsFine(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"t.jet": `TIME=[{{ dateTime(.T) }}] PCT=[{{ percentChange(.N, 1) }}] FORM=[{{ formValue(.Echo, "x", "fb") }}] IF=[{{ if .T }}has{{ else }}none{{ end }}]`,
+		"t.jet": `TIME=[{{ dateTime(.T) }}] PCT=[{{ percentChange(.N, 1) }}] TRIM=[{{ trim(.S) }}] IF=[{{ if .T }}has{{ else }}none{{ end }}]`,
 	})
 	var nilTime *time.Time
 	var nilFloat *float64
-	var nilEcho url.Values
-	data := map[string]any{"T": nilTime, "N": nilFloat, "Echo": nilEcho}
+	var nilStr *string
+	data := map[string]any{"T": nilTime, "N": nilFloat, "S": nilStr}
 	out, err := bpRender(t, set, "t.jet", data)
 	if err != nil {
 		t.Fatalf("typed nil 是正常入参，不该报错，实际 %v", err)
 	}
-	want := `TIME=[] PCT=[] FORM=[fb] IF=[none]`
-	if out != want {
-		t.Fatalf("实际 %q，期望 %q", out, want)
-	}
-}
-
-func TestBoundaryPercentChangeDirection(t *testing.T) {
-
-	set := bpSet(t, map[string]string{
-		"d.jet": `UP=[{{ percentChangeDir(1.5) }}] DOWN=[{{ percentChangeDir(-1.5) }}] ZERO=[{{ percentChangeDir(0) }}] NOBASE=[{{ percentChangeDir(.N) }}]`,
-	})
-	var nilFloat *float64
-	out, err := bpRender(t, set, "d.jet", map[string]any{"N": nilFloat})
-	if err != nil {
-		t.Fatalf("不该报错，实际 %v", err)
-	}
-	want := `UP=[up] DOWN=[down] ZERO=[flat] NOBASE=[none]`
+	want := `TIME=[] PCT=[] TRIM=[] IF=[none]`
 	if out != want {
 		t.Fatalf("实际 %q，期望 %q", out, want)
 	}
@@ -192,16 +174,16 @@ func TestBoundaryPercentChangeSign(t *testing.T) {
 func TestBoundaryUnknownEnumPassedToNumericFnFailsLoudly(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"e.jet": `DIR=[{{ percentChangeDir("published") }}]`,
+		"e.jet": `MONEY=[{{ money("published", "¥") }}]`,
 	})
 	out, err := bpRender(t, set, "e.jet", nil)
 	if err == nil {
 		t.Fatalf("未知枚举必须失败，实际渲染出 %q", out)
 	}
-	if !strings.Contains(err.Error(), "模板函数 percentChangeDir：期望整数，实际 string（值 published）") {
+	if !strings.Contains(err.Error(), "模板函数 money：期望整数，实际 string（值 published）") {
 		t.Fatalf("错误信息要能直接定位（函数名 + 实际类型 + 实际值），实际 %v", err)
 	}
-	if out != "DIR=[" {
+	if out != "MONEY=[" {
 		t.Fatalf("失败发生在插值处，之前的字节保留（半截输出不会 swap 进页面），实际 %q", out)
 	}
 }

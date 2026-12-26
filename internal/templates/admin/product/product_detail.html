@@ -161,8 +161,8 @@
                     <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
                     <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID"></span></td>
                     <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span x-badge tone="warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
-                    <td t:data-label="pComparePrice|售价">{{amountDash(v.ComparePrice)}}</td>
-                    <td t:data-label="pCostPrice|成本价">{{amountDash(v.CostPrice)}}</td>
+                    <td t:data-label="pComparePrice|售价">{{textOr(amount(v.ComparePrice), "—")}}</td>
+                    <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
                     <td t:data-label="pOn|启用">{{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}</td>
                     <td t:data-label="pStock|库存">{{v.StockTotal}}</td>
                     <td x-row-actions>
@@ -194,7 +194,7 @@
                 <tr x-for="r in p.Rating.Items">
                     <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
                     <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
-                    <td t:data-label="pRatingsTime|时间">{{formatTime(r.CreatedAt)}}</td>
+                    <td t:data-label="pRatingsTime|时间">{{dateTime(r.CreatedAt)}}</td>
                 </tr>
                 </table>
     </section>

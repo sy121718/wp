@@ -112,7 +112,7 @@
                                             :data-product-tag-hits="tag.ID" :data-project-id="selectedProject">{{t("tagHitCount", "{count} 个商品", map("count", tag.ProductCount))}}</button>
                                     {{else}}<span class="text-mute">{{t("tagHitCount", "{count} 个商品", map("count", 0))}}</span>{{end}}
                                 </td>
-                                <td t:data-label="tagRecalcAt|重算时间">{{if tag.RecalcAt.TimeOrZero()}}{{formatTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
+                                <td t:data-label="tagRecalcAt|重算时间">{{if tag.RecalcAt.TimeOrZero()}}{{dateTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
                                 <td x-row-actions>
                                     {{if canUpdate}}
                                     <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}" t="uiActEdit">编辑</a>

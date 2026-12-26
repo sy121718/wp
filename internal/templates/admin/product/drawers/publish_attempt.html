@@ -5,7 +5,7 @@
 <p class="page-sub ph-empty" t="pPubHistEmpty">这个商品还没有发布尝试记录。</p>
 {{else}}
 <div x-for="a in .Attempts.Rows" class="ph-row" data-row>
-    <span class="ph-time">{{formatTime(a.CreatedAt)}}</span>
+    <span class="ph-time">{{dateTime(a.CreatedAt)}}</span>
     <span class="ph-outcome">
         {{if a.Outcome == "success"}}<span x-badge tone="success" t="pPubHistOk">成功</span>{{else}}<span x-badge tone="danger" t="pPubHistFail">失败</span>{{end}}
     </span>

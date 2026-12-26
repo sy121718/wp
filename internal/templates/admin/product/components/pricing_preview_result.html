@@ -24,7 +24,7 @@
             <tr x-for="line in preview.Lines">
                 <td t:data-label="prProd|商品">{{line.ProductName}}</td>
                 <td data-label="SKU"><code>{{line.SKUCode}}</code></td>
-                <td t:data-label="prCostPrice|成本价">{{amountDash(line.CostPrice)}}</td>
+                <td t:data-label="prCostPrice|成本价">{{textOr(amount(line.CostPrice), "—")}}</td>
                 <td t:data-label="prOldPrice|原价">{{amount(line.OldPrice)}}</td>
                 <td t:data-label="prNewPrice|新价"><strong>{{amount(line.NewPrice)}}</strong></td>
                 <td t:data-label="prDiff|差值">{{if line.Diff > 0}}+{{end}}{{amount(line.Diff)}}</td>

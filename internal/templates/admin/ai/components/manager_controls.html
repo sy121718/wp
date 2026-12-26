@@ -16,14 +16,20 @@
 {{end}}
 
 {{block memoryCategory(category, id="")}}
-{{if id != ""}}{{yield fieldOpen(id=id, label=t("aiMemCategory", "类别"))}}{{end}}
-<select class="form-select" data-wb-native name="category" :id='id != "" ? id : "aim-filter-category"' :value="category" t:aria-label="aiMemCategory|类别">
-    <option x-if='id == ""' value="" t="aiMemAll">所有类别</option>
+{{if id != ""}}
+<select x-field class="form-select" data-wb-native name="category" :id="id" :value="category" t:label="aiMemCategory|类别">
     <option value="preference" t="aiMemPreference">偏好</option>
     <option value="experience" t="aiMemExperience">经验</option>
     <option value="fact" t="aiMemFact">事实</option>
 </select>
-{{if id != ""}}{{yield fieldClose(id=id)}}{{end}}
+{{else}}
+<select class="form-select" data-wb-native name="category" id="aim-filter-category" :value="category" t:aria-label="aiMemCategory|类别">
+    <option value="" t="aiMemAll">所有类别</option>
+    <option value="preference" t="aiMemPreference">偏好</option>
+    <option value="experience" t="aiMemExperience">经验</option>
+    <option value="fact" t="aiMemFact">事实</option>
+</select>
+{{end}}
 {{end}}
 
 {{block memoryEditor(item=nil)}}

@@ -20,7 +20,7 @@
             </dd>
         </div>
         <div class="kv-item"><dt t="payLatency">耗时（毫秒）</dt><dd>{{log.LatencyMS}}</dd></div>
-        <div class="kv-item"><dt t="payTime">时间</dt><dd>{{formatTime(log.CreateTime)}}</dd></div>
+        <div class="kv-item"><dt t="payTime">时间</dt><dd>{{dateTime(log.CreateTime)}}</dd></div>
         <div x-if="log.ErrorMessage" class="kv-item"><dt t="payError">错误</dt><dd>{{log.ErrorMessage}}</dd></div>
     </dl>
     <section x-if="len(log.HeadersJSON) > 0">
