@@ -28,8 +28,7 @@ import (
 	"go_wp/public/test/support"
 )
 
-// 页面 GET 的「无权」走生产 HTML 页面协议统一出口给 403：
-// 中间件 mw.PageAuthz → PageCasbinMiddlewareAs → 共享失败出口 → HTML 错误响应。
+// 页面 GET 未获授权时，mw.PageAuthz 将鉴权错误交给共享出口，按页面协议返回 403 HTML。
 // 这里用真实生产迁移 + 真实 seed 库 + 真实 casbin 策略跑完整链路。
 const analyticsAuthzTestUserID int64 = 4242
 

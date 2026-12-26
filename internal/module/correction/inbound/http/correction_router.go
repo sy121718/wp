@@ -78,8 +78,5 @@ func (h *correctionHandle) authorizeDocument(c *web.Ctx, docType string) error {
 	if path == "" {
 		return enums.Err(enums.ErrInvalidParams)
 	}
-	if status, key := mw.CasbinDecide(c, path, http.MethodPost); status != 0 {
-		return enums.AuthError(key)
-	}
-	return nil
+	return mw.CasbinDecide(c, path, http.MethodPost)
 }

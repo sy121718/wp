@@ -10,7 +10,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
@@ -102,8 +101,8 @@ func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if form.AutoReceive {
-		if status, key := mw.CasbinDecide(c, returnReceivePath, http.MethodPost); status != 0 {
-			return nil, facing.WithStatus(facing.New(key), status)
+		if err := mw.CasbinDecide(c, returnReceivePath, http.MethodPost); err != nil {
+			return nil, err
 		}
 	}
 	req := &orderdto.ReturnReviewReq{

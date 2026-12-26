@@ -1,7 +1,6 @@
 package userhttp
 
 import (
-	"net/http"
 	"strings"
 	"time"
 
@@ -11,7 +10,6 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -205,7 +203,7 @@ func VisitorCSRFMiddleware() web.Middleware {
 		c.SetHeader("Cache-Control", "no-store")
 		token, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{})
 		if err != nil {
-			pageview.FailStatus(c, http.StatusInternalServerError, "user", facing.New(userenums.ErrInternal))
+			pageview.FailScene(c, "user", userenums.Err(userenums.ErrInternal))
 			c.Abort()
 			return
 		}

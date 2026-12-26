@@ -14,7 +14,6 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -227,8 +226,8 @@ func (h *Handle) ArticleCreate(c *web.Ctx) (any, error) {
 	}
 	form.Normalize()
 	if form.OpenVisual == "1" {
-		if status, key := mw.CasbinDecide(c, "/api/block/create", http.MethodPost); status != 0 {
-			return nil, facing.WithStatus(enums.AuthError(key), status)
+		if err := mw.CasbinDecide(c, "/api/block/create", http.MethodPost); err != nil {
+			return nil, err
 		}
 	}
 	ctx := c.Request().Context()
@@ -243,7 +242,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[contentdto.ArticleFormReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if err := contentservice.UpdateArticle(c.Request().Context(), h.svc, h.projects, form); err != nil {
 		return nil, err
@@ -256,7 +255,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleDeleteReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrMissingID)
+		return nil, err
 	}
 	if req.ID == "" {
 		return nil, contentenums.Err(contentenums.ErrMissingID)
@@ -270,7 +269,7 @@ func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		return contentenums.Err(contentenums.ErrInvalidParam)
+		return err
 	}
 
 	ctx := c.Request().Context()
@@ -287,7 +286,7 @@ func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 func (h *Handle) ArticlesBulkCategory(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleBulkCategoryReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if err := h.svc.BulkUpdateArticleCategory(c.Request().Context(), req.ProjectID, req.IDs, req.CategoryID); err != nil {
 		return nil, err

@@ -6,7 +6,6 @@ import (
 
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/view"
 
@@ -14,18 +13,18 @@ import (
 )
 
 func CasbinMiddleware() web.Middleware {
-	return casbinMiddleware("", "")
+	return casbinMiddleware("", "", "middleware")
 }
 
 func CasbinMiddlewareForPath(obj string) web.RouteMiddleware {
-	return guarded(casbinMiddleware(obj, ""), obj, "")
+	return guarded(casbinMiddleware(obj, "", "middleware"), obj, "")
 }
 
 func CasbinMiddlewareForPathAs(obj, act string) web.RouteMiddleware {
 	if act != "" && !validHTTPMethod(act) {
 		panic("CasbinMiddlewareForPathAs 收到非法 HTTP 方法：" + act + "（期望 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS）")
 	}
-	return guarded(casbinMiddleware(obj, act), obj, act)
+	return guarded(casbinMiddleware(obj, act, "middleware"), obj, act)
 }
 
 func validHTTPMethod(m string) bool {
@@ -37,11 +36,10 @@ func validHTTPMethod(m string) bool {
 	return false
 }
 
-func casbinMiddleware(forcedObj, forcedAct string) web.Middleware {
+func casbinMiddleware(forcedObj, forcedAct, scene string) web.Middleware {
 	return func(c *web.Ctx) {
-		status, key := CasbinDecide(c, forcedObj, forcedAct)
-		if status != 0 {
-			view.FailStatus(c, status, "middleware", facing.New(key))
+		if err := CasbinDecide(c, forcedObj, forcedAct); err != nil {
+			view.FailScene(c, scene, err)
 			c.Abort()
 			return
 		}
@@ -49,10 +47,10 @@ func casbinMiddleware(forcedObj, forcedAct string) web.Middleware {
 	}
 }
 
-func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
+func CasbinDecide(c *web.Ctx, obj, act string) error {
 	userID := GetUserID(c)
 	if userID <= 0 {
-		return http.StatusUnauthorized, enums.ErrUserInfoMissing
+		return enums.AuthError(enums.ErrUserInfoMissing)
 	}
 	routeGuard := obj == "" && act == ""
 	if obj == "" {
@@ -70,14 +68,14 @@ func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
 
 	enforcer := casbin.GetEnforcer()
 	if enforcer == nil {
-		return http.StatusInternalServerError, enums.ErrAuthzNotReady
+		return enums.AuthError(enums.ErrAuthzNotReady)
 	}
 
 	var ok bool
 	var err error
 	if id := OpenAPIIdentityOf(c); routeGuard && id != nil {
 		if id.UserID != userID {
-			return http.StatusForbidden, enums.ErrPermissionDenied
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 		meta, _ := web.APIMetaOf(c)
 		ok, err = enforceOpenAPIRoute(id, web.APIRoute{Method: act, Pattern: obj, Meta: meta})
@@ -86,13 +84,13 @@ func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
 	}
 	if err != nil {
 		logger.Scene("middleware").With("sub", sub).With("obj", obj).With("act", act).Error(err, "鉴权失败")
-		return http.StatusInternalServerError, enums.ErrAuthzFailed
+		return enums.AuthError(enums.ErrAuthzFailed)
 	}
 	if !ok {
 		logger.Scene("middleware").With("sub", sub).With("obj", obj).With("act", act).Warn("鉴权失败")
-		return http.StatusForbidden, enums.ErrPermissionDenied
+		return enums.AuthError(enums.ErrPermissionDenied)
 	}
-	return 0, ""
+	return nil
 }
 
 func GetUserID(c *web.Ctx) int64 {

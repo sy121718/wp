@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 
@@ -133,5 +134,13 @@ func TestAuthenticationStoreUnavailableKeeps503JSON(t *testing.T) {
 	respondAuthFailure(c, enums.ErrAuthUnavailable)
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "认证状态暂时不可用") || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("认证依赖故障应为503 JSON：%d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestCasbinDecisionWithoutUser(t *testing.T) {
+	c := webtest.Context(nil, httptest.NewRecorder())
+	err := CasbinDecide(c, "/protected", http.MethodPost)
+	if web.ErrorStatus(err) != http.StatusUnauthorized || facing.KeyOf(err) != enums.ErrUserInfoMissing {
+		t.Fatalf("未登录应返回用户身份缺失和 401，实际 %v", err)
 	}
 }

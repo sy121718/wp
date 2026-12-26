@@ -11,7 +11,6 @@ import (
 	orderservice "go_wp/internal/module/order/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
@@ -28,8 +27,7 @@ func NewWorkbenchHandle(svc *orderservice.Service, projects projectcontract.Proj
 }
 
 func routeAllowed(c *web.Ctx, path, method string) bool {
-	status, _ := mw.CasbinDecide(c, path, method)
-	return status == 0
+	return mw.CasbinDecide(c, path, method) == nil
 }
 
 func (h *WorkbenchHandle) PendingWorkbench(c *web.Ctx) (any, error) {
@@ -281,7 +279,7 @@ func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQue
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if !routeAllowed(c, path, http.MethodPost) {
-		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	order, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: orderQueryID(q.OrderID)})
 	if err != nil {
