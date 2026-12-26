@@ -64,6 +64,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<table x-table>` | 统一列表表头、可选勾选列和操作列、滚动容器 |
 | `<td x-row-actions>` | 行末操作格，由公共表格的 `:actions` 开关控制 |
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
+| `<div x-filter-links>` | 同一路径按一个查询参数切换的原生链接组，示例见第 10 节 |
 | `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
@@ -848,16 +849,39 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
        :label='t("ordColPayment", "支付方式")' :value=".FilterPayment" class="form-input">
 ```
 
-筛选表单使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。手写选项时用 `selected` 或 `:selected` 表示选中。自动生成时用 `:options` 传候选项，用 `:value` 传当前值，多选传值列表。两种写法都要写完整的 `</select>`。
+**链接筛选。** [待处理订单](../internal/templates/admin/order/order_pending.html)的状态入口可以复制或在新标签页打开。用 `x-filter-links` 声明公共地址、查询参数名、当前值和读屏标签，子链接只写选项值和正文。
 
 ```jet
-<select x-segmented name="status" :label='t("odColStatus", "状态")'>
-    <option value="" :selected='.Status == ""'>{{t("invFilterAll", "（全部）")}}</option>
-    <option value="pending" :selected='.Status == "pending"'>{{t("odStatusPending", "待处理")}}</option>
-    <option value="shipped" :selected='.Status == "shipped"'>{{t("odStatusShipped", "已发包")}}</option>
+{{pendingURL := queryURL("/admin/orders/pending", "project", project)}}
+<div x-filter-links name="status" :value=".Status" :url="pendingURL" t:aria-label="owStatus|状态">
+    <a value="" t="owPendingAll">全部待处理</a>
+    <a value="pending" t="owUnpaid">待付款</a>
+    <a value="paid" t="owUnshipped">未发货 / 待分包</a>
+    <a value="shipping" t="owShipping">发货中</a>
+    <a value="shipped" t="owAwaitFinish">已发待完结</a>
+</div>
+```
+
+公共地址只带要保留的条件，上例保留工程。每个直接子级 `a` 用 `value` 或 `:value` 声明一个值。空值生成 `status=`，可回到全部待处理。Jet 输出带 `href` 的普通链接，对当前项同时设置 `btn-primary` 和 `aria-current="page"`。无需脚本。跨页面导航仍要分别声明路径和权限，可参考[审计页导航](../internal/templates/admin/system/components/audit_tabs.html)。
+
+**表单筛选。** 筛选表单使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。在 `select` 上用 `:value` 指定当前值，多选传值列表。手写选项只需给出值和正文。按数据生成选项可用 `:options`。两种写法都要写完整的 `</select>`。
+
+```jet
+<select x-segmented name="status" :value=".Status" t:label="odColStatus|状态">
+    <option value="" t="invFilterAll">（全部）</option>
+    <option value="pending" t="odStatusPending">待处理</option>
+    <option value="shipped" t="odStatusShipped">已发包</option>
 </select>
 <select x-multiselect multiple name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys"
-        :label='t("aiSessColProv", "供应商")' :placeholder='t("aiSessAllProv", "全部供应商")'></select>
+        t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部"></select>
+```
+
+原生 `select`、`select x-field`、`select x-filter-field` 及 `select x-select` 同样支持父级 `:value`。Jet 根据每项的 `value` 或 `:value` 输出选中状态。选项有额外条件、需要逐项判断时，省略父级 `:value` 并在选项上写 `selected` 或 `:selected`。
+
+```jet
+<select x-filter-field name="project" id="pending-project" t:label="owProject|站点工程" :value=".SelectedProject">
+    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
+</select>
 ```
 
 Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html) 把分段选项展开成同名单选按钮，把多选项展开成同名复选框。实际提交沿用控件的 `name` 和选项值。单选下拉用 `select x-select`，搜索框和重置链接分别用 `input x-search` 与 `a x-filter-reset`。
