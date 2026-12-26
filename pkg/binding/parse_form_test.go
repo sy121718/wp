@@ -33,7 +33,7 @@ func TestParseFormDoesNotMergeQueryString(t *testing.T) {
 
 // 非表单编码必须直接报错，不能退化成「绑定成功 + 全零值」。
 //
-// 这条判据来自一个真实的写入风险：偏好保存的表单钩子会把缺失的 pageSize
+// 这条判据来自一个真实的写入风险：偏好表单的默认值规则会把缺失的 pageSize
 // 补成 20、通知开关补成 false。若 JSON 请求被当成空表单通过，用户提交的
 // application/json 不会改任何字段，却把默认值完整写进偏好表 —— 用户看到的
 // 是 200，数据库里是「被重置」。
@@ -111,38 +111,6 @@ func TestParseFormReadsMultipartBody(t *testing.T) {
 	req, err := ParseForm[parseFormReq](c)
 	if err != nil || req.ID != "from-multipart" {
 		t.Fatalf("应读到 multipart body 字段：%+v err=%v", req, err)
-	}
-}
-
-type formHookReq struct {
-	Note string `form:"note"`
-}
-
-func (r *formHookReq) BindForm(v url.Values) error {
-	r.Note = v.Get("note")
-	return nil
-}
-
-var _ FormBinder = (*formHookReq)(nil)
-
-// BindForm 钩子在 multipart 请求里也要拿到 body 值（值在 MultipartForm.Value）。
-func TestParseFormHookSeesMultipartValues(t *testing.T) {
-	var buf bytes.Buffer
-	writer := multipart.NewWriter(&buf)
-	if err := writer.WriteField("note", "hello"); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	c := webtest.Context(nil, httptest.NewRecorder())
-	req0 := httptest.NewRequest(http.MethodPost, "/save", &buf)
-	req0.Header.Set("Content-Type", writer.FormDataContentType())
-	c.SetRequest(req0)
-
-	req, err := ParseForm[formHookReq](c)
-	if err != nil || req.Note != "hello" {
-		t.Fatalf("BindForm 钩子应收到 multipart body 值：%+v err=%v", req, err)
 	}
 }
 
@@ -225,32 +193,56 @@ func TestParseFormMultipartWithoutBoundaryFails(t *testing.T) {
 	}
 }
 
-type formHookErrReq struct {
-	ID   string `form:"id"`
-	Note string `form:"note"`
-}
-
-var errFormHookBoom = errors.New("binding: 钩子拒绝该表单")
-
-func (r *formHookErrReq) BindForm(v url.Values) error {
-	r.Note = v.Get("note")
-	return errFormHookBoom
-}
-
-var _ FormBinder = (*formHookErrReq)(nil)
-
-// 钩子失败要把原错误原样交给调用方，并保留已绑定字段：
-// 回显用户输入不该再解析一遍请求体，错误也要能被 errors.Is 判定。
-func TestParseFormHookErrorKeepsBoundValues(t *testing.T) {
-	c := webtest.Context(nil, httptest.NewRecorder())
-	c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=bound-before-hook&note=from-hook")))
-	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	req, err := ParseForm[formHookErrReq](c)
-	if !errors.Is(err, errFormHookBoom) {
-		t.Fatalf("钩子错误应原样返回，实际 err=%v", err)
+func TestDeclaredFormFields(t *testing.T) {
+	type input struct {
+		IDs    []int               `form:"ids,json"`
+		Flag   bool                `form:"flag,checkbox"`
+		Size   int                 `form:"size,default=20"`
+		Parent *int                `form:"parent,omitblank"`
+		Clear  bool                `form:"-" formBlank:"parent"`
+		Attrs  map[string][]string `form:"-" formPrefix:"attr:"`
 	}
-	if req.ID != "bound-before-hook" || req.Note != "from-hook" {
-		t.Fatalf("失败后应保留已绑定值：%+v", req)
+	for _, multipartBody := range []bool{false, true} {
+		parse := func(v url.Values) (*input, error) {
+			c := webtest.Context(nil, httptest.NewRecorder())
+			typ := "application/x-www-form-urlencoded"
+			var body bytes.Buffer
+			if multipartBody {
+				w := multipart.NewWriter(&body)
+				typ = w.FormDataContentType()
+				for key, values := range v {
+					for _, value := range values {
+						if err := w.WriteField(key, value); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				if err := w.Close(); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				body.WriteString(v.Encode())
+			}
+			c.SetRequest(httptest.NewRequest(http.MethodPost, "/save?attr:foreign=1&flag=yes&size=99", &body))
+			c.Request().Header.Set("Content-Type", typ)
+			return ParseForm[input](c)
+		}
+		got, err := parse(url.Values{"ids": {"[1,2]"}, "flag": {" YES "}, "parent": {" "}, "size": {"12"}, "attr:color": {"red", "blue"}, "attr:": {"bad"}})
+		if err != nil || len(got.IDs) != 2 || got.IDs[1] != 2 || !got.Flag || got.Parent != nil || !got.Clear || got.Size != 12 || len(got.Attrs) != 1 || strings.Join(got.Attrs["color"], ",") != "red,blue" {
+			t.Fatalf("声明绑定异常 %+v %v", got, err)
+		}
+		got, err = parse(nil)
+		if err != nil || got.Flag || got.Size != 20 || got.Clear || got.Attrs != nil {
+			t.Fatalf("未提交字段异常 %+v %v", got, err)
+		}
+		got, err = parse(url.Values{"size": {"bad"}, "parent": {"0"}})
+		if err != nil || got.Size != 20 || got.Parent == nil || *got.Parent != 0 || got.Clear {
+			t.Fatalf("默认值或零值异常 %+v %v", got, err)
+		}
+		_, err = parse(url.Values{"ids": {"[invalid"}})
+		var field interface{ InputName() string }
+		if !errors.As(err, &field) || field.InputName() != "ids" {
+			t.Fatalf("错误未定位到表单字段 %v", err)
+		}
 	}
 }

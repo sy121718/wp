@@ -16,7 +16,7 @@ func TestWriteDTOsHaveFormTag(t *testing.T) {
 	root := repoRoot(t)
 	fset := token.NewFileSet()
 	structs := map[string]*ast.StructType{}
-	custom := map[string]bool{}
+
 	used := map[string]bool{}
 	for _, dir := range []string{"internal/module", "pkg/view"} {
 		for _, path := range goFilesUnder(t, filepath.Join(root, dir), func(path string) bool { return !strings.HasSuffix(path, "_test.go") }) {
@@ -39,9 +39,20 @@ func TestWriteDTOsHaveFormTag(t *testing.T) {
 						}
 					}
 				case *ast.FuncDecl:
-					if d.Recv != nil && d.Name.Name == "BindForm" {
-						custom[pkg+":"+recvTypeName(d.Recv.List[0].Type)] = true
+					if d.Recv != nil {
+						switch d.Name.Name {
+						case "BindForm", "BindQuery":
+							t.Errorf("%s 仍在使用请求解码钩子，使用显式字段声明或 HTTP 输入适配", path)
+						case "ToReq", "ServiceReq":
+							if strings.HasSuffix(pkg, "/dto") {
+								t.Errorf("%s 不应在 DTO.%s 内组装业务请求，请由服务处理规则和字段归并", path, d.Name.Name)
+							}
+						}
 					}
+					if strings.HasSuffix(pkg, "/dto") && d.Body != nil && uncheckedDecimal(d.Body) {
+						t.Errorf("%s:%d 使用手写十进制累积，改用有位宽校验的标准转换", path, fset.Position(d.Pos()).Line)
+					}
+
 				}
 			}
 			for _, key := range boundFormTypes(f, pkg) {
@@ -58,7 +69,7 @@ func TestWriteDTOsHaveFormTag(t *testing.T) {
 			t.Errorf("未找到表单绑定类型 %s", key)
 			continue
 		}
-		if structLacksFormTag(st, custom[key]) {
+		if structLacksFormTag(st) {
 			t.Errorf("%s 的表单字段缺少 form 标签", key)
 		}
 	}
@@ -126,7 +137,7 @@ func TestBoundFormTypesDistinguishProtocols(t *testing.T) {
 	}
 }
 
-func structLacksFormTag(st *ast.StructType, hasBindForm bool) bool {
+func structLacksFormTag(st *ast.StructType) bool {
 	for _, field := range st.Fields.List {
 		if len(field.Names) == 0 {
 			continue
@@ -146,17 +157,9 @@ func structLacksFormTag(st *ast.StructType, hasBindForm bool) bool {
 			continue
 		}
 
-		if isRawMessageField(field.Type) && hasBindForm {
-			continue
-		}
 		return true
 	}
 	return false
-}
-
-func isRawMessageField(expr ast.Expr) bool {
-	sel, ok := expr.(*ast.SelectorExpr)
-	return ok && sel.Sel.Name == "RawMessage"
 }
 
 func relDir(root, path string) string {
@@ -168,14 +171,58 @@ func relDir(root, path string) string {
 	return filepath.ToSlash(rel)
 }
 
-func recvTypeName(expr ast.Expr) string {
-	switch e := expr.(type) {
-	case *ast.StarExpr:
-		return recvTypeName(e.X)
-	case *ast.Ident:
-		return e.Name
-	case *ast.IndexExpr:
-		return recvTypeName(e.X)
+// 检查形如 n = n*10 + int(r-'0') 的累积写法，普通单位换算不受影响。
+func uncheckedDecimal(body *ast.BlockStmt) bool {
+	for assignment := range ast.Preorder(body) {
+		stmt, ok := assignment.(*ast.AssignStmt)
+		if !ok || len(stmt.Lhs) != 1 || len(stmt.Rhs) != 1 {
+			continue
+		}
+		target, ok := stmt.Lhs[0].(*ast.Ident)
+		if !ok {
+			continue
+		}
+		sum, ok := ast.Unparen(stmt.Rhs[0]).(*ast.BinaryExpr)
+		if !ok || sum.Op != token.ADD {
+			continue
+		}
+		for _, side := range []ast.Expr{sum.X, sum.Y} {
+			mul, ok := ast.Unparen(side).(*ast.BinaryExpr)
+			if !ok || mul.Op != token.MUL {
+				continue
+			}
+			if (isIdent(mul.X, target.Name) && isTen(mul.Y)) || (isIdent(mul.Y, target.Name) && isTen(mul.X)) {
+				return true
+			}
+		}
 	}
-	return ""
+	return false
+}
+
+func isIdent(expr ast.Expr, name string) bool {
+	id, ok := ast.Unparen(expr).(*ast.Ident)
+	return ok && id.Name == name
+}
+
+func isTen(expr ast.Expr) bool {
+	lit, ok := ast.Unparen(expr).(*ast.BasicLit)
+	return ok && lit.Value == "10"
+}
+
+func TestUncheckedDecimalDetectsHandwrittenParsers(t *testing.T) {
+	for src, want := range map[string]bool{
+		"n = n*10 + int(r-'0')":               true,
+		"n = uint64(digit) + (10 * n)":        true,
+		"total = price*10 + fee":              false,
+		"n = n + 10":                          false,
+		"n, err = strconv.ParseUint(s,10,63)": false,
+	} {
+		file, err := parser.ParseFile(token.NewFileSet(), "sample.go", "package dto; func parse(){"+src+"}", parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := uncheckedDecimal(file.Decls[0].(*ast.FuncDecl).Body); got != want {
+			t.Errorf("%s 判定为 %v，期望 %v", src, got, want)
+		}
+	}
 }

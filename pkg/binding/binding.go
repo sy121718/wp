@@ -15,10 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-type FormBinder interface {
-	BindForm(url.Values) error
-}
-
 // Validator 由 DTO 实现，在字段绑定与 tag 校验之后执行跨字段基础校验。
 type Validator interface {
 	Validate() error
@@ -113,10 +109,6 @@ func inputFields(err error, req any, tag string) map[string]facing.Msg {
 	return fields
 }
 
-type QueryBinder interface {
-	BindQuery(url.Values) error
-}
-
 // JSON 绑定并校验 JSON 请求体（自动设 Cache-Control: no-store 与执行 Validate，并将绑定错包装为 400 参数事实）。
 func JSON[T any](c *web.Ctx) (*T, error) {
 	req, err := parseJSONRaw[T](c)
@@ -159,7 +151,7 @@ func Query[T any](c *web.Ctx) (*T, error) {
 	return req, nil
 }
 
-// ParseQuery 是旧的查询串绑定入口（与 Query[T] 同样执行 Validate，供未迁移调用点过渡使用）。
+// ParseQuery 与 Query[T] 执行同一套校验，返回原始绑定错误供协议入口显式处理。
 func ParseQuery[T any](c *web.Ctx) (*T, error) {
 	return parseQueryRaw[T](c)
 }
@@ -172,11 +164,6 @@ func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
 	req, err := c.BindQuery[T]()
 	if err != nil {
 		return req, err
-	}
-	if b, ok := any(req).(QueryBinder); ok {
-		if err := b.BindQuery(c.Request().URL.Query()); err != nil {
-			return req, err
-		}
 	}
 	applyListQuery(c, req)
 	// 查询串与表单同一套基础校验：枚举、范围这类判据在绑定期收敛，
@@ -198,13 +185,13 @@ func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
 var ErrFormContentType = errors.New("binding: 表单端点只接受 application/x-www-form-urlencoded 或 multipart/form-data")
 
 // Form 是显式表单绑定与校验统一入口：只读 body、自动设 Cache-Control: no-store、
-// 自动执行 ValidatePresence / FormBinder / binding tag 校验 / DTO Validate()，并将原始绑定错包装为 400 参数事实。
+// 自动执行 ValidatePresence / 字段转换 / binding tag 校验 / DTO Validate()，并将原始绑定错包装为 400 参数事实。
 func Form[T any](c *web.Ctx) (*T, error) {
 	req, err := parseFormRaw[T](c, true)
 	return req, wrapBindErr(err, req, "form")
 }
 
-// ParseForm 保留原始绑定错误，字段和自定义绑定完成后再做存在性检查。
+// ParseForm 保留原始绑定错误，字段转换完成后再做存在性检查。
 func ParseForm[T any](c *web.Ctx) (*T, error) {
 	return parseFormRaw[T](c, false)
 }
@@ -228,11 +215,6 @@ func parseFormRaw[T any](c *web.Ctx, presenceFirst bool) (*T, error) {
 			return req, ErrFormContentType
 		}
 		return req, err
-	}
-	if b, ok := any(req).(FormBinder); ok {
-		if err := b.BindForm(bodyValues(c)); err != nil {
-			return req, err
-		}
 	}
 	// 必填与基础校验在绑定之后立刻执行。
 	if !presenceFirst && p != nil {

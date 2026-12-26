@@ -185,11 +185,8 @@ func (r *orderedForm) ValidatePresence(vals url.Values) error {
 	return nil
 }
 
-func (r *orderedForm) BindForm(vals url.Values) error {
-	if vals.Has("fromQuery") || vals.Get("count") != "3" {
-		return errors.New("自定义绑定混入查询串")
-	}
-	r.steps = append(r.steps, fmt.Sprintf("bind:%d", r.Count))
+func (r *orderedForm) Validate() error {
+	r.steps = append(r.steps, fmt.Sprintf("validate:%d", r.Count))
 	return nil
 }
 
@@ -218,8 +215,8 @@ func TestFormPresenceOnceAndBodyOnly(t *testing.T) {
 			name, order string
 			bind        func(*web.Ctx) (*orderedForm, error)
 		}{
-			{"Form", "presence:0,bind:3", Form[orderedForm]},
-			{"ParseForm", "bind:3,presence:3", ParseForm[orderedForm]},
+			{"Form", "presence:0,validate:3", Form[orderedForm]},
+			{"ParseForm", "presence:3,validate:3", ParseForm[orderedForm]},
 		} {
 			t.Run(fmt.Sprintf("%s/multipart=%v", tc.name, multipartBody), func(t *testing.T) {
 				c, _ := newContext(http.MethodPost, "/?fromQuery=1&count=7", body)

@@ -4,7 +4,6 @@ import (
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -12,14 +11,9 @@ import (
 )
 
 type sampleReq struct {
-	Name  string `form:"name"`
-	Page  int    `form:"page"`
-	Extra []string
-}
-
-func (r *sampleReq) BindForm(vals url.Values) error {
-	r.Extra = vals["extra"]
-	return nil
+	Name  string   `form:"name"`
+	Page  int      `form:"page"`
+	Extra []string `form:"extra"`
 }
 
 type listReq struct {
@@ -72,8 +66,8 @@ func TestParseQueryReadsOnlyQueryString(t *testing.T) {
 	}
 }
 
-// 表单入口只读 body，不合并查询串；BindForm 在反射绑定之后拿到全部值。
-func TestParseFormRunsBindFormAfterReflection(t *testing.T) {
+// 表单入口只读 body，不合并查询串；切片接收全部重复值。
+func TestParseFormBindsRepeatedBodyValues(t *testing.T) {
 	c, _ := newContext(http.MethodPost, "/x?name=from-query", "page=2&extra=a&extra=b")
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req, err := ParseForm[sampleReq](c)
@@ -84,7 +78,7 @@ func TestParseFormRunsBindFormAfterReflection(t *testing.T) {
 		t.Fatalf("只该读 body，实际 %+v", req)
 	}
 	if len(req.Extra) != 2 || req.Extra[0] != "a" || req.Extra[1] != "b" {
-		t.Fatalf("BindForm 应在反射绑定之后收到全部值，实际 %+v", req.Extra)
+		t.Fatalf("切片应收到全部表单值，实际 %+v", req.Extra)
 	}
 }
 

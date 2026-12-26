@@ -659,14 +659,15 @@
     "dto": "go_wp/internal/module/project/dto.SettingsPanelReq",
     "provider": "workbench-settings",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "e145f53044719c21",
+    "sourceHash": "5d168a0ffd00b05f",
     "fields": [
       "document",
       "accessPassword",
+      "themeId",
       "projectId",
       "entityType"
     ],
-    "fieldsHash": "ee5ac4f0270474b8",
+    "fieldsHash": "2a0b48c189a85a35",
     "cases": [
       {
         "name": "页面设置面板（整份文档）",
@@ -674,6 +675,7 @@
           "document",
           "accessPassword",
           "projectId",
+          "themeId",
           "entityType"
         ],
         "endpoint": "POST /workbench/settings"
@@ -684,26 +686,28 @@
           "document",
           "accessPassword",
           "projectId",
+          "themeId",
           "entityType"
         ],
         "endpoint": "POST /workbench/settings"
       }
     ],
-    "caseShape": "8f80a461ab2bef13",
+    "caseShape": "7b7797cc1481a236",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "01490cdab4c1e6c9",
     "keys": [
       "accessPassword",
       "document",
       "entityType",
-      "projectId"
+      "projectId",
+      "themeId"
     ]
   },
   "POST /workbench/seo-score-panel": {
     "dto": "go_wp/internal/module/project/dto.SeoScorePanelReq",
     "provider": "workbench-seo",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "e145f53044719c21",
+    "sourceHash": "5d168a0ffd00b05f",
     "fields": [
       "document",
       "url"
@@ -731,7 +735,7 @@
     "dto": "go_wp/internal/module/workbench/dto.DiagnosticsReq",
     "provider": "workbench-diagnostics",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "e145f53044719c21",
+    "sourceHash": "5d168a0ffd00b05f",
     "fields": [
       "document"
     ],
@@ -756,7 +760,7 @@
     "dto": "go_wp/internal/module/project/dto.GlobalPanelReq",
     "provider": "workbench-global",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "e145f53044719c21",
+    "sourceHash": "5d168a0ffd00b05f",
     "fields": [
       "themeId",
       "projectId",
