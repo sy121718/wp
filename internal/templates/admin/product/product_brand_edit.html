@@ -37,7 +37,7 @@
         {{yield productSeoForm(kind="brand", projectID=selectedProject, id=b.ID)}}
     </section>
 
-    {{if isset(.Landing)}}
+    {{if .Landing}}
     {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(.Sites ?? nil), editPath="/admin/product-brands/edit")}}
     {{end}}
 </div>

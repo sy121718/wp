@@ -70,7 +70,7 @@
                     {{end}}
                 </dd>
             </div>
-            <div class="kv-item"><dt t="pBrand">品牌</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt t="pBrand">品牌</dt><dd>{{p.Brand.Name ?? "—"}}</dd></div>
         </dl>
     </section>
 
@@ -194,7 +194,7 @@
                 <tr x-for="r in p.Rating.Items">
                     <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
                     <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
-                    <td t:data-label="pRatingsTime|时间">{{if isset(r.CreatedAt)}}{{formatTime(r.CreatedAt)}}{{end}}</td>
+                    <td t:data-label="pRatingsTime|时间">{{formatTime(r.CreatedAt)}}</td>
                 </tr>
                 </table>
     </section>

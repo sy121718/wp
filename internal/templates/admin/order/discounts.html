@@ -66,7 +66,8 @@
                     {{else}}
                     {{range i, cn := r.Conditions}}
                         {{if i > 0}}<br>{{end}}
-                        {{if isset(.CondLabels[cn.Kind]) && .CondLabels[cn.Kind].LabelKey}}{{ t(.CondLabels[cn.Kind].LabelKey, .CondLabels[cn.Kind].LabelFallback) }}{{else}}{{cn.Kind}}{{end}}
+                        {{label := .CondLabels[cn.Kind] ?? nil}}
+                        {{if label && label.LabelKey}}{{ t(label.LabelKey, label.LabelFallback) }}{{else}}{{cn.Kind}}{{end}}
                         {{if cn.Amount}}：
                             {{if cn.Amount.Valid}}
                                 {{money(cn.Amount.Cents, "¥")}}
@@ -82,7 +83,8 @@
                 <td>
                     {{range i, a := r.Actions}}
                         {{if i > 0}}<br>{{end}}
-                        {{if isset(.ActLabels[a.Kind]) && .ActLabels[a.Kind].LabelKey}}{{ t(.ActLabels[a.Kind].LabelKey, .ActLabels[a.Kind].LabelFallback) }}{{else}}{{a.Kind}}{{end}}
+                        {{label := .ActLabels[a.Kind] ?? nil}}
+                        {{if label && label.LabelKey}}{{ t(label.LabelKey, label.LabelFallback) }}{{else}}{{a.Kind}}{{end}}
                         <template x-switch="a.Kind">
                             <template x-case="fixed">：{{money(a.Value, "¥")}}</template>
                             <template x-case="set_price">：{{money(a.Value, "¥")}}</template>

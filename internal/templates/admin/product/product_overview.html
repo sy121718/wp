@@ -23,10 +23,9 @@
 {{cur := currencyPrefix(.Currency)}}
 {{base := "/admin/products/overview"}}
 {* 可选键在快速渲染（标题回归用的根 map）里可能缺席，先做存在性判断再取值。 *}
-{{dimKey := (isset(.Dim) ? (.Dim) : "")}}
-{{trendGrain := (isset(.TrendGrain) ? (.TrendGrain) : "")}}
-{{newKey := ""}}
-{{if isset(.NewOnly)}}{{if .NewOnly}}{{newKey = "1"}}{{end}}{{end}}
+{{dimKey := .Dim ?? ""}}
+{{trendGrain := .TrendGrain ?? ""}}
+{{newKey := .NewOnly ? "1" : ""}}
 <div class="stack fill-page sales-page">
 
     <section class="card card-body">
@@ -68,7 +67,7 @@
                     {{ .Units }}
                     {{yield statDelta(change=.UnitsChg, title=t("poVsPrev", "较上一周期"))}}
                 </div>
-                {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Units", "c1") }}{{end}}
+                {{ statSpark(.TrendPoints, "Units", "c1") }}
             </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label" t="poAvgDaily">日均销量</div><div class="stat-value-sm">{{ fixed(.AvgDailyUnits, 1) }}</div></div>
@@ -128,7 +127,7 @@
             <h2 class="card-title" t="poUnitTrend">销量趋势</h2>
             <span class="hint">{{ if trendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if trendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>
         </div>
-        {{if len(.TrendPoints ?? slice()) == 0}}
+        {{if len(.TrendPoints) == 0}}
         <p class="hint" t="poNoData">这段时间还没有销量数据。</p>
         {{else}}
         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"

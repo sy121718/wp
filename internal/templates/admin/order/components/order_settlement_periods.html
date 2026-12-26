@@ -1,7 +1,7 @@
 {{cur := currencyPrefix(.Currency)}}
 <section class="card card-body">
     <h2 class="card-title" t="owSettledBy">完结周期汇总</h2>
-    {{if len(.PeriodBars ?? slice()) > 0}}
+    {{if len(.PeriodBars) > 0}}
     <div class="trend-stage">
         <svg class="trend-chart trend-plot" viewBox="0 0 900 136" preserveAspectRatio="none" role="img"
              t:aria-label="owSettledBy|完结周期汇总">

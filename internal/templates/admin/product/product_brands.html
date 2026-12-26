@@ -89,7 +89,7 @@
                             </td>
                             <td t:data-label="brandSlugCol|URL 段">{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td t:data-label="brandSortCol|排序">{{b.Sort}}</td>
-                            <td class="text-mute text-sm" t:data-label="brandEdit|更新时间">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
+                            <td class="text-mute text-sm" t:data-label="brandEdit|更新时间">{{formatTime(b.UpdatedAt)}}</td>
                             <td x-row-actions>
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}" t="uiActEdit">编辑</a>

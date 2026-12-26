@@ -25,7 +25,7 @@
         {{yield productTagForm(drawer=false, cancelHref=cancel)}}
     </section>
 
-    {{if isset(.Landing)}}
+    {{if .Landing}}
     {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(.Sites ?? nil), editPath="/admin/product-tags/edit")}}
     {{end}}
 </div>

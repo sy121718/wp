@@ -1,4 +1,4 @@
-{{c := .WorkbenchCards}}
+{{c := .WorkbenchCards ?? nil}}
 <div x-if="c && (c.Pending || c.Aftersale || c.Completed)" class="stat-grid">
     {{if c.Pending}}
     <a class="card stat-card" href="{{ route("admin.order.pending", "project", .SelectedProject) }}">

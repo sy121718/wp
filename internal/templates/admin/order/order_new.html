@@ -34,7 +34,7 @@
         </div>
     </header>
 
-    <section x-if="(.NoProject ?? false)" class="card card-body">
+    <section x-if=".NoProject" class="card card-body">
         <div x-empty>
             <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>
@@ -142,7 +142,7 @@
                     <div class="form-grid">
                         <div class="form-field">
                             <label class="form-label" for="order-new-ship-country" t="ordNewCountry">国家 / 地区</label>
-                            <select x-if="isset(.ShipCountries)" class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
+                            <select x-if=".ShipCountries" class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
                                 {{range .ShipCountries}}
                                 <option :value=".Code" :selected=".Selected">
                                     {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
@@ -169,7 +169,7 @@
                     <div class="form-grid" data-show-if-field="sameBilling" data-show-if-value="" :hidden='formChecked(.Echo, "sameBilling", .Form.SameBilling)'>
                         <div class="form-field">
                             <label class="form-label" for="order-new-bill-country" t="ordNewCountry">国家 / 地区</label>
-                            <select x-if="isset(.BillCountries)" class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
+                            <select x-if=".BillCountries" class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
                                 {{range .BillCountries}}
                                 <option :value=".Code" :selected=".Selected">
                                     {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
@@ -194,7 +194,7 @@
                     <div class="form-stack">
                         <div class="form-field">
                             <label class="form-label" for="order-new-currency" t="ordNewCurrency">订单币种</label>
-                            <select x-if="isset(.CurrencyOptions)" class="form-select" id="order-new-currency" name="currency">
+                            <select x-if=".CurrencyOptions" class="form-select" id="order-new-currency" name="currency">
                                 {{range .CurrencyOptions}}
                                 <option :value=".Code" :selected=".Selected">
                                     {{if .IsDefault}}{{t("ordNewCurrDef", "用站点默认币")}}（{{.Label}}）{{else}}{{.Label}}{{end}}

@@ -22,7 +22,6 @@
         <section class="card card-body">
             <h2 class="card-title mb-lg" t="pDetailTplTitle">详情页模板</h2>
             {{if .TemplateCatalog.Available}}
-                {{if isset(.TemplateCatalog.Items)}}
                 {{if len(.TemplateCatalog.Items) > 0}}
                 <ul class="list-plain">
                     <li x-for="tpl in .TemplateCatalog.Items">
@@ -30,9 +29,8 @@
                         <span x-if='tpl.ID == defaultTplID' x-badge tone="info" t="uiDef">默认</span>
                     </li>
                 </ul>
-                {{else}}
+                {{else if .TemplateCatalog.Items}}
                 <p class="hint" t="pNewTplNoneHint">暂无商品详情模板，将使用默认结构发布。</p>
-                {{end}}
                 {{end}}
             {{else}}
             <p class="hint" t="pTplAbsentHint">模板能力未装配，商品将使用默认结构发布。</p>

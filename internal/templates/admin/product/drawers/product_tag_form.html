@@ -1,7 +1,7 @@
 {* 标签表单：新建页与编辑页共用。规则与参数只在类型为「自动」时由对象提供器读取。 *}
 <div data-drawer-fragment data-write-host>
 {{block productTagForm(drawer=true, cancelHref="")}}
-{{create := !isset(.Tag) || .Tag == nil}}
+{{create := !.Tag}}
 {{kind := create ? "manual" : .Tag.Kind}}
 {{ruleType := create ? "" : .Tag.RuleType}}
 <form data-write data-dirty-guard id="tag-form" method="post" :action='create ? "/api/product/tag/create" : "/api/product/tag/update"'

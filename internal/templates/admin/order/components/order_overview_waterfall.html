@@ -17,7 +17,7 @@
                         {{else if it.Label == "oeWfProfit"}}{{ t("oeWfProfit", "利润") }}
                         {{else}}—{{end}}
                     </td>
-                    <td t:data-label="oeOvValue|金额"><span class="hbar-cell"><svg x-if="isset(it.SharePct)" class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(it.Value, cur) }}</span></span></td>
+                    <td t:data-label="oeOvValue|金额"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(it.Value, cur) }}</span></span></td>
                 </tr>
                 </tbody>
             </table>

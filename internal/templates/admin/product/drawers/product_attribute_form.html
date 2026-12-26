@@ -3,7 +3,7 @@
 {{import "../components/product_attribute_rows.html"}}
 <div data-drawer-fragment data-write-host>
 {{block productAttributeGroupForm(drawer=true, cancelHref="")}}
-{{create := !isset(.Attribute) || .Attribute == nil}}
+{{create := !.Attribute}}
 
 {{gfNamePh := t("attrGroupName", "属性组名称")}}
 {{gfKeyPh := t("attrKeyPh", "标识")}}

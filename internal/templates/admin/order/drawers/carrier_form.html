@@ -9,12 +9,11 @@
    跟踪页模板只允许 `{tracking_no}` 一个占位符：别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。 *}
 {{selectedProject := .SelectedProject}}
-{{isEdit := isset(.Carrier)}}
-{{c := .Carrier}}
-{{action := "/admin/order-carriers/create"}}{{if isEdit}}{{action = "/admin/order-carriers/update"}}{{end}}
+{{c := .Carrier ?? nil}}
+{{action := c ? "/admin/order-carriers/update" : "/admin/order-carriers/create"}}
 <form x-drawer method="post" id="carrier-drawer-form" :action='action' reload close="[data-drawer]" t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
     <input type="hidden" name="projectId" :value="selectedProject">
-    <input x-if="isEdit" type="hidden" name="id" :value="c.ID">
+    <input x-if="c" type="hidden" name="id" :value="c.ID">
     <div class="form-grid">
         <input x-field :label='t("carrierColCode", "代码")' id="carrier-drawer-code" type="text" class="form-input" name="code" required maxlength="32" :value='c.Code ?? ""' autocomplete="off" placeholder="{{t("carrierCodePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
         <input x-field :label='t("carrierColName", "名称")' id="carrier-drawer-name" type="text" class="form-input" name="name" required maxlength="64" :value='c.Name ?? ""' autocomplete="off" placeholder="{{t("carrierNamePh", "如 顺丰速运")}}">

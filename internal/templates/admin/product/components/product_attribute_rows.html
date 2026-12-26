@@ -1,14 +1,14 @@
 {{block productAttributeRows(values=(.Values ?? nil))}}
 <div data-attribute-values>
 <div data-attribute-value-list>
-{{if isset(values)}}<div x-for="value in values" class="attr-value-row" data-attribute-value-row>
+<div x-for="value in values" class="attr-value-row" data-attribute-value-row>
 <input data-attribute-field="id" type="hidden" :value="value.ID">
 <input data-attribute-field="key" class="form-input" :value="value.Key" t:aria-label="attrKeyCol|标识">
 <input data-attribute-field="label" class="form-input" :value="value.Label" required t:aria-label="attrValueLabel|显示名">
 <input class="form-input" data-attribute-field="sort" type="number" :value='value.Sort' t:aria-label="attrValsSort|排序">
 <label><input data-attribute-field="enabled" type="checkbox" :checked="value.Enabled"> {{t("attrValsOn", "启用")}}</label>
 <button type="button" class="btn btn-sm" data-attribute-remove t="uiActDel">删除</button>
-</div>{{end}}
+</div>
 </div>
 <div data-attribute-prototype hidden>
 <div class="attr-value-row" data-attribute-prototype-row>

@@ -8,7 +8,7 @@
 {{selectedProject := .Scope.ProjectID}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if selectedSiteID == ""}}{{selectedSiteID = .SiteID ?? ""}}{{end}}
-{{hasSites := len(.Sites ?? slice()) > 0}}
+{{hasSites := len(.Sites) > 0}}
 {{canCreateTemplate := canAccess("/api/product/detail-template/create", "POST")}}
 {{canPublish := canAccess("/api/product/detail-template/publish", "POST")}}
 {{canApply := canAccess("/api/product/detail-template/apply", "POST")}}

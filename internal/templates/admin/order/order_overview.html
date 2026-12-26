@@ -42,7 +42,7 @@
     </section>
 
     {* ===== 工作台快捷卡：待处理订单 / 售后单 / 已完结订单（原订单管理页，按账号权限给出） ===== *}
-    {{if isset(.WorkbenchCards)}}{{include "components/order_workbench_cards.html" .}}{{end}}
+    {{include "components/order_workbench_cards.html" .}}
 
     {* ===== 两组口径：左右并排，中间有分隔，绝不相加 ===== *}
     <section class="stat-grid">
@@ -53,7 +53,7 @@
                     {{ money(.SettledRevenue, cur) }}
                     {{yield statDelta(change=.SettledRevenueChg, title=t("poVsPrev", "较上一周期"))}}
                 </div>
-                {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Sales", "c1") }}{{end}}
+                {{ statSpark(.TrendPoints, "Sales", "c1") }}
             </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline">
@@ -90,7 +90,7 @@
         </div>
     </section>
 
-    <section x-if="len(.TrendPoints ?? slice()) > 0" class="card card-body">
+    <section x-if="len(.TrendPoints) > 0" class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="poTrend">销售趋势</h2>
             <span class="hint">{{ if .TrendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if .TrendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>

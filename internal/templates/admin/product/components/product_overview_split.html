@@ -2,9 +2,8 @@
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/products/overview"}}
 {{splitBase := "/admin/products/overview/split"}}
-{{dimKey := (isset(.Dim) ? (.Dim) : "")}}
-{{newKey := ""}}
-{{if isset(.NewOnly)}}{{if .NewOnly}}{{newKey = "1"}}{{end}}{{end}}
+{{dimKey := .Dim ?? ""}}
+{{newKey := .NewOnly ? "1" : ""}}
 {{uNewOff := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "")}}
 {{uNewOn := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "1")}}
 {{hNewOff := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "")}}
@@ -23,15 +22,15 @@
                 <h2 class="card-title" t="poRank">商品排行 Top 10</h2>
                 <a class="hint hint-end" href="{{ route("admin.product.index", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
             </div>
-            {{if isset(.NewDays)}}<p x-if=".NewDays > 0" class="hint">
+            <p x-if="(.NewDays ?? 0) > 0" class="hint">
                 {{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}
                 {{if newKey == "1"}}
                  · <a :href="uNewOff" :data-read-src="hNewOff" data-read-target="#po-split" data-read-swap="outerHTML" t="poShowAllRank">看全部排行</a>
                 {{else}}
                  · <a :href="uNewOn" :data-read-src="hNewOn" data-read-target="#po-split" data-read-swap="outerHTML" t="poNewOnly">只看新品排行</a>
                 {{end}}
-            </p>{{end}}
-            {{if len(.TopProducts ?? slice()) == 0}}
+            </p>
+            {{if len(.TopProducts) == 0}}
             <p class="hint" t="poNoData">这段时间还没有销量数据。</p>
             {{else}}
             <table x-table class="data-table">
@@ -70,7 +69,7 @@
                 <a class="hint hint-end" href="{{ route("admin.product.attributes", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
                 {{end}}
             </div>
-            {{if len(.DimGroups ?? slice()) == 0}}
+            {{if len(.DimGroups) == 0}}
             <p class="hint" t="poDimEmpty">这个维度在这段时间没有可统计的数据。</p>
             {{else}}
             {{range _, g := .DimGroups}}

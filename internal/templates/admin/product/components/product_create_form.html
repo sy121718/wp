@@ -23,11 +23,8 @@
             </div>
 
             <datalist id="create-sku-candidates" data-sku-candidates>
-                {{if isset(.WarehouseSKUOptions)}}
-                {{skuGroups := .WarehouseSKUOptions}}
-                {{range _, g := skuGroups}}
+                {{range _, g := .WarehouseSKUOptions}}
                 <option x-for="it in g.Items" :value="it.SKUCode" :data-warehouse="g.WarehouseID" label="{{g.WarehouseName}}（{{g.WarehouseCode}}） · {{it.SKUCode}}"></option>
-                {{end}}
                 {{end}}
             </datalist>
 
@@ -41,7 +38,6 @@
             </label>
             <input class="form-input" type="number" name="defaultPrice" data-default-price-input min="0" step="any" disabled t:placeholder="pDefPrice|默认价格（首个变体继承）">
 
-            {{if isset(.Attributes)}}
             {{if len(.Attributes) > 0}}
             <fieldset class="var-group">
                 <legend t="pNewAttrs">引用的属性组（可多选，可留空）</legend>
@@ -53,12 +49,11 @@
                 </label>
                 {{end}}
             </fieldset>
-            {{else}}
+            {{else if .Attributes}}
             <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="{{ route("admin.product.attributes", "project", cfProject) }}" t="pAttrLink">商品属性</a></p>
             {{end}}
-            {{end}}
             
-            {{if len(.Sites ?? slice()) > 0}}
+            {{if len(.Sites) > 0}}
             <input type="hidden" name="targetSitesPresent" value="1">
             {{include "../../partials/publish_targets.html" .}}
             {{end}}

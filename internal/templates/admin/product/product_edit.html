@@ -71,7 +71,7 @@
 {{imagesInput := join(p.Images, "\n")}}
 {{imageAltsInput := join(p.ImageAlts, "\n")}}
 
-{{if (.L10n.Langs ?? false)}}
+{{if .L10n.Langs}}
 {{curLang := .L10n.Lang}}{{productID := .Product.ID}}
 {{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
@@ -87,12 +87,12 @@
 </div>
 {{end}}
 {{end}}
-{{if (.L10n.Localized ?? false)}}
+{{if .L10n.Localized}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if (.L10n.Localized ?? false)}} inert{{end}}
+    <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if .L10n.Localized}} inert{{end}}
           method="post" action="/api/product/update" data-write-target="#product-edit-result" data-write-swap="innerHTML"
           data-write-builder="product-edit">
         <input type="hidden" name="projectId" :value="selectedProject">
@@ -231,7 +231,7 @@
             {{end}}{{end}}
         </fieldset>
 
-        {{if len(.Sites ?? slice()) > 0}}
+        {{if len(.Sites) > 0}}
         <input type="hidden" name="targetSitesPresent" value="1">
         {{include "../partials/publish_targets.html" .}}
         {{end}}
@@ -267,7 +267,6 @@
         </div>
 
         <div class="variant-attrs-panel">
-            {{if isset(.Attributes)}}
             {{if len(.Attributes) > 0}}
             <fieldset class="var-group">
                 <legend t="pNewAttrs">参与变体的属性组（勾选后保存主表单生效）</legend>
@@ -295,9 +294,8 @@
                 </details>
                 </div>
             </fieldset>
-            {{else}}
+            {{else if .Attributes}}
             <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a href="{{ route("admin.product.attributes", "project", selectedProject) }}" t="pAttrLink">商品属性</a></p>
-            {{end}}
             {{end}}
         </div>
 
@@ -346,8 +344,12 @@
                         </td>
                         <td t:data-label="pCostPrice|成本价">{{amountDash(v.CostPrice)}}</td>
                         <td t:data-label="ovColAvail|可用库存">
-                            {{if len(v.SKULines) == 0}}<span class="text-mute" t="pStockUnlim">不限</span>
-                            {{else}}<span>{{v.Available}}</span><span x-if="isset(v.StockLimit)" class="text-sm text-mute">/ {{v.WarehouseAvailable}}</span>{{end}}
+                            {{if len(v.SKULines) == 0}}
+                            <span class="text-mute" t="pStockUnlim">不限</span>
+                            {{else}}
+                            <span>{{v.Available}}</span>
+                            <span x-if="v.StockLimit" class="text-sm text-mute">/ {{v.WarehouseAvailable}}</span>
+                            {{end}}
                         </td>
                         <td t:data-label="pOn|启用">
                             {{if canUpdate}}

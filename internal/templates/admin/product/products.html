@@ -3,13 +3,13 @@
 {{extends "../layout.html"}}
 {{import "components/product_status.html"}}
 {{import "../partials/list_export.html"}}
-{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
 {{base := route("admin.product.index")}}
 {{reset := route("admin.product.index", "project", selectedProject)}}
-{{if (.MineOnly ?? false)}}
+{{if .MineOnly}}
     {{base = route("admin.product.mine")}}
     {{reset = route("admin.product.mine", "project", selectedProject)}}
 {{end}}

@@ -28,7 +28,7 @@
         {{end}}
     </div>
 
-    <form x-if='sites && len(sites) > 1 && editPath != ""' method="get" :action="editPath" class="form-inline mb-sm">
+    <form x-if='len(sites) > 1 && editPath != ""' method="get" :action="editPath" class="form-inline mb-sm">
         <input type="hidden" name="project" :value="pid">
         <input type="hidden" name="id" :value="l.EntityID">
         <label class="form-label" for="tax-landing-site" t="uiFieldSite">站点</label>

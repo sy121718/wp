@@ -17,7 +17,7 @@
     <th t="prColNote">备注</th>
 </template>
 
-            {{if len(.PriceAdjustments ?? slice()) == 0}}
+            {{if len(.PriceAdjustments) == 0}}
             <tr><td x-empty-cell>{{ t("pdPriceEmpty", "这个商品还没有调价记录。") }}</td></tr>
             {{else}}
             <tr x-for="a in .PriceAdjustments">
