@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -49,12 +50,17 @@ func TestErrorDispatchUsesDeclaredFacts(t *testing.T) {
 			return err
 		}
 		src := string(body)
-		if !strings.Contains(src, ".Error(") && !strings.Contains(src, "WithStatus") && !strings.Contains(src, "response.MsgText") && !strings.Contains(src, "response.ArgsText") {
+		if !strings.Contains(src, ".Error(") && !strings.Contains(src, "FailStatus") && !strings.Contains(src, "WithStatus") && !strings.Contains(src, "response.MsgText") && !strings.Contains(src, "response.ArgsText") {
 			return nil
 		}
-		file, err := parser.ParseFile(fset, name, body, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(fset, name, body, 0)
 		if err != nil {
 			return err
+		}
+		if strings.Contains(filepath.ToSlash(name), "/inbound/http/") {
+			for _, pos := range controllerStatusViolations(file) {
+				t.Errorf("%s 控制器直接转交错误，业务状态由枚举声明，页面失败用 view.FailScene", fset.Position(pos))
+			}
 		}
 		for _, pos := range errorDispatchViolations(file, declared) {
 			t.Errorf("%s 请用错误身份、声明的状态或共享请求取词入口", fset.Position(pos))
@@ -224,6 +230,72 @@ func TestErrorDispatchNoArgFactory(t *testing.T) {
 		}
 		if got := len(errorDispatchViolations(f, statuses)); got != want {
 			t.Errorf("%s 命中 %d 处，期望 %d", status, got, want)
+		}
+	}
+}
+
+// 根据导入路径识别入口，取函数值再调用也不能绕开。局部同名变量不代表包。
+func controllerStatusViolations(file *ast.File) []token.Pos {
+	banned := map[string]string{"go_wp/pkg/facing": "WithStatus", "go_wp/pkg/view": "FailStatus"}
+	aliases := map[string]string{}
+	dots := map[string]bool{}
+	for _, spec := range file.Imports {
+		path, err := strconv.Unquote(spec.Path.Value)
+		symbol, ok := banned[path]
+		if err != nil || !ok {
+			continue
+		}
+		alias := filepath.Base(path)
+		if spec.Name != nil {
+			alias = spec.Name.Name
+		}
+		if alias == "." {
+			dots[symbol] = true
+		} else if alias != "_" {
+			aliases[alias] = symbol
+		}
+	}
+	var bad []token.Pos
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch v := n.(type) {
+		case *ast.SelectorExpr:
+			if id, ok := ast.Unparen(v.X).(*ast.Ident); ok && id.Obj == nil && aliases[id.Name] == v.Sel.Name {
+				bad = append(bad, v.Pos())
+			}
+			// 点导入只引入裸名称，其他包或对象的选择器不算。
+			if dots[v.Sel.Name] {
+				return false
+			}
+		case *ast.Ident:
+			if v.Obj == nil && dots[v.Name] {
+				bad = append(bad, v.Pos())
+			}
+		}
+		return true
+	})
+	return bad
+}
+
+func TestControllerStatusViolations(t *testing.T) {
+	for _, tc := range []struct {
+		imp, body string
+		want      int
+	}{
+		{`"go_wp/pkg/facing"`, "return facing.WithStatus(unknown,code)", 1},
+		{`f "go_wp/pkg/facing"`, "wrap:=f.WithStatus; return wrap(err,400)", 1},
+		{`. "go_wp/pkg/facing"`, "return WithStatus(err,400)", 1},
+		{`. "go_wp/pkg/facing"`, "return foreign.WithStatus(err,400)", 0},
+		{`v "go_wp/pkg/view"`, "v.FailStatus(c,500,scene,err)", 1},
+		{`"go_wp/pkg/view"`, "view.FailScene(c,scene,enums.Err(key))", 0},
+		{`f "go_wp/pkg/facing"`, "f:=other; return f.WithStatus(err,400)", 0},
+		{`"other/facing"`, "return facing.WithStatus(err,400)", 0},
+	} {
+		file, err := parser.ParseFile(token.NewFileSet(), "controller.go", "package p; import "+tc.imp+"; func handler(){"+tc.body+"}", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(controllerStatusViolations(file)); got != tc.want {
+			t.Errorf("%s 命中 %d，期望 %d", tc.body, got, tc.want)
 		}
 	}
 }

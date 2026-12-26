@@ -15,7 +15,7 @@ import (
 // TestHandlersUseUnifiedFailureExit 守住失败响应出口：
 // handler 与 routers 不得绕过 pkg/view 直接写 response.Error*；
 // facing.New 只接业务 key，已成句的受控文案必须走 facing.NewText。
-// response.ErrorStatus 只读状态码，不在禁止集合内。
+// web.ErrorStatus 只读状态码，不在禁止集合内。
 func TestHandlersUseUnifiedFailureExit(t *testing.T) {
 	root := repoRoot(t)
 	forbidden := map[string]bool{
