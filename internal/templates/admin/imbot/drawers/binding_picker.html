@@ -2,7 +2,6 @@
 {* admin/imbot/drawers/binding_picker.html — 从飞书通讯录直接选择员工绑定后台管理员抽屉。 *}
 <form x-drawer method="post" id="imbot-direct-bind-form" action="/api/imbot/binding/direct" reload t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed='canAccess("/api/imbot/binding/direct", "POST") && len(.Members) > 0'>
     <input type="hidden" name="botId" :value=".Bot.ID">
-    <p x-if='.LoadError != ""' class="form-hint" role="alert">{{.LoadError}}</p>
     <div class="form-grid">
         <select x-field t:label="imBindAdmSel|选择后台管理员" wide class="form-select" id="imbot-bind-admin" name="adminUserId" required>
             <option x-for="adm in .Admins" :value="adm.ID">{{adm.DisplayName}}（{{adm.Username}}）</option>

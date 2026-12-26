@@ -121,14 +121,16 @@ func (s *Service) ListBindings(ctx context.Context, adminUserID uint64, isSuper 
 	}
 	adminNames := make(map[uint64]string, len(rows))
 	if s.admins != nil && len(adminIDs) > 0 {
-		if basics, berr := s.admins.AdminsByIDs(ctx, adminIDs); berr == nil {
-			for id, b := range basics {
-				name := strings.TrimSpace(b.DisplayName)
-				if name == "" {
-					name = strings.TrimSpace(b.Username)
-				}
-				adminNames[id] = name
+		basics, err := s.admins.AdminsByIDs(ctx, adminIDs)
+		if err != nil {
+			return nil, err
+		}
+		for id, b := range basics {
+			name := strings.TrimSpace(b.DisplayName)
+			if name == "" {
+				name = strings.TrimSpace(b.Username)
 			}
+			adminNames[id] = name
 		}
 	}
 

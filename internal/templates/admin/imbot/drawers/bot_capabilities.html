@@ -6,9 +6,7 @@
             <h3 class="card-title">{{.Bot.Name}}</h3>
             <code>{{.Bot.AppID}}</code>
         </header>
-        {{if .ProbeError != ""}}
-        <p class="form-hint" role="alert">{{.ProbeError}}</p>
-        {{else if .Report}}
+        {{if .Report}}
         <div class="action-row">
             <span>{{ t("imCapsScope", "已开通权限数") }}：<strong>{{.Report.ScopeCount}}</strong></span>
             <span>·</span>

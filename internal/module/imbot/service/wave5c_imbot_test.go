@@ -335,8 +335,9 @@ func (multiAdmins) ListActiveAdminsBasic(context.Context) ([]admincontract.Admin
 
 func TestWave5C_DirectBindDrawerFilterAndUUIDAndHTTPS(t *testing.T) {
 	svc := newServiceWithStores(newMemBotStore(), newMemReportStore(), &memLogStore{}, newMemBindingStore(), ServiceDeps{
-		CipherSecret: "test-secret-32-bytes-key-material",
-		Admins:       multiAdmins{},
+		CipherSecret:  "test-secret-32-bytes-key-material",
+		Admins:        multiAdmins{},
+		DriverFactory: func(im.DriverConfig) (im.Driver, error) { return &fakeDriver{}, nil },
 	})
 	bot, err := svc.SaveBot(context.Background(), &imbotdto.BotFormReq{
 		Name: "DrawerBot", Platform: imbotenums.PlatformFeishu, AppID: "cli_dr", AppSecret: "sec_dr", Status: 1,
@@ -382,5 +383,55 @@ func TestWave5C_DirectBindDrawerFilterAndUUIDAndHTTPS(t *testing.T) {
 	}
 	if err := imbotdto.ValidateCustomBaseURL(imbotenums.PlatformWeComBot, "wss://openws.work.weixin.qq.com"); err != nil {
 		t.Fatalf("BUG-437 企微合法 WSS BaseURL 应放行: %v", err)
+	}
+}
+
+type failedDirectoryDriver struct {
+	fakeDriver
+	im.PlatformInspector
+	err error
+}
+
+func (d *failedDirectoryDriver) ListDirectoryUsers(context.Context, int) ([]im.ExternalUser, error) {
+	return nil, d.err
+}
+
+func (d *failedDirectoryDriver) InspectCapabilities(context.Context) (*im.CapabilityReport, error) {
+	return nil, d.err
+}
+
+type failedDirectoryAdmins struct{ err error }
+
+func (a failedDirectoryAdmins) AdminsByIDs(context.Context, []uint64) (map[uint64]admincontract.AdminBasic, error) {
+	return nil, a.err
+}
+func (a failedDirectoryAdmins) ListActiveAdminsBasic(context.Context) ([]admincontract.AdminBasic, error) {
+	return nil, a.err
+}
+
+func TestBotDrawersReturnDependencyFailures(t *testing.T) {
+	ctx := context.Background()
+	directoryErr := errors.New("external service secret")
+	adminErr := errors.New("private admin query")
+	s := newServiceWithStores(newMemBotStore(), newMemReportStore(), &memLogStore{}, newMemBindingStore(), ServiceDeps{
+		CipherSecret:  "test-secret-32-bytes-key-material",
+		Admins:        multiAdmins{},
+		DriverFactory: func(im.DriverConfig) (im.Driver, error) { return &failedDirectoryDriver{err: directoryErr}, nil },
+	})
+	bot, err := s.SaveBot(ctx, &imbotdto.BotFormReq{Name: "DrawerBot", Platform: imbotenums.PlatformFeishu, AppID: "cli_dr", AppSecret: "sec_dr", Status: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, err := s.BotCapabilitiesPageData(ctx, bot.ID); data != nil || !errors.Is(err, directoryErr) {
+		t.Fatalf("权限体检未返回上游错误 %v %v", data, err)
+	}
+	if data, err := s.DirectBindDrawerData(ctx, 2, false, bot.ID); data != nil || !errors.Is(err, directoryErr) {
+		t.Fatalf("通讯录未返回上游错误 %v %v", data, err)
+	}
+	s.admins = failedDirectoryAdmins{adminErr}
+	for _, super := range []bool{true, false} {
+		if data, err := s.DirectBindDrawerData(ctx, 2, super, bot.ID); data != nil || !errors.Is(err, adminErr) {
+			t.Fatalf("管理员查询未返回上游错误 super=%v %v %v", super, data, err)
+		}
 	}
 }

@@ -158,15 +158,13 @@ type AdminChoice struct {
 
 // BotCapabilitiesPageResp 是机器人权限体检抽屉的模板数据。
 type BotCapabilitiesPageResp struct {
-	Bot        BotResp
-	Report     *im.CapabilityReport
-	ProbeError string
+	Bot    BotResp
+	Report *im.CapabilityReport
 }
 
 // DirectBindDrawerResp 是通讯录直连绑定抽屉的模板数据。
 type DirectBindDrawerResp struct {
-	Bot       BotResp
-	Admins    []AdminChoice
-	Members   []im.ExternalUser
-	LoadError string
+	Bot     BotResp
+	Admins  []AdminChoice
+	Members []im.ExternalUser
 }
