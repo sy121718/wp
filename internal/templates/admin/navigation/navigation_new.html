@@ -3,7 +3,7 @@
    主表单只建单个菜单项；「从已有内容添加」是独立表单，两者都与列表分开。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/navigation.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/navigation.css")'>
 {{end}}
 {{block pageTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block body()}}
@@ -23,9 +23,9 @@
         <h2 t="navAddHeading">添加菜单项</h2>
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="kind" :value="kind">
-        <input x-if='(!isset(.Sites) || len(.Sites) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+        <input x-if='(len(.Sites ?? slice()) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
         <div class="form-grid">
-            {{if isset(.Sites) && len(.Sites) > 0}}
+            {{if len(.Sites ?? slice()) > 0}}
             <select x-field t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select">
                 <option x-for="s in .Sites" :value="s.ID" :selected='selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault'>{{s.Name}} ({{s.Code}})</option>
             </select>

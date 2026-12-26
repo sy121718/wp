@@ -5,6 +5,7 @@ import (
 	"fmt"
 	contentservice "go_wp/internal/module/content/service"
 	pageview "go_wp/pkg/view"
+	"go_wp/public/test/support/htmltest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -195,11 +196,9 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 		t.Errorf("分页请求参数错误: %+v", contents.listPageReq)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`name="keyword" value="needle"`, `name="limit" value="1"`, `href="/admin/articles?keyword=needle&amp;page=1&amp;limit=1"`, `href="/admin/articles?limit=1"`, "第二篇匹配",
-
-		`method="post" action='/admin/articles/bulk-delete?keyword=needle&amp;limit=1'`,
-		`method="post" action="/admin/articles/delete?keyword=needle&amp;limit=1"`,
-	} {
+	htmltest.PostForm(t, body, "/admin/articles/bulk-delete?keyword=needle&limit=1")
+	htmltest.PostForm(t, body, "/admin/articles/delete?keyword=needle&limit=1")
+	for _, want := range []string{`name="keyword" value="needle"`, `name="limit" value="1"`, `href="/admin/articles?keyword=needle&amp;page=1&amp;limit=1"`, `href="/admin/articles?limit=1"`, "第二篇匹配"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("搜索列表缺少 %q", want)
 		}

@@ -4,9 +4,9 @@
 {{import "../partials/media_field.html"}}
 {{import "components/article_category_landing_card.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/taxonomy-media.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/taxonomy-media.css")'>
 {{end}}
-{{block pageTitle()}}{{if .Form.Title != ""}}{{ .Form.Title }}{{else}}{{ t("artCatHeading", "文章分类") }}{{end}}{{end}}
+{{block pageTitle()}}{{textOr(.Form.Title, t("artCatHeading", "文章分类"))}}{{end}}
 {{block body()}}
 {{f := .Form}}
 {{pid := .ProjectID}}
@@ -19,7 +19,7 @@
         </div>
         <div class="page-actions">
             {{if .Landing.InstanceID != "" && canAccess("/api/content/list", "GET")}}
-            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/article-categories/preview", "projectId", pid, "id", f.ID, "siteId", .Landing.SelectedSiteID)) }}" target="_blank" rel="noopener" t="taxPreview">预览前台</a>
+            <a class="btn btn-ghost" :href='queryURL("/admin/article-categories/preview", "projectId", pid, "id", f.ID, "siteId", .Landing.SelectedSiteID)' target="_blank" rel="noopener" t="taxPreview">预览前台</a>
             {{end}}
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>

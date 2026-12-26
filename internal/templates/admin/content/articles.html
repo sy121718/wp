@@ -179,12 +179,12 @@
                     <td>
                         <a class="row-title-link"
                            href="{{if canUpdate}}{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}{{else}}{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}{{end}}">
-                            {{if r.Title}}{{r.Title}}{{else}}—{{end}}
+                            {{textOr(r.Title, "—")}}
                         </a>
                     </td>
-                    <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
-                    <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
-                    <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
+                    <td class="text-mono">{{textOr(r.Slug, "—")}}</td>
+                    <td>{{textOr(r.CategoryName, "—")}}</td>
+                    <td>{{textOr(r.Excerpt, "—")}}</td>
                     <td>
                         <span x-if="r.Published" x-badge tone="success" t="artStatePub">已发布</span>
                         <span x-if="!r.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
@@ -197,7 +197,7 @@
                         <a class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}" t="artsEdit">编辑</a>
                         {{end}}
                         {{if canComments}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)) }}" t="artsComments">评论</a>
+                        <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)' t="artsComments">评论</a>
                         {{end}}
                         {{if r.Published}}
                         <a class="btn btn-sm btn-ghost" :href="r.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
@@ -226,11 +226,11 @@
     <form x-if="!.Empty && canBulkPublish" data-write id="articles-bulk-publish" class="hidden-form" method="post" action="/admin/articles/bulk-publish"
           data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
-    <form x-if="!.Empty && canDelete" data-write id="articles-bulk-delete" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? "")))}}'
+    <form x-if="!.Empty && canDelete" data-write id="articles-bulk-delete" class="hidden-form" method="post" :action='sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? ""))'
           data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
     <form x-if="!.Empty && canUpdate" data-write id="articles-bulk-cat" class="hidden-form" method="post"
-          action='{{safeURL(sprintf("/admin/articles/bulk-category?%s", (.FilterQuery ?? "")))}}'
+          :action='sprintf("/admin/articles/bulk-category?%s", (.FilterQuery ?? ""))'
           data-write-target="result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids:ids" data-write-reload
           t:data-confirm="artBulkCatAsk|把选中的文章改为所选分类？">
@@ -241,7 +241,7 @@
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
     {{if !.Empty && canDelete}}
-    <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action="{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}" data-write-target="result" data-write-swap="innerHTML" data-write-reload
+    <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" :action='sprintf("/admin/articles/delete?%s", (.FilterQuery ?? ""))' data-write-target="result" data-write-swap="innerHTML" data-write-reload
           t:data-confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="r.ProjectID">

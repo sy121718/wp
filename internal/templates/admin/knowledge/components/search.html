@@ -2,9 +2,9 @@
 <h3>
     {{t("kbSearchResult", "检索结果")}}{{if .Query}} · {{.Query}}{{end}} ·
     <template x-switch=".Mode">
-        <template x-case="hybrid">{{t("kbModeHybrid", "混合检索")}}</template>
-        <template x-case="keyword_fallback">{{t("kbModeFallback", "关键词回退")}}</template>
-        <template x-default>{{t("kbModeKeyword", "关键词")}}</template>
+        <template x-case="hybrid" t="kbModeHybrid">混合检索</template>
+        <template x-case="keyword_fallback" t="kbModeFallback">关键词回退</template>
+        <template x-default t="kbModeKeyword">关键词</template>
     </template>
 </h3>
 {{if .Hits}}

@@ -3,11 +3,11 @@
    主字段与悬浮面板是两张独立表单；列表的上移 / 下移不在这里混排。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/navigation.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/navigation.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
 {{end}}
 {{block pageTitle()}}{{.Echo.Title}}{{end}}
-{{block topbarTitle()}}{{if .Echo.Title != ""}}{{.Echo.Title}}{{else}}{{t("navHeading", "导航菜单")}}{{end}}{{end}}
+{{block topbarTitle()}}{{textOr(.Echo.Title, t("navHeading", "导航菜单"))}}{{end}}
 {{block body()}}
 {{f := .Echo}}
 {{siteID := f.SiteID}}{{if siteID == "" && isset(.SelectedSiteID)}}{{siteID = .SelectedSiteID}}{{end}}
@@ -28,13 +28,13 @@
         </div>
     </header>
 
-{{if isset(.L10n) && .L10n.Langs}}
+{{if (.L10n.Langs ?? false)}}
 {{curLang := .L10n.Lang}}
 {{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
     <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.navigation.navigationsEdit", "id", f.ID, "project", f.ProjectID, "kind", f.Kind, "lang", code) }}">{{code}}</a>
+    <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' href="{{ route("admin.navigation.navigationsEdit", "id", f.ID, "project", f.ProjectID, "kind", f.Kind, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{else}}
@@ -44,12 +44,12 @@
 </div>
 {{end}}
 {{end}}
-{{if isset(.L10n) && .L10n.Localized}}
+{{if (.L10n.Localized ?? false)}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form x-write method="post" id="nav-edit-form" :action='updateAction' reload :inert="isset(.L10n) && .L10n.Localized" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navSave|保存" :allowed="true">
+    <form x-write method="post" id="nav-edit-form" :action='updateAction' reload :inert="(.L10n.Localized ?? false)" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navSave|保存" :allowed="true">
         <h2 t="navEditHeading">编辑菜单项</h2>
         <input type="hidden" name="projectId" :value="f.ProjectID">
         <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
@@ -94,7 +94,7 @@
                     </select>
             </div>
             </form>
-        <form x-if='canAccess("/api/block/create", "POST")' id="nav-edit-panel-create" data-write method="post" action='{{safeURL(sprintf("/admin/navigations/panel/create?project=%s&kind=%s&menu=%s", (f.ProjectID), (f.Kind), (f.ID)))}}'
+        <form x-if='canAccess("/api/block/create", "POST")' id="nav-edit-panel-create" data-write method="post" :action='sprintf("/admin/navigations/panel/create?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)'
               data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-nav-next]">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="f.ProjectID">
@@ -107,7 +107,7 @@
             <button data-requires-js hidden type="submit" class="btn btn-sm" t="navPanelCreate">新建面板块并编辑</button>
         </form>
         {{if f.PanelBlockID != ""}}
-        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench/block/preview?id=%s&editor=1", (f.PanelBlockID))) }}" target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
+        <a class="btn btn-sm" :href='sprintf("/workbench/block/preview?id=%s&editor=1", f.PanelBlockID)' target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
         {{end}}
     </section>
 </div>

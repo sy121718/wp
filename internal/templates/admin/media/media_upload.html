@@ -23,11 +23,11 @@
         {{end}}
         {* 限制用一行紧凑事实表达：允许格式 + 单文件上限，不写说明段落。 *}
         <p class="text-mute text-sm uq-hint">
-            {{t("medUplAllow", "允许格式：")}}{{if .allowedExts != ""}}{{ .allowedExts }}{{else}}{{t("medUplAllowAny", "不限")}}{{end}}
+            {{t("medUplAllow", "允许格式：")}}{{textOr(.allowedExts, t("medUplAllowAny", "不限"))}}
             {{if .maxSize != ""}} · {{t("medUplMaxSize", "单文件上限：")}}{{ .maxSize }}{{end}}
         </p>
     </section>
 </div>
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/media-lib.css?v=%s", (.["jsVer"]))) }}">
-<script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>
+<link rel="stylesheet" :href='assetURL("/static/css/media-lib.css")'>
+<script :src='assetURL("/static/js/media-lib.js")'></script>
 {{end}}

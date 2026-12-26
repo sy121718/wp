@@ -9,8 +9,8 @@
 {{block body()}}
 {{include "../partials/rich_words.html"}}
 {{form := .Form}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 <div class="stack article-new-page">
     <header class="page-head page-head--sticky">
         <div class="page-head-nav">
@@ -18,7 +18,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="/admin/articles" t="uiActionCancel">取消</a>
-            {{if isset(.VisualBodyAvailable) && .VisualBodyAvailable && canAccess("/api/block/create", "POST")}}
+            {{if (.VisualBodyAvailable ?? false) && canAccess("/api/block/create", "POST")}}
             <button type="submit" form="article-new-form" name="openVisual" value="1" class="btn" t="artNewVisualBtn">保存并用可视化编辑正文</button>
             {{end}}
             <button type="submit" form="article-new-form" class="btn btn-primary" data-requires-js hidden disabled t="artNewSubmit">保存并继续编辑</button>
@@ -55,7 +55,7 @@
                             </div>
                         </div>
                         <div id="article-category-select-wrap">
-                            {{yield articleCategorySelect(categoryOptions=(isset(.CategoryOptions) ? .CategoryOptions : nil), selectedID=curCatID, selectedIDs=(isset(form.CategoryIDs) ? form.CategoryIDs : nil))}}
+                            {{yield articleCategorySelect(categoryOptions=(.CategoryOptions ?? nil), selectedID=curCatID, selectedIDs=(form.CategoryIDs ?? nil))}}
                         </div>
                     </div>
                     <input x-field t:label="artCoverAlt|封面替代文字" class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" :value="form.FeaturedImageAlt" data-media-alt>
@@ -96,6 +96,6 @@
         </section>
     </form>
 </div>
-<script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
-<script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
+<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

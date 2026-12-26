@@ -10,7 +10,7 @@
 {{hasActions := canUpdate || canMerge || canDelete}}
 {{selectedProject := .SelectedProject}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
-{{canBulk := canDelete && (selectedSiteID != "" || (isset(.Sites) && len(.Sites) == 1))}}
+{{canBulk := canDelete && (selectedSiteID != "" || (len(.Sites ?? slice()) == 1))}}
 {{createURL := queryURL("/admin/page-redirects/form", "project", selectedProject)}}
 {{if selectedSiteID != ""}}{{createURL = queryURL(createURL, "siteId", selectedSiteID)}}{{end}}
 {{projects := .Projects}}
@@ -35,7 +35,7 @@
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
-            <select x-if="isset(.Sites) && len(.Sites) > 1" x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="redirect-site" name="siteId" :value="selectedSiteID">
+            <select x-if="len(.Sites ?? slice()) > 1" x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="redirect-site" name="siteId" :value="selectedSiteID">
                 <option value="" t="siteFilterAll">全部站点</option>
                 <option x-for="site in .Sites" :value="site.ID">{{site.Name}} ({{site.Code}})</option>
             </select>
@@ -64,12 +64,12 @@
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}" t="redirBack">返回后台</a>
     </template>
         <div class="card-body action-row">
-            {{badge("mute", sprintf("%v %v", t("redirStatTotal", "重定向"), .Total))}}
-            {{badge("mute", sprintf("%v %v", t("redirStatLive", "已生效"), .EffectiveCount))}}
+            <span x-badge tone="mute">{{t("redirStatTotal", "重定向")}} {{.Total}}</span>
+            <span x-badge tone="mute">{{t("redirStatLive", "已生效")}} {{.EffectiveCount}}</span>
             {{tone := "mute"}}{{if .MultiHopCount > 0}}{{tone = "warn"}}{{end}}
-            {{badge(tone, sprintf("%v %v", t("redirStatChain", "多跳"), .MultiHopCount))}}
+            <span x-badge :tone="tone">{{t("redirStatChain", "多跳")}} {{.MultiHopCount}}</span>
             {{tone = "mute"}}{{if .LoopCount > 0}}{{tone = "danger"}}{{end}}
-            {{badge(tone, sprintf("%v %v", t("redirStatLoop", "成环"), .LoopCount))}}
+            <span x-badge :tone="tone">{{t("redirStatLoop", "成环")}} {{.LoopCount}}</span>
         </div>
         {{if .MultiHopCount > 0}}
         <div x-alert tone="warning"><p t="redirChainNote">检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。</p></div>
@@ -79,7 +79,7 @@
         {{end}}
 
         {{if canBulk}}
-        <form data-write method="post" action='{{safeURL(sprintf("/admin/page-redirects/bulk-delete?project=%s", (selectedProject)))}}'
+        <form data-write method="post" :action='sprintf("/admin/page-redirects/bulk-delete?project=%s", selectedProject)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload
               t:data-confirm="redirBulkDelAsk|删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。">
             {{csrfField()}}
@@ -175,7 +175,7 @@
 
     {* 行内表单放表格外：HTML 不允许 form 嵌套。 *}
     {{range i, it := items}}
-    <form x-if="canDelete" data-write id="redirect-del-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/delete?project=%s", (selectedProject)))}}'
+    <form x-if="canDelete" data-write id="redirect-del-{{i}}" class="hidden-form" method="post" :action='sprintf("/api/page/redirect/delete?project=%s", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
           t:data-confirm="MsgDelConfirm|删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。">
         {{csrfField()}}
@@ -184,7 +184,7 @@
         <input type="hidden" name="path" :value="it.SourcePath">
         <div data-write-result hidden></div>
     </form>
-    <form x-if='canUpdate && it.NextEnabled != ""' data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/page-redirects/toggle?project=%s", (selectedProject)))}}'
+    <form x-if='canUpdate && it.NextEnabled != ""' data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" :action='sprintf("/admin/page-redirects/toggle?project=%s", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="project" :value="selectedProject">
@@ -193,7 +193,7 @@
         <input type="hidden" name="enabled" :value="it.NextEnabled">
         <div data-write-result hidden></div>
     </form>
-    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/merge?project=%s", (selectedProject)))}}'
+    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" :action='sprintf("/api/page/redirect/merge?project=%s", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="project" :value="selectedProject">

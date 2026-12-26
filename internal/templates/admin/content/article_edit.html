@@ -6,7 +6,7 @@
 {{import "../partials/media_field.html"}}
 {{import "components/article_category_select.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
 {{end}}
 {{block pageTitle()}}{{t("MsgArtsEditTtl", "编辑文章")}}{{end}}
 {{block body()}}
@@ -14,8 +14,8 @@
 {{form := .Form}}
 {{canScore := !.IsNew && !.EditUnavailable && canAccess("/api/content/list", "GET")}}
 {{listURL := route("admin.content.index")}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 <div class="stack article-edit-page">
     <header class="page-head page-head--sticky">
         <div class="page-head-nav">
@@ -27,7 +27,7 @@
         <div class="page-actions">
             {{if !.IsNew}}
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>
-            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)) }}" t="artsComments">评论</a>
+            <a class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
             {{end}}
             {{if canScore}}
             <button x-drawer-trigger type="button" class="btn"
@@ -43,13 +43,13 @@
     <div x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
     {{end}}
 
-{{if isset(.L10n) && .L10n.Langs}}
+{{if (.L10n.Langs ?? false)}}
 {{curLang := .L10n.Lang}}
 {{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
     <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.content.edit", "id", form.ID, "projectId", form.ProjectID, "lang", code) }}">{{code}}</a>
+    <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' href="{{ route("admin.content.edit", "id", form.ID, "projectId", form.ProjectID, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{else}}
@@ -59,13 +59,13 @@
 </div>
 {{end}}
 {{end}}
-{{if isset(.L10n) && .L10n.Localized}}
+{{if (.L10n.Localized ?? false)}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form class="article-edit-main" id="article-form"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
-          method="post" action='{{safeURL(.IsNew ? "/admin/articles/create" : "/admin/articles/update")}}'
+    <form class="article-edit-main" id="article-form"{{if (.L10n.Localized ?? false)}} inert{{end}}
+          method="post" :action='.IsNew ? "/admin/articles/create" : "/admin/articles/update"'
           data-write data-write-target="result" data-write-swap="innerHTML"
           {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}>
         <div class="form-hint" data-write-status role="status" hidden></div>
@@ -73,8 +73,8 @@
         {{if .EditUnavailable}}<fieldset disabled class="fieldset-reset">{{end}}
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="form.ProjectID">
-        <input type="hidden" name="bodyMode" value="{{if isset(form.BodyMode)}}{{form.BodyMode}}{{else}}rich{{end}}">
-        <input type="hidden" name="bodyBlockId" value="{{if isset(form.BodyBlockID)}}{{form.BodyBlockID}}{{end}}">
+        <input type="hidden" name="bodyMode" :value='form.BodyMode ?? "rich"'>
+        <input type="hidden" name="bodyBlockId" :value='form.BodyBlockID ?? ""'>
         <input x-if="!.IsNew" type="hidden" name="id" :value="form.ID">
 
         {{curCatID := form.CategoryID ?? ""}}
@@ -97,7 +97,7 @@
                             </div>
                         </div>
                         <div id="article-category-select-wrap">
-                            {{yield articleCategorySelect(categoryOptions=(isset(.CategoryOptions) ? .CategoryOptions : nil), selectedID=curCatID, selectedIDs=(isset(form.CategoryIDs) ? form.CategoryIDs : nil))}}
+                            {{yield articleCategorySelect(categoryOptions=(.CategoryOptions ?? nil), selectedID=curCatID, selectedIDs=(form.CategoryIDs ?? nil))}}
                         </div>
                     </div>
                     <input x-field t:label="artCoverAlt|封面替代文字" class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" :value="form.FeaturedImageAlt" data-media-alt>
@@ -114,7 +114,7 @@
             </div>
         </section>
 
-        {{bodyMode := "rich"}}{{if isset(form.BodyMode)}}{{bodyMode = form.BodyMode}}{{end}}
+        {{bodyMode := form.BodyMode ?? "rich"}}
         <details class="card card-body article-seo-fold">
             <summary class="article-seo-summary">
                 <span t="artSeoLabel">SEO 设置</span>
@@ -130,7 +130,7 @@
             </div>
         </details>
         {{bodyBlockID := form.BodyBlockID ?? ""}}
-        {{canBodyMode := isset(.VisualBodyAvailable) && .VisualBodyAvailable && canAccess("/api/content/update", "POST")}}
+        {{canBodyMode := (.VisualBodyAvailable ?? false) && canAccess("/api/content/update", "POST")}}
         {{canVisualBody := canBodyMode && bodyMode != "visual" && canAccess("/api/block/create", "POST")}}
         <section class="card card-body">
             <div class="article-body-head">
@@ -155,7 +155,7 @@
             {{end}}
         </section>
 
-        {{if isset(.Sites) && len(.Sites) > 0}}
+        {{if len(.Sites ?? slice()) > 0}}
         <input type="hidden" name="targetSitesPresent" value="1">
         {{include "../partials/publish_targets.html" .}}
         {{end}}
@@ -223,7 +223,7 @@
             <p class="text-mute text-sm" t="artImpNoPreview">还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。</p>
         </div>
         {{else if !.EditUnavailable}}
-        <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if !isset(.Sites) || len(.Sites) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
+        <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if len(.Sites ?? slice()) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
         {{end}}
         {{if .["Visible"]}}
         <p class="form-label" data-article-copies t="artCopies">由本文创建的独立页面</p>
@@ -253,6 +253,6 @@
         </div>
     </div>
 </template>
-<script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
-<script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
+<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

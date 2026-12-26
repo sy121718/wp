@@ -11,8 +11,8 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}" t="pgListListHead">页面列表</a>
-            <a class="btn" href="{{ safeURL(sprintf("/workbench?id=%s", (.ID))) }}" t="pgListActEdit">编辑</a>
-            <a class="btn btn-ghost" href="{{ safeURL((.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", (.ID)))) }}" target="_blank" rel="noopener" t="pgListActOpen">打开页面</a>
+            <a class="btn" :href='sprintf("/workbench?id=%s", .ID)' t="pgListActEdit">编辑</a>
+            <a class="btn btn-ghost" :href='.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", .ID)' target="_blank" rel="noopener" t="pgListActOpen">打开页面</a>
             <a class="btn btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID) }}" t="pgListActionTrs">多语言</a>
         </div>
     </header>
@@ -23,13 +23,13 @@
             <div x-data-cell t:label="pgListColPath|路径"><span class="text-mono">{{.DraftPath}}</span></div>
             <div x-data-cell t:label="pgListColKind|类型">
                 <template x-switch=".Kind">
-                    <template x-case="home">{{t("pgKindHome", "首页")}}</template>
-                    <template x-case="page">{{t("pgKindPage", "页面")}}</template>
-                    <template x-case="article">{{t("pgKindArticle", "文章页")}}</template>
-                    <template x-case="tag">{{t("pgKindTag", "标签页")}}</template>
-                    <template x-case="archive">{{t("pgKindArchive", "归档页")}}</template>
-                    <template x-case="search">{{t("pgKindSearch", "搜索页")}}</template>
-                    <template x-case="notFound">{{t("pgKindNotFound", "404 页")}}</template>
+                    <template x-case="home" t="pgKindHome">首页</template>
+                    <template x-case="page" t="pgKindPage">页面</template>
+                    <template x-case="article" t="pgKindArticle">文章页</template>
+                    <template x-case="tag" t="pgKindTag">标签页</template>
+                    <template x-case="archive" t="pgKindArchive">归档页</template>
+                    <template x-case="search" t="pgKindSearch">搜索页</template>
+                    <template x-case="notFound" t="pgKindNotFound">404 页</template>
                     <template x-default>{{.Kind}}</template>
                 </template>
             </div>
@@ -62,7 +62,7 @@
                     <td class="text-mono" t:data-label="pgLangsColLang|语言">{{r.Lang}}</td>
                     <td t:data-label="pgLangsStatus|状态">
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
-                        {{badge(langTone, t(r.StatusKey, r.StatusFallback))}}
+                        <span x-badge :tone="langTone">{{t(r.StatusKey, r.StatusFallback)}}</span>
                     </td>
                     <td class="text-sm" t:data-label="pgLangsColNote|说明">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                 </tr>

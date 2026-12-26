@@ -6,7 +6,7 @@
 {{cancel := route("admin.contenttemplate.contentTemplates", "project", .SelectedProject)}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
+        <div class="page-actions"><a class="btn btn-ghost" :href="cancel">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
     <form x-write method="post" id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' t:cancelLabel="uiActCancel|取消" t:saveLabel="tplNewBtn|新建模板" :allowed="true">

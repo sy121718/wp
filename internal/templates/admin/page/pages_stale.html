@@ -13,7 +13,7 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
-    {{if isset(.Projects) && len(.Projects) > 0}}
+    {{if len(.Projects ?? slice()) > 0}}
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
@@ -59,7 +59,7 @@
                 {{else}}
                 <tr x-for="p in .Rows">
                     <td x-row-check :value='p.ID'></td>
-                    <td t:data-label="pgListColPath|路径">{{if canViewDetail && isset(p.ProjectID) && p.ProjectID != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
+                    <td t:data-label="pgListColPath|路径">{{if canViewDetail && (p.ProjectID ?? "") != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
                     <td class="text-mute" t:data-label="dashColProject|所属工程">{{p.ProjectName}}</td>
                     <td t:data-label="pgListColStatus|状态">
                         <span x-if="p.Published" x-badge tone="warn" t="pgListStale">有更新未发布</span>
@@ -71,7 +71,7 @@
                         <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary" t="pgStaleRowBtn">重新构建</button>
                         {{end}}
                         {{if canEdit}}
-                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}" t="pgListActEdit">编辑</a>
+                        <a class="btn btn-sm" :href='sprintf("/workbench?id=%s", p.ID)' t="pgListActEdit">编辑</a>
                         {{end}}
                     </td>
                 </tr>

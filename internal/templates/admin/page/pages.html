@@ -20,15 +20,15 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{selectedLang := .SelectedLang ?? ""}}
 {{filterKeyword := .FilterKeyword ?? ""}}
-{{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
+{{langFilter := len(.LangOptions ?? slice()) > 1}}
 {{stale := .["StaleOverview"]}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
     {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
-    {{if isset(.ReceiptKnown) && .ReceiptKnown}}{{if .ReceiptAlert}}
+    {{if (.ReceiptKnown ?? false)}}{{if .ReceiptAlert}}
     <div x-alert tone="warning" live="polite"><p>
-        {{t("pgRcptPending", "待收敛发布回执")}}：{{if isset(.ReceiptPending)}}{{.ReceiptPending}}{{end}}
+        {{t("pgRcptPending", "待收敛发布回执")}}：{{.ReceiptPending ?? ""}}
         {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{t("pgRcptOldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}{{end}}
         {{if isset(.ReceiptLastConverge)}}{{if .ReceiptLastConverge}}· {{t("pgRcptLastSync", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}{{end}}
         · {{t("pgRcptAction", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
@@ -49,7 +49,7 @@
                 {{else}}
                 <input type="hidden" name="project" :value="selectedProject">
                 {{end}}
-                {{if isset(.Sites) && len(.Sites) > 0}}
+                {{if len(.Sites ?? slice()) > 0}}
                 <select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
                         <option value="" t="siteFilterAll">全部站点</option>
                         <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
@@ -88,7 +88,7 @@
             {{end}}
         </template>
         {{if canBulk}}
-        <form data-write method="post" action='{{safeURL(canDelete ? sprintf("/admin/pages/bulk-delete?project=%s", selectedProject) : sprintf("/admin/pages/bulk-publish?project=%s", selectedProject))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" :action='canDelete ? sprintf("/admin/pages/bulk-delete?project=%s", selectedProject) : sprintf("/admin/pages/bulk-publish?project=%s", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -96,7 +96,7 @@
             <div x-bulk-bar>
                 {{if canPublish}}
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" data-write-reload
-                         :formaction='safeURL(sprintf("/admin/pages/bulk-publish?project=%s", (selectedProject)))' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
+                         :formaction='sprintf("/admin/pages/bulk-publish?project=%s", selectedProject)' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
                         t:confirm="pgBulkPubAsk|发布选中的页面到全部启用语言？" t="pgBulkPub">批量发布</button>
                 {{end}}
                 {{if canDelete}}
@@ -117,9 +117,9 @@
                 {{if len(.Pages) == 0}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        {{if isset(.FilteredLang) && .FilteredLang}}
+                        {{if (.FilteredLang ?? false)}}
                         <p class="empty-title" t="pgNoLangTitle">这个语言下没有符合状态的页面</p>
-                        {{else if isset(.FilteredProject) && .FilteredProject}}
+                        {{else if (.FilteredProject ?? false)}}
                         <p class="empty-title" t="pgListNilPrjTtl">这个站点工程还没有页面</p>
                         <div class="empty-actions">
                             <a x-if="canCreatePage" class="btn btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
@@ -137,13 +137,13 @@
                     <td class="text-mono" t:data-label="pgListColPath|路径">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a>{{else}}{{p.DraftPath}}{{end}}</td>
                     <td t:data-label="pgListColKind|类型">
                         <template x-switch="p.Kind">
-                            <template x-case="home">{{t("pgKindHome", "首页")}}</template>
-                            <template x-case="page">{{t("pgKindPage", "页面")}}</template>
-                            <template x-case="article">{{t("pgKindArticle", "文章页")}}</template>
-                            <template x-case="tag">{{t("pgKindTag", "标签页")}}</template>
-                            <template x-case="archive">{{t("pgKindArchive", "归档页")}}</template>
-                            <template x-case="search">{{t("pgKindSearch", "搜索页")}}</template>
-                            <template x-case="notFound">{{t("pgKindNotFound", "404 页")}}</template>
+                            <template x-case="home" t="pgKindHome">首页</template>
+                            <template x-case="page" t="pgKindPage">页面</template>
+                            <template x-case="article" t="pgKindArticle">文章页</template>
+                            <template x-case="tag" t="pgKindTag">标签页</template>
+                            <template x-case="archive" t="pgKindArchive">归档页</template>
+                            <template x-case="search" t="pgKindSearch">搜索页</template>
+                            <template x-case="notFound" t="pgKindNotFound">404 页</template>
                             <template x-default>{{p.Kind}}</template>
                         </template>
                     </td>
@@ -153,16 +153,16 @@
                         <span x-if="p.Stale" x-badge tone="warn" t="pgListStale">有更新未发布</span>
                         {{else if p.Staged}}<span x-badge tone="info" t="pgListStaged">已暂存待发布</span>
                         {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
-                        {{if isset(p.LangScope) && p.LangScope != ""}}
+                        {{if (p.LangScope ?? "") != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
-                        {{badge(langBadge, selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb))}}
+                        <span x-badge :tone="langBadge">{{selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb)}}</span>
                         {{end}}
                     </td>
                     <td t:data-label="pgListColVer|草稿版本">v{{p.Version}}</td>
                     <td class="text-mute text-sm" t:data-label="pgListUpdatedAt|更新时间">{{dateTime(p.UpdatedAt)}}</td>
                     <td x-row-actions>
                         {{if canEdit}}
-                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}" t="pgListActEdit">编辑</a>
+                        <a class="btn btn-sm" :href='sprintf("/workbench?id=%s", p.ID)' t="pgListActEdit">编辑</a>
                         {{end}}
                         {{openPath := ""}}
                         {{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
@@ -175,10 +175,10 @@
                             {{end}}
                         {{end}}
                         {{if openPath != "" || canEdit}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL((openPath != "" ? (openPath) : sprintf("/workbench/preview?id=%s", (p.ID)))) }}" target="_blank" t="pgListActOpen">打开页面</a>
+                        <a class="btn btn-sm btn-ghost" :href='openPath != "" ? (openPath) : sprintf("/workbench/preview?id=%s", p.ID)' target="_blank" t="pgListActOpen">打开页面</a>
                         {{end}}
                         {{if openPath != "" && canReadInbox}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (p.ID), (selectedLang))) }}" t="formInbox">表单收件</a>
+                        <a class="btn btn-sm btn-ghost" :href='sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", p.ID, selectedLang)' t="formInbox">表单收件</a>
                         {{end}}
                         {{if canTranslate}}
                         <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
@@ -197,7 +197,7 @@
     </section>
 
     {{range _, p := .Pages}}
-    <form x-if="canDelete" data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/pages/delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload
+    <form x-if="canDelete" data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" :action='sprintf("/admin/pages/delete?project=%s", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
         {{csrfField()}}
         <input type="hidden" name="id" :value="p.ID">

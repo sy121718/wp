@@ -1,5 +1,5 @@
 {* admin/content/components/article_category_landing_card.html — 文章分类「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
-{{block articleCategoryLandingCard(landing=(isset(.Landing) ? .Landing : nil), projectID=(isset(.ProjectID) ? .ProjectID : ""), siteID=(isset(.SiteID) ? .SiteID : ""), selectedSiteID=(isset(.SelectedSiteID) ? .SelectedSiteID : ""))}}
+{{block articleCategoryLandingCard(landing=(.Landing ?? nil), projectID=(.ProjectID ?? ""), siteID=(.SiteID ?? ""), selectedSiteID=(.SelectedSiteID ?? ""))}}
 {{l := landing}}
 {{pid := projectID}}
 {{sid := ""}}{{if selectedSiteID != ""}}{{sid = selectedSiteID}}{{else if siteID != ""}}{{sid = siteID}}{{end}}
@@ -9,7 +9,7 @@
 <section class="card card-body">
     <h2 class="card-title mb-md" t="taxLanding">落地页模板与可视化画布</h2>
     <div class="taxonomy-landing-meta">
-        <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{if l.ArchivePath != ""}}{{l.ArchivePath}}{{else}}—{{end}}</code></span>
+        <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{textOr(l.ArchivePath, "—")}}</code></span>
         <span x-if="l.HasCustomLanding" x-badge tone="info" t="artCatModeVis">可视化落地页</span>
         <span x-if="!l.HasCustomLanding" x-badge tone="mute" t="artCatModeArch">默认归档筛选</span>
         <span x-if="l.Published" x-badge tone="success" t="artStatePub">已发布</span>

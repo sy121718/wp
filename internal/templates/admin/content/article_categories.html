@@ -76,7 +76,7 @@
                         <div x-if='r.Description != ""' class="text-mute text-sm">{{r.Description}}</div>
                     </td>
                     <td>{{if r.ParentTitle != ""}}{{r.ParentTitle}}{{else}}<span class="text-mute" t="artCatTop">顶级分类</span>{{end}}</td>
-                    <td class="text-mono">{{if r.ArchivePath != ""}}{{r.ArchivePath}}{{else}}—{{end}}</td>
+                    <td class="text-mono">{{textOr(r.ArchivePath, "—")}}</td>
                     <td>{{r.ArticleCount}}</td>
                     <td>
                         <span x-if="r.HasCustomLanding" x-badge tone="info" t="artCatModeVis">可视化落地页</span>

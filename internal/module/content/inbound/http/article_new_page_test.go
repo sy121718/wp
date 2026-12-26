@@ -7,6 +7,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"go_wp/public/test/support/htmltest"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -66,9 +67,10 @@ func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
 	data := articleEditFixture(t, &Handle{}, item, "")
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
+	htmltest.PostForm(t, body, "/admin/articles/update")
 
 	for _, want := range []string{
-		"/admin/articles/detail", `method="post" action='/admin/articles/update'`, `name="body"`,
+		"/admin/articles/detail", `name="body"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("编辑页渲染结果缺少 %q", want)

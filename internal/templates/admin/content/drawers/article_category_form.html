@@ -5,7 +5,7 @@
 {{form := .Form}}
 {{formAction := "/admin/article-categories/update"}}
 {{if .IsNew}}{{formAction = "/admin/article-categories/create"}}{{end}}
-{{inlineSelect := isset(.InlineSelect) && .InlineSelect}}
+{{inlineSelect := (.InlineSelect ?? false)}}
 {{drawerReload := true}}
 {{drawerTarget := "result"}}
 {{if inlineSelect}}

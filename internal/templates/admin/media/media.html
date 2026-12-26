@@ -116,7 +116,7 @@
     </div>
 </dialog>
 
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/media-lib.css?v=%s", (.["jsVer"]))) }}">
-<script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>
-<script src="{{ safeURL(sprintf("/static/js/media-admin.js?v=%s", (.jsVer))) }}"></script>
+<link rel="stylesheet" :href='assetURL("/static/css/media-lib.css")'>
+<script :src='assetURL("/static/js/media-lib.js")'></script>
+<script :src='assetURL("/static/js/media-admin.js")'></script>
 {{end}}

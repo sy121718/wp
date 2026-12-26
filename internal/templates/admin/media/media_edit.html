@@ -3,7 +3,7 @@
    预览按 FileType 分流，非图片文件不再套 <img>（否则就是一格裂图）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.FileName}}{{end}}
-{{block topbarTitle()}}{{if .FileName != ""}}{{.FileName}}{{else}}{{t("medDetailTitle", "附件详情")}}{{end}}{{end}}
+{{block topbarTitle()}}{{textOr(.FileName, t("medDetailTitle", "附件详情"))}}{{end}}
 {{block body()}}
 {{selectedCategory := .CategoryID}}
 {{fileType := .FileType}}
@@ -12,11 +12,11 @@
         <div class="page-head-nav">
             <span class="page-sub">
                 <template x-switch="fileType">
-                    <template x-case="image">{{t("medTypeImage", "图片")}}</template>
-                    <template x-case="video">{{t("medTypeVideo", "视频")}}</template>
-                    <template x-case="audio">{{t("medTypeAudio", "音频")}}</template>
-                    <template x-case="document">{{t("medTypeDoc", "文档")}}</template>
-                    <template x-default>{{t("medTypeOther", "其他")}}</template>
+                    <template x-case="image" t="medTypeImage">图片</template>
+                    <template x-case="video" t="medTypeVideo">视频</template>
+                    <template x-case="audio" t="medTypeAudio">音频</template>
+                    <template x-case="document" t="medTypeDoc">文档</template>
+                    <template x-default t="medTypeOther">其他</template>
                 </template>
                 {{if .FileSizeText}} · {{.FileSizeText}}{{end}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}
             </span>

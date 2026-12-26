@@ -14,7 +14,7 @@
         {{else}}
         <input type="hidden" name="project" :value="selectedProject">
         {{end}}
-        {{if isset(.Sites) && len(.Sites) > 1}}
+        {{if len(.Sites ?? slice()) > 1}}
         <select x-field t:label="siteFilterLabel|站点" class="form-select" id="redir-drawer-site" name="siteId" required :value="selectedSiteID">
                 <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
             </select>

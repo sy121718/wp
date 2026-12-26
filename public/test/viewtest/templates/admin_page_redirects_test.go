@@ -3,13 +3,15 @@ package templates
 import (
 	"strings"
 	"testing"
+
+	"go_wp/public/test/support/htmltest"
 )
 
 func TestRedirectCreateEntryPointsToPage(t *testing.T) {
 	out := renderAdminEmptyProbe(t, "admin/page/page_redirects", redirectProbeData(nil))
+	htmltest.PostForm(t, out, "/admin/page-redirects/bulk-delete?project=pr1")
 	for _, want := range []string{
 		`data-drawer-src="/admin/page-redirects/form?project=pr1"`,
-		`method="post" action='/admin/page-redirects/bulk-delete?project=pr1'`,
 		`data-confirm=`,
 	} {
 		if !strings.Contains(out, want) {

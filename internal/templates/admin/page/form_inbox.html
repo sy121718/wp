@@ -9,8 +9,8 @@
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canUpdate}}
 {{box := .Inbox}}
-{{hasProjects := isset(box.Projects) && len(box.Projects) > 0}}
-{{hasForms := isset(box.Forms) && len(box.Forms) > 0}}
+{{hasProjects := len(box.Projects ?? slice()) > 0}}
+{{hasForms := len(box.Forms ?? slice()) > 0}}
 {{curStatus := box.Status ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
@@ -85,17 +85,17 @@
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
                         <td>
                             <template x-switch="row.Status">
-                                <template x-case="handled"><span x-badge tone="success" t="formStHandled">已处理</span></template>
-                                <template x-case="read"><span x-badge tone="info" t="formStRead">已读</span></template>
-                                <template x-default><span x-badge tone="warn" t="formStUnread">未读</span></template>
+                                <span x-case="handled" x-badge tone="success" t="formStHandled">已处理</span>
+                                <span x-case="read" x-badge tone="info" t="formStRead">已读</span>
+                                <span x-default x-badge tone="warn" t="formStUnread">未读</span>
                             </template>
                         </td>
                         <td x-row-actions>
                             {{range _, target := row.StatusTargets}}
                             <template x-switch="target">
-                                <template x-case="read"><button type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm" t="formMarkRead">标为已读</button></template>
-                                <template x-case="handled"><button type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button></template>
-                                <template x-case="unread"><button type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button></template>
+                                <button x-case="read" type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm" t="formMarkRead">标为已读</button>
+                                <button x-case="handled" type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button>
+                                <button x-case="unread" type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button>
                             </template>
                             {{end}}
                         </td>

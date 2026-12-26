@@ -3,7 +3,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{if .Title}} · {{.Title}}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
@@ -19,7 +19,7 @@
     {{if etype == "product"}}{{backEditURL = route("admin.product.edit", "project", pid, "product", eid)}}
     {{else if etype == "article"}}{{backEditURL = route("admin.content.edit", "projectId", pid, "id", eid)}}
     {{else if etype == "page"}}{{backEditURL = route("admin.page.detail", "project", pid, "id", eid)}}
-    {{else if etype == "navigation"}}{{if isset(.EntityKind) && .EntityKind != ""}}{{backEditURL = route("admin.navigation.navigationsEdit", "project", pid, "id", eid, "kind", .EntityKind)}}{{end}}
+    {{else if etype == "navigation"}}{{if (.EntityKind ?? "") != ""}}{{backEditURL = route("admin.navigation.navigationsEdit", "project", pid, "id", eid, "kind", .EntityKind)}}{{end}}
     {{else if etype == "block"}}{{backEditURL = route("admin.block.blocksEdit", "project", pid, "id", eid)}}
     {{else if etype == "category"}}{{backEditURL = route("admin.product.categoriesEdit", "project", pid, "id", eid)}}{{end}}
 {{end}}
@@ -27,18 +27,18 @@
     <header class="page-head l10n-page-head">
         <div class="page-head-nav l10n-head-identity">
             {{if backEditURL != ""}}
-            <a class="btn btn-sm btn-ghost" href="{{safeURL(backEditURL)}}">← {{ t("l10nBackEdit", "返回编辑") }}</a>
+            <a class="btn btn-sm btn-ghost" :href="backEditURL">← {{ t("l10nBackEdit", "返回编辑") }}</a>
             {{end}}
             <span x-badge tone="mute">
                 <template x-switch="etype">
-                    <template x-case="article">{{t("l10nEntArticle", "文章")}}</template>
-                    <template x-case="article_category">{{t("l10nEntArtCat", "文章分类")}}</template>
-                    <template x-case="product">{{t("l10nEntProduct", "商品")}}</template>
-                    <template x-case="category">{{t("l10nTypeCat", "商品分类")}}</template>
-                    <template x-case="page">{{t("l10nEntPage", "页面")}}</template>
-                    <template x-case="block">{{t("l10nEntBlock", "区块")}}</template>
-                    <template x-case="collection">{{t("l10nEntCollect", "集合")}}</template>
-                    <template x-case="navigation">{{t("l10nTypeNav", "导航")}}</template>
+                    <template x-case="article" t="l10nEntArticle">文章</template>
+                    <template x-case="article_category" t="l10nEntArtCat">文章分类</template>
+                    <template x-case="product" t="l10nEntProduct">商品</template>
+                    <template x-case="category" t="l10nTypeCat">商品分类</template>
+                    <template x-case="page" t="l10nEntPage">页面</template>
+                    <template x-case="block" t="l10nEntBlock">区块</template>
+                    <template x-case="collection" t="l10nEntCollect">集合</template>
+                    <template x-case="navigation" t="l10nTypeNav">导航</template>
                     <template x-default>{{etype}}</template>
                 </template>
             </span>
@@ -53,7 +53,7 @@
                 {{end}}
                 <nav class="l10n-lang-tabs" t:aria-label="l10nTargetLang|目标语种">
                     {{range _, l := .TargetLangs}}
-                    <a class="btn btn-sm{{if l == lang}} btn-primary{{end}}" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", eid, "lang", l) }}">{{l}}</a>
+                    <a :class='classList("btn btn-sm", "btn-primary", l == lang)' href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", eid, "lang", l) }}">{{l}}</a>
                     {{else}}
                     <a x-if='srcLang != ""' class="btn btn-sm btn-primary" :href='route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", eid, "lang", srcLang)'>{{srcLang}}</a>
                     {{end}}
@@ -105,8 +105,8 @@
         </div>
     </details>
 </div>
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
-<script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
-<script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
+<script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
+<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

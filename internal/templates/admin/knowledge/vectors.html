@@ -43,9 +43,9 @@
                         <td t:data-label="kbEmbeddings|向量数">{{sp.Embeddings}}</td>
                         <td t:data-label="kbSpaceStatus|状态">
                             <template x-switch="sp.Status">
-                                <template x-case="active">{{badge("success", t("trfDone", "已完成"))}}</template>
-                                <template x-case="building">{{badge("info", t("trfRunning", "运行中"))}}</template>
-                                <template x-default>{{badge("mute", t("trfFailed", "未启用"))}}</template>
+                                <span x-case="active" x-badge tone="success" t="trfDone">已完成</span>
+                                <span x-case="building" x-badge tone="info" t="trfRunning">运行中</span>
+                                <span x-default x-badge tone="mute" t="trfFailed">未启用</span>
                             </template>
                             <div x-if="sp.LastError" class="form-hint">{{sp.LastError}}</div>
                         </td>

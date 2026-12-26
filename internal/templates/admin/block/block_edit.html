@@ -2,7 +2,7 @@
 {* admin/block/block_edit.html — 编辑全局块整页：主表单只改名字 / 类型 / 复用方式，正文归工作台。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Name}}{{end}}
-{{block topbarTitle()}}{{if .Name != ""}}{{.Name}}{{else}}{{t("blkHeading", "全局块")}}{{end}}{{end}}
+{{block topbarTitle()}}{{textOr(.Name, t("blkHeading", "全局块"))}}{{end}}
 {{block body()}}
 {{backURL := "/admin/blocks?project=" + .ProjectID}}
 {{canUpdate := canAccess("/api/block/update", "POST")}}
@@ -10,7 +10,7 @@
     <header class="page-head">
         <div class="page-actions">
             <a class="btn btn-ghost" :href="backURL" t="blkHeading">全局块</a>
-            <a x-if="canUpdate" class="btn" href="{{ safeURL(sprintf("/workbench?block=%s", (.ID))) }}" t="blkActionEdit">编辑</a>
+            <a x-if="canUpdate" class="btn" :href='sprintf("/workbench?block=%s", .ID)' t="blkActionEdit">编辑</a>
         </div>
     </header>
 
