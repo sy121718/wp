@@ -137,7 +137,7 @@ func Err(key string) error {
 	if key == ErrReturnRequestConflict {
 		return facing.WithStatus(err, http.StatusConflict)
 	}
-	if key == ErrOrderNotFound {
+	if key == ErrOrderNotFound || key == ErrReturnNotFound || key == ErrCouponNotFound || key == ErrCarrierNotFound {
 		return facing.WithStatus(err, http.StatusNotFound)
 	}
 	if key == ErrOrderFrozen || key == ErrStatusTransition {

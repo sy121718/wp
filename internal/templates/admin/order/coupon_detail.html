@@ -22,7 +22,6 @@
         </div>
     </header>
 
-    <p x-if='.LoadErr != ""' class="badge badge-warning" role="alert">{{t("cpnErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
 
     {{if .Coupon}}
     {{cp := .Coupon}}

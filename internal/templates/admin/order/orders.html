@@ -38,9 +38,6 @@
 {{canBulkFinish := canAccess("/admin/orders/bulk-finish", "POST")}}
 {{canBulk := canBulkStatus || canBulkCancel || canBulkFinish}}
 <div class="stack orders-page">
-    {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("ordErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
-    {{end}}
 
     {* ===== 筛选工具行 ===== *}
     <section x-list-filter>
@@ -189,9 +186,7 @@
 
                 {{if len(.Orders) == 0}}
                 <tr><td x-empty-cell>
-                    {{if .LoadErr != ""}}
-                    <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
-                    {{else if len(.Projects) == 0}}
+                    {{if len(.Projects) == 0}}
                     <div x-empty>
                         <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
                         <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>

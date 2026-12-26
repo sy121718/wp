@@ -25,7 +25,6 @@
         </div>
     </header>
 
-    <p x-if='.LoadErr != ""' class="badge badge-warning" role="alert">{{t("retErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
 
     {{if .Detail}}
     {{r := .Detail.Return}}

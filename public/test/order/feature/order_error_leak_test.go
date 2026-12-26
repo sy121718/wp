@@ -194,8 +194,8 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders?project="+f.projectID, nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("装载失败必须降级渲染完整页面（200），实际 %d", rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("装载失败必须返回 500，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "</html>") {
@@ -208,6 +208,6 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 		}
 	}
 	if !strings.Contains(body, "系统内部错误，请稍后重试") {
-		t.Errorf("页面应显示归口文案（经 .LoadErr badge），实际未出现（渲染中断？）")
+		t.Errorf("页面应显示归口文案，实际未出现（渲染中断？）")
 	}
 }

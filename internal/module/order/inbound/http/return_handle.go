@@ -11,9 +11,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -73,39 +71,6 @@ func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inv
 		out = append(out, w)
 	}
 	return out
-}
-
-var returnFacingExtras = []string{
-	orderenums.MsgReturnApproved, orderenums.MsgReturnRejected, orderenums.MsgReturnReceived,
-	orderenums.ErrReturnRejectReasonRequired, orderenums.ErrReturnNotReviewable, orderenums.ErrReturnNotReceivable,
-	orderenums.ErrReturnNotFound,
-}
-
-func returnFacingError(c *web.Ctx, err error) string {
-	if err == nil {
-		return ""
-	}
-	if key := returnFacingText(err.Error()); key != "" {
-		return response.MsgText(c, facing.Msg{Key: key, Fallback: key})
-	}
-	logger.Scene("order-return").With("path", c.Request().URL.Path).Error(err, "退货页读取失败")
-	return response.InternalText(c)
-}
-
-func returnFacingText(raw string) string {
-	msg := strings.TrimSpace(raw)
-	if msg == "" {
-		return ""
-	}
-	if hit := orderFacingText(msg); hit != "" {
-		return hit
-	}
-	for _, allowed := range returnFacingExtras {
-		if msg == allowed {
-			return msg
-		}
-	}
-	return ""
 }
 
 func toReturnWarehouses(in []*inventorycontract.WarehouseResp) []orderdto.ReturnWarehouseResp {
@@ -200,12 +165,7 @@ func (h *Handle) ListReturns(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ListReturns(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.ListReturns(c.Request().Context(), req)
 }
 
 // GetReturn 取一条退货单（JSON 数据出口）。
@@ -218,15 +178,7 @@ func (h *Handle) GetReturn(c *web.Ctx) (any, error) {
 	if id == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.GetReturn(ctx, id)
-	if err != nil {
-		if msg := orderFacingText(err.Error()); msg != "" {
-			return nil, facing.WithStatus(facing.New(msg), http.StatusBadRequest)
-		}
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInternal), http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.GetReturn(c.Request().Context(), id)
 }
 
 // returnBulkApprove 是勾选多条退货的批量通过。

@@ -6,7 +6,6 @@
 
 {{block assignFields()}}
 <input type="hidden" name="recordId" :value=".RecordID">
-<p x-if=".LoadErr" class="badge badge-warning" role="alert">{{.LoadErr}}</p>
 <p class="form-hint" t="asnHint">被分配的管理员和角色成员会在「我的」列表里看到这条记录；取消全部勾选等于收回分配。</p>
 
 <div class="form-field">

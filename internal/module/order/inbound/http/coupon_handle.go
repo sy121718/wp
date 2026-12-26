@@ -10,9 +10,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 
 	"net/http"
@@ -74,17 +72,10 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPag
 
 	projects, loadErr := h.couponProjects.List(ctx)
 
-	loadErrText := ""
 	if loadErr != nil {
-		projects = nil
-		loadErrText = orderFacingError(c, loadErr)
+		return nil, loadErr
 	}
-
-	selected := ""
-	if loadErr == nil {
-		selected = projectcontract.PickSelected(query.Project, projects)
-	}
-
+	selected := projectcontract.PickSelected(query.Project, projects)
 	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
 	filter := orderdto.CouponPageFilter{
 		Status:  strings.TrimSpace(query.Status),
@@ -98,8 +89,7 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPag
 		var idsErr error
 		ids, idsErr = h.myCouponIDs(c)
 		if idsErr != nil {
-			loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, idsErr))
-			ids = []uint64{}
+			return nil, idsErr
 		}
 	}
 	var coupons []*orderdto.CouponResp
@@ -114,13 +104,11 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPag
 			Limit:     limit,
 		})
 		if lerr != nil {
-			loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, lerr))
-		} else {
-			coupons, pg = list.List, list.Pagination
-			page, limit = pg.Page, pg.Limit
+			return nil, lerr
 		}
+		coupons, pg = list.List, list.Pagination
+		page, limit = pg.Page, pg.Limit
 	}
-
 	view := &orderdto.CouponListPageResp{
 		Title: orderenums.CouponsHeading,
 
@@ -136,8 +124,6 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPag
 		FilterKeyword:     filter.Keyword,
 
 		MineOnly: mineOnly,
-
-		LoadErr: loadErrText,
 
 		ListQuery: couponListQuery(selected, filter, page, limit),
 		Page:      page,
@@ -264,27 +250,19 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 		ListHref:        couponListHref(listQuery),
 	}
 
-	cp, gerr := h.svc.GetCoupon(ctx, couponID)
-	switch {
-	case gerr != nil:
-		view.LoadErr = couponFacingError(c, gerr)
-	case cp == nil || cp.ProjectID != projectID:
-		view.LoadErr = response.MsgText(c, couponForeignLabel)
-	default:
-		view.Coupon = cp
-		rl, rerr := h.svc.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{
-			ProjectID: projectID,
-			CouponID:  couponID,
-			Offset:    0,
-			Limit:     couponRedemptionPageSize,
-		})
-		if rerr != nil {
-			view.LoadErr = couponFacingError(c, rerr)
-		} else {
-			view.Redemptions, view.RedemptionTotal = rl.List, rl.Total
-		}
+	cp, err := h.svc.GetCoupon(ctx, couponID)
+	if err != nil {
+		return nil, err
 	}
-
+	if cp == nil || cp.ProjectID != projectID {
+		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
+	}
+	view.Coupon = cp
+	rl, err := h.svc.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{ProjectID: projectID, CouponID: couponID, Limit: couponRedemptionPageSize})
+	if err != nil {
+		return nil, err
+	}
+	view.Redemptions, view.RedemptionTotal = rl.List, rl.Total
 	return view, nil
 }
 
@@ -303,46 +281,6 @@ func couponFilterStatusValue(raw string) (value string, ok bool) {
 		}
 	}
 	return strings.TrimSpace(raw), false
-}
-
-var couponFacingExtras = []string{
-	orderenums.MsgCouponCreated, orderenums.MsgCouponUpdated, orderenums.MsgCouponDeleted,
-	orderenums.ErrCouponCodeTaken, orderenums.ErrCouponTypeInvalid, orderenums.ErrCouponValueInvalid,
-	orderenums.ErrCouponWindowInvalid, orderenums.ErrCouponInUse,
-	couponIDInvalidLabel.Fallback, couponForeignLabel.Fallback,
-}
-
-var (
-	couponIDInvalidLabel = facing.Msg{Key: orderenums.CouponFormInvalidID, Fallback: "优惠码编号不合法，请回到列表页重新操作。"}
-
-	couponForeignLabel = facing.Msg{Key: orderenums.CouponFormForeignProject, Fallback: "这张优惠码不属于当前选中的站点工程，请切回它所属的工程再操作。"}
-)
-
-func couponFacingText(raw string) string {
-	msg := strings.TrimSpace(raw)
-	if msg == "" {
-		return ""
-	}
-	if hit := orderFacingText(msg); hit != "" {
-		return hit
-	}
-	for _, allowed := range couponFacingExtras {
-		if msg == allowed {
-			return msg
-		}
-	}
-	return ""
-}
-
-func couponFacingError(c *web.Ctx, err error) string {
-	if err == nil {
-		return ""
-	}
-	if key := couponFacingText(err.Error()); key != "" {
-		return response.MsgText(c, facing.Msg{Key: key, Fallback: key})
-	}
-	logger.Scene("order-coupon").With("path", c.Request().URL.Path).Error(err, "优惠码写操作失败")
-	return response.InternalText(c)
 }
 
 func couponEcho(c *web.Ctx) url.Values {
@@ -366,12 +304,7 @@ func (h *Handle) ListCoupons(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ListCoupons(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.ListCoupons(c.Request().Context(), req)
 }
 
 // GetCoupon 取一条优惠码（JSON 数据出口）。
@@ -384,12 +317,7 @@ func (h *Handle) GetCoupon(c *web.Ctx) (any, error) {
 	if id == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.GetCoupon(ctx, id)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.GetCoupon(c.Request().Context(), id)
 }
 
 // CreateCoupon 新建优惠码（HTML 片段出口）。
@@ -455,12 +383,7 @@ func (h *Handle) ValidateCoupon(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ValidateCoupon(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.ValidateCoupon(c.Request().Context(), req)
 }
 
 // ListCouponRedemptions 列出优惠码使用记录（JSON 数据出口）。
@@ -469,12 +392,7 @@ func (h *Handle) ListCouponRedemptions(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ListCouponRedemptions(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.ListCouponRedemptions(c.Request().Context(), req)
 }
 
 // AuditCouponCounts 审计优惠码计数（JSON 数据出口）。
@@ -483,12 +401,7 @@ func (h *Handle) AuditCouponCounts(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.AuditCouponCounts(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.AuditCouponCounts(c.Request().Context(), req)
 }
 
 func applyCouponOperator(c *web.Ctx, req *orderdto.CouponSaveReq) {

@@ -53,8 +53,6 @@ type OrderListPageResp struct {
 
 	MineOnly bool
 
-	LoadErr string
-
 	Page  int
 	Limit int
 
@@ -90,8 +88,6 @@ type OrderDetailPageResp struct {
 
 	// CustomerHistory 是该客户在本工程内的历史订单摘要（按登录用户或下单邮箱关联）。
 	CustomerHistory *CustomerOrderHistoryResp
-
-	LoadErr string
 }
 
 // OrderNewPageResp 是代客建单页的渲染数据。
@@ -99,14 +95,12 @@ type OrderNewPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 
-	LoadFailed bool
-	NoProject  bool
-	FormReady  bool
+	NoProject bool
+	FormReady bool
 
 	CandidateKeyword string
 	Candidates       []SkuOptionResp
 	CandidateCount   int
-	CandidateError   string
 
 	ItemRows []OrderNewItemRowResp
 	MaxRows  int
@@ -115,8 +109,6 @@ type OrderNewPageResp struct {
 	BillCountries []CountryOptionResp
 
 	CurrencyOptions []CountryOptionResp
-
-	Err string
 
 	Form any
 	Echo any
@@ -196,8 +188,6 @@ type CouponListPageResp struct {
 
 	MineOnly bool
 
-	LoadErr string
-
 	ListQuery string
 
 	Page  int
@@ -223,8 +213,6 @@ type CouponDetailPageResp struct {
 
 	ListQuery string
 	ListHref  string
-
-	LoadErr string
 }
 
 // CouponEditFormView 是优惠码编辑表单片段的渲染数据。
@@ -244,9 +232,6 @@ type CarrierListPageResp struct {
 	SelectedProject string
 
 	Carriers []*CarrierResp
-
-	LoadFailed bool
-	LoadError  string
 }
 
 // CarrierFormPageResp 是承运商新建 / 编辑页的数据：Carrier 为 nil 表示新建。
@@ -287,8 +272,6 @@ type ReturnDetailPageResp struct {
 	ListQuery string
 	ListHref  string
 
-	LoadErr string
-
 	ApproveURL     string
 	RejectURL      string
 	ReceiveURL     string
@@ -309,8 +292,6 @@ type ReturnActionPageResp struct {
 	ReturnStatusLabels map[string]StatusLabelFact
 
 	ListHref string
-
-	LoadErr string
 }
 
 // SalesTodoResp 是 OrderSalesPageResp.Todo 的字段值，模板按字段名访问。

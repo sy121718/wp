@@ -173,8 +173,6 @@ type OrderSettingsPageResp struct {
 	// NotifySettings / TemplateOptions 是「订单通知模板」页签的数据。
 	NotifySettings  *OrderNotifySettingsResp
 	TemplateOptions []*OrderNotifyTemplateOption
-
-	LoadErr string
 }
 
 // OverviewDimensionRow 是一个维度（支付方式 / 来源）的销售额拆解。
@@ -259,7 +257,6 @@ type OrderOverviewPageResp struct {
 	SlowProducts []*OverviewRankRow
 
 	Currency string
-	LoadErr  string
 
 	// 下钻筛选：支付方式 / UTM 来源（空串 = 全部），Options 是下拉候选值。
 	FilterPayment  string
@@ -365,7 +362,6 @@ type ProductOverviewPageResp struct {
 	DimGroups   []*OverviewDimGroup
 
 	Currency string
-	LoadErr  string
 }
 
 // OrderProfitFragmentView 是独立受权的利润展示。

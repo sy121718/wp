@@ -41,8 +41,7 @@ func (h *Handle) OrderCreatePage(c *web.Ctx) (any, error) {
 		SameBilling: true,
 	}
 	form.Items = make([]orderdto.OrderNewItemRow, orderCreateRowCount(query.Rows))
-	view := h.orderCreatePageView(c, form, "")
-	return view, nil
+	return h.orderCreatePageView(c, form)
 }
 
 // orderCreatedBackURL 按实体事实生成建单后的回列表链接（保留工程与订单上下文）。
@@ -93,36 +92,25 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return facing.WithFields(facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusUnprocessableEntity), fields)
 }
 
-func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) *orderdto.OrderNewPageResp {
+func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp) (*orderdto.OrderNewPageResp, error) {
 	ctx := c.Request().Context()
 
 	projects, loadErr := h.projects.List(ctx)
-	loadFailed := loadErr != nil
-	if loadFailed {
-
-		projects = nil
-		pageErr = firstNonEmpty(pageErr, orderFacingError(c, loadErr))
+	if loadErr != nil {
+		return nil, loadErr
 	}
-
 	selected := projectcontract.PickSelected(form.ProjectID, projects)
-
-	noProject := !loadFailed && len(projects) == 0
-	formReady := !loadFailed && !noProject
-
 	var candidates []orderdto.SkuOptionResp
-	candidateErr := ""
 	if h.catalog != nil && selected != "" {
 		skus, cerr := h.catalog.ListVariantOptions(ctx, &productdto.ListVariantOptionReq{
 			ProjectID: selected,
 			Keyword:   form.CandidateKeyword,
 		})
 		if cerr != nil {
-			candidateErr = orderFacingError(c, cerr)
-		} else {
-			candidates = h.candidateViews(c, selected, skus)
+			return nil, cerr
 		}
+		candidates = h.candidateViews(c, selected, skus)
 	}
-
 	if len(form.Items) == 0 {
 
 		form.Items = []orderdto.OrderNewItemRow{{}}
@@ -133,16 +121,13 @@ func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp,
 	billCountries := countryOptionViews(countries, form.Bill.Country)
 
 	view := &orderdto.OrderNewPageResp{
-		Projects:        projects,
-		SelectedProject: selected,
-		LoadFailed:      loadFailed,
-		NoProject:       noProject,
-		FormReady:       formReady,
-
+		Projects:         projects,
+		SelectedProject:  selected,
+		NoProject:        len(projects) == 0,
+		FormReady:        selected != "",
 		CandidateKeyword: form.CandidateKeyword,
 		Candidates:       candidates,
 		CandidateCount:   len(candidates),
-		CandidateError:   candidateErr,
 		ItemRows:         toOrderNewItemRows(form.Items),
 		MaxRows:          orderCreateMaxRows,
 
@@ -151,12 +136,10 @@ func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp,
 
 		CurrencyOptions: currencyOptionViews(h.currencyList(c), form.Currency),
 
-		Err: pageErr,
-
 		Form: form,
 		Echo: couponEcho(c),
 	}
-	return view
+	return view, nil
 }
 
 func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {

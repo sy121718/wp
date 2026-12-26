@@ -27,7 +27,6 @@
 {{newKey := ""}}
 {{if isset(.NewOnly)}}{{if .NewOnly}}{{newKey = "1"}}{{end}}{{end}}
 <div class="stack fill-page sales-page">
-    <p x-if='.LoadErr != ""' class="hint" role="alert">{{.LoadErr}}</p>
 
     <section class="card card-body">
         <form method="get" :action="base" class="filter-fields" data-auto-filter>

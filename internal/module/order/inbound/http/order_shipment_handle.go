@@ -53,12 +53,7 @@ func (h *Handle) ListShipments(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	list, err := h.svc.ListShipments(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return list, nil
+	return h.svc.ListShipments(c.Request().Context(), req)
 }
 
 // ListPendingShip 列出待发货（JSON 数据出口）。
@@ -67,12 +62,7 @@ func (h *Handle) ListPendingShip(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ListPendingShip(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.ListPendingShip(c.Request().Context(), req)
 }
 
 // ShipForm 取发货表单（JSON 数据出口）。
@@ -81,12 +71,7 @@ func (h *Handle) ShipForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	form, err := h.svc.BuildShipForm(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return form, nil
+	return h.svc.BuildShipForm(c.Request().Context(), req)
 }
 
 // ListCarriers 列出承运商（JSON 数据出口）。
@@ -95,12 +80,7 @@ func (h *Handle) ListCarriers(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	list, err := h.svc.ListCarriers(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return list, nil
+	return h.svc.ListCarriers(c.Request().Context(), req)
 }
 
 // CreateCarrier 新建承运商（HTML 片段出口）。
@@ -135,12 +115,7 @@ func (h *Handle) GetCurrencyRate(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.GetRate(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.GetRate(c.Request().Context(), req)
 }
 
 // SetCurrencyRate 设置汇率（JSON 数据出口）。
@@ -153,46 +128,27 @@ func (h *Handle) SetCurrencyRate(c *web.Ctx) (any, error) {
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 	req.OperatorName = builtin.OperatorName(c)
-	ctx := c.Request().Context()
-	res, err := h.svc.SetRate(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.SetRate(c.Request().Context(), req)
 }
 
 // ------------------------------------------------------------ 发货后台页面
 
-func (h *Handle) carrierView(c *web.Ctx, requested string) *orderdto.CarrierListPageResp {
+func (h *Handle) carrierView(c *web.Ctx, requested string) (*orderdto.CarrierListPageResp, error) {
 	ctx := c.Request().Context()
 	projects, loadErr := h.projects.List(ctx)
-	loadFailed := loadErr != nil
-	if loadFailed {
-		projects = nil
+	if loadErr != nil {
+		return nil, loadErr
 	}
 	selected := projectcontract.PickSelected(requested, projects)
 	list := []*orderdto.CarrierResp{}
-	pageErr := ""
-	if loadFailed {
-		pageErr = orderFacingError(c, loadErr)
-	} else if selected != "" {
-		got, err := h.svc.ListCarriers(ctx, &orderdto.ListCarrierReq{
-			ProjectID: selected, IncludeDisabled: true,
-		})
+	if selected != "" {
+		var err error
+		list, err = h.svc.ListCarriers(ctx, &orderdto.ListCarrierReq{ProjectID: selected, IncludeDisabled: true})
 		if err != nil {
-			loadFailed = true
-			pageErr = orderFacingError(c, err)
-		} else {
-			list = got
+			return nil, err
 		}
 	}
-	return &orderdto.CarrierListPageResp{
-		Projects:        projects,
-		SelectedProject: selected,
-		Carriers:        list,
-		LoadFailed:      loadFailed,
-		LoadError:       pageErr,
-	}
+	return &orderdto.CarrierListPageResp{Projects: projects, SelectedProject: selected, Carriers: list}, nil
 }
 
 // ShipFormFragment 渲染发货表单片段。
@@ -217,7 +173,7 @@ func (h *Handle) OrderCarriersPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.carrierView(c, query.ProjectID), nil
+	return h.carrierView(c, query.ProjectID)
 }
 
 // OrderCarrierNewDrawer 渲染承运商新建抽屉片段。

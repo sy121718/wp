@@ -34,11 +34,6 @@
         </div>
     </header>
 
-    <p x-if='isset(.Err) && .Err != ""' class="badge badge-warning" role="alert">{{ t("ordNewErrPrefix", "建单未完成：") }}{{.Err}}</p>
-
-    <section x-if="isset(.LoadFailed) && .LoadFailed" class="card card-body">
-        <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
-    </section>
     <section x-if="isset(.NoProject) && .NoProject" class="card card-body">
         <div x-empty>
             <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>

@@ -20,9 +20,6 @@
 <div class="stack coupons-page">
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
        而真正的原因就在这一条里。 *}
-    {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("cpnErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
-    {{end}}
 
     {{if selectedProject}}
     <section x-list-filter>
@@ -105,9 +102,6 @@
             </template>
             {{if len(coupons) == 0}}
             <tr><td x-empty-cell>
-        {{if .LoadErr != ""}}
-        <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
-        {{else}}
         <div x-empty>
             <p class="empty-title">
                 {{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}
@@ -130,7 +124,6 @@
                 {{end}}
             </div>
         </div>
-        {{end}}
             </td></tr>
             {{else}}
             {{range _, cp := coupons}}

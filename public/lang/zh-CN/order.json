@@ -70,7 +70,7 @@
       "key": "ErrCouponMiss",
       "value": "优惠码不存在",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 404,
       "category": "order",
       "remark": ""
     },
@@ -278,7 +278,7 @@
       "key": "ErrOrdOrderMiss",
       "value": "订单不存在",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 404,
       "category": "order",
       "remark": ""
     },
@@ -422,7 +422,7 @@
       "key": "ErrReturnMiss",
       "value": "退货申请不存在",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 404,
       "category": "order",
       "remark": ""
     },

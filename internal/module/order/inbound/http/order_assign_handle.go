@@ -16,7 +16,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 const orderAssignModule = "order"
 
 // OrderAssignForm 渲染订单分配抽屉：当前分配 + 管理员/角色候选。
@@ -48,12 +47,12 @@ func (h *Handle) OrderAssignForm(c *web.Ctx) (any, error) {
 	}
 	subjects, serr := h.assignments.Subjects(ctx, orderAssignModule, view.RecordID)
 	if serr != nil {
-		view.LoadErr = orderFacingError(c, serr)
+		return nil, serr
 	}
 	checked := assignment.Checked(subjects)
 	catalog, cerr := h.assignables.AssignableSubjects(ctx)
 	if cerr != nil {
-		view.LoadErr = firstNonEmpty(view.LoadErr, orderFacingError(c, cerr))
+		return nil, cerr
 	}
 	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
 	return view, nil

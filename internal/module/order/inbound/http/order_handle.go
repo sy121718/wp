@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"go_wp/pkg/utils"
 	"net/http"
 	"strconv"
 	"strings"
@@ -22,7 +21,6 @@ import (
 	mw "go_wp/pkg/middleware"
 
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
 )
@@ -109,7 +107,7 @@ func (h *Handle) CreateOrder(c *web.Ctx) (web.Result, error) {
 
 	res, err := h.svc.CreateAPIOrder(c.Request().Context(), req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return web.OKMsg(orderenums.MsgCreateSuccess, res), nil
 }
@@ -123,12 +121,7 @@ func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
 	if req.OrderID == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.GetOrder(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.GetOrder(c.Request().Context(), req)
 }
 
 // ListOrders 列出订单（JSON 数据出口）。
@@ -137,12 +130,7 @@ func (h *Handle) ListOrders(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ListOrders(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	return res, nil
+	return h.svc.ListOrders(c.Request().Context(), req)
 }
 
 // ChangeStatus 流转订单状态（HTML 片段出口）。
@@ -215,7 +203,7 @@ func (h *Handle) ListItems(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	res, err := h.svc.GetOrder(ctx, req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return res.Items, nil
 }
@@ -232,7 +220,7 @@ func (h *Handle) ListLogs(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	res, err := h.svc.GetOrder(ctx, req)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return res.Logs, nil
 }
@@ -283,23 +271,17 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 
 	projects, loadErr := h.projects.List(ctx)
 
-	loadErrText := ""
 	if loadErr != nil {
-		projects = nil
-		loadErrText = orderFacingError(c, loadErr)
+		return nil, loadErr
 	}
-
-	selected := ""
+	selected := projectcontract.PickSelected(query.Project, projects)
 	var sites []projectcontract.SiteResp
-	if loadErr == nil {
-		selected = projectcontract.PickSelected(query.Project, projects)
-		if selected != "" && h.sites != nil {
-			var serr error
-			sites, serr = h.sites.ListSites(ctx, selected)
-			if serr != nil {
-				logger.Scene(orderErrScene).With("projectId", selected).With("err", serr).Warn("站点列表读取失败，订单列表不显示站点选项")
-				sites = nil
-			}
+	if selected != "" && h.sites != nil {
+		var serr error
+		sites, serr = h.sites.ListSites(ctx, selected)
+		if serr != nil {
+			logger.Scene(orderErrScene).With("projectId", selected).With("err", serr).Warn("站点列表读取失败，订单列表不显示站点选项")
+			sites = nil
 		}
 	}
 
@@ -310,11 +292,13 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 		var idsErr error
 		ids, idsErr = h.myOrderIDs(c)
 		if idsErr != nil {
-			loadErrText = firstNonEmpty(loadErrText, orderFacingError(c, idsErr))
-			ids = []uint64{}
+			return nil, idsErr
 		}
 	}
-	data := h.ordersPageData(c, selected, filter, page, limit, loadErrText, ids)
+	data, err := h.ordersPageData(c, selected, filter, page, limit, ids)
+	if err != nil {
+		return nil, err
+	}
 	// 用回执里的生效区间重建链接：起止只给一端时不把另一端补成空参数，
 	// 分页 / 详情返回也不会丢失用户刚选的时间窗。
 	filter.From, filter.To = data.FilterFrom, data.FilterTo
@@ -350,8 +334,6 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 		FilterFrom:      filter.From,
 		FilterTo:        filter.To,
 		FilterProductID: filter.ProductID,
-
-		LoadErr: data.LoadErr,
 
 		CountryLabel: countryLabelFunc(c, h.dict),
 		Page:         page,
@@ -391,17 +373,16 @@ func (h *Handle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
 }
 
 func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.OrderPageFilter,
-	page, limit int, loadErrText string, ids []uint64) *orderdto.OrderListPageResp {
+	page, limit int, ids []uint64) (*orderdto.OrderListPageResp, error) {
 	ctx := c.Request().Context()
 
 	out := &orderdto.OrderListPageResp{
-		LoadErr:    loadErrText,
 		Counts:     countsFilled(nil, orderStatusValues),
 		FilterFrom: filter.From,
 		FilterTo:   filter.To,
 	}
 	if selected == "" {
-		return out
+		return out, nil
 	}
 	list, lerr := h.svc.ListOrders(ctx, &orderdto.ListOrderReq{
 		ProjectID:     selected,
@@ -418,8 +399,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 		Limit:         limit,
 	})
 	if lerr != nil {
-		out.LoadErr = firstNonEmpty(out.LoadErr, orderFacingError(c, lerr))
-		return out
+		return nil, lerr
 	}
 
 	// 用服务端收敛后的区间回填：模板与链接只展示生效值。
@@ -428,7 +408,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 	out.Pagination = list.Pagination
 	out.Counts = countsFilled(list.Counts, orderStatusValues)
 	out.CountsAll = list.CountsAll
-	return out
+	return out, nil
 }
 
 func countryLabelFunc(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
@@ -504,35 +484,6 @@ func orderQueryID(raw string) uint64 {
 	return id
 }
 
-// orderFacingMsg 把错误收成一条消息事实，取词留给出口。
-//
-// 允许上屏的只有 orderenums.UserFacingMessages 里的 key；其余一律归口成内部错误文案。
-func orderFacingMsg(c *web.Ctx, err error) facing.Msg {
-	if err == nil {
-		return facing.Msg{}
-	}
-	if key := orderFacingText(err.Error()); key != "" {
-		// Key 与 Fallback 同值是有意的：词库查得到就用译文，查不到时
-		// response.ArgsText 会先看 fallback 是否等于 key，相等即整条归口
-		// 成内部错误文案 —— 这正是我们要的「不许裸 key 上屏」。
-		return facing.Msg{Key: key, Fallback: key}
-	}
-	// 未声明为对外事实的错误只记日志并返回归口提示。
-	logger.Scene("order-page").With("path", c.Request().URL.Path).Error(err, "订单后台页处理失败")
-	return pageview.InternalMsg()
-}
-
-// orderFacingError 保留原签名：调用点都在页面 View 里填 LoadErr 字符串。
-//
-// nil 必须在进 MsgText 之前短路：空 Msg{} 会被 ArgsText 当成「缺词」，
-// 反过来产出一条内部错误文案 —— nil 不是错误，不该产出任何文案。
-func orderFacingError(c *web.Ctx, err error) string {
-	if err == nil {
-		return ""
-	}
-	return response.MsgText(c, orderFacingMsg(c, err))
-}
-
 func orderFacingText(raw string) string {
 	msg := strings.TrimSpace(raw)
 	if msg == "" {
@@ -544,10 +495,6 @@ func orderFacingText(raw string) string {
 		}
 	}
 	return ""
-}
-
-func firstNonEmpty(values ...string) string {
-	return utils.FirstNonEmpty(values...)
 }
 
 // orderBulkRejected 记录内部原因，并把批量失败收敛成 409 整批拒绝事实。

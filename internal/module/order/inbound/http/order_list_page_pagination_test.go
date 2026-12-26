@@ -127,6 +127,12 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 		t.Fatal(err)
 	}
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, prefix+query, nil))
+	if svc.err != nil || projects.err != nil {
+		if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "</html>") || strings.Contains(rec.Body.String(), "private") || renderer.name == "admin/order/"+kind+".html" {
+			t.Fatalf("失败应由共享错误页承接，状态 %d 模板 %s", rec.Code, renderer.name)
+		}
+		return renderer, rec.Body.String()
+	}
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -196,9 +202,7 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			if (kind != "returns" && strings.Contains(pager, "orderId=")) || strings.Contains(pager, "returnId=") || strings.Contains(pager, "couponId=") {
 				t.Errorf("expanded IDs leaked into pagination: %s", pager)
 			}
-			if fields["LoadErr"] != "" {
-				t.Fatalf("LoadErr = %v", fields["LoadErr"])
-			}
+
 		})
 	}
 }
@@ -337,34 +341,31 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 					t.Fatalf("unexpected pagination: %s", tailOf(body, 400))
 				}
 
+				if tc.projectErr != nil {
+					if svc.calls != 0 {
+						t.Fatalf("工程加载失败后仍查询业务列表，%+v", svc)
+					}
+					return
+				}
+				if svc.calls != 1 || svc.page != tc.page || svc.limit != tc.limit {
+					t.Fatalf("request window = %+v", svc)
+				}
+				if tc.listErr != nil {
+					return
+				}
 				fields, _ := renderer.data.(map[string]any)
 				if fields == nil {
 					t.Fatalf("渲染数据不是 map：%T", renderer.data)
 				}
 				pg, ok := fields["Pagination"].(pagination.Page)
 				wantPage, wantLimit := 1, tc.limit
-				if tc.listErr != nil || tc.projectErr != nil {
-					wantPage, wantLimit = 0, 0
-				}
 				if !ok || pg.Total != tc.total || pg.Page != wantPage || pg.Limit != wantLimit || pg.HasPagination {
 					t.Fatalf("单页/空列表事实不一致：%+v", pg)
 				}
-				if tc.listErr == nil && tc.projectErr == nil && (fields["Page"] != wantPage || fields["Limit"] != wantLimit) {
+				if fields["Page"] != wantPage || fields["Limit"] != wantLimit {
 					t.Fatalf("当前页未采用服务结果：%v/%v", fields["Page"], fields["Limit"])
 				}
-				if tc.projectErr != nil {
-					if svc.calls != 0 || fields["SelectedProject"] != "" {
-						t.Fatalf("queried after project failure: %+v", svc)
-					}
-				} else if svc.calls != 1 || svc.page != tc.page || svc.limit != tc.limit {
-					t.Fatalf("request window = %+v", svc)
-				}
-				if tc.listErr != nil || tc.projectErr != nil {
-					msg, _ := fields["LoadErr"].(string)
-					if msg == "" || strings.Contains(msg, "private") {
-						t.Fatalf("error outlet = %q", msg)
-					}
-				}
+
 			})
 		}
 	}

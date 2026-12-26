@@ -18,8 +18,6 @@ type FormView struct {
 
 	Admins []Option
 	Roles  []Option
-
-	LoadErr string
 }
 
 // Checked 把已分配主体转成 type\x00key 的勾选集合。

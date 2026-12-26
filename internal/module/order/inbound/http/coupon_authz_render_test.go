@@ -75,6 +75,12 @@ func renderCouponsForAuthz(t *testing.T, path string, allow map[string]bool, svc
 	}
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"?project=p-1", nil))
+	if svc.listErr != nil {
+		if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), svc.listErr.Error()) || !strings.Contains(rec.Body.String(), "</html>") {
+			t.Fatalf("优惠码加载错误应返回脱敏 500 整页，得到 %d", rec.Code)
+		}
+		return rec.Body.String()
+	}
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -129,7 +135,7 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 		{"空表只读列数对齐", "/admin/coupons", map[string]bool{pList: true}, nil, nil, 10, false, false, false, false, true},
 		{"空表无权限列数对齐", "/admin/my/coupons", map[string]bool{}, nil, nil, 9, false, false, false, false, false},
 		{"空表读写全开列数对齐", "/admin/coupons", map[string]bool{pList: true, pUpdate: true, pDelete: true}, nil, nil, 11, false, true, true, true, true},
-		{"加载错误列数对齐", "/admin/coupons", map[string]bool{pList: true}, nil, errors.New("boom"), 10, false, false, false, false, true},
+		{"加载错误不输出业务表格", "/admin/coupons", map[string]bool{pList: true}, nil, errors.New("boom"), 10, false, false, false, false, true},
 	}
 
 	for _, tc := range cases {
@@ -138,6 +144,12 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 				coupons: tc.coupons,
 				listErr: tc.listErr,
 			})
+			if tc.listErr != nil {
+				if reTBODY.MatchString(html) || strings.Contains(html, "/admin/coupons/bulk-") {
+					t.Fatal("加载失败仍输出优惠码表格或批量操作")
+				}
+				return
+			}
 			thCount := len(reTH.FindAllString(html, -1))
 			if thCount != tc.wantCols {
 				t.Errorf("表头列数 = %d, 期望 %d", thCount, tc.wantCols)

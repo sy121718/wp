@@ -17,18 +17,11 @@
 
 {{selectedProject := .SelectedProject}}
 {{carriers := .Carriers}}
-{{loadError := .LoadError}}
 {{canCreate := canAccess("/api/order/carrier/create", "POST")}}
 {{canManage := canAccess("/api/order/carrier/update", "POST")}}
 {{canBulk := canManage}}
 {{hasActions := canManage}}
 <div class="stack">
-    {{if loadError}}
-    <section class="card list-card">
-        <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-    </section>
-    {{else}}
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
@@ -140,7 +133,6 @@
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="c.ID">
     </form>
-    {{end}}
     {{end}}
     {{end}}
 </div>

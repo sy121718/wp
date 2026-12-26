@@ -45,11 +45,10 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		OrderID:   orderID,
 	})
 	if loadErr != nil {
-		if fact, ok := facing.FactOf(loadErr); ok && fact.Key == orderenums.ErrOrderNotFound && routeAllowed(c, "/admin/orders", http.MethodGet) {
-			view.LoadErr = orderFacingError(c, loadErr)
-			return view, nil
-		}
 		return nil, loadErr
+	}
+	if det == nil || det.Head == nil {
+		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	if !orderDetailAllowed(c, det.Head) {
 		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)

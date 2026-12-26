@@ -237,15 +237,14 @@ func TestReturnsMissingDetailSaysNotFound(t *testing.T) {
 	rec := httptest.NewRecorder()
 	env.engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
 		"/admin/returns/detail?project="+env.project+"&returnId=999999", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("缺详情时应降级渲染（200 + 提示条），实际 %d —— "+
-			"returnId 指向不存在的单把整页打成 500 是生产缺陷（控制器/模板侧），不在本测试修", rec.Code)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("缺少退货详情应返回 404，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "</html>") {
 		t.Fatalf("缺详情时渲染中断（缺 </html>）")
 	}
-	alert := orderPageAlert(body)
+	alert := body
 	if !strings.Contains(alert, "退货申请不存在") {
 		t.Errorf("缺详情时的提示应是「退货申请不存在」，实际 %q", alert)
 	}
@@ -362,7 +361,10 @@ func TestOrdersMissingDetailSaysNotFound(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	alert := orderPageAlert(workbenchGet(t, engine, "/admin/orders/detail?project="+f.projectID+"&orderId=999999", http.StatusOK))
+	alert := workbenchGet(t, engine, "/admin/orders/detail?project="+f.projectID+"&orderId=999999", http.StatusNotFound)
+	if !strings.Contains(alert, "</html>") {
+		t.Fatal("缺少订单详情时应返回完整错误页")
+	}
 	if !strings.Contains(alert, "订单不存在") {
 		t.Errorf("orderId 指向不存在的单时应说明原因，实际 %q", alert)
 	}

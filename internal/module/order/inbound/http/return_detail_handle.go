@@ -14,7 +14,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 var returnActionTitles = map[string]string{
 	"approve":      orderenums.ReturnActionApproveTitle,
 	"reject":       orderenums.ReturnActionRejectTitle,
@@ -51,7 +50,10 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	listQuery := returnFilterQuery(projectID, filter)
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
-	if loadErr == nil && det != nil && det.Return != nil && det.Return.ProjectID != projectID {
+	if loadErr != nil {
+		return nil, loadErr
+	}
+	if det == nil || det.Return == nil || det.Return.ProjectID != projectID {
 		return nil, orderenums.Err(orderenums.ErrReturnNotFound)
 	}
 
@@ -65,11 +67,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 		ListQuery:          listQuery,
 		ListHref:           returnListHref(listQuery),
 	}
-	if loadErr != nil {
-		view.LoadErr = returnFacingError(c, loadErr)
-		return view, nil
-	}
-	if det == nil || det.Return == nil || det.Return.Unified {
+	if det.Return.Unified {
 		return view, nil
 	}
 	view.ApproveURL = returnActionHref("approve", projectID, filter, returnID)
@@ -112,11 +110,14 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	}
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
-	if loadErr == nil && det != nil && det.Return != nil && det.Return.ProjectID != projectID {
+	if loadErr != nil {
+		return nil, loadErr
+	}
+	if det == nil || det.Return == nil || det.Return.ProjectID != projectID {
 		return nil, orderenums.Err(orderenums.ErrReturnNotFound)
 	}
 
-	if det != nil && det.Return != nil && det.Return.Unified {
+	if det.Return.Unified {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 
@@ -128,9 +129,6 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, nil, det),
 		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Request().Context(), projectID)),
 		ListHref:           returnDetailHref(projectID, filter, returnID),
-	}
-	if loadErr != nil {
-		view.LoadErr = returnFacingError(c, loadErr)
 	}
 
 	return view, nil

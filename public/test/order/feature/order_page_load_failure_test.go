@@ -55,10 +55,12 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 			text.SetRoutePort(e.URL, false)
 
 			e.GET("/admin/orders", orders.OrdersPage)
+			e.GET("/admin/orders/new", orders.OrderCreatePage)
+			e.GET("/admin/order-carriers", orders.OrderCarriersPage)
 			e.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 			e.GET("/admin/coupons", coupons.CouponsPage)
 			e.GET("/admin/returns", workbench.AftersaleWorkbench).Name("admin.order.returns")
-			for _, prefix := range []string{"/admin/orders", "/admin/coupons", "/admin/returns"} {
+			for _, prefix := range []string{"/admin/orders", "/admin/order-carriers", "/admin/coupons", "/admin/returns"} {
 				if err := e.Group(prefix).BindViews(); err != nil {
 					t.Fatal(err)
 				}
@@ -81,7 +83,7 @@ func fetchOrderPage(t *testing.T, engine *web.Router, path, rawQuery string) str
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, target, nil))
 	if recorder.Code != http.StatusOK {
-		t.Fatalf("GET %s 状态码 %d（降级渲染必须仍是 200）: %s", target, recorder.Code, recorder.Body.String())
+		t.Fatalf("GET %s 状态码 %d: %s", target, recorder.Code, recorder.Body.String())
 	}
 	return recorder.Body.String()
 }
@@ -155,72 +157,23 @@ func TestAftersaleWorkbenchEmptyStateWhenLoadSucceeds(t *testing.T) {
 
 var misdirectingEmptyTexts = []string{"还没有站点工程", "这个工程还没有"}
 
-func TestOrderPageLoadFailureDegradesToFullPage(t *testing.T) {
+func TestOrderPageLoadFailureReturnsSanitized500HTML(t *testing.T) {
 	engine := newOrderPageEngine(t, &fakeOrderProjectService{err: errors.New(orderPageLoadErrText)})
-
-	for _, tc := range orderPageCases {
-		t.Run(tc.name, func(t *testing.T) {
-			body := fetchOrderPage(t, engine, tc.path, "")
-
-			if !strings.Contains(body, "</html>") {
-				t.Fatalf("%s 装载失败未渲染完整页面（缺 </html>）—— 页壳被整块吃掉", tc.path)
+	for _, path := range []string{"/admin/orders", "/admin/orders/new", "/admin/coupons", "/admin/order-carriers"} {
+		t.Run(path, func(t *testing.T) {
+			stale := "订单不存在"
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"?err="+url.QueryEscape(stale), nil))
+			body := rec.Body.String()
+			if rec.Code != http.StatusInternalServerError || !strings.Contains(body, "</html>") || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(body, orderPageInternalText) {
+				t.Fatalf("读取失败应返回脱敏的完整 500 页面，得到 %d %s", rec.Code, body)
 			}
-
-			for _, marker := range []string{`list-card-head`, `class="card list-card"`, "<thead>"} {
-				if !strings.Contains(body, marker) {
-					t.Errorf("%s 装载失败后页面骨架必须还在（缺 %s）", tc.path, marker)
+			for _, bad := range []string{stale, "还没有站点工程", "这个工程还没有", orderPageLoadFailedTitle, `href="/admin/pages"`, `method="post"`} {
+				if strings.Contains(body, bad) {
+					t.Errorf("错误页不应出现 %q", bad)
 				}
 			}
-
-			alert := orderPageAlert(body)
-			if !strings.Contains(alert, orderPageInternalText) {
-				t.Errorf("%s 提示条应是归口文案 %q，got %q", tc.path, orderPageInternalText, alert)
-			}
-			assertOrderPageNoLeak(t, tc.path+" 装载失败", body)
-		})
-	}
-}
-
-func TestOrderPageLoadFailureKeepsEmptyStateHonest(t *testing.T) {
-	engine := newOrderPageEngine(t, &fakeOrderProjectService{err: errors.New(orderPageLoadErrText)})
-
-	for _, tc := range orderPageCases {
-		t.Run(tc.name, func(t *testing.T) {
-			body := fetchOrderPage(t, engine, tc.path, "")
-
-			if !strings.Contains(body, orderPageLoadFailedTitle) {
-				t.Errorf("%s 装载失败时空态应显示 %q", tc.path, orderPageLoadFailedTitle)
-			}
-			for _, misleading := range misdirectingEmptyTexts {
-				if strings.Contains(body, misleading) {
-					t.Errorf("%s 装载失败时空态出现了误导文案 %q（把「没读出来」说成「没有数据」）",
-						tc.path, misleading)
-				}
-			}
-
-			if strings.Contains(body, `href="/admin/pages"`) {
-				t.Errorf("%s 装载失败时空态不应给出「去页面管理建工程」的引导", tc.path)
-			}
-		})
-	}
-}
-
-func TestOrderPageLoadFailureIgnoresStaleErrParam(t *testing.T) {
-	engine := newOrderPageEngine(t, &fakeOrderProjectService{err: errors.New(orderPageLoadErrText)})
-
-	stale := "订单不存在"
-	for _, tc := range orderPageCases {
-		t.Run(tc.name, func(t *testing.T) {
-			body := fetchOrderPage(t, engine, tc.path, "err="+url.QueryEscape(stale))
-
-			alert := orderPageAlert(body)
-			if !strings.Contains(alert, orderPageInternalText) {
-				t.Errorf("%s 装载失败应显示归口文案，got %q", tc.path, alert)
-			}
-
-			if strings.Contains(body, stale) {
-				t.Errorf("%s 正文里出现了伪造的 ?err= 文案 %q —— 页面不应再读取该参数", tc.path, stale)
-			}
+			assertOrderPageNoLeak(t, path, body)
 		})
 	}
 }

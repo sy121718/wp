@@ -70,7 +70,7 @@
       "key": "ErrCouponMiss",
       "value": "Coupon not found",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 404,
       "category": "order",
       "remark": ""
     },
@@ -278,7 +278,7 @@
       "key": "ErrOrdOrderMiss",
       "value": "Order not found",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 404,
       "category": "order",
       "remark": ""
     },
@@ -422,7 +422,7 @@
       "key": "ErrReturnMiss",
       "value": "Return request not found",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 404,
       "category": "order",
       "remark": ""
     },
