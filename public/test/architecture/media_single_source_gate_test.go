@@ -2,6 +2,9 @@ package architecture
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -101,6 +104,11 @@ var mediaBands = []mediaBandRule{
 		forbidden: regexp.MustCompile(`FormData|XMLHttpRequest|/api/media/upload`),
 		reason:    "富文本附件必须走媒体库：本文件不得自建上传请求",
 	},
+	{
+		path:      regexp.MustCompile(`^internal/module/ai/(?:dto/ai_workbench_resources_req|inbound/http/ai_workbench_resources_handle|service/ai_workbench_files)\.go$`),
+		forbidden: regexp.MustCompile(`\b(?:os\.(?:Create|CreateTemp|OpenFile|WriteFile)|ioutil\.(?:WriteFile|TempFile)|\w+\.(?:SaveUploadedFile|Upload|PutObject|Save|SaveAs|WriteFile))\s*\(`),
+		reason:    "工作台文档导入仅限量读取并提取文本，不得落盘或上传",
+	},
 }
 
 // mediaViolation 是一条门禁违规。
@@ -145,8 +153,45 @@ func mediaRegexHits(src string, rx *regexp.Regexp) []mediaViolation {
 	return out
 }
 
+const workbenchImportDTO = "internal/module/ai/dto/ai_workbench_resources_req.go"
+
+// 工作台导入只读取一份临时文档。仅忽略已审计的字段类型，保留同行及其余源码检查。
+func maskWorkbenchImportHeader(src string) string {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, workbenchImportDTO, src, parser.SkipObjectResolution)
+	if err != nil || file.Name.Name != "aidto" {
+		return src
+	}
+	for _, decl := range file.Decls {
+		group, ok := decl.(*ast.GenDecl)
+		if !ok || group.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range group.Specs {
+			typ := spec.(*ast.TypeSpec)
+			st, ok := typ.Type.(*ast.StructType)
+			if !ok || typ.Name.Name != "WorkbenchFileImportReq" || len(st.Fields.List) != 1 {
+				continue
+			}
+			field := st.Fields.List[0]
+			if len(field.Names) != 1 || field.Names[0].Name != "Files" || field.Tag == nil ||
+				field.Tag.Value != "`form:\"file\" binding:\"required,len=1\"`" {
+				continue
+			}
+			start, end := fset.PositionFor(field.Type.Pos(), false).Offset, fset.PositionFor(field.Type.End(), false).Offset
+			if src[start:end] == "[]*multipart.FileHeader" {
+				return src[:start] + src[end:]
+			}
+		}
+	}
+	return src
+}
+
 // evaluateMediaSource 判定单个文件：返回违规与命中的白名单下标（未命中为 -1）。
 func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEntry, bands []mediaBandRule) ([]mediaViolation, int) {
+	if relPath == workbenchImportDTO {
+		raw = maskWorkbenchImportHeader(raw)
+	}
 	src := stripMediaComments(raw, ext)
 
 	whitelistHit := -1
@@ -577,6 +622,29 @@ func TestMediaUploadQueueOwnership(t *testing.T) {
 		got, _ := evaluateMediaSource(tc.file, filepath.Ext(tc.file), tc.src, mediaWhitelist, mediaBands)
 		if (len(got) > 0) != tc.deny {
 			t.Errorf("%s %s: %v", tc.file, tc.src, got)
+		}
+	}
+}
+
+func TestMediaSingleSourceWorkbenchImportOnly(t *testing.T) {
+	const dto = "package aidto\nimport \"mime/multipart\"\ntype WorkbenchFileImportReq struct { Files []*multipart.FileHeader `form:\"file\" binding:\"required,len=1\"` }\n"
+	for _, tc := range []struct {
+		path, src string
+		want      int
+	}{
+		{workbenchImportDTO, dto, 0},
+		{"internal/module/ai/dto/other.go", dto, 1},
+		{workbenchImportDTO, strings.Replace(dto, "Files", "Other", 1), 1},
+		{workbenchImportDTO, strings.Replace(dto, "len=1", "len=2", 1), 1},
+		{workbenchImportDTO, dto + "var other *multipart.FileHeader", 1},
+		{workbenchImportDTO, dto + "func f(){ r.FormFile(\"file\"); upload(\"/api/media/upload\") }", 2},
+		{workbenchImportDTO, dto + "func f(){ os.WriteFile(path, data, 0600) }", 1},
+		{"internal/module/ai/service/ai_workbench_files.go", "store.Upload(ctx, data)", 1},
+		{"internal/module/ai/inbound/http/ai_workbench_resources_handle.go", "c.SaveUploadedFile(file, path)", 1},
+	} {
+		got, hit := evaluateMediaSource(tc.path, ".go", tc.src, mediaWhitelist, mediaBands)
+		if hit >= 0 || len(got) != tc.want {
+			t.Errorf("%s %q 应检出 %d 处，实际 %+v，文件级豁免 %d", tc.path, tc.src, tc.want, got, hit)
 		}
 	}
 }
