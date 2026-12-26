@@ -1,17 +1,11 @@
 package commenthttp
 
 import (
-	"net/http"
-
-	"go_wp/pkg/binding"
-
 	"go_wp/internal/middleware/builtin"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/web"
-
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
-	commentenums "go_wp/internal/module/comment/enums"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/web"
 )
 
 type Handle struct {
@@ -36,12 +30,7 @@ func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	res, err := h.svc.AdminList(ctx, req)
-	if err != nil {
-		return nil, commentErr(err)
-	}
-
-	return res, nil
+	return h.svc.AdminList(ctx, req)
 }
 
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。
@@ -52,7 +41,7 @@ func (h *Handle) Review(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[commentdto.ReviewReq](c)
 	if err != nil {
-		return nil, commentenums.Err(commentenums.ErrInvalidParam)
+		return nil, err
 	}
 	req.ReviewerID = builtin.CurrentUserID(c)
 	ctx := c.Request().Context()
@@ -72,18 +61,6 @@ func reviewStatus(res *commentdto.ReviewResp) string {
 		return ""
 	}
 	return res.Status
-}
-
-func commentErr(err error) error {
-	status := http.StatusInternalServerError
-	fact, business := facing.FactOf(err)
-	switch {
-	case business && fact.Key == commentenums.ErrUnavailable:
-		status = http.StatusServiceUnavailable
-	case business:
-		status = http.StatusBadRequest
-	}
-	return facing.WithStatus(err, status)
 }
 
 func reviewAffected(res *commentdto.ReviewResp) int64 {

@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 
 	"github.com/xuri/excelize/v2"
@@ -36,9 +37,9 @@ const (
 )
 
 var (
-	ErrUnsupportedFormat = errors.New("unsupported export format")
-	ErrEmptyFields       = errors.New("no valid export fields selected")
-	ErrTooManyRows       = errors.New("export exceeds maximum row limit")
+	ErrUnsupportedFormat = facing.WithStatus(errors.New("unsupported export format"), http.StatusBadRequest)
+	ErrEmptyFields       = facing.WithStatus(errors.New("no valid export fields selected"), http.StatusBadRequest)
+	ErrTooManyRows       = facing.WithStatus(errors.New("export exceeds maximum row limit"), http.StatusBadRequest)
 )
 
 // Column 定义单个可导出列：Key 用于 JSON 键与字段勾选参数，Label 用于 Excel 表头与弹窗文案。

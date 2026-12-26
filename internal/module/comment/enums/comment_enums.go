@@ -113,6 +113,8 @@ func ErrDetail(key, detail string) error {
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
+	case ErrUnavailable:
+		return facing.WithStatus(err, http.StatusServiceUnavailable)
 	case ErrRateLimited:
 		return facing.WithStatus(err, http.StatusTooManyRequests)
 	case ErrInvalidParam:
@@ -160,3 +162,8 @@ const (
 
 	LabelFilterAll = "全部"
 )
+
+// SiteForbidden 拒绝超出站点授权范围的访客请求，沿用公开参数错误键，避免暴露工程归属。
+func SiteForbidden() error {
+	return facing.WithStatus(facing.New(ErrInvalidParam), http.StatusForbidden)
+}

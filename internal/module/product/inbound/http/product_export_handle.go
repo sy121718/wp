@@ -9,7 +9,6 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
@@ -102,11 +101,11 @@ func (h *ProductHandle) ProductsExport(c *web.Ctx) (web.Result, error) {
 func (h *ProductHandle) prepareProductsExport(ctx context.Context, qs url.Values, origin string, req *productdto.ProductListPageReq) (string, []export.Column[productExportRow], string, []productExportRow, error) {
 	format, err := export.ParseFormat(qs.Get("format"))
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	cols, err := export.ResolveColumns(productExportColumns(), qs["fields"])
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
 	if err != nil {
@@ -178,7 +177,7 @@ func (h *ProductHandle) collectProductExportRows(
 			}
 			rows = append(rows, buildProductExportRow(item, origin, catMap, brandMap, tagMap))
 			if len(rows) > export.MaxRows {
-				return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
+				return nil, export.ErrTooManyRows
 			}
 		}
 		if int64(page*productExportPageSize) >= res.Total || len(res.Items) < productExportPageSize {

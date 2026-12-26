@@ -79,7 +79,7 @@ func (h *Handle) ArticleSettingsSave(c *web.Ctx) error {
 
 	form, err := binding.Form[contentdto.ContentSettingsFormReq](c)
 	if err != nil {
-		return contentenums.Err(contentenums.ErrInvalidParam)
+		return err
 	}
 
 	size, aerr := strconv.Atoi(strings.TrimSpace(form.ArticlePageSize))

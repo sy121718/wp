@@ -7,7 +7,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
@@ -51,7 +50,7 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	if !orderDetailAllowed(c, det.Head) {
-		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	view.Order = det
 	if hist, herr := h.svc.CustomerOrderHistory(c.Request().Context(), projectID, det.Head); herr == nil {
@@ -121,7 +120,7 @@ func (h *Handle) OrderProfitFragment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if !orderDetailAllowed(c, head) {
-		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	return view, nil
 }

@@ -6,13 +6,11 @@ import (
 
 	admindto "go_wp/internal/module/admin/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
-
 
 type auditReader interface {
 	AuditReport(context.Context, *admindto.AuditReportQuery) *admindto.AuditReport
@@ -55,11 +53,11 @@ func (h *Handle) AuditLogsExport(c *web.Ctx) (web.Result, error) {
 	}
 	format, err := export.ParseFormat(q.Format)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	cols, err := export.ResolveColumns(auditExportColumns(), q.Fields)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	items, err := h.audit.ExportAuditLogs(c.Request().Context(), q.AuditLogQuery, export.MaxRows)
 	if err != nil {

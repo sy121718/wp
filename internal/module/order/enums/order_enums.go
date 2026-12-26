@@ -131,7 +131,9 @@ func Err(key string) error {
 	switch key {
 	case ErrInvalidParam, BulkCancelReasonRequired, BulkReturnRejectReasonRequired:
 		return facing.WithStatus(err, http.StatusBadRequest)
-	case ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
+	case ErrActionDenied:
+		return facing.WithStatus(err, http.StatusForbidden)
+	case ErrBulkRejected, ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
 		return facing.WithStatus(err, http.StatusConflict)
 	case ErrOriginalRefundFailed:
 		return facing.WithStatus(err, http.StatusBadGateway)
@@ -211,6 +213,7 @@ const (
 
 	BulkCancelReasonRequired = "ErrOrdCancelWhy"
 
+	ErrActionDenied = "owActionDenied"
 	ErrBulkRejected = "ErrBulkRejected"
 
 	BulkReturnRejectReasonRequired = "ErrRetRejectWhy"
@@ -356,3 +359,15 @@ const (
 	OrderNewFieldShipTotalInvalid = "ErrShipYuan"
 	OrderNewHintCurrency          = "ordNewHintCurr"
 )
+
+// InvalidOrderFields 把字段级校验错误收成 facing.FieldError 业务失败事实：
+// 与批量操作实体明细（BlockedItems）语义分离，由模板按 Fields 关联表单控件。
+func InvalidOrderFields(fieldErrs map[string]string) error {
+	fields := make(map[string]facing.Msg, len(fieldErrs))
+	for name, key := range fieldErrs {
+		if name != "" {
+			fields[name] = facing.Msg{Key: key}
+		}
+	}
+	return facing.WithFields(facing.WithStatus(facing.New(ErrInvalidParam), http.StatusUnprocessableEntity), fields)
+}

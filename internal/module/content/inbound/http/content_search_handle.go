@@ -1,7 +1,6 @@
 package contenthttp
 
 import (
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -9,8 +8,6 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-
 	"go_wp/pkg/web"
 )
 
@@ -40,7 +37,7 @@ func (h *ContentPublicHandle) Search(c *web.Ctx) (any, error) {
 
 	projectID, ok := resolvePublicSearchProjectID(c, req.ProjectID)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(contentenums.ErrInvalidParam), http.StatusForbidden)
+		return nil, contentenums.SiteForbidden()
 	}
 
 	req.ProjectID = projectID

@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"encoding/csv"
 	"errors"
+	"fmt"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -155,5 +158,18 @@ func TestWriteCSVAndFormulaGuard(t *testing.T) {
 	}
 	if len(parsed) != 2 || parsed[0][1] != "标题" || parsed[1][1] != "'=SUM(A1:A2)" {
 		t.Fatalf("CSV 内容或公式防护不符: %+v", parsed)
+	}
+}
+
+func TestExportInputErrorsPreserveStatusAndHideDiagnostics(t *testing.T) {
+	_, formatErr := ParseFormat("unsupported-format")
+	_, fieldsErr := ResolveColumns(sampleCols(), []string{"unknown"})
+	for _, tc := range []struct{ err, target error }{
+		{formatErr, ErrUnsupportedFormat}, {fieldsErr, ErrEmptyFields},
+		{fmt.Errorf("导出失败: %w", ErrTooManyRows), ErrTooManyRows},
+	} {
+		if status, ok := facing.StatusOf(tc.err); !ok || status != http.StatusBadRequest || !errors.Is(tc.err, tc.target) || facing.IsBusinessError(tc.err) {
+			t.Errorf("导出参数错误应保留 400 和原始错误标识，诊断不能成为业务消息，实际 %v", tc.err)
+		}
 	}
 }

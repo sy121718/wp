@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -12,7 +11,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
@@ -64,7 +62,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 	form.Normalize()
 	req, fieldErrs := orderCreateReqFromForm(form)
 	if len(fieldErrs) > 0 {
-		return nil, createFormFieldError(fieldErrs)
+		return nil, orderenums.InvalidOrderFields(fieldErrs)
 	}
 
 	req.IPAddress = c.ClientIP()
@@ -78,18 +76,6 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 
 	// 成功：结论片段带上按实体事实生成的下一步链接，前端按声明导航。
 	return map[string]any{"Key": "ordCreated", "Href": orderCreatedBackURL(req.ProjectID, res)}, nil
-}
-
-// createFormFieldError 把字段级校验错误收成 facing.FieldError 业务失败事实：
-// 与批量操作实体明细（BlockedItems）语义分离，由模板按 Fields 关联表单控件。
-func createFormFieldError(fieldErrs map[string]string) error {
-	fields := make(map[string]facing.Msg, len(fieldErrs))
-	for name, key := range fieldErrs {
-		if name != "" {
-			fields[name] = facing.Msg{Key: key}
-		}
-	}
-	return facing.WithFields(facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusUnprocessableEntity), fields)
 }
 
 func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp) (*orderdto.OrderNewPageResp, error) {

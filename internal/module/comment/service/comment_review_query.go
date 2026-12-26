@@ -2,14 +2,12 @@ package commentservice
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"strings"
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/export"
 )
@@ -45,7 +43,7 @@ func ExportComments(ctx context.Context, reader commentcontract.QueryReader, pro
 			break
 		}
 		if res.Total > export.MaxRows || len(rows)+len(res.Items) > export.MaxRows {
-			return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
+			return nil, export.ErrTooManyRows
 		}
 		rows = append(rows, res.Items...)
 		if int64(len(rows)) >= res.Total || len(res.Items) < req.PageSize {

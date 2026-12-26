@@ -3,14 +3,12 @@ package commenthttp
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
 )
@@ -35,7 +33,7 @@ func (h *Handle) PublicList(c *web.Ctx) (any, error) {
 
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusForbidden)
+		return nil, commentenums.SiteForbidden()
 	}
 	req.ProjectID = projectID
 	ctx := c.Request().Context()
@@ -52,12 +50,12 @@ func (h *Handle) PublicList(c *web.Ctx) (any, error) {
 func (h *Handle) PublicSubmit(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[commentdto.PublicSubmitReq](c)
 	if err != nil {
-		return nil, commentenums.Err(commentenums.ErrInvalidParam)
+		return nil, err
 	}
 
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusForbidden)
+		return nil, commentenums.SiteForbidden()
 	}
 	req.ProjectID = projectID
 	ctx := c.Request().Context()

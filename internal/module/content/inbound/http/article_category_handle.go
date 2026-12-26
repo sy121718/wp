@@ -177,7 +177,7 @@ func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleCategoryDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func (h *Handle) ArticleCategoryDelete(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleCategoryBulkDeleteReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
 		return nil, err

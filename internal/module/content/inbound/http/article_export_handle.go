@@ -3,15 +3,13 @@ package contenthttp
 import (
 	"context"
 	"fmt"
-	contentenums "go_wp/internal/module/content/enums"
-	contentservice "go_wp/internal/module/content/service"
 	"net/http"
 	"net/url"
 	"strings"
 
 	contentdto "go_wp/internal/module/content/dto"
+	contentservice "go_wp/internal/module/content/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
@@ -48,7 +46,7 @@ func articleRequestOrigin(r *http.Request) string {
 func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[contentdto.ArticleListQuery](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Request().Context(), c.Request().URL.Query(), articleRequestOrigin(c.Request()), q)
 	if err != nil {
@@ -68,11 +66,11 @@ func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 func (h *Handle) prepareArticlesExport(ctx context.Context, qs url.Values, origin string, q *contentdto.ArticleListQuery) (string, []export.Column[contentservice.ArticleExportRow], string, []contentservice.ArticleExportRow, error) {
 	format, err := export.ParseFormat(qs.Get("format"))
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	cols, err := export.ResolveColumns(articleExportColumns(), qs["fields"])
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	rows, err := contentservice.ExportArticles(ctx, h.svc, h.projects, h.publishedEntities, q, qs["ids"], origin)
 	return format, cols, q.ProjectID, rows, err

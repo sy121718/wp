@@ -3,13 +3,14 @@ package commenthttp
 import (
 	"bytes"
 	"context"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"go_wp/internal/middleware/builtin"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
@@ -20,6 +21,7 @@ type stubCommentService struct {
 	listResp  *commentdto.ListResp
 	submitReq *commentdto.SubmitReq
 	submitErr error
+	adminErr  error
 }
 
 func (s *stubCommentService) ListApproved(_ context.Context, req *commentdto.ListReq) (*commentdto.ListResp, error) {
@@ -42,7 +44,7 @@ func (s *stubCommentService) Submit(_ context.Context, req *commentdto.SubmitReq
 }
 
 func (s *stubCommentService) AdminList(context.Context, *commentdto.AdminListReq) (*commentdto.AdminListResp, error) {
-	return nil, nil
+	return nil, s.adminErr
 }
 func (s *stubCommentService) Review(context.Context, *commentdto.ReviewReq) (*commentdto.ReviewResp, error) {
 	return nil, nil
@@ -92,5 +94,35 @@ func TestPublicListAndSubmit(t *testing.T) {
 	r.ServeHTTP(recUser, reqUser)
 	if recUser.Code != http.StatusOK || svc.submitReq == nil || svc.submitReq.UserID != 42 || svc.submitReq.Body != "赞！" {
 		t.Fatalf("已登录访客提交失败: code=%d req=%+v body=%s", recUser.Code, svc.submitReq, recUser.Body.String())
+	}
+}
+
+func TestCommentRouteFailureStatus(t *testing.T) {
+	svc := new(stubCommentService)
+	h := NewHandle(svc, nil)
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	api := r.Scene("comment").JSON()
+	api.GET("/admin/list", h.AdminList)
+	api.GET("/site/comments", func(c *web.Ctx) {
+		c.Set(builtin.SiteIDKey, "s1")
+		c.Set(builtin.SiteProjectIDKey, "p1")
+		c.Next()
+	}, h.PublicList)
+	for _, tc := range []struct {
+		path, key string
+		want      int
+	}{
+		{"/admin/list", commentenums.ErrRateLimited, http.StatusTooManyRequests},
+		{"/admin/list", commentenums.ErrUnavailable, http.StatusServiceUnavailable},
+		{"/admin/list", commentenums.ErrInvalidParam, http.StatusBadRequest},
+		{"/site/comments?projectId=p2&entityType=article&entityId=a", "", http.StatusForbidden},
+	} {
+		svc.adminErr = commentenums.Err(tc.key)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		if rec.Code != tc.want || svc.listReq != nil {
+			t.Fatalf("%s %s：返回 %d，期望 %d，越权查询=%v", tc.path, tc.key, rec.Code, tc.want, svc.listReq)
+		}
 	}
 }

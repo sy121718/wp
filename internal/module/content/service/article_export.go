@@ -8,9 +8,7 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils/export"
-	"net/http"
 	"strings"
 )
 
@@ -73,7 +71,7 @@ func ExportArticles(ctx context.Context, reader contentcontract.ContentService, 
 			return nil, contentenums.Err(contentenums.ErrInvalidParam)
 		}
 		if result.Total > export.MaxRows || len(rows)+len(result.Items) > export.MaxRows {
-			return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
+			return nil, export.ErrTooManyRows
 		}
 		for _, it := range result.Items {
 			names := articleExportCategoryNames(it.Data, byID)

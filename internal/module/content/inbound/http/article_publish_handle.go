@@ -2,7 +2,6 @@ package contenthttp
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	contentdto "go_wp/internal/module/content/dto"
@@ -33,7 +32,7 @@ func (h *Handle) resolveSiteID(ctx context.Context, projectID, siteID string) st
 func (h *Handle) ArticlePublish(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticlePublishReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Request().Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
 
@@ -41,7 +40,7 @@ func (h *Handle) ArticlePublish(c *web.Ctx) (web.Result, error) {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if key, missing := articlePublishMissing(projectID, siteID, urlPath); missing {
-		return nil, facing.WithStatus(contentenums.Err(key), http.StatusBadRequest)
+		return nil, contentenums.Err(key)
 	}
 	inst, err := h.publishInstances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
@@ -131,7 +130,7 @@ func articlePublishMissing(projectID, siteID, urlPath string) (key string, missi
 func (h *Handle) ArticleRebuild(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticleRebuildReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
@@ -148,7 +147,7 @@ func (h *Handle) ArticleRebuild(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticleSwitchTemplateReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
@@ -176,7 +175,7 @@ func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.Arti
 func (h *Handle) ArticleUpdateURL(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticleURLReq](c)
 	if err != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+		return nil, err
 	}
 	if h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)

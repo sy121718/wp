@@ -10,7 +10,6 @@ import (
 	commentdto "go_wp/internal/module/comment/dto"
 	commentservice "go_wp/internal/module/comment/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
@@ -55,7 +54,7 @@ func commentExportColumns() []export.Column[commentdto.AdminItem] {
 func (h *Handle) CommentsExport(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	format, cols, selected, rows, err := h.prepareCommentsExport(c.Request().Context(), c.Request().URL.Query(), query)
 	if err != nil {
@@ -77,11 +76,11 @@ func (h *Handle) prepareCommentsExport(
 ) (string, []export.Column[commentdto.AdminItem], string, []commentdto.AdminItem, error) {
 	format, err := export.ParseFormat(qs.Get("format"))
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	cols, err := export.ResolveColumns(commentExportColumns(), qs["fields"])
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	projects, err := h.listProjects(ctx)
 	if err != nil {

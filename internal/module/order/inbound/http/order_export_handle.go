@@ -4,12 +4,10 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"net/http"
 
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
@@ -61,11 +59,11 @@ func (h *Handle) prepareOrdersExport(
 ) (string, []export.Column[orderdto.OrderExportRow], string, []orderdto.OrderExportRow, error) {
 	format, err := export.ParseFormat(query.Format)
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	cols, err := export.ResolveColumns(orderExportColumns(), query.Fields)
 	if err != nil {
-		return "", nil, "", nil, facing.WithStatus(err, http.StatusBadRequest)
+		return "", nil, "", nil, err
 	}
 	projects, err := h.projects.List(ctx)
 	if err != nil {

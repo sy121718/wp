@@ -2,7 +2,6 @@ package orderservice
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -10,7 +9,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
@@ -106,7 +104,7 @@ func (s *Service) ExportOrders(ctx context.Context, project string, query *order
 			return nil, err
 		}
 		if page.Total > export.MaxRows || len(rows)+len(page.List) > export.MaxRows {
-			return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
+			return nil, export.ErrTooManyRows
 		}
 		for _, o := range page.List {
 			rows = append(rows, orderdto.OrderExportRow{

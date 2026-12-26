@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -498,30 +497,18 @@ func orderFailureKey(err error) string {
 }
 
 // orderBulkRejected 记录内部原因，并把批量失败收敛成 409 整批拒绝事实。
-// 统一失败出口按错误状态码渲染，明细仍由 orderBulkRejectedError 携带。
+// 统一失败出口按错误状态码渲染首条拒绝明细。
 func orderBulkRejected(c *web.Ctx, err error, message, firstID string) error {
 	orderLogWriteError(c, err, message)
 	reasonKey := orderenums.ErrInternal
 	if key := orderFailureKey(err); key != "" {
 		reasonKey = key
 	}
-	return facing.WithStatus(&orderBulkRejectedError{items: []facing.BlockedItem{{
+	return facing.WithBlockedItems(orderenums.Err(orderenums.ErrBulkRejected), []facing.BlockedItem{{
 		ID:        firstID,
 		ReasonKey: reasonKey,
-	}}}, http.StatusConflict)
+	}})
 }
-
-type orderBulkRejectedError struct {
-	items []facing.BlockedItem
-}
-
-func (e *orderBulkRejectedError) Error() string { return orderenums.ErrBulkRejected }
-
-func (e *orderBulkRejectedError) Facing() (string, string) {
-	return orderenums.ErrBulkRejected, ""
-}
-
-func (e *orderBulkRejectedError) BlockedItems() []facing.BlockedItem { return e.items }
 
 // orderNormalizeBulkIDs 把归一交给 service（去重与上限属于业务规则），
 // 这里只负责把失败事实交给共享出口。
