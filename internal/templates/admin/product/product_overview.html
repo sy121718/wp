@@ -27,23 +27,19 @@
 {{newKey := ""}}
 {{if isset(.NewOnly)}}{{if .NewOnly}}{{newKey = "1"}}{{end}}{{end}}
 <div class="stack fill-page sales-page">
-    {{if .LoadErr != ""}}
-    <p class="hint" role="alert">{{.LoadErr}}</p>
-    {{end}}
+    <p x-if='.LoadErr != ""' class="hint" role="alert">{{.LoadErr}}</p>
 
     <section class="card card-body">
-        <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
+        <form method="get" :action="base" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
             <select x-filter-field t:label="ordFieldProject|站点工程" class="form-select" id="po-ov-project" name="project">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             {{else}}
-            <input type="hidden" name="project" value="{{selectedProject}}">
+            <input type="hidden" name="project" :value="selectedProject">
             {{end}}
             <div class="filter-field">
-                <span class="filter-axis-label">{{ t("pRatingsTime", "时间") }}</span>
+                <span class="filter-axis-label" t="pRatingsTime">时间</span>
                 <div x-date-range>
                     <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="poOv-from" name="from" :value=".From">
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -55,8 +51,8 @@
                 </div>
             </div>
             {* 换时间窗时保留当前维度表现维度与「只看新品」状态。 *}
-            <input type="hidden" name="dim" value="{{dimKey}}">
-            <input type="hidden" name="new" value="{{newKey}}">
+            <input type="hidden" name="dim" :value="dimKey">
+            <input type="hidden" name="new" :value="newKey">
         </form>
     </section>
 
@@ -65,13 +61,13 @@
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("shopping-bag") }}</span>{{ t("poKpiUnits", "销量（件）") }}</div>
-                <a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To) }}" t="poSeeAll">查看全部 →</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value">
                     {{ .Units }}
                     {{ if .UnitsChg.HasPrev }}
-                    <span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                    <span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
                         {{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%
                     </span>
                     {{ end }}
@@ -79,51 +75,51 @@
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Units", "c1") }}{{end}}
             </div>
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poAvgDaily", "日均销量") }}</div><div class="stat-value-sm">{{ fixed(.AvgDailyUnits, 1) }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poOvReturned", "退货") }}</div><div class="stat-value-sm">{{ .ReturnedUnits }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label" t="poAvgDaily">日均销量</div><div class="stat-value-sm">{{ fixed(.AvgDailyUnits, 1) }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label" t="poOvReturned">退货</div><div class="stat-value-sm">{{ .ReturnedUnits }}</div></div>
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>{{ t("poKpiSold", "动销商品") }}</div>
-                <a class="hint" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{ route("admin.product.index", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value">{{ .SoldProducts }}</div>
             </div>
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poKpiSoldRate", "动销率") }}</div><div class="stat-value-sm">{{ fixed(.SoldRatePct, 1) }}%</div></div>
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poKpiOnSale", "在售商品") }}</div><div class="stat-value-sm">{{ .ActiveProducts }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label" t="poKpiSoldRate">动销率</div><div class="stat-value-sm">{{ fixed(.SoldRatePct, 1) }}%</div></div>
+                <div class="stat-card-inline"><div class="stat-label" t="poKpiOnSale">在售商品</div><div class="stat-value-sm">{{ .ActiveProducts }}</div></div>
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("boxes") }}</span>{{ t("poKpiStock", "商品与库存") }}</div>
-                <a class="hint" href="{{ route("admin.inventory.skus", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{ route("admin.inventory.skus", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value">{{ .ActiveProducts }} / {{ .TotalProducts }}</div>
             </div>
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poStockTotal", "可售库存") }}</div><div class="stat-value-sm">{{ .StockTotal }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label">{{ t("poOutOfStock", "缺货商品") }}</div><div class="stat-value-sm">{{ .OutOfStockCount }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label" t="poStockTotal">可售库存</div><div class="stat-value-sm">{{ .StockTotal }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label" t="poOutOfStock">缺货商品</div><div class="stat-value-sm">{{ .OutOfStockCount }}</div></div>
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c4" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{ t("poKpiReturn", "退货") }}</div>
-                <a class="hint" href="{{ route("admin.order.returns", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{ route("admin.order.returns", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value">{{ .ReturnedUnits }}</div>
             </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline">
-                    <div class="stat-label">{{ t("poOvReturnRate", "退货率") }}</div>
+                    <div class="stat-label" t="poOvReturnRate">退货率</div>
                     <div class="stat-value-sm">
                         {{ fixed(.ReturnRatePct, 1) }}%
                         {{ if .ReturnRateChg.HasPrev }}
-                        <span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">
+                        <span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
                             {{ if .ReturnRateChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturnRateChg.Pct, 1) }}pp
                         </span>
                         {{ end }}
@@ -132,39 +128,37 @@
             </div>
         </div>
     </section>
-    <p class="hint">{{ t("poCalNote", "这里只统计件数：销量取已付款及以上订单行（含未完结）；退货率 = 已收货退货件数 ÷ 销量。金额与利润看订单概览。") }}</p>
+    <p class="hint" t="poCalNote">这里只统计件数：销量取已付款及以上订单行（含未完结）；退货率 = 已收货退货件数 ÷ 销量。金额与利润看订单概览。</p>
 
     {* ===== 销量趋势折线图：按日 / 周 / 月聚合，只画销量一条线（含上期虚线） ===== *}
     <section class="card card-body">
         <div class="page-actions">
-            <h2 class="card-title">{{ t("poUnitTrend", "销量趋势") }}</h2>
+            <h2 class="card-title" t="poUnitTrend">销量趋势</h2>
             <span class="hint">{{ if trendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if trendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>
         </div>
         {{if !isset(.TrendPoints) || len(.TrendPoints) == 0}}
-        <p class="hint">{{ t("poNoData", "这段时间还没有销量数据。") }}</p>
+        <p class="hint" t="poNoData">这段时间还没有销量数据。</p>
         {{else}}
         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
-             data-currency="{{cur}}"
-             data-label-units="{{ t("poOvUnits", "销量") }}">
+             :data-currency="cur"
+             t:data-label-units="poOvUnits|销量">
             <div class="compare-chart-bar">
-                <div class="compare-chart-legend" role="group" aria-label="{{ t("poUnitTrend", "销量趋势") }}">
+                <div class="compare-chart-legend" role="group" t:aria-label="poUnitTrend|销量趋势">
                     <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                         <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
-                        <span>{{ t("poOvUnits", "销量") }}</span>
+                        <span t="poOvUnits">销量</span>
                     </button>
                 </div>
             </div>
             <div class="compare-chart-stage">
-                <svg class="compare-chart-svg" role="img" aria-label="{{ t("poUnitTrend", "销量趋势") }}"></svg>
+                <svg class="compare-chart-svg" role="img" t:aria-label="poUnitTrend|销量趋势"></svg>
                 <div class="compare-chart-tooltip" hidden></div>
             </div>
             <ul class="sr-only" data-compare-chart-items>
-                {{range _, p := .TrendPoints}}
-                <li data-label="{{p.Label}}" data-units="{{p.Units}}" data-prev-units="{{p.PrevUnits}}">{{p.Label}}</li>
-                {{end}}
+                <li x-for="p in .TrendPoints" :data-label="p.Label" :data-units="p.Units" :data-prev-units="p.PrevUnits">{{p.Label}}</li>
             </ul>
         </div>
-        <p class="form-hint">{{ t("poPrevHint", "虚线为上一周期（等长紧邻区间）同位置的值。") }}</p>
+        <p class="form-hint" t="poPrevHint">虚线为上一周期（等长紧邻区间）同位置的值。</p>
         {{end}}
     </section>
 

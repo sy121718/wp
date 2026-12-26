@@ -19,8 +19,8 @@
 <div class="stack">
     <section x-list-filter>
         <form method="get" action="/admin/product-brands" class="filter-fields" data-auto-filter>
-            <input type="hidden" name="project" value="{{selectedProject}}">
-            <input x-search type="search" class="form-input" id="brands-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("brandFltKw", "品牌名 / URL 段")' :label='t("uiFieldKw", "关键词")'>
+            <input type="hidden" name="project" :value="selectedProject">
+            <input x-search type="search" class="form-input" id="brands-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="brandFltKw|品牌名 / URL 段" t:label="uiFieldKw|关键词">
             <a x-filter-reset :href="baseHref" :active='(fKeyword != "")'></a>
         </form>
         </section>
@@ -30,9 +30,7 @@
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-brands">
                 <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="brands-project" name="project" data-auto-submit>
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             </form>
             {{end}}
@@ -44,18 +42,18 @@
         </template>
 
             <form data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
-                <p class="form-hint" data-bulk-none="{{t("brandNoneSel", "没有勾选任何品牌，列表未改动。")}}" role="status" hidden></p>
+                <p class="form-hint" t:data-bulk-none="brandNoneSel|没有勾选任何品牌，列表未改动。" role="status" hidden></p>
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 {{if canBulk && len(.Result.Items) > 0}}
                 <div x-bulk-bar>
-                    <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" :confirm='t("brandBulkAsk", "删除选中的品牌？被商品引用的会被拒绝，其余照常删除。")' t="uiBulkDel">批量删除</button>
+                    <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="brandBulkAsk|删除选中的品牌？任一品牌被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
                 </div>
                 {{end}}
 
-                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("brandActions", "操作")' :ariaLabel='t("brandListTitle", "品牌列表")'>
+                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="brandActions|操作" t:ariaLabel="brandListTitle|品牌列表">
 <template x-slot="head">
     <th t="brandNameCol">品牌</th>
     <th t="brandSlugCol">URL 段</th>
@@ -67,20 +65,19 @@
                         <tr><td x-empty-cell>
                             <div x-empty>
                                 {{if .Query.Keyword != ""}}
-                                <p class="empty-title">{{ t("brandNoMatches", "没有匹配的品牌") }}</p>
+                                <p class="empty-title" t="brandNoMatches">没有匹配的品牌</p>
                                 <div class="empty-actions">
-                                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
+                                    <a class="btn btn-sm btn-ghost" :href="baseHref" t="uiFltReset">重置</a>
                                 </div>
                                 {{else}}
-                                <p class="empty-title">{{ t("brandEmptyTitle", "还没有品牌") }}</p>
+                                <p class="empty-title" t="brandEmptyTitle">还没有品牌</p>
                                 {{end}}
                             </div>
                         </td></tr>
                         {{else}}
-                        {{range _, b := .Result.Items}}
-                        <tr>
+                        <tr x-for="b in .Result.Items">
                             <td x-row-check :value='b.ID'></td>
-                            <td data-label="{{ t("brandNameCol", "品牌") }}">
+                            <td t:data-label="brandNameCol|品牌">
                                 <div class="list-row-media">
                                     <span x-thumb :src='b.Logo' :alt='b.Name' size="sm"></span>
                                     <div class="list-row-media-body">
@@ -88,19 +85,18 @@
                                     </div>
                                 </div>
                             </td>
-                            <td data-label="{{ t("brandSlugCol", "URL 段") }}">{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                            <td data-label="{{ t("brandSortCol", "排序") }}">{{b.Sort}}</td>
-                            <td class="text-mute text-sm" data-label="{{ t("brandEdit", "更新时间") }}">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
+                            <td t:data-label="brandSlugCol|URL 段">{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            <td t:data-label="brandSortCol|排序">{{b.Sort}}</td>
+                            <td class="text-mute text-sm" t:data-label="brandEdit|更新时间">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
                             <td x-row-actions>
                                 {{if canUpdate}}
-                                <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
+                                <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}" t="uiActEdit">编辑</a>
                                 {{end}}
                                 {{if canDelete}}
-                                <button data-requires-js hidden type="submit" form="brand-del-{{b.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
+                                <button data-requires-js hidden type="submit" form="brand-del-{{b.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
                                 {{end}}
                             </td>
                         </tr>
-                        {{end}}
                         {{end}}
                         </table>
             </form>
@@ -112,10 +108,10 @@
         {{range _, b := .Result.Items}}
         {{if canDelete}}
         <form data-write data-dirty-guard method="post" action="/api/product/brand/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="brand-del-{{b.ID}}" class="hidden-form"
-              data-confirm="{{ t("brandDelAsk", "删除该品牌？被商品引用时会被拒绝。") }}">
+              t:data-confirm="brandDelAsk|删除该品牌？被商品引用时会被拒绝。">
             <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{b.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="b.ID">
         </form>
         {{end}}
         {{end}}

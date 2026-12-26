@@ -2,14 +2,14 @@
 {* 定价试算结果：由 Jet 输出，前端不再把 JSON 映射成 DOM。 *}
 {{preview := .Preview}}
 <section data-pricing-preview-result hidden aria-live="polite" tabindex="-1">
-    <h3>{{t("prPrevTitle", "试算预览（未落库）")}}</h3>
+    <h3 t="prPrevTitle">试算预览（未落库）</h3>
     <div class="form-inline">
         {{badge("mute", sprintf("%v%v", t("prPrevSumRule", "规则："), preview.RuleType))}}
         {{badge("mute", sprintf("%v%v", t("prPrevSumRound", "尾数："), preview.Rounding))}}
         {{badge("mute", sprintf("%v%v", t("prPrevSumScope", "范围："), preview.Scope))}}
         <span x-badge tone="mute">{{t("prPrevSummary", "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）", map("target", preview.TargetCount, "changed", preview.ChangedCount, "same", preview.UnchangedCount, "skipped", preview.SkippedCount))}}</span>
     </div>
-    <table x-table wrapCls="pricing-table-wrap table-scroll" class="data-table data-table-wide pricing-page-table" :ariaLabel='t("prPrevTableAria", "试算明细（可横向滚动查看）")'>
+    <table x-table wrapCls="pricing-table-wrap table-scroll" class="data-table data-table-wide pricing-page-table" t:ariaLabel="prPrevTableAria|试算明细（可横向滚动查看）">
 <template x-slot="head">
     <th t="prProd">商品</th>
     <th>SKU</th>
@@ -20,11 +20,8 @@
     <th t="prResult">结果</th>
 </template>
 
-            {{if len(preview.Lines) == 0}}
-            <tr><td x-empty-cell>{{t("prPreviewEmpty", "没有变体落在这次试算范围内。")}}</td></tr>
-            {{end}}
-            {{range _, line := preview.Lines}}
-            <tr>
+            <tr x-if="len(preview.Lines) == 0"><td x-empty-cell>{{t("prPreviewEmpty", "没有变体落在这次试算范围内。")}}</td></tr>
+            <tr x-for="line in preview.Lines">
                 <td t:data-label="prProd|商品">{{line.ProductName}}</td>
                 <td data-label="SKU"><code>{{line.SKUCode}}</code></td>
                 <td t:data-label="prCostPrice|成本价">{{amountDash(line.CostPrice)}}</td>
@@ -38,6 +35,5 @@
                     <span class="hint">{{line.Reason}}</span>
                 </td>
             </tr>
-            {{end}}
     </table>
 </section>

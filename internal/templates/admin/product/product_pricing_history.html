@@ -15,21 +15,16 @@
     <template x-slot="actions">
         {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricing", "project", selectedProject) }}">← {{ t("tplBackToList", "返回列表") }}</a>
-        {{if len(.Scope.Projects) > 1}}
-        <form class="page-context" method="get" action="/admin/product-pricing/history">
+        <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/product-pricing/history">
             <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="history-project" name="project" data-auto-submit>
-                {{range _, p := .Scope.Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
     </template>
         {{if len(history) == 0}}
         <div x-empty><p class="empty-title" t="prHistoryEmpty">还没有调价记录</p></div>
         {{else}}
-        {{range _, a := history}}
-        <details class="disclosure">
+        <details x-for="a in history" class="disclosure">
             <summary class="card-header">
                 <strong>
                     {{rt := a.RuleType}}{{rv := a.RuleValues}}
@@ -60,7 +55,7 @@
                 </span>
                 <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt)))}}{{end}}</span>
             </summary>
-            {{if len(a.FilterParts) > 0}}<p class="hint">{{t("prFilterLabel", "筛选条件：")}}
+            <p x-if="len(a.FilterParts) > 0" class="hint">{{t("prFilterLabel", "筛选条件：")}}
                 {{range i, f := a.FilterParts}}{{if i > 0}}；{{end}}
                     <template x-switch="f.Key">
                         <template x-case="status">{{t("prFltStatus", "状态")}}</template>
@@ -71,12 +66,12 @@
                         <template x-default>{{f.Key}}</template>
                     </template>={{f.Value}}
                 {{end}}
-            </p>{{end}}
-            {{if a.Note != ""}}<p class="hint">{{t("prNoteLabel", "备注：")}}{{a.Note}}</p>{{end}}
+            </p>
+            <p x-if='a.Note != ""' class="hint">{{t("prNoteLabel", "备注：")}}{{a.Note}}</p>
             {{if len(a.Items) == 0}}
-            <p class="hint">{{ t("prHistNoItems", "这一批没有逐变体明细。") }}</p>
+            <p class="hint" t="prHistNoItems">这一批没有逐变体明细。</p>
             {{else}}
-            <table x-table wrapCls="pricing-table-wrap table-scroll" class="data-table data-table-wide pricing-page-table" :ariaLabel='t("prHistTableAria", "调价明细（可横向滚动查看）")'>
+            <table x-table wrapCls="pricing-table-wrap table-scroll" class="data-table data-table-wide pricing-page-table" t:ariaLabel="prHistTableAria|调价明细（可横向滚动查看）">
 <template x-slot="head">
     <th t="prProd">商品</th>
     <th>SKU</th>
@@ -84,19 +79,16 @@
     <th t="prNewPrice">新价</th>
     <th t="prDiff">差值</th>
 </template>
-                    {{range _, it := a.Items}}
-                    <tr>
-                        <td data-label="{{ t("prProd", "商品") }}">{{it.ProductName}}</td>
+                    <tr x-for="it in a.Items">
+                        <td t:data-label="prProd|商品">{{it.ProductName}}</td>
                         <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
-                        <td data-label="{{ t("prOldPrice", "原价") }}">{{amount(it.OldPrice)}}</td>
-                        <td data-label="{{ t("prNewPrice", "新价") }}"><strong>{{amount(it.NewPrice)}}</strong></td>
-                        <td data-label="{{ t("prDiff", "差值") }}">{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
+                        <td t:data-label="prOldPrice|原价">{{amount(it.OldPrice)}}</td>
+                        <td t:data-label="prNewPrice|新价"><strong>{{amount(it.NewPrice)}}</strong></td>
+                        <td t:data-label="prDiff|差值">{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
                     </tr>
-                    {{end}}
             </table>
             {{end}}
         </details>
-        {{end}}
         {{end}}
     </section>
 </div>

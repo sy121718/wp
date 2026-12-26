@@ -6,13 +6,13 @@
 {{block productBrandForm(entity=(isset(.Entity) ? .Entity : nil), create=(isset(.Create) && .Create))}}
 {{isCreate := create}}
     <div class="form-grid">
-        <input x-field :label='t("brandNameLabel", "品牌名称")' class="form-input" id="brand-name" type="text" name="name" :value='entity.Name' :placeholder='t("brandNameEg", "品牌名称（如 山野）")' required>
-        <input x-field :label='t("brandSlugLabel", "URL 段")' class="form-input" id="brand-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("brandSlugPh", "URL 段（留空自动生成）")' autocomplete="off">
-        <input x-field :label='t("brandSortPh", "排序")' class="form-input" id="brand-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1">
+        <input x-field t:label="brandNameLabel|品牌名称" class="form-input" id="brand-name" type="text" name="name" :value='entity.Name' t:placeholder="brandNameEg|品牌名称（如 山野）" required>
+        <input x-field t:label="brandSlugLabel|URL 段" class="form-input" id="brand-slug" type="text" name="slug" :value='entity.Slug' t:placeholder="brandSlugPh|URL 段（留空自动生成）" autocomplete="off">
+        <input x-field t:label="brandSortPh|排序" class="form-input" id="brand-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1">
     </div>
 
     <div class="form-field">
-        <label class="form-label">{{ t("prdBrandLblLogo", "品牌 logo") }}</label>
+        <label class="form-label" t="prdBrandLblLogo">品牌 logo</label>
         {{logoValue := entity.Logo}}
         {{yield mediaField(field="logo", key="brand", value=logoValue,
             pickLabel=t("uiMediaPick", "媒体库"),
@@ -20,7 +20,7 @@
     </div>
 
     <div class="form-field">
-        <label class="form-label" for="rich-description-brand">{{ t("brandDescLabel", "品牌描述") }}</label>
+        <label class="form-label" for="rich-description-brand" t="brandDescLabel">品牌描述</label>
         {{key := entity.ID}}{{if isCreate}}{{key = "new"}}{{end}}
         {{descValue := entity.Description}}
         {{yield richEditor(field="description", key=key, value=descValue)}}

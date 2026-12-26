@@ -7,7 +7,7 @@
           method="post" action="{{safeURL(isEdit ? "/api/product/brand/update" : "/api/product/brand/create")}}"
           data-write-target="result" data-write-swap="innerHTML"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">
-        {{if isEdit}}<input type="hidden" name="id" value="{{.Brand.ID}}">{{end}}
+        {{if isEdit}}<input type="hidden" name="id" :value=".Brand.ID">{{end}}
         {{yield productBrandQuickFields(isEdit=isEdit, item=(.Brand ?? nil), project=.ProjectID, allowed=.FormAllowed)}}
     </form>
 </div>

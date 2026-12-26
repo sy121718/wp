@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 {{typeKey := p.ProductType}}
-<nav class="page-anchor-nav" aria-label="{{ t("pEditNav", "页面导航") }}">
+<nav class="page-anchor-nav" t:aria-label="pEditNav|页面导航">
     <span x-badge tone="mute">
         <template x-switch="typeKey">
             <template x-case="simple">{{ t("pTypeSimple", "简单商品") }}</template>
@@ -39,13 +39,13 @@
             <template x-default>{{ t("pTypeVariable", "可变商品") }}</template>
         </template>
     </span>
-    <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-basic" t="pdBasicTitle">基本信息</a>
     <a class="btn btn-sm btn-ghost" href="#pd-seo">SEO</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pTaxMediaTitle", "分类与媒体") }}</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-desc">{{ t("pDesc", "商品描述") }}</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-attrs">{{ t("pSpecOnlyTitle", "规格参数") }}</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-variants">{{ t("pAttrVarsTitle", "属性与变体") }}</a>
-    {{if typeKey == "bundle"}}<a class="btn btn-sm btn-ghost" href="#pd-bundle">{{ t("pTabBundle", "套装") }}</a>{{end}}
+    <a class="btn btn-sm btn-ghost" href="#pd-media" t="pTaxMediaTitle">分类与媒体</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-desc" t="pDesc">商品描述</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-attrs" t="pSpecOnlyTitle">规格参数</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-variants" t="pAttrVarsTitle">属性与变体</a>
+    <a x-if='typeKey == "bundle"' class="btn btn-sm btn-ghost" href="#pd-bundle" t="pTabBundle">套装</a>
 </nav>
 <div class="stack">
     <header class="page-head">
@@ -54,21 +54,21 @@
         </div>
         <div class="page-actions wb-pbar" data-wb-priority-bar>
             <a class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <a class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetail", "详情") }}</a>
-            <a class="btn" data-priority="2" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}">{{ t("pRowTrans", "多语言") }}</a>
-            <a class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
+            <a class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetail">详情</a>
+            <a class="btn" data-priority="2" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}" t="pRowTrans">多语言</a>
+            <a class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetailTpl">详情页模板</a>
             {{if canRating}}
-            <a class="btn" data-priority="3" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRating", "评分") }}</a>
+            <a class="btn" data-priority="3" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}" t="pRating">评分</a>
             {{end}}
             {{if canSEO}}
-            <a class="btn" data-priority="3" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowSeoScore", "SEO 评分") }}</a>
+            <a class="btn" data-priority="3" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}" t="pRowSeoScore">SEO 评分</a>
             {{end}}
-            <a class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
             <div class="wb-pbar-more-wrap">
                 <button type="button" class="btn btn-sm btn-ghost wb-pbar-more" data-priority-more aria-haspopup="menu" aria-expanded="false" hidden>{{ t("uiActMore", "更多") }} ▾</button>
                 <div class="wb-pbar-menu" data-priority-menu hidden></div>
             </div>
-            <button type="button" class="btn btn-sm btn-ghost" data-wb-cmd-trigger data-wb-cmd-scope=".page-actions" aria-label="{{ t("uiCmdOpen", "快捷命令") }}" title="Ctrl+K">{{ t("uiCmdOpen", "命令") }} <kbd class="wb-pbar-kbd">Ctrl+K</kbd></button>
+            <button type="button" class="btn btn-sm btn-ghost" data-wb-cmd-trigger data-wb-cmd-scope=".page-actions" t:aria-label="uiCmdOpen|快捷命令" title="Ctrl+K">{{ t("uiCmdOpen", "命令") }} <kbd class="wb-pbar-kbd">Ctrl+K</kbd></button>
         </div>
     </header>
 
@@ -78,46 +78,46 @@
 {{if isset(.L10n) && .L10n.Langs}}
 {{curLang := .L10n.Lang}}{{productID := .Product.ID}}
 {{if len(.L10n.Langs) > 1}}
-<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
-    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+<div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
+    <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     {{range _, code := .L10n.Langs}}
     <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.product.edit", "project", selectedProject, "product", productID, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{else}}
-<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
-    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+<div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
+    <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     <span x-badge tone="mute">{{curLang}}</span>
 </div>
 {{end}}
 {{end}}
 {{if isset(.L10n) && .L10n.Localized}}
-<p class="form-hint" role="status">{{ t("l10nEditLocked", "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。") }}</p>
+<p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
     <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
           method="post" action="/api/product/update" data-write-target="#product-edit-result" data-write-swap="innerHTML"
           data-write-builder="product-edit">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{p.ID}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="id" :value="p.ID">
 
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div id="product-edit-result" data-write-result aria-live="polite"></div>
 
-        <h2 class="card-title" id="pd-basic">{{ t("pdBasicTitle", "基本信息") }}</h2>
+        <h2 class="card-title" id="pd-basic" t="pdBasicTitle">基本信息</h2>
 
         <div class="form-grid">
-            <input x-field :label='t("pNameCol", "商品")' type="text" class="form-input" id="product-edit-name" name="name" value="{{p.Name}}" required>
-            <input x-field :label='t("pSub", "副标题")' type="text" class="form-input" id="product-edit-subtitle" name="subtitle" value="{{p.Subtitle}}" autocomplete="off">
-            <input x-field :label='t("pSlugCol", "URL 段")' type="text" class="form-input" id="product-edit-slug" name="slug" value="{{p.Slug}}"
-                       placeholder="{{ t("pEditSlug", "留空即不改（清空路径会让旧链接失效）") }}" autocomplete="off">
-            <input x-field :label='t("pSkuLabel", "SKU 编码")' type="text" class="form-input" id="product-edit-sku" name="sku" value="{{p.SKUCode}}"
-                       placeholder="{{ t("pEditSku", "留空即不改") }}" autocomplete="off">
-            <select x-field :label='t("pStatus", "状态")' class="form-select" id="product-edit-status" name="status">
-                    <option value="draft" {{if p.Status == "draft"}}selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
-                    <option value="published" {{if p.Status == "published"}}selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
-                    <option value="archived" {{if p.Status == "archived"}}selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
+            <input x-field t:label="pNameCol|商品" type="text" class="form-input" id="product-edit-name" name="name" :value="p.Name" required>
+            <input x-field t:label="pSub|副标题" type="text" class="form-input" id="product-edit-subtitle" name="subtitle" :value="p.Subtitle" autocomplete="off">
+            <input x-field t:label="pSlugCol|URL 段" type="text" class="form-input" id="product-edit-slug" name="slug" :value="p.Slug"
+                       t:placeholder="pEditSlug|留空即不改（清空路径会让旧链接失效）" autocomplete="off">
+            <input x-field t:label="pSkuLabel|SKU 编码" type="text" class="form-input" id="product-edit-sku" name="sku" :value="p.SKUCode"
+                       t:placeholder="pEditSku|留空即不改" autocomplete="off">
+            <select x-field t:label="pStatus|状态" class="form-select" id="product-edit-status" name="status">
+                    <option value="draft" :selected='p.Status == "draft"' t="pStatusDraft">草稿</option>
+                    <option value="published" :selected='p.Status == "published"' t="pStatusLive">已上架</option>
+                    <option value="archived" :selected='p.Status == "archived"' t="pStatusArchived">已下架</option>
                 </select>
             <input x-field :label='t("pEditDefPrice", "默认价格")' type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" value="{{if isset(p.DefaultPrice)}}{{p.DefaultPrice}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditPrice", "留空即不设置") }}" autocomplete="off">
@@ -125,26 +125,26 @@
 
         <div class="pd-tax-media-grid" id="pd-media">
             <div class="pd-tax-media-left" id="pd-tax">
-                <h2 class="card-title">{{ t("pTaxTitle", "分类与品牌") }}</h2>
-                <select x-field :label='t("pTaxBrand", "品牌")' class="form-select" id="product-edit-brand" name="brandId">
-                        <option value="" {{if p.BrandID == ""}}selected{{end}}>{{t("pOptNoBrand", "（不指定品牌）")}}</option>
-                        {{range _, b := .Brands}}<option value="{{b.ID}}" {{if b.ID == p.BrandID}}selected{{end}}>{{b.Name}}</option>{{end}}
+                <h2 class="card-title" t="pTaxTitle">分类与品牌</h2>
+                <select x-field t:label="pTaxBrand|品牌" class="form-select" id="product-edit-brand" name="brandId">
+                        <option value="" :selected='p.BrandID == ""' t="pOptNoBrand">（不指定品牌）</option>
+                        <option x-for="b in .Brands" :value="b.ID" :selected="b.ID == p.BrandID">{{b.Name}}</option>
                     </select>
                 {{if len(.Categories) > 0}}
                 <fieldset class="var-group">
-                    <legend>{{ t("pTaxCats", "挂载分类（可多选，一个都不勾即解绑全部）") }}</legend>
+                    <legend t="pTaxCats">挂载分类（可多选，一个都不勾即解绑全部）</legend>
                     {{range _, c := .Categories}}
                     <label class="var-value">
-                        <input type="checkbox" name="categoryIds" value="{{c.ID}}" {{range _, id := p.CategoryIDs}}{{if id == c.ID}}checked{{end}}{{end}}> {{repeat("　", c.Depth)}}{{c.Name}}
+                        <input type="checkbox" name="categoryIds" :value="c.ID" :checked="has(p.CategoryIDs, c.ID)"> {{repeat("　", c.Depth)}}{{c.Name}}
                     </label>
                     {{end}}
                 </fieldset>
                 {{else}}
-                <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("pCatLink", "商品分类") }}</a></p>
+                <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ route("admin.product.categories", "project", selectedProject) }}" t="pCatLink">商品分类</a></p>
                 {{end}}
-                <select x-field :label='t("pTaxPrimaryCat", "主分类")' class="form-select" id="product-edit-primary-category" name="primaryCategoryId">
-                        <option value="" {{if p.PrimaryCategoryID == ""}}selected{{end}}>{{t("pOptNoPrimary", "（不指定主分类）")}}</option>
-                        {{range _, c := .Categories}}<option value="{{c.ID}}" {{if c.ID == p.PrimaryCategoryID}}selected{{end}}>{{repeat("　", c.Depth)}}{{c.Name}}</option>{{end}}
+                <select x-field t:label="pTaxPrimaryCat|主分类" class="form-select" id="product-edit-primary-category" name="primaryCategoryId">
+                        <option value="" :selected='p.PrimaryCategoryID == ""' t="pOptNoPrimary">（不指定主分类）</option>
+                        <option x-for="c in .Categories" :value="c.ID" :selected="c.ID == p.PrimaryCategoryID">{{repeat("　", c.Depth)}}{{c.Name}}</option>
                     </select>
                 <input type="hidden" name="extraBlockId" value="{{if isset(p.ExtraBlockID)}}{{p.ExtraBlockID}}{{end}}">
                 {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
@@ -154,9 +154,9 @@
                     emptyLabel="")}}
             </div>
             <div class="pd-tax-media-right">
-                <h2 class="card-title">{{ t("pMediaTitle", "媒体") }}</h2>
+                <h2 class="card-title" t="pMediaTitle">媒体</h2>
                 <div class="form-field">
-                    <label class="form-label">{{ t("pDefImage", "主图") }}</label>
+                    <label class="form-label" t="pDefImage">主图</label>
                     {{yield mediaField(field="defaultImage", key="product", value=p.DefaultImage,
                         pickLabel=t("uiMediaPick", "媒体库"),
                         clearLabel=t("uiMediaClear", "清除"))}}
@@ -164,28 +164,28 @@
             </div>
         </div>
 
-        <h2 class="card-title" id="pd-desc">{{ t("pDesc", "商品描述") }}</h2>
+        <h2 class="card-title" id="pd-desc" t="pDesc">商品描述</h2>
         <div class="form-field form-field--wide">
-            <label class="sr-only" for="rich-body-product">{{ t("pDesc", "商品描述") }}</label>
+            <label class="sr-only" for="rich-body-product" t="pDesc">商品描述</label>
             {{yield richEditor(field="descriptionHtml", key="product", value=richText(p.Description))}}
         </div>
 
         <details id="pd-seo" class="form-field form-field--wide article-seo-fold">
             <summary class="article-seo-summary">
-                <span>{{ t("artSeoLabel", "SEO 设置") }}</span>
-                <span class="form-hint">{{ t("artSeoAutoHint", "留空自动沿用标题、摘要与关键词") }}</span>
+                <span t="artSeoLabel">SEO 设置</span>
+                <span class="form-hint" t="artSeoAutoHint">留空自动沿用标题、摘要与关键词</span>
             </summary>
             <div class="article-seo-body">
                 <div class="form-field">
                     <div class="wb-field-label-row">
-                        <label class="form-label" for="product-edit-seo-title">{{ t("pSEOTitleF", "SEO 标题") }}</label>
+                        <label class="form-label" for="product-edit-seo-title" t="pSEOTitleF">SEO 标题</label>
                         <span x-count-ring forId="product-edit-seo-title" max="200"></span>
                     </div>
-                    <input type="text" class="form-input" id="product-edit-seo-title" name="seoTitle" value="{{p.SEOTitle}}" maxlength="200" autocomplete="off">
+                    <input type="text" class="form-input" id="product-edit-seo-title" name="seoTitle" :value="p.SEOTitle" maxlength="200" autocomplete="off">
                 </div>
                 <div class="form-field">
                     <div class="wb-field-label-row">
-                        <label class="form-label" for="product-edit-seo-desc">{{ t("pSEODescF", "SEO 描述") }}</label>
+                        <label class="form-label" for="product-edit-seo-desc" t="pSEODescF">SEO 描述</label>
                         <span x-count-ring forId="product-edit-seo-desc" max="400"></span>
                     </div>
                     <textarea class="form-input" id="product-edit-seo-desc" name="seoDescription" rows="3" maxlength="400">{{p.SEODescription}}</textarea>
@@ -193,49 +193,47 @@
             </div>
         </details>
 
-        <h2 class="card-title" id="pd-attrs">{{ t("pSpecOnlyTitle", "规格参数") }}</h2>
+        <h2 class="card-title" id="pd-attrs" t="pSpecOnlyTitle">规格参数</h2>
         <div class="form-grid">
-            <input x-field :label='t("pUnit", "单位")' type="text" class="form-input" id="product-edit-unit" name="unit" value="{{p.Unit}}" autocomplete="off">
+            <input x-field t:label="pUnit|单位" type="text" class="form-input" id="product-edit-unit" name="unit" :value="p.Unit" autocomplete="off">
             <input x-field :label='t("pWeight", "重量")' type="number" step="any" class="form-input" id="product-edit-weight" name="weight" value="{{if isset(p.Weight)}}{{p.Weight}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
         </div>
         <div class="custom-specs" data-custom-specs>
             <div class="custom-specs-head">
-                <span class="form-label">{{ t("pCustomSpecs", "自定义规格参数") }}</span>
+                <span class="form-label" t="pCustomSpecs">自定义规格参数</span>
                 <button type="button" class="btn btn-sm" data-custom-spec-add>＋ {{ t("pCustomSpecAdd", "添加规格") }}</button>
             </div>
-            <p class="form-hint">{{ t("pSpecHint", "可按需添加尺寸、包装方式、装箱规格、包装材质、产地等参数，随主表单保存。") }}</p>
+            <p class="form-hint" t="pSpecHint">可按需添加尺寸、包装方式、装箱规格、包装材质、产地等参数，随主表单保存。</p>
             <div class="custom-specs-list" data-custom-specs-list></div>
             <template data-custom-spec-tpl>
                 <div class="custom-specs-row" data-custom-specs-row>
-                    <input type="text" class="form-input" data-custom-spec-name placeholder="{{ t("pCustomSpecName", "参数名（如：尺寸、包装材质）") }}" autocomplete="off">
-                    <input type="text" class="form-input" data-custom-spec-value placeholder="{{ t("pCustomSpecVal", "参数值（如：110×24mm、纸盒）") }}" autocomplete="off">
-                    <button type="button" class="btn btn-sm btn-ghost" data-custom-spec-remove>{{ t("pVarRemove", "移除") }}</button>
+                    <input type="text" class="form-input" data-custom-spec-name t:placeholder="pCustomSpecName|参数名（如：尺寸、包装材质）" autocomplete="off">
+                    <input type="text" class="form-input" data-custom-spec-value t:placeholder="pCustomSpecVal|参数值（如：110×24mm、纸盒）" autocomplete="off">
+                    <button type="button" class="btn btn-sm btn-ghost" data-custom-spec-remove t="pVarRemove">移除</button>
                 </div>
             </template>
         </div>
 
-        <h2 class="card-title">{{ t("pTagsTitle", "标签") }}</h2>
+        <h2 class="card-title" t="pTagsTitle">标签</h2>
         {{if len(.Tags) > 0}}
         <fieldset class="var-group">
-            <legend>{{ t("pTagsManual", "手工标签（可多选，一个都不勾即解绑全部手工标签）") }}</legend>
+            <legend t="pTagsManual">手工标签（可多选，一个都不勾即解绑全部手工标签）</legend>
             {{range _, tag := .Tags}}{{if tag.Kind == "manual"}}
             <label class="var-value">
-                <input type="checkbox" name="tagIds" value="{{tag.ID}}" {{range _, id := p.TagIDs}}{{if id == tag.ID}}checked{{end}}{{end}}> {{tag.Name}}
+                <input type="checkbox" name="tagIds" :value="tag.ID" :checked="has(p.TagIDs, tag.ID)"> {{tag.Name}}
             </label>
             {{end}}{{end}}
         </fieldset>
         {{else}}
-        <p class="text-mute text-sm">{{ t("pEditNoTag", "这个工程还没有手工标签，先建一个。") }} <a href="{{ route("admin.product.tags", "project", selectedProject) }}">{{ t("pTagLink", "商品标签") }}</a></p>
+        <p class="text-mute text-sm">{{ t("pEditNoTag", "这个工程还没有手工标签，先建一个。") }} <a href="{{ route("admin.product.tags", "project", selectedProject) }}" t="pTagLink">商品标签</a></p>
         {{end}}
-        {{if len(p.Tags) > 0}}
-        <fieldset class="var-group">
-            <legend>{{ t("pTagsAuto", "自动标签（按规则重算维护，不能手工改动）") }}</legend>
+        <fieldset x-if="len(p.Tags) > 0" class="var-group">
+            <legend t="pTagsAuto">自动标签（按规则重算维护，不能手工改动）</legend>
             {{range _, tag := p.Tags}}{{if tag.Kind == "rule"}}
             <span class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{yield tagRuleText(rt=tag.RuleType, rv=tag.RuleValues)}}）{{end}}</span>
             {{end}}{{end}}
         </fieldset>
-        {{end}}
 
         {{if isset(.Sites) && len(.Sites) > 0}}
         <input type="hidden" name="targetSitesPresent" value="1">
@@ -247,28 +245,28 @@
 
     <section class="card list-card" id="pd-variants" data-no-viewport-fit
              data-variant-generate
-             data-product="{{p.ID}}" data-project="{{selectedProject}}" data-csrf="{{ .["csrf_token"] }}"
+             :data-product="p.ID" :data-project="selectedProject" data-csrf="{{ .["csrf_token"] }}"
              data-preview-url="/api/product/variant/preview"
-             data-msg-added="{{ t("pComboAdded", "已追加 %d 行到清单（还没保存）") }}"
-             data-msg-none="{{ t("pComboNone", "没有需要追加的组合：清单与库里都已有") }}"
-             data-msg-synced="{{ t("pComboSynced", "已补全 %d 行、移除 %d 行（未保存）") }}"
-             data-msg-reset="{{ t("pComboReset", "已清空并重新生成 %d 行（未保存）") }}"
-             data-msg-failed="{{ t("pComboFail", "生成失败：") }}">
+             t:data-msg-added="pComboAdded|已追加 %d 行到清单（还没保存）"
+             t:data-msg-none="pComboNone|没有需要追加的组合：清单与库里都已有"
+             t:data-msg-synced="pComboSynced|已补全 %d 行、移除 %d 行（未保存）"
+             t:data-msg-reset="pComboReset|已清空并重新生成 %d 行（未保存）"
+             t:data-msg-failed="pComboFail|生成失败：">
         <div class="list-toolbar">
-            <span class="card-title">{{ t("pAttrVarsTitle", "属性与变体") }}</span>
+            <span class="card-title" t="pAttrVarsTitle">属性与变体</span>
             <span class="toolbar-spacer"></span>
             {{if canVariantSave}}
-            <button type="submit" form="product-variants-form" class="btn btn-sm variant-save-btn" data-requires-js hidden disabled>{{ t("pVarSaveList", "保存变体清单") }}</button>
+            <button type="submit" form="product-variants-form" class="btn btn-sm variant-save-btn" data-requires-js hidden disabled t="pVarSaveList">保存变体清单</button>
             {{end}}
             {{if canVariantGenerate}}{{if len(p.Attributes) > 0}}
-            <button type="button" class="btn btn-sm" data-generate-selected>{{ t("pComboGen", "按属性生成变体") }}</button>
+            <button type="button" class="btn btn-sm" data-generate-selected t="pComboGen">按属性生成变体</button>
             {{end}}{{end}}
             {{if canUpdate}}
-            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-synth-{{p.ID}}" data-drawer-title="{{ t("pSynthTitle", "从仓库 SKU 导入") }}">{{ t("pSynthTitle", "从仓库 SKU 导入") }}</button>
-            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bulkprice-{{p.ID}}" data-drawer-title="{{ t("pBulkPrice", "批量设价") }}">{{ t("pBulkPrice", "批量设价") }}</button>
+            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-synth-{{p.ID}}" t:data-drawer-title="pSynthTitle|从仓库 SKU 导入" t="pSynthTitle">从仓库 SKU 导入</button>
+            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bulkprice-{{p.ID}}" t:data-drawer-title="pBulkPrice|批量设价" t="pBulkPrice">批量设价</button>
             {{end}}
             {{if canVariantCreate}}
-            <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" data-drawer-title="{{ t("pVarNew", "新建变体") }}">＋ {{ t("pVarNew", "新建变体") }}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" t:data-drawer-title="pVarNew|新建变体">＋ {{ t("pVarNew", "新建变体") }}</button>
             {{end}}
         </div>
 
@@ -276,35 +274,33 @@
             {{if isset(.Attributes)}}
             {{if len(.Attributes) > 0}}
             <fieldset class="var-group">
-                <legend>{{ t("pNewAttrs", "参与变体的属性组（勾选后保存主表单生效）") }}</legend>
+                <legend t="pNewAttrs">参与变体的属性组（勾选后保存主表单生效）</legend>
                 <div class="variant-attr-list">
-                {{range _, a := .Attributes}}
-                <details class="variant-attr-fold">
+                <details x-for="a in .Attributes" class="variant-attr-fold">
                     <summary class="variant-attr-summary">
                         <label class="var-value">
-                            <input type="checkbox" name="attributeIds" form="product-edit-main" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}>
+                            <input type="checkbox" name="attributeIds" form="product-edit-main" :value="a.ID" :checked="has(p.AttributeIDs, a.ID)">
                             {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                         </label>
                         {{if a.IsVariation}}{{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
-                        <a class="text-sm text-mute" href="{{ queryURL("/admin/product-attributes/edit", "project", selectedProject, "id", a.ID) }}">{{ t("pAttrManageVals", "选项值") }}</a>
+                        <a class="text-sm text-mute" href="{{ queryURL("/admin/product-attributes/edit", "project", selectedProject, "id", a.ID) }}" t="pAttrManageVals">选项值</a>
                     </summary>
                     {{if len(a.Values) > 0}}
                     <div class="variant-attr-values">
                         {{range _, v := a.Values}}{{if v.Enabled}}
                         <label class="var-value">
-                            <input type="checkbox" data-attr-val="{{a.ID}}" value="{{v.ID}}" checked> {{v.Label}}
+                            <input type="checkbox" :data-attr-val="a.ID" :value="v.ID" checked> {{v.Label}}
                         </label>
                         {{end}}{{end}}
                     </div>
                     {{else}}
-                    <p class="form-hint">{{ t("pAttrNoVals", "暂无选项值，点右侧「选项值」添加。") }}</p>
+                    <p class="form-hint" t="pAttrNoVals">暂无选项值，点右侧「选项值」添加。</p>
                     {{end}}
                 </details>
-                {{end}}
                 </div>
             </fieldset>
             {{else}}
-            <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a href="{{ route("admin.product.attributes", "project", selectedProject) }}">{{ t("pAttrLink", "商品属性") }}</a></p>
+            <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a href="{{ route("admin.product.attributes", "project", selectedProject) }}" t="pAttrLink">商品属性</a></p>
             {{end}}
             {{end}}
         </div>
@@ -315,12 +311,12 @@
               data-variant-form>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{p.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="productId" :value="p.ID">
         {{else}}
         <div data-variant-readonly>
         {{end}}
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
+            <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="pVarsAria|商品变体">
                 <table class="data-table data-table-wide">
                     <thead>
                         <tr>
@@ -331,35 +327,33 @@
                             <th t="pCostPrice">成本价</th>
                             <th t="ovColAvail">可用库存</th>
                             <th t="pOn">启用</th>
-                            {{if hasVariantActions}}<th class="col-actions" t="pActions">操作</th>{{end}}
+                            <th x-if="hasVariantActions" class="col-actions" t="pActions">操作</th>
                         </tr>
                     </thead>
                     <tbody data-variant-list>
-                    {{if len(p.Variants) == 0}}
-                    <tr data-variant-empty><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
-                    {{end}}
+                    <tr x-if="len(p.Variants) == 0" data-variant-empty><td colspan="{{variantCols}}" class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</td></tr>
                     {{range _, v := p.Variants}}
                     <tr data-variant-row data-variant-id="{{v.ID}}" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">
-                        <td data-label="{{ t("pVarNameCol", "变体") }}">
+                        <td t:data-label="pVarNameCol|变体">
                             <div class="variant-cell-main">
-                                {{if v.Image != ""}}<img class="variant-thumb" src="{{ safeImgSrc(v.Image) }}" alt="{{v.SKUCode}}" loading="lazy">{{else}}<span class="variant-thumb variant-thumb--empty" aria-hidden="true"></span>{{end}}
-                                <span class="variant-cell-name" data-product-spec="{{v.ID}}"></span>
+                                {{if v.Image != ""}}<img class="variant-thumb" src="{{ safeImgSrc(v.Image) }}" :alt="v.SKUCode" loading="lazy">{{else}}<span class="variant-thumb variant-thumb--empty" aria-hidden="true"></span>{{end}}
+                                <span class="variant-cell-name" :data-product-spec="v.ID"></span>
                             </div>
                         </td>
-                        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku value="{{v.SKUCode}}" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"{{if !canVariantSave}} disabled{{end}}></td>
-                        <td data-label="{{ t("pPrice", "折扣价") }}">
-                            <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" value="{{v.Price}}" aria-label="{{ t("pPrice", "折扣价") }}"{{if !canVariantSave}} disabled{{end}}>
+                        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
+                        <td t:data-label="pPrice|折扣价">
+                            <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
                             {{if v.BelowCost}} {{badge("danger", t("pBelowCost", "低于成本"))}}{{end}}
                         </td>
-                        <td data-label="{{ t("pComparePrice", "售价") }}">
-                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}"{{if !canVariantSave}} disabled{{end}}>
+                        <td t:data-label="pComparePrice|售价">
+                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}" :disabled="!canVariantSave">
                         </td>
-                        <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
-                        <td data-label="{{ t("ovColAvail", "可用库存") }}">
-                            {{if len(v.SKULines) == 0}}<span class="text-mute">{{ t("pStockUnlim", "不限") }}</span>
-                            {{else}}<span>{{v.Available}}</span>{{if isset(v.StockLimit)}} <span class="text-sm text-mute">/ {{v.WarehouseAvailable}}</span>{{end}}{{end}}
+                        <td t:data-label="pCostPrice|成本价">{{amountDash(v.CostPrice)}}</td>
+                        <td t:data-label="ovColAvail|可用库存">
+                            {{if len(v.SKULines) == 0}}<span class="text-mute" t="pStockUnlim">不限</span>
+                            {{else}}<span>{{v.Available}}</span><span x-if="isset(v.StockLimit)" class="text-sm text-mute">/ {{v.WarehouseAvailable}}</span>{{end}}
                         </td>
-                        <td data-label="{{ t("pOn", "启用") }}">
+                        <td t:data-label="pOn|启用">
                             {{if canUpdate}}
                             <button type="submit" form="variant-toggle-{{v.ID}}"
                                     class="btn btn-sm variant-status-btn {{if v.Enabled}}is-on{{else}}is-off{{end}}"
@@ -370,13 +364,11 @@
                             {{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}
                             {{end}}
                         </td>
-                        {{if hasVariantActions}}
-                        <td class="col-actions">
-                            {{if canUpdate}}<button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-edit-{{v.ID}}" data-drawer-title="{{ t("pVarEditTitle", "编辑变体") }}">{{ t("uiActionEdit", "编辑") }}</button>{{end}}
-                            {{if canUpdate}}<button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bind-{{v.ID}}" data-drawer-size="wide" data-drawer-title="{{ t("pBindSkuTitle", "绑定仓库 SKU") }}">{{ t("pBindSkuBtn", "绑定 SKU") }}</button>{{end}}
-                            {{if canVariantSave}}<button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>{{end}}
+                        <td x-if="hasVariantActions" class="col-actions">
+                            <button x-if="canUpdate" type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-edit-{{v.ID}}" t:data-drawer-title="pVarEditTitle|编辑变体" t="uiActionEdit">编辑</button>
+                            <button x-if="canUpdate" type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bind-{{v.ID}}" data-drawer-size="wide" t:data-drawer-title="pBindSkuTitle|绑定仓库 SKU" t="pBindSkuBtn">绑定 SKU</button>
+                            <button x-if="canVariantSave" type="button" class="btn btn-sm btn-danger" data-variant-remove t="pVarRemove">移除</button>
                         </td>
-                        {{end}}
                     </tr>
                     {{end}}
                     </tbody>
@@ -388,46 +380,41 @@
         <template data-variant-row-tpl>
             <tr data-variant-row data-variant-id="" data-option-values="">
                 <td data-cell-spec></td>
-                <td><input type="text" class="form-input" data-variant-sku value="" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"></td>
+                <td><input type="text" class="form-input" data-variant-sku value="" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）"></td>
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
                 <td>{{badge("mute", t("pVarPendingSave", "保存后生效"))}}</td>
-                {{if hasVariantActions}}
-                <td class="col-actions">
-                    {{if canVariantSave}}<button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>{{end}}
+                <td x-if="hasVariantActions" class="col-actions">
+                    <button x-if="canVariantSave" type="button" class="btn btn-sm btn-danger" data-variant-remove t="pVarRemove">移除</button>
                 </td>
-                {{end}}
             </tr>
         </template>
     </section>
 
-    {{if p.ProductType == "bundle"}}
-    <section class="card card-body" id="pd-bundle">
-        <h2 class="card-title">{{ t("pBundleTitle", "套装明细") }}</h2>
+    <section x-if='p.ProductType == "bundle"' class="card card-body" id="pd-bundle">
+        <h2 class="card-title" t="pBundleTitle">套装明细</h2>
         {{if len(.BundleItems) == 0}}
-        <p class="text-mute text-sm">{{ t("pBundleEmpty", "还没有明细。下方填入明细行后保存。") }}</p>
+        <p class="text-mute text-sm" t="pBundleEmpty">还没有明细。下方填入明细行后保存。</p>
         {{else}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead><tr>
-                    <th>{{ t("pBundleItem", "商品") }}</th>
-                    <th>{{ t("pBundleMin", "最少") }}</th>
-                    <th>{{ t("pBundleDefault", "默认") }}</th>
-                    <th>{{ t("pBundleMax", "最多") }}</th>
-                    <th>{{ t("pBundleOptional", "可选") }}</th>
+                    <th t="pBundleItem">商品</th>
+                    <th t="pBundleMin">最少</th>
+                    <th t="pBundleDefault">默认</th>
+                    <th t="pBundleMax">最多</th>
+                    <th t="pBundleOptional">可选</th>
                 </tr></thead>
                 <tbody>
-                {{range _, it := .BundleItems}}
-                <tr>
-                    <td data-label="{{ t("pBundleItem", "商品") }}">{{ it.ItemProductName }}<br><code class="text-mute">{{ it.ItemProductID }}</code></td>
-                    <td data-label="{{ t("pBundleMin", "最少") }}">{{ it.MinQty }}</td>
-                    <td data-label="{{ t("pBundleDefault", "默认") }}">{{ it.DefaultQty }}</td>
-                    <td data-label="{{ t("pBundleMax", "最多") }}">{{ if it.HasMaxQty }}{{ it.MaxQty }}{{else}}—{{end}}</td>
-                    <td data-label="{{ t("pBundleOptional", "可选") }}">{{ if it.Optional }}{{ t("commonYes", "是") }}{{else}}{{ t("commonNo", "否") }}{{end}}</td>
+                <tr x-for="it in .BundleItems">
+                    <td t:data-label="pBundleItem|商品">{{ it.ItemProductName }}<br><code class="text-mute">{{ it.ItemProductID }}</code></td>
+                    <td t:data-label="pBundleMin|最少">{{ it.MinQty }}</td>
+                    <td t:data-label="pBundleDefault|默认">{{ it.DefaultQty }}</td>
+                    <td t:data-label="pBundleMax|最多">{{ if it.HasMaxQty }}{{ it.MaxQty }}{{else}}—{{end}}</td>
+                    <td t:data-label="pBundleOptional|可选">{{ if it.Optional }}{{ t("commonYes", "是") }}{{else}}{{ t("commonNo", "否") }}{{end}}</td>
                 </tr>
-                {{end}}
                 </tbody>
             </table>
         </div>
@@ -437,26 +424,26 @@
               data-write-target="result"
               data-write-swap="innerHTML" data-write-reload class="form-stack">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{p.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="productId" :value="p.ID">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <h3 class="card-title">{{ t("pBdlConfigTitle", "整套配置") }}</h3>
+            <h3 class="card-title" t="pBdlConfigTitle">整套配置</h3>
             <div class="form-grid">
-                <select x-field :label='t("pBdlPricing", "定价方式")' class="form-select" id="bdl-pricing" name="pricingMode">
-                        <option value="fixed">{{ t("pBdlPriceFix", "固定价") }}</option>
-                        <option value="discount">{{ t("pBdlPriceDisc", "按所选合计折扣") }}</option>
+                <select x-field t:label="pBdlPricing|定价方式" class="form-select" id="bdl-pricing" name="pricingMode">
+                        <option value="fixed" t="pBdlPriceFix">固定价</option>
+                        <option value="discount" t="pBdlPriceDisc">按所选合计折扣</option>
                     </select>
-                <input x-field :label='t("pBdlDiscount", "折扣率（%）")' class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
-                <input x-field :label='t("pBdlMinTotal", "整套最少件数")' class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
-                <input x-field :label='t("pBdlMaxTotal", "整套最多件数")' class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
+                <input x-field t:label="pBdlDiscount|折扣率（%）" class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
+                <input x-field t:label="pBdlMinTotal|整套最少件数" class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
+                <input x-field t:label="pBdlMaxTotal|整套最多件数" class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
                 <div class="form-field">
-                    <label class="form-label" for="bdl-layout">{{ t("pSetBdlLayout", "展示样式") }}</label>
+                    <label class="form-label" for="bdl-layout" t="pSetBdlLayout">展示样式</label>
                     {{defLayout := "list"}}{{if isset(.BundleLayout) && .BundleLayout != ""}}{{defLayout = .BundleLayout}}{{end}}
                     <select class="form-select" id="bdl-layout" name="layout">
-                        <option value="list"{{if defLayout == "list"}} selected{{end}}>{{ t("pSetLayoutList", "列表") }}</option>
-                        <option value="table"{{if defLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
-                        <option value="grid"{{if defLayout == "grid"}} selected{{end}}>{{ t("pSetLayoutGrid", "网格") }}</option>
+                        <option value="list" :selected='defLayout == "list"' t="pSetLayoutList">列表</option>
+                        <option value="table" :selected='defLayout == "table"' t="pSetLayoutTable">表格</option>
+                        <option value="grid" :selected='defLayout == "grid"' t="pSetLayoutGrid">网格</option>
                     </select>
                 </div>
                 <div class="form-field form-field--wide">
@@ -465,63 +452,58 @@
                 </div>
             </div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
         </form>
         <form data-write data-dirty-guard method="post" action="/admin/products/bundle/save"
               data-write-target="result"
               data-write-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{p.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="productId" :value="p.ID">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if len(.BundleCandidates) == 0}}
-            <p class="text-mute text-sm">{{ t("pBundleNoCand", "还没有可引用的非套装商品。") }}</p>
+            <p class="text-mute text-sm" t="pBundleNoCand">还没有可引用的非套装商品。</p>
             {{else}}
             <div class="table-wrap table-scroll" tabindex="0">
                 <table class="data-table">
                     <thead><tr>
-                        <th>{{ t("pBundleItem", "商品") }}</th>
-                        <th>{{ t("pBundleMin", "最少") }}</th>
-                        <th>{{ t("pBundleDefault", "默认") }}</th>
-                        <th>{{ t("pBundleMax", "最多（留空不限）") }}</th>
+                        <th t="pBundleItem">商品</th>
+                        <th t="pBundleMin">最少</th>
+                        <th t="pBundleDefault">默认</th>
+                        <th t="pBundleMax">最多（留空不限）</th>
                     </tr></thead>
                     <tbody>
-                    {{range _, row := .BundleRows}}
-                    <tr>
-                        <td data-label="{{ t("pBundleItem", "商品") }}">
-                            <label class="checkbox"><input type="checkbox" name="itemProductId" value="{{row.ProductID}}"{{if row.Selected}} checked{{end}}> {{row.Name}}</label>
-                            <input type="hidden" name="itemProductIdAll" value="{{row.ProductID}}">
+                    <tr x-for="row in .BundleRows">
+                        <td t:data-label="pBundleItem|商品">
+                            <label class="checkbox"><input type="checkbox" name="itemProductId" :value="row.ProductID" :checked="row.Selected"> {{row.Name}}</label>
+                            <input type="hidden" name="itemProductIdAll" :value="row.ProductID">
                         </td>
-                        <td data-label="{{ t("pBundleMin", "最少") }}"><input class="form-input" type="number" name="itemMinQty" value="{{row.MinQty}}" min="0" step="1"></td>
-                        <td data-label="{{ t("pBundleDefault", "默认") }}"><input class="form-input" type="number" name="itemDefaultQty" value="{{row.DefaultQty}}" min="0" step="1"></td>
-                        <td data-label="{{ t("pBundleMax", "最多") }}"><input class="form-input" type="number" name="itemMaxQty" value="{{if row.HasMaxQty}}{{row.MaxQty}}{{end}}" min="0" step="1"></td>
+                        <td t:data-label="pBundleMin|最少"><input class="form-input" type="number" name="itemMinQty" :value="row.MinQty" min="0" step="1"></td>
+                        <td t:data-label="pBundleDefault|默认"><input class="form-input" type="number" name="itemDefaultQty" :value="row.DefaultQty" min="0" step="1"></td>
+                        <td t:data-label="pBundleMax|最多"><input class="form-input" type="number" name="itemMaxQty" value="{{if row.HasMaxQty}}{{row.MaxQty}}{{end}}" min="0" step="1"></td>
                     </tr>
-                    {{end}}
                     </tbody>
                 </table>
             </div>
-            <p class="hint">{{ t("pBundleHint", "勾选要纳入套装的商品；最少=0 即「可选」。提交后整单替换明细。") }}</p>
+            <p class="hint" t="pBundleHint">勾选要纳入套装的商品；最少=0 即「可选」。提交后整单替换明细。</p>
             {{end}}
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
         </form>
         {{end}}
     </section>
-    {{end}}
 
-    {{if canVariantCreate}}
-    <template id="tpl-variant-create-{{p.ID}}">
-        <form x-drawer method="post" id="variant-create-form" action="/api/product/variant/create" :reload='false' close="[data-drawer]" dirtyGuard :saveLabel='t("pVarAdd", "新增变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canVariantCreate'>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{p.ID}}">
-            <input type="text" class="form-input" name="skuCode" placeholder="{{ t("pVarSkuPh", "SKU 编码（留空自动生成）") }}">
-            <input type="text" class="form-input" name="price" placeholder="{{ t("pVarPrice", "价格（留空继承商品默认值）") }}">
+    <template x-if="canVariantCreate" id="tpl-variant-create-{{p.ID}}">
+        <form x-drawer method="post" id="variant-create-form" action="/api/product/variant/create" :reload='false' close="[data-drawer]" dirtyGuard t:saveLabel="pVarAdd|新增变体" t:cancelLabel="uiActCancel|取消" :allowed='canVariantCreate'>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="productId" :value="p.ID">
+            <input type="text" class="form-input" name="skuCode" t:placeholder="pVarSkuPh|SKU 编码（留空自动生成）">
+            <input type="text" class="form-input" name="price" t:placeholder="pVarPrice|价格（留空继承商品默认值）">
         </form>
     </template>
-    {{end}}
 
     {{if canUpdate}}
     {{range _, v := p.Variants}}
@@ -530,57 +512,55 @@
           data-write-target="result" data-write-swap="innerHTML"
           data-write-reload>
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{v.ID}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="id" :value="v.ID">
         <input type="hidden" name="enabled" value="{{if v.Enabled}}0{{else}}1{{end}}">
         <div data-write-result></div>
         <p data-write-status role="status" hidden></p>
     </form>
     <template id="tpl-variant-bind-{{v.ID}}">
-        <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{v.ID}}">
+        <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="v.ID">
             {{managesStock := len(v.SKULines) > 0}}
             {{curSKU := ""}}{{curQty := 1}}
             {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
             <div class="form-grid">
-                <select x-field :label='t("pVarStockMgmt", "库存管理")' class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock">
-                    <option value="0"{{if !managesStock}} selected{{end}}>{{ t("pStockModeOff", "不管理库存（无上限）") }}</option>
-                    <option value="1"{{if managesStock}} selected{{end}}>{{ t("pStockModeOn", "管理库存（关联仓库 SKU）") }}</option>
+                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock">
+                    <option value="0" :selected="!managesStock" t="pStockModeOff">不管理库存（无上限）</option>
+                    <option value="1" :selected="managesStock" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
                 <input x-field :label='t("pStockLimit", "可售上限（留空按仓库库存）")' class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
                        value="{{if isset(v.StockLimit)}}{{v.StockLimit}}{{end}}" placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
             </div>
-            <div class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
+            <div class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
                 <div class="form-grid">
-                    <input x-field :label='t("pPickSkuSearch", "搜索仓库 SKU")' class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-filter-input
-                               placeholder="{{ t("pPickSkuSrchPh", "输入 SKU 编码或名称筛选…") }}" autocomplete="off">
-                    <input x-field :label='t("pSkuDeductQty", "每件扣减数量")' class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
+                    <input x-field t:label="pPickSkuSearch|搜索仓库 SKU" class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-filter-input
+                               t:placeholder="pPickSkuSrchPh|输入 SKU 编码或名称筛选…" autocomplete="off">
+                    <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="curQty">
                 </div>
                 {{if len(.SKUCatalog) == 0}}
-                <p class="text-mute text-sm">{{ t("pSynthNoSKU", "SKU 目录为空，请先在库存 SKU 主档建档。") }}</p>
+                <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
                 {{else}}
                 <div class="table-wrap table-scroll table-scroll-320" tabindex="0">
                     <table class="data-table sku-picker-table">
                         <thead><tr>
-                            <th class="col-check">{{ t("uiBulkSelect", "选择") }}</th>
-                            <th>{{ t("skuColCode", "SKU 编码") }}</th>
-                            <th>{{ t("skuColName", "名称") }}</th>
-                            <th>{{ t("skuColSpec", "规格") }}</th>
-                            <th>{{ t("ovColAvail", "可售") }}</th>
+                            <th class="col-check" t="uiBulkSelect">选择</th>
+                            <th t="skuColCode">SKU 编码</th>
+                            <th t="skuColName">名称</th>
+                            <th t="skuColSpec">规格</th>
+                            <th t="ovColAvail">可售</th>
                         </tr></thead>
                         <tbody>
-                        {{range _, sku := .SKUCatalog}}
-                        <tr class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
+                        <tr x-for="sku in .SKUCatalog" class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
                             <td class="col-check">
-                                <input type="radio" name="warehouseSku" value="{{sku.SKUCode}}"{{if sku.SKUCode == curSKU}} checked{{end}} aria-label="{{sku.SKUCode}}">
+                                <input type="radio" name="warehouseSku" :value="sku.SKUCode" :checked="sku.SKUCode == curSKU" :aria-label="sku.SKUCode">
                             </td>
-                            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{sku.SKUCode}}</code></td>
-                            <td data-label="{{ t("skuColName", "名称") }}">{{sku.Name}}</td>
-                            <td data-label="{{ t("skuColSpec", "规格") }}">{{sku.SpecValue}}</td>
-                            <td data-label="{{ t("ovColAvail", "可售") }}">{{sku.Available}}</td>
+                            <td t:data-label="skuColCode|SKU 编码"><code>{{sku.SKUCode}}</code></td>
+                            <td t:data-label="skuColName|名称">{{sku.Name}}</td>
+                            <td t:data-label="skuColSpec|规格">{{sku.SpecValue}}</td>
+                            <td t:data-label="ovColAvail|可售">{{sku.Available}}</td>
                         </tr>
-                        {{end}}
                         </tbody>
                     </table>
                 </div>
@@ -589,102 +569,96 @@
         </form>
     </template>
     <template id="tpl-variant-edit-{{v.ID}}">
-        <form x-drawer method="post" :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{v.ID}}">
+        <form x-drawer method="post" :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="v.ID">
             <div class="form-field">
-                <label class="form-label">{{ t("pVarImage", "变体图片") }}</label>
+                <label class="form-label" t="pVarImage">变体图片</label>
                 {{yield mediaField(field="image", key=sprintf("variant-%s", v.ID), value=v.Image,
                     pickLabel=t("uiMediaPick", "媒体库"),
                     clearLabel=t("uiMediaClear", "清除"))}}
             </div>
             <div class="form-grid">
-                <input x-field :label='t("skuColCode", "SKU 编码")' class="form-input" :id='sprintf("ve-sku-%s", v.ID)' type="text" name="skuCode" value="{{v.SKUCode}}" required>
-                <select x-field :label='t("pOn", "启用")' class="form-select" :id='sprintf("ve-enabled-%s", v.ID)' name="enabled">
-                    <option value="1"{{if v.Enabled}} selected{{end}}>{{ t("pVarOn", "启用") }}</option>
-                    <option value="0"{{if !v.Enabled}} selected{{end}}>{{ t("pVarOff", "停用") }}</option>
+                <input x-field t:label="skuColCode|SKU 编码" class="form-input" :id='sprintf("ve-sku-%s", v.ID)' type="text" name="skuCode" :value="v.SKUCode" required>
+                <select x-field t:label="pOn|启用" class="form-select" :id='sprintf("ve-enabled-%s", v.ID)' name="enabled">
+                    <option value="1" :selected="v.Enabled" t="pVarOn">启用</option>
+                    <option value="0" :selected="!v.Enabled" t="pVarOff">停用</option>
                 </select>
-                <input x-field :label='t("pPrice", "折扣价")' class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" value="{{v.Price}}" required>
+                <input x-field t:label="pPrice|折扣价" class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" :value="v.Price" required>
                 <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
             </div>
             {{managesStock := len(v.SKULines) > 0}}
             {{curSKU := ""}}{{curQty := 1}}
             {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
             <div class="form-grid">
-                <select x-field :label='t("pVarStockMgmt", "库存管理")' class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock">
-                    <option value="0"{{if !managesStock}} selected{{end}}>{{ t("pStockModeOff", "不管理库存（无上限）") }}</option>
-                    <option value="1"{{if managesStock}} selected{{end}}>{{ t("pStockModeOn", "管理库存（关联仓库 SKU）") }}</option>
+                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock">
+                    <option value="0" :selected="!managesStock" t="pStockModeOff">不管理库存（无上限）</option>
+                    <option value="1" :selected="managesStock" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
             </div>
-            <div class="form-grid" data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
-                <select x-field :label='t("pWarehouseSku", "对应仓库 SKU")' class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku">
-                    <option value="">{{ t("pPickSkuPh", "请选择仓库 SKU") }}</option>
-                    {{range _, sku := .SKUCatalog}}
-                    <option value="{{sku.SKUCode}}"{{if sku.SKUCode == curSKU}} selected{{end}}>{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
-                    {{end}}
+            <div class="form-grid" data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
+                <select x-field t:label="pWarehouseSku|对应仓库 SKU" class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku">
+                    <option value="" t="pPickSkuPh">请选择仓库 SKU</option>
+                    <option x-for="sku in .SKUCatalog" :value="sku.SKUCode" :selected="sku.SKUCode == curSKU">{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
                 </select>
-                <input x-field :label='t("pSkuDeductQty", "每件扣减数量")' class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
+                <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="curQty">
             </div>
         </form>
     </template>
     {{end}}
     <template id="tpl-variant-bulkprice-{{p.ID}}">
-        <form x-drawer method="post" id="variant-bulkprice-form" action="/admin/products/variants/bulk-price" reload close="[data-drawer]" dirtyGuard :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{p.ID}}">
+        <form x-drawer method="post" id="variant-bulkprice-form" action="/admin/products/variants/bulk-price" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="productId" :value="p.ID">
             <div class="form-field">
-                <label class="form-label">{{ t("pBulkPricePick", "勾选要改价的变量") }}</label>
+                <label class="form-label" t="pBulkPricePick">勾选要改价的变量</label>
                 <div class="table-wrap table-scroll table-scroll-260" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th class="col-check">{{ t("uiBulkSelect", "选择") }}</th><th>{{ t("skuColCode", "SKU 编码") }}</th><th>{{ t("pPrice", "折扣价") }}</th></tr></thead>
+                        <thead><tr><th class="col-check" t="uiBulkSelect">选择</th><th t="skuColCode">SKU 编码</th><th t="pPrice">折扣价</th></tr></thead>
                         <tbody>
-                        {{range _, v := p.Variants}}
-                        <tr>
-                            <td class="col-check"><input type="checkbox" name="variantIds" value="{{v.ID}}" aria-label="{{ t("uiBulkSelectRow", "选择该行") }}"></td>
-                            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ v.SKUCode }}</code></td>
-                            <td data-label="{{ t("pPrice", "折扣价") }}">{{ amount(v.Price) }}</td>
+                        <tr x-for="v in p.Variants">
+                            <td class="col-check"><input type="checkbox" name="variantIds" :value="v.ID" t:aria-label="uiBulkSelectRow|选择该行"></td>
+                            <td t:data-label="skuColCode|SKU 编码"><code>{{ v.SKUCode }}</code></td>
+                            <td t:data-label="pPrice|折扣价">{{ amount(v.Price) }}</td>
                         </tr>
-                        {{end}}
                         </tbody>
                     </table>
                 </div>
             </div>
             <div class="form-grid">
-                <input x-field :label='t("pPrice", "折扣价")' class="form-input" id="bulk-price" type="number" name="price" step="0.01" min="0" required>
-                <input x-field :label='t("pComparePrice", "售价（可空）")' class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
+                <input x-field t:label="pPrice|折扣价" class="form-input" id="bulk-price" type="number" name="price" step="0.01" min="0" required>
+                <input x-field t:label="pComparePrice|售价（可空）" class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
             </div>
         </form>
     </template>
 
     <template id="tpl-variant-synth-{{p.ID}}">
-        <form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard :saveLabel='t("pSynthSubmit", "导入为变体")' :cancelLabel='t("uiActCancel", "取消")' :allowed='canUpdate'>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{p.ID}}">
-            <input x-field :label='t("pSynthAttr", "属性名")' class="form-input" id="synth-attr" type="text" name="attributeName" value="{{ t("pSynthAttrDef", "SKU") }}" autocomplete="off" maxlength="40">
+        <form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard t:saveLabel="pSynthSubmit|导入为变体" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="productId" :value="p.ID">
+            <input x-field t:label="pSynthAttr|属性名" class="form-input" id="synth-attr" type="text" name="attributeName" t:value="pSynthAttrDef|SKU" autocomplete="off" maxlength="40">
             <div class="form-field">
-                <label class="form-label">{{ t("pSynthSkus", "从 SKU 目录勾选（每项生成一个变量，构成自引用）") }}</label>
+                <label class="form-label" t="pSynthSkus">从 SKU 目录勾选（每项生成一个变量，构成自引用）</label>
                 {{if len(.SKUCatalog) == 0}}
-                <p class="text-mute text-sm">{{ t("pSynthNoSKU", "SKU 目录为空，请先在库存 SKU 主档建档。") }}</p>
+                <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
                 {{else}}
                 <div class="table-wrap table-scroll table-scroll-320" tabindex="0">
                     <table class="data-table">
                         <thead><tr>
-                            <th class="col-check">{{ t("uiBulkSelect", "选择") }}</th>
-                            <th>{{ t("skuColCode", "SKU 编码") }}</th>
-                            <th>{{ t("skuColName", "名称") }}</th>
-                            <th>{{ t("skuColSpec", "规格") }}</th>
-                            <th>{{ t("ovColAvail", "可售") }}</th>
+                            <th class="col-check" t="uiBulkSelect">选择</th>
+                            <th t="skuColCode">SKU 编码</th>
+                            <th t="skuColName">名称</th>
+                            <th t="skuColSpec">规格</th>
+                            <th t="ovColAvail">可售</th>
                         </tr></thead>
                         <tbody>
-                        {{range _, sku := .SKUCatalog}}
-                        <tr>
-                            <td class="col-check"><input type="checkbox" name="skuCodes" value="{{sku.SKUCode}}" aria-label="{{ t("uiBulkSelectRow", "选择该行") }}"></td>
-                            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ sku.SKUCode }}</code></td>
-                            <td data-label="{{ t("skuColName", "名称") }}">{{ sku.Name }}</td>
-                            <td data-label="{{ t("skuColSpec", "规格") }}">{{ sku.SpecValue }}</td>
-                            <td data-label="{{ t("ovColAvail", "可售") }}">{{ sku.Available }}</td>
+                        <tr x-for="sku in .SKUCatalog">
+                            <td class="col-check"><input type="checkbox" name="skuCodes" :value="sku.SKUCode" t:aria-label="uiBulkSelectRow|选择该行"></td>
+                            <td t:data-label="skuColCode|SKU 编码"><code>{{ sku.SKUCode }}</code></td>
+                            <td t:data-label="skuColName|名称">{{ sku.Name }}</td>
+                            <td t:data-label="skuColSpec|规格">{{ sku.SpecValue }}</td>
+                            <td t:data-label="ovColAvail|可售">{{ sku.Available }}</td>
                         </tr>
-                        {{end}}
                         </tbody>
                     </table>
                 </div>
@@ -695,39 +669,37 @@
     {{end}}
 
 </div>
-{{if canVariantGenerate}}{{if len(p.Attributes) > 0}}
-<dialog class="wb-modal variant-gen-dialog" data-variant-gen-dialog aria-labelledby="variant-gen-dialog-title">
+{{if canVariantGenerate}}<dialog x-if="len(p.Attributes) > 0" class="wb-modal variant-gen-dialog" data-variant-gen-dialog aria-labelledby="variant-gen-dialog-title">
     <div class="wb-modal-inner">
         <div class="wb-modal-head">
-            <span id="variant-gen-dialog-title">{{ t("pComboModeTitle", "已有变体数据，如何生成？") }}</span>
-            <button type="button" class="wb-modal-x" data-gen-mode="cancel" aria-label="{{ t("uiActClose", "关闭") }}">×</button>
+            <span id="variant-gen-dialog-title" t="pComboModeTitle">已有变体数据，如何生成？</span>
+            <button type="button" class="wb-modal-x" data-gen-mode="cancel" t:aria-label="uiActClose|关闭">×</button>
         </div>
         <div class="wb-modal-body">
-            <p class="variant-gen-desc">{{ t("pComboModeDesc", "选择本次生成对当前变体清单的处理方式。修改仅在页面内生效，点击「保存变体清单」后才会写入数据库。") }}</p>
+            <p class="variant-gen-desc" t="pComboModeDesc">选择本次生成对当前变体清单的处理方式。修改仅在页面内生效，点击「保存变体清单」后才会写入数据库。</p>
             <div class="variant-gen-options">
                 <button type="button" class="variant-gen-option variant-gen-option--primary" data-gen-mode="sync">
                     <span class="variant-gen-option-title">
-                        <span>{{ t("pComboModeSync", "同步当前勾选（推荐）") }}</span>
+                        <span t="pComboModeSync">同步当前勾选（推荐）</span>
                         {{badge("info", t("pComboModeRec", "推荐"))}}
                     </span>
-                    <span class="variant-gen-option-sub">{{ t("pCmbSyncSub", "保留已匹配的变体及价格、SKU、图片，移除不在勾选范围的旧行，并补全缺失组合。") }}</span>
+                    <span class="variant-gen-option-sub" t="pCmbSyncSub">保留已匹配的变体及价格、SKU、图片，移除不在勾选范围的旧行，并补全缺失组合。</span>
                 </button>
                 <button type="button" class="variant-gen-option" data-gen-mode="append">
-                    <span class="variant-gen-option-title">{{ t("pCmbAppend", "保留全部已有，仅补全缺失") }}</span>
-                    <span class="variant-gen-option-sub">{{ t("pCmbAppendSub", "不删除任何现有变体，只把当前勾选里还没有的新组合追加到列表末尾。") }}</span>
+                    <span class="variant-gen-option-title" t="pCmbAppend">保留全部已有，仅补全缺失</span>
+                    <span class="variant-gen-option-sub" t="pCmbAppendSub">不删除任何现有变体，只把当前勾选里还没有的新组合追加到列表末尾。</span>
                 </button>
                 <button type="button" class="variant-gen-option variant-gen-option--danger" data-gen-mode="reset">
-                    <span class="variant-gen-option-title">{{ t("pComboModeReset", "清空全部并重新生成") }}</span>
-                    <span class="variant-gen-option-sub">{{ t("pCmbResetSub", "移除当前清单里的全部旧行，按当前勾选重新生成（保存前刷新页面可放弃）。") }}</span>
+                    <span class="variant-gen-option-title" t="pComboModeReset">清空全部并重新生成</span>
+                    <span class="variant-gen-option-sub" t="pCmbResetSub">移除当前清单里的全部旧行，按当前勾选重新生成（保存前刷新页面可放弃）。</span>
                 </button>
             </div>
         </div>
         <div class="wb-modal-foot">
-            <button type="button" class="btn" data-gen-mode="cancel">{{ t("uiActCancel", "取消") }}</button>
+            <button type="button" class="btn" data-gen-mode="cancel" t="uiActCancel">取消</button>
         </div>
     </div>
-</dialog>
-{{end}}{{end}}
+</dialog>{{end}}
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
 <script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>

@@ -2,7 +2,9 @@ package templates
 
 import (
 	"fmt"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
@@ -107,7 +109,7 @@ func TestGroupDProductsPageRenders(t *testing.T) {
 	data := productCatalogData(map[string]any{
 		"SelectedProject": "pr1", "Err": "",
 		"Projects":         groupDProjects(),
-		"WarehouseOptions": []map[string]any{{"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true}},
+		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓", Code: "SZ", IsDefault: true}},
 		"Products":         []*productdto.ProductResp{groupDProductRow()},
 	})
 
@@ -166,7 +168,7 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		"SelectedProject": "pr1", "Err": "",
 		"Projects": groupDProjects(),
 
-		"WarehouseOptions": []map[string]any{{"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true}},
+		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓", Code: "SZ", IsDefault: true}},
 		"ProductID":        "p1", "HasProduct": true, "Product": row,
 		"BackURL": "/admin/products?project=pr1",
 
@@ -219,12 +221,11 @@ func TestGroupDProductDetailPageRenders(t *testing.T) {
 	data := productCatalogData(map[string]any{
 		"SelectedProject": "pr1", "Err": "",
 		"Projects":         groupDProjects(),
-		"WarehouseOptions": []map[string]any{{"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true}},
+		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓", Code: "SZ", IsDefault: true}},
 		"ProductID":        "p1", "HasProduct": true, "Product": groupDProductRow(),
-		"BackURL":           "/admin/products?project=pr1",
-		"Templates":         []map[string]any{{"ID": "tpl1", "Name": "活动版式详情页", "DraftVersion": 1}},
-		"DefaultTemplateID": "tpl1",
-		"DetailPath":        "/products/p-one",
+		"BackURL":    "/admin/products?project=pr1",
+		"Detail":     productservice.MatchProductDetail(groupDProductRow(), "tpl1", "tpl1", []productcontract.DetailTemplateCandidateView{{ID: "tpl1", Name: "活动版式详情页"}}),
+		"DetailPath": "/products/p-one",
 		"TplPanel": map[string]any{
 			"Available": true,
 			"Bound":     map[string]any{"Exists": true, "InstanceID": "inst1", "TemplateID": "tpl1", "Status": "active", "URLPath": "/products/p-one", "RenderMode": "template"},
@@ -444,7 +445,7 @@ func TestGroupDEnglishSwitch(t *testing.T) {
 	products := productCatalogData(map[string]any{
 		"SelectedProject": "pr1", "Err": "",
 		"Projects":         groupDProjects(),
-		"WarehouseOptions": []map[string]any{{"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true}},
+		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓", Code: "SZ", IsDefault: true}},
 		"Products":         []*productdto.ProductResp{groupDProductRow()},
 	})
 	products["t"] = enT
@@ -473,7 +474,7 @@ func TestGroupDEnglishSwitch(t *testing.T) {
 	detail := productCatalogData(map[string]any{
 		"SelectedProject": "pr1", "Err": "",
 		"Projects":         groupDProjects(),
-		"WarehouseOptions": []map[string]any{{"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true}},
+		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓", Code: "SZ", IsDefault: true}},
 		"ProductID":        "p1", "HasProduct": true, "Product": groupDProductRow(),
 		"BackURL": "/admin/products?project=pr1",
 	})

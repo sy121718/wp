@@ -81,7 +81,7 @@ func TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains(t *testing.T) {
 					"Brands":           []any{},
 					"TagOptions":       []any{},
 					"Tags":             []any{},
-					"Result":           map[string]any{"Items": []any{}, "Total": 0, "Page": 1, "Size": 20},
+					"Result":           map[string]any{"Items": []any{}, "HasAttrFilter": false, "HasFilter": false},
 					"Rows":             []any{},
 					"Total":            0,
 					"MineOnly":         false,

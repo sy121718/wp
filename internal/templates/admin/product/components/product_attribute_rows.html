@@ -2,25 +2,23 @@
 <div data-attribute-values>
 <div data-attribute-value-list>
 {{block productAttributeRows(values=(isset(.Values) ? .Values : nil))}}
-{{if isset(values)}}{{range _, value := values}}
-<div class="attr-value-row" data-attribute-value-row>
-<input data-attribute-field="id" type="hidden" value="{{value.ID}}">
-<input data-attribute-field="key" class="form-input" value="{{value.Key}}" aria-label="{{t("attrKeyCol", "标识")}}">
-<input data-attribute-field="label" class="form-input" value="{{value.Label}}" required aria-label="{{t("attrValueLabel", "显示名")}}">
-<input class="form-input" data-attribute-field="sort" type="number" :value='value.Sort' :aria-label='t("attrValsSort", "排序")'>
-<label><input data-attribute-field="enabled" type="checkbox" {{if value.Enabled}}checked{{end}}> {{t("attrValsOn", "启用")}}</label>
-<button type="button" class="btn btn-sm" data-attribute-remove>{{t("uiActDel", "删除")}}</button>
-</div>
-{{end}}{{end}}
+{{if isset(values)}}<div x-for="value in values" class="attr-value-row" data-attribute-value-row>
+<input data-attribute-field="id" type="hidden" :value="value.ID">
+<input data-attribute-field="key" class="form-input" :value="value.Key" t:aria-label="attrKeyCol|标识">
+<input data-attribute-field="label" class="form-input" :value="value.Label" required t:aria-label="attrValueLabel|显示名">
+<input class="form-input" data-attribute-field="sort" type="number" :value='value.Sort' t:aria-label="attrValsSort|排序">
+<label><input data-attribute-field="enabled" type="checkbox" :checked="value.Enabled"> {{t("attrValsOn", "启用")}}</label>
+<button type="button" class="btn btn-sm" data-attribute-remove t="uiActDel">删除</button>
+</div>{{end}}
 </div>
 <div data-attribute-prototype hidden>
 <div class="attr-value-row" data-attribute-prototype-row>
 <input data-attribute-field="id" type="hidden" value="">
-<input data-attribute-field="key" class="form-input" value="" aria-label="{{t("attrKeyCol", "标识")}}">
-<input data-attribute-field="label" class="form-input" value="" aria-label="{{t("attrValueLabel", "显示名")}}">
-<input class="form-input" data-attribute-field="sort" type="number" value="0" :aria-label='t("attrValsSort", "排序")'>
+<input data-attribute-field="key" class="form-input" value="" t:aria-label="attrKeyCol|标识">
+<input data-attribute-field="label" class="form-input" value="" t:aria-label="attrValueLabel|显示名">
+<input class="form-input" data-attribute-field="sort" type="number" value="0" t:aria-label="attrValsSort|排序">
 <label><input data-attribute-field="enabled" type="checkbox" checked> {{t("attrValsOn", "启用")}}</label>
-<button type="button" class="btn btn-sm" data-attribute-remove>{{t("uiActDel", "删除")}}</button>
+<button type="button" class="btn btn-sm" data-attribute-remove t="uiActDel">删除</button>
 </div>
 </div>
 <button type="button" class="btn btn-sm" data-attribute-add>+ {{t("attrValsAdd", "添加值")}}</button>

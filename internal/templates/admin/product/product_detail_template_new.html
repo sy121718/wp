@@ -16,16 +16,14 @@
         </div>
     </header>
 
-    <form x-write method="post" id="detail-template-create-form" action="/api/product/detail-template/create" :cancelHref='cancelHref' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNamedNew", "新建命名模板")' :allowed="true">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="productId" value="{{.Product.ID}}">
+    <form x-write method="post" id="detail-template-create-form" action="/api/product/detail-template/create" :cancelHref='cancelHref' t:cancelLabel="uiActCancel|取消" t:saveLabel="tplNamedNew|新建命名模板" :allowed="true">
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="productId" :value=".Product.ID">
 
         <div class="form-grid">
-            <input x-field :label='t("tplNameLabel", "新模板名")' class="form-input" type="text" id="detail-template-name" name="name" :placeholder='t("tplNamePh", "新模板名（例如：夏季活动详情页）")' required>
-            <select x-field :label='t("tplCopyFrom", "复制自")' class="form-select" id="detail-template-copy" name="copyFrom" aria-label="{{ t("tplCopyFrom", "复制自") }}">
-                {{range _, tpl := .Templates}}
-                <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
-                {{end}}
+            <input x-field t:label="tplNameLabel|新模板名" class="form-input" type="text" id="detail-template-name" name="name" t:placeholder="tplNamePh|新模板名（例如：夏季活动详情页）" required>
+            <select x-field t:label="tplCopyFrom|复制自" class="form-select" id="detail-template-copy" name="copyFrom" t:aria-label="tplCopyFrom|复制自">
+                <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == defaultID">{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
             </select>
         </div>
 

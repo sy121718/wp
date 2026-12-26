@@ -19,9 +19,9 @@
 <div class="stack">
     <section x-list-filter>
         <form method="get" action="/admin/product-attributes" class="filter-fields" data-auto-filter>
-            <input type="hidden" name="project" value="{{selectedProject}}">
-            <input x-search type="search" class="form-input" id="attributes-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("attrFltKw", "名称 / 标识")' :label='t("uiFieldKw", "关键词")'>
-            <select x-segmented name="variation" :label='t("attrVar", "变体")' :ariaLabel='t("attrVar", "变体")'>
+            <input type="hidden" name="project" :value="selectedProject">
+            <input x-search type="search" class="form-input" id="attributes-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="attrFltKw|名称 / 标识" t:label="uiFieldKw|关键词">
+            <select x-segmented name="variation" t:label="attrVar|变体" t:ariaLabel="attrVar|变体">
                 <option value="" t="uiFltOptAll" :selected='(fVariation == "")'>（全部）</option>
                 <option value="1" t="attrIsVar" :selected='(fVariation == "1")'>参与变体</option>
                 <option value="0" t="attrNoVar" :selected='(fVariation == "0")'>不参与变体</option>
@@ -35,9 +35,7 @@
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-attributes">
                 <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="attributes-project" name="project" data-auto-submit>
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             </form>
             {{end}}
@@ -49,18 +47,18 @@
         </template>
 
             <form data-write data-dirty-guard method="post" action="/api/product/attribute/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
-                <p class="form-hint" data-bulk-none="{{t("attrBulkNoneSel", "没有勾选任何属性组，列表未改动。")}}" role="status" hidden></p>
+                <p class="form-hint" t:data-bulk-none="attrBulkNoneSel|没有勾选任何属性组，列表未改动。" role="status" hidden></p>
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 {{if canBulk && len(.Result.Items) > 0}}
                 <div x-bulk-bar>
-                    <button x-bulk-btn type="submit" :confirm='t("attrBulkConfirm", "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。")' class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
+                    <button x-bulk-btn type="submit" t:confirm="attrBulkConfirm|删除选中的属性组及其全部属性值？任一属性组被商品引用时，整批都不会删除。" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
                 </div>
                 {{end}}
 
-                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("attrActions", "操作")' :ariaLabel='t("attrListTitle", "属性组列表")'>
+                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="attrActions|操作" t:ariaLabel="attrListTitle|属性组列表">
 <template x-slot="head">
     <th t="attrName">属性组</th>
     <th t="attrKeyCol">标识</th>
@@ -72,39 +70,37 @@
                         <tr><td x-empty-cell>
                             <div x-empty>
                                 {{if .Query.Keyword != "" || .Query.Variation != ""}}
-                                <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
+                                <p class="empty-title" t="attrNoMatches">没有匹配的属性组</p>
                                 <div class="empty-actions">
-                                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
+                                    <a class="btn btn-sm btn-ghost" :href="baseHref" t="uiFltReset">重置</a>
                                 </div>
                                 {{else}}
-                                <p class="empty-title">{{ t("attrEmptyTitle", "还没有属性组") }}</p>
+                                <p class="empty-title" t="attrEmptyTitle">还没有属性组</p>
                                 {{end}}
                             </div>
                         </td></tr>
                         {{else}}
-                        {{range _, a := .Result.Items}}
-                        <tr>
+                        <tr x-for="a in .Result.Items">
                             <td x-row-check :value='a.ID'></td>
-                            <td data-label="{{ t("attrName", "属性组") }}"><strong>{{a.Name}}</strong></td>
-                            <td data-label="{{ t("attrKeyCol", "标识") }}">{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                            <td data-label="{{ t("attrVar", "变体") }}">
+                            <td t:data-label="attrName|属性组"><strong>{{a.Name}}</strong></td>
+                            <td t:data-label="attrKeyCol|标识">{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            <td t:data-label="attrVar|变体">
                                 {{if a.IsVariation}}
                                 {{badge("info", t("attrIsVar", "参与变体"))}}
                                 {{else}}
                                 {{badge("mute", t("attrNoVar", "不参与变体"))}}
                                 {{end}}
                             </td>
-                            <td data-label="{{ t("attrValuesCol", "属性值") }}">{{a.ValueCount}}</td>
+                            <td t:data-label="attrValuesCol|属性值">{{a.ValueCount}}</td>
                             <td x-row-actions>
                                 {{if canUpdate}}
-                                <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
+                                <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}" t="uiActEdit">编辑</a>
                                 {{end}}
                                 {{if canDelete}}
-                                <button data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
+                                <button data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
                                 {{end}}
                             </td>
                         </tr>
-                        {{end}}
                         {{end}}
                         </table>
             </form>
@@ -115,11 +111,11 @@
         {{range _, a := .Result.Items}}
         {{if canDelete}}
         <form data-write data-dirty-guard method="post" action="/api/product/attribute/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
-              data-msg-ok="{{ t("attrListDeleted", "属性组已删除。") }}"
-              data-msg-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}"
-              data-confirm="{{ t("attrDelConfirm", "删除该属性组及其全部属性值？被商品引用时会拒绝删除。") }}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{a.ID}}">
+              t:data-msg-ok="attrListDeleted|属性组已删除。"
+              t:data-msg-failed="uiInternalErr|系统内部错误，请稍后重试"
+              t:data-confirm="attrDelConfirm|删除该属性组及其全部属性值？被商品引用时会拒绝删除。">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="a.ID">
             <div data-write-result></div>
         </form>
         {{end}}

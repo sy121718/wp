@@ -12,7 +12,6 @@
     {{base = route("admin.product.mine")}}
     {{reset = route("admin.product.mine", "project", selectedProject)}}
 {{end}}
-{{warehouseOptions := .WarehouseOptions}}
 {{fKeyword := .Query.Keyword}}
 {{fStatuses := .Query.Statuses}}
 {{fCategories := .Query.CategoryIDs}}
@@ -20,8 +19,6 @@
 {{fTags := .Query.TagIDs}}
 {{fAttrKey := .Query.AttrKey}}
 {{fAttrValue := .Query.AttrValue}}
-{{hasAttrFilter := (fAttrKey != "" && fAttrValue != "")}}
-{{hasActiveFilter := (fKeyword != "" || len(fStatuses) > 0 || len(fCategories) > 0 || len(fBrands) > 0 || len(fTags) > 0 || hasAttrFilter)}}
 {{canCreate := canAccess("/api/product/create", "POST")}}
 {{canDelete := canAccess("/api/product/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/product/bulk-delete", "POST")}}
@@ -31,37 +28,37 @@
 {{hasActions := canUpdate || canDelete}}
 <div class="stack">
     <section x-list-filter>
-    <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
-        <input type="hidden" name="project" value="{{selectedProject}}">
+    <form method="get" :action="base" class="filter-fields" data-auto-filter>
+        <input type="hidden" name="project" :value="selectedProject">
         {* 属性筛选来自概览页的带参跳转：保留在其它筛选条件里，清除走筛选条的重置。 *}
-        {{if hasAttrFilter}}
-        <input type="hidden" name="attrKey" value="{{fAttrKey}}" data-filter-label="{{ t("pAttrFilterOn", "已按属性筛选") }}" data-filter-clear-pair='input[name="attrValue"]'>
-        <input type="hidden" name="attrValue" value="{{fAttrValue}}">
+        {{if .Result.HasAttrFilter}}
+        <input type="hidden" name="attrKey" :value="fAttrKey" t:data-filter-label="pAttrFilterOn|已按属性筛选" data-filter-clear-pair='input[name="attrValue"]'>
+        <input type="hidden" name="attrValue" :value="fAttrValue">
         {{end}}
-        <input x-search type="search" class="form-input" id="products-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
-        <select x-multiselect multiple name="status" id="products-filter-status" :label='t("pStatus", "状态")' :placeholder='t("pStatusAll", "全部状态")'>
+        <input x-search type="search" class="form-input" id="products-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="pKw|商品名称" t:label="uiFieldKw|关键词">
+        <select x-multiselect multiple name="status" id="products-filter-status" t:label="pStatus|状态" t:placeholder="pStatusAll|全部状态">
             <option value="draft" t="pStatusDraft" :selected='has(fStatuses, "draft")'>草稿</option>
             <option value="published" t="pStatusLive" :selected='has(fStatuses, "published")'>已上架</option>
             <option value="archived" t="pStatusArchived" :selected='has(fStatuses, "archived")'>已下架</option>
         </select>
-        <select x-multiselect multiple name="categoryId" id="products-filter-category" :label='t("pCats", "分类")' :placeholder='t("pCatAll", "全部分类")'>
+        <select x-multiselect multiple name="categoryId" id="products-filter-category" t:label="pCats|分类" t:placeholder="pCatAll|全部分类">
             {{range _, c := .Categories}}
             <option :value="c.ID" :selected="has(fCategories, c.ID)">{{c.Name}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="brandId" id="products-filter-brand" :label='t("pBrand", "品牌")' :placeholder='t("pBrandAll", "全部品牌")'>
+        <select x-multiselect multiple name="brandId" id="products-filter-brand" t:label="pBrand|品牌" t:placeholder="pBrandAll|全部品牌">
             {{range _, b := .Brands}}
             <option :value="b.ID" :selected="has(fBrands, b.ID)">{{b.Name}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="tagId" id="products-filter-tag" :label='t("pTagsTitle", "标签")' :placeholder='t("pTagAll", "全部标签")'>
+        <select x-multiselect multiple name="tagId" id="products-filter-tag" t:label="pTagsTitle|标签" t:placeholder="pTagAll|全部标签">
             {{range _, g := .Tags}}
             <option :value="g.ID" :selected="has(fTags, g.ID)">{{g.Name}}</option>
             {{end}}
         </select>
-        <a x-filter-reset :href="reset" :active="hasActiveFilter"></a>
+        <a x-filter-reset :href="reset" :active=".Result.HasFilter"></a>
     </form>
-    {{if hasAttrFilter}}
+    {{if .Result.HasAttrFilter}}
     <p class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
     {{end}}
     </section>
@@ -69,11 +66,9 @@
     <section x-list-card>
     <template x-slot="actions">
         {{if len(.Scope.Projects) > 1}}
-        <form class="page-context" method="get" action="{{ safeURL((base)) }}">
+        <form class="page-context" method="get" :action="base">
             <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit>
-                {{range _, p := .Scope.Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         </form>
         {{end}}
@@ -110,35 +105,35 @@
            把勾选行一起带上（与优惠码批量启停同一套做法）。 *}
         <form method="post" id="products-ids" data-list-bulk>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
             {{if canBulk && len(.Result.Items) > 0}}
             <div x-bulk-bar>
                 {{if canUpdate}}
-                <select class="form-select" name="categoryIds" form="products-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
-                    <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
+                <select class="form-select" name="categoryIds" form="products-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
+                    <option value="" t="pBulkCatClear">清空分类</option>
                     {{range _, c := .Categories}}
-                    <option value="{{c.ID}}">{{c.Name}}</option>
+                    <option :value="c.ID">{{c.Name}}</option>
                     {{end}}
                 </select>
                 <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-up"
-                        :confirm='t("pBulkPubAsk", "上架选中的商品？未配置 SKU 的会被拒绝。")' t="pBulkPub">批量上架</button>
+                        t:confirm="pBulkPubAsk|上架选中的商品？未配置 SKU 的会被拒绝。" t="pBulkPub">批量上架</button>
                 <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-down"
-                        :confirm='t("pBulkArchAsk", "下架选中的商品？")' t="pBulkArch">批量下架</button>
+                        t:confirm="pBulkArchAsk|下架选中的商品？" t="pBulkArch">批量下架</button>
                 <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-cat"
-                        :confirm='t("pBulkCatAsk", "把选中的商品改成上面选中的分类？")' t="pBulkCat">批量改分类</button>
+                        t:confirm="pBulkCatAsk|把选中的商品改成上面选中的分类？" t="pBulkCat">批量改分类</button>
                 {{end}}
                 {{if canBulkDelete}}
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-danger"
                         form="products-bulk-del"
-                        :confirm='t("pBulkDelConfirm", "删除选中的商品及其全部变体？")' data-confirm-danger t="uiBulkDel">批量删除</button>
+                        t:confirm="pBulkDelConfirm|删除选中的商品及其全部变体？" data-confirm-danger t="uiBulkDel">批量删除</button>
                 {{end}}
             </div>
             {{end}}
             <div id="products-bulk-result" data-write-result role="status"></div>
-        <table x-table class="data-table data-table-wide" key="products" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pActions", "操作")' :ariaLabel='t("pListTitle", "商品列表")'>
+        <table x-table class="data-table data-table-wide" key="products" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pActions|操作" t:ariaLabel="pListTitle|商品列表">
 <template x-slot="head">
     <th data-col-key="name" t="pNameCol">商品</th>
     <th data-col-key="status" t="pStatus">状态</th>
@@ -157,10 +152,10 @@
                 {{if len(.Result.Items) == 0}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        {{if hasActiveFilter}}
-                        <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
+                        {{if .Result.HasFilter}}
+                        <p class="empty-title" t="pNoMatchesTitle">没有符合条件的商品</p>
                         {{else}}
-                        <p class="empty-title">{{ t("pListEmptyTitle", "还没有商品") }}</p>
+                        <p class="empty-title" t="pListEmptyTitle">还没有商品</p>
                         {{if canCreate}}
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
@@ -174,7 +169,7 @@
                 <tr>
                     <td x-row-check :value='p.ID'></td>
                     {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
-                    <td data-label="{{ t("pNameCol", "商品") }}">
+                    <td t:data-label="pNameCol|商品">
                         <div class="list-row-media">
                             <span x-thumb :src='pThumb' :alt='p.Name'></span>
                             <div class="list-row-media-body">
@@ -182,14 +177,14 @@
                             </div>
                         </div>
                     </td>
-                    <td data-label="{{ t("pStatus", "状态") }}">
+                    <td t:data-label="pStatus|状态">
                         {{statusTone := "mute"}}{{statusLabel := p.Status}}
                         {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
                         {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
                         {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
                         {{badge(statusTone, statusLabel)}}
                     </td>
-                    <td data-label="{{ t("pVars", "变体数") }}" class="peek-cell">
+                    <td t:data-label="pVars|变体数" class="peek-cell">
                         {{if p.ProductType == "bundle"}}{{badge("info", t("pTypeBundle", "套装"))}}{{end}}
                         {{if len(p.Variants) > 0}}
                         <span class="peek-host" data-wb-hover="pin">
@@ -197,9 +192,9 @@
                             <template class="wb-hover-panel">
                                 <div class="peek-panel peek-panel--variants">
                                     <div class="peek-head">
-                                        <span class="peek-title">{{ t("pVars", "变体数") }}</span>
+                                        <span class="peek-title" t="pVars">变体数</span>
                                         <span class="peek-count">{{p.VariantCount}}</span>
-                                        <button type="button" class="peek-close" data-wb-hover-close :aria-label='t("uiActClose", "关闭")'>×</button>
+                                        <button type="button" class="peek-close" data-wb-hover-close t:aria-label="uiActClose|关闭">×</button>
                                     </div>
                                     <ul class="peek-list">
                                         {{range idx, v := p.Variants}}
@@ -228,40 +223,36 @@
                                 </div>
                             </template>
                         </span>
-                        {{else if p.ProductType == "simple"}}<span class="text-mute">{{ t("pTypeSimple", "简单商品") }}</span>{{else}}<span class="text-num">{{p.VariantCount}}</span>{{end}}
+                        {{else if p.ProductType == "simple"}}<span class="text-mute" t="pTypeSimple">简单商品</span>{{else}}<span class="text-num">{{p.VariantCount}}</span>{{end}}
                         {{if p.SKUUnconfigured}} {{badge("warning", t("pNoSkuWarn", "未配置 SKU"))}}{{end}}
                     </td>
-                    <td data-label="{{ t("pAvailCol", "合计可售") }}" class="text-num">{{p.AvailableTotal}}</td>
-                    <td data-label="{{ t("pPriceRange", "价格区间") }}" class="text-num">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
-                    <td data-label="{{ t("pStock", "库存") }}" class="peek-cell">
+                    <td t:data-label="pAvailCol|合计可售" class="text-num">{{p.AvailableTotal}}</td>
+                    <td t:data-label="pPriceRange|价格区间" class="text-num">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
+                    <td t:data-label="pStock|库存" class="peek-cell">
                         {{if p.StockUnknown}}
                         {{badge("warning", t("pStockUnknown", "库存读取失败"))}}
                         {{else}}
                         <span class="peek-host" data-wb-hover="pin">
-                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='t("pStock", "库存")'>
-                                {{if p.StockState == "infinite"}}{{t("pStockInf", "∞ 无限")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}<span class="text-mute">{{t("pStockNone", "未入库")}}</span>{{end}}
+                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" t:aria-label="pStock|库存">
+                                {{if p.StockState == "infinite"}}{{t("pStockInf", "∞ 无限")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}<span class="text-mute" t="pStockNone">未入库</span>{{end}}
                             </button>
                             <template class="wb-hover-panel">
                                 <div class="peek-panel peek-panel--stock">
                                     <div class="peek-head">
-                                        <span class="peek-title">{{ t("pStock", "库存") }}</span>
+                                        <span class="peek-title" t="pStock">库存</span>
                                         <span class="peek-count">{{if p.StockState == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}{{t("pStockNone", "未入库")}}{{end}}</span>
-                                        <button type="button" class="peek-close" data-wb-hover-close :aria-label='t("uiActClose", "关闭")'>×</button>
+                                        <button type="button" class="peek-close" data-wb-hover-close t:aria-label="uiActClose|关闭">×</button>
                                     </div>
                                     <ul class="peek-list">
-                                    {{range _, w := warehouseOptions}}
-                                        {{state := "none"}}{{quantity := 0}}
-                                        {{range _, stock := p.StockWarehouses}}{{if stock.WarehouseID == w.ID}}{{state = stock.State}}{{quantity = stock.Quantity}}{{end}}{{end}}
-                                        <li class="peek-row">
+                                        <li x-for="w in p.Warehouses" class="peek-row">
                                             <span class="peek-label">
                                                 <span class="peek-primary">{{w.Name}}</span>
                                                 <span class="peek-sub text-mono">{{w.Code}}</span>
                                             </span>
-                                            <span class="peek-qty{{if state == "none"}} is-zero{{end}}">
-                                                {{if state == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if state == "tracked"}}{{quantity}}{{else}}{{t("pStockNone", "未入库")}}{{end}}
+                                            <span class="peek-qty{{if w.State == "none"}} is-zero{{end}}">
+                                                {{if w.State == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if w.State == "tracked"}}{{w.Quantity}}{{else}}{{t("pStockNone", "未入库")}}{{end}}
                                             </span>
                                         </li>
-                                    {{end}}
                                     </ul>
                                 </div>
                             </template>
@@ -269,46 +260,42 @@
                         {{end}}
                     </td>
 
-                    {{categoryName := ""}}{{categoryCount := 0}}
-                    {{range _, c := .Categories}}
-                        {{range _, id := p.CategoryIDs}}
-                            {{if c.ID == id}}
-                                {{categoryCount = categoryCount + 1}}
-                                {{if categoryName == "" || c.ID == p.PrimaryCategoryID}}{{categoryName = c.Name}}{{end}}
-                            {{end}}
-                        {{end}}
-                    {{end}}
                     <td t:data-label="pCats|分类">
-                        {{if categoryName != ""}}
-                            {{categoryName}}
-                            {{if categoryCount > 1}} {{badge("mute", sprintf("+%v", categoryCount - 1))}}{{end}}
+                        {{if p.CategoryName != ""}}
+                            {{p.CategoryName}}
+                            {{if p.AdditionalCategories > 0}}{{badge("mute", sprintf("+%v", p.AdditionalCategories))}}{{end}}
                         {{else}}
                             —
                         {{end}}
                     </td>
-                    {{brandName := ""}}{{range _, b := .Brands}}{{if b.ID == p.BrandID}}{{brandName = b.Name}}{{end}}{{end}}
-                    <td t:data-label="pBrand|品牌">{{if brandName != ""}}{{brandName}}{{else}}—{{end}}</td>
+                    <td t:data-label="pBrand|品牌">{{p.BrandName != "" ? p.BrandName : "—"}}</td>
                     <td t:data-label="pTagsTitle|标签">
-                        {{if len(p.TagIDs) > 3}}{{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}{{else}}{{tagCount := 0}}{{range _, tag := .Tags}}{{range _, id := p.TagIDs}}{{if tag.ID == id}}{{if tagCount > 0}}、{{end}}{{tag.Name}}{{tagCount = tagCount + 1}}{{end}}{{end}}{{end}}{{if tagCount == 0}}—{{end}}{{end}}
+                        {{if len(p.TagIDs) > 3}}
+                            {{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}
+                        {{else if len(p.TagNames) > 0}}
+                            {{range i, name := p.TagNames}}{{if i > 0}}、{{end}}{{name}}{{end}}
+                        {{else}}
+                            —
+                        {{end}}
                     </td>
-                    <td data-label="{{ t("pRating", "评分") }}">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{else}}—{{end}}</td>
-                    <td data-label="{{ t("pRatingHeader", "评分数") }}">{{p.Rating.RatingCount}}</td>
-                    <td data-label="{{ t("pViewsCol", "浏览（30 天）") }}">{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
+                    <td t:data-label="pRating|评分">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{else}}—{{end}}</td>
+                    <td t:data-label="pRatingHeader|评分数">{{p.Rating.RatingCount}}</td>
+                    <td t:data-label="pViewsCol|浏览（30 天）">{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
 
                     <td x-row-actions>
                         {{if canUpdate}}
-                        <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
                         {{if p.Status == "published"}}
                         <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
-                                data-confirm="{{ t("pRowArchAsk", "下架该商品？") }}">{{ t("pRowArch", "下架") }}</button>
+                                t:data-confirm="pRowArchAsk|下架该商品？" t="pRowArch">下架</button>
                         {{else}}
                         <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
-                                data-confirm="{{ t("pRowPubAsk", "上架该商品？未配置 SKU 的会被拒绝。") }}">{{ t("pRowPub", "上架") }}</button>
+                                t:data-confirm="pRowPubAsk|上架该商品？未配置 SKU 的会被拒绝。" t="pRowPub">上架</button>
                         {{end}}
                         {{end}}
                         {{if canDelete}}
                         <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
-                                data-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}" data-confirm-danger>{{ t("uiActDel", "删除") }}</button>
+                                t:data-confirm="pRowDelConfirm|删除该商品及其全部变体？" data-confirm-danger t="uiActDel">删除</button>
                         {{end}}
                     </td>
                 </tr>
@@ -320,12 +307,12 @@
         {{if canUpdate}}
         <form id="products-bulk-up" data-write method="post" action="/admin/products/bulk-status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids" hidden>{{csrfField()}}<input type="hidden" name="status" value="published"></form>
         <form id="products-bulk-down" data-write method="post" action="/admin/products/bulk-status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids" hidden>{{csrfField()}}<input type="hidden" name="status" value="archived"></form>
-        <form id="products-bulk-cat" data-write method="post" action="/admin/products/bulk-category" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
+        <form id="products-bulk-cat" data-write method="post" action="/admin/products/bulk-category" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" hidden>{{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject"></form>
         {{end}}
         {{if canBulkDelete}}
         <form id="products-bulk-del" data-write method="post" action="/api/product/bulk-delete" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
             <div data-write-status role="alert" hidden></div>
         </form>
         {{end}}
@@ -341,8 +328,8 @@
         {{if canUpdate}}
         <form id="product-st-{{p.ID}}" data-write method="post" action="/admin/products/status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-reload class="hidden-form">
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{p.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="p.ID">
             {{if p.Status == "published"}}
             <input type="hidden" name="status" value="archived">
             {{else}}
@@ -354,8 +341,8 @@
         <form data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" method="post" action="/api/product/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{p.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="p.ID">
             <div data-write-result></div>
         </form>
         {{end}}

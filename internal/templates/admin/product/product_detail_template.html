@@ -40,32 +40,26 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
-            {{if len(.Scope.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/products/template">
-                <input type="hidden" name="product" value="{{.Product.ID}}">
+            <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/template">
+                <input type="hidden" name="product" :value=".Product.ID">
                 <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="detail-template-project" name="project" data-auto-submit>
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             </form>
-            {{end}}
         </div>
     </header>
 
-    {{if not .Available}}
-    <section class="card card-body">
+    <section x-if="not .Available" class="card card-body">
         <div x-alert tone="warning">{{ t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）") }}</div>
     </section>
-    {{end}}
 
     <p class="form-hint badge" role="status" hidden></p>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("tplPublishTitle", "发布详情") }}</h2>
+        <h2 class="card-title" t="tplPublishTitle">发布详情</h2>
         <dl class="kv">
             <div class="kv-item">
-                <dt>{{ t("pdPublishStatus", "发布状态") }}</dt>
+                <dt t="pdPublishStatus">发布状态</dt>
                 <dd>
                     {{if boundExists}}
                         {{if boundStatus == "active" || boundStatus == "published"}}
@@ -79,18 +73,18 @@
                 </dd>
             </div>
             <div class="kv-item">
-                <dt>{{ t("pdOnlineURL", "线上地址") }}</dt>
+                <dt t="pdOnlineURL">线上地址</dt>
                 <dd>
                     {{if boundExists}}
-                        {{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
-                        {{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
+                        {{if boundURL}}<a :href="boundURL" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
+                        {{else}}<span class="text-mute" t="pPubPathUnknown">线上路径未登记</span>{{end}}
                     {{else}}
                         <code>{{detailPath}}</code>
                     {{end}}
                 </dd>
             </div>
             <div class="kv-item">
-                <dt>{{ t("pdTplNow", "当前模板") }}</dt>
+                <dt t="pdTplNow">当前模板</dt>
                 <dd>
                     {{if boundName != ""}}{{boundName}}
                     {{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}
@@ -98,7 +92,7 @@
                 </dd>
             </div>
             <div class="kv-item">
-                <dt>{{ t("pdRenderMode", "渲染方式") }}</dt>
+                <dt t="pdRenderMode">渲染方式</dt>
                 <dd>
                     {{if boundExists}}
                         {{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}
@@ -110,94 +104,82 @@
             </div>
         </dl>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product") }}">{{ t("tplManageList", "管理模板") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product") }}" t="tplManageList">管理模板</a>
             {{if canCreateTemplate}}
             <a class="btn btn-ghost" href="{{ route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
             {{end}}
-            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
         </div>
     </section>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("tplActionsTitle", "发布动作") }}</h2>
+        <h2 class="card-title" t="tplActionsTitle">发布动作</h2>
         {{if boundExists}}
-        {{if canApply}}
-        <form data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form x-if="canApply" data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
-            <input type="hidden" name="productId" value="{{.Product.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+            <input type="hidden" name="productId" :value=".Product.ID">
             <label>{{ t("tplUseTpl", "使用模板") }}
-                <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
-                    {{range _, tpl := .Templates}}
-                    <option value="{{tpl.ID}}" {{if tpl.ID == boundID}}selected{{end}}>
+                <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板">
+                    <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == boundID">
                         {{if tpl.ID == defaultID}}
                             {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
                         {{else}}
                             {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
                         {{end}}
                     </option>
-                    {{end}}
                 </select>
             </label>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("tplApplySubmit", "切换模板并重新发布") }}</button>
+            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="tplApplySubmit">切换模板并重新发布</button>
         </form>
-        {{end}}
 
-        {{if canUpdateURL}}
-        <form data-write data-dirty-guard method="post" action="/api/product/detail-template/update-url" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form x-if="canUpdateURL" data-write data-dirty-guard method="post" action="/api/product/detail-template/update-url" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
-            <input type="hidden" name="productId" value="{{.Product.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+            <input type="hidden" name="productId" :value=".Product.ID">
             <label>{{ t("tplEditUrl", "改 URL") }}
                 <input class="form-input" type="text" name="newPath" :value='boundURL' required>
             </label>
-            <label class="checkbox"><input type="checkbox" name="withRedirect" value="1"{{if boundStatus == "active" || boundStatus == "published"}} checked{{end}}> {{ t("tplKeepRedirect", "旧链接 301") }}</label>
+            <label class="checkbox"><input type="checkbox" name="withRedirect" value="1" :checked='boundStatus == "active" || boundStatus == "published"'> {{ t("tplKeepRedirect", "旧链接 301") }}</label>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <button class="btn" type="submit" data-requires-js hidden disabled>{{ t("tplUrlSubmit", "改 URL") }}</button>
+            <button class="btn" type="submit" data-requires-js hidden disabled t="tplUrlSubmit">改 URL</button>
         </form>
-        {{end}}
         {{else}}
-        {{if canPublish}}
-        <form data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
+        <form x-if="canPublish" data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
             <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{if not hasSites}}{{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}{{end}}
-            <input type="hidden" name="productId" value="{{.Product.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            {{if not hasSites}}<input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">{{end}}
+            <input type="hidden" name="productId" :value=".Product.ID">
             <div class="form-inline">
                 {{if hasSites}}
                 <label>{{ t("siteFilterLabel", "站点") }}
-                    <select class="form-select" name="siteId" aria-label="{{ t("siteFilterLabel", "站点") }}" required>
-                        {{if selectedSiteID == ""}}<option value="">{{ t("siteSelectReq", "请选择站点") }}</option>{{end}}
-                        {{range _, s := .Sites}}
-                        <option value="{{s.ID}}" {{if s.ID == selectedSiteID}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
-                        {{end}}
+                    <select class="form-select" name="siteId" t:aria-label="siteFilterLabel|站点" required>
+                        <option x-if='selectedSiteID == ""' value="" t="siteSelectReq">请选择站点</option>
+                        <option x-for="s in .Sites" :value="s.ID" :selected="s.ID == selectedSiteID">{{s.Name}} ({{s.Code}})</option>
                     </select>
                 </label>
                 {{end}}
                 <label>{{ t("tplUseTpl", "使用模板") }}
-                    <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
-                        {{range _, tpl := .Templates}}
-                        <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>
+                    <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板">
+                        <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == defaultID">
                             {{if tpl.ID == defaultID}}
                                 {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
                             {{else}}
                                 {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
                             {{end}}
                         </option>
-                        {{end}}
                     </select>
                 </label>
                 <input type="text" class="form-input" name="urlPath" placeholder="{{t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", detailPath))}}">
             </div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="action-row">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("tplPubSubmit", "发布详情页") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="tplPubSubmit">发布详情页</button>
             </div>
         </form>
-        {{end}}
         {{end}}
     </section>
 </div>

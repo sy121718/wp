@@ -3,6 +3,7 @@ package templates
 import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 )
@@ -30,7 +31,7 @@ func productCatalogData(extra map[string]any) map[string]any {
 		"canAccess": func(string, ...string) bool { return true },
 		"Scope":     &productcontract.CatalogScope{ProjectID: "pr1", Projects: []projectdto.ProjectResp{{ID: "pr1", Name: "站点"}}},
 		"Query":     &productdto.ProductListPageReq{}, "req_path": "/admin/products?project=pr1",
-		"Result":  &productdto.ProductListResp{Items: []*productdto.ProductResp{p}, Total: 1, Page: 1, Size: 20},
+		"Detail":  productservice.MatchProductDetail(p, "", "", nil),
 		"Product": p, "Categories": p.Categories, "Brands": []*productdto.BrandResp{p.Brand}, "Tags": p.Tags, "Attributes": p.Attributes,
 		"WarehouseOptions":    []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓"}},
 		"WarehouseSKUOptions": []productdto.WarehouseSKUGroupResp{}, "TemplateCatalog": &productdto.EntityTemplateCatalogResp{},
@@ -45,8 +46,11 @@ func productCatalogData(extra map[string]any) map[string]any {
 		data[k] = v
 	}
 
-	if rows, ok := extra["Products"].([]*productdto.ProductResp); ok {
-		data["Result"] = &productdto.ProductListResp{Items: rows, Total: int64(len(rows)), Page: 1, Size: 20}
+	rows, ok := extra["Products"].([]*productdto.ProductResp)
+	if !ok {
+		rows = []*productdto.ProductResp{p}
 	}
+	warehouses, _ := data["WarehouseOptions"].([]productdto.WarehouseOptionResp)
+	data["Result"] = productservice.MatchCatalog(&productdto.ProductListResp{Items: rows}, &productdto.ListReq{}, p.Categories, []*productdto.BrandResp{p.Brand}, p.Tags, warehouses)
 	return data
 }

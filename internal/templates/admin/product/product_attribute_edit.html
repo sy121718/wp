@@ -12,11 +12,11 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            {{if a.Key != ""}}<code>{{a.Key}}</code>{{end}}
+            <code x-if='a.Key != ""'>{{a.Key}}</code>
             {{if a.IsVariation}}{{badge("info", t("attrIsVar", "参与变体"))}}{{else}}{{badge("mute", t("attrNoVar", "不参与变体"))}}{{end}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -24,11 +24,9 @@
         {{yield productAttributeGroupForm(drawer=false, cancelHref=cancel)}}
     </section>
 
-    {{if canValues}}
-    <section class="card card-body">
-        <h2 class="card-title mb-lg">{{ t("attrValuesCol", "属性值") }}</h2>
+    <section x-if="canValues" class="card card-body">
+        <h2 class="card-title mb-lg" t="attrValuesCol">属性值</h2>
         {{yield productAttributeValuesForm(entity=a, project=selectedProject)}}
     </section>
-    {{end}}
 </div>
 {{end}}

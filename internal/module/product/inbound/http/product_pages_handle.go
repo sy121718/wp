@@ -48,9 +48,7 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Data, error
 			return nil, err
 		}
 	}
-	listReq := &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Statuses: req.Statuses,
-		CategoryIDs: req.CategoryIDs, BrandIDs: req.BrandIDs, TagIDs: req.TagIDs,
-		AttrKey: req.AttrKey, AttrValue: req.AttrValue, Page: req.Page, Size: 20, IDs: ids}
+	listReq := productservice.CatalogQuery(scope.ProjectID, req, ids)
 	result, err := h.svc.QueryProducts(ctx, listReq)
 	if err != nil {
 		return nil, err
@@ -72,8 +70,8 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Data, error
 		return nil, err
 	}
 	return web.Data{"Scope": scope, "Query": req,
-		"Result": result, "Categories": categories, "Brands": brands,
-		"Tags": tags, "WarehouseOptions": warehouses,
+		"Result": productservice.MatchCatalog(result, listReq, categories, brands, tags, warehouses), "Categories": categories, "Brands": brands,
+		"Tags":      tags,
 		"Rules":     h.svc.ListPricingRuleTypes(ctx),
 		"Roundings": h.svc.ListPricingRoundingOptions(ctx),
 		"MineOnly":  mineOnly}, nil
@@ -140,7 +138,7 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	markBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, facts.Product.Variants), facts.Product)
+	productservice.MarkBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, facts.Product.Variants), facts.Product)
 	editFacts := h.editFactsOf(ctx, scope.ProjectID, req.ProductID, req.Lang)
 	return attachProductSites(ctx, h, scope.ProjectID, targetProductIDOf(req.ProductID, facts.Product), web.Data{"Scope": scope, "Product": facts.Product,
 		"L10n": editFacts, "Categories": facts.Categories,
@@ -227,21 +225,17 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.detailPageViewData(ctx, scope, product, panel, candidates, defaultTemplateID), nil
-}
-
-func (h *ProductHandle) detailPageViewData(ctx context.Context, scope *productcontract.CatalogScope,
-	product *productdto.ProductResp, panel any, candidates any, defaultTemplateID string) web.Data {
+	detail := productservice.MatchProductDetail(product, panel.Bound.TemplateID, defaultTemplateID, candidates)
 	detailPath := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
 	// 低于成本提醒：开启时把命中变体标在业务对象上，模板只按事实显示徽标。
-	markBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
+	productservice.MarkBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
 	// 调价历史已迁入 pd-pricehist 非默认页签按需加载（ProductPriceHistoryFragment），
 	// 主详情页不再同步查询。
 	return web.Data{
 		"Scope": scope, "Product": product, "TplPanel": panel,
-		"Templates": candidates, "DefaultTemplateID": defaultTemplateID,
+		"Detail":     detail,
 		"DetailPath": detailPath,
-	}
+	}, nil
 }
 
 // ProductPriceHistoryFragment 渲染商品详情「调价历史」按需片段（非默认页签首次激活时加载）。
@@ -270,23 +264,6 @@ func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-// markBelowCostVariants 把低于成本的 SKU 命中事实写回变体对象，供模板显示提示。
-func markBelowCostVariants(hits []string, product *productdto.ProductResp) {
-	if product == nil || len(hits) == 0 {
-		return
-	}
-	hit := make(map[string]bool, len(hits))
-	for _, code := range hits {
-		hit[code] = true
-	}
-	for _, v := range product.Variants {
-		if v != nil && hit[v.SKUCode] {
-			v.BelowCost = true
-		}
-	}
-}
-
-// productPriceAdjustments 取详情页「调价历史」Tab 的数据；读取失败不阻断详情页（其余事实仍可看）。
 // ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
 func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()

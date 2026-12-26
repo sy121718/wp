@@ -12,15 +12,11 @@
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack settings-page">
-    {{if len(.Projects) > 1}}
-    <form class="page-context" method="get" action="{{ route("admin.product.settings") }}">
+    <form x-if="len(.Projects) > 1" class="page-context" method="get" action="{{ route("admin.product.settings") }}">
         <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="set-project" name="project" data-auto-submit>
-            {{range _, p := .Projects}}
-            <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-            {{end}}
+            <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
         </select>
     </form>
-    {{end}}
 
     {{b := .Binding}}
     {{detailLabel := t("pSetTplDetail", "默认商品详情模板")}}
@@ -39,7 +35,7 @@
           data-write-swap="innerHTML" data-write-reload
           class="stack">
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
@@ -51,56 +47,52 @@
 
         <div x-tab-panel panel="p-set-beh">
         <section class="card card-body">
-            <h2 class="card-title">{{ t("pSetBehavior", "商品行为") }}</h2>
-            <p class="page-sub">{{ t("setBehHint", "商品行为开关；保存即生效并写设置审计。") }}</p>
+            <h2 class="card-title" t="pSetBehavior">商品行为</h2>
+            <p class="page-sub" t="setBehHint">商品行为开关；保存即生效并写设置审计。</p>
             <div class="form-grid">
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" {{if st.WarnBelowCost}}checked{{end}}> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
-                    <p class="hint">{{ t("pSetWarnHint", "开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" :checked="st.WarnBelowCost"> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
+                    <p class="hint" t="pSetWarnHint">开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。</p>
                 </div>
-                <select x-field :label='t("pSetBdlLayout", "套装默认样式")' :help='t("pSetLayoutHint", "新建套装时的默认展示样式，套装详情页仍可单独改。")' class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
-                        <option value="list"{{if st.DefaultBundleLayout == "list"}} selected{{end}}>{{ t("pSetLayoutList", "列表") }}</option>
-                        <option value="table"{{if st.DefaultBundleLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
-                        <option value="grid"{{if st.DefaultBundleLayout == "grid"}} selected{{end}}>{{ t("pSetLayoutGrid", "网格") }}</option>
+                <select x-field t:label="pSetBdlLayout|套装默认样式" t:help="pSetLayoutHint|新建套装时的默认展示样式，套装详情页仍可单独改。" class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
+                        <option value="list" :selected='st.DefaultBundleLayout == "list"' t="pSetLayoutList">列表</option>
+                        <option value="table" :selected='st.DefaultBundleLayout == "table"' t="pSetLayoutTable">表格</option>
+                        <option value="grid" :selected='st.DefaultBundleLayout == "grid"' t="pSetLayoutGrid">网格</option>
                     </select>
-                <select x-field :label='t("pSetDefStatus", "新建商品默认状态")' :help='t("setDefPubHint", "直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。")' class="form-select" id="set-def-status" name="defaultProductStatus">
-                        <option value="draft"{{if st.DefaultProductStatus == "draft"}} selected{{end}}>{{ t("setDefDraft", "草稿") }}</option>
-                        <option value="published"{{if st.DefaultProductStatus == "published"}} selected{{end}}>{{ t("setDefPub", "直接发布") }}</option>
+                <select x-field t:label="pSetDefStatus|新建商品默认状态" t:help="setDefPubHint|直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。" class="form-select" id="set-def-status" name="defaultProductStatus">
+                        <option value="draft" :selected='st.DefaultProductStatus == "draft"' t="setDefDraft">草稿</option>
+                        <option value="published" :selected='st.DefaultProductStatus == "published"' t="setDefPub">直接发布</option>
                     </select>
-                <input x-field :label='t("pSetNewBadge", "新品标天数（0 关闭）")' :help='t("setBadgeHint", "上架 N 天内前台显示新品标。")' class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
+                <input x-field t:label="pSetNewBadge|新品标天数（0 关闭）" t:help="setBadgeHint|上架 N 天内前台显示新品标。" class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="allowComments" value="1" {{if st.AllowComments}}checked{{end}}> {{ t("pSetAllowCmt", "允许商品评论") }}</label>
-                    <p class="hint">{{ t("pSetAllowCmtH", "关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="allowComments" value="1" :checked="st.AllowComments"> {{ t("pSetAllowCmt", "允许商品评论") }}</label>
+                    <p class="hint" t="pSetAllowCmtH">关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。</p>
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="commentPurchaseRequired" value="1" {{if st.CommentPurchaseRequired}}checked{{end}}> {{ t("pSetPurchaseReq", "评论要求已购买该商品") }}</label>
-                    <p class="hint">{{ t("setBuyHint", "关闭后登录用户即可评论，评论仍需审核。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="commentPurchaseRequired" value="1" :checked="st.CommentPurchaseRequired"> {{ t("pSetPurchaseReq", "评论要求已购买该商品") }}</label>
+                    <p class="hint" t="setBuyHint">关闭后登录用户即可评论，评论仍需审核。</p>
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="catalogMode" value="1" {{if st.CatalogMode}}checked{{end}}> {{ t("pSetCatalogMode", "目录模式：前台隐藏加购与价格，整站降级为纯展示目录") }}</label>
-                    <p class="hint">{{ t("pSetModeHint", "开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="catalogMode" value="1" :checked="st.CatalogMode"> {{ t("pSetCatalogMode", "目录模式：前台隐藏加购与价格，整站降级为纯展示目录") }}</label>
+                    <p class="hint" t="pSetModeHint">开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。</p>
                 </div>
             </div>
-            {{if canAccess("/api/product/update", "POST")}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            <div x-if='canAccess("/api/product/update", "POST")' class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
-            {{end}}
         </section>
         </div>
 
         <div x-tab-panel panel="p-set-cat">
         <section class="card card-body">
-            <h2 class="card-title">{{ t("pSetTabCat", "前台目录") }}</h2>
-            <p class="page-sub">{{ t("pSetCatalogSub", "前台商品列表的展示与分页口径；保存即生效并写设置审计。") }}</p>
+            <h2 class="card-title" t="pSetTabCat">前台目录</h2>
+            <p class="page-sub" t="pSetCatalogSub">前台商品列表的展示与分页口径；保存即生效并写设置审计。</p>
             <div class="form-grid">
-                <input x-field :label='t("pSetPageSize", "每页条数（1–60）")' :help='t("setPageHint", "前台商品目录未显式指定每页条数时使用。")' class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize'>
+                <input x-field t:label="pSetPageSize|每页条数（1–60）" t:help="setPageHint|前台商品目录未显式指定每页条数时使用。" class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize'>
             </div>
-            {{if canAccess("/api/product/update", "POST")}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            <div x-if='canAccess("/api/product/update", "POST")' class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
-            {{end}}
         </section>
         </div>
         </div>

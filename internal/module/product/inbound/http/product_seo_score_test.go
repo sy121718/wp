@@ -8,6 +8,7 @@ import (
 
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 )
 
 // TestProductSEOIndependentPermissions 验证评分权限独立于编辑权限：
@@ -68,7 +69,9 @@ func TestProductSEOIndependentPermissions(t *testing.T) {
 				template := "admin/product/product_detail.html"
 				switch kind {
 				case "product":
-					data["Product"] = productRowForRender()
+					p := productRowForRender()
+					data["Product"] = p
+					data["Detail"] = productservice.MatchProductDetail(p, "", "", nil)
 				case "category":
 					template = "admin/product/product_category_edit.html"
 					data["Category"] = &productdto.CategoryResp{ID: "category1", Name: "分类"}

@@ -16,7 +16,7 @@
     <div class="wb-seo-head">
         <span class="wb-seo-total" data-seo-total>{{.Total}}</span>
         <span class="wb-seo-grade" data-seo-grade>{{yield seoGrade(color=color)}}</span>
-        <span class="wb-seo-tip">{{t("seoTotalTip", "SEO 评分（0-100）")}}</span>
+        <span class="wb-seo-tip" t="seoTotalTip">SEO 评分（0-100）</span>
     </div>
     <p class="wb-seo-tip">
         {{t("seoModeWeight", "页型权重：")}}
@@ -44,19 +44,13 @@
         <section>
             <div class="wb-seo-sec"><span class="wb-seo-dot is-{{color}}"></span><span class="wb-seo-sec-name">{{yield seoSectionName(key=sec.Key)}}</span><span class="wb-seo-sec-val">{{sec.Score}}/{{sec.Max}} · {{t("seoModeWeight", "页型权重：")}}{{percent(sec.Weight * 100, 2)}}</span></div>
             <ul class="wb-seo-issues">
-                {{range _, check := sec.Checks}}{{if !check.Skipped && check.Score < check.Max}}
-                <li>{{yield seoIssueLine(key=check.Key, actual=sprintf("%s/%s", check.Score, check.Max))}}</li>
-                {{end}}{{end}}
+                {{range _, check := sec.Checks}}<li x-if="!check.Skipped && check.Score < check.Max">{{yield seoIssueLine(key=check.Key, actual=sprintf("%s/%s", check.Score, check.Max))}}</li>{{end}}
             </ul>
         </section>
         {{end}}
     </div>
-    {{if len(.Duplicates) > 0}}
-    <div class="wb-seo-dup" data-seo-duplicates><p class="badge badge-warning">{{t("seoDupLine", "重复的 title（{title}）出现在 {count} 个页面", map("title", .Title, "count", len(.Duplicates)))}}</p><ul class="wb-seo-issues" data-seo-duplicate-list>{{range _, item := .Duplicates}}<li>{{yield seoDupKind(kind=item.Kind)}}{{item.Title}} {{item.Path}}</li>{{end}}</ul></div>
-    {{end}}
-    {{if len(.Coverage.Omitted) > 0}}
-    <p class="wb-seo-tip" data-seo-coverage>{{t("seoCoverPartial", "重复标题检查未覆盖以下来源：")}}<span data-seo-omitted>{{range i, item := .Coverage.Omitted}}{{if i > 0}}、{{end}}{{yield seoDupKind(kind=item.Source)}}{{end}}</span></p>
-    {{end}}
+    <div x-if="len(.Duplicates) > 0" class="wb-seo-dup" data-seo-duplicates><p class="badge badge-warning">{{t("seoDupLine", "重复的 title（{title}）出现在 {count} 个页面", map("title", .Title, "count", len(.Duplicates)))}}</p><ul class="wb-seo-issues" data-seo-duplicate-list><li x-for="item in .Duplicates">{{yield seoDupKind(kind=item.Kind)}}{{item.Title}} {{item.Path}}</li></ul></div>
+    <p x-if="len(.Coverage.Omitted) > 0" class="wb-seo-tip" data-seo-coverage>{{t("seoCoverPartial", "重复标题检查未覆盖以下来源：")}}<span data-seo-omitted>{{range i, item := .Coverage.Omitted}}{{if i > 0}}、{{end}}{{yield seoDupKind(kind=item.Source)}}{{end}}</span></p>
     <div class="wb-seo-serp">
         <div class="wb-serp-title" data-seo-title>{{if .Title != ""}}{{.Title}}{{else}}{{t("seoTitleEmpty", "（未填写标题）")}}{{end}}</div>
         <div class="wb-serp-url" data-seo-url>{{if .URL != ""}}{{.URL}}{{else}}{{t("seoSerpUrlEmpty", "（线上路径未知）")}}{{end}}</div>

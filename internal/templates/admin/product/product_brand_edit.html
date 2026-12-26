@@ -15,32 +15,28 @@
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 <div class="stack">
     <header class="page-head">
-        {{if b.Slug != ""}}
-        <div class="page-head-nav">
+        <div x-if='b.Slug != ""' class="page-head-nav">
             <span class="page-sub"><code>{{b.Slug}}</code></span>
         </div>
-        {{end}}
         <div class="page-actions">
             {{if b.ID != ""}}
             {{previewSite := ""}}{{if isset(.Landing)}}{{previewSite = .Landing.SelectedSiteID}}{{end}}
             <a class="btn btn-ghost" href="{{if previewSite != ""}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "siteId", previewSite, "kind", "brand", "id", b.ID)) }}{{else}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "brand", "id", b.ID)) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
             {{end}}
-            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
-    <form x-write method="post" id="brand-form" action="/api/product/brand/update" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandListSave", "保存品牌")'>
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{b.ID}}">
+    <form x-write method="post" id="brand-form" action="/api/product/brand/update" :cancelHref='cancel' t:cancelLabel="uiActCancel|取消" t:saveLabel="brandListSave|保存品牌">
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="id" :value="b.ID">
         {{yield productBrandForm(entity=b, create=false)}}
     </form>
 
-    {{if canSEO}}
-    <section class="card card-body">
-        <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
+    <section x-if="canSEO" class="card card-body">
+        <h2 class="card-title mb-lg" t="pRowSeoScore">SEO 评分</h2>
         {{yield productSeoForm(kind="brand", projectID=selectedProject, id=b.ID)}}
     </section>
-    {{end}}
 
     {{if isset(.Landing)}}
     {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(isset(.Sites) ? .Sites : nil), editPath="/admin/product-brands/edit")}}

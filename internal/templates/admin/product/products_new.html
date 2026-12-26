@@ -15,29 +15,27 @@
 
     <div class="product-new-grid">
         <section class="card card-body">
-            <h2 class="card-title mb-lg">{{ t("pNewTitle", "基础信息") }}</h2>
+            <h2 class="card-title mb-lg" t="pNewTitle">基础信息</h2>
 
             {{include "components/product_create_form.html"}}
         </section>
         <section class="card card-body">
-            <h2 class="card-title mb-lg">{{ t("pDetailTplTitle", "详情页模板") }}</h2>
+            <h2 class="card-title mb-lg" t="pDetailTplTitle">详情页模板</h2>
             {{if .TemplateCatalog.Available}}
                 {{if isset(.TemplateCatalog.Items)}}
                 {{if len(.TemplateCatalog.Items) > 0}}
                 <ul class="list-plain">
-                    {{range _, tpl := .TemplateCatalog.Items}}
-                    <li>
+                    <li x-for="tpl in .TemplateCatalog.Items">
                         <strong>{{tpl.Name}}</strong>
                         {{if tpl.ID == defaultTplID}}{{badge("info", t("uiDef", "默认"))}}{{end}}
                     </li>
-                    {{end}}
                 </ul>
                 {{else}}
-                <p class="hint">{{ t("pNewTplNoneHint", "暂无商品详情模板，将使用默认结构发布。") }}</p>
+                <p class="hint" t="pNewTplNoneHint">暂无商品详情模板，将使用默认结构发布。</p>
                 {{end}}
                 {{end}}
             {{else}}
-            <p class="hint">{{ t("pTplAbsentHint", "模板能力未装配，商品将使用默认结构发布。") }}</p>
+            <p class="hint" t="pTplAbsentHint">模板能力未装配，商品将使用默认结构发布。</p>
             {{end}}
         </section>
     </div>

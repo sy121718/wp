@@ -19,23 +19,20 @@
 {{pfRules := .Rules}}
 {{pfRoundings := .Roundings}}
 <div class="form-inline">
-    <label class="form-label" for="pricing-rule-type">{{ t("prApplyRule", "规则") }}</label>
-    <select class="form-select" id="pricing-rule-type" name="ruleType" aria-label="{{ t("prRuleAria", "定价规则类型") }}">
-        {{range _, r := pfRules}}
-        <option value="{{r.Type}}">{{yield pricingRuleName(rt=r.Type)}}</option>
-        {{end}}
+    <label class="form-label" for="pricing-rule-type" t="prApplyRule">规则</label>
+    <select class="form-select" id="pricing-rule-type" name="ruleType" t:aria-label="prRuleAria|定价规则类型">
+        <option x-for="r in pfRules" :value="r.Type">{{yield pricingRuleName(rt=r.Type)}}</option>
     </select>
     {* 参数按规则类型动态显隐：data-rule-param 由 pricing-page 脚本按当前规则切换，
        被隐藏的输入会同时置 disabled，避免把别的规则的参数一起提交成「参数不合法」。 *}
-    <input class="form-input" type="text" name="multiplier" data-rule-param="cost_multiple" :placeholder='t("prApplyMult", "倍数（成本 × 倍数）")' inputmode="decimal" autocomplete="off">
-    <input class="form-input" type="text" name="amount" data-rule-param="cost_markup fixed_price" :placeholder='t("prApplyAmount", "金额（成本加价 / 统一售价）")' inputmode="decimal" autocomplete="off">
-    <input class="form-input" type="text" name="margin" data-rule-param="target_margin" :placeholder='t("prApplyMargin", "目标毛利率（0.3 = 30%）")' inputmode="decimal" autocomplete="off">
+    <input class="form-input" type="text" name="multiplier" data-rule-param="cost_multiple" t:placeholder="prApplyMult|倍数（成本 × 倍数）" inputmode="decimal" autocomplete="off">
+    <input class="form-input" type="text" name="amount" data-rule-param="cost_markup fixed_price" t:placeholder="prApplyAmount|金额（成本加价 / 统一售价）" inputmode="decimal" autocomplete="off">
+    <input class="form-input" type="text" name="margin" data-rule-param="target_margin" t:placeholder="prApplyMargin|目标毛利率（0.3 = 30%）" inputmode="decimal" autocomplete="off">
 </div>
 <div class="form-inline">
-    <label class="form-label" for="pricing-rounding">{{ t("prApplyRound", "尾数") }}</label>
-    <select class="form-select" id="pricing-rounding" name="rounding" aria-label="{{ t("prRoundAria", "尾数处理") }}">
-        {{range _, r := pfRoundings}}
-        <option value="{{r.Value}}">
+    <label class="form-label" for="pricing-rounding" t="prApplyRound">尾数</label>
+    <select class="form-select" id="pricing-rounding" name="rounding" t:aria-label="prRoundAria|尾数处理">
+        <option x-for="r in pfRoundings" :value="r.Value">
             <template x-switch="r.Value">
                 <template x-case="none">{{t("prRoundNone", "不舍入（四舍五入到分）")}}</template>
                 <template x-case="integer">{{t("prRoundInt", "向上取整到元")}}</template>
@@ -44,6 +41,5 @@
                 <template x-default>{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", r.Value))}}</template>
             </template>
         </option>
-        {{end}}
     </select>
 </div>

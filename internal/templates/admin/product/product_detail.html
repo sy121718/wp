@@ -17,18 +17,9 @@
 {{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasVariantActions := canViewStock}}
 {{boundExists := .TplPanel?.Bound?.Exists ?? false}}
-{{boundID := .TplPanel?.Bound?.TemplateID ?? ""}}
 {{boundStatus := .TplPanel?.Bound?.Status ?? ""}}
 {{boundURL := .TplPanel?.Bound?.URLPath ?? ""}}
 {{boundMode := .TplPanel?.Bound?.RenderMode ?? ""}}
-{{defaultID := .DefaultTemplateID ?? ""}}
-{{boundName := ""}}{{defaultName := ""}}
-{{if isset(.Templates)}}{{range _, tpl := .Templates}}
-    {{if tpl.ID == boundID}}{{boundName = tpl.Name}}{{end}}
-    {{if tpl.ID == defaultID}}{{defaultName = tpl.Name}}{{end}}
-{{end}}{{end}}
-{{manualTags := 0}}{{ruleTags := 0}}
-{{range _, tag := p.Tags}}{{if tag.Kind == "manual"}}{{manualTags = manualTags + 1}}{{else if tag.Kind == "rule"}}{{ruleTags = ruleTags + 1}}{{end}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
@@ -42,22 +33,22 @@
                     t:title="asnTitle|分配" t="asnAction">分配</button>
             {{end}}
             {{if canUpdate}}
-            <a class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
+            <a class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
             {{end}}
         </div>
     </header>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("pdBasicTitle", "基本信息") }}</h2>
+        <h2 class="card-title" t="pdBasicTitle">基本信息</h2>
         <dl class="kv">
-            <div class="kv-item"><dt>{{ t("pNameCol", "商品") }}</dt><dd>{{p.Name}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pSlugCol", "URL 段") }}</dt><dd>{{if p.Slug != ""}}<code>/{{p.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pSkuLabel", "SKU 编码") }}</dt><dd>{{if p.SKUCode != ""}}<code>{{p.SKUCode}}</code>{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pVars", "变体数") }}</dt><dd>{{p.VariantCount}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pPriceRange", "价格区间") }}</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
+            <div class="kv-item"><dt t="pNameCol">商品</dt><dd>{{p.Name}}</dd></div>
+            <div class="kv-item"><dt t="pSlugCol">URL 段</dt><dd>{{if p.Slug != ""}}<code>/{{p.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
+            <div class="kv-item"><dt t="pSkuLabel">SKU 编码</dt><dd>{{if p.SKUCode != ""}}<code>{{p.SKUCode}}</code>{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
+            <div class="kv-item"><dt t="pStatus">状态</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
+            <div class="kv-item"><dt t="pVars">变体数</dt><dd>{{p.VariantCount}}</dd></div>
+            <div class="kv-item"><dt t="pPriceRange">价格区间</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
             <div class="kv-item">
-                <dt>{{ t("pAttrsTitle", "属性引用") }}</dt>
+                <dt t="pAttrsTitle">属性引用</dt>
                 <dd>
                     {{if len(p.Attributes) == 0}}
                     <span class="text-mute">—</span>
@@ -71,7 +62,7 @@
                 </dd>
             </div>
             <div class="kv-item">
-                <dt>{{ t("pCats", "分类") }}</dt>
+                <dt t="pCats">分类</dt>
                 <dd>
                     {{if len(p.Categories) > 0}}
                         {{range i, c := p.Categories}}
@@ -82,34 +73,34 @@
                     {{end}}
                 </dd>
             </div>
-            <div class="kv-item"><dt>{{ t("pBrand", "品牌") }}</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt t="pBrand">品牌</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
         </dl>
     </section>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("pdPublishTitle", "发布与模板") }}</h2>
+        <h2 class="card-title" t="pdPublishTitle">发布与模板</h2>
         <dl class="kv">
-            <div class="kv-item"><dt>{{ t("pdPublishStatus", "发布状态") }}</dt><dd>
+            <div class="kv-item"><dt t="pdPublishStatus">发布状态</dt><dd>
                 {{if boundExists}}
                 {{if boundStatus == "published" || boundStatus == "active"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}
                 {{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </dd></div>
             <div class="kv-item">
-                <dt>{{ t("pdOnlineURL", "线上地址") }}</dt>
+                <dt t="pdOnlineURL">线上地址</dt>
                 <dd>
                     {{if boundExists}}
-                        {{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
-                        {{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
+                        {{if boundURL}}<a :href="boundURL" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
+                        {{else}}<span class="text-mute" t="pPubPathUnknown">线上路径未登记</span>{{end}}
                     {{else}}
                         <span class="text-mute">—</span>
                     {{end}}
                 </dd>
             </div>
-            <div class="kv-item"><dt>{{ t("pdTplNow", "当前模板") }}</dt><dd>
-                {{if boundName != ""}}{{boundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}{{else}}<span class="text-mute">—</span>{{end}}
+            <div class="kv-item"><dt t="pdTplNow">当前模板</dt><dd>
+                {{if .Detail.BoundName != ""}}{{.Detail.BoundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if .Detail.DefaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
             <div class="kv-item">
-                <dt>{{ t("pdRenderMode", "渲染方式") }}</dt>
+                <dt t="pdRenderMode">渲染方式</dt>
                 <dd>
                     {{if boundExists}}
                         {{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}
@@ -121,31 +112,25 @@
             </div>
         </dl>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageTpl", "发布设置与模板") }}</a>
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("pdManageTplList", "管理模板") }}</a>
-            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}" t="pdManageTpl">发布设置与模板</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}" t="pdManageTplList">管理模板</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}" t="pPubTitle">发布记录</a>
         </div>
     </section>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("pTagsTitle", "标签") }}</h2>
+        <h2 class="card-title" t="pTagsTitle">标签</h2>
         {{if len(p.Tags) == 0}}
-        <p class="text-mute text-sm">{{ t("pTagsNone", "这个商品还没有标签。") }}</p>
+        <p class="text-mute text-sm" t="pTagsNone">这个商品还没有标签。</p>
         {{else}}
-        {{if manualTags > 0}}
-        <fieldset class="var-group">
-            <legend>{{ t("pTagsManual", "手工标签") }}</legend>
-            {{range _, tag := p.Tags}}{{if tag.Kind == "manual"}}<span class="var-value">{{tag.Name}}</span>{{end}}{{end}}
+        <fieldset x-if="len(.Detail.ManualTags) > 0" class="var-group">
+            <legend t="pTagsManual">手工标签</legend>
+            <span x-for="tag in .Detail.ManualTags" class="var-value">{{tag.Name}}</span>
         </fieldset>
-        {{end}}
-        {{if ruleTags > 0}}
-        <fieldset class="var-group">
-            <legend>{{ t("pTagsAuto", "自动标签（按规则重算维护）") }}</legend>
-            {{range _, tag := p.Tags}}{{if tag.Kind == "rule"}}
-            <span class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{yield tagRuleText(rt=tag.RuleType, rv=tag.RuleValues)}}）{{end}}</span>
-            {{end}}{{end}}
+        <fieldset x-if="len(.Detail.RuleTags) > 0" class="var-group">
+            <legend t="pTagsAuto">自动标签（按规则重算维护）</legend>
+            <span x-for="tag in .Detail.RuleTags" class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{yield tagRuleText(rt=tag.RuleType, rv=tag.RuleValues)}}）{{end}}</span>
         </fieldset>
-        {{end}}
         {{end}}
     </section>
 
@@ -159,11 +144,11 @@
         <div x-tab-panel panel="pd-vars">
     <section class="card list-card">
         <div class="list-toolbar">
-            <span class="card-title">{{ t("pVarsTitle", "变体") }}</span>
+            <span class="card-title" t="pVarsTitle">变体</span>
             {{badge("mute", p.VariantCount)}}
             <span class="toolbar-spacer"></span>
         </div>
-        <table x-table class="data-table data-table-wide" :actions="hasVariantActions" :actionsLabel='t("pStockLink", "库存明细")' :ariaLabel='t("pVarsAria", "商品变体")'>
+        <table x-table class="data-table data-table-wide" :actions="hasVariantActions" t:actionsLabel="pStockLink|库存明细" t:ariaLabel="pVarsAria|商品变体">
 <template x-slot="head">
     <th>SKU</th>
     <th t="pSpec">规格</th>
@@ -174,25 +159,21 @@
     <th t="pStock">库存</th>
 </template>
 
-                {{if len(p.Variants) == 0}}
-                <tr><td x-empty-cell><span class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</span></td></tr>
-                {{end}}
-                {{range _, v := p.Variants}}
-                <tr>
+                <tr x-if="len(p.Variants) == 0"><td x-empty-cell><span class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</span></td></tr>
+                <tr x-for="v in p.Variants">
                     <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
-                    <td data-label="{{ t("pSpec", "规格") }}"><span data-product-spec="{{v.ID}}"></span></td>
-                    <td data-label="{{ t("pPrice", "折扣价") }}">{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
-                    <td data-label="{{ t("pComparePrice", "售价") }}">{{amountDash(v.ComparePrice)}}</td>
-                    <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
-                    <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
-                    <td data-label="{{ t("pStock", "库存") }}">{{v.StockTotal}}</td>
+                    <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID"></span></td>
+                    <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
+                    <td t:data-label="pComparePrice|售价">{{amountDash(v.ComparePrice)}}</td>
+                    <td t:data-label="pCostPrice|成本价">{{amountDash(v.CostPrice)}}</td>
+                    <td t:data-label="pOn|启用">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
+                    <td t:data-label="pStock|库存">{{v.StockTotal}}</td>
                     <td x-row-actions>
                         {{if canViewStock}}
-                        <a class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                        <a class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
                         {{end}}
                     </td>
                 </tr>
-                {{end}}
                 </table>
     </section>
 
@@ -200,28 +181,24 @@
         <div x-tab-panel panel="pd-rating">
     <section class="card list-card">
         <div class="list-toolbar">
-            <span class="card-title">{{ t("pRating", "评分") }}</span>
-            <span x-badge tone="mute">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
+            <span class="card-title" t="pRating">评分</span>
+            <span x-badge tone="mute">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
             <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.rating", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageRating", "维护评分") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.rating", "project", selectedProject, "product", p.ID) }}" t="pdManageRating">维护评分</a>
         </div>
-        <table x-table class="data-table" :ariaLabel='t("pRatingsAria", "商品评分")'>
+        <table x-table class="data-table" t:ariaLabel="pRatingsAria|商品评分">
 <template x-slot="head">
     <th t="pRating">评分</th>
     <th t="pRatingsSrc">来源</th>
     <th t="pRatingsTime">时间</th>
 </template>
 
-                {{if len(p.Rating.Items) == 0}}
-                <tr><td x-empty-cell>{{ t("pRatingsEmpty", "这个商品还没有评分。") }}</td></tr>
-                {{end}}
-                {{range _, r := p.Rating.Items}}
-                <tr>
-                    <td data-label="{{ t("pRating", "评分") }}"><span data-product-rating="{{r.Score}}">{{amount(r.Score)}}</span></td>
-                    <td data-label="{{ t("pRatingsSrc", "来源") }}">{{r.Source}}</td>
-                    <td data-label="{{ t("pRatingsTime", "时间") }}">{{if isset(r.CreatedAt)}}{{formatTime(r.CreatedAt)}}{{end}}</td>
+                <tr x-if="len(p.Rating.Items) == 0"><td x-empty-cell>{{ t("pRatingsEmpty", "这个商品还没有评分。") }}</td></tr>
+                <tr x-for="r in p.Rating.Items">
+                    <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
+                    <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
+                    <td t:data-label="pRatingsTime|时间">{{if isset(r.CreatedAt)}}{{formatTime(r.CreatedAt)}}{{end}}</td>
                 </tr>
-                {{end}}
                 </table>
     </section>
 
@@ -231,20 +208,18 @@
         </div>
     </div>
 
-    {{if canSEO}}
-    <section class="card card-body">
+    <section x-if="canSEO" class="card card-body">
         <div class="list-toolbar">
-            <span class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</span>
+            <span class="card-title" t="pSeoTitle">SEO 检查</span>
             <span class="toolbar-spacer"></span>
-            {{if canUpdate}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pdSeoEdit", "在编辑页修改 SEO 元信息") }}</a>{{end}}
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.seo", "project", selectedProject, "product", p.ID) }}">{{ t("pdOpenSeo", "打开 SEO 检查") }}</a>
+            <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pdSeoEdit">在编辑页修改 SEO 元信息</a>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.seo", "project", selectedProject, "product", p.ID) }}" t="pdOpenSeo">打开 SEO 检查</a>
         </div>
         <dl class="kv">
-            <div class="kv-item"><dt>{{ t("pSEOTitleF", "SEO 标题") }}</dt><dd>{{if p.SEOTitle != ""}}{{p.SEOTitle}}{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pSEODescF", "SEO 描述") }}</dt><dd>{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
+            <div class="kv-item"><dt t="pSEOTitleF">SEO 标题</dt><dd>{{if p.SEOTitle != ""}}{{p.SEOTitle}}{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
+            <div class="kv-item"><dt t="pSEODescF">SEO 描述</dt><dd>{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
         </dl>
     </section>
-    {{end}}
 </div>
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
 {{end}}

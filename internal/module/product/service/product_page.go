@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -638,4 +639,155 @@ func (s *Service) CatalogAttributes(ctx context.Context, projectID string) ([]*p
 		list = append(list, toAttributeResp(r))
 	}
 	return list, nil
+}
+
+// MarkBelowCostVariants 把低于成本的 SKU 命中事实写回变体对象，供模板显示提示。
+func MarkBelowCostVariants(hits []string, product *productdto.ProductResp) {
+	if product == nil || len(hits) == 0 {
+		return
+	}
+	hit := make(map[string]bool, len(hits))
+	for _, code := range hits {
+		hit[code] = true
+	}
+	for _, v := range product.Variants {
+		if v != nil && hit[v.SKUCode] {
+			v.BelowCost = true
+		}
+	}
+}
+
+// CatalogQuery 沿用列表筛选条件，保留我的商品中空 ID 集合的限制。
+func CatalogQuery(projectID string, req *productdto.ProductListPageReq, ids []string) *productdto.ListReq {
+	return &productdto.ListReq{ProjectID: projectID, Keyword: req.Keyword, Statuses: req.Statuses,
+		CategoryIDs: req.CategoryIDs, BrandIDs: req.BrandIDs, TagIDs: req.TagIDs,
+		AttrKey: req.AttrKey, AttrValue: req.AttrValue, Page: req.Page, Size: 20, IDs: ids}
+}
+
+type CatalogListing struct {
+	Items                    []CatalogItem
+	Pagination               pagination.Page
+	HasAttrFilter, HasFilter bool
+}
+
+type CatalogItem struct {
+	*productdto.ProductResp
+	CategoryName, BrandName string
+	AdditionalCategories    int
+	TagNames                []string
+	Warehouses              []CatalogStock
+}
+
+type CatalogStock struct {
+	*productdto.WarehouseOptionResp
+	State    string
+	Quantity int
+}
+
+// MatchCatalog 按目录顺序匹配本页关联。主分类缺失时使用第一个有效分类。
+func MatchCatalog(result *productdto.ProductListResp, q *productdto.ListReq, categories []*productdto.CategoryResp, brands []*productdto.BrandResp, tags []*productdto.TagResp, warehouses []productdto.WarehouseOptionResp) CatalogListing {
+	attr := q.AttrKey != "" && q.AttrValue != ""
+	out := CatalogListing{Pagination: result.Pagination, Items: make([]CatalogItem, 0, len(result.Items)), HasAttrFilter: attr,
+		HasFilter: attr || q.Keyword != "" || len(q.Statuses)+len(q.CategoryIDs)+len(q.BrandIDs)+len(q.TagIDs) > 0}
+	catOrder := make(map[string]int, len(categories))
+	for i, c := range categories {
+		if c != nil {
+			catOrder[c.ID] = i
+		}
+	}
+	brandNames := make(map[string]string, len(brands))
+	for _, b := range brands {
+		if b != nil {
+			brandNames[b.ID] = b.Name
+		}
+	}
+	tagOrder := make(map[string]int, len(tags))
+	for i, t := range tags {
+		if t != nil {
+			tagOrder[t.ID] = i
+		}
+	}
+	for _, p := range result.Items {
+		if p == nil {
+			continue
+		}
+		item := CatalogItem{ProductResp: p, BrandName: brandNames[p.BrandID]}
+		first := len(categories)
+		for _, id := range p.CategoryIDs {
+			i, ok := catOrder[id]
+			if !ok {
+				continue
+			}
+			if first < len(categories) {
+				item.AdditionalCategories++
+			}
+			if i < first {
+				first = i
+			}
+			if id == p.PrimaryCategoryID {
+				item.CategoryName = categories[i].Name
+			}
+		}
+		if item.CategoryName == "" && first < len(categories) {
+			item.CategoryName = categories[first].Name
+		}
+		if !p.StockUnknown {
+			stocks := make(map[string]*productdto.ProductWarehouseStockResp, len(p.StockWarehouses))
+			for _, stock := range p.StockWarehouses {
+				if stock != nil {
+					stocks[stock.WarehouseID] = stock
+				}
+			}
+			item.Warehouses = make([]CatalogStock, len(warehouses))
+			for i, w := range warehouses {
+				row := CatalogStock{WarehouseOptionResp: &warehouses[i], State: productenums.StockStateNone}
+				if stock := stocks[w.ID]; stock != nil {
+					row.State, row.Quantity = stock.State, stock.Quantity
+				}
+				item.Warehouses[i] = row
+			}
+		}
+		order := make([]int, 0, len(p.TagIDs))
+		for _, id := range p.TagIDs {
+			if i, ok := tagOrder[id]; ok {
+				order = append(order, i)
+			}
+		}
+		sort.Ints(order)
+		for _, i := range order {
+			item.TagNames = append(item.TagNames, tags[i].Name)
+		}
+		out.Items = append(out.Items, item)
+	}
+	return out
+}
+
+type ProductDetailFacts struct {
+	BoundName, DefaultName string
+	ManualTags, RuleTags   []*productdto.TagResp
+}
+
+// MatchProductDetail 按绑定和类型默认模板分别匹配名称，保留同类标签的原顺序。
+func MatchProductDetail(product *productdto.ProductResp, boundID, defaultID string, candidates []productcontract.DetailTemplateCandidateView) ProductDetailFacts {
+	var out ProductDetailFacts
+	for _, t := range candidates {
+		if t.ID == boundID {
+			out.BoundName = t.Name
+		}
+		if t.ID == defaultID {
+			out.DefaultName = t.Name
+		}
+	}
+	for _, tag := range product.Tags {
+		if tag == nil {
+			continue
+		}
+		switch tag.Kind {
+		case "manual":
+			out.ManualTags = append(out.ManualTags, tag)
+		case "rule":
+			out.RuleTags = append(out.RuleTags, tag)
+		}
+	}
+	return out
 }

@@ -31,9 +31,9 @@
 <div class="stack">
     <section x-list-filter>
             <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
-                <input type="hidden" name="project" value="{{selectedProject}}">
-                <input x-search type="search" class="form-input" id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")'>
-                <select x-segmented name="status" :label='t("pPubOnline", "状态")'>
+                <input type="hidden" name="project" :value="selectedProject">
+                <input x-search type="search" class="form-input" id="pub-keyword" name="keyword" :value="fKeyword" t:placeholder="pKw|商品名称" t:label="uiFieldKw|关键词">
+                <select x-segmented name="status" t:label="pPubOnline|状态">
                     <option value="" t="pPubStatusAll" :selected='(fStatus == "")'>全部状态</option>
                     <option value="active" t="pPubActive" :selected='(fStatus == "active")'>已上线</option>
                     <option value="draft" t="pPubStatusDraft" :selected='(fStatus == "draft")'>有实例未上线</option>
@@ -46,19 +46,15 @@
     <section x-list-card>
     <template x-slot="actions">
         {{badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
-        {{if len(.Scope.Projects) > 1}}
-        <form class="page-context" method="get" action="/admin/products/publish-records">
+        <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/publish-records">
             <select x-filter-field sr-only t:label="invFieldProj|站点工程" class="form-select" id="pub-project" name="project" data-auto-submit>
-                {{range _, p := .Scope.Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
     </template>
 
         {* 空数据也渲染表头：表头是「这里能看什么」的说明（check-empty-state-table-head.sh 守）。 *}
-        <table x-table class="data-table data-table-wide" :actions="hasActions" :actionsLabel='t("uiActions", "操作")'>
+        <table x-table class="data-table data-table-wide" :actions="hasActions" t:actionsLabel="uiActions|操作">
 <template x-slot="head">
     <th t="pPubProd">商品</th>
     <th t="pPubSite">站点</th>
@@ -73,9 +69,8 @@
                 <div x-empty><p class="empty-title" t="pPubEmptyHead">没有符合条件的商品</p></div>
             </td></tr>
             {{else}}
-            {{range _, r := records}}
-            <tr>
-                <td data-label="{{t("pPubProd", "商品")}}">
+            <tr x-for="r in records">
+                <td t:data-label="pPubProd|商品">
                     <div class="cell-stack">
                         {{if canUpdate}}
                         <a class="cell-title" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{r.ProductName}}</a>
@@ -85,8 +80,8 @@
                         <code>{{r.ProductSlug}}</code>
                     </div>
                 </td>
-                <td data-label="{{t("pPubSite", "站点")}}">{{if siteName}}{{siteName}}{{else}}—{{end}}</td>
-                <td data-label="{{t("pPubOnline", "发布状态")}}">
+                <td t:data-label="pPubSite|站点">{{if siteName}}{{siteName}}{{else}}—{{end}}</td>
+                <td t:data-label="pPubOnline|发布状态">
                     <div class="cell-stack">
                     {{if !r.HasInstance}}
                         {{badge("mute", t("pPubStatusNone", "未建实例"))}}
@@ -98,27 +93,25 @@
                     {{if r.Stale}}{{badge("warning", t("pPubStatusStale", "待重建"))}}{{end}}
                     </div>
                 </td>
-                <td data-label="{{t("pPubLang", "语言与线上路径")}}">
+                <td t:data-label="pPubLang|语言与线上路径">
                     <div class="cell-stack">
-                    {{range _, l := r.Langs}}
-                        <div>
+                        <div x-for="l in r.Langs">
                             {{badge("mute", l.Lang != "" ? l.Lang : "—")}}
                             {{if l.Online}}
-                                {{if l.OnlinePath}}<a href="{{ safeURL((l.OnlinePath)) }}" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
+                                {{if l.OnlinePath}}<a :href="l.OnlinePath" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta" t="pPubPathUnknown">线上路径未登记</span>{{end}}
                             {{else}}
-                                <span class="move-meta">{{t("pPubLangNoLive", "该语言还没发布成功")}}</span>
+                                <span class="move-meta" t="pPubLangNoLive">该语言还没发布成功</span>
                             {{end}}
                         </div>
-                    {{end}}
-                    {{if !r.HasInstance}}<span class="move-meta">{{t("pPubNoInstHint", "还没有详情页实例：在编辑页选一套详情页模板并发布")}}</span>{{end}}
+                    <span x-if="!r.HasInstance" class="move-meta" t="pPubNoInstHint">还没有详情页实例：在编辑页选一套详情页模板并发布</span>
                     </div>
                 </td>
-                <td data-label="{{t("pPubLiveAt", "发布时间")}}">{{if r.Online}}{{formatTime(r.PublishedAt)}}{{else}}—{{end}}</td>
-                <td data-label="{{t("pPubArtifact", "产物版本")}}">
+                <td t:data-label="pPubLiveAt|发布时间">{{if r.Online}}{{formatTime(r.PublishedAt)}}{{else}}—{{end}}</td>
+                <td t:data-label="pPubArtifact|产物版本">
                     <div class="cell-stack">
                     {{if r.ArtifactVersion}}<span>v{{r.ArtifactVersion}}</span>{{else}}—{{end}}
                     {{if r.ArtifactHash}}<code class="move-meta">{{truncateWidth(r.ArtifactHash, 10)}}</code>
-                    <button type="button" class="btn btn-sm btn-ghost" :data-copy='r.ArtifactHash' :aria-label='t("pPubCopyHash", "复制完整哈希")'>{{t("pPubCopy", "复制")}}</button>{{end}}
+                    <button type="button" class="btn btn-sm btn-ghost" :data-copy='r.ArtifactHash' t:aria-label="pPubCopyHash|复制完整哈希" t="pPubCopy">复制</button>{{end}}
                     </div>
                 </td>
                 <td x-row-actions>
@@ -127,10 +120,10 @@
                        走写基座：结论就近显示，成功整页刷新（状态列由服务端重算）。 *}
                     <form data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
                         <div data-write-result></div>
-                        <input type="hidden" name="projectId" value="{{selectedProject}}">
-                        <input type="hidden" name="productId" value="{{r.ProductID}}">
+                        <input type="hidden" name="projectId" :value="selectedProject">
+                        <input type="hidden" name="productId" :value="r.ProductID">
                         <p class="form-hint" data-write-status role="status" hidden></p>
-                        <button type="submit" class="btn btn-sm" data-requires-js hidden disabled>{{t("pPubRepublish", "重新发布")}}</button>
+                        <button type="submit" class="btn btn-sm" data-requires-js hidden disabled t="pPubRepublish">重新发布</button>
                     </form>
                     {{end}}
                     {* 发布历史：本行展开，按页返回 Jet 片段；共用同一份行模板。
@@ -142,11 +135,10 @@
                             t:title="pPubHistTitle|发布历史" t="pPubHistTitle">发布历史</button>
                     {{end}}
                     {{if canUpdate}}
-                    <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>
+                    <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}" t="pRowEdit">编辑</a>
                     {{end}}
                 </td>
             </tr>
-            {{end}}
             {{end}}
             </table>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}

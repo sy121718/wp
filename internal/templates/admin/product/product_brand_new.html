@@ -11,12 +11,12 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
-    <form x-write method="post" id="brand-form" action="/api/product/brand/create" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandNewSubmit", "新建品牌")'>
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <form x-write method="post" id="brand-form" action="/api/product/brand/create" :cancelHref='cancel' t:cancelLabel="uiActCancel|取消" t:saveLabel="brandNewSubmit|新建品牌">
+        <input type="hidden" name="projectId" :value="selectedProject">
         {{yield productBrandForm(entity=map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), create=true)}}
     </form>
 </div>

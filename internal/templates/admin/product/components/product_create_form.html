@@ -6,21 +6,19 @@
         <form data-write data-dirty-guard method="post" action="/api/product/create" data-write-target="result" data-write-swap="innerHTML"
               id="product-create-form" class="form-stack" data-write-nav="[data-product-created-link]"
               data-product-create-form>
-            <input type="hidden" name="projectId" value="{{cfProject}}">
+            <input type="hidden" name="projectId" :value="cfProject">
 
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div data-write-result></div>
-            {{if len(cfWarehouses) == 0}}
-            <p class="form-hint">{{t("errNoDefaultWh", "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓")}} {{if canAccess("/api/inventory/warehouse/create", "POST")}}<a href="{{ queryURL("/admin/inventory/warehouses", "project", cfProject) }}" target="_blank" rel="noopener">{{t("whTitle", "仓库管理")}}</a>{{end}}</p>
-            {{end}}
-            <input x-field :label='t("pNameCol", "商品名称")' class="form-input" id="create-name" type="text" name="name" :placeholder='t("pNamePh", "商品名称")' required>
-            <input x-field :label='t("pSlugCol", "URL 段")' class="form-input" id="create-slug" type="text" name="slug" :placeholder='t("pSlugPh", "URL 段（留空自动生成）")'>
+            <p x-if="len(cfWarehouses) == 0" class="form-hint">{{t("errNoDefaultWh", "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓")}} <a x-if='canAccess("/api/inventory/warehouse/create", "POST")' href="{{ queryURL("/admin/inventory/warehouses", "project", cfProject) }}" target="_blank" rel="noopener" t="whTitle">仓库管理</a></p>
+            <input x-field t:label="pNameCol|商品名称" class="form-input" id="create-name" type="text" name="name" t:placeholder="pNamePh|商品名称" required>
+            <input x-field t:label="pSlugCol|URL 段" class="form-input" id="create-slug" type="text" name="slug" t:placeholder="pSlugPh|URL 段（留空自动生成）">
 
-            <label class="form-label" for="create-sku">{{ t("pSkuLabel", "SKU 编码") }}</label>
+            <label class="form-label" for="create-sku" t="pSkuLabel">SKU 编码</label>
             <div class="form-inline">
                 <input type="text" class="form-input" id="create-sku" name="sku" data-sku-input
                        list="create-sku-candidates"
-                       placeholder="{{ t("pSkuPh", "留空自动生成；填了并选择了仓库时自动加仓库码前缀") }}"
+                       t:placeholder="pSkuPh|留空自动生成；填了并选择了仓库时自动加仓库码前缀"
                        autocomplete="off">
             </div>
 
@@ -28,37 +26,35 @@
                 {{if isset(.WarehouseSKUOptions)}}
                 {{skuGroups := .WarehouseSKUOptions}}
                 {{range _, g := skuGroups}}
-                {{range _, it := g.Items}}
-                <option value="{{it.SKUCode}}" data-warehouse="{{g.WarehouseID}}" label="{{g.WarehouseName}}（{{g.WarehouseCode}}） · {{it.SKUCode}}"></option>
-                {{end}}
+                <option x-for="it in g.Items" :value="it.SKUCode" :data-warehouse="g.WarehouseID" label="{{g.WarehouseName}}（{{g.WarehouseCode}}） · {{it.SKUCode}}"></option>
                 {{end}}
                 {{end}}
             </datalist>
 
-            <select x-field :label='t("pProductType", "商品类型")' class="form-select" id="create-product-type" name="productType">
-                <option value="variable">{{ t("pTypeVariable", "可变商品") }}</option>
-                <option value="simple">{{ t("pTypeSimple", "简单商品") }}</option>
-                <option value="bundle">{{ t("pTypeBundle", "套装") }}</option>
+            <select x-field t:label="pProductType|商品类型" class="form-select" id="create-product-type" name="productType">
+                <option value="variable" t="pTypeVariable">可变商品</option>
+                <option value="simple" t="pTypeSimple">简单商品</option>
+                <option value="bundle" t="pTypeBundle">套装</option>
             </select>
             <label class="var-value">
                 <input type="checkbox" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
             </label>
-            <input class="form-input" type="number" name="defaultPrice" data-default-price-input min="0" step="any" disabled :placeholder='t("pDefPrice", "默认价格（首个变体继承）")'>
+            <input class="form-input" type="number" name="defaultPrice" data-default-price-input min="0" step="any" disabled t:placeholder="pDefPrice|默认价格（首个变体继承）">
 
             {{if isset(.Attributes)}}
             {{if len(.Attributes) > 0}}
             <fieldset class="var-group">
-                <legend>{{ t("pNewAttrs", "引用的属性组（可多选，可留空）") }}</legend>
+                <legend t="pNewAttrs">引用的属性组（可多选，可留空）</legend>
                 {{range _, a := .Attributes}}
                 <label class="var-value">
-                    <input type="checkbox" name="attributeIds" value="{{a.ID}}">
+                    <input type="checkbox" name="attributeIds" :value="a.ID">
                     {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                     {{if a.IsVariation}} {{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
                 </label>
                 {{end}}
             </fieldset>
             {{else}}
-            <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="{{ route("admin.product.attributes", "project", cfProject) }}">{{ t("pAttrLink", "商品属性") }}</a></p>
+            <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="{{ route("admin.product.attributes", "project", cfProject) }}" t="pAttrLink">商品属性</a></p>
             {{end}}
             {{end}}
             
@@ -69,6 +65,6 @@
 
             <div class="action-row">
 
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pNewSubmit", "新建商品") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="pNewSubmit">新建商品</button>
             </div>
         </form>
