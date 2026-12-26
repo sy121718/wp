@@ -1,18 +1,6 @@
 {* @route GET /admin/comments *}
-{* admin/comment/comments.html — 评论审核（BIZ-5）。
-   一页管一件事：审核队列（列表 + 筛选 + 批量通过 / 驳回）。
-
-   工程是必选上下文：评论按「站点工程 + 实体」隔离（数据库层也有 RLS 策略），
-   所以页面顶部有工程下拉；一个工程都没有时是明确的空态，而不是一张空表。
-
-   表头**必须常驻**：空态行放进 tbody 的 <td colspan="7"> 里，colspan 精确等于列数
-   （列数：勾选 / 内容 / 评论对象 / 评论人 / 状态 / 提交时间 / 操作 = 7）——
-   否则「筛选无结果」时用户看不到有哪些列、也无从确认自己是不是筛错了
-   （门禁 scripts/check-empty-state-table-head.sh）。
-
-   批量动作走同一个表单：按钮用 name=status value=approved|rejected 带目标状态，
-   选中的 id 由 data-bulk-template 的复选组提交（admin.js 的批量条约定）。
-   权限：没有 comment:review 的账号看不到批量按钮（按钮码 comment.review 由 shell.Prepare 注入）。 *}
+{* 评论审核。批量提交 ids 和 status，单项提交 rows=id:status，优先于勾选项。
+   服务允许重复审核，单项按钮仅为方便选择而隐藏当前值。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_export.html"}}
 
@@ -138,7 +126,7 @@
                     </td>
                     <td t:data-label="cmtColTime|提交时间">{{r.CreateTime}}</td>
                     <td x-row-actions>
-                        {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden t="cmtApprove">通过</button>{{end}}
+                        <button x-if='r.Status != "approved"' type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden t="cmtApprove">通过</button>
                         <button x-if='r.Status != "rejected"' type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden t="cmtActionReject">驳回</button>
                         <button x-if='r.Status != "spam"' type="submit" class="btn btn-sm btn-danger" name="rows" value="{{r.ID}}:spam" data-requires-js hidden t="cmtActionSpam">垃圾</button>
                         <span x-if='r.Reviewed != ""' class="form-hint">{{r.Reviewed}}</span>

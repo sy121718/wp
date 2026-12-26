@@ -244,3 +244,24 @@ func buttonsOf(perms map[string]bool) map[string]bool {
 	}
 	return out
 }
+
+func TestCommentReviewRowTargetsAndBulkPermissions(t *testing.T) {
+	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}
+	for _, status := range []string{"pending", "approved", "rejected", "spam"} {
+		fixture := pageFixture()
+		fixture.res.Items[0].Status = status
+		body := renderCommentsPage(t, fixture, projects, "", true)
+		for _, target := range []string{"approved", "rejected", "spam"} {
+			if got := strings.Contains(body, `name="rows" value="12:`+target+`"`); got != (target != status) {
+				t.Errorf("当前 %s，单项审核目标 %s 显示错误", status, target)
+			}
+			if !strings.Contains(body, `name="status" value="`+target+`"`) {
+				t.Errorf("批量缺少 %s", target)
+			}
+		}
+		readonly := renderCommentsPage(t, fixture, projects, "", false)
+		if strings.Contains(readonly, `name="rows"`) || strings.Contains(readonly, `action="/api/comment/review"`) {
+			t.Errorf("只读时仍显示审核入口 %s", status)
+		}
+	}
+}
