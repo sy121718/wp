@@ -76,6 +76,7 @@ type parsedAttr struct {
 type parentOptionCtx struct {
 	kind      string // segmented、multiselect、select、links 或原生 native
 	urlExpr   string
+	roleExpr  string
 	nameExpr  string
 	valueExpr string
 }
@@ -205,7 +206,24 @@ func (p *sugarParser) transformElements(start, end int, stopCloseTag string, opt
 			if lowerTag != "a" {
 				return "", p.syntaxErr(i, "筛选链接组只接受直接子项 <a value=...>")
 			}
-			rendered, next, err := p.expandBoundOption(i, openEnd, end, attrs, selfClosing, optCtx)
+			// 独立 href 链接保留原生属性。与 value 同时声明时仍由筛选项校验拒绝。
+			var hasHref, hasValue bool
+			for _, attr := range attrs {
+				switch strings.TrimPrefix(attr.rawName, ":") {
+				case "href":
+					hasHref = true
+				case "value":
+					hasValue = true
+				}
+			}
+			var rendered string
+			var next int
+			var err error
+			if hasHref && !hasValue {
+				rendered, next, err = p.expandHTMLSugarElement(i, openEnd, end, tagName, lowerTag, attrs, selfClosing, nil, true)
+			} else {
+				rendered, next, err = p.expandBoundOption(i, openEnd, end, attrs, selfClosing, optCtx)
+			}
 			if err != nil {
 				return "", err
 			}
@@ -662,7 +680,7 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 	var code string
 	switch optCtx.kind {
 	case "links":
-		code = fmt.Sprintf("{{yield filterLink(url=%s, name=%s, current=%s, value=%s, label=%s)}}", optCtx.urlExpr, optCtx.nameExpr, optCtx.valueExpr, valExpr, labelExpr)
+		code = fmt.Sprintf("{{yield filterLink(url=%s, name=%s, current=%s, value=%s, label=%s, role=%s)}}", optCtx.urlExpr, optCtx.nameExpr, optCtx.valueExpr, valExpr, labelExpr, optCtx.roleExpr)
 	case "segmented":
 		code = fmt.Sprintf("{{yield segmentedOpt(name=%s, value=%s, label=%s, checked=%s)}}", optCtx.nameExpr, valExpr, labelExpr, checkedExpr)
 	case "multiselect":
@@ -1217,7 +1235,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		if !selfClosing {
 			var cerr error
 			children, cerr = p.transformRange(bodyRawStart, bodyRawEnd, tagName, &parentOptionCtx{
-				kind: spec.OptionKind, nameExpr: nameExpr, valueExpr: valExpr, urlExpr: props["url"],
+				kind: spec.OptionKind, nameExpr: nameExpr, valueExpr: valExpr, urlExpr: props["url"], roleExpr: props["role"],
 			})
 			if cerr != nil {
 				return "", 0, cerr

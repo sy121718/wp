@@ -154,7 +154,7 @@
         },
         {
           "name": "x-filter-links",
-          "description": "/admin/partials/filter_controls.html · filterLinksOpen。必填 aria-label、name、url。可选 value。url 提供基础地址，name 指定查询参数，value 指定当前项。直接子级 a 用 value 或 :value 声明选项，可用 t 取词",
+          "description": "/admin/partials/filter_controls.html · filterLinksOpen。必填 aria-label、name、url。可选 role、value。url 提供基础地址，name 指定查询参数，value 指定当前项。直接子级 a 用 value 或 :value 声明选项，可用 t 取词",
           "valueSet": "v"
         },
         {
@@ -272,6 +272,11 @@
     {
       "name": "input",
       "attributes": [
+        {
+          "name": "x-checkbox-field",
+          "description": "/admin/partials/form_field.html · checkboxField。type=\"checkbox\"。必填 label。可选 help、wide、data-show-if-field、data-show-if-value、field-hidden",
+          "valueSet": "v"
+        },
         {
           "name": "x-csrf",
           "description": "/admin/partials/csrf_field.html · csrfField。type=\"hidden\"",

@@ -6,9 +6,17 @@
    多元素字段可显式调用 fieldOpen 和 fieldClose，把相同的控件 id 传给两个块。
    用法见 docs/ui-components.md 第 2.2 节。 *}
 
+{{block fieldContainer(wide, dataShowIfField, dataShowIfValue, fieldHidden)}}<div :class='classList("form-field", "form-field--wide", wide)'{{if dataShowIfField != nil}}
+    data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}}{{if fieldHidden}} hidden{{end}}>{{end}}
+
+{{block checkboxField(label, help="", wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}
+{{yield fieldContainer(wide=wide, dataShowIfField=dataShowIfField, dataShowIfValue=dataShowIfValue, fieldHidden=fieldHidden)}}
+    <label class="checkbox"><input type="checkbox"{{yield content}}> {{label}}</label>
+    <p x-if='help != ""' class="hint">{{help}}</p>
+</div>{{end}}
+
 {* fieldOpen：字段容器 + label（可选必填号）。 *}
-{{block fieldOpen(id, label, required=false, wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}<div :class='classList("form-field", "form-field--wide", wide)'{{if dataShowIfField != nil}}
-    data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}}{{if fieldHidden}} hidden{{end}}>
+{{block fieldOpen(id, label, required=false, wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}{{yield fieldContainer(wide=wide, dataShowIfField=dataShowIfField, dataShowIfValue=dataShowIfValue, fieldHidden=fieldHidden)}}
     <label class="form-label" for="{{id}}">{{label}}{{if required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>{{end}}
 
 {* fieldClose：可选 help 提示 + 错误区（唯一 id，供 aria-describedby 绑定）+ 关闭字段容器。 *}

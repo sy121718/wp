@@ -14,10 +14,12 @@
     </div>
 </div>{{end}}
 
-{{block filterLinksOpen(ariaLabel)}}<div class="filter-row" role="group" aria-label="{{ariaLabel}}">{{end}}
-{{block filterLink(url, name, value, current, label, hasContent=false)}}
+{{block filterLinksOpen(ariaLabel, role="group")}}<div :class='role == "navigation" ? "tab-bar" : "filter-row"' :role="role" aria-label="{{ariaLabel}}">{{end}}
+{{block filterLink(url, name, value, current, label, hasContent=false, role="group")}}
     {{active := optMatch(current, value)}}
-    <a :href="queryURL(url, name, value)" :class='classList("btn btn-sm", "btn-primary", active)'
+    {{navigation := role == "navigation"}}
+    <a :href='navigation && value == "" ? queryURL(url) : queryURL(url, name, value)'
+       :class='classList("btn btn-sm", "btn-primary", active, "btn-ghost", navigation && !active)'
        :aria-current='active ? "page" : "false"'>{{if hasContent}}{{yield content}}{{else}}{{label}}{{end}}</a>
 {{end}}
 {{block filterLinksClose()}}</div>{{end}}

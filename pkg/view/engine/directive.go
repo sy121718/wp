@@ -130,6 +130,12 @@ func compileDirectives(ds []ElementDirective) (map[string]ElementDirective, erro
 var forwardedName = regexp.MustCompile(`^(?:(?:aria|data)-[a-z0-9][a-z0-9_.-]*|role|tabindex|title|autocomplete|autofocus|inputmode|pattern|readonly|min|max|step|minlength|maxlength|accept|multiple|rows|cols|form|for)$`)
 
 func canForwardAttribute(tag, name string) bool {
+	if tag == "input" {
+		switch name {
+		case "id", "name", "value", "checked", "disabled", "required", "hidden":
+			return true
+		}
+	}
 	if tag == "button" {
 		switch name {
 		case "id", "name", "value", "disabled", "formaction", "formenctype", "formmethod", "formnovalidate", "formtarget", "hidden":

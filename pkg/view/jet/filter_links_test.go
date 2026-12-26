@@ -76,6 +76,9 @@ func TestFilterLinkAndOptionRendering(t *testing.T) {
 
 func TestFilterLinkAndOptionDiagnostics(t *testing.T) {
 	for _, src := range []string{
+		`<input x-checkbox-field type="text" label="发布">`,
+		`<input x-checkbox-field type="checkbox">`,
+		`<input x-checkbox-field type="checkbox" label="发布" data-show-if-field="mode">`,
 		`<select x-filter-links name="status" url="/" aria-label="状态"></select>`,
 		`<div x-filter-links name="status" aria-label="状态"></div>`,
 		`<div x-filter-links name="status" url="/" aria-label="状态"><a>未提供值</a></div>`,
@@ -88,6 +91,43 @@ func TestFilterLinkAndOptionDiagnostics(t *testing.T) {
 	} {
 		if _, err := ExpandAdminSugar("invalid.html", src); err == nil {
 			t.Errorf("应拒绝 %s", src)
+		}
+	}
+}
+
+func TestNavigationLinksAndCheckboxField(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set.AddGlobal("t", func(key, fallback string) string { return fallback })
+	const src = `<div x-filter-links role="navigation" name="category" url="/list?project=3" value="product" aria-label="分类">
+	<a value="">全部</a>
+	<a value="product">商品</a>
+	<a x-if=".Extra" :href=".Link">邮件</a>
+</div>
+<input x-checkbox-field type="checkbox" wide name="published" value="1" :checked=".Extra" t:label="publish|发布" t:help="hint|操作提示" data-show-if-field="mode" data-show-if-value="advanced" :field-hidden="!.Extra">`
+	tpl, err := set.Parse("navigation.html", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, extra := range []bool{false, true} {
+		var out strings.Builder
+		if err := tpl.Execute(&out, nil, map[string]any{"Extra": extra, "Link": "/mail?x=1&y=2"}); err != nil {
+			t.Fatal(err)
+		}
+		got := strings.Join(strings.Fields(out.String()), " ")
+		for _, want := range []string{
+			`class="tab-bar" role="navigation" aria-label="分类"`,
+			`href="/list?project=3" class="btn btn-sm btn-ghost" aria-current="false">全部`,
+			`href="/list?project=3&amp;category=product" class="btn btn-sm btn-primary" aria-current="page">商品`,
+			`class="form-field form-field--wide" data-show-if-field="mode" data-show-if-value="advanced"`,
+			`<label class="checkbox"><input type="checkbox" name="published" value="1"`,
+			`发布</label> <p class="hint">操作提示</p>`,
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("缺少 %q，输出 %s", want, got)
+			}
+		}
+		if strings.Contains(got, `href="/mail?x=1&amp;y=2">邮件`) != extra || strings.Contains(got, " checked") != extra || strings.Contains(got, " hidden") == extra {
+			t.Errorf("链接可见性或复选框状态异常 %s", got)
 		}
 	}
 }

@@ -126,11 +126,11 @@ func adminSugarComponents() []engine.SugarComponent {
 			Import: "/admin/partials/filter_controls.html",
 			Kind:   engine.SugarPair,
 			Block:  "filterLinksOpen", CloseBlock: "filterLinksClose",
-			Props:       []string{"ariaLabel"},
+			Props:       []string{"ariaLabel", "role"},
 			OptionKind:  "links",
 			OptionProps: []string{"name", "url", "value"},
 			Required:    []string{"name", "url", "ariaLabel"},
-			Defaults:    map[string]string{"value": `""`},
+			Defaults:    map[string]string{"value": `""`, "role": `"group"`},
 		},
 		// 特殊语义组件：直接子 <option> 自动展开为 segmentedOpt / multiFilterOpt / selectFilterOpt
 		{
@@ -285,6 +285,16 @@ func adminSugarComponents() []engine.SugarComponent {
 			BoolProps:    []string{"srOnly"},
 			BindProps:    []string{"id"},
 			Required:     []string{"id", "label"},
+		},
+		{
+			Tag: "x-checkbox-field", Element: "input", FixedAttr: "type", FixedValue: "checkbox", ForwardAttrs: true,
+			Import:    "/admin/partials/form_field.html",
+			Kind:      engine.SugarLeaf,
+			Block:     "checkboxField",
+			Props:     []string{"label", "help", "wide", "dataShowIfField", "dataShowIfValue", "fieldHidden"},
+			Required:  []string{"label"},
+			BoolProps: []string{"wide", "fieldHidden"},
+			InScope:   validateFieldCondition,
 		},
 		{
 			Tag:          "x-field",
