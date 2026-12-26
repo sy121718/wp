@@ -21,9 +21,7 @@ func (h *PublishTargetHandle) Set(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.SetTarget(ctx, req.ProjectID, req.SiteID, req.EntityType, req.EntityID, req.Enabled, req.SEOOverride)
+	return h.svc.SetTarget(c.Context(), req.ProjectID, req.SiteID, req.EntityType, req.EntityID, req.Enabled, req.SEOOverride)
 }
 
 func (h *PublishTargetHandle) Replace(c *web.Ctx) (any, error) {
@@ -32,9 +30,7 @@ func (h *PublishTargetHandle) Replace(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	disabled, serr := h.svc.ReplaceTargets(ctx, req.ProjectID, req.EntityType, req.EntityID, req.TargetSiteIDs)
+	disabled, serr := h.svc.ReplaceTargets(c.Context(), req.ProjectID, req.EntityType, req.EntityID, req.TargetSiteIDs)
 	if serr != nil {
 		return nil, serr
 	}
@@ -51,7 +47,5 @@ func (h *PublishTargetHandle) ListByEntity(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.ListByEntity(ctx, req.ProjectID, req.EntityType, req.EntityID)
+	return h.svc.ListByEntity(c.Context(), req.ProjectID, req.EntityType, req.EntityID)
 }

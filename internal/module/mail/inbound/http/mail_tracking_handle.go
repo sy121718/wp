@@ -48,7 +48,7 @@ var transparentGIF = []byte{
 func (h *trackingHandle) Open(c *web.Ctx) (web.Result, error) {
 	token := strings.TrimSuffix(c.Param("token"), ".gif")
 	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
-		h.svc.RecordOpenEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
+		h.svc.RecordOpenEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
 	}
 	c.SetHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
 	return web.Bytes("image/gif", transparentGIF), nil
@@ -61,7 +61,7 @@ func (h *trackingHandle) Click(c *web.Ctx) (web.Result, error) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
 		return visitorBadRequest(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText), nil
 	}
-	h.svc.RecordClickEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
+	h.svc.RecordClickEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
 	return web.Redirect(http.StatusFound, p.URL), nil
 }
 
@@ -83,7 +83,7 @@ func isRedirectableURL(raw string) bool {
 
 // Unsubscribe 按令牌退订收件人。
 func (h *trackingHandle) Unsubscribe(c *web.Ctx) (web.Result, error) {
-	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
+	email, err := h.svc.UnsubscribeByToken(c.Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件退订链路处理失败")
 		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
@@ -101,7 +101,7 @@ func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) (web.Result, error) {
 	if !hasOneClickBody(c.Request()) {
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeOneClickMissing, mailUnsubscribeOneClickMissingText), nil
 	}
-	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
+	email, err := h.svc.UnsubscribeByToken(c.Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil

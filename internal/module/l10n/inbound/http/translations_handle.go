@@ -84,7 +84,6 @@ func (h *Handle) TranslationsSlotList(c *web.Ctx) (any, error) {
 // TranslationsWrite 是槽位写入口：mode=draft 存草稿，mode=approve 存并审核生效，
 // action=clear 回退主语言，action=tm 套用翻译记忆。全部走同一份写入服务。
 func (h *Handle) TranslationsWrite(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.SlotReq](c)
 	if err != nil {
 		return nil, err
@@ -95,7 +94,6 @@ func (h *Handle) TranslationsWrite(c *web.Ctx) (any, error) {
 // TranslationsBatchWrite 是一整屏槽位的批量落定入口：mode=draft 只存草稿，
 // mode=approve 存草稿并生效；成功后重渲染整块槽位区。
 func (h *Handle) TranslationsBatchWrite(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.BatchSaveReq](c)
 	if err != nil {
 		return nil, err
@@ -106,8 +104,7 @@ func (h *Handle) TranslationsBatchWrite(c *web.Ctx) (any, error) {
 // writeBatch 落整屏槽位并回刷槽位区：业务聚合在 service，控制器只做接线。
 func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) (any, error) {
 	req.Normalize()
-	ctx := c.Request().Context()
-	if _, err := h.svc.SaveBatch(ctx, &req); err != nil {
+	if _, err := h.svc.SaveBatch(c.Context(), &req); err != nil {
 		return nil, err
 	}
 	data, err := h.editorData(c, l10ndto.ListReq{
@@ -134,7 +131,7 @@ func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) (any, error) {
 
 // applySlot 按 action（或 mode）选择写入语义：清空、套用记忆、保存并审核、存草稿。
 func (h *Handle) applySlot(c *web.Ctx, req l10ndto.SlotReq) error {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	action := strings.TrimSpace(req.Action)
 	if action == "" && strings.TrimSpace(req.Mode) == "approve" {
 		action = "approve"
@@ -224,7 +221,6 @@ func exportCSV(data l10ndto.EditorFacts) string {
 
 // TranslationsImport 导入 JSON/CSV 槽位译文；每行写草稿，失败立即中止并回滚已写行。
 func (h *Handle) TranslationsImport(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.ImportReq](c)
 	if err != nil {
 		return nil, err
@@ -257,11 +253,11 @@ func (h *Handle) saveImportedSlots(c *web.Ctx, req l10ndto.ImportReq, pairs []im
 			Text: pair.Text, Engine: l10n.EngineImport, AllowOverwrite: true,
 		})
 	}
-	return h.svc.SaveDrafts(c.Request().Context(), ins)
+	return h.svc.SaveDrafts(c.Context(), ins)
 }
 
 func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	syncs := mergeL10nSyncValues(req.Sync, req.Syncs)
 	out := l10ndto.ListPageView{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, Lang: req.Lang,
@@ -331,7 +327,7 @@ func (h *Handle) settingView(ctx context.Context, projectID string) l10ndto.Sett
 }
 
 func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorFacts, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	defaultLang, err := h.defaultLangOf(ctx, req.ProjectID)
 	if err != nil {
 		return l10ndto.EditorFacts{}, err

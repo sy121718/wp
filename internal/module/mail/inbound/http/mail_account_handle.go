@@ -22,8 +22,7 @@ func (h *Handle) MailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	rows, pg, err := h.svc.ListAccountsPage(ctx, "", mailservice.ListPageNumber(aq.AccountPage), mailListPageSize)
+	rows, pg, err := h.svc.ListAccountsPage(c.Context(), "", mailservice.ListPageNumber(aq.AccountPage), mailListPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -46,8 +45,7 @@ func (h *Handle) MailAccountEditPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	account, err := h.svc.GetAccount(ctx, query.ID)
+	account, err := h.svc.GetAccount(c.Context(), query.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -59,10 +57,9 @@ func (h *Handle) MailAccountEditPage(c *web.Ctx) (any, error) {
 
 // MailAccountSave 保存发信账号。
 func (h *Handle) MailAccountSave(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailAccountSaveForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	req := &maildto.SaveAccountReq{
@@ -90,7 +87,7 @@ func (h *Handle) MailAccountSave(c *web.Ctx) error {
 		SNSTopicARN:    form.SNSTopicARN,
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if req.ID > 0 {
 		_, err = h.svc.UpdateAccount(ctx, req)
 	} else {
@@ -105,48 +102,32 @@ func (h *Handle) MailAccountSave(c *web.Ctx) error {
 
 // MailAccountDelete 删除发信账号。
 func (h *Handle) MailAccountDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDForm](c)
-	if err != nil {
-		return mailInvalidParamErr()
-	}
-
-	ctx := c.Request().Context()
-	err = h.svc.DeleteAccount(ctx, mailIDOfText(form.ID))
 	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.DeleteAccount(c.Context(), mailIDOfText(form.ID))
 }
 
 // MailAccountDefault 设为默认发信账号。
 func (h *Handle) MailAccountDefault(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDForm](c)
-	if err != nil {
-		return mailInvalidParamErr()
-	}
-
-	ctx := c.Request().Context()
-	err = h.svc.SetDefaultAccount(ctx, mailIDOfText(form.ID))
 	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.SetDefaultAccount(c.Context(), mailIDOfText(form.ID))
 }
 
 // MailAccountTest 发送测试邮件。
 func (h *Handle) MailAccountTest(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailAccountTestForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
-	ctx := c.Request().Context()
-	res, err := h.svc.TestSend(ctx, &maildto.TestSendReq{
+	res, err := h.svc.TestSend(c.Context(), &maildto.TestSendReq{
 		AccountID: mailIDOfText(form.ID),
 		ToEmail:   form.ToEmail,
 		Lang:      response.RequestLanguage(c),
@@ -170,10 +151,9 @@ func (h *Handle) MailAccountTest(c *web.Ctx) error {
 
 // MailAccountsBulkDelete 批量删除发信账号。
 func (h *Handle) MailAccountsBulkDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
@@ -181,28 +161,16 @@ func (h *Handle) MailAccountsBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.DeleteAccounts(ctx, &maildto.DeleteIDsReq{IDs: ids})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.DeleteAccounts(c.Context(), &maildto.DeleteIDsReq{IDs: ids})
+	return err
 }
 
 // MailAccountResume 人工恢复被风控暂停的账号。
 func (h *Handle) MailAccountResume(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
-	ctx := c.Request().Context()
-	rerr := h.svc.ResumeAccount(ctx, mailIDOfText(form.ID))
-	if rerr != nil {
-		return rerr
-	}
-
-	return nil
+	return h.svc.ResumeAccount(c.Context(), mailIDOfText(form.ID))
 }

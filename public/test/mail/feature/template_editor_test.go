@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
@@ -182,7 +183,7 @@ func newTemplateEditorRouter(t *testing.T, f *mailFixture) *web.Router {
 	if err := router.Group("/admin/mail/templates/editor").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	router.POST("/api/mail/template/save", api.TemplateSave)
+	router.POST("/api/mail/template/save", api.TemplateSave).JSON().OnSuccess(mailenums.MsgSaveSuccess)
 	return router
 }
 

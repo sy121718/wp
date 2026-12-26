@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -17,21 +16,14 @@ import (
 // 控制器不先过滤/去重，避免把「混合空 ID」悄悄变成一次合法的部分提交。
 // 成功/失败都走公共出口：成功只播报一句，失败按真实状态码渲染共享错误片段。
 func (h *Handle) CreateFromSource(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, navigationWriteMaxBodyBytes)
 	form, err := binding.Form[navigationdto.AddSourceForm](c)
-	if err != nil {
-		return navigationenums.Err(navigationenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.AddSources(ctx, form.Req())
 	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.AddSources(c.Context(), form.Req())
+	return err
 }
 
 const (

@@ -25,14 +25,7 @@ func (h *SkillHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.Page(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.Page(c.Context(), query.Project)
 }
 
 // Toggle 启停技能。
@@ -42,14 +35,7 @@ func (h *SkillHandle) Toggle(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.Toggle(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.Toggle(c.Context(), req)
 }
 
 // Run 执行原生技能。
@@ -59,12 +45,5 @@ func (h *SkillHandle) Run(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.Run(ctx, req, builtin.CurrentUserID(c))
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.Run(c.Context(), req, builtin.CurrentUserID(c))
 }

@@ -33,16 +33,13 @@ func NewHandle(svc navigationcontract.NavigationService, projects projectcontrac
 }
 
 func (h *Handle) Create(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	// 普通界面提交是标准表单；「从来源批量加入」是另一个端点（CreateFromSource）。
 	req, err := binding.Form[navigationdto.CreateReq](c)
 	if err != nil {
-		return navigationenums.Err(navigationenums.ErrInvalidParam)
+		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Create(ctx, req)
+	_, err = h.svc.Create(c.Context(), req)
 	if err != nil {
 		return navigationFailure(c, err)
 	}
@@ -53,15 +50,12 @@ func (h *Handle) Create(c *web.Ctx) error {
 // Update 是导航项基本字段的编辑：标准表单，一份确定的输入协议。
 // 换位走 /api/navigation/move，译文批量写走 /api/navigation/translations。
 func (h *Handle) Update(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[navigationdto.UpdateReq](c)
 	if err != nil {
-		return navigationenums.Err(navigationenums.ErrInvalidParam)
+		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Update(ctx, req)
+	_, err = h.svc.Update(c.Context(), req)
 	if err != nil {
 		return navigationFailure(c, err)
 	}
@@ -71,15 +65,12 @@ func (h *Handle) Update(c *web.Ctx) error {
 
 // Move 是上移 / 下移：标准表单（id / dir / projectId）。
 func (h *Handle) Move(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[navigationdto.SwapMoveReq](c)
 	if err != nil {
-		return navigationenums.Err(navigationenums.ErrInvalidParam)
+		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.SwapMove(ctx, req)
+	_, err = h.svc.SwapMove(c.Context(), req)
 	if err != nil {
 		return navigationFailure(c, err)
 	}
@@ -89,42 +80,39 @@ func (h *Handle) Move(c *web.Ctx) error {
 	return nil
 }
 
-func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Get(c *web.Ctx) (any, error) {
 	req, err := binding.Query[navigationdto.GetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Get(c.Request().Context(), req)
+	res, err := h.svc.Get(c.Context(), req)
 	if err != nil {
 		return nil, navigationFailure(c, err)
 	}
-	return web.OKMsg(navigationenums.MsgDetailSuccess, res), nil
+	return res, nil
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[navigationdto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.List(c.Request().Context(), req)
+	list, err := h.svc.List(c.Context(), req)
 	if err != nil {
 		return nil, navigationFailure(c, err)
 	}
-	return web.OKMsg(navigationenums.MsgListSuccess, list), nil
+	return list, nil
 }
 
 func (h *Handle) Delete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	// 一个端点一种形状：单条用 id，批量是独立端点 DeleteBulk。
 	// 单条分支用显式表单入口：字段与 DeleteReq 的 form tag 一一对应，形状由 binding 判。
 	formReq, err := binding.Form[navigationdto.DeleteReq](c)
 	if err != nil {
-		return navigationenums.Err(navigationenums.ErrInvalidParam)
+		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.Delete(ctx, formReq)
+	err = h.svc.Delete(c.Context(), formReq)
 	if err != nil {
 		return navigationFailure(c, err)
 	}

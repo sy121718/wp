@@ -27,7 +27,7 @@ func (h *Handle) perms(c *web.Ctx) livechatservice.PermissionsSnapshot {
 	if h == nil || h.permDir == nil {
 		return livechatservice.PermissionsSnapshot{}
 	}
-	codes, err := h.permDir.EffectivePermissionCodes(c.Request().Context(), builtin.CurrentUserID(c))
+	codes, err := h.permDir.EffectivePermissionCodes(c.Context(), builtin.CurrentUserID(c))
 	if err != nil {
 		return livechatservice.PermissionsSnapshot{}
 	}
@@ -40,16 +40,10 @@ func (h *Handle) ConversationsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 	perms := h.perms(c)
 
-	data, err := h.svc.ConversationsPageData(ctx, uid, q, perms)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.ConversationsPageData(c.Context(), uid, q, perms)
 }
 
 func (h *Handle) SettingsPage(c *web.Ctx) (any, error) {
@@ -58,15 +52,9 @@ func (h *Handle) SettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
 	perms := h.perms(c)
 
-	data, err := h.svc.SettingsPageData(ctx, q.ProjectID, perms)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.SettingsPageData(c.Context(), q.ProjectID, perms)
 }
 
 func (h *Handle) ListConversations(c *web.Ctx) (any, error) {
@@ -75,9 +63,7 @@ func (h *Handle) ListConversations(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, _, err := h.svc.ListConversations(ctx, q)
+	res, _, err := h.svc.ListConversations(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -91,13 +77,7 @@ func (h *Handle) ConversationDetailFragment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	err = q.Validate()
-	if err != nil {
-		return nil, err
-	}
-	ctx := c.Request().Context()
-
-	detail, err := h.svc.GetConversationDetail(ctx, q.ProjectID, q.ID)
+	detail, err := h.svc.GetConversationDetail(c.Context(), q.ProjectID, q.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,10 +92,9 @@ func (h *Handle) AdminReply(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 
-	detail, err := h.svc.AdminReply(ctx, uid, req)
+	detail, err := h.svc.AdminReply(c.Context(), uid, req)
 	if err != nil {
 		return nil, err
 	}
@@ -130,10 +109,9 @@ func (h *Handle) AdminTakeover(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 
-	detail, err := h.svc.AdminTakeover(ctx, uid, req)
+	detail, err := h.svc.AdminTakeover(c.Context(), uid, req)
 	if err != nil {
 		return nil, err
 	}
@@ -148,9 +126,7 @@ func (h *Handle) AdminReleaseToAI(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	detail, err := h.svc.AdminReleaseToAI(ctx, req)
+	detail, err := h.svc.AdminReleaseToAI(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -165,9 +141,7 @@ func (h *Handle) AdminClose(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	detail, err := h.svc.AdminClose(ctx, req)
+	detail, err := h.svc.AdminClose(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -182,9 +156,7 @@ func (h *Handle) AdminDissolveRoom(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	detail, err := h.svc.AdminDissolveRoom(ctx, req)
+	detail, err := h.svc.AdminDissolveRoom(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +170,7 @@ func (h *Handle) SetPresence(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := h.svc.SetAgentPresence(c.Request().Context(), builtin.CurrentUserID(c), req); err != nil {
+	if _, err := h.svc.SetAgentPresence(c.Context(), builtin.CurrentUserID(c), req); err != nil {
 		return nil, err
 	}
 	switch req.Presence {
@@ -219,25 +191,16 @@ func (h *Handle) GetSettings(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	st, err := h.svc.GetSettings(ctx, q.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-
-	return st, nil
+	return h.svc.GetSettings(c.Context(), q.ProjectID)
 }
 
-func (h *Handle) SaveSettings(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SaveSettings(c *web.Ctx) error {
 	req, err := binding.Form[livechatdto.SettingsSaveReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.SaveSettings(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(livechatenums.MsgLcSetSaved, "客服设置已保存"), nil
+	_, err = h.svc.SaveSettings(c.Context(), req)
+	return err
 }
 
 func applyDetailPerms(detail *livechatdto.ConversationDetailResp, p livechatservice.PermissionsSnapshot) {

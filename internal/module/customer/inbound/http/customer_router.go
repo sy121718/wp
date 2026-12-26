@@ -60,8 +60,8 @@ func setupCustomerAdminRoutes(rg *web.Router, h *CustomerHandle) {
 	g.Fragment().POST("/create", h.CreateCustomer)
 	g.Fragment().POST("/status", h.SetCustomerStatus)
 	g.Fragment().POST("/unlock", h.UnlockCustomer)
-	g.Fragment().POST("/bulk-status", h.BulkCustomerStatus)
-	g.Fragment().POST("/bulk-unlock", h.BulkCustomerUnlock)
+	g.SuccessFragment().POST("/bulk-status", h.BulkCustomerStatus)
+	g.SuccessFragment().POST("/bulk-unlock", h.BulkCustomerUnlock)
 }
 
 func setupCustomerPages(pages *web.Router, h *CustomerHandle) {
@@ -79,7 +79,7 @@ func setupCustomerPages(pages *web.Router, h *CustomerHandle) {
 	pages.GET("/customers/overview",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerOverviewPage).Name("admin.user.customersOverview")
-	mw.GuardFragment(pages.Group("").Fragment().GET("/customers/overview/rfm",
+	mw.GuardFragment(pages.Fragment().GET("/customers/overview/rfm",
 		h.CustomerRfmPanelFragment).Name("admin.user.customersOverviewRfm"), "/api/customer/list")
 
 	pages.GET("/customers/rfm",

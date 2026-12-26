@@ -314,3 +314,24 @@ func TestNavigationDeleteBulkTooManyIsRejected(t *testing.T) {
 		t.Fatalf("超限提示应带上限与本次条数：%s", body)
 	}
 }
+
+func TestDeleteBulkRetainsBindingFailure(t *testing.T) {
+	svc := new(navigationDeleteStub)
+	engine := newNavigationDeleteRouter(t, svc)
+	const path = "/api/navigation/delete-bulk"
+	rec := postNavigationDeleteAt(t, engine, path, url.Values{})
+	if rec.Code != 400 || !strings.Contains(rec.Body.String(), `"ids":`) {
+		t.Errorf("缺失字段未保留明细 %d %s", rec.Code, rec.Body.String())
+	}
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader("ids=private-body"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec = httptest.NewRecorder()
+	req.Body = http.MaxBytesReader(rec, req.Body, 3)
+	engine.ServeHTTP(rec, req)
+	if rec.Code != 413 || !strings.Contains(rec.Body.String(), `"code":413`) || rec.Header().Get("X-UI-Action") != "1" || strings.Contains(rec.Body.String(), "private-body") {
+		t.Errorf("请求体限制未保留 %d %s", rec.Code, rec.Body.String())
+	}
+	if len(svc.calls) != 0 {
+		t.Fatal("绑定失败调用了删除服务")
+	}
+}

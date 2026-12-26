@@ -31,7 +31,7 @@ func clientIP(c *web.Ctx) string {
 }
 
 func locale(c *web.Ctx) string {
-	query, err := binding.ParseQuery[userdto.SiteLocaleQuery](c)
+	query, err := binding.Query[userdto.SiteLocaleQuery](c)
 	if err == nil {
 		if v := strings.TrimSpace(query.Lang); v != "" {
 			return v
@@ -92,13 +92,13 @@ func attachUserSession(svc *userservice.Service) web.Middleware {
 			c.Next()
 			return
 		}
-		sess, _ := svc.ResolveSession(c.Request().Context(), token)
+		sess, _ := svc.ResolveSession(c.Context(), token)
 		if sess != nil {
 			c.Set(ctxUserSession, sess)
 
 			c.Set(userSessionTokenKey, token)
 			if shouldTouch(crypto.Sha256(token)) {
-				svc.TouchSession(c.Request().Context(), sess)
+				svc.TouchSession(c.Context(), sess)
 			}
 		}
 		c.Next()
@@ -204,8 +204,8 @@ func VisitorIdentityMiddleware(svc usercontract.UserService) web.Middleware {
 			c.Next()
 			return
 		}
-		if id, ok := svc.ResolveVisitorID(c.Request().Context(), token); ok && id != 0 {
-			c.SetRequest(c.Request().WithContext(actor.WithVisitorID(c.Request().Context(), id)))
+		if id, ok := svc.ResolveVisitorID(c.Context(), token); ok && id != 0 {
+			c.SetRequest(c.Request().WithContext(actor.WithVisitorID(c.Context(), id)))
 		}
 
 		c.Set(usercontract.VisitorTokenContextKey, token)
@@ -257,20 +257,12 @@ func (h *Handle) SiteSession(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func (h *Handle) SiteAccount(c *web.Ctx) (web.Result, error) {
-	data, err := h.svc.GetAccount(c.Request().Context(), siteUserID(c))
-	if err != nil {
-		return nil, err
-	}
-	return web.OK(data), nil
+func (h *Handle) SiteAccount(c *web.Ctx) (any, error) {
+	return h.svc.GetAccount(c.Context(), siteUserID(c))
 }
 
-func (h *Handle) SiteDevices(c *web.Ctx) (web.Result, error) {
-	data, err := h.svc.SiteDevices(c.Request().Context(), siteUserID(c), currentToken(c))
-	if err != nil {
-		return nil, err
-	}
-	return web.OK(data), nil
+func (h *Handle) SiteDevices(c *web.Ctx) (any, error) {
+	return h.svc.SiteDevices(c.Context(), siteUserID(c), currentToken(c))
 }
 
 // siteWriteResult 只把注册邮件的入队事实交给片段；身份、账号和设备数据留在数据协议。
@@ -292,7 +284,7 @@ func (h *Handle) SiteRegister(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.RegisterIP, req.Locale = clientIP(c), locale(c)
-	data, err := h.svc.Register(c.Request().Context(), req)
+	data, err := h.svc.Register(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +296,7 @@ func (h *Handle) SiteLogin(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.Login(c.Request().Context(), req, userservice.SessionMeta{IP: clientIP(c), UserAgent: c.Request().UserAgent()})
+	data, err := h.svc.Login(c.Context(), req, userservice.SessionMeta{IP: clientIP(c), UserAgent: c.Request().UserAgent()})
 	if err != nil {
 		return nil, err
 	}
@@ -315,7 +307,7 @@ func (h *Handle) SiteLogin(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *Handle) SiteLogout(c *web.Ctx) (web.Result, error) {
-	if err := h.svc.Logout(c.Request().Context(), currentToken(c)); err != nil {
+	if err := h.svc.Logout(c.Context(), currentToken(c)); err != nil {
 		return nil, err
 	}
 	if err := clearUserSession(c); err != nil {
@@ -330,7 +322,7 @@ func (h *Handle) SiteActivate(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.Locale = locale(c)
-	data, err := h.svc.ActivateEmail(c.Request().Context(), req)
+	data, err := h.svc.ActivateEmail(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -343,7 +335,7 @@ func (h *Handle) SiteResendActivation(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.Locale = locale(c)
-	if err := h.svc.ResendActivation(c.Request().Context(), req); err != nil {
+	if err := h.svc.ResendActivation(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil
@@ -355,7 +347,7 @@ func (h *Handle) SiteForgot(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.Locale = locale(c)
-	if err := h.svc.RequestPasswordReset(c.Request().Context(), req); err != nil {
+	if err := h.svc.RequestPasswordReset(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil
@@ -366,7 +358,7 @@ func (h *Handle) SiteReset(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.ResetPassword(c.Request().Context(), req); err != nil {
+	if err := h.svc.ResetPassword(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil
@@ -378,7 +370,7 @@ func (h *Handle) SiteUpdateProfile(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.UserID = siteUserID(c)
-	if err := h.svc.UpdateProfile(c.Request().Context(), req); err != nil {
+	if err := h.svc.UpdateProfile(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil
@@ -390,7 +382,7 @@ func (h *Handle) SiteUpdatePreference(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.UserID = siteUserID(c)
-	if err := h.svc.UpdatePreference(c.Request().Context(), req); err != nil {
+	if err := h.svc.UpdatePreference(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil
@@ -413,14 +405,14 @@ func (h *Handle) SiteRevokeDevice(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.RevokeSiteDevice(c.Request().Context(), siteUserID(c), currentToken(c), req.ID); err != nil {
+	if err := h.svc.RevokeSiteDevice(c.Context(), siteUserID(c), currentToken(c), req.ID); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil
 }
 
 func (h *Handle) SiteRevokeOtherDevices(c *web.Ctx) (web.Result, error) {
-	if _, err := h.svc.RevokeOtherSessions(c.Request().Context(), siteUserID(c), currentToken(c)); err != nil {
+	if _, err := h.svc.RevokeOtherSessions(c.Context(), siteUserID(c), currentToken(c)); err != nil {
 		return nil, err
 	}
 	return siteWriteResult(c, nil), nil

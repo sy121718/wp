@@ -2,6 +2,7 @@ package navigationhttp
 
 import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	navigationenums "go_wp/internal/module/navigation/enums"
 	"net/http"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -131,8 +132,8 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 	g.POST("/update", handle.Update)
 	g.POST("/move", handle.Move)
 	g.POST("/sources", handle.CreateFromSource)
-	g.JSON().GET("/get", handle.Get)
-	g.JSON().GET("/list", handle.List)
+	g.JSON().GET("/get", handle.Get).OnSuccess(navigationenums.MsgDetailSuccess)
+	g.JSON().GET("/list", handle.List).OnSuccess(navigationenums.MsgListSuccess)
 	g.POST("/delete", handle.Delete)
 	g.POST("/delete-bulk", handle.DeleteBulk)
 }
@@ -162,13 +163,13 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。
-	adminPages.Fragment().POST("/navigations/panel",
-		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.PanelSet).Name("admin.navigation.navigationsPanel")
+	adminPages.SuccessFragment().POST("/navigations/panel",
+		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.PanelSet).OnSuccess(navigationenums.ActionDone, "操作已完成").Name("admin.navigation.navigationsPanel")
 
 	adminPages.Fragment().POST("/navigations/panel/create",
 		mw.CasbinMiddlewareForPath("/api/block/create"), pageHandle.PanelCreate).Name("admin.navigation.navigationsPanelCreate")
 
-	adminPages.Fragment().POST("/navigations/update",
-		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
+	adminPages.SuccessFragment().POST("/navigations/update",
+		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.NavigationUpdate).OnSuccess(navigationenums.ActionDone, "操作已完成").Name("admin.navigation.navigationsUpdate")
 
 }

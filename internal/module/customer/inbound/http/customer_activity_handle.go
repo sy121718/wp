@@ -14,7 +14,6 @@ func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
 	rng, selected, err := h.customerOverviewScope(c, query)
 	if err != nil {
 		return nil, err
@@ -27,7 +26,7 @@ func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (any, error) {
 		c.Assign("Ready", false)
 		return nil, nil
 	}
-	res, err := h.orders.CustomerActivityByRange(ctx, &ordercontract.CustomerActivityReq{
+	res, err := h.orders.CustomerActivityByRange(c.Context(), &ordercontract.CustomerActivityReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
 	})
 	if err != nil {

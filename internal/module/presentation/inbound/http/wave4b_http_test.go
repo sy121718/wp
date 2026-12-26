@@ -2,6 +2,7 @@ package presentationhttp
 
 import (
 	"context"
+	presentationenums "go_wp/internal/module/presentation/enums"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -33,7 +34,7 @@ func TestWave4BPreviewBindsJSONDraftDocument(t *testing.T) {
 	h := NewHandle(svc)
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
-	router.Group("").Scene("presentation").JSON().POST("/api/presentation/preview", h.Preview)
+	router.Group("").Scene("presentation").JSON().POST("/api/presentation/preview", h.Preview).OnSuccess(presentationenums.MsgPreviewSuccess)
 
 	w := httptest.NewRecorder()
 	body := `{"entityType":"product","entityId":"p1","draftDocument":{"settings":{},"root":[]},"lang":"en-US"}`

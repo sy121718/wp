@@ -1,6 +1,7 @@
 package imbothttp
 
 import (
+	imbotenums "go_wp/internal/module/imbot/enums"
 	"net/http"
 
 	admincontract "go_wp/internal/module/admin/contract"
@@ -89,29 +90,29 @@ func setupImbotAPI(api *web.Router, h *Handle) {
 	g := api.Group("/imbot").Scene("imbot")
 
 	g.JSON().GET("/bot/list", h.ListBots)
-	g.Fragment().POST("/bot/save", h.SaveBot)
-	g.Fragment().POST("/bot/delete", h.DeleteBot)
-	g.Fragment().POST("/bot/status", h.SetBotStatus)
-	g.Fragment().POST("/bot/test", h.TestBotSend)
+	g.SuccessFragment().POST("/bot/save", h.SaveBot).OnSuccess(imbotenums.MsgImBotSaved, "机器人已保存")
+	g.SuccessFragment().POST("/bot/delete", h.DeleteBot).OnSuccess(imbotenums.MsgImBotDel, "机器人已删除")
+	g.SuccessFragment().POST("/bot/status", h.SetBotStatus).OnSuccess(imbotenums.MsgImStatusOk, "状态已更新")
+	g.SuccessFragment().POST("/bot/test", h.TestBotSend).OnSuccess(imbotenums.MsgImTestSent, "测试消息已发送")
 
 	g.JSON().GET("/report/list", h.ListReports)
-	g.Fragment().POST("/report/save", h.SaveReport)
-	g.Fragment().POST("/report/delete", h.DeleteReport)
-	g.Fragment().POST("/report/run", h.RunReportNow)
+	g.SuccessFragment().POST("/report/save", h.SaveReport).OnSuccess(imbotenums.MsgImRptSaved, "汇报任务已保存")
+	g.SuccessFragment().POST("/report/delete", h.DeleteReport).OnSuccess(imbotenums.MsgImRptDel, "汇报任务已删除")
+	g.SuccessFragment().POST("/report/run", h.RunReportNow).OnSuccess(imbotenums.MsgImRptSent, "汇报已发送")
 
 	g.JSON().GET("/delivery/list", h.ListDeliveries)
 
 	g.JSON().GET("/binding/list", h.ListBindings)
 	g.POST("/binding/code", h.IssueBindCode).Fragment()
-	g.Fragment().POST("/binding/direct", h.DirectBind)
-	g.Fragment().POST("/binding/delete", h.DeleteBinding)
+	g.SuccessFragment().POST("/binding/direct", h.DirectBind).OnSuccess(imbotenums.MsgImBindOk, "已完成 IM 绑定")
+	g.SuccessFragment().POST("/binding/delete", h.DeleteBinding).OnSuccess(imbotenums.MsgImBindDel, "已解除 IM 绑定")
 }
 
 func setupImbotPages(pages *web.Router, h *Handle) {
 	if pages == nil || h == nil {
 		return
 	}
-	p := pages.Group("").Scene("imbot")
+	p := pages.Scene("imbot")
 
 	p.GET("/imbot/bots", mw.PageAuthz("/api/imbot/bot/list"), h.BotsPage).Page().Name("admin.imbot.bots")
 	p.GET("/imbot/bots/new", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotNewDrawer).Fragment().Name("admin.imbot.botNew")

@@ -68,7 +68,7 @@ type DomainAuthQuery struct {
 
 // ContactIDQuery 是联系人相关只读端点的查询参数。
 type ContactIDQuery struct {
-	ID uint64 `form:"id" listquery:"id"`
+	ID uint64 `form:"id"`
 }
 
 // TemplateRollbackForm 是模板回滚表单。
@@ -80,5 +80,5 @@ type TemplateRollbackForm struct {
 
 // TemplateVersionQuery 是模板历史版本查询参数。
 type TemplateVersionQuery struct {
-	TemplateID uint64 `form:"templateId" listquery:"templateId"`
+	TemplateID uint64 `form:"templateId"`
 }

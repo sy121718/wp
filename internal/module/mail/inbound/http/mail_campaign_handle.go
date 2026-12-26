@@ -20,7 +20,7 @@ func (h *Handle) MailCampaignsPage(c *web.Ctx) (any, error) {
 
 // MailCampaignNewPage 渲染邮件活动新建页，账号、模板和可选分群随页交付。
 func (h *Handle) MailCampaignNewPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	accounts, err := h.svc.ListAccounts(ctx, "")
 	if err != nil {
 		return nil, err
@@ -48,7 +48,7 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) (*maildto.Campaign
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	var ids []uint64
 	if mineOnly {
 		ids, err = mailservice.VisibleCampaignIDs(ctx, h.assignments, builtin.CurrentUserID(c))
@@ -74,10 +74,9 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) (*maildto.Campaign
 func (h *Handle) MailCampaignPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[maildto.CampaignReportQuery](c)
 	if err != nil {
-		return nil, mailenums.Err(mailenums.NoticeCampaignIDRequired)
+		return nil, err
 	}
-	ctx := c.Request().Context()
-	report, err := h.svc.CampaignReport(ctx, q.ID, mailservice.ListPageNumber(q.Page), mailCampaignsPageSize)
+	report, err := h.svc.CampaignReport(c.Context(), q.ID, mailservice.ListPageNumber(q.Page), mailCampaignsPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -86,10 +85,9 @@ func (h *Handle) MailCampaignPage(c *web.Ctx) (any, error) {
 
 // MailCampaignSave 保存群发活动。
 func (h *Handle) MailCampaignSave(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailCampaignSaveForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	req := &maildto.SaveCampaignReq{
@@ -102,13 +100,8 @@ func (h *Handle) MailCampaignSave(c *web.Ctx) error {
 		OperatorID: builtin.CurrentUserID(c),
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.SaveCampaign(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.SaveCampaign(c.Context(), req)
+	return err
 }
 
 // MailCampaignPlanDrawer 渲染「启动 / 定时」抽屉：把定时时间从列表行收进这里。
@@ -117,8 +110,7 @@ func (h *Handle) MailCampaignPlanDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	campaign, err := h.svc.GetCampaign(ctx, q.ID)
+	campaign, err := h.svc.GetCampaign(c.Context(), q.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -132,61 +124,39 @@ func (h *Handle) MailCampaignPlanDrawer(c *web.Ctx) (any, error) {
 
 // MailCampaignStart 启动群发活动。
 func (h *Handle) MailCampaignStart(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailCampaignStartForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
-	ctx := c.Request().Context()
-	serr := h.svc.StartOrScheduleCampaign(ctx, mailIDOfText(form.ID), form.ScheduleAt)
-	if serr != nil {
-		return serr
-	}
-
-	return nil
+	return h.svc.StartOrScheduleCampaign(c.Context(), mailIDOfText(form.ID), form.ScheduleAt)
 }
 
 // MailCampaignCancelSchedule 把定时活动退回草稿。
 func (h *Handle) MailCampaignCancelSchedule(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDForm](c)
-	if err != nil {
-		return mailInvalidParamErr()
-	}
-
-	ctx := c.Request().Context()
-	err = h.svc.CancelSchedule(ctx, mailIDOfText(form.ID))
 	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.CancelSchedule(c.Context(), mailIDOfText(form.ID))
 }
 
 // MailCampaignDelete 删除群发活动。
 func (h *Handle) MailCampaignDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDForm](c)
-	if err != nil {
-		return mailInvalidParamErr()
-	}
-
-	ctx := c.Request().Context()
-	err = h.svc.DeleteCampaign(ctx, mailIDOfText(form.ID))
 	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.DeleteCampaign(c.Context(), mailIDOfText(form.ID))
 }
 
 // MailCampaignsBulkDelete 批量删除群发活动。
 func (h *Handle) MailCampaignsBulkDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
@@ -194,11 +164,6 @@ func (h *Handle) MailCampaignsBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.DeleteCampaigns(ctx, &maildto.DeleteIDsReq{IDs: ids})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.DeleteCampaigns(c.Context(), &maildto.DeleteIDsReq{IDs: ids})
+	return err
 }

@@ -32,10 +32,7 @@ func resolveLivechatSiteProject(c *web.Ctx, raw string) (string, error) {
 const visitorCookieName = "gowp_lc_vid"
 
 func (h *Handle) ensureVisitorCookie(c *web.Ctx) string {
-	raw := ""
-	if ck, err := c.Request().Cookie(visitorCookieName); err == nil && ck != nil {
-		raw = ck.Value
-	}
+	raw, _ := c.Cookie(visitorCookieName)
 	key, signed, changed := h.svc.VerifyOrIssueVisitorKey(raw)
 	if changed {
 		http.SetCookie(c.Writer(), &http.Cookie{
@@ -76,14 +73,7 @@ func (h *Handle) VisitorConfig(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-
-	cfg, err := h.svc.PublicConfig(ctx, pid)
-	if err != nil {
-		return nil, err
-	}
-
-	return cfg, nil
+	return h.svc.PublicConfig(c.Context(), pid)
 }
 
 func (h *Handle) VisitorOpenSession(c *web.Ctx) (any, error) {
@@ -96,14 +86,7 @@ func (h *Handle) VisitorOpenSession(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-
-	resp, err := h.svc.OpenOrResumeSession(ctx, h.ensureVisitorCookie(c), req)
-	if err != nil {
-		return nil, err
-	}
-
-	return resp, nil
+	return h.svc.OpenOrResumeSession(c.Context(), h.ensureVisitorCookie(c), req)
 }
 
 func (h *Handle) VisitorMessages(c *web.Ctx) (any, error) {
@@ -116,14 +99,7 @@ func (h *Handle) VisitorMessages(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-
-	resp, err := h.svc.VisitorListMessages(ctx, pid, h.readVisitorKey(c.Request()), c.Param("id"))
-	if err != nil {
-		return nil, err
-	}
-
-	return resp, nil
+	return h.svc.VisitorListMessages(c.Context(), pid, h.readVisitorKey(c.Request()), c.Param("id"))
 }
 
 func (h *Handle) VisitorSendMessage(c *web.Ctx) (any, error) {
@@ -136,14 +112,7 @@ func (h *Handle) VisitorSendMessage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-
-	resp, err := h.svc.VisitorSendMessage(ctx, h.ensureVisitorCookie(c), c.Param("id"), req)
-	if err != nil {
-		return nil, err
-	}
-
-	return resp, nil
+	return h.svc.VisitorSendMessage(c.Context(), h.ensureVisitorCookie(c), c.Param("id"), req)
 }
 
 func (h *Handle) VisitorHandoff(c *web.Ctx) (any, error) {
@@ -156,14 +125,7 @@ func (h *Handle) VisitorHandoff(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-
-	resp, err := h.svc.VisitorRequestHandoff(ctx, pid, h.readVisitorKey(c.Request()), c.Param("id"))
-	if err != nil {
-		return nil, err
-	}
-
-	return resp, nil
+	return h.svc.VisitorRequestHandoff(c.Context(), pid, h.readVisitorKey(c.Request()), c.Param("id"))
 }
 
 func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {
@@ -171,7 +133,7 @@ func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {
 	if _, err := uuid.Parse(convID); err != nil {
 		return nil, livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
-	scopedPID, scopeErr := resolveLivechatSiteProject(c, c.Request().URL.Query().Get("projectId"))
+	scopedPID, scopeErr := resolveLivechatSiteProject(c, c.QueryValue("projectId"))
 	realtime.NewSSEHandler(realtime.StreamConfig{
 		Hub: h.hub,
 		ScopeOf: func(r *http.Request) (realtime.Scope, error) {

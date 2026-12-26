@@ -2,7 +2,6 @@ package navigationhttp
 
 import (
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -13,18 +12,10 @@ import (
 // 跨工程批量都由 service 统一判定并整批拒绝，控制器不先过滤/去重，避免把非法项
 // 悄悄丢掉后变成一次部分提交。
 func (h *Handle) DeleteBulk(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[navigationdto.BulkDeleteForm](c)
-	if err != nil || len(form.IDs) == 0 {
-		return navigationenums.Err(navigationenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	err = h.svc.BulkDelete(ctx, &navigationdto.BulkDeleteReq{IDs: form.IDs})
 	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.BulkDelete(c.Context(), &navigationdto.BulkDeleteReq{IDs: form.IDs})
 }

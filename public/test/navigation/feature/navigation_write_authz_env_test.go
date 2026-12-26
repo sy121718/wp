@@ -7,6 +7,7 @@ import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminservice "go_wp/internal/module/admin/service"
 	blockservice "go_wp/internal/module/block/service"
+	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -130,12 +131,12 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 				navPage.NavigationNewPage)
 			adminPages.GET("/navigations/edit", mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 				navPage.NavigationEditPage)
-			adminPages.Group("").Fragment().POST("/navigations/panel", mw.CasbinMiddlewareForPath("/api/navigation/update"),
-				navPage.PanelSet)
+			adminPages.Group("").SuccessFragment().POST("/navigations/panel", mw.CasbinMiddlewareForPath("/api/navigation/update"),
+				navPage.PanelSet).OnSuccess(navigationenums.ActionDone, "操作已完成")
 			adminPages.Group("").Fragment().POST("/navigations/panel/create", mw.CasbinMiddlewareForPath("/api/block/create"),
 				navPage.PanelCreate)
-			adminPages.Group("").Fragment().POST("/navigations/update", mw.CasbinMiddlewareForPath("/api/navigation/update"),
-				navPage.NavigationUpdate)
+			adminPages.Group("").SuccessFragment().POST("/navigations/update", mw.CasbinMiddlewareForPath("/api/navigation/update"),
+				navPage.NavigationUpdate).OnSuccess(navigationenums.ActionDone, "操作已完成")
 			if err := adminPages.Group("/navigations").BindViews(); err != nil {
 				t.Fatalf("BindViews 失败: %v", err)
 			}
@@ -145,8 +146,8 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			ng.POST("/update", navHandle.Update)
 			ng.POST("/move", navHandle.Move)
 			ng.POST("/sources", navHandle.CreateFromSource)
-			ng.JSON().GET("/get", navHandle.Get)
-			ng.GET("/list", navHandle.List)
+			ng.JSON().GET("/get", navHandle.Get).OnSuccess(navigationenums.MsgDetailSuccess)
+			ng.GET("/list", navHandle.List).JSON().OnSuccess(navigationenums.MsgListSuccess)
 			ng.POST("/delete", navHandle.Delete)
 			ng.POST("/delete-bulk", navHandle.DeleteBulk)
 

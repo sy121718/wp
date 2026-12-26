@@ -44,6 +44,6 @@ func (m *SkillModule) Setup() {
 	h := NewSkillHandle(m.Service)
 	adminPages := p.AdminPages.Scene("skill")
 	adminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
-	adminPages.Group("").Scene("skill.write").POST("/ai/skills/toggle", mw.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
-	adminPages.Group("").Scene("skill.write").POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run).Fragment()
+	adminPages.Scene("skill.write").POST("/ai/skills/toggle", mw.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
+	adminPages.Scene("skill.write").POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run).Fragment()
 }

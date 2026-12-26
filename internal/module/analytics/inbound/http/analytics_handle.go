@@ -48,7 +48,7 @@ func (h *Handle) Collect(c *web.Ctx) {
 	if !ok || projectID == "" || siteID == "" {
 		return
 	}
-	_ = h.svc.Collect(c.Request().Context(), &analyticsdto.CollectReq{
+	_ = h.svc.Collect(c.Context(), &analyticsdto.CollectReq{
 		ProjectID: projectID,
 		SiteID:    siteID,
 		Path:      values.Get("path"),
@@ -68,12 +68,5 @@ func (h *Handle) Summary(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.Summary(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.Summary(c.Context(), req)
 }

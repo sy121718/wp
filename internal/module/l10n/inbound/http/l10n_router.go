@@ -57,11 +57,11 @@ func (m *Module) Setup() {
 
 	api.JSON().GET("/list", h.TranslationsListJSON)
 	api.GET("/export", h.TranslationsExport)
-	api.Group("").Fragment().POST("/save", h.TranslationsWrite)
-	api.Group("").Fragment().POST("/save-batch", h.TranslationsBatchWrite)
-	api.Group("").Fragment().POST("/import", h.TranslationsImport)
-	api.Group("").Fragment().POST("/ai", h.TranslationsAI)
-	api.Group("").Fragment().POST("/settings", h.TranslationsSettings)
+	api.Fragment().POST("/save", h.TranslationsWrite)
+	api.Fragment().POST("/save-batch", h.TranslationsBatchWrite)
+	api.Fragment().POST("/import", h.TranslationsImport)
+	api.Fragment().POST("/ai", h.TranslationsAI)
+	api.Fragment().POST("/settings", h.TranslationsSettings)
 
 	// AI 预译进度：读口径与 translations/list 一致（l10n:view），复用既有鉴权对象，
 	// 不新增权限码；SSE 是长连接，显式免除路由写超时。

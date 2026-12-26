@@ -92,14 +92,14 @@ func siteUserID(c *web.Ctx) uint64 {
 
 func (h *Handle) saveSiteLogin(c *web.Ctx, token string, remember bool) error {
 	if err := writeUserToken(c, token, remember); err != nil {
-		if logoutErr := h.svc.Logout(c.Request().Context(), token); logoutErr != nil {
+		if logoutErr := h.svc.Logout(c.Context(), token); logoutErr != nil {
 			logger.Scene("user").Error(logoutErr, "登录写会话失败后回滚登出失败")
 		}
 		return err
 	}
 	csrf, err := builtin.RotateCSRFTokenWith(c, userCSRFStore{})
 	if err != nil {
-		if logoutErr := h.svc.Logout(c.Request().Context(), token); logoutErr != nil {
+		if logoutErr := h.svc.Logout(c.Context(), token); logoutErr != nil {
 			logger.Scene("user").Error(logoutErr, "登录轮换 CSRF 失败后回滚登出失败")
 		}
 		if clearErr := clearUserSession(c); clearErr != nil {
@@ -112,7 +112,7 @@ func (h *Handle) saveSiteLogin(c *web.Ctx, token string, remember bool) error {
 }
 
 func (h *Handle) changeSitePasswordSession(c *web.Ctx, req *userdto.ChangePasswordReq) error {
-	if err := h.svc.ChangePassword(c.Request().Context(), req); err != nil {
+	if err := h.svc.ChangePassword(c.Context(), req); err != nil {
 		return err
 	}
 	return clearUserSession(c)
@@ -154,7 +154,7 @@ func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
 		if token == "" {
 			return false
 		}
-		id, ok := svc.ResolveVisitorID(c.Request().Context(), token)
+		id, ok := svc.ResolveVisitorID(c.Context(), token)
 		return ok && id != 0
 	}
 }

@@ -14,11 +14,5 @@ func (h *Handle) SEOPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	overview, err := analyticsservice.LoadSEOOverview(ctx, query.Project, h.projects, h.sites, h.svc)
-	if err != nil {
-		return nil, err
-	}
-
-	return overview, nil
+	return analyticsservice.LoadSEOOverview(c.Context(), query.Project, h.projects, h.sites, h.svc)
 }

@@ -1,6 +1,7 @@
 package mailhttp
 
 import (
+	mailenums "go_wp/internal/module/mail/enums"
 	"strconv"
 	"strings"
 
@@ -12,8 +13,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-)
+const ()
 
 // MailCampaignAssignForm 渲染邮件活动分配抽屉。
 func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (any, error) {
@@ -21,7 +21,7 @@ func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if _, err := h.svc.GetCampaign(ctx, q.RecordID); err != nil {
 		return nil, err
 	}
@@ -37,27 +37,22 @@ func (h *Handle) MailCampaignAssignForm(c *web.Ctx) (any, error) {
 func (h *Handle) MailCampaignAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[maildto.MailCampaignAssignFormReq](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	recordID := strings.TrimSpace(form.RecordID)
 	campaignID, perr := strconv.ParseUint(recordID, 10, 64)
 	if recordID == "" || perr != nil || campaignID == 0 {
-		return mailInvalidParamErr()
+		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	_, gerr := h.svc.GetCampaign(ctx, campaignID)
 	if gerr != nil {
 		return gerr
 	}
 
-	err = h.assignments.Replace(ctx, mailservice.CampaignAssignModule,
+	return h.assignments.Replace(ctx, mailservice.CampaignAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

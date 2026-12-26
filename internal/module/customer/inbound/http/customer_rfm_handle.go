@@ -35,7 +35,7 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	rng := customerservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
 	out := &customerdto.CustomerRfmAnalysis{Range: rng, Segment: customerservice.CustomerPageRfmSegment(query.Segment)}
 	if h.orders == nil || h.projects == nil {

@@ -29,7 +29,7 @@ func NewPreferenceHandle(svc mailcontract.PreferenceService) *preferenceHandle {
 
 // Page 渲染偏好中心：展示联系人所属公共列表与勾选状态。
 func (h *preferenceHandle) Page(c *web.Ctx) (web.Result, error) {
-	data, err := h.svc.PreferenceCenter(c.Request().Context(), c.Param("token"))
+	data, err := h.svc.PreferenceCenter(c.Context(), c.Param("token"))
 	if err != nil {
 		mailVisitorLogError(c, err, "偏好中心读取失败")
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil
@@ -43,7 +43,7 @@ func (h *preferenceHandle) Save(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return visitorBadRequest(c, mailenums.ErrInvalidParam, "请求不合法"), nil
 	}
-	if serr := h.svc.UpdatePreferences(c.Request().Context(), preferenceToken(c, form.Token), form.ListIDs, preferenceAction(form.Action)); serr != nil {
+	if serr := h.svc.UpdatePreferences(c.Context(), preferenceToken(c, form.Token), form.ListIDs, preferenceAction(form.Action)); serr != nil {
 		mailVisitorLogError(c, serr, "偏好中心保存失败")
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil
 	}
@@ -68,7 +68,7 @@ func preferenceAction(raw string) string {
 
 // Confirm 处理 double opt-in 确认链接：把 pending 订阅置为 active。
 func (h *preferenceHandle) Confirm(c *web.Ctx) (web.Result, error) {
-	email, err := h.svc.ConfirmDoubleOptIn(c.Request().Context(), c.Param("token"))
+	email, err := h.svc.ConfirmDoubleOptIn(c.Context(), c.Param("token"))
 	if err != nil {
 		mailVisitorLogError(c, err, "订阅确认失败")
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, "确认链接无效或已过期"), nil
@@ -85,8 +85,7 @@ func (h *preferenceHandle) Subscribe(c *web.Ctx) (any, error) {
 
 	req.ConsentIP = c.ClientIP()
 
-	ctx := c.Request().Context()
-	res, err := h.svc.Subscribe(ctx, req)
+	res, err := h.svc.Subscribe(c.Context(), req)
 	if err != nil {
 		mailVisitorLogError(c, err, "公共订阅失败")
 		return nil, err

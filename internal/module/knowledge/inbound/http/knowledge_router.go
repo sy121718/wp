@@ -54,10 +54,10 @@ func (m *KnowledgeModule) Setup() {
 	adminPages.GET("/knowledge/retrieval", mw.PageAuthz("/admin/knowledge"), h.RetrievalPage).Name("admin.knowledge.knowledgeRetrieval")
 	adminPages.GET("/knowledge/vectors", mw.PageAuthz("/admin/knowledge"), h.VectorsPage).Name("admin.knowledge.knowledgeVectors")
 	adminPages.GET("/knowledge/search", mw.CasbinMiddlewareForPath("/admin/knowledge"), h.Search).Fragment().Name("admin.knowledge.knowledgeSearch")
-	writes := adminPages.Group("").Scene("knowledge.write")
+	writes := adminPages.Scene("knowledge.write")
 	writes.POST("/knowledge/documents/save", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import).Name("admin.knowledge.knowledgeDocumentsSave")
 	writes.POST("/knowledge/documents/delete", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete).Name("admin.knowledge.knowledgeDocumentsDelete")
 	writes.POST("/knowledge/spaces/save", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace).Name("admin.knowledge.knowledgeSpacesSave")
 	writes.POST("/knowledge/spaces/build", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace).Name("admin.knowledge.knowledgeSpacesBuild")
-	adminPages.Group("").JSON().GET("/knowledge/spaces/build/status", mw.CasbinMiddlewareForPath("/admin/knowledge"), h.BuildSpaceStatus).Name("admin.knowledge.knowledgeSpacesBuildStatus")
+	adminPages.JSON().GET("/knowledge/spaces/build/status", mw.CasbinMiddlewareForPath("/admin/knowledge"), h.BuildSpaceStatus).Name("admin.knowledge.knowledgeSpacesBuildStatus")
 }

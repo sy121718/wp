@@ -8,7 +8,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxdto "go_wp/internal/module/fx/dto"
-	fxenums "go_wp/internal/module/fx/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -35,14 +34,7 @@ func (h *fxSettingsHandle) FxSettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.SettingsPageData(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.SettingsPageData(c.Context(), q)
 }
 
 // FxRateForm 渲染手工新增汇率抽屉。
@@ -52,75 +44,52 @@ func (h *fxSettingsHandle) FxRateForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.RateFormData(ctx, q.Project, q.Base, q.Quote)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.RateFormData(c.Context(), q.Project, q.Base, q.Quote)
 }
 
 // SaveSettings 保存卡片 1（同步参数）。
 func (h *fxSettingsHandle) SaveSettings(c *web.Ctx) error {
 	form, err := binding.Form[fxdto.SaveSettingsForm](c)
 	if err != nil {
-		return fxenums.Err(fxenums.ErrCodeInvalid)
-	}
-
-	ctx := c.Request().Context()
-	req := saveSettingsReq(c, form)
-
-	_, err = h.svc.SaveSettings(ctx, req)
-	if err != nil {
 		return err
 	}
 
-	return nil
+	req := saveSettingsReq(c, form)
+
+	_, err = h.svc.SaveSettings(c.Context(), req)
+	return err
 }
 
 // AddRate 手工追加一条汇率（卡片 2 抽屉）。
 func (h *fxSettingsHandle) AddRate(c *web.Ctx) error {
 	form, err := binding.Form[fxdto.AddRateForm](c)
 	if err != nil {
-		return fxenums.Err(fxenums.ErrCodeInvalid)
+		return err
 	}
 
-	ctx := c.Request().Context()
 	req := &fxcontract.AddManualRateReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), Base: form.BaseCode, Quote: form.QuoteCode,
 		Rate: strings.TrimSpace(form.Rate), EffectiveAt: strings.TrimSpace(form.EffectiveAt),
 		OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
 	}
 
-	_, err = h.svc.AddManualRate(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.AddManualRate(c.Context(), req)
+	return err
 }
 
 // ResolvePending 确认 / 忽略一条待确认汇率（卡片 3）。
 func (h *fxSettingsHandle) ResolvePending(c *web.Ctx) error {
 	form, err := binding.Form[fxdto.ResolvePendingForm](c)
 	if err != nil {
-		return fxenums.Err(fxenums.ErrCodeInvalid)
+		return err
 	}
 
-	ctx := c.Request().Context()
 	req := &fxcontract.ResolvePendingReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), LogID: strings.TrimSpace(form.LogID),
 		Approve: form.Approve == "1", OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
 	}
 
-	err = h.svc.ResolvePending(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.ResolvePending(c.Context(), req)
 }
 
 func saveSettingsReq(c *web.Ctx, form *fxdto.SaveSettingsForm) *fxcontract.SaveSettingsReq {

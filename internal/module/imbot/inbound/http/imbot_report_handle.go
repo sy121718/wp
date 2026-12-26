@@ -15,9 +15,7 @@ func (h *Handle) ListReports(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.ReportsPageData(ctx, q)
+	data, err := h.svc.ReportsPageData(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -25,37 +23,29 @@ func (h *Handle) ListReports(c *web.Ctx) (any, error) {
 	return data.Jobs, nil
 }
 
-func (h *Handle) SaveReport(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SaveReport(c *web.Ctx) error {
 	req, err := binding.Form[imbotdto.ReportJobFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.SaveReportJob(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(imbotenums.MsgImRptSaved, "汇报任务已保存"), nil
+	_, err = h.svc.SaveReportJob(c.Context(), req)
+	return err
 }
 
-func (h *Handle) DeleteReport(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DeleteReport(c *web.Ctx) error {
 	req, err := binding.Form[imbotdto.ReportJobIDReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.DeleteReportJob(c.Request().Context(), req.ProjectID, req.ID); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(imbotenums.MsgImRptDel, "汇报任务已删除"), nil
+	return h.svc.DeleteReportJob(c.Context(), req.ProjectID, req.ID)
 }
 
-func (h *Handle) RunReportNow(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RunReportNow(c *web.Ctx) error {
 	req, err := binding.Form[imbotdto.ReportJobIDReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.RunReportJob(c.Request().Context(), req.ProjectID, req.ID); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(imbotenums.MsgImRptSent, "汇报已发送"), nil
+	return h.svc.RunReportJob(c.Context(), req.ProjectID, req.ID)
 }
 
 func (h *Handle) ListDeliveries(c *web.Ctx) (any, error) {
@@ -67,12 +57,5 @@ func (h *Handle) ListDeliveries(c *web.Ctx) (any, error) {
 	if strings.TrimSpace(q.Project) == "" {
 		return nil, imbotenums.Err(imbotenums.ErrImProjReq)
 	}
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListDeliveryLogs(ctx, q.Project, q.Page, q.Limit)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.ListDeliveryLogs(c.Context(), q.Project, q.Page, q.Limit)
 }

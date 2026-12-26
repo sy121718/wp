@@ -26,9 +26,9 @@ func newWebhookEngine(t *testing.T) *web.Router {
 	view.InstallOnRouter(e)
 	g := e.Group("").Scene("webhook").JSON()
 	h := webhookhttp.NewHandle(svc)
-	g.POST("/api/webhook/endpoint/save", h.EndpointSave)
-	g.POST("/api/webhook/endpoint/status", h.EndpointStatus)
-	g.POST("/api/webhook/delivery/retry", h.DeliveryRetry)
+	g.POST("/api/webhook/endpoint/save", h.EndpointSave).JSON().OnSuccess(webhookenums.MsgSaveSuccess)
+	g.POST("/api/webhook/endpoint/status", h.EndpointStatus).JSON().OnSuccess(webhookenums.MsgStatusSuccess)
+	g.POST("/api/webhook/delivery/retry", h.DeliveryRetry).JSON().OnSuccess(webhookenums.MsgRetryQueued)
 	g.GET("/api/webhook/endpoint/list", h.EndpointList)
 	return e
 }

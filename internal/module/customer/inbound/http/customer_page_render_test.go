@@ -236,8 +236,8 @@ func newCustomerTestEngine(h *CustomerHandle) *web.Router {
 	})
 	engine.Group("").Fragment().POST("/api/customer/status", api.SetCustomerStatus)
 	engine.Group("").Fragment().POST("/api/customer/unlock", api.UnlockCustomer)
-	engine.Group("").Fragment().POST("/api/customer/bulk-status", api.BulkCustomerStatus)
-	engine.Group("").Fragment().POST("/api/customer/bulk-unlock", api.BulkCustomerUnlock)
+	engine.Group("").SuccessFragment().POST("/api/customer/bulk-status", api.BulkCustomerStatus)
+	engine.Group("").SuccessFragment().POST("/api/customer/bulk-unlock", api.BulkCustomerUnlock)
 	return engine
 }
 

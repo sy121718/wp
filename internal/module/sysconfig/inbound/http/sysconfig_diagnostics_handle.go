@@ -15,10 +15,9 @@ import (
 
 // DiagnosticsPage 渲染运行期指标快照；未接线的组件显示 not_enabled。
 func (h *AdminHandle) DiagnosticsPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
 	resp := (*sysconfigdto.DiagnosticsPageResp)(nil)
 	if h.diag != nil {
-		resp = h.diag.Snapshot(ctx)
+		resp = h.diag.Snapshot(c.Context())
 	}
 	if resp == nil {
 		resp = &sysconfigdto.DiagnosticsPageResp{}
@@ -42,9 +41,8 @@ func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) (any, error) {
 }
 
 func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (string, error) {
-	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
-	isSuper, err := h.isSuperAdmin(ctx, uid)
+	isSuper, err := h.isSuperAdmin(c.Context(), uid)
 	if uid == 0 || err != nil || !isSuper {
 		return "", sysconfigenums.Err(sysconfigenums.ErrDiagSuperOnly)
 	}

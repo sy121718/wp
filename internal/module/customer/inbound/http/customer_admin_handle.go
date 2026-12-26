@@ -62,14 +62,7 @@ func (h *CustomerHandle) ListCustomers(c *web.Ctx) (any, error) {
 	}
 	req.RegisteredFrom = utils.NewJSONTimePtr(from)
 	req.RegisteredTo = utils.NewJSONTimePtr(to)
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListCustomers(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.ListCustomers(c.Context(), req)
 }
 
 func (h *CustomerHandle) GetCustomer(c *web.Ctx) (any, error) {
@@ -82,14 +75,7 @@ func (h *CustomerHandle) GetCustomer(c *web.Ctx) (any, error) {
 	if err != nil || id == 0 {
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
-
-	res, err := h.svc.GetCustomer(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.GetCustomer(c.Context(), id)
 }
 
 // CustomerNewDrawer 渲染「新建客户」右抽屉：只有表单字段，不带整页壳。
@@ -99,14 +85,12 @@ func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) (any, error) {
 
 // CreateCustomer 接收抽屉的标准表单；成功回执里带一次性口令（仅生成时）。
 func (h *CustomerHandle) CreateCustomer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerCreateForm](c)
 	if err != nil {
 		return nil, err
 	}
 	form.Normalize()
-	ctx := c.Request().Context()
-	res, err := h.svc.CreateCustomer(ctx, &usercontract.CustomerCreateReq{
+	res, err := h.svc.CreateCustomer(c.Context(), &usercontract.CustomerCreateReq{
 		Email: form.Email, Username: form.Username, DisplayName: form.DisplayName,
 		Phone: form.Phone, Password: form.Password, Remark: form.Remark,
 	})
@@ -131,7 +115,6 @@ func customerCreateReceiptData(res *usercontract.CustomerCreateResp) web.Data {
 
 // SetCustomerStatus 接收标准表单：客户与目标状态都来自页面控件，结果由 Jet 返回。
 func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerStatusForm](c)
 	if err != nil {
 		return nil, err
@@ -140,7 +123,7 @@ func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.SetCustomerStatus(c.Request().Context(), &usercontract.CustomerStatusReq{CustomerID: id, Status: status})
+	res, err := h.svc.SetCustomerStatus(c.Context(), &usercontract.CustomerStatusReq{CustomerID: id, Status: status})
 	if err != nil {
 		return nil, err
 	}
@@ -148,7 +131,6 @@ func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerUnlockForm](c)
 	if err != nil {
 		return nil, err
@@ -157,7 +139,7 @@ func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.UnlockCustomer(c.Request().Context(), &usercontract.CustomerUnlockReq{CustomerID: id})
+	res, err := h.svc.UnlockCustomer(c.Context(), &usercontract.CustomerUnlockReq{CustomerID: id})
 	if err != nil {
 		return nil, err
 	}

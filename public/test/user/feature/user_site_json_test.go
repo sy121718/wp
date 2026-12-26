@@ -289,7 +289,7 @@ func TestSiteUserAvatarUsesTrustedMediaOrigin(t *testing.T) {
 }
 
 // 站点写入口协议唯一：urlencoded 与 multipart 两种表单编码都必须走通
-// （ParseForm 按 Content-Type 在 FormPost / FormMultipart 间选择）。
+// （Form 按 Content-Type 在 FormPost / FormMultipart 间选择）。
 func TestSiteUserCodeFlowFormEncodings(t *testing.T) {
 	for _, encoding := range []string{"urlencoded", "multipart"} {
 		t.Run(encoding, func(t *testing.T) {

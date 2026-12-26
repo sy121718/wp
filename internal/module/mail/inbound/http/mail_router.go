@@ -2,6 +2,7 @@ package mailhttp
 
 import (
 	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
 	"net/http"
 	"time"
 
@@ -39,20 +40,20 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	mail.JSON().GET("/contact/export", handle.ContactExport)
 	mail.JSON().POST("/contact/erase", handle.ContactErase)
 	mail.JSON().GET("/account/list", handle.AccountList)
-	mail.JSON().POST("/account/save", handle.AccountSave)
-	mail.JSON().POST("/account/delete", handle.AccountDelete)
-	mail.JSON().POST("/account/default", handle.AccountSetDefault)
-	mail.JSON().POST("/account/test", handle.AccountTestSend)
+	mail.JSON().POST("/account/save", handle.AccountSave).OnSuccess(mailenums.MsgSaveSuccess)
+	mail.JSON().POST("/account/delete", handle.AccountDelete).OnSuccess(mailenums.MsgDeleteSuccess)
+	mail.JSON().POST("/account/default", handle.AccountSetDefault).OnSuccess(mailenums.MsgSaveSuccess)
+	mail.JSON().POST("/account/test", handle.AccountTestSend).OnSuccess(mailenums.MsgTestSent)
 	mail.JSON().GET("/template/list", handle.TemplateList)
 	mail.JSON().GET("/template/presets", handle.TemplatePresetsAPI)
 	mail.JSON().GET("/template/versions", handle.TemplateVersionsAPI)
 	mail.JSON().POST("/template/rollback", handle.TemplateRollbackAPI)
 	mail.JSON().GET("/template/variables", handle.VariableCatalogAPI)
-	mail.JSON().POST("/template/save", handle.TemplateSave)
-	mail.JSON().POST("/template/delete", handle.TemplateDelete)
+	mail.JSON().POST("/template/save", handle.TemplateSave).OnSuccess(mailenums.MsgSaveSuccess)
+	mail.JSON().POST("/template/delete", handle.TemplateDelete).OnSuccess(mailenums.MsgDeleteSuccess)
 	mail.JSON().GET("/contact/list", handle.ContactList)
-	mail.JSON().POST("/contact/import", handle.ContactImport)
-	mail.JSON().POST("/contact/status", handle.ContactStatus)
+	mail.JSON().POST("/contact/import", handle.ContactImport).OnSuccess(mailenums.MsgImportSuccess)
+	mail.JSON().POST("/contact/status", handle.ContactStatus).OnSuccess(mailenums.MsgSaveSuccess)
 
 	mail.POST("/contact/save", handle.ContactSave)
 	mail.POST("/contact/delete", handle.ContactDelete)
@@ -60,18 +61,18 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 
 	mail.JSON().GET("/campaign/list", handle.CampaignList)
 	mail.JSON().GET("/campaign/get", handle.CampaignGet)
-	mail.JSON().POST("/campaign/save", handle.CampaignSave)
-	mail.JSON().POST("/campaign/delete", handle.CampaignDelete)
-	mail.JSON().POST("/campaign/start", handle.CampaignStart)
+	mail.JSON().POST("/campaign/save", handle.CampaignSave).OnSuccess(mailenums.MsgSaveSuccess)
+	mail.JSON().POST("/campaign/delete", handle.CampaignDelete).OnSuccess(mailenums.MsgDeleteSuccess)
+	mail.JSON().POST("/campaign/start", handle.CampaignStart).OnSuccess(mailenums.MsgCampaignStarted)
 
 	mail.JSON().GET("/automation/list", handle.AutomationList)
 	mail.JSON().GET("/automation/get", handle.AutomationGet)
 	mail.JSON().POST("/automation/save", handle.AutomationSave)
-	mail.JSON().POST("/automation/status", handle.AutomationStatus)
+	mail.JSON().POST("/automation/status", handle.AutomationStatus).OnSuccess(mailenums.MsgSaveSuccess)
 
-	mail.JSON().POST("/automation/layout", handle.AutomationLayout)
-	mail.JSON().POST("/automation/delete", handle.AutomationDelete)
-	mail.JSON().POST("/automation/start", handle.AutomationStartRun)
+	mail.JSON().POST("/automation/layout", handle.AutomationLayout).OnSuccess(mailenums.MsgSaveSuccess)
+	mail.JSON().POST("/automation/delete", handle.AutomationDelete).OnSuccess(mailenums.MsgDeleteSuccess)
+	mail.JSON().POST("/automation/start", handle.AutomationStartRun).OnSuccess(mailenums.MsgAutomationStarted)
 	mail.JSON().GET("/automation/run/list", handle.AutomationRunList)
 	mail.JSON().GET("/automation/run/detail", handle.AutomationRunDetail)
 

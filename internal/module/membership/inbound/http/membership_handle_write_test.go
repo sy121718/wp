@@ -63,12 +63,12 @@ func membershipWriteEngine(h *Handle) *web.Router {
 	})
 	pageview.InstallOnRouter(r)
 	proto := r.Group("").Fragment()
-	proto.POST("/write", h.CreateTier)
-	proto.POST("/update", h.UpdateTier)
-	proto.POST("/delete", h.DeleteTier)
-	proto.POST("/entitlement", h.SaveEntitlements)
-	proto.POST("/assign", h.AssignSet)
-	proto.POST("/unlock", h.AssignUnlock)
+	proto.SuccessFragment().POST("/write", h.CreateTier).OnSuccess(membershipenums.MsgTierCreated, "等级已创建")
+	proto.SuccessFragment().POST("/update", h.UpdateTier).OnSuccess(membershipenums.MsgTierUpdated, "等级已更新")
+	proto.SuccessFragment().POST("/delete", h.DeleteTier).OnSuccess(membershipenums.MsgTierDeleted, "等级已删除")
+	proto.SuccessFragment().POST("/entitlement", h.SaveEntitlements).OnSuccess(membershipenums.MsgEntitlementSaved, "权益已保存")
+	proto.SuccessFragment().POST("/assign", h.AssignSet).OnSuccess(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）")
+	proto.SuccessFragment().POST("/unlock", h.AssignUnlock).OnSuccess(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属")
 	return r
 }
 

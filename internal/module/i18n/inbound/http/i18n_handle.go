@@ -45,7 +45,7 @@ func (h *Handle) markI18nStale(c *web.Ctx, keys ...string) {
 	if h == nil || h.pages == nil || len(keys) == 0 {
 		return
 	}
-	if err := h.pages.MarkStaleForI18nKeys(c.Request().Context(), keys); err != nil {
+	if err := h.pages.MarkStaleForI18nKeys(c.Context(), keys); err != nil {
 		logger.Scene(i18nErrScene).
 			With("user_id", builtin.CurrentUserID(c)).
 			Error(err, "词条变更后标记站点待重建失败")
@@ -59,7 +59,7 @@ func (h *Handle) I18nEntriesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	return i18nservice.ListKeys(ctx, req, h.langOptions(ctx))
 }
 
@@ -77,8 +77,7 @@ func (h *Handle) langOptions(ctx context.Context) []sysconfigcontract.DictOption
 
 // I18nEntryNewPage 渲染词条新建页：单条 key+lang 的表单，不放列表。
 func (h *Handle) I18nEntryNewPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-	opts := h.langOptions(ctx)
+	opts := h.langOptions(c.Context())
 
 	return &i18ndto.I18nFormPageView{
 		LangOptions: opts,
@@ -96,7 +95,7 @@ func (h *Handle) I18nEntryEditPage(c *web.Ctx) (any, error) {
 	if strings.TrimSpace(req.Key) == "" || strings.TrimSpace(req.Lang) == "" {
 		return nil, i18nenums.BadRequest()
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	entry, err := i18n.GetEntry(ctx, req.Key, req.Lang)
 	if err != nil {
@@ -117,7 +116,7 @@ func (h *Handle) I18nEntryEditPage(c *web.Ctx) (any, error) {
 //
 // 放在包级而不是 handler 里的 switch：控制器只做「绑定 → 分发 → 出口」，
 // 新增一个 action 只改这张表（判据见 AGENTS.md 分层表）。
-var i18nWriteActions = map[string]func(*Handle, *web.Ctx, i18ndto.I18nWriteReq) (web.Result, error){
+var i18nWriteActions = map[string]func(*Handle, *web.Ctx, i18ndto.I18nWriteReq) error{
 	"create":         (*Handle).i18nWriteUpsert,
 	"update":         (*Handle).i18nWriteUpsert,
 	"delete":         (*Handle).i18nWriteDelete,
@@ -126,84 +125,83 @@ var i18nWriteActions = map[string]func(*Handle, *web.Ctx, i18ndto.I18nWriteReq) 
 }
 
 // I18nEntryWrite 绑定页面表单，调用词库端口并交 Jet 输出操作结果。
-func (h *Handle) I18nEntryWrite(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) I18nEntryWrite(c *web.Ctx) error {
 	req, err := binding.Form[i18ndto.I18nWriteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if write := i18nWriteActions[req.Action]; write != nil {
 		return write(h, c, *req)
 	}
-	return nil, nil
+	return i18nenums.BadRequest()
 }
 
-func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Result, error) {
+func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) error {
 	entry := i18n.Entry{
 		Key: req.Key, Lang: req.Lang, Value: req.Value,
 		Category: req.Category, Remark: req.Remark, Status: 1,
 	}
 	var err error
 	if req.Action == "update" {
-		err = i18n.UpdateEntry(c.Request().Context(), entry)
+		err = i18n.UpdateEntry(c.Context(), entry)
 	} else {
-		err = i18n.SaveEntry(c.Request().Context(), entry)
+		err = i18n.SaveEntry(c.Context(), entry)
 	}
 	if err != nil {
 		if errors.Is(err, i18n.ErrEntryNotFound) {
-			return nil, i18nenums.Err(i18nenums.ErrI18nEntryMissing)
+			return i18nenums.Err(i18nenums.ErrI18nEntryMissing)
 		}
-		return nil, err
+		return err
 	}
 	h.markI18nStale(c, req.Key)
-	return web.Success(), nil
+	return nil
 }
 
 // i18nWriteRestoreDefault 把运营改过的译文恢复成内嵌种子出厂值。
-func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Result, error) {
-	if _, err := i18n.RestoreDefault(c.Request().Context(), req.Key, req.Lang); err != nil {
+func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) error {
+	if _, err := i18n.RestoreDefault(c.Context(), req.Key, req.Lang); err != nil {
 		switch {
 		case errors.Is(err, i18n.ErrI18nDefaultMissing):
-			return nil, i18nenums.BadRequest()
+			return i18nenums.BadRequest()
 		case errors.Is(err, i18n.ErrEntryNotFound):
-			return nil, i18nenums.Err(i18nenums.ErrI18nEntryMissing)
+			return i18nenums.Err(i18nenums.ErrI18nEntryMissing)
 		default:
-			return nil, err
+			return err
 		}
 	}
 	h.markI18nStale(c, req.Key)
-	return web.Success(), nil
+	return nil
 }
 
-func (h *Handle) i18nWriteDelete(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Result, error) {
-	if err := i18n.DeleteEntry(c.Request().Context(), req.Key, req.Lang); err != nil {
-		return nil, err
+func (h *Handle) i18nWriteDelete(c *web.Ctx, req i18ndto.I18nWriteReq) error {
+	if err := i18n.DeleteEntry(c.Context(), req.Key, req.Lang); err != nil {
+		return err
 	}
 	h.markI18nStale(c, req.Key)
-	return web.Success(), nil
+	return nil
 }
 
 // i18nWriteBulkDelete 把原始提交交给词库端口做形状/上限校验，再原子批量删除。
 // 归一与形状判断都在词库层，控制器只负责把端口错误映射成页面出口。
-func (h *Handle) i18nWriteBulkDelete(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Result, error) {
+func (h *Handle) i18nWriteBulkDelete(c *web.Ctx, req i18ndto.I18nWriteReq) error {
 	refs, err := i18n.ParseEntryRefs(req.IDs)
 	if err != nil {
 		switch {
 		case errors.Is(err, i18n.ErrEntryRefShape):
 			// 只给一句参数错误：坏标识本身不回显进响应。
-			return nil, i18nenums.BadRequest()
+			return i18nenums.BadRequest()
 		case errors.Is(err, i18n.ErrI18nSelectionEmpty):
-			return nil, i18nenums.Err(i18nenums.ErrI18nSelectionEmpty)
+			return i18nenums.Err(i18nenums.ErrI18nSelectionEmpty)
 		default:
-			return nil, err
+			return err
 		}
 	}
-	if _, err := i18n.DeleteEntries(c.Request().Context(), refs); err != nil {
-		return nil, i18nBulkDeleteError(err)
+	if _, err := i18n.DeleteEntries(c.Context(), refs); err != nil {
+		return i18nBulkDeleteError(err)
 	}
 	h.markI18nStale(c, entryRefKeys(refs)...)
 	// 纯成功只给公共一句提示：删除条数属明细，不进入成功消息。
-	return web.Success(), nil
+	return nil
 }
 
 // entryRefKeys 取出去重后的待失效词条 key（同一 key 的多语言删除只失效一次）。

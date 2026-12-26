@@ -33,7 +33,7 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	}
 	api := p.API.Group("/i18n").Scene(i18nErrScene)
 
-	api.Group("").Fragment().POST("/save", h.I18nEntryWrite)
+	api.SuccessFragment().POST("/save", h.I18nEntryWrite)
 
 	if p.AdminPages == nil {
 		return

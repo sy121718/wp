@@ -1,6 +1,7 @@
 package presentationhttp
 
 import (
+	presentationenums "go_wp/internal/module/presentation/enums"
 	"time"
 
 	"go_wp/internal/middleware/builtin"
@@ -123,23 +124,23 @@ func (m *PresentationModule) Setup() {
 	if p.API != nil {
 		handle := NewHandle(m.Service)
 		g := p.API.Group("/presentation").Scene("presentation").JSON()
-		g.POST("/create", handle.CreateInstance)
-		g.POST("/rebuild", handle.Rebuild)
-		g.GET("/get", handle.Get)
-		g.GET("/list", handle.List)
-		g.POST("/delete", handle.Delete)
-		g.GET("/get-by-entity", handle.GetByEntity)
-		g.POST("/preview", handle.Preview)
-		g.POST("/update-url", handle.UpdateURL)
+		g.POST("/create", handle.CreateInstance).OnSuccess(presentationenums.MsgCreateSuccess)
+		g.POST("/rebuild", handle.Rebuild).OnSuccess(presentationenums.MsgRebuildSuccess)
+		g.GET("/get", handle.Get).OnSuccess(presentationenums.MsgDetailSuccess)
+		g.GET("/list", handle.List).OnSuccess(presentationenums.MsgListSuccess)
+		g.POST("/delete", handle.Delete).OnSuccess(presentationenums.MsgDeleteSuccess)
+		g.GET("/get-by-entity", handle.GetByEntity).OnSuccess(presentationenums.MsgDetailSuccess)
+		g.POST("/preview", handle.Preview).OnSuccess(presentationenums.MsgPreviewSuccess)
+		g.POST("/update-url", handle.UpdateURL).OnSuccess(presentationenums.MsgUpdateURLSuccess)
 	}
 	if p.AdminPages != nil {
 		formHandle := NewHandle(m.Service)
 		adminPages := p.AdminPages.Scene("presentation")
 		adminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
-		adminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
-		adminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
+		adminPages.SuccessFragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus).OnSuccess("formStUpdated", "收件状态已更新")
+		adminPages.SuccessFragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus).OnSuccess("formStUpdated", "收件状态已更新")
 		adminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
-		adminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
+		adminPages.SuccessFragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete).OnSuccess("MsgDeleteOk", "已删除")
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。

@@ -16,7 +16,7 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	filter := mailservice.TemplateListFilter(tq)
 	rows, pg, err := h.svc.ListTemplatesPage(ctx, filter, mailservice.ListPageNumber(tq.Page), mailListPageSize)
 	if err != nil {
@@ -40,10 +40,9 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) (any, error) {
 
 // MailTemplateSave 保存邮件模板。
 func (h *Handle) MailTemplateSave(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailTemplateSaveForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	req := &maildto.SaveTemplateReq{
@@ -58,38 +57,25 @@ func (h *Handle) MailTemplateSave(c *web.Ctx) error {
 		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.UpsertTemplate(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpsertTemplate(c.Context(), req)
+	return err
 }
 
 // MailTemplateDelete 删除邮件模板。
 func (h *Handle) MailTemplateDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailTemplateDeleteForm](c)
-	if err != nil {
-		return mailInvalidParamErr()
-	}
-
-	ctx := c.Request().Context()
-	err = h.svc.DeleteTemplate(ctx, form.TemplateKey, form.Locale)
 	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.DeleteTemplate(c.Context(), form.TemplateKey, form.Locale)
 }
 
 // MailTemplatesBulkDelete 批量删除邮件模板。
 func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
@@ -97,13 +83,8 @@ func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.DeleteTemplates(ctx, &maildto.DeleteIDsReq{IDs: ids})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.DeleteTemplates(c.Context(), &maildto.DeleteIDsReq{IDs: ids})
+	return err
 }
 
 // MailTemplateEditor 渲染模板编辑器。
@@ -112,8 +93,7 @@ func (h *Handle) MailTemplateEditor(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	item, meta, err := h.svc.TemplateForEditor(ctx, query.TemplateKey, query.Locale)
+	item, meta, err := h.svc.TemplateForEditor(c.Context(), query.TemplateKey, query.Locale)
 	if err != nil {
 		return nil, err
 	}

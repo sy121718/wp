@@ -79,8 +79,8 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := e.Group("").Fragment()
-	g.POST("/admin/pages/form-inbox/bulk-status", h.FormInboxBulkStatus)
-	g.POST("/admin/pages/form-inbox/bulk-delete", h.FormInboxBulkDelete)
+	g.SuccessFragment().POST("/admin/pages/form-inbox/bulk-status", h.FormInboxBulkStatus).OnSuccess("formStUpdated", "收件状态已更新")
+	g.SuccessFragment().POST("/admin/pages/form-inbox/bulk-delete", h.FormInboxBulkDelete).OnSuccess("MsgDeleteOk", "已删除")
 
 	recPage := httptest.NewRecorder()
 	e.ServeHTTP(recPage, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))

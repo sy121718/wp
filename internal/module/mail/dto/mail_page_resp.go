@@ -151,8 +151,8 @@ type DomainAuthResult struct {
 
 // DashboardQuery 是仪表盘查询参数。
 type DashboardQuery struct {
-	Days       int  `form:"days" listquery:"days"`
-	IncludeBot bool `form:"includeBot" listquery:"includeBot"`
+	Days       int  `form:"days"`
+	IncludeBot bool `form:"includeBot"`
 }
 
 // SegmentItem 是分群条目：条件树以 JSON 返回给编辑器。

@@ -42,7 +42,7 @@ func (h *CustomerHandle) CustomersExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
-	rows, err := h.search.Export(c.Request().Context(), query)
+	rows, err := h.search.Export(c.Context(), query)
 	if err != nil {
 		return nil, err
 	}

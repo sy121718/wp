@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	fxenums "go_wp/internal/module/fx/enums"
 	fxservice "go_wp/internal/module/fx/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/platform"
@@ -89,7 +91,9 @@ func TestFxSettingsHTTP(t *testing.T) {
 	checkView := func(fn func(*web.Ctx) (any, error)) func(*web.Ctx) (any, error) {
 		return func(c *web.Ctx) (any, error) {
 			result, err := fn(c)
-			if c.Written() || (result == nil) == (err == nil) {
+			// 具体类型的空指针装入 any 后接口非空，成功和失败都要核对指针值。
+			empty := result == nil || reflect.ValueOf(result).Kind() == reflect.Pointer && reflect.ValueOf(result).IsNil()
+			if c.Written() || empty == (err == nil) {
 				t.Fatalf("%s 返回值或响应时机错误：%T, %v", c.Request().URL.Path, result, err)
 			}
 			if fact, ok := facing.FactOf(err); ok {
@@ -187,7 +191,7 @@ func TestFxSettingsHTTP(t *testing.T) {
 			t.Errorf("%s 写入 %+v，应为 %+v", tc.path, svc.saved, tc.want)
 		}
 		checkActionResp(tc.path, "{}", "application/json", 400)
-		if svc.saved != nil || key != fxenums.ErrCodeInvalid {
+		if svc.saved != nil || key != enums.ErrInvalidParams {
 			t.Fatalf("%s 非法请求写入 %+v，错误键 %s", tc.path, svc.saved, key)
 		}
 		svc.err = fxenums.Err(fxenums.ErrRateStale)

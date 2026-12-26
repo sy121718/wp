@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	contentenums "go_wp/internal/module/content/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -207,8 +208,8 @@ func TestArticleDetailBatchCommitFailure(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/publish", h.ArticlesBulkPublish)
-	e.Group("").Fragment().POST("/unpublish", h.ArticlesBulkUnpublish)
+	e.SuccessFragment().POST("/publish", h.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")
+	e.SuccessFragment().POST("/unpublish", h.ArticlesBulkUnpublish).OnSuccess(contentenums.PublishOkUnpublished, "已转为草稿并下线。")
 	post := func(path string, success bool) {
 		t.Helper()
 		form := url.Values{"projectId": {f.projectID}, "ids": {f.entity, second.ID}}

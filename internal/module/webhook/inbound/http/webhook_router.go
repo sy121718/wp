@@ -1,6 +1,7 @@
 package webhookhttp
 
 import (
+	webhookenums "go_wp/internal/module/webhook/enums"
 	webhooktasks "go_wp/internal/module/webhook/inbound/tasks"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/lifecycle"
@@ -42,12 +43,12 @@ func (m *WebhookModule) Setup() {
 	group := m.platform.API.Group("/webhook").Scene("webhook").JSON()
 
 	group.GET("/endpoint/list", h.EndpointList)
-	group.POST("/endpoint/save", h.EndpointSave)
-	group.POST("/endpoint/delete", h.EndpointDelete)
-	group.POST("/endpoint/status", h.EndpointStatus)
+	group.POST("/endpoint/save", h.EndpointSave).OnSuccess(webhookenums.MsgSaveSuccess)
+	group.POST("/endpoint/delete", h.EndpointDelete).OnSuccess(webhookenums.MsgDeleteSuccess)
+	group.POST("/endpoint/status", h.EndpointStatus).OnSuccess(webhookenums.MsgStatusSuccess)
 
 	group.GET("/delivery/list", h.DeliveryList)
-	group.POST("/delivery/retry", h.DeliveryRetry)
+	group.POST("/delivery/retry", h.DeliveryRetry).OnSuccess(webhookenums.MsgRetryQueued)
 }
 
 // RegisterTaskHandlers 登记 webhook 队列处理器。

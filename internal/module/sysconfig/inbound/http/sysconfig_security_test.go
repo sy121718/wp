@@ -2,6 +2,7 @@ package sysconfighttp_test
 
 import (
 	"context"
+	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -93,7 +94,7 @@ func newAPISecurityRouter(h *sysconfighttp.AdminHandle) *web.Router {
 		c.Next()
 	})
 	engine.JSON().GET("/api/sysconfig/get", h.APIList)
-	engine.JSON().POST("/api/sysconfig/save", h.APISave)
+	engine.JSON().POST("/api/sysconfig/save", h.APISave).OnSuccess(sysconfigenums.MsgGroupSaved)
 	engine.POST("/api/sysconfig/system/save", h.APISystemSave)
 	engine.JSON().POST("/admin/system/diagnostics/capture", h.DiagnosticsCapture)
 	return engine

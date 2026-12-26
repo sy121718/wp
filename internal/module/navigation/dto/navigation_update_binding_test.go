@@ -22,13 +22,13 @@ type bound struct {
 }
 
 // bindThrough 复刻生产端点：/api/navigation/translations 只声明 JSON 协议，
-// 绑定入口就是 binding.ParseJSON（表单写入走另一条路由的 UpdateReq）。
+// 绑定入口就是 binding.JSON（表单写入走另一条路由的 UpdateReq）。
 func bindThrough(t *testing.T, req *http.Request) bound {
 	t.Helper()
 	router := web.New(nil)
 	var got bound
 	router.POST("/api/navigation/translations", func(c *web.Ctx) {
-		env, err := binding.ParseJSON[navigationdto.UpdateEnvelope](c)
+		env, err := binding.JSON[navigationdto.UpdateEnvelope](c)
 		if err != nil {
 			c.WriteHeader(http.StatusBadRequest)
 			return

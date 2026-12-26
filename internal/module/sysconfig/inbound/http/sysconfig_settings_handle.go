@@ -89,9 +89,7 @@ func sanitizeGroupForAPI(g sysconfigdto.Group) sysconfigdto.Group {
 }
 
 func (h *AdminHandle) APIList(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	groups, err := h.svc.ListGroups(ctx)
+	groups, err := h.svc.ListGroups(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -104,12 +102,12 @@ func (h *AdminHandle) APIList(c *web.Ctx) (any, error) {
 	return map[string]any{"groups": safe}, nil
 }
 
-func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
+func (h *AdminHandle) APISave(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[sysconfigdto.SetGroupReq](c)
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	key := strings.TrimSpace(req.GroupKey)
 	if key == "" || len(req.Data) == 0 {
 		return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
@@ -135,13 +133,13 @@ func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if res == nil {
-		return web.OKMsg(sysconfigenums.MsgGroupSaved, nil), nil
+		return nil, nil
 	}
-	return web.OKMsg(sysconfigenums.MsgGroupSaved, sanitizeGroupForAPI(*res)), nil
+	return sanitizeGroupForAPI(*res), nil
 }
 
 func (h *AdminHandle) SystemPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	i18nGroup, err := h.loadGroup(c, sysconfigcontract.GroupI18n)
 	if err != nil {
@@ -197,7 +195,7 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	groups, err := sysconfigservice.PrepareSystemSettings(ctx, h.svc, h.dict, response.RequestLanguage(c), req)
 	if err != nil {
@@ -234,8 +232,7 @@ func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) (sysconfigdto.Gro
 }
 
 func (h *AdminHandle) loadGroup(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, error) {
-	ctx := c.Request().Context()
-	g, err := h.svc.GetGroup(ctx, key)
+	g, err := h.svc.GetGroup(c.Context(), key)
 	if err != nil {
 		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
 			return sysconfigdto.GroupViewResp{Key: key, Data: map[string]any{}},

@@ -11,21 +11,16 @@ import (
 
 // TranslationsAI 是 AI 预译动作入口：enqueue（单条/批量）、approve、cancel。
 func (h *Handle) TranslationsAI(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.AIReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.runAI(c, *req)
-	if err != nil {
-		return nil, err
-	}
-	return res, nil
+	return h.runAI(c, *req)
 }
 
 // runAI 把动作分派到同一份 l10n 服务，控制器只做协议适配。
 func (h *Handle) runAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	syncParam := strings.Join(mergeL10nSyncValues(req.Sync, req.Syncs), ",")
 	switch strings.TrimSpace(req.Action) {
 	case "approve":
@@ -47,7 +42,7 @@ func (h *Handle) runAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) 
 
 // enqueueAI 单条或按筛选批量派发。
 func (h *Handle) enqueueAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	syncParam := strings.Join(mergeL10nSyncValues(req.Sync, req.Syncs), ",")
 	if strings.TrimSpace(req.EntityID) == "" {
 		n, err := h.svc.EnqueueBatch(ctx, req.ProjectID, req.EntityType, req.Lang, req.Keyword, syncParam, req.Draft, 0)
@@ -72,13 +67,11 @@ func (h *Handle) enqueueAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, err
 
 // TranslationsSettings 保存工程级 AI 预译开关与限额，回刷设置片段。
 func (h *Handle) TranslationsSettings(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.SettingsReq](c)
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	setting, err := h.svc.SaveSettings(ctx, l10nservice.SettingsInput{
+	setting, err := h.svc.SaveSettings(c.Context(), l10nservice.SettingsInput{
 		ProjectID: req.ProjectID, AutoTranslate: req.AutoTranslate == 1,
 		ProviderKey: req.ProviderKey, Model: req.Model,
 		MaxConcurrency: req.MaxConcurrency, BatchLimit: req.BatchLimit,

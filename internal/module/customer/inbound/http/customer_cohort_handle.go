@@ -12,7 +12,6 @@ import (
 )
 
 func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
 	query, err := binding.Query[customerdto.CustomerRangePageQuery](c)
 	if err != nil {
 		return nil, err
@@ -26,7 +25,7 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 	}
 	var res *ordercontract.CustomerCohortResp
 	if selected != "" {
-		res, err = h.orders.CustomerCohortByRange(ctx, &ordercontract.CustomerCohortReq{ProjectID: selected, From: rng.From, To: rng.To})
+		res, err = h.orders.CustomerCohortByRange(c.Context(), &ordercontract.CustomerCohortReq{ProjectID: selected, From: rng.From, To: rng.To})
 		if err != nil {
 			return nil, err
 		}
@@ -83,7 +82,7 @@ func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
 	if h.orders == nil || selected == "" {
 		return view, nil
 	}
-	res, rerr := h.orders.CustomerRfmByRange(c.Request().Context(), &ordercontract.CustomerRfmReq{
+	res, rerr := h.orders.CustomerRfmByRange(c.Context(), &ordercontract.CustomerRfmReq{
 		ProjectID: selected, From: rng.From, To: rng.To, Limit: 1,
 	})
 	if rerr != nil {
@@ -97,7 +96,7 @@ func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
 func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *customerdto.CustomerRangePageQuery) (
 	customerdto.CustomerOverviewRangeResp, string, error) {
 	rng := customerservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
-	selected, err := h.search.AuthorizedProject(c.Request().Context(), query.Project)
+	selected, err := h.search.AuthorizedProject(c.Context(), query.Project)
 	return rng, selected, err
 }
 
@@ -105,7 +104,7 @@ func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *customerdto.Cu
 func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	rng customerdto.CustomerOverviewRangeResp) (
 	growth, prev *ordercontract.CustomerGrowthResp, trend *ordercontract.CustomerGrowthTrendResp, err error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if h.orders == nil {
 		return nil, nil, nil, customerenums.Err(customerenums.KeyCustomerCapabilityMissing)
 	}

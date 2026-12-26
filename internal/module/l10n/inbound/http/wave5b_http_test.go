@@ -82,7 +82,7 @@ func TestDTOValidationRejectsMissingRequiredFields(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/translations/save", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	c := webtest.Context(req, httptest.NewRecorder())
-	if _, err := binding.ParseForm[l10ndto.SlotReq](c); err == nil {
+	if _, err := binding.Form[l10ndto.SlotReq](c); err == nil {
 		t.Fatal("SlotReq 缺必填字段应校验失败")
 	}
 
@@ -93,7 +93,7 @@ func TestDTOValidationRejectsMissingRequiredFields(t *testing.T) {
 	aiReq := httptest.NewRequest(http.MethodPost, "/api/translations/ai", strings.NewReader(aiForm.Encode()))
 	aiReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	ac := webtest.Context(aiReq, httptest.NewRecorder())
-	if _, err := binding.ParseForm[l10ndto.AIReq](ac); err == nil {
+	if _, err := binding.Form[l10ndto.AIReq](ac); err == nil {
 		t.Fatal("批量 AI 派发缺 lang 应被拒绝")
 	}
 }

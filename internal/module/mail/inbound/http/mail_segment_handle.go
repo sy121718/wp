@@ -20,12 +20,7 @@ func (h *Handle) MailSegmentsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ListSegmentsPage(ctx, "", mailservice.ListPageNumber(query.Page), mailSegmentsPageSize)
-	if err != nil {
-		return nil, err
-	}
-	return res, nil
+	return h.svc.ListSegmentsPage(c.Context(), "", mailservice.ListPageNumber(query.Page), mailSegmentsPageSize)
 }
 
 // MailSegmentNewDrawer 渲染新建分群抽屉。
@@ -40,8 +35,7 @@ func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	seg, err := h.svc.GetSegment(ctx, query.ID)
+	seg, err := h.svc.GetSegment(c.Context(), query.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -55,63 +49,45 @@ func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) (any, error) {
 
 // MailSegmentSave 保存分群。
 func (h *Handle) MailSegmentSave(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.SegmentSaveForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
-	ctx := c.Request().Context()
-	_, serr := h.svc.SaveSegment(ctx, &maildto.SaveSegmentReq{
+	_, serr := h.svc.SaveSegment(c.Context(), &maildto.SaveSegmentReq{
 		ID:            mailIDOfText(form.ID),
 		Name:          form.Name,
 		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
 	})
-	if serr != nil {
-		return serr
-	}
-
-	return nil
+	return serr
 }
 
 // MailSegmentPreview 预览分群人数。
 func (h *Handle) MailSegmentPreview(c *web.Ctx) (any, error) {
 	form, err := binding.Form[maildto.SegmentPreviewForm](c)
 	if err != nil {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
-	}
-	ctx := c.Request().Context()
-	res, err := h.svc.PreviewSegment(ctx, &maildto.SegmentPreviewReq{
-		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
-	})
-	if err != nil {
 		return nil, err
 	}
-	return res, nil
+	return h.svc.PreviewSegment(c.Context(), &maildto.SegmentPreviewReq{
+		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
+	})
 }
 
 // MailSegmentDelete 删除分群。
 func (h *Handle) MailSegmentDelete(c *web.Ctx) error {
 	form, err := binding.Form[maildto.MailIDForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
-	ctx := c.Request().Context()
-	derr := h.svc.DeleteSegment(ctx, mailIDOfText(form.ID))
-	if derr != nil {
-		return derr
-	}
-
-	return nil
+	return h.svc.DeleteSegment(c.Context(), mailIDOfText(form.ID))
 }
 
 // MailSegmentsBulkDelete 批量删除分群。
 func (h *Handle) MailSegmentsBulkDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[maildto.MailIDsForm](c)
 	if err != nil {
-		return mailInvalidParamErr()
+		return err
 	}
 
 	ids, err := mailservice.NormalizeBatchIDs(form.IDs)
@@ -119,11 +95,6 @@ func (h *Handle) MailSegmentsBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.DeleteSegments(ctx, &maildto.DeleteIDsReq{IDs: ids})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.DeleteSegments(c.Context(), &maildto.DeleteIDsReq{IDs: ids})
+	return err
 }

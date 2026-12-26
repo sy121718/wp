@@ -34,7 +34,7 @@ func (h *webhookHandle) Receive(c *web.Ctx) {
 
 // receive 执行定位账号 → 读体（限长）→ 验签解析，返回应回给调用方的状态码。
 func (h *webhookHandle) receive(c *web.Ctx) int {
-	account, err := h.svc.AccountByWebhookToken(c.Request().Context(), strings.TrimSpace(c.Param("accountToken")))
+	account, err := h.svc.AccountByWebhookToken(c.Context(), strings.TrimSpace(c.Param("accountToken")))
 	if err != nil || account == nil {
 		return http.StatusNotFound
 	}
@@ -42,7 +42,7 @@ func (h *webhookHandle) receive(c *web.Ctx) int {
 	if rerr != nil || len(body) > webhookBodyLimit {
 		return http.StatusRequestEntityTooLarge
 	}
-	if verr := h.svc.IngestProviderEvent(c.Request().Context(), account, c.Request(), body); verr != nil {
+	if verr := h.svc.IngestProviderEvent(c.Context(), account, c.Request(), body); verr != nil {
 		return http.StatusUnauthorized
 	}
 	return http.StatusOK

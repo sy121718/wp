@@ -23,34 +23,27 @@ func (h *Handle) EndpointList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	list, err := h.svc.ListEndpoints(ctx, req.EventType)
-	if err != nil {
-		return nil, err
-	}
-
-	return list, nil
+	return h.svc.ListEndpoints(c.Context(), req.EventType)
 }
 
-func (h *Handle) EndpointSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) EndpointSave(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[webhookdto.SaveEndpointReq](c)
 	if err != nil {
 		return nil, err
 	}
 	var item *webhookdto.EndpointItem
 	if req.ID > 0 {
-		item, err = h.svc.UpdateEndpoint(c.Request().Context(), req)
+		item, err = h.svc.UpdateEndpoint(c.Context(), req)
 	} else {
-		item, err = h.svc.CreateEndpoint(c.Request().Context(), req)
+		item, err = h.svc.CreateEndpoint(c.Context(), req)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return web.OKMsg(webhookenums.MsgSaveSuccess, item), nil
+	return item, nil
 }
 
-func (h *Handle) EndpointDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) EndpointDelete(c *web.Ctx) (any, error) {
 	query, err := binding.Query[webhookdto.EndpointIDQuery](c)
 	if err != nil {
 		return nil, err
@@ -59,13 +52,10 @@ func (h *Handle) EndpointDelete(c *web.Ctx) (web.Result, error) {
 	if id == 0 {
 		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
-	if err := h.svc.DeleteEndpoint(c.Request().Context(), id); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(webhookenums.MsgDeleteSuccess, nil), nil
+	return nil, h.svc.DeleteEndpoint(c.Context(), id)
 }
 
-func (h *Handle) EndpointStatus(c *web.Ctx) (web.Result, error) {
+func (h *Handle) EndpointStatus(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[webhookdto.SetEndpointStatusReq](c)
 	if err != nil {
 		return nil, err
@@ -73,10 +63,7 @@ func (h *Handle) EndpointStatus(c *web.Ctx) (web.Result, error) {
 	if req.ID == 0 {
 		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
-	if err := h.svc.SetEndpointStatus(c.Request().Context(), req.ID, req.Status); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(webhookenums.MsgStatusSuccess, nil), nil
+	return nil, h.svc.SetEndpointStatus(c.Context(), req.ID, req.Status)
 }
 
 func (h *Handle) DeliveryList(c *web.Ctx) (any, error) {
@@ -85,9 +72,7 @@ func (h *Handle) DeliveryList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListDeliveries(ctx, req)
+	res, err := h.svc.ListDeliveries(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +81,7 @@ func (h *Handle) DeliveryList(c *web.Ctx) (any, error) {
 	return res, nil
 }
 
-func (h *Handle) DeliveryRetry(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DeliveryRetry(c *web.Ctx) (any, error) {
 	query, err := binding.Query[webhookdto.EndpointIDQuery](c)
 	if err != nil {
 		return nil, err
@@ -105,10 +90,7 @@ func (h *Handle) DeliveryRetry(c *web.Ctx) (web.Result, error) {
 	if id == 0 {
 		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
-	if err := h.svc.RetryDelivery(c.Request().Context(), id); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(webhookenums.MsgRetryQueued, nil), nil
+	return nil, h.svc.RetryDelivery(c.Context(), id)
 }
 
 func parseID(raw string) uint64 {

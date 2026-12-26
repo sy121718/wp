@@ -2,6 +2,7 @@ package livechathttp
 
 import (
 	"context"
+	livechatenums "go_wp/internal/module/livechat/enums"
 	"net/http"
 	"time"
 
@@ -120,7 +121,7 @@ func setupLivechatAdminAPI(p *platform.Platform, h *Handle) {
 	g.POST("/dissolve-room", h.AdminDissolveRoom).Fragment()
 	g.Fragment().POST("/presence", h.SetPresence)
 	g.JSON().GET("/settings", h.GetSettings)
-	g.Fragment().POST("/settings", h.SaveSettings)
+	g.SuccessFragment().POST("/settings", h.SaveSettings).OnSuccess(livechatenums.MsgLcSetSaved, "客服设置已保存")
 	g.HandleWithProtocol(http.MethodGet, "/stream", web.ProtocolStream, mw.NoWriteTimeout, h.AdminStream)
 }
 
@@ -128,7 +129,7 @@ func setupLivechatPages(pages *web.Router, h *Handle) {
 	if pages == nil || h == nil {
 		return
 	}
-	g := pages.Group("").Scene("livechat")
+	g := pages.Scene("livechat")
 	g.GET("/livechat/conversations", mw.PageAuthz("/api/livechat/conversations"), h.ConversationsPage).Page().Name("admin.livechat.conversations")
 	g.GET("/livechat/settings", mw.PageAuthz("/api/livechat/settings"), h.SettingsPage).Page().Name("admin.livechat.settings")
 }

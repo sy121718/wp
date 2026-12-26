@@ -2,6 +2,7 @@ package membershiphttp
 
 import (
 	"context"
+	membershipenums "go_wp/internal/module/membership/enums"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
@@ -28,14 +29,14 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 
 	g.JSON().GET("/tier/list", handle.ListTiers)
 	g.JSON().GET("/tier/get", handle.GetTier)
-	g.Fragment().POST("/tier/create", handle.CreateTier)
-	g.Fragment().POST("/tier/update", handle.UpdateTier)
-	g.Fragment().POST("/tier/delete", handle.DeleteTier)
-	g.Fragment().POST("/entitlement/save", handle.SaveEntitlements)
+	g.SuccessFragment().POST("/tier/create", handle.CreateTier).OnSuccess(membershipenums.MsgTierCreated, "等级已创建")
+	g.SuccessFragment().POST("/tier/update", handle.UpdateTier).OnSuccess(membershipenums.MsgTierUpdated, "等级已更新")
+	g.SuccessFragment().POST("/tier/delete", handle.DeleteTier).OnSuccess(membershipenums.MsgTierDeleted, "等级已删除")
+	g.SuccessFragment().POST("/entitlement/save", handle.SaveEntitlements).OnSuccess(membershipenums.MsgEntitlementSaved, "权益已保存")
 
 	g.JSON().GET("/assign/list", handle.ListAssignments)
-	g.Fragment().POST("/assign/set", handle.AssignSet)
-	g.Fragment().POST("/assign/unlock", handle.AssignUnlock)
+	g.SuccessFragment().POST("/assign/set", handle.AssignSet).OnSuccess(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）")
+	g.SuccessFragment().POST("/assign/unlock", handle.AssignUnlock).OnSuccess(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属")
 
 	g.JSON().GET("/resolve", handle.Resolve)
 

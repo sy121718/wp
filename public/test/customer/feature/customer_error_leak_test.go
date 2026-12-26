@@ -56,8 +56,8 @@ func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.
 	if err := engine.Group("/admin/customers").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	engine.Group("").Fragment().POST("/api/customer/bulk-status", page.BulkCustomerStatus)
-	engine.Group("").Fragment().POST("/api/customer/bulk-unlock", page.BulkCustomerUnlock)
+	engine.Group("").SuccessFragment().POST("/api/customer/bulk-status", page.BulkCustomerStatus)
+	engine.Group("").SuccessFragment().POST("/api/customer/bulk-unlock", page.BulkCustomerUnlock)
 	return engine, users, db
 }
 

@@ -25,7 +25,7 @@ func (h *Handle) navEditOwnedRowErr(c *web.Ctx, echo navigationdto.NavigationEdi
 	if echo.ID == "" || echo.ProjectID == "" || echo.Kind != normalizeNavKind(echo.Kind) {
 		return errNavBadParam
 	}
-	item, err := h.svc.Get(c.Request().Context(), &navigationdto.GetReq{ID: echo.ID})
+	item, err := h.svc.Get(c.Context(), &navigationdto.GetReq{ID: echo.ID})
 	if err != nil && facing.KeyOf(err) != navigationenums.ErrNotFound {
 		return navigationFailure(c, err)
 	}
@@ -91,7 +91,7 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) (any, error) {
 	if id == "" || projectID == "" || kind != normalizeNavKind(kind) {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	item, gerr := h.svc.Get(ctx, &navigationdto.GetReq{ID: id})
 	if gerr != nil {
@@ -166,7 +166,7 @@ func (h *Handle) loadNavigationTree(ctx context.Context, projectID, siteID, kind
 }
 
 func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.NavigationsPageQuery) (*navigationdto.NavigationsPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -297,18 +297,18 @@ func navEditEchoOf(form *navigationdto.PanelForm) navigationdto.NavigationEditEc
 	}
 }
 
-func (h *Handle) NavigationUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) NavigationUpdate(c *web.Ctx) error {
 	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	id := strings.TrimSpace(form.ID)
 	echo := navEditEchoOf(form)
 	if id == "" || strings.TrimSpace(echo.UpdatedAt) == "" {
-		return nil, errNavBadParam
+		return errNavBadParam
 	}
 	if err := h.navEditOwnedRowErr(c, echo); err != nil {
-		return nil, err
+		return err
 	}
 	req := &navigationdto.UpdateReq{ID: id}
 	if v := strings.TrimSpace(form.Title); v != "" {
@@ -323,11 +323,11 @@ func (h *Handle) NavigationUpdate(c *web.Ctx) (web.Result, error) {
 	if v := strings.TrimSpace(form.ExpectedUpdatedAt); v != "" {
 		req.ExpectedUpdatedAt = &v
 	}
-	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
+	if _, err := h.svc.Update(c.Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "更新导航项失败")
-		return nil, navigationFailure(c, err)
+		return navigationFailure(c, err)
 	}
-	return web.SuccessMessage(navDoneNotice.Key, navDoneNotice.Fallback, navDoneNotice.Args...), nil
+	return nil
 }
 
 var errPanelUnavailable = errors.New("面板块能力未装配")
@@ -337,18 +337,18 @@ type BlockPanelPort interface {
 	Create(ctx context.Context, req *blockcontract.CreateReq) (*blockcontract.BlockResp, error)
 }
 
-func (h *Handle) PanelSet(c *web.Ctx) (web.Result, error) {
+func (h *Handle) PanelSet(c *web.Ctx) error {
 	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	id := strings.TrimSpace(form.ID)
 	echo := navEditEchoOf(form)
 	if id == "" || strings.TrimSpace(echo.UpdatedAt) == "" {
-		return nil, errNavBadParam
+		return errNavBadParam
 	}
 	if err := h.navEditOwnedRowErr(c, echo); err != nil {
-		return nil, err
+		return err
 	}
 
 	blockID := strings.TrimSpace(form.PanelBlockID)
@@ -359,15 +359,14 @@ func (h *Handle) PanelSet(c *web.Ctx) (web.Result, error) {
 	if v := strings.TrimSpace(form.ExpectedUpdatedAt); v != "" {
 		req.ExpectedUpdatedAt = &v
 	}
-	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
+	if _, err := h.svc.Update(c.Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "设置菜单悬浮面板失败")
-		return nil, navigationFailure(c, err)
+		return navigationFailure(c, err)
 	}
-	return web.SuccessMessage(navDoneNotice.Key, navDoneNotice.Fallback, navDoneNotice.Args...), nil
+	return nil
 }
 
 func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
 		return nil, err
@@ -385,8 +384,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 		return nil, navigationenums.Err(navigationenums.InternalKey)
 	}
 	name := panelBlockName(response.RequestText(c), kind, title)
-	ctx := c.Request().Context()
-	created, err := h.blocks.Create(ctx, &blockcontract.CreateReq{
+	created, err := h.blocks.Create(c.Context(), &blockcontract.CreateReq{
 		ProjectID: projectID, Name: name, Kind: "block",
 	})
 	if err != nil {
@@ -427,5 +425,3 @@ func (h *Handle) editFactsOf(ctx context.Context, projectID, id, lang string) l1
 	}
 	return facts
 }
-
-var navDoneNotice = facing.Msg{Key: navigationenums.ActionDone, Fallback: "操作已完成"}

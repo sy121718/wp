@@ -62,14 +62,8 @@ func (h *correctionHandle) Apply(c *web.Ctx) error {
 	}
 
 	req := form.Request(builtin.CurrentUserIDText(c), builtin.OperatorName(c))
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Correct(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.Correct(c.Context(), req)
+	return err
 }
 
 // authorizeDocument 与通用路由权限取交集。空路径不能传给 CasbinDecide，否则会回退到当前路由。

@@ -33,8 +33,7 @@ func (h *SiteFormHandle) Submit(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if !honeypot {
-		ctx := c.Request().Context()
-		if serr := h.svc.SubmitSiteForm(ctx, req, func(guard *publish.GuardMeta, entry string) bool {
+		if serr := h.svc.SubmitSiteForm(c.Context(), req, func(guard *publish.GuardMeta, entry string) bool {
 			return builtin.GuardAllows(c, guard, entry)
 		}); serr != nil {
 			return nil, serr
@@ -58,9 +57,7 @@ func (h *Handle) FormInbox(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	inbox, err := h.svc.FormInbox(ctx, req)
+	inbox, err := h.svc.FormInbox(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -69,39 +66,30 @@ func (h *Handle) FormInbox(c *web.Ctx) (any, error) {
 }
 
 // FormInboxUpdateStatus 更新表单收件处理状态（已读 / 已处理 / 未读）。
-func (h *Handle) FormInboxUpdateStatus(c *web.Ctx) (web.Result, error) {
+func (h *Handle) FormInboxUpdateStatus(c *web.Ctx) error {
 	req, err := binding.Form[presentationdto.SiteFormInboxStatusFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.UpdateFormSubmissionStatus(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage("formStUpdated", "收件状态已更新"), nil
+	return h.svc.UpdateFormSubmissionStatus(c.Context(), req)
 }
 
 // FormInboxBulkStatus 批量更新站点表单收件处理状态。
-func (h *Handle) FormInboxBulkStatus(c *web.Ctx) (web.Result, error) {
+func (h *Handle) FormInboxBulkStatus(c *web.Ctx) error {
 	req, err := binding.Form[presentationdto.SiteFormInboxBulkStatusFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BulkUpdateFormSubmissionStatus(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage("formStUpdated", "收件状态已更新"), nil
+	return h.svc.BulkUpdateFormSubmissionStatus(c.Context(), req)
 }
 
 // FormInboxBulkDelete 批量删除站点表单收件。
-func (h *Handle) FormInboxBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) FormInboxBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[presentationdto.SiteFormInboxBulkDeleteFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BulkDeleteFormSubmissions(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage("MsgDeleteOk", "已删除"), nil
+	return h.svc.BulkDeleteFormSubmissions(c.Context(), req)
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
@@ -168,7 +156,7 @@ func (h *Handle) FormInboxExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.FormInboxExport(c.Request().Context(), req)
+	data, err := h.svc.FormInboxExport(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

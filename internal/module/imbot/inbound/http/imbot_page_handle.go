@@ -8,27 +8,14 @@ import (
 )
 
 func (h *Handle) BotsPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 	isSuper := h.isSuper(c)
 
-	data, err := h.svc.BotsPageData(ctx, uid, isSuper)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.BotsPageData(c.Context(), uid, isSuper)
 }
 
 func (h *Handle) BotNewDrawer(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	data, err := h.svc.BotFormPageData(ctx, "")
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.BotFormPageData(c.Context(), "")
 }
 
 func (h *Handle) BotEditDrawer(c *web.Ctx) (any, error) {
@@ -37,14 +24,7 @@ func (h *Handle) BotEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.BotFormPageData(ctx, q.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.BotFormPageData(c.Context(), q.ID)
 }
 
 func (h *Handle) BotTestDrawer(c *web.Ctx) (any, error) {
@@ -53,14 +33,7 @@ func (h *Handle) BotTestDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.BotTestPageData(ctx, q.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.BotTestPageData(c.Context(), q.ID)
 }
 
 func (h *Handle) ReportsPage(c *web.Ctx) (any, error) {
@@ -69,14 +42,7 @@ func (h *Handle) ReportsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.ReportsPageData(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.ReportsPageData(c.Context(), q)
 }
 
 func (h *Handle) ReportNewDrawer(c *web.Ctx) (any, error) {
@@ -85,14 +51,7 @@ func (h *Handle) ReportNewDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.ReportFormPageData(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.ReportFormPageData(c.Context(), q)
 }
 
 func (h *Handle) ReportEditDrawer(c *web.Ctx) (any, error) {
@@ -101,14 +60,7 @@ func (h *Handle) ReportEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.ReportFormPageData(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.ReportFormPageData(c.Context(), q)
 }
 
 func (h *Handle) BotCapabilitiesDrawer(c *web.Ctx) (any, error) {
@@ -117,14 +69,7 @@ func (h *Handle) BotCapabilitiesDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.BotCapabilitiesPageData(ctx, q.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.BotCapabilitiesPageData(c.Context(), q.ID)
 }
 
 func (h *Handle) DirectBindDrawer(c *web.Ctx) (any, error) {
@@ -133,14 +78,8 @@ func (h *Handle) DirectBindDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 	isSuper := h.isSuper(c)
 
-	data, err := h.svc.DirectBindDrawerData(ctx, uid, isSuper, q.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.DirectBindDrawerData(c.Context(), uid, isSuper, q.ID)
 }

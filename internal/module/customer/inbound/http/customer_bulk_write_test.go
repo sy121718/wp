@@ -31,8 +31,8 @@ func customerWriteEngine(fake *fakeCustomerAdmin) *web.Router {
 	})
 	r.Group("").Fragment().POST("/api/customer/status", h.SetCustomerStatus)
 	r.Group("").Fragment().POST("/api/customer/unlock", h.UnlockCustomer)
-	r.Group("").Fragment().POST("/api/customer/bulk-status", h.BulkCustomerStatus)
-	r.Group("").Fragment().POST("/api/customer/bulk-unlock", h.BulkCustomerUnlock)
+	r.Group("").SuccessFragment().POST("/api/customer/bulk-status", h.BulkCustomerStatus)
+	r.Group("").SuccessFragment().POST("/api/customer/bulk-unlock", h.BulkCustomerUnlock)
 	return r
 }
 

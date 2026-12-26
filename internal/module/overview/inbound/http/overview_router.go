@@ -85,7 +85,7 @@ func (h *overviewHandle) overviewScope(c *web.Ctx) (*overviewdto.OverviewQuery, 
 	if err != nil {
 		return nil, nil, "", err
 	}
-	list, lerr := h.projects.List(c.Request().Context())
+	list, lerr := h.projects.List(c.Context())
 	if lerr != nil {
 		return nil, nil, "", lerr
 	}
@@ -96,7 +96,7 @@ func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *over
 	if selected == "" {
 		return &inventorycontract.WarehouseOverviewStats{}, nil
 	}
-	return h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
+	return h.stats.WarehouseOverview(c.Context(), selected, q.From, q.To)
 }
 
 // PurchaseOverviewPage 渲染采购概览。
@@ -143,7 +143,7 @@ func (h *overviewHandle) readPurchaseUnpaidBills(c *web.Ctx, selected string) ([
 	if h.purchase == nil {
 		return nil, errors.New("采购概览统计读口未装配")
 	}
-	return h.purchase.PurchaseOverviewUnpaidBills(c.Request().Context(), selected)
+	return h.purchase.PurchaseOverviewUnpaidBills(c.Context(), selected)
 }
 
 func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) (*purchasecontract.PurchaseOverviewStats, error) {
@@ -153,7 +153,7 @@ func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overv
 	if h.purchase == nil {
 		return nil, errors.New("采购概览统计读口未装配")
 	}
-	stats, err := h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To)
+	stats, err := h.purchase.PurchaseOverview(c.Context(), selected, q.From, q.To)
 	if err != nil {
 		return nil, err
 	}

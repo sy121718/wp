@@ -54,7 +54,7 @@ func (h *progressHandle) AIProgressPanel(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, err := h.projects(ctx, req.ProjectID)
 	if err != nil {
@@ -101,7 +101,7 @@ func (h *progressHandle) scopeOf(c *web.Ctx, explicitProjectID string) (realtime
 	if userID == "" {
 		return realtime.Scope{}, errNoProgressIdentity
 	}
-	projectID, err := h.projects(c.Request().Context(), explicitProjectID)
+	projectID, err := h.projects(c.Context(), explicitProjectID)
 	if err != nil || projectID == "" {
 		return realtime.Scope{}, errNoProgressIdentity
 	}

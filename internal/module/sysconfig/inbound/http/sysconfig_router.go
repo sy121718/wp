@@ -2,6 +2,7 @@ package sysconfighttp
 
 import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
@@ -59,7 +60,7 @@ func (m *SysConfigModule) Setup() {
 	if p.API != nil {
 		group := p.API.Group("/sysconfig")
 		group.JSON().GET("/get", h.APIList)
-		group.JSON().POST("/save", h.APISave)
+		group.JSON().POST("/save", h.APISave).OnSuccess(sysconfigenums.MsgGroupSaved)
 		group.POST("/system/save", h.APISystemSave)
 	}
 	if p.AdminPages != nil {

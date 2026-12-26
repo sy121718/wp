@@ -49,7 +49,7 @@ func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projects, err := h.listProjects(ctx)
 	if err != nil {
@@ -82,7 +82,7 @@ func (h *Handle) MembershipTierNewDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tierDrawerData(c.Request().Context(), query.Project, 0)
+	return h.tierDrawerData(c.Context(), query.Project, 0)
 }
 
 func (h *Handle) MembershipTierEditDrawer(c *web.Ctx) (any, error) {
@@ -90,7 +90,7 @@ func (h *Handle) MembershipTierEditDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tierDrawerData(c.Request().Context(), query.Project, query.Edit)
+	return h.tierDrawerData(c.Context(), query.Project, query.Edit)
 }
 
 func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int64) (*membershipdto.MembershipTierFormDrawerResp, error) {
@@ -120,7 +120,7 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.listProjects(ctx)
 	if err != nil {
 		return nil, err
@@ -267,14 +267,7 @@ func (h *Handle) ListTiers(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	list, err := h.svc.ListTiers(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return list, nil
+	return h.svc.ListTiers(c.Context(), req)
 }
 
 func (h *Handle) GetTier(c *web.Ctx) (any, error) {
@@ -283,74 +276,58 @@ func (h *Handle) GetTier(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.GetTier(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.GetTier(c.Context(), req)
 }
 
-func (h *Handle) CreateTier(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CreateTier(c *web.Ctx) error {
 	form, err := binding.Form[membershipdto.TierFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := form.CreateReq()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.CreateTier(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(membershipenums.MsgTierCreated, "等级已创建"), nil
+	_, err = h.svc.CreateTier(c.Context(), req)
+	return err
 }
 
-func (h *Handle) UpdateTier(c *web.Ctx) (web.Result, error) {
+func (h *Handle) UpdateTier(c *web.Ctx) error {
 	form, err := binding.Form[membershipdto.TierFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := form.UpdateReq()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.UpdateTier(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(membershipenums.MsgTierUpdated, "等级已更新"), nil
+	_, err = h.svc.UpdateTier(c.Context(), req)
+	return err
 }
 
-func (h *Handle) DeleteTier(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DeleteTier(c *web.Ctx) error {
 	form, err := binding.Form[membershipdto.DeleteTierFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := form.DeleteReq()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.DeleteTier(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(membershipenums.MsgTierDeleted, "等级已删除"), nil
+	return h.svc.DeleteTier(c.Context(), req)
 }
 
-func (h *Handle) SaveEntitlements(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SaveEntitlements(c *web.Ctx) error {
 	form, err := binding.Form[membershipdto.EntitlementFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := form.SaveReq()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.SaveEntitlements(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(membershipenums.MsgEntitlementSaved, "权益已保存"), nil
+	_, err = h.svc.SaveEntitlements(c.Context(), req)
+	return err
 }
 
 func (h *Handle) ListAssignments(c *web.Ctx) (any, error) {
@@ -359,7 +336,7 @@ func (h *Handle) ListAssignments(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	res, err := h.svc.ListAssignmentsPage(c.Request().Context(), req)
+	res, err := h.svc.ListAssignmentsPage(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -367,34 +344,29 @@ func (h *Handle) ListAssignments(c *web.Ctx) (any, error) {
 	return map[string]any{"list": res.Items, "total": res.Total}, nil
 }
 
-func (h *Handle) AssignSet(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AssignSet(c *web.Ctx) error {
 	form, err := binding.Form[membershipdto.AssignFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := form.AssignReq()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := h.svc.AssignManual(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）"), nil
+	_, err = h.svc.AssignManual(c.Context(), req)
+	return err
 }
 
-func (h *Handle) AssignUnlock(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AssignUnlock(c *web.Ctx) error {
 	form, err := binding.Form[membershipdto.UnlockFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := form.UnlockReq()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.UnlockManual(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属"), nil
+	return h.svc.UnlockManual(c.Context(), req)
 }
 
 func (h *Handle) Resolve(c *web.Ctx) (any, error) {
@@ -403,14 +375,7 @@ func (h *Handle) Resolve(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.Resolve(ctx, req.ProjectID, req.UserID)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.Resolve(c.Context(), req.ProjectID, req.UserID)
 }
 
 func (h *Handle) Recalc(c *web.Ctx) (any, error) {
@@ -418,8 +383,7 @@ func (h *Handle) Recalc(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.RecalcProject(ctx, req)
+	res, err := h.svc.RecalcProject(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

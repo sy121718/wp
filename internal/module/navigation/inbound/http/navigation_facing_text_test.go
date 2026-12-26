@@ -70,8 +70,8 @@ func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationServi
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.Scene(navigationErrScene).POST("/create", h.Create)
 	r.Scene(navigationErrScene).POST("/update", h.Update)
-	r.Scene(navigationErrScene).JSON().GET("/get", h.Get)
-	r.Scene(navigationErrScene).JSON().GET("/list", h.List)
+	r.Scene(navigationErrScene).JSON().GET("/get", h.Get).OnSuccess(navigationenums.MsgDetailSuccess)
+	r.Scene(navigationErrScene).JSON().GET("/list", h.List).OnSuccess(navigationenums.MsgListSuccess)
 	r.Scene(navigationErrScene).POST("/delete", h.Delete)
 	return r
 }

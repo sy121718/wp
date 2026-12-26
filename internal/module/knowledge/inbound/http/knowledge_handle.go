@@ -24,14 +24,7 @@ func (h *KnowledgeHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.Page(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.Page(c.Context(), query.Project)
 }
 
 // RetrievalPage 渲染检索测试页。
@@ -41,14 +34,7 @@ func (h *KnowledgeHandle) RetrievalPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.RetrievalPage(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.RetrievalPage(c.Context(), query.Project)
 }
 
 // VectorsPage 渲染向量空间页。
@@ -58,14 +44,7 @@ func (h *KnowledgeHandle) VectorsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.VectorsPage(ctx, query.Project)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.VectorsPage(c.Context(), query.Project)
 }
 
 // Import 导入或追加文档版本。
@@ -75,14 +54,7 @@ func (h *KnowledgeHandle) Import(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.Import(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.Import(c.Context(), req)
 }
 
 // Delete 软删除文档。
@@ -92,14 +64,7 @@ func (h *KnowledgeHandle) Delete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.Delete(ctx, req.Project, req.DocumentID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.Delete(c.Context(), req.Project, req.DocumentID)
 }
 
 // Search 渲染知识检索结果片段。
@@ -109,14 +74,7 @@ func (h *KnowledgeHandle) Search(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.SearchPage(ctx, query.Project, query.Q, query.Mode)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.SearchPage(c.Context(), query.Project, query.Q, query.Mode)
 }
 
 // SaveSpace 创建/更新向量空间。
@@ -126,14 +84,7 @@ func (h *KnowledgeHandle) SaveSpace(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SaveSpace(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SaveSpace(c.Context(), req)
 }
 
 // BuildSpace 将向量空间构建请求事务性入队到 sys_jobs（立即返回，不占用后台写请求等待外部 Embed）。
@@ -143,14 +94,8 @@ func (h *KnowledgeHandle) BuildSpace(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.EnqueueBuildSpace(ctx, req.Project, req.SpaceID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.EnqueueBuildSpace(c.Context(), req.Project, req.SpaceID)
+	return err
 }
 
 // BuildSpaceStatus 查询指定工程向量空间的构建状态与最近持久任务记录。
@@ -160,12 +105,5 @@ func (h *KnowledgeHandle) BuildSpaceStatus(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	job, err := h.svc.BuildSpaceStatus(ctx, req.Project, req.SpaceID)
-	if err != nil {
-		return nil, err
-	}
-
-	return job, nil
+	return h.svc.BuildSpaceStatus(c.Context(), req.Project, req.SpaceID)
 }

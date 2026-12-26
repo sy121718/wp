@@ -15,18 +15,18 @@ type AIProgressReq struct {
 // ListReq 是翻译中心列表查询（只读查询串）。
 // ProjectID 允许为空：列表页缺省时自动选中首个工程；编辑/导出端点在各自控制器校验必填。
 type ListReq struct {
-	ProjectID  string   `form:"projectId" listquery:"project_id"`
-	EntityType string   `form:"type" listquery:"type"`
-	Lang       string   `form:"lang" listquery:"lang"`
-	Keyword    string   `form:"q" listquery:"q"`
+	ProjectID  string   `form:"projectId"`
+	EntityType string   `form:"type"`
+	Lang       string   `form:"lang"`
+	Keyword    string   `form:"q"`
 	Sync       string   `form:"-"`
-	Syncs      []string `form:"sync" listquery:"sync"`
-	Draft      string   `form:"draft" listquery:"draft"`
+	Syncs      []string `form:"sync"`
+	Draft      string   `form:"draft"`
 	// Format 只用于导出（csv 或 json）；EntityID 定位单个实体。
-	Format   string `form:"format" listquery:"format"`
-	EntityID string `form:"entityId" listquery:"entity_id"`
-	Page     int    `form:"page" listquery:"page"`
-	Limit    int    `form:"limit" listquery:"limit"`
+	Format   string `form:"format"`
+	EntityID string `form:"entityId"`
+	Page     int    `form:"page"`
+	Limit    int    `form:"limit"`
 }
 
 // SlotReq 是单个槽位的写请求（草稿 / 审核 / 清空 / 套用记忆共用）。

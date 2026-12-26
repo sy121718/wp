@@ -60,7 +60,7 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	selection, err := h.search.Prepare(ctx, query)
 	if err != nil {
 		return nil, err
@@ -76,7 +76,7 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 }
 
 func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	query, err := binding.Query[customerdto.CustomerDetailPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -567,42 +567,34 @@ func customerWriteResult(key string) web.Result {
 	return web.SuccessMessage(key, fallback)
 }
 
-func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) error {
 	form, err := binding.Form[customerdto.CustomerBulkForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	status, err := form.CustomerBulkStatusValue()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BulkSetCustomerStatus(c.Request().Context(), &usercontract.CustomerBulkStatusReq{
+	return h.svc.BulkSetCustomerStatus(c.Context(), &usercontract.CustomerBulkStatusReq{
 		IDs: ids, Status: &status,
-	}); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	})
 }
 
-func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) error {
 	form, err := binding.Form[customerdto.CustomerBulkForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BulkUnlockCustomers(c.Request().Context(), &usercontract.CustomerBulkUnlockReq{IDs: ids}); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	return h.svc.BulkUnlockCustomers(c.Context(), &usercontract.CustomerBulkUnlockReq{IDs: ids})
 }
 
 // customerPageFilterOf 把列表查询参数归一成筛选条件（含多选等级的主等级）。
