@@ -46,9 +46,10 @@
     <section x-list-card>
 <template x-slot="actions">
     {{if p && canAccess("/admin/returns/new") && canAccess("/admin/returns/create", "POST")}}
-    <button x-drawer-trigger type="button" class="btn btn-primary" size="wide"
-            :src='queryURL("/admin/returns/new", "project", p)'
-            t:title="owCreateAs|新建售后单" t="owCreateAs">新建售后单</button>
+    <button type="button" class="btn btn-primary"
+            data-drawer-open data-drawer-size="wide"
+            data-drawer-src="/admin/returns/new?project={{p}}"
+            t:data-drawer-title="owCreateAs|新建售后单" t="owCreateAs">新建售后单</button>
     {{end}}
 </template>
     <table x-table class="data-table">
