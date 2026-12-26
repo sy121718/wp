@@ -43,7 +43,6 @@ func (h *Handle) Collect(c *web.Ctx) {
 		return
 	}
 
-	c.SetHeader("Cache-Control", "no-store")
 	projectID, siteID, _, _, ok := builtin.SiteScopeFromCtx(c)
 	if !ok || projectID == "" || siteID == "" {
 		return

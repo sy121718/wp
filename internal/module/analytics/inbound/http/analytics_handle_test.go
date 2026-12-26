@@ -29,7 +29,7 @@ func (s *collectStub) Collect(_ context.Context, req *analyticsdto.CollectReq) e
 func TestCollectDropsWithoutTrustedSiteScope(t *testing.T) {
 	stub := &collectStub{}
 	r := web.New(nil)
-	r.POST("/analytics/collect", NewHandle(stub, nil).Collect)
+	setupAnalyticsRoutes(r, nil, nil, stub, nil, nil, nil)
 
 	form := url.Values{
 		"projectId": {"spoofed-project"},
@@ -61,7 +61,7 @@ func TestCollectUsesTrustedSiteScopeOverBody(t *testing.T) {
 		c.Set(builtin.SiteSalesModeKey, "commerce")
 		c.Next()
 	}
-	r.POST("/analytics/collect", injectScope, NewHandle(stub, nil).Collect)
+	setupAnalyticsRoutes(r, nil, nil, stub, nil, nil, []web.Middleware{injectScope})
 
 	form := url.Values{
 		"projectId": {"spoofed-project"},
@@ -80,5 +80,19 @@ func TestCollectUsesTrustedSiteScopeOverBody(t *testing.T) {
 	}
 	if stub.last.ProjectID != "proj-trusted" || stub.last.SiteID != "site-trusted" {
 		t.Fatalf("want trusted scope (proj-trusted, site-trusted), got (%q, %q)", stub.last.ProjectID, stub.last.SiteID)
+	}
+}
+
+func TestCollectNoStoreBeforeVisitorGuard(t *testing.T) {
+	stub := &collectStub{}
+	r := web.New(nil)
+	setupAnalyticsRoutes(r, nil, nil, stub, nil, nil, []web.Middleware{func(c *web.Ctx) {
+		c.WriteHeader(http.StatusForbidden)
+		c.Abort()
+	}})
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/analytics/collect", nil))
+	if rec.Code != http.StatusForbidden || rec.Result().Header.Get("Cache-Control") != "no-store" || stub.called != 0 {
+		t.Fatalf("访客守卫提前拒绝应禁止缓存且不打点，实际 %d %v 调用 %d 次", rec.Code, rec.Result().Header, stub.called)
 	}
 }

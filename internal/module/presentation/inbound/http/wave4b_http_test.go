@@ -52,7 +52,7 @@ func TestWave4BFormInboxExportSetsNoStoreHeader(t *testing.T) {
 	h := NewHandle(svc)
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
-	router.Group("").Scene("presentation").GET("/admin/pages/form-inbox/export", h.FormInboxExport)
+	router.Group("").Scene("presentation").GET("/admin/pages/form-inbox/export", web.NoStore, h.FormInboxExport)
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox/export", nil)

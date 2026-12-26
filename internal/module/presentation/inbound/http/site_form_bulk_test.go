@@ -74,7 +74,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		c.Next()
 	})
 	h := NewHandle(stub)
-	e.GET("/admin/pages/form-inbox", h.FormInbox).Page("admin/page/form_inbox.html")
+	e.GET("/admin/pages/form-inbox", web.NoStore, h.FormInbox).Page("admin/page/form_inbox.html")
 	if err := e.Group("/admin/pages/form-inbox").BindViews(); err != nil {
 		t.Fatal(err)
 	}

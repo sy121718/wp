@@ -79,14 +79,9 @@ func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.R
 	handle := NewHandle(svc, projects)
 
 	if engine != nil {
-		chain := make([]any, 0, len(publicMW)+2)
-		for _, m := range publicMW {
-			chain = append(chain, m)
-		}
-		chain = append(chain,
-			mw.RequestRateLimitMiddleware(analyticsCollectRateLimit, analyticsCollectRateWindow),
-			handle.Collect)
-		engine.POST("/analytics/collect", chain...)
+		collect := engine.Group("", web.NoStore)
+		collect.Use(publicMW...)
+		collect.POST("/analytics/collect", mw.RequestRateLimitMiddleware(analyticsCollectRateLimit, analyticsCollectRateWindow), handle.Collect)
 	}
 
 	if api != nil {

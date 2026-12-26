@@ -85,10 +85,7 @@ func TestSiteCacheAllows304(t *testing.T) {
 func TestSiteCacheKeepsGuardNoStore(t *testing.T) {
 	prepareActiveEntry(t, "members", "def456")
 	router := web.New(nil)
-	router.Use(func(c *web.Ctx) {
-		c.SetHeader("Cache-Control", "private, no-store")
-		c.Next()
-	}, SiteCacheMiddleware())
+	router.Use(web.PrivateNoStore, SiteCacheMiddleware())
 	router.GET("/*path", func(c *web.Ctx) { c.String(http.StatusOK, "guarded") })
 
 	rec := httptest.NewRecorder()
@@ -158,10 +155,7 @@ func TestSiteCacheMiddlewareWithEdgeMaxAge(t *testing.T) {
 
 	// 受保护页面依然不会被 s-maxage 覆盖。
 	guarded := web.New(nil)
-	guarded.Use(func(c *web.Ctx) {
-		c.SetHeader("Cache-Control", "private, no-store")
-		c.Next()
-	}, SiteCacheMiddlewareWith(3600))
+	guarded.Use(web.PrivateNoStore, SiteCacheMiddlewareWith(3600))
 	guarded.GET("/*path", func(c *web.Ctx) { c.String(http.StatusOK, "guarded") })
 
 	gRec := httptest.NewRecorder()

@@ -136,10 +136,11 @@ func (m *PresentationModule) Setup() {
 	if p.AdminPages != nil {
 		formHandle := NewHandle(m.Service)
 		adminPages := p.AdminPages.Scene("presentation")
-		adminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
+		inbox := adminPages.Group("", web.NoStore)
+		inbox.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
 		adminPages.SuccessFragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus).OnSuccess("formStUpdated", "收件状态已更新")
 		adminPages.SuccessFragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus).OnSuccess("formStUpdated", "收件状态已更新")
-		adminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
+		inbox.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
 		adminPages.SuccessFragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete).OnSuccess("MsgDeleteOk", "已删除")
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。

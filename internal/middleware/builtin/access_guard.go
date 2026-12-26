@@ -195,7 +195,7 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 
 		clean = stripContentEncodingSuffix(clean)
 		if isInternalArtifactRequest(clean) {
-			c.SetHeader("Cache-Control", "private, no-store")
+			c.PrivateNoStore()
 			c.AbortWithStatus(http.StatusNotFound)
 			return
 		}
@@ -203,7 +203,7 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 		entry, dir := target.entry, target.dir
 		if target.blocked {
 			// 产物目录内非公开白名单文件：不暴露是否存在，统一 404 且禁止缓存。
-			c.SetHeader("Cache-Control", "private, no-store")
+			c.PrivateNoStore()
 			c.AbortWithStatus(http.StatusNotFound)
 			return
 		}
@@ -224,7 +224,7 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 		}
 		if GuardAllows(c, guard, entry) {
 			// 受保护页面即使放行也不得进入 CDN / 共享缓存，避免私密内容泄漏给未登录访客。
-			c.SetHeader("Cache-Control", "private, no-store")
+			c.PrivateNoStore()
 			c.SetHeader("Vary", "Cookie")
 			c.Next()
 			return
@@ -251,7 +251,7 @@ func serveGuardDenied(c *web.Ctx, guard *publish.GuardMeta, dir, sitePath string
 	if guard != nil {
 		meta = *guard
 	}
-	c.SetHeader("Cache-Control", "private, no-store")
+	c.PrivateNoStore()
 	if dir != "" {
 		if body, ok := publish.GuardPageBody(dir); ok {
 
@@ -466,7 +466,7 @@ func serveUnlockFailure(c *web.Ctx, guard *publish.GuardMeta, back string, showE
 	if guard != nil {
 		meta = *guard
 	}
-	c.SetHeader("Cache-Control", "private, no-store")
+	c.PrivateNoStore()
 	c.Bytes(accessWrongPasswordStatus, "text/html; charset=utf-8",
 		publish.RenderGuardPage(meta, back, showError))
 	c.Abort()

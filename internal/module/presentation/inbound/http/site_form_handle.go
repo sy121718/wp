@@ -27,7 +27,6 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 
 // Submit 绑定协议头和正文，字段声明由当前发布产物给出。
 func (h *SiteFormHandle) Submit(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, honeypot, err := h.parseSubmit(c)
 	if err != nil {
 		return nil, err
@@ -51,7 +50,6 @@ type siteFormInboxPageResp struct {
 
 // FormInbox 按后台独立读权限展示表单收件，不缓存联系人资料。
 func (h *Handle) FormInbox(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[presentationdto.SiteFormInboxQuery](c)
 	if err != nil {
 		return nil, err
@@ -160,7 +158,6 @@ func (h *Handle) FormInboxExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.SetHeader("Cache-Control", "no-store")
 	c.SetHeader("Content-Disposition", "attachment; filename=form-inbox.csv")
 	c.Bytes(http.StatusOK, "text/csv; charset=utf-8", data)
 	return nil, nil

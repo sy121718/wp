@@ -33,7 +33,7 @@ func SiteRedirectMiddleware(prefix string) web.Middleware {
 				return
 			}
 			if g, gerr := guards.read(dir); gerr != nil || g != nil {
-				c.SetHeader("Cache-Control", "private, no-store")
+				c.PrivateNoStore()
 			}
 		}
 		if target, ok := indexAliasRedirectOf(prefix, c.Request().URL.Path); ok {

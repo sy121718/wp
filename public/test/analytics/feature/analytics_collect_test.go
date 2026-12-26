@@ -72,14 +72,14 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	svc := analyticsservice.NewService(db, projects, salt)
 	pageview.InstallOnRouter(engine)
 	engine.Scene("analytics").JSON().GET("/api/analytics/summary", analyticshttp.NewHandle(svc, nil).Summary)
-	engine.POST("/analytics/collect", analyticshttp.NewHandle(svc, nil).Collect)
+	engine.POST("/analytics/collect", web.NoStore, analyticshttp.NewHandle(svc, nil).Collect)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID, siteID: defaultSite.ID}
 }
 
 func (f *analyticsFixture) postCollectWithScope(t *testing.T, projectID, siteID string, form url.Values, ua string) *httptest.ResponseRecorder {
 	t.Helper()
 	router := web.New(nil)
-	router.POST(collectPath, func(c *web.Ctx) {
+	router.POST(collectPath, web.NoStore, func(c *web.Ctx) {
 		if projectID != "" {
 			c.Set(builtin.SiteProjectIDKey, projectID)
 		}
