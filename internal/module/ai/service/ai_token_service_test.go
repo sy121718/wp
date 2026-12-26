@@ -314,3 +314,15 @@ func TestTokenVerifyRejectsInactiveAdmin(t *testing.T) {
 		t.Fatalf("未注入管理员状态端口时必须 fail closed，实际 %v", err)
 	}
 }
+
+func TestTokenRowsFilterAndRevokeEligibility(t *testing.T) {
+	items := []aidto.TokenItem{{ID: 1, Status: 1}, {ID: 2, Status: 0}, {ID: 3, Status: 7}}
+	rows, has := aiservice.TokenRows(items, false)
+	if !has || len(rows) != 3 || !rows[0].CanRevoke || rows[1].CanRevoke || rows[2].CanRevoke {
+		t.Fatalf("撤销资格错误：%+v", rows)
+	}
+	rows, has = aiservice.TokenRows(items, true)
+	if !has || len(rows) != 2 || rows[1].ID != 3 {
+		t.Fatalf("隐藏已撤销记录不能丢失清理资格：%+v", rows)
+	}
+}

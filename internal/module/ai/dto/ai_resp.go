@@ -14,6 +14,7 @@ type ModelEntry struct {
 }
 
 type Provider struct {
+	NextStatus  int            `json:"-"`
 	ID          int64          `json:"id"`
 	ProviderKey string         `json:"providerKey"`
 	DisplayName string         `json:"displayName"`

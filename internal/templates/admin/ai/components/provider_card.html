@@ -8,7 +8,7 @@
 
 {{p := .Provider}}
 {{canSave := canAccess("/api/ai/provider/save", "POST")}}
-{{canToggle := canAccess("/api/ai/provider/status", "POST")}}
+{{canToggle := canAccess("/api/ai/provider/status", "POST") && p.NextStatus >= 0}}
 {{canDelete := canAccess("/api/ai/provider/delete", "POST")}}
 <div id="ai-provider-{{p.ID}}" :data-ai-provider="p.ID">
 <details class="card ai-provider">
@@ -18,7 +18,7 @@
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">
             {{if canToggle}}
-            <button type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.Status == 1}}{{t("aiActionDisable", "停用")}}{{else}}{{t("aiActionEnable", "启用")}}{{end}}</button>
+            <button type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.NextStatus == 1}}{{t("aiActionEnable", "启用")}}{{else}}{{t("aiActionDisable", "停用")}}{{end}}</button>
             {{end}}
             {{if canDelete}}
             <button type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
@@ -37,7 +37,7 @@
             <input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" :value="p.Version">
             <div class="form-grid">
                 <input x-field t:label="aiFieldDispName|显示名称" class="form-input" :id='sprintf("ai-prov-name-%s", p.ID)' type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
-                <select x-field t:label="aiFieldStatus|状态" class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status">
+                <select x-if="canToggle" x-field t:label="aiFieldStatus|状态" class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status">
                     <option value="1" :selected="p.Status == 1" t="aiStatusEnabled">启用</option>
                     <option value="0" :selected="p.Status == 0" t="aiStDisabled">停用</option>
                 </select>
@@ -65,14 +65,14 @@
 </details>
 
 {{if canToggle}}
-{* 卡片头按钮的落点表单：启停按当前状态取反（服务端对「已是目标状态」幂等返回）。 *}
+{* 卡片头按钮的落点表单：使用服务交付的目标状态（服务端对「已是目标状态」幂等返回）。 *}
 <form id="ai-toggle-{{p.ID}}" class="hidden-form" data-write
       method="post" action="/api/ai/provider/status" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML">
     {{csrfField()}}
     {* SetStatusReq.ID 的 form tag 是 id *}
     <input type="hidden" name="id" :value="p.ID">
     <input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" :value="p.Version">
-    <input type="hidden" name="status" value="{{if p.Status == 1}}0{{else}}1{{end}}">
+    <input type="hidden" name="status" :value="p.NextStatus">
 </form>
 {{end}}
 {{if canDelete}}

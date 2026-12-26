@@ -54,6 +54,14 @@ type SetStatusReq struct {
 	UpdateBy int64 `json:"-"`
 }
 
+// 显式提交 0 才表示停用，不能把漏传的状态当成停用。
+func (r *SetStatusReq) ValidatePresence(values url.Values) error {
+	if len(values["status"]) != 1 || (values.Get("status") != "0" && values.Get("status") != "1") {
+		return fmt.Errorf("invalid status")
+	}
+	return nil
+}
+
 type SaveModelsReq struct {
 	ProviderID int64 `json:"providerId" form:"providerId"`
 	Version    int64 `json:"version" form:"version"`

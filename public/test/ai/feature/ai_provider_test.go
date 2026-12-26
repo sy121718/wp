@@ -256,6 +256,16 @@ func TestAIProviderStatusToggleIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("停用失败：%v", err)
 	}
+	if off.NextStatus != aienums.StatusEnabled || p.NextStatus != aienums.StatusDisabled {
+		t.Fatalf("启停目标不正确：%d → %d", p.NextStatus, off.NextStatus)
+	}
+	if _, err := svc.SetProviderStatus(ctx, &aidto.SetStatusReq{ID: p.ID, Status: 7, Version: off.Version}); err == nil {
+		t.Fatal("非法启停目标应拒绝")
+	}
+	renamed, err := svc.SaveProvider(ctx, &aidto.SaveProviderReq{ID: p.ID, DisplayName: "仅改名", BaseURL: p.BaseURL, Version: off.Version})
+	if err != nil || renamed.Status != aienums.StatusDisabled {
+		t.Fatalf("省略状态不应启用供应商：%+v %v", renamed, err)
+	}
 	if off.Status != aienums.StatusDisabled || off.Version != p.Version+1 {
 		t.Errorf("真正变更状态时应推进版本号：%+v", off)
 	}
@@ -405,6 +415,7 @@ func TestAIProviderAPIErrorMapping(t *testing.T) {
 		{"缺显示名", "/api/ai/provider/save", `providerKey=acme-no-name-api`, http.StatusBadRequest},
 		{"缺 provider_key", "/api/ai/provider/save", `displayName=X`, http.StatusBadRequest},
 		{"重复 provider_key", "/api/ai/provider/save", `providerKey=openrouter&displayName=重复`, http.StatusBadRequest},
+		{"启停缺状态", "/api/ai/provider/status", `id=` + itoa(p.ID) + `&version=1`, http.StatusBadRequest},
 		{"启停缺 id", "/api/ai/provider/status", `status=1`, http.StatusBadRequest},
 
 		{"恢复内置清单的预设", "/api/ai/provider/models/restore", `providerId=` + itoa(p.ID) + `&version=1`, http.StatusOK},

@@ -15,12 +15,11 @@
               :allowed="false" data-write-feedback="toast" class="aim-commands">
             <input type="hidden" name="projectId" :value="q.ProjectID">
             <input type="hidden" name="siteId" :value="q.SiteID">
-            {{if .MemoryPaused}}
-            <input type="hidden" name="action" value="resume">
+            <input type="hidden" name="action" :value=".MemoryAction">
+            {{if .MemoryAction == "resume"}}
             <span class="aim-intro" t="aiRecallOff">自动记忆已暂停。已有记录仍可手动编辑，助手不会自动读取。</span>
             <button type="submit" class="btn btn-sm btn-ghost" t="aiRecallStart">开启自动记忆</button>
             {{else}}
-            <input type="hidden" name="action" value="pause">
             <span class="aim-intro" t="aiMemIntro">仅你可见。每轮对话会参考当前范围的偏好，并按问题匹配经验和事实。</span>
             <button type="submit" class="btn btn-sm btn-ghost" t="aiRecallStop">暂停自动记忆</button>
             {{end}}
@@ -87,8 +86,7 @@
                     {{if item.Frequency == "page_live"}}{{yield planAction(q=q,item=item,action="run",label=t("aiCheckNew","检查新发布"))}}
                     {{else}}{{yield planAction(q=q,item=item,action="run",label=t("aiPlanRun","立即执行"))}}{{end}}
                 {{end}}
-                {{if item.Enabled}}{{yield planAction(q=q,item=item,action="pause",label=t("aiPlanPause","暂停"))}}
-                {{else}}{{yield planAction(q=q,item=item,action="resume",label=t("aiPlanResume","恢复"))}}{{end}}
+                {{yield planAction(q=q,item=item,action=item.NextAction,label=(item.NextAction == "pause" ? t("aiPlanPause","暂停") : t("aiPlanResume","恢复")))}}
                 {{yield planAction(q=q,item=item,action="delete",label=t("aiManageRemove","删除"))}}
                 {{end}}
                 {{if item.TaskID != "" && canAccess("/api/ai/session/events","GET")}}

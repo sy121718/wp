@@ -8,8 +8,11 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"net/http"
 )
 
 const (
@@ -86,6 +89,9 @@ func (h *Handle) SaveProvider(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[aidto.SaveProviderReq](c)
 	if err != nil {
 		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+	}
+	if req.ID != 0 && req.Status != nil && !pageview.CanAccess(c, "/api/ai/provider/status", "POST") {
+		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
 	}
 	req.UpdateBy = userID(c)
 	provider, err := h.svc.SaveProvider(c.Request().Context(), req)

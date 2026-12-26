@@ -8,6 +8,7 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
+	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
@@ -48,24 +49,20 @@ func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) (*aidto.McpPageResp, e
 	if h.tokens == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
 	}
+	if !mineOnly && !isTokenSuperAdmin(c) {
+		mineOnly = true
+	}
 	tokens, err := h.tokens.List(ctx, &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
 	if err != nil {
 		return nil, err
 	}
 	opts := h.scopeOptions(ctx)
 	hideRevoked := c.QueryValue("hideRevoked") == "1"
-	visible := make([]aidto.TokenItem, 0, len(tokens))
-	for _, t := range tokens {
-		if t.Status == 0 && hideRevoked {
-			continue
-		}
-		visible = append(visible, t)
-	}
-	rows := tokenRows(visible)
+	rows, hasRevoked := aiservice.TokenRows(tokens, hideRevoked)
 	return &aidto.McpPageResp{
 		Endpoint:     apiEndpointURL(c),
-		Tokens:       utils.AnySlice(rows),
-		HasRevoked:   hasRevokedToken(tokens),
+		Tokens:       rows,
+		HasRevoked:   hasRevoked,
 		HideRevoked:  hideRevoked,
 		PanelURL:     c.Request().URL.Path,
 		ScopeOptions: utils.AnySlice(opts),

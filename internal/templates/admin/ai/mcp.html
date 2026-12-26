@@ -33,8 +33,6 @@
     </template>
 
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
-    {* 面板自己判断「有没有已撤销行」：它同时被生成/清理/隐藏三处复用，
-       由调用方逐个传 HasRevoked 迟早漏一个（漏了就是渲染失败）。 *}
     {{yield mcpTokensPanel(
         tokens=.Tokens,
         csrf=.["csrf_token"],

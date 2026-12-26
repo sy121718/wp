@@ -157,8 +157,10 @@ func (s *Service) SaveProvider(ctx context.Context, req *aidto.SaveProviderReq) 
 		"display_name": name,
 		"base_url":     baseURL,
 		"protocol":     protocol,
-		"status":       status,
 		"sort":         req.Sort,
+	}
+	if req.Status != nil {
+		fields["status"] = status
 	}
 	cipherText, cerr := s.encryptSecret(req.APIKey)
 	if cerr != nil {
@@ -205,14 +207,31 @@ func (s *Service) SetProviderStatus(ctx context.Context, req *aidto.SetStatusReq
 	if current == nil {
 		return nil, ErrProviderNotFound
 	}
-	status := normalizeStatus(req.Status)
+	status := req.Status
+	if status != aienums.StatusEnabled && status != aienums.StatusDisabled {
+		return nil, aienums.Err(aienums.ErrInvalidParam)
+	}
 	if current.Status == status {
 		return s.GetProvider(ctx, req.ID)
+	}
+	if nextProviderStatus(current.Status) != status {
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	if err = s.updateWithVersion(ctx, req.ID, req.Version, map[string]any{"status": status}, req.UpdateBy); err != nil {
 		return nil, err
 	}
 	return s.GetProvider(ctx, req.ID)
+}
+
+func nextProviderStatus(current int) int {
+	switch current {
+	case aienums.StatusEnabled:
+		return aienums.StatusDisabled
+	case aienums.StatusDisabled:
+		return aienums.StatusEnabled
+	default:
+		return -1
+	}
 }
 
 func normalizeStatus(v int) int {
@@ -404,6 +423,30 @@ func (s *AccessTokenService) List(ctx context.Context, req *aidto.TokenListReq) 
 		out = append(out, tokenItemOf(&rows[i]))
 	}
 	return out, nil
+}
+
+// TokenRows 按清理前的列表判断是否有已撤销令牌，隐藏行不影响清理资格。
+func TokenRows(items []aidto.TokenItem, hideRevoked bool) ([]aidto.TokenRow, bool) {
+	rows := make([]aidto.TokenRow, 0, len(items))
+	hasRevoked := false
+	for _, it := range items {
+		if it.Status == int16(aienums.TokenStatusRevoked) {
+			hasRevoked = true
+			if hideRevoked {
+				continue
+			}
+		}
+		rows = append(rows, TokenRow(it))
+	}
+	return rows, hasRevoked
+}
+
+func TokenRow(it aidto.TokenItem) aidto.TokenRow {
+	return aidto.TokenRow{
+		ID: it.ID, Name: it.Name, Prefix: it.TokenPrefix, Scopes: it.Scopes,
+		Status: it.Status, CanRevoke: it.Status == int16(aienums.TokenStatusActive),
+		LastUsed: it.LastUsedTime, ExpiresAt: it.ExpiresAt,
+	}
 }
 
 func (s *AccessTokenService) Revoke(ctx context.Context, id int64, ownerID int64) error {

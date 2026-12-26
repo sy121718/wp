@@ -8,7 +8,7 @@ import "go_wp/pkg/utils"
 // （布局的 <title> 兜底会直接渲染 .title，塞进来就是把裸 key 端上屏）。
 type McpPageResp struct {
 	Endpoint     string
-	Tokens       []any
+	Tokens       []TokenRow
 	ScopeOptions []any
 	// ScopeGroups 与 ScopeOptions 同源，只是按模块前缀分好组，供复选清单分组显示。
 	ScopeGroups []any

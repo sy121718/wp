@@ -17,12 +17,11 @@ import (
 )
 
 func TestTokenHandleIsSuperAdminRejectsNonZeroWithoutAdminSession(t *testing.T) {
-	h := NewTokenHandle(nil)
 
 	// 未登录：uid=0 必为 false。
 	anonReq := httptest.NewRequest(http.MethodPost, "/api/ai/token/purge-revoked", nil)
 	anonCtx := webtest.Context(anonReq, nil)
-	if h.isSuperAdmin(anonCtx) {
+	if isTokenSuperAdmin(anonCtx) {
 		t.Fatal("anonymous user must not be treated as super admin")
 	}
 
@@ -30,7 +29,7 @@ func TestTokenHandleIsSuperAdminRejectsNonZeroWithoutAdminSession(t *testing.T) 
 	userReq := httptest.NewRequest(http.MethodPost, "/api/ai/token/purge-revoked", nil)
 	userCtx := webtest.Context(userReq, nil)
 	userCtx.Set("user_id", int64(42))
-	if h.isSuperAdmin(userCtx) {
+	if isTokenSuperAdmin(userCtx) {
 		t.Fatal("logged-in non-super-admin user must not be treated as super admin")
 	}
 }
@@ -56,10 +55,6 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 	if !strings.Contains(tokens, "?panel=1&hideRevoked=") {
 		t.Fatal("mcp_tokens.html 的隐藏/显示按钮必须带 panel=1&hideRevoked=")
 	}
-	if !strings.Contains(tokens, "if anyRevoked || hideRevoked") {
-		t.Fatal("mcp_tokens.html 隐藏后仍须保留「显示已撤销」按钮")
-	}
-
 	// BUG-377: 追加模型片段必须 OOB 刷新保存与启停表单的 version。
 	card := read("../../../../templates/admin/ai/components/provider_card.html")
 	appended := read("../../../../templates/admin/ai/components/ai_models_appended.html")
@@ -91,7 +86,7 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 	r.GET("/_test/mcp-tokens", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "admin/ai/components/mcp_tokens.html", map[string]any{
 			"Tokens":      []aidto.TokenRow{},
-			"HasRevoked":  true,
+			"HasRevoked":  c.QueryValue("empty") != "1",
 			"HideRevoked": true,
 			"MineOnly":    true,
 			"PanelURL":    "/admin/my/ai-tokens",
@@ -125,6 +120,12 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 	}
 	if !strings.Contains(b1, "显示已撤销") {
 		t.Fatalf("mcp_tokens.html 隐藏状态下应保留显示已撤销按钮：body=%s", b1)
+	}
+
+	empty := httptest.NewRecorder()
+	r.ServeHTTP(empty, httptest.NewRequest(http.MethodGet, "/_test/mcp-tokens?empty=1", nil))
+	if !strings.Contains(empty.Body.String(), "显示已撤销") || strings.Contains(empty.Body.String(), "/api/ai/token/purge-revoked") {
+		t.Fatal("最后一条已撤销令牌被清除后，隐藏视图仍应可切回全部，不应提供清理入口")
 	}
 
 	rec2 := httptest.NewRecorder()

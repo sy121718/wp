@@ -1,7 +1,7 @@
 {* @route POST /api/ai/token/revoke *}
 {* admin/ai/components/mcp_token_row.html — 令牌列表的一行，整页与写回复用同一份 Jet。
 
-   点上下文是 map：Token（行事实：ID / Name / Prefix / Scopes / Status / Revoked /
+   点上下文是 map：Token（行事实：ID / Name / Prefix / Scopes / Status / CanRevoke /
    LastUsed / ExpiresAt）与 csrf_token。状态词、分隔符与时刻格式都在这里按请求语言取词，
    Go 不产出展示句。 *}
 {{block mcpTokenRow(token=(isset(.Token) ? .Token : nil), csrf=(isset(.csrf_token) ? .csrf_token : ""))}}
@@ -15,7 +15,7 @@
     <td>{{if r.LastUsed}}{{dateTime(r.LastUsed)}}{{else}}{{t("aiTokNever", "从未使用")}}{{end}}</td>
     <td>{{if r.ExpiresAt}}{{dateTime(r.ExpiresAt)}}{{else}}{{t("aiTokNoExpiry", "不过期")}}{{end}}</td>
     <td>
-        {{if !r.Revoked && canAccess("/api/ai/token/revoke", "POST")}}
+        {{if r.CanRevoke && canAccess("/api/ai/token/revoke", "POST")}}
         {* 撤销成功后这一行换回「已撤销」事实：写端点回的是同一份行模板。 *}
         <form data-write method="post" action="/api/ai/token/revoke" data-write-target="#mcp-token-row-{{r.ID}}" data-write-swap="outerHTML" t:data-confirm="aiTokRevokeAsk|确定撤销这把令牌？撤销后立刻失效且无法恢复。">
             <input type="hidden" name="csrf_token" :value="csrf">

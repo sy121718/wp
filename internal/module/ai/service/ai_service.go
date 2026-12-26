@@ -123,6 +123,7 @@ func (s *Service) providerOf(e *aimodel.AIProviderEntity) aidto.Provider {
 		BaseURL:     e.BaseURL,
 		Protocol:    e.Protocol,
 		Status:      e.Status,
+		NextStatus:  nextProviderStatus(e.Status),
 		Sort:        e.Sort,
 		Models:      parseModels(e.ConfigData),
 		HasAPIKey:   strings.TrimSpace(e.APIKeyCipher) != "",

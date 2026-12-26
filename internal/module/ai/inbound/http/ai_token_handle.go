@@ -26,8 +26,8 @@ func NewTokenHandle(svc *aiservice.AccessTokenService) *TokenHandle {
 	return &TokenHandle{svc: svc}
 }
 
-// isSuperAdmin 仅超管拥有全站令牌查看、签发默认全站回显与全站清理权限。
-func (h *TokenHandle) isSuperAdmin(c *web.Ctx) bool {
+// isTokenSuperAdmin 仅超管拥有全站令牌查看、签发默认全站回显与全站清理权限。
+func isTokenSuperAdmin(c *web.Ctx) bool {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
 		return false
@@ -48,7 +48,7 @@ func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 	}
 
 	req.UserID = userID(c)
-	if !h.isSuperAdmin(c) {
+	if !isTokenSuperAdmin(c) {
 		req.All = false
 	}
 	ctx := c.Request().Context()
@@ -82,19 +82,20 @@ func (h *TokenHandle) Create(c *web.Ctx) (any, error) {
 // createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
 func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq) (map[string]any, error) {
 	mineOnly := body.Mine
-	if !h.isSuperAdmin(c) {
+	if !isTokenSuperAdmin(c) {
 		mineOnly = true
 	}
 	res, rows, err := h.createWithRows(c, body, mineOnly)
 	if err != nil {
 		return nil, err
 	}
+	visible, hasRevoked := aiservice.TokenRows(rows, false)
 	return map[string]any{
 		"Token":       res.Token,
-		"Tokens":      tokenRows(rows),
+		"Tokens":      visible,
 		"MineOnly":    mineOnly,
 		"PanelURL":    panelPath(c, !mineOnly),
-		"HasRevoked":  hasRevokedToken(rows),
+		"HasRevoked":  hasRevoked,
 		"HideRevoked": false,
 	}, nil
 }
@@ -119,8 +120,11 @@ func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, min
 // 普通管理员只能撤销自己的令牌；超管可撤销任意令牌。共享页能看到全站令牌，
 // 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
 func (h *TokenHandle) Revoke(c *web.Ctx) (any, error) {
-	ownerID := int64(userID(c))
-	if h.isSuperAdmin(c) {
+	ownerID := userID(c)
+	if ownerID <= 0 {
+		return nil, aiWriteErr(aienums.Err(aienums.ErrUserRequired))
+	}
+	if isTokenSuperAdmin(c) {
 		ownerID = 0
 	}
 	return h.revokeWithOwner(c, ownerID)
@@ -141,7 +145,7 @@ func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 		return nil, aiWriteErr(err)
 	}
 	return map[string]any{
-		"Token": tokenRows([]aidto.TokenItem{item})[0],
+		"Token": aiservice.TokenRow(item),
 	}, nil
 }
 
@@ -167,7 +171,7 @@ func (h *TokenHandle) PurgeRevoked(c *web.Ctx) (web.Result, error) {
 func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (map[string]any, error) {
 	body.UserID = int64(userID(c))
 	// 只有超管能清全站：普通管理员进来时 All 一律按 false 处理。
-	if body.All && !h.isSuperAdmin(c) {
+	if body.All && !isTokenSuperAdmin(c) {
 		body.All = false
 	}
 	if _, err := h.svc.PurgeRevoked(c.Request().Context(), body); err != nil {
@@ -177,9 +181,9 @@ func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (
 	if err != nil {
 		return nil, err
 	}
-	hasRevoked := hasRevokedToken(rows)
+	visible, hasRevoked := aiservice.TokenRows(rows, body.HideRevoked)
 	return map[string]any{
-		"Tokens":      tokenRows(rows),
+		"Tokens":      visible,
 		"oob":         false,
 		"HasRevoked":  hasRevoked,
 		"HideRevoked": body.HideRevoked && hasRevoked,
@@ -188,41 +192,10 @@ func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (
 	}, nil
 }
 
-// hasRevokedToken 判断列表里还有没有已撤销行：没有就不必渲染「隐藏 / 清理」两个动作。
-func hasRevokedToken(rows []aidto.TokenItem) bool {
-	for _, r := range rows {
-		if r.Status == 0 {
-			return true
-		}
-	}
-	return false
-}
-
 // panelPath 是面板自身地址：本人视图回自己的页，全站视图回接入页。
 func panelPath(c *web.Ctx, all bool) string {
 	if all {
 		return "/admin/ai/tokens"
 	}
 	return "/admin/my/ai-tokens"
-}
-
-func tokenRows(items []aidto.TokenItem) []aidto.TokenRow {
-	out := make([]aidto.TokenRow, 0, len(items))
-	for _, it := range items {
-		scopes := it.Scopes
-		if scopes == nil {
-			scopes = []string{}
-		}
-		out = append(out, aidto.TokenRow{
-			ID:        it.ID,
-			Name:      it.Name,
-			Prefix:    it.TokenPrefix,
-			Scopes:    scopes,
-			Status:    it.Status,
-			Revoked:   it.Status == int16(aienums.TokenStatusRevoked),
-			LastUsed:  it.LastUsedTime,
-			ExpiresAt: it.ExpiresAt,
-		})
-	}
-	return out
 }

@@ -21,18 +21,39 @@ import (
 var errManagerConflict = facing.WithStatus(aienums.Err(aienums.ErrManagerConflict), http.StatusConflict)
 
 type WorkbenchManager struct {
-	MemoryPaused, CanWatchPages bool
-	Query                       aidto.ManagerQuery
-	ProjectName, SiteName       string
-	Memories                    []aimodel.Memory
-	Schedules                   []ManagedSchedule
-	Paging                      pagination.Page
+	MemoryAction          string
+	CanWatchPages         bool
+	Query                 aidto.ManagerQuery
+	ProjectName, SiteName string
+	Memories              []aimodel.Memory
+	Schedules             []ManagedSchedule
+	Paging                pagination.Page
 }
 
 type ManagedSchedule struct {
 	aimodel.Schedule
 	CanRun, CanChange bool
+	NextAction        string
 	TaskID            string
+}
+
+func nextPauseAction(enabled bool) string {
+	if enabled {
+		return "pause"
+	}
+	return "resume"
+}
+
+func managedSchedule(r aimodel.Schedule) ManagedSchedule {
+	row := ManagedSchedule{Schedule: r, CanChange: r.RunID == nil}
+	if row.CanChange {
+		row.CanRun = r.Enabled
+		row.NextAction = nextPauseAction(r.Enabled)
+	}
+	if r.LastTask != nil {
+		row.TaskID = *r.LastTask
+	}
+	return row
 }
 
 func (scope workbenchScope) siteName() string {
@@ -56,10 +77,11 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 	const pageSize = 12
 	switch q.Panel {
 	case "memory":
-		out.MemoryPaused, err = s.m.MemoryPaused(ctx, k)
+		paused, err := s.m.MemoryPaused(ctx, k)
 		if err != nil {
 			return nil, err
 		}
+		out.MemoryAction = nextPauseAction(!paused)
 		count, err := s.m.CountMemories(ctx, k, q.Category, out.Query.Search)
 		if err != nil {
 			return nil, err
@@ -94,11 +116,7 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 				local := r.FinishedAt.In(scheduleZone)
 				r.FinishedAt = &local
 			}
-			row := ManagedSchedule{Schedule: r, CanRun: r.Enabled && r.RunID == nil, CanChange: r.RunID == nil}
-			// 指向单次结果，入口沿用工作台事件读取权限，不要求拥有历史列表权限。
-			if r.LastTask != nil {
-				row.TaskID = *r.LastTask
-			}
+			row := managedSchedule(r)
 			out.Schedules = append(out.Schedules, row)
 		}
 	default:

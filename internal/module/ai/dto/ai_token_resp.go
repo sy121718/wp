@@ -36,7 +36,7 @@ type TokenRow struct {
 	Prefix    string
 	Scopes    []string
 	Status    int16
-	Revoked   bool
+	CanRevoke bool
 	LastUsed  *utils.JSONTime
 	ExpiresAt *utils.JSONTime
 }
