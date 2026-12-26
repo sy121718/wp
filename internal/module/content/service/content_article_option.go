@@ -8,7 +8,9 @@ import (
 	"github.com/google/uuid"
 
 	contentcontract "go_wp/internal/module/content/contract"
+	contentenums "go_wp/internal/module/content/enums"
 	contentmodel "go_wp/internal/module/content/model"
+	navigationcontract "go_wp/internal/module/navigation/contract"
 )
 
 const (
@@ -28,7 +30,7 @@ var _ contentcontract.ArticleOptionPort = (*Service)(nil)
 func (s *Service) ArticleOptions(ctx context.Context, projectID, keyword string, ids []string, limit int) (options []*contentcontract.ArticleOption, err error) {
 	keyword = clipRunes(strings.TrimSpace(keyword), articleOptionKeywordMax)
 	var rows []*contentmodel.ArticleOptionRow
-	if picked := articlePickedIDs(ids); len(picked) > 0 {
+	if picked := articlePickedIDs(ids, articleOptionPickedMax); len(picked) > 0 {
 		if rows, err = s.m.ArticlesByIDs(ctx, projectID, contentcontract.EntityTypeArticle, picked); err != nil {
 			return nil, err
 		}
@@ -40,16 +42,41 @@ func (s *Service) ArticleOptions(ctx context.Context, projectID, keyword string,
 		if row == nil || strings.TrimSpace(row.ID) == "" {
 			continue
 		}
-		options = append(options, &contentcontract.ArticleOption{
-			ID: row.ID, Slug: row.Slug, Title: row.Title, UpdatedAt: row.UpdatedAt,
-		})
+		options = append(options, &contentcontract.ArticleOption{ID: row.ID, Slug: row.Slug, Title: row.Title, UpdatedAt: row.UpdatedAt})
+	}
+	return options, nil
+}
+
+// NavigationOptions 的候选窗口不限制既有菜单引用，损坏的 ID 不得退回无条件列表。
+func (s *Service) NavigationOptions(ctx context.Context, projectID, entityType string, ids []string) ([]navigationcontract.SourceCandidate, error) {
+	if entityType != contentcontract.EntityTypeArticle && entityType != contentcontract.EntityTypeArticleCategory {
+		return nil, contentenums.Err(contentenums.ErrInvalidType)
+	}
+	limit := 1000
+	if len(ids) > 0 {
+		ids = articlePickedIDs(ids, len(ids))
+		if len(ids) == 0 {
+			return nil, nil
+		}
+		limit = len(ids)
+	}
+	rows, err := s.m.NavigationOptions(ctx, projectID, entityType, ids, limit)
+	if err != nil {
+		return nil, err
+	}
+	options := make([]navigationcontract.SourceCandidate, 0, len(rows))
+	for _, row := range rows {
+		if row == nil || strings.TrimSpace(row.ID) == "" {
+			continue
+		}
+		options = append(options, navigationcontract.SourceCandidate{ID: row.ID, Label: strings.TrimSpace(row.Slug), Title: strings.TrimSpace(row.Title)})
 	}
 	return options, nil
 }
 
 // articlePickedIDs 把作者传来的 id 收敛成能进 uuid 列的值：
 // 非 uuid 直接丢（脏值送进 PG 是一次查询失败），重复项去重，超量截断。
-func articlePickedIDs(ids []string) []string {
+func articlePickedIDs(ids []string, limit int) []string {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -68,7 +95,7 @@ func articlePickedIDs(ids []string) []string {
 		}
 		seen[id] = struct{}{}
 		out = append(out, id)
-		if len(out) >= articleOptionPickedMax {
+		if len(out) >= limit {
 			break
 		}
 	}

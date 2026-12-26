@@ -410,6 +410,17 @@ func (m *Model) ArticleOptions(ctx context.Context, projectID, entityType, keywo
 	return list, err
 }
 
+// NavigationOptions 只读导航来源投影，兼顾分类的 name 与文章的 title。
+func (m *Model) NavigationOptions(ctx context.Context, projectID, entityType string, ids []string, limit int) (list []*ArticleOptionRow, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		q := contentListQuery(tx, projectID, entityType, ArticleListFilter{SelectedIDs: ids}).
+			Select("id, slug, COALESCE(NULLIF(BTRIM(title), ''), data->>'name', '') AS title, update_time").
+			Order("update_time DESC, id DESC")
+		return q.Limit(limit).Find(&list).Error
+	})
+	return list, err
+}
+
 // ArticlesByIDs 按 id 批量回填选择器已有条目。
 // 顺序由调用方自己的列表决定（选择器的顺序就是展示顺序），这里按更新时间倒序返回。
 func (m *Model) ArticlesByIDs(ctx context.Context, projectID, entityType string, ids []string) (list []*ArticleOptionRow, err error) {

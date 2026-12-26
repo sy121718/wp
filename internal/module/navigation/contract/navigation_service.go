@@ -18,6 +18,19 @@ type ResolvedSource struct {
 	URL   string
 }
 
+// EntitySourceReader 批量回填指定 ID，无 ID 时按来源约定给出有界候选集。
+type EntitySourceReader interface {
+	NavigationOptions(ctx context.Context, projectID, entityType string, ids []string) ([]SourceCandidate, error)
+}
+
+// EntitySource 将导航来源类型、发布实体类型和只读端口绑定，由组合根按展示顺序登记。
+type EntitySource struct {
+	Type       string
+	EntityType string
+	Title      string
+	Reader     EntitySourceReader
+}
+
 type SourceResolver interface {
 	ResolveSource(ctx context.Context, projectID, sourceType, sourceID string) (title, url string, err error)
 

@@ -117,7 +117,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 		t.Fatalf("创建页面失败: %v", err)
 	}
 
-	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navigationhttp.NewSourceResolver(pages, nil, nil, nil)})
+	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navigationservice.NewSourceResolver(pages, nil, nil, nil)})
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, projects, nil)

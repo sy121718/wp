@@ -346,7 +346,11 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	})
 	if err := w.navigation.Link(navigationhttp.NavigationDeps{
 		Pages: pageSvc, Instances: instances,
-		Blocks: blocks, Contents: w.content.Service,
+		Blocks: blocks,
+		Entities: []navigationcontract.EntitySource{
+			{Type: "article", EntityType: contentcontract.EntityTypeArticle, Title: navigationenums.SourceArticle, Reader: w.content.Service},
+			{Type: "category", EntityType: contentcontract.EntityTypeArticleCategory, Title: navigationenums.SourceCategory, Reader: w.content.Service},
+		},
 		PageStalePort:         pageSvc,
 		PresentationStalePort: instances,
 		MenuStaleEnqueuePort:  w.builds.Service,

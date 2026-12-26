@@ -72,3 +72,36 @@ func TestArticleOptions(t *testing.T) {
 		t.Errorf("脏 id 丢弃后应按关键词搜索：%+v", fallback)
 	}
 }
+
+func TestNavigationOptions(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	if db == nil {
+		return
+	}
+	ctx := context.Background()
+	svc := contentservice.NewService(db, nil, nil)
+	projectID := seedContentProject(t, db)
+	seedArticles(t, db, projectID, 1001)
+	candidates, err := svc.NavigationOptions(ctx, projectID, contentcontract.EntityTypeArticle, nil)
+	if err != nil || len(candidates) != 1000 || candidates[999].Title != "文章 0999" {
+		t.Fatalf("候选窗口错误，条数=%d 错误=%v", len(candidates), err)
+	}
+	var id string
+	if err := db.Raw("SELECT id FROM contents WHERE project_id = ? AND slug = ?", projectID, "art-1000").Scan(&id).Error; err != nil || id == "" {
+		t.Fatalf("读取窗口外 ID 失败 %v", err)
+	}
+	picked, err := svc.NavigationOptions(ctx, projectID, contentcontract.EntityTypeArticle, []string{"bad", id, id})
+	if err != nil || len(picked) != 1 || picked[0].Title != "文章 1000" {
+		t.Fatalf("回填窗口外引用 %v %v", picked, err)
+	}
+	if invalid, err := svc.NavigationOptions(ctx, projectID, contentcontract.EntityTypeArticle, []string{"bad"}); err != nil || len(invalid) != 0 {
+		t.Fatalf("错误引用不应返回全部候选 %v %v", invalid, err)
+	}
+	if err := db.Exec(`INSERT INTO contents(project_id,entity_type,slug,revision,data) VALUES (?, 'article_category', 'my-category',1,'{"name":"分类名称"}')`, projectID).Error; err != nil {
+		t.Fatal(err)
+	}
+	cats, err := svc.NavigationOptions(ctx, projectID, contentcontract.EntityTypeArticleCategory, nil)
+	if err != nil || len(cats) != 1 || cats[0].Title != "分类名称" {
+		t.Fatalf("分类回填 %v %v", cats, err)
+	}
+}

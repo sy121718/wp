@@ -102,7 +102,6 @@ type NavigationEditEcho struct {
 
 // NavigationEditFormResp 是导航编辑抽屉片段的数据。
 type NavigationEditFormResp struct {
-	CSRFToken          string
 	NavEditEcho        any
 	NavEditPanelAvail  bool
 	NavEditPanelBlocks any

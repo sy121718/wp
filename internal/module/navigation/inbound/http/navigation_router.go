@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationrender "go_wp/internal/module/navigation/render"
@@ -23,10 +22,10 @@ type NavigationDeps struct {
 	Projects projectcontract.ProjectReader
 	Sites    projectcontract.SiteReader
 
-	Pages     PageSourceReader
+	Pages     navigationservice.PageSourceReader
 	Instances presentationcontract.PresentationService
 	Blocks    blockcontract.BlockService
-	Contents  contentcontract.ContentService
+	Entities  []navigationcontract.EntitySource
 
 	// WritePorts 直接接收强类型同事务菜单失效写端口（无反射/类型断言包装）。
 	PageStalePort         navigationcontract.PageStalePort
@@ -79,7 +78,7 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 	if d.Sites != nil {
 		m.sites = d.Sites
 	}
-	reg := NewSourceResolver(d.Pages, d.Contents, d.Instances, d.Blocks)
+	reg := navigationservice.NewSourceResolver(d.Pages, d.Entities, d.Instances, d.Blocks)
 	for kind, provider := range d.ExtraSources {
 		if provider != nil {
 			reg.Register(kind, provider)
