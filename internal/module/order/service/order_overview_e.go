@@ -12,7 +12,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
-	productdto "go_wp/internal/module/product/dto"
+
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -545,8 +545,8 @@ func (s *Service) categoryIDsByName(ctx context.Context, projectID string) map[s
 	if err != nil {
 		return out
 	}
-	var walk func(list []*productdto.CategoryResp)
-	walk = func(list []*productdto.CategoryResp) {
+	var walk func(list []*productcontract.CategoryResp)
+	walk = func(list []*productcontract.CategoryResp) {
 		for _, c := range list {
 			if c == nil {
 				continue

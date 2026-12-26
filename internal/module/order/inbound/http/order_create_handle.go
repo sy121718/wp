@@ -8,7 +8,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	productdto "go_wp/internal/module/product/dto"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
@@ -102,7 +102,7 @@ func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp)
 	selected := projectcontract.PickSelected(form.ProjectID, projects)
 	var candidates []orderdto.SkuOptionResp
 	if h.catalog != nil && selected != "" {
-		skus, cerr := h.catalog.ListVariantOptions(ctx, &productdto.ListVariantOptionReq{
+		skus, cerr := h.catalog.ListVariantOptions(ctx, &productcontract.ListVariantOptionReq{
 			ProjectID: selected,
 			Keyword:   form.CandidateKeyword,
 		})
@@ -228,7 +228,7 @@ func countryOptionViews(countries []sysconfigcontract.CountryOption, submitted s
 }
 
 func (h *Handle) candidateViews(c *web.Ctx, projectID string,
-	skus []*productdto.VariantOptionResp) []orderdto.SkuOptionResp {
+	skus []*productcontract.VariantOptionResp) []orderdto.SkuOptionResp {
 	avail := map[string]int{}
 	if h.availability != nil && len(skus) > 0 {
 		ids := make([]string, 0, len(skus))

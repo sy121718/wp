@@ -13,6 +13,12 @@ type CatalogScope struct {
 	ProjectID string
 }
 
+type (
+	CategoryResp         = productdto.CategoryResp
+	ListVariantOptionReq = productdto.ListVariantOptionReq
+	VariantOptionResp    = productdto.VariantOptionResp
+)
+
 type ListReq = productdto.ListReq
 
 type ProductService interface {
