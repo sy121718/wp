@@ -64,22 +64,22 @@ func reviewBotsData(n int) map[string]any {
 			"ID": fmt.Sprintf("bot%d", i), "Name": fmt.Sprintf("机器人%02d", i),
 			"Platform": "feishu", "AppID": fmt.Sprintf("cli_%d", i),
 			"ConnState": "connected", "ConnError": "", "Status": 1, "Remark": "",
+			"CanTest": true, "CanInspect": true, "CanBindDirect": true, "NextStatus": 0,
 			"UpdatedAt": now,
 		})
 		bindings = append(bindings, map[string]any{
 			"ID": fmt.Sprintf("bd%d", i), "AdminName": fmt.Sprintf("管理员%02d", i),
-			"AdminUserID": uint64(1), "BotName": fmt.Sprintf("机器人%02d", i),
+			"AdminUserID": uint64(1), "CanUnbind": true, "BotName": fmt.Sprintf("机器人%02d", i),
 			"BotPlatform": "feishu", "ExternalUserID": fmt.Sprintf("ou_%d", i),
 			"ExternalName": "张三", "CreatedAt": now,
 		})
 	}
 	return map[string]any{
-		"title":         "IM 机器人",
-		"menu":          "imbot",
-		"IsSuperAdmin":  true,
-		"CurrentUserID": uint64(1),
-		"Bots":          bots,
-		"Bindings":      bindings,
+		"title": "IM 机器人",
+		"menu":  "imbot",
+
+		"Bots":     bots,
+		"Bindings": bindings,
 	}
 }
 

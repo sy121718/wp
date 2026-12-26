@@ -504,19 +504,29 @@ func (s *Service) toBotResp(e *imbotmodel.BotEntity) imbotdto.BotResp {
 	if state == "" {
 		state = string(im.StateDisconnected)
 	}
+	enabled := e.Status == imbotenums.StatusEnabled
+	directory := enabled && (e.Platform == imbotenums.PlatformFeishu || e.Platform == imbotenums.PlatformLark)
+	nextStatus := imbotenums.StatusEnabled
+	if enabled {
+		nextStatus = imbotenums.StatusDisabled
+	}
 	return imbotdto.BotResp{
-		ID:          e.ID,
-		Name:        e.Name,
-		Platform:    e.Platform,
-		AppID:       e.AppID,
-		Configured:  strings.TrimSpace(e.SecretCipher) != "",
-		BaseURL:     e.BaseURL,
-		Status:      e.Status,
-		Remark:      e.Remark,
-		ConnState:   state,
-		ConnError:   snap.LastError,
-		ConnectedAt: utils.NewJSONTime(snap.ConnectedAt),
-		UpdateTime:  utils.NewJSONTime(e.UpdatedAt),
-		UpdatedAt:   e.UpdatedAt,
+		CanTest:       enabled,
+		CanInspect:    directory,
+		CanBindDirect: directory,
+		NextStatus:    nextStatus,
+		ID:            e.ID,
+		Name:          e.Name,
+		Platform:      e.Platform,
+		AppID:         e.AppID,
+		Configured:    strings.TrimSpace(e.SecretCipher) != "",
+		BaseURL:       e.BaseURL,
+		Status:        e.Status,
+		Remark:        e.Remark,
+		ConnState:     state,
+		ConnError:     snap.LastError,
+		ConnectedAt:   utils.NewJSONTime(snap.ConnectedAt),
+		UpdateTime:    utils.NewJSONTime(e.UpdatedAt),
+		UpdatedAt:     e.UpdatedAt,
 	}
 }

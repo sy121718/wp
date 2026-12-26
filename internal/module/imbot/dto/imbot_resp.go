@@ -11,19 +11,23 @@ import (
 
 // BotResp 是 IM 机器人对外展示对象；绝不输出密钥原文或密文。
 type BotResp struct {
-	ID          string         `json:"id"`
-	Name        string         `json:"name"`
-	Platform    string         `json:"platform"`
-	AppID       string         `json:"appId"`
-	Configured  bool           `json:"configured"`
-	BaseURL     string         `json:"baseUrl"`
-	Status      int            `json:"status"`
-	Remark      string         `json:"remark"`
-	ConnState   string         `json:"connState"`
-	ConnError   string         `json:"connError,omitempty"`
-	ConnectedAt utils.JSONTime `json:"connectedAt,omitempty"`
-	UpdateTime  utils.JSONTime `json:"updateTime"`
-	UpdatedAt   time.Time      `json:"-"`
+	CanTest       bool           `json:"-"`
+	CanInspect    bool           `json:"-"`
+	CanBindDirect bool           `json:"-"`
+	NextStatus    int            `json:"-"`
+	ID            string         `json:"id"`
+	Name          string         `json:"name"`
+	Platform      string         `json:"platform"`
+	AppID         string         `json:"appId"`
+	Configured    bool           `json:"configured"`
+	BaseURL       string         `json:"baseUrl"`
+	Status        int            `json:"status"`
+	Remark        string         `json:"remark"`
+	ConnState     string         `json:"connState"`
+	ConnError     string         `json:"connError,omitempty"`
+	ConnectedAt   utils.JSONTime `json:"connectedAt,omitempty"`
+	UpdateTime    utils.JSONTime `json:"updateTime"`
+	UpdatedAt     time.Time      `json:"-"`
 }
 
 // ReportJobResp 是定时汇报任务的展示对象。
@@ -85,6 +89,7 @@ type AlertReq struct {
 
 // AdminBindingResp 是管理员与 IM 账号绑定关系的展示对象。
 type AdminBindingResp struct {
+	CanUnbind      bool           `json:"-"`
 	ID             int64          `json:"id"`
 	BotID          string         `json:"botId"`
 	BotName        string         `json:"botName"`
@@ -108,10 +113,8 @@ type BindCodeResp struct {
 
 // BotsPageResp 是机器人管理页的模板数据。
 type BotsPageResp struct {
-	Bots          []BotResp
-	Bindings      []AdminBindingResp
-	CurrentUserID uint64
-	IsSuperAdmin  bool
+	Bots     []BotResp
+	Bindings []AdminBindingResp
 }
 
 // BotFormPageResp 是机器人新建/编辑抽屉的模板数据。

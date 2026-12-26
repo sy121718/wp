@@ -167,6 +167,7 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	}
 	for _, e := range list {
 		item := campaignItemOf(e)
+		res.HasDeletable = res.HasDeletable || item.CanDelete
 		if e.SegmentID != nil {
 			item.SegmentName = names[*e.SegmentID]
 		}
@@ -352,15 +353,19 @@ func withSampleVars(base map[string]any) map[string]any {
 
 func campaignItemOf(e *mailmodel.MailCampaignEntity) *maildto.CampaignItem {
 	item := &maildto.CampaignItem{
-		ID:          e.ID,
-		Name:        e.Name,
-		Status:      e.Status,
-		AccountID:   e.AccountID,
-		TemplateID:  e.TemplateID,
-		Subject:     e.Subject,
-		TotalCount:  e.TotalCount,
-		SentCount:   e.SentCount,
-		FailedCount: e.FailedCount,
+		// 首次安排只针对草稿，失败活动不提供首次安排入口。
+		CanPlan:           e.Status == mailmodel.CampaignStatusDraft,
+		CanCancelSchedule: e.Status == mailmodel.CampaignStatusScheduled,
+		CanDelete:         e.Status != mailmodel.CampaignStatusSending,
+		ID:                e.ID,
+		Name:              e.Name,
+		Status:            e.Status,
+		AccountID:         e.AccountID,
+		TemplateID:        e.TemplateID,
+		Subject:           e.Subject,
+		TotalCount:        e.TotalCount,
+		SentCount:         e.SentCount,
+		FailedCount:       e.FailedCount,
 	}
 	if e.SegmentID != nil {
 		item.SegmentID = *e.SegmentID

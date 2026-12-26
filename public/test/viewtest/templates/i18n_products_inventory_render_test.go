@@ -372,7 +372,7 @@ func TestGroupDPurchasesPageRenders(t *testing.T) {
 		"StatusOptions":   []map[string]any{{"Value": "partial"}},
 		"VariantOptions":  []map[string]any{{"VariantID": "v1", "SKUCode": "SKU1", "Label": "商品一 / 红 / M"}},
 		"Orders": []map[string]any{{
-			"ID": "o1", "Code": "PO-1", "Status": "partial", "StatusLabel": "部分入库",
+			"ID": "o1", "Code": "PO-1", "Status": "partial", "CanReceipt": true,
 			"SourceName": "苏州通达", "SourceTypeLabel": "外部供应商", "WarehouseName": "苏州仓",
 			"ReceivedQuantity": "1", "TotalQuantity": "2", "RequestID": "req1",
 			"OutstandingQuantity": 1, "ProgressPercent": 50,

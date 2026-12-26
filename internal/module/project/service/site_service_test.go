@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	projectdto "go_wp/internal/module/project/dto"
+	projectmodel "go_wp/internal/module/project/model"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -158,5 +159,23 @@ func TestHostRegistryOlderLoadCannotLiftRevoke(t *testing.T) {
 	r.Unrevoke(host)
 	if b, ok := r.ResolveHost(host); !ok || b.SiteID != "new" {
 		t.Fatal("回滚后应只解析到新站点")
+	}
+}
+
+func TestSiteStateActions(t *testing.T) {
+	for _, tc := range []struct {
+		status                                                  string
+		defaultSite, activate, disable, setDefault, deleteDraft bool
+	}{
+		{"draft", false, true, false, true, true},
+		{"draft", true, true, false, false, false},
+		{"active", true, false, false, false, false},
+		{"active", false, false, true, true, false},
+		{"disabled", false, true, false, true, false},
+	} {
+		site := toSiteResp(&projectmodel.SiteEntity{Status: tc.status, IsDefault: tc.defaultSite}, nil)
+		if site.CanActivate != tc.activate || site.CanDisable != tc.disable || site.CanSetDefault != tc.setDefault || site.CanDeleteDraft != tc.deleteDraft {
+			t.Errorf("站点状态 %s，默认 %v，启用/停用/设默认/删草稿资格为 %v/%v/%v/%v", tc.status, tc.defaultSite, site.CanActivate, site.CanDisable, site.CanSetDefault, site.CanDeleteDraft)
+		}
 	}
 }

@@ -64,7 +64,8 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) (*maildto.Campaign
 		return nil, err
 	}
 	return &maildto.CampaignsPageResp{
-		MineOnly: mineOnly, Campaigns: campaigns.Items, Pagination: campaigns.Pagination,
+		HasDeletable: campaigns.HasDeletable,
+		MineOnly:     mineOnly, Campaigns: campaigns.Items, Pagination: campaigns.Pagination,
 		Keyword: q.Keyword, Statuses: campaigns.Statuses,
 	}, nil
 }

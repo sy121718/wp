@@ -147,7 +147,7 @@
                     {{if canViewDetail}}
                     <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}" t="ordActionView">查看详情</a>
                     {{end}}
-                    {{if canReceipt && (o.Status == "ordered" || o.Status == "partial")}}
+                    {{if canReceipt && o.CanReceipt}}
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-primary" size="wide"
                             :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
                             t:title="purReceiptOpen|登记入库" t="purReceiptOpen">登记入库</button>

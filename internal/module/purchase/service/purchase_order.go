@@ -748,7 +748,8 @@ func (s *Service) purchaseOrderResp(ctx context.Context, e *purchasemodel.Purcha
 	}
 	resp := &purchasedto.PurchaseOrderResp{
 		ID: e.ID, ProjectID: e.ProjectID, Code: e.Code,
-		SourceID: e.SourceID, WarehouseID: e.WarehouseID,
+		CanReceipt: purchaseenums.IsReceivableStatus(e.Status),
+		SourceID:   e.SourceID, WarehouseID: e.WarehouseID,
 		Status: e.Status, OrderedAt: utils.NewJSONTime(e.OrderedAt), ExpectedAt: utils.NewJSONTimePtr(e.ExpectedAt),
 		Remark: e.Remark, OperatorID: e.OperatorID,
 		ShippingFee: e.ShippingFee, TaxFee: e.TaxFee, OtherFee: e.OtherFee,
@@ -776,7 +777,8 @@ func fillPurchaseQuantities(resp *purchasedto.PurchaseOrderResp, lines []*purcha
 func purchaseOrderRespFromRow(row *purchasemodel.PurchaseOrderRow) *purchasedto.PurchaseOrderResp {
 	resp := &purchasedto.PurchaseOrderResp{
 		ID: row.ID, ProjectID: row.ProjectID, Code: row.Code,
-		SourceID: row.SourceID, SourceName: row.SourceName, SourceType: row.SourceType,
+		CanReceipt: purchaseenums.IsReceivableStatus(row.Status),
+		SourceID:   row.SourceID, SourceName: row.SourceName, SourceType: row.SourceType,
 		WarehouseID: row.WarehouseID, WarehouseName: row.WarehouseName,
 		Status: row.Status, OrderedAt: utils.NewJSONTime(row.OrderedAt), ExpectedAt: utils.NewJSONTimePtr(row.ExpectedAt),
 		Remark: row.Remark, OperatorID: row.OperatorID,

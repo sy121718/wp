@@ -72,17 +72,17 @@
                                     :src='route("admin.imbot.botEdit", "id", b.ID)'
                                     t:title="imBotEdit|编辑机器人" t="imActEdit">编辑</button>
                             {{end}}
-                            {{if canTest && b.Status == 1}}
+                            {{if canTest && b.CanTest}}
                             <button x-drawer-trigger type="button" class="btn btn-sm"
                                     :src='route("admin.imbot.botTest", "id", b.ID)'
                                     t:title="imBotTestTit|测试发送消息" t="imActTest">测试发送</button>
                             {{end}}
-                            {{if b.Status == 1 && (b.Platform == "feishu" || b.Platform == "lark")}}
+                            {{if b.CanInspect}}
                             <button x-drawer-trigger type="button" class="btn btn-sm"
                                     :src='route("admin.imbot.botCaps", "id", b.ID)'
                                     t:title="imCapsTit|机器人能力体检" t="imActCaps">能力体检</button>
                             {{end}}
-                            {{if canBindDirect && b.Status == 1 && (b.Platform == "feishu" || b.Platform == "lark")}}
+                            {{if canBindDirect && b.CanBindDirect}}
                             <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                                     :src='route("admin.imbot.bindPicker", "id", b.ID)'
                                     t:title="imBindPickTit|从通讯录直接绑定" t="imActSyncBind">通讯录绑定</button>
@@ -105,7 +105,7 @@
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     {{csrfField()}}
                     <input type="hidden" name="id" :value="b.ID">
-                    <input type="hidden" name="status" value="{{if b.Status == 1}}0{{else}}1{{end}}">
+                    <input type="hidden" name="status" :value="b.NextStatus">
                     <div data-write-result hidden></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
@@ -137,7 +137,7 @@
 
                 <div id="imbot-bind-code-box"></div>
 
-                <table x-table class="data-table data-table-wide" :actions="true" t:actionsLabel="uiColActions|操作">
+                <table x-table class="data-table data-table-wide" :actions="canBindDel" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="imBindColAdm">后台管理员</th>
     <th t="imBindColBot">绑定机器人</th>
@@ -166,7 +166,7 @@
                         </td>
                         <td class="text-mute text-sm" t:data-label="imBindColTim|绑定时间">{{dateTime(bd.CreatedAt)}}</td>
                         <td x-row-actions>
-                            {{if canBindDel && (.IsSuperAdmin || bd.AdminUserID == .CurrentUserID)}}
+                            {{if canBindDel && bd.CanUnbind}}
                             <button data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger" t="imBindUnbind">解绑</button>
                             {{end}}
                         </td>
@@ -175,7 +175,7 @@
                 </table>
 
                 {{if canBindDel}}
-                <form x-for="bd in .Bindings" data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
+                <form x-for="bd in .Bindings" x-if="bd.CanUnbind" data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     {{csrfField()}}
                     <input type="hidden" name="id" :value="bd.ID">

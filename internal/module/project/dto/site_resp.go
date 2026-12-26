@@ -42,6 +42,11 @@ type HostBinding struct {
 
 // SiteResp 是站点对外/后台只读响应。
 type SiteResp struct {
+	CanActivate    bool `json:"-"`
+	CanDisable     bool `json:"-"`
+	CanSetDefault  bool `json:"-"`
+	CanDeleteDraft bool `json:"-"`
+
 	ID            string           `json:"id"`
 	ProjectID     string           `json:"projectId"`
 	Code          string           `json:"code"`

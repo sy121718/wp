@@ -507,3 +507,24 @@ func TestRuntimeManagerStartsAndReloadsCleanly(t *testing.T) {
 		t.Fatal("RunRuntime 未在取消后干净退出")
 	}
 }
+
+func TestBotActionEligibility(t *testing.T) {
+	svc := &Service{}
+	for _, tc := range []struct {
+		platform      string
+		status        int
+		test, inspect bool
+		next          int
+	}{
+		{imbotenums.PlatformFeishu, 1, true, true, 0},
+		{imbotenums.PlatformLark, 1, true, true, 0},
+		{imbotenums.PlatformDingTalk, 1, true, false, 0},
+		{imbotenums.PlatformWeComBot, 1, true, false, 0},
+		{imbotenums.PlatformFeishu, 0, false, false, 1},
+	} {
+		bot := svc.toBotResp(&imbotmodel.BotEntity{Platform: tc.platform, Status: tc.status})
+		if bot.CanTest != tc.test || bot.CanInspect != tc.inspect || bot.CanBindDirect != tc.inspect || bot.NextStatus != tc.next {
+			t.Fatalf("动作资格错误：%+v", bot)
+		}
+	}
+}

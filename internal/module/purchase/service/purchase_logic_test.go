@@ -9,6 +9,7 @@ import (
 
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
+	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"gorm.io/gorm"
@@ -186,5 +187,14 @@ func TestMissingDependencyFailClosed(t *testing.T) {
 	if err := svc.fillCorrectionView(context.Background(), &purchasedto.PurchaseDetailPageResp{},
 		&purchasedto.PurchaseOrderResp{Frozen: true}); err == nil || errKey(err) != enums.ErrSystemError {
 		t.Fatalf("缺更正依赖时冻结单详情应失败，实际 %v", err)
+	}
+}
+
+func TestPurchaseOrderReceiptEligibility(t *testing.T) {
+	for status, want := range map[string]bool{"ordered": true, "partial": true, "draft": false, "received": false, "exception": false, "finished": false, "cancelled": false, "": false} {
+		row := purchaseOrderRespFromRow(&purchasemodel.PurchaseOrderRow{Status: status})
+		if row.CanReceipt != want {
+			t.Errorf("状态 %q 收货资格为 %v，应为 %v", status, row.CanReceipt, want)
+		}
 	}
 }

@@ -21,10 +21,8 @@ func (s *Service) BotsPageData(ctx context.Context, currentUserID uint64, isSupe
 		return nil, err
 	}
 	return &imbotdto.BotsPageResp{
-		Bots:          bots,
-		Bindings:      bindings,
-		CurrentUserID: currentUserID,
-		IsSuperAdmin:  isSuper,
+		Bots:     bots,
+		Bindings: bindings,
 	}, nil
 }
 

@@ -1,7 +1,9 @@
 package templates
 
 import (
+	maildto "go_wp/internal/module/mail/dto"
 	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	viewjet "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -116,20 +118,27 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			"admin.imbot.botCaps":    "/admin/imbot/bots/capabilities",
 			"admin.imbot.bindPicker": "/admin/imbot/bindings/picker",
 		}, map[string]any{
-			"IsSuperAdmin":  true,
-			"CurrentUserID": uint64(1),
+
 			"Bots": []map[string]any{{
 				"ID": "b1", "Name": "飞书助手", "Platform": "feishu", "AppID": "cli_1",
 				"ConnState": "connected", "ConnError": "", "Status": 1, "Remark": "",
+				"CanTest": true, "CanInspect": true, "CanBindDirect": true, "NextStatus": 0,
 				"UpdatedAt": time.Date(2026, 12, 25, 9, 0, 0, 0, time.Local),
 			}},
 			"Bindings": []map[string]any{{
-				"ID": "bd1", "AdminName": "管理员", "AdminUserID": uint64(1),
+				"ID": "bd1", "AdminName": "管理员", "AdminUserID": uint64(1), "CanUnbind": true,
 				"BotName": "飞书助手", "BotPlatform": "feishu", "ExternalUserID": "ou_1",
 				"ExternalName": "张三", "CreatedAt": time.Date(2026, 12, 25, 9, 0, 0, 0, time.Local),
+			}, {
+				"ID": "bd2", "AdminName": "其他管理员", "AdminUserID": uint64(2), "CanUnbind": false,
+				"BotName": "飞书助手", "BotPlatform": "feishu", "ExternalUserID": "ou_2",
+				"ExternalName": "李四", "CreatedAt": time.Date(2026, 12, 25, 9, 0, 0, 0, time.Local),
 			}},
 		}, allowAll, resAll)
 		assertUniqueFormIDs(t, out)
+		if strings.Contains(out, "bind-del-bd2") {
+			t.Error("不允许解绑的记录出现解绑入口或表单")
+		}
 		for _, id := range []string{"bot-status-b1", "bot-del-b1", "bind-del-bd1"} {
 			attrs, body := findFormByID(t, out, id)
 			if !strings.Contains(attrs, "hidden-form") {
@@ -199,6 +208,7 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			SelectedProjectID: "project-a",
 			Sites: []projectdto.SiteResp{{
 				ID: "site-a", ProjectID: "project-a", Name: "演示站", Status: "draft", DefaultLang: "zh-CN",
+				CanActivate: true, CanSetDefault: true, CanDeleteDraft: true,
 			}},
 		})
 		data["canAccess"] = allowAll
@@ -290,4 +300,48 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			t.Errorf("tier-del-t1 不应在表单内注入隐藏 result/status（会抢占宿主错误区）: %s", memBody)
 		}
 	})
+}
+
+func TestCampaignListActionsMatchForms(t *testing.T) {
+	routes := map[string]string{
+		"admin.mail.contacts": "/admin/mail/contacts", "admin.mail.campaign": "/admin/mail/campaign", "admin.mail.campaignsNew": "/admin/mail/campaigns/new", "admin.mail.campaignPlanForm": "/admin/mail/campaign/plan-form",
+	}
+	items := []maildto.CampaignItem{{ID: 1, Name: "已排期", Status: "scheduled", CanCancelSchedule: true, CanDelete: true}, {ID: 2, Name: "发送中", Status: "sending"}}
+	for _, tc := range []struct {
+		remove, start bool
+		rows          []maildto.CampaignItem
+	}{{true, true, items}, {true, false, items}, {false, true, items}, {false, false, items}, {true, true, items[1:]}, {true, true, items[:0]}} {
+		hasDeletable := len(tc.rows) == 2
+		bulk := tc.remove && hasDeletable
+		can := func(path string, _ ...string) bool {
+			switch path {
+			case "/api/mail/campaign/delete":
+				return tc.remove
+			case "/api/mail/campaign/start":
+				return tc.start
+			default:
+				return true
+			}
+		}
+		out := renderWithRoutes(t, "/admin/mail/campaigns", "admin/mail/mail_campaigns.html", routes, map[string]any{
+			"MineOnly": false, "HasDeletable": hasDeletable, "Keyword": "", "Statuses": []string{}, "Pagination": pagination.NewPage(int64(len(tc.rows)), 1, 50),
+			"Campaigns": tc.rows,
+		}, can, func(u, m string) *pageview.Resource { return &pageview.Resource{URL: u, Title: u} })
+		for _, want := range []struct {
+			id      string
+			visible bool
+		}{
+			{"campaign-del-1", bulk}, {"campaign-cancel-1", tc.start && hasDeletable}, {"campaign-del-2", false}, {"campaign-cancel-2", false},
+			{"campaign-bulk-form", bulk},
+		} {
+			for _, attr := range []string{"id", "form"} {
+				if strings.Contains(out, attr+`="`+want.id+`"`) != want.visible {
+					t.Errorf("权限 %+v，%s 的 %s 可见性应为 %v", tc, want.id, attr, want.visible)
+				}
+			}
+		}
+		if strings.Contains(out, `value="2"`) {
+			t.Errorf("批量选择未隔离发送中活动：%+v", tc)
+		}
+	}
 }

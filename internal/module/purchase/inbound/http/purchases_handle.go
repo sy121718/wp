@@ -24,7 +24,6 @@ import (
 
 const (
 	purchasesPath = "/admin/inventory/purchases"
-
 )
 
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
@@ -69,7 +68,7 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 		Projects:        projects,
 		SelectedProject: selected,
 		Sources:         []purchasedto.SourceOptionViewResp{},
-		Orders:          []purchasedto.PurchaseOrderViewResp{},
+		Orders:          []*purchasedto.PurchaseOrderResp{},
 		FilterStatus:    firstStringOrEmpty(statuses),
 		FilterStatuses:  statuses,
 		FilterSource:    firstStringOrEmpty(sources),
@@ -420,9 +419,9 @@ func (h *Handle) PurchaseResume(c *web.Ctx) error {
 }
 
 func (h *Handle) purchaseOrderRows(c *web.Ctx, projectID string, statuses, sourceIDs []string, keyword string,
-	page, limit int, ids []string, pageErr *string) (out []purchasedto.PurchaseOrderViewResp, pg pagination.Page) {
+	page, limit int, ids []string, pageErr *string) (out []*purchasedto.PurchaseOrderResp, pg pagination.Page) {
 	ctx := c.Request().Context()
-	out = []purchasedto.PurchaseOrderViewResp{}
+	out = []*purchasedto.PurchaseOrderResp{}
 	if projectID == "" {
 		return out, pg
 	}
@@ -437,10 +436,7 @@ func (h *Handle) purchaseOrderRows(c *web.Ctx, projectID string, statuses, sourc
 		}
 		return out, pg
 	}
-	for _, o := range res.List {
-		out = append(out, purchasedto.BuildOrderView(o))
-	}
-	return out, res.Pagination
+	return res.List, res.Pagination
 }
 
 func (h *Handle) sourceOptions(ctx context.Context, projectID, sourceType string) (out []purchasedto.SourceOptionViewResp) {

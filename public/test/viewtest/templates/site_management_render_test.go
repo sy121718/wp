@@ -13,6 +13,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		SelectedProjectID: "project-a",
 		Sites: []projectdto.SiteResp{{
 			ID: "site-a", ProjectID: "project-a", Name: "演示站", Status: "draft", DefaultLang: "zh-CN",
+			CanActivate: true, CanSetDefault: true, CanDeleteDraft: true,
 			Domains: []projectdto.SiteDomainResp{{SiteID: "site-a", ProjectID: "project-a", Domain: "store.example.com"}},
 		}},
 	})
@@ -110,6 +111,32 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	for _, want := range []string{`action="/admin/sites/domains/bind"`, `action="/admin/sites/domains/check"`, `action="/admin/sites/domains/verify"`, `action="/admin/sites/domains/unbind"`, "store.example.com"} {
 		if !strings.Contains(domOut, want) {
 			t.Fatalf("域名管理抽屉缺少 %q", want)
+		}
+	}
+}
+
+func TestSiteDisableRequiresEligibilityAndPermission(t *testing.T) {
+	data := pageview.ViewMap(&projectdto.SiteManagePageResp{
+		SelectedProjectID: "p",
+		Sites: []projectdto.SiteResp{
+			{ID: "default", ProjectID: "p", Status: "active", IsDefault: true},
+			{ID: "secondary", ProjectID: "p", Status: "active", CanDisable: true},
+		},
+	})
+	data["resource"] = func(path, method string) *pageview.Resource {
+		return &pageview.Resource{URL: path}
+	}
+	for _, allowed := range []bool{false, true} {
+		data["canAccess"] = func(path string, method ...string) bool {
+			return allowed && path == "/api/sites/{id}/disable" && len(method) == 1 && method[0] == "POST"
+		}
+		out, err := render(t, groupDSet(t), "admin/project/components/sites_panel.html", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		forms := regexp.MustCompile(`(?s)<form\b[^>]*action="/admin/sites/disable".*?</form>`).FindAllString(out, -1)
+		if !allowed && len(forms) != 0 || allowed && (len(forms) != 1 || !strings.Contains(forms[0], `name="siteId" value="secondary"`)) {
+			t.Fatalf("停用权限 %v，表单不符合站点资格：%v", allowed, forms)
 		}
 	}
 }

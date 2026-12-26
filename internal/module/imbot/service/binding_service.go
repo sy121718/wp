@@ -144,6 +144,7 @@ func (s *Service) ListBindings(ctx context.Context, adminUserID uint64, isSuper 
 			adminName = fmt.Sprintf("#%d", r.AdminUserID)
 		}
 		out = append(out, imbotdto.AdminBindingResp{
+			CanUnbind:      isSuper || r.AdminUserID == adminUserID,
 			ID:             r.ID,
 			BotID:          r.BotID,
 			BotName:        botName,

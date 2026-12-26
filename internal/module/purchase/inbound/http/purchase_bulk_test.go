@@ -62,8 +62,15 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 		c.Next()
 	})
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == http.MethodGet && path == "/admin/inventory/purchases/receipt" {
+				return &pageview.Resource{URL: path}
+			}
+			return nil
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/inventory/purchase/update" || path == "/api/inventory/purchase/receipt")
+			return method == http.MethodGet && path == "/admin/inventory/purchases/receipt" ||
+				method == http.MethodPost && (path == "/api/inventory/purchase/update" || path == "/api/inventory/purchase/receipt")
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -80,7 +87,7 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 func TestPurchaseBulkCancelHandlerAndTemplate(t *testing.T) {
 	spy := &purchaseBulkSpy{
 		sources: []*purchasedto.SourceResp{{ID: "src-1", Code: "SUP", Name: "Supplier", Type: "external"}},
-		orders:  []*purchasedto.PurchaseOrderResp{{ID: "po-1", Code: "PO-001", Status: "ordered"}},
+		orders:  []*purchasedto.PurchaseOrderResp{{ID: "po-1", Code: "PO-001", Status: "ordered", CanReceipt: true}},
 	}
 	r := purchaseTestRouter(t, spy)
 
@@ -95,6 +102,7 @@ func TestPurchaseBulkCancelHandlerAndTemplate(t *testing.T) {
 		`data-bulk-bar`,
 		`method="post" action="/admin/inventory/purchases/bulk-cancel"`,
 		`name="ids" value="po-1"`,
+		`/admin/inventory/purchases/receipt?project=proj-1&amp;id=po-1`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("采购列表页缺少 %q", want)

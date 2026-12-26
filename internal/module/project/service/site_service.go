@@ -897,6 +897,11 @@ func toSiteResp(e *projectmodel.SiteEntity, domains []projectdto.SiteDomainResp)
 		}
 	}
 	return &projectdto.SiteResp{
+		CanActivate:    e.Status != projectdto.SiteStatusActive,
+		CanDisable:     e.Status == projectdto.SiteStatusActive && !e.IsDefault,
+		CanSetDefault:  !e.IsDefault,
+		CanDeleteDraft: e.Status == projectdto.SiteStatusDraft && !e.IsDefault,
+
 		ID:            e.ID,
 		ProjectID:     e.ProjectID,
 		Code:          e.Code,

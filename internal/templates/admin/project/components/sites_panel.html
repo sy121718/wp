@@ -107,27 +107,27 @@
                                                         :title='sprintf("%s：%s", t("sitesDomTitle", "域名与证书"), s.Name)'
                                                         t="sitesManageDom">域名</button>
                                                 {{end}}
-                                                {{if s.Status != "active" && canActivateSite}}
+                                                {{if s.CanActivate && canActivateSite}}
                                                     <form x-action method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" :value="s.ProjectID">
                                                         <input type="hidden" name="siteId" :value="s.ID">
                                                         <button class="btn btn-sm btn-primary" type="submit" t="sitesEnable">启用</button>
                                                     </form>
-                                                {{else if s.Status == "active" && canDisableSite}}
+                                                {{else if s.CanDisable && canDisableSite}}
                                                     <form x-action method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" :value="s.ProjectID">
                                                         <input type="hidden" name="siteId" :value="s.ID">
                                                         <button class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
                                                     </form>
                                                 {{end}}
-                                                {{if !s.IsDefault && canDefaultSite}}
+                                                {{if s.CanSetDefault && canDefaultSite}}
                                                     <form x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" :value="s.ProjectID">
                                                         <input type="hidden" name="siteId" :value="s.ID">
                                                         <button class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
                                                     </form>
                                                 {{end}}
-                                                {{if s.Status == "draft" && !s.IsDefault && canDeleteSite}}
+                                                {{if s.CanDeleteDraft && canDeleteSite}}
                                                     <form x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" :value="s.ProjectID">
                                                         <input type="hidden" name="siteId" :value="s.ID">

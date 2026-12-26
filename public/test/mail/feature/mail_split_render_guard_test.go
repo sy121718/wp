@@ -85,7 +85,7 @@ var mailListCases = []mailListCase{
 	{"发信账号", "/admin/mail", "发信账号", "mail_accounts", 8},
 	{"邮件模板", "/admin/mail/templates", "邮件模板", "mail_templates", 7},
 	{"联系人", "/admin/mail/contacts", "联系人", "mail_contacts", 8},
-	{"群发活动", "/admin/mail/campaigns", "群发活动", "mail_campaigns", 7},
+	{"群发活动", "/admin/mail/campaigns", "群发活动", "mail_campaigns", 6},
 	{"自动化流程", "/admin/mail/automation", "自动化流程", "mail_automations", 6},
 	{"运行记录", "/admin/mail/automation/runs", "运行实例", "mail_automation_runs", 6},
 }

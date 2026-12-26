@@ -17,6 +17,8 @@ type PurchaseLineResp struct {
 }
 
 type PurchaseOrderResp struct {
+	CanReceipt bool `json:"-"`
+
 	ID            string `json:"id"`
 	ProjectID     string `json:"projectId"`
 	Code          string `json:"code"`
@@ -47,10 +49,10 @@ type PurchaseOrderResp struct {
 }
 
 type ReceiptItemResp struct {
-	LineID      string  `json:"lineId"`
-	SKUCode     string  `json:"skuCode"`
-	Quantity    int     `json:"quantity"`
-	UnitPrice   float64 `json:"unitPrice"`
+	LineID    string  `json:"lineId"`
+	SKUCode   string  `json:"skuCode"`
+	Quantity  int     `json:"quantity"`
+	UnitPrice float64 `json:"unitPrice"`
 }
 
 type ReceiptResp struct {
@@ -69,8 +71,8 @@ type ReceiptResp struct {
 	OperatorID      string         `json:"operatorId"`
 	ReceivedAt      utils.JSONTime `json:"receivedAt"`
 
-	Idempotent  bool               `json:"idempotent"`
-	Items       []*ReceiptItemResp `json:"items"`
+	Idempotent bool               `json:"idempotent"`
+	Items      []*ReceiptItemResp `json:"items"`
 
 	// AttachmentIDs 是收货凭证（媒体库附件 id）；空表示未上传。
 	AttachmentIDs []int64 `json:"attachmentIds"`

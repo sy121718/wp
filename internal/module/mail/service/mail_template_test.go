@@ -75,3 +75,21 @@ func TestCampaignSubjectPrecedence(t *testing.T) {
 		}
 	}
 }
+
+func TestCampaignItemActions(t *testing.T) {
+	for _, tc := range []struct {
+		status            string
+		plan, cancel, del bool
+	}{
+		{mailmodel.CampaignStatusDraft, true, false, true},
+		{mailmodel.CampaignStatusFailed, false, false, true},
+		{mailmodel.CampaignStatusScheduled, false, true, true},
+		{mailmodel.CampaignStatusSending, false, false, false},
+		{mailmodel.CampaignStatusSent, false, false, true},
+	} {
+		item := campaignItemOf(&mailmodel.MailCampaignEntity{Status: tc.status})
+		if item.CanPlan != tc.plan || item.CanCancelSchedule != tc.cancel || item.CanDelete != tc.del {
+			t.Fatalf("活动 %s 动作错误：%+v", tc.status, item)
+		}
+	}
+}

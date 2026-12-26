@@ -43,11 +43,12 @@ type AutomationCanvasPageResp struct {
 
 // CampaignsPageResp 是群发活动与我的邮件活动共用的分页结果。
 type CampaignsPageResp struct {
-	Campaigns  []CampaignItem
-	Pagination pagination.Page
-	Keyword    string
-	Statuses   []string
-	MineOnly   bool
+	HasDeletable bool
+	Campaigns    []CampaignItem
+	Pagination   pagination.Page
+	Keyword      string
+	Statuses     []string
+	MineOnly     bool
 }
 
 // MailCampaignFormPageResp 是邮件活动新建页的数据：账号与模板候选随页交付。
