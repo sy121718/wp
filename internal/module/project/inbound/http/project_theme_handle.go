@@ -136,11 +136,14 @@ func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string) int {
 
 func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[projectdto.ThemeActivateReq](c)
-	if err != nil || form.ID == "" {
-		return nil, facing.WithStatus(facing.NewMessage(projectenums.ErrThemeIDRequired, "缺少主题 id"), http.StatusBadRequest)
+	if err != nil {
+		return nil, err
+	}
+	if form.ID == "" {
+		return nil, facing.WithFallback(projectenums.Err(projectenums.ErrThemeIDRequired), "缺少主题 id")
 	}
 	if err := h.projects.DeleteTheme(c.Request().Context(), form.ID); err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 	return web.SuccessMessage(themeDeletedMsg.Key, themeDeletedMsg.Fallback), nil
 }
@@ -162,7 +165,7 @@ func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
 	}
 	name, settings, err := h.projects.ExportTheme(c.Request().Context(), id)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 	filename := strings.TrimSpace(name)
 	if filename == "" {
@@ -196,7 +199,7 @@ func (h *themeAdminHandle) CopyTheme(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if _, err := h.projects.CopyTheme(c.Request().Context(), form); err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 	return web.SuccessMessage(themeCreatedMsg.Key, themeCreatedMsg.Fallback), nil
 }
@@ -208,7 +211,7 @@ func (h *themeAdminHandle) PresetTheme(c *web.Ctx) (web.Result, error) {
 	}
 	theme, err := h.projects.ApplyThemePreset(c.Request().Context(), form.ID, form.Preset)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 	if theme != nil {
 		h.refreshThemePages(c, theme.ID)

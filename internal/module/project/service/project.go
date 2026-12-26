@@ -507,11 +507,11 @@ func (s *Service) StructureTemplateOptions(ctx context.Context, projectID string
 }
 
 var (
-	ErrLocaleInvalid        = errors.New("语言清单不合法")
-	ErrLangURLModeInvalid   = errors.New("语言 URL 方案取值非法")
+	ErrLocaleInvalid        = projectenums.Err(projectenums.ErrLocaleInvalid)
+	ErrLangURLModeInvalid   = projectenums.Err(projectenums.ErrLangURLModeInvalid)
 	ErrLocaleRetireNeeded   = errors.New("禁用语言需要确认")
 	ErrLocaleRetireFailed   = errors.New("语言路由下线失败")
-	ErrLocaleNoTranslations = errors.New("该语言没有任何界面词条")
+	ErrLocaleNoTranslations = projectenums.Err(projectenums.ErrLocaleNoTranslations)
 	ErrLocaleStateChanged   = errors.New("站点语言配置已并发变更，请刷新后重试")
 )
 

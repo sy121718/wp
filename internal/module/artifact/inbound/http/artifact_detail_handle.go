@@ -1,7 +1,6 @@
 package artifacthttp
 
 import (
-	"net/http"
 	"strings"
 
 	"go_wp/pkg/web"
@@ -44,6 +43,6 @@ func artifactDetailResult(c *web.Ctx, res *artifactdto.ArtifactResp, err error) 
 		return nil, err
 	default:
 		logger.Scene("artifact").With("path", c.Request().URL.Path).Error(err, "产物详情查询失败")
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+		return nil, response.ErrInternal
 	}
 }

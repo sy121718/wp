@@ -75,6 +75,13 @@ func TestBlueprintHandlePreservesStatusCodes(t *testing.T) {
 		t.Fatalf("不应泄漏底层错误原文：%s", rec.Body.String())
 	}
 
+	svc.listErr = &http.MaxBytesError{Limit: 1}
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/list", nil))
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("请求体超限被覆盖：%d %s", rec.Code, rec.Body.String())
+	}
+
 	// 4. ErrInvalidKind -> 400
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodPost, "/create", strings.NewReader(`{"name":"a","kind":"bad","draftDocument":{}}`))

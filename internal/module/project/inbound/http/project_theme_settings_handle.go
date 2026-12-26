@@ -8,7 +8,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
-	"net/http"
 	"strings"
 )
 
@@ -22,7 +21,7 @@ func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (any, error) {
 
 	themeID := strings.TrimSpace(query.ID)
 	if themeID == "" {
-		return nil, facing.WithStatus(facing.NewMessage(projectenums.ErrThemeIDRequired, "缺少主题 id"), http.StatusBadRequest)
+		return nil, facing.WithFallback(projectenums.Err(projectenums.ErrThemeIDRequired), "缺少主题 id")
 	}
 
 	return projectservice.ThemeSettings(c.Request().Context(), h.projects, themeID)

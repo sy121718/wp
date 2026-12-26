@@ -30,7 +30,7 @@ func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		return nil, projectErr(err)
+		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
 	return web.OKMsg(projectenums.MsgProjectCreated, res), nil
 }
@@ -40,7 +40,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.List(ctx)
 	if err != nil {
-		return nil, projectErr(err)
+		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
 
 	return res, nil
@@ -56,7 +56,7 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.Detail(ctx, req)
 	if err != nil {
-		return nil, projectErr(err)
+		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
 
 	return res, nil
@@ -69,56 +69,40 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		return nil, projectErr(err)
+		return nil, projectFailure(err, projectenums.ErrProjectInternal)
 	}
 	return web.OKMsg(projectenums.MsgProjectUpdated, res), nil
 }
 
-func projectErr(err error) error {
-	if _, ok := facing.StatusOf(err); ok {
+// 只有底层未知故障需要按领域选择提示。保留显式错误、字段与请求体限制。
+func projectFailure(err error, fallback string) error {
+	var limit *http.MaxBytesError
+	if _, ok := facing.StatusOf(err); ok || errors.As(err, &limit) {
 		return err
 	}
-	status := http.StatusInternalServerError
-	switch {
-	case errors.Is(err, projectservice.ErrProjectNotFound):
-		status = http.StatusNotFound
-	case errors.Is(err, projectservice.ErrInvalidName),
-		errors.Is(err, projectservice.ErrInvalidSettings),
-		errors.Is(err, projectservice.ErrInvalidParam):
-		status = http.StatusBadRequest
-	default:
+	if fallback == projectenums.ErrThemeInternal {
+		logger.Scene("theme").Error(err, "主题操作失败")
+	} else {
 		logger.Scene("project").Error(err, "工程操作失败")
-		err = facing.New(projectenums.ErrProjectInternal)
 	}
-	return facing.WithStatus(err, status)
+	return projectenums.Err(fallback)
 }
 
 type ThemeHandle struct {
 	svc *projectservice.Service
 }
 
-func themeErr(err error) error {
-	if _, ok := facing.StatusOf(err); ok {
-		return err
-	}
-	status, key := projectErrStatusText(err, projectenums.ErrThemeInternal)
-	if status == http.StatusInternalServerError {
-		logger.Scene("theme").Error(err, "主题操作失败")
-	}
-	return facing.WithStatus(facing.New(key), status)
-}
-
 func (h *ThemeHandle) List(c *web.Ctx) (any, error) {
 	query, err := binding.Query[projectdto.ThemeProjectQuery](c)
 	if err != nil {
-		return nil, projectenums.Err(projectenums.ErrThemeProjectIDEmpty)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
 
 	res, err := h.svc.ListThemes(ctx, query.ProjectID)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return res, nil
@@ -134,7 +118,7 @@ func (h *ThemeHandle) Create(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.CreateTheme(ctx, req)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return res, nil
@@ -150,7 +134,7 @@ func (h *ThemeHandle) Update(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.UpdateTheme(ctx, req)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return res, nil
@@ -166,54 +150,10 @@ func (h *ThemeHandle) Delete(c *web.Ctx) (any, error) {
 
 	err = h.svc.DeleteTheme(ctx, req.ID)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return nil, nil
-}
-
-func projectErrStatusText(err error, fallbackKey string) (status int, key string) {
-	switch {
-	case err == nil:
-		return http.StatusInternalServerError, fallbackKey
-
-	case errors.Is(err, projectservice.ErrThemeNotFound):
-		return http.StatusNotFound, projectenums.ErrThemeNotFound
-	case errors.Is(err, projectservice.ErrThemeNameRequired):
-		return http.StatusBadRequest, projectenums.ErrThemeNameRequired
-	case errors.Is(err, projectservice.ErrThemeDuplicateName):
-		return http.StatusBadRequest, projectenums.ErrThemeDuplicateName
-	case errors.Is(err, projectservice.ErrThemeProjectIDEmpty):
-		return http.StatusBadRequest, projectenums.ErrThemeProjectIDEmpty
-	case errors.Is(err, projectservice.ErrInvalidThemeSettings):
-		return http.StatusBadRequest, projectenums.ErrInvalidThemeSettings
-	case errors.Is(err, projectservice.ErrThemeProjectRequired):
-		return http.StatusBadRequest, projectenums.ErrProjectRequired
-
-	case errors.Is(err, projectservice.ErrProjectNotFound):
-		return http.StatusNotFound, projectenums.ErrProjectNotFound
-	case errors.Is(err, projectservice.ErrInvalidName):
-		return http.StatusBadRequest, projectenums.ErrInvalidName
-	case errors.Is(err, projectservice.ErrInvalidSettings):
-		return http.StatusBadRequest, projectenums.ErrInvalidSettings
-	case errors.Is(err, projectservice.ErrInvalidParam):
-		return http.StatusBadRequest, projectenums.ErrInvalidParam
-
-	case errors.Is(err, projectservice.ErrLocaleNoTranslations):
-		return http.StatusBadRequest, projectenums.ErrLocaleNoTranslations
-	case errors.Is(err, projectservice.ErrLocaleInvalid):
-		return http.StatusBadRequest, projectenums.ErrLocaleInvalid
-	case errors.Is(err, projectservice.ErrLangURLModeInvalid):
-		return http.StatusBadRequest, projectenums.ErrLangURLModeInvalid
-	case errors.Is(err, projectservice.ErrLocaleRetireNeeded):
-		return http.StatusConflict, projectenums.ErrLocaleRetireNeeded
-	case errors.Is(err, projectservice.ErrLocaleRetireFailed):
-		return http.StatusInternalServerError, projectenums.ErrLocaleRetireFailed
-
-	default:
-
-		return http.StatusInternalServerError, fallbackKey
-	}
 }
 
 var projectWriteTextKeys = []string{
@@ -278,7 +218,7 @@ func (h *ThemeHandle) Preset(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.ApplyThemePreset(ctx, req.ID, req.Preset)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return res, nil
@@ -294,7 +234,7 @@ func (h *ThemeHandle) Export(c *web.Ctx) (any, error) {
 
 	name, settings, err := h.svc.ExportTheme(ctx, id)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return map[string]any{"name": name, "settings": settings}, nil
@@ -310,7 +250,7 @@ func (h *ThemeHandle) Import(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.ImportTheme(ctx, req.ID, req.Settings)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return res, nil
@@ -326,7 +266,7 @@ func (h *ThemeHandle) Copy(c *web.Ctx) (any, error) {
 
 	res, err := h.svc.CopyTheme(ctx, req)
 	if err != nil {
-		return nil, themeErr(err)
+		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
 
 	return res, nil

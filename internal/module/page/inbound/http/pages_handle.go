@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -41,7 +40,7 @@ func pageInvalidParamErr() error {
 }
 
 func pageMsgErr(msg pageMsg) error {
-	return facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
+	return facing.WithFallback(pageenums.Err(msg.Key), msg.Fallback)
 }
 
 func outcomeMsg(o pageenums.Outcome) pageMsg {
@@ -911,7 +910,7 @@ func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (web.Result, error) {
 	revs, err := h.pages.ListRevisions(ctx, &pagecontract.RevisionReq{PageID: pageID})
 	if err != nil {
 		logger.Scene("page").With("page_id", pageID).Error(err, "读取页面修订失败")
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+		return nil, response.ErrInternal
 	}
 	var target *pagecontract.RevisionResp
 	for i := range revs {

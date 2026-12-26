@@ -131,7 +131,7 @@ func ValidatePageContentContract(kind, targetType string, targetID *string) bool
 // 未登记的 key（ErrActionTargetInUse、Msg* 界面词条）返回 0，表示「不声明」，由出口兜底。
 func StatusOf(key string) int {
 	switch key {
-	case ErrInvalidParam, ErrInvalidKind, ErrInvalidDocument, ErrInvalidPath,
+	case BulkPageMissingID, PageFormProjectNameRequired, PageFormPathRequired, ErrInvalidParam, ErrInvalidKind, ErrInvalidDocument, ErrInvalidPath,
 		ErrProjectRequired, ErrInvalidSlot, ErrRedirectLoop, ErrRedirectTargetMiss,
 		ErrBlueprintInvalid:
 		return 400

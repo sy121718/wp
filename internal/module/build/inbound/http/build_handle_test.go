@@ -82,6 +82,7 @@ func TestBuildRetryMapsStatusCodes(t *testing.T) {
 	}{
 		{"冲突返回409", buildenums.Err(buildenums.ErrJobPending), http.StatusConflict},
 		{"不存在返回404", buildenums.Err(buildenums.ErrJobNotFound), http.StatusNotFound},
+		{"请求体过大", &http.MaxBytesError{Limit: 1}, http.StatusRequestEntityTooLarge},
 		{"未知错误返回500", errors.New("pq: boom"), http.StatusInternalServerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

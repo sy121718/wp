@@ -57,7 +57,7 @@ func TestBusinessSentinelsAreRecognisable(t *testing.T) {
 	c := pageErrCtx(t, "")
 	for _, err := range sentinels {
 		// 状态码的事实源是 pageenums.StatusOf（声明处 WithStatus），出口只读声明。
-		// 未声明（0）会被 response.ErrorStatus 兜成 500 —— 那正是这条断言要抓的形态。
+		// 未声明的业务错误会由 web.ErrorStatus 归为 400，不能替代不存在或冲突等真实状态。
 		if pageenums.StatusOf(err.Error()) == 0 {
 			t.Errorf("sentinel %v 没有声明状态码：页面出口会把它吞成归口文案（用户看到「请稍后重试」，实际是自己填错了）", err)
 			continue

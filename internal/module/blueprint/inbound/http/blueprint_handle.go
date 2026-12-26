@@ -1,15 +1,10 @@
 package blueprinthttp
 
 import (
-	"net/http"
-
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
 	blueprintenums "go_wp/internal/module/blueprint/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -21,14 +16,6 @@ func NewHandle(svc blueprintcontract.BlueprintService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func blueprintErr(err error) error {
-	if _, ok := facing.StatusOf(err); ok {
-		return err
-	}
-	logger.Scene("blueprint").Error(err, "blueprint 接口内部错误")
-	return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
-}
-
 func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	req, err := binding.JSON[blueprintdto.CreateReq](c)
 	if err != nil {
@@ -36,7 +23,7 @@ func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgCreateSuccess, res), nil
 }
@@ -48,7 +35,7 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgUpdateSuccess, res), nil
 }
@@ -60,7 +47,7 @@ func (h *Handle) Publish(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Publish(c.Request().Context(), req)
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgPublishSuccess, res), nil
 }
@@ -75,7 +62,7 @@ func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgDetailSuccess, res), nil
 }
@@ -87,7 +74,7 @@ func (h *Handle) List(c *web.Ctx) (web.Result, error) {
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgListSuccess, list), nil
 }
@@ -98,7 +85,7 @@ func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgDeleteSuccess, nil), nil
 }
@@ -111,19 +98,14 @@ func (h *Handle) Init(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	doc, err := h.svc.InitPageDocument(ctx, req.ID)
-	if err != nil {
-		return nil, blueprintErr(err)
-	}
-
-	return doc, nil
+	return h.svc.InitPageDocument(ctx, req.ID)
 }
 
 func (h *Handle) ListVisible(c *web.Ctx) (web.Result, error) {
 	q := c.Request().URL.Query()
 	list, err := h.svc.ListVisibleForProject(c.Request().Context(), q.Get("projectId"), q.Get("kind"))
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgListSuccess, list), nil
 }
@@ -135,7 +117,7 @@ func (h *Handle) SaveFromPage(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.CreatePrivateFromPage(c.Request().Context(), req.ProjectID, req.Name, req.Kind, req.Document)
 	if err != nil {
-		return nil, blueprintErr(err)
+		return nil, err
 	}
 	return web.OKMsg(blueprintenums.MsgCreateSuccess, res), nil
 }
@@ -144,10 +126,5 @@ func (h *Handle) InitForProject(c *web.Ctx) (any, error) {
 	q := c.Request().URL.Query()
 	ctx := c.Request().Context()
 
-	doc, err := h.svc.InitPageDocumentForProject(ctx, q.Get("projectId"), q.Get("versionId"))
-	if err != nil {
-		return nil, blueprintErr(err)
-	}
-
-	return doc, nil
+	return h.svc.InitPageDocumentForProject(ctx, q.Get("projectId"), q.Get("versionId"))
 }

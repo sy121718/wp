@@ -3,7 +3,6 @@ package projecthttp
 import (
 	"context"
 	"errors"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -307,7 +306,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) (web.Result, error
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
-		return nil, facing.WithStatus(facing.NewMessage(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"), http.StatusBadRequest)
+		return nil, facing.WithFallback(projectenums.Err(projectenums.ErrProjectRequired), "请先选择要操作的站点工程")
 	}
 
 	ctx := c.Request().Context()
@@ -359,42 +358,26 @@ func saveSiteLocalesErr(err error) error {
 	var retireNeeded *projectservice.LocaleRetireNeededError
 	if errors.As(err, &retireNeeded) {
 		key := projectenums.ErrLocaleRetireNeeded + "|" + strings.Join(retireNeeded.Langs, "、") + "|" + strconv.Itoa(retireNeeded.Total)
-		return facing.WithStatus(
-			facing.NewMessage(key, "禁用 %s 会让 %s 条已激活路径失去归属，请勾选确认下线后重试"),
-			http.StatusConflict)
+		return facing.WithFallback(projectenums.Err(key), "禁用 %s 会让 %s 条已激活路径失去归属，请勾选确认下线后重试")
 	}
 	var retireFailed *projectservice.LocaleRetireFailedError
 	if errors.As(err, &retireFailed) {
 		key := projectenums.ErrLocaleRetireFailed + "|" + strings.Join(retireFailed.Langs, "、")
-		return facing.WithStatus(
-			facing.NewMessage(key, "语言设置已保存，但 %s 的已激活路径下线失败，请重试或检查发布回执"),
-			http.StatusInternalServerError)
+		return facing.WithFallback(projectenums.Err(key), "语言设置已保存，但 %s 的已激活路径下线失败，请重试或检查发布回执")
 	}
 	switch {
 	case errors.Is(err, projectservice.ErrLangURLModeInvalid):
-		return facing.WithStatus(
-			facing.NewMessage(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"),
-			http.StatusBadRequest)
+		return facing.WithFallback(err, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）")
 	case errors.Is(err, projectservice.ErrLocaleNoTranslations):
-		return facing.WithStatus(
-			facing.NewMessage(projectenums.ErrLocaleNoTranslations, "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。"),
-			http.StatusBadRequest)
+		return facing.WithFallback(err, "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。")
 	case errors.Is(err, projectservice.ErrLocaleInvalid):
-		return facing.WithStatus(
-			facing.NewMessage(projectenums.ErrLocaleInvalid, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符"),
-			http.StatusBadRequest)
+		return facing.WithFallback(err, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符")
 	case errors.Is(err, projectservice.ErrLocaleStateChanged):
-		return facing.WithStatus(
-			facing.NewMessage(projectenums.ErrLocaleInvalid, "站点语言配置已并发变更，请刷新后重试"),
-			http.StatusConflict)
+		return facing.WithFallback(projectenums.LocaleStateConflict(), "站点语言配置已并发变更，请刷新后重试")
 	case errors.Is(err, projectservice.ErrProjectNotFound):
-		return facing.WithStatus(
-			facing.NewMessage(projectenums.ErrProjectNotFound, "站点工程不存在"),
-			http.StatusNotFound)
+		return facing.WithFallback(err, "站点工程不存在")
 	default:
-		return facing.WithStatus(
-			facing.NewMessage(projectenums.ErrProjectInternal, "工程服务内部错误"),
-			http.StatusInternalServerError)
+		return facing.WithFallback(projectenums.Err(projectenums.ErrProjectInternal), "工程服务内部错误")
 	}
 }
 

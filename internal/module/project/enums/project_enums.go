@@ -2,6 +2,7 @@ package projectenums
 
 import (
 	"net/http"
+	"strings"
 
 	"go_wp/pkg/facing"
 )
@@ -107,15 +108,24 @@ const (
 
 func Err(key string) error {
 	err := facing.New(key)
-	switch key {
-	case ErrProjectRequired, ErrInvalidParam, ErrThemeIDRequired, ErrThemeProjectIDEmpty, MsgThemeSettingsInvalid,
+	base, _, _ := strings.Cut(key, "|")
+	switch base {
+	case ErrProjectInternal, ErrThemeInternal, ErrLocaleRetireFailed:
+		return facing.WithStatus(err, http.StatusInternalServerError)
+	case ErrInvalidName, ErrThemeNameRequired, ErrThemeDuplicateName,
+		ErrLangURLModeInvalid, ErrLocaleNoTranslations, ErrLocaleInvalid, ErrProjectRequired, ErrInvalidParam, ErrThemeIDRequired, ErrThemeProjectIDEmpty, MsgThemeSettingsInvalid,
 		ErrDomainName, ErrDomainTXT, ErrInvalidSettings, ErrInvalidThemeSettings, ErrPanelPassword,
 		ErrSiteLang, ErrSitePrimary, SiteSettingsBodyScriptsInvalid, SiteSettingsHeadScriptsInvalid:
 		return facing.WithStatus(err, http.StatusBadRequest)
 	case ErrThemeNotFound, ErrProjectNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
-	case ErrDomainConflict, ErrDomainStale, ErrDomainTaken, ErrSiteCodeUsed, ErrSiteDefault, ErrSiteDraft, ErrSiteStale:
+	case ErrLocaleRetireNeeded, ErrDomainConflict, ErrDomainStale, ErrDomainTaken, ErrSiteCodeUsed, ErrSiteDefault, ErrSiteDraft, ErrSiteStale:
 		return facing.WithStatus(err, http.StatusConflict)
 	}
 	return err
+}
+
+// LocaleStateConflict 与清单校验错误共用词条，但并发冲突需要刷新后重试。
+func LocaleStateConflict() error {
+	return facing.WithStatus(facing.New(ErrLocaleInvalid), http.StatusConflict)
 }

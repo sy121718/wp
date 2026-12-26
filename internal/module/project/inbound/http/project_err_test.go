@@ -2,14 +2,17 @@ package projecthttp
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
 	projectenums "go_wp/internal/module/project/enums"
 	service "go_wp/internal/module/project/service"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
-func TestProjectErrStatusTextMapsSentinels(t *testing.T) {
+func TestProjectFailureFacts(t *testing.T) {
 	cases := []struct {
 		name     string
 		err      error
@@ -35,7 +38,12 @@ func TestProjectErrStatusTextMapsSentinels(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			status, key := projectErrStatusText(tc.err, tc.fallback)
+			err := tc.err
+			if err != nil {
+				err = fmt.Errorf("private context: %w", err)
+			}
+			result := projectFailure(err, tc.fallback)
+			status, key := web.ErrorStatus(result), facing.KeyOf(result)
 			if status != tc.want {
 				t.Errorf("状态码 = %d, 期望 %d", status, tc.want)
 			}
@@ -64,17 +72,47 @@ func TestProjectWriteTextKeysCoverStatusTextOutputs(t *testing.T) {
 		if !registered[fallback] {
 			t.Errorf("归口文案 %q 不在 projectWriteTextKeys 里：装载失败降级渲染的提示会显示裸 key", fallback)
 		}
-		_, key := projectErrStatusText(errors.New("boom"), fallback)
+		key := facing.KeyOf(projectenums.Err(fallback))
 		if !registered[key] {
 			t.Errorf("判定表产物 %q（fallback=%s）不在 projectWriteTextKeys 里", key, fallback)
 		}
 	}
 	for _, err := range sentinels {
-		for _, fallback := range []string{projectenums.ErrThemeInternal, projectenums.ErrProjectInternal} {
-			_, key := projectErrStatusText(err, fallback)
+		for _, fallback := range []string{projectenums.ErrProjectInternal, projectenums.ErrThemeInternal} {
+			key := facing.KeyOf(projectFailure(err, fallback))
 			if !registered[key] {
 				t.Errorf("判定表产物 %q（err=%v）不在 projectWriteTextKeys 里", key, err)
 			}
+		}
+	}
+}
+
+func TestLocaleFailureFacts(t *testing.T) {
+	for _, tc := range []struct {
+		err    error
+		key    string
+		status int
+	}{
+		{service.ErrLocaleInvalid, projectenums.ErrLocaleInvalid, 400},
+		{service.ErrLocaleStateChanged, projectenums.ErrLocaleInvalid, 409},
+		{service.ErrProjectNotFound, projectenums.ErrProjectNotFound, 404},
+		{&service.LocaleRetireNeededError{Langs: []string{"en", "fr"}, Total: 3}, projectenums.ErrLocaleRetireNeeded + "|en、fr|3", 409},
+		{&service.LocaleRetireFailedError{Langs: []string{"fr"}, Err: errors.New("private")}, projectenums.ErrLocaleRetireFailed + "|fr", 500},
+		{errors.New("private"), projectenums.ErrProjectInternal, 500},
+	} {
+		err := saveSiteLocalesErr(fmt.Errorf("private: %w", tc.err))
+		fact, ok := facing.FactOf(err)
+		if !ok || fact.Key != tc.key || fact.Fallback == "" || web.ErrorStatus(err) != tc.status {
+			t.Errorf("%v: %+v", tc.err, fact)
+		}
+	}
+}
+
+func TestProjectFailurePreservesBodyLimit(t *testing.T) {
+	err := fmt.Errorf("wrapped: %w", &http.MaxBytesError{Limit: 1})
+	for _, fallback := range []string{projectenums.ErrProjectInternal, projectenums.ErrThemeInternal} {
+		if got := projectFailure(err, fallback); got != err || web.ErrorStatus(got) != 413 {
+			t.Fatal(got)
 		}
 	}
 }

@@ -1,7 +1,6 @@
 package buildhttp
 
 import (
-	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
@@ -10,9 +9,6 @@ import (
 	builddto "go_wp/internal/module/build/dto"
 	buildenums "go_wp/internal/module/build/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -33,14 +29,6 @@ func requireProjectUUID(raw string) (string, bool) {
 	return pid, true
 }
 
-func buildErr(err error) error {
-	if _, ok := facing.StatusOf(err); ok {
-		return err
-	}
-	logger.Scene("build").Error(err, "build 接口内部错误")
-	return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
-}
-
 func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Query[builddto.StatsReq](c)
 	if err != nil {
@@ -52,7 +40,7 @@ func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.Stats(c.Request().Context(), projectID)
 	if err != nil {
-		return nil, buildErr(err)
+		return nil, err
 	}
 	return web.OKMsg(buildenums.MsgQueueFound, res), nil
 }
@@ -70,12 +58,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 	req.ProjectID = projectID
 	ctx := c.Request().Context()
 
-	list, err := h.svc.List(ctx, req)
-	if err != nil {
-		return nil, buildErr(err)
-	}
-
-	return list, nil
+	return h.svc.List(ctx, req)
 }
 
 func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {
@@ -89,7 +72,7 @@ func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {
 	}
 
 	if err := h.svc.Retry(c.Request().Context(), projectID, req.ID); err != nil {
-		return nil, buildErr(err)
+		return nil, err
 	}
 	return web.OKMsg(buildenums.MsgJobRetried, nil), nil
 }
