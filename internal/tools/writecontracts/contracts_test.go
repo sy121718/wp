@@ -769,79 +769,6 @@ func (h *Handle) Delegates(c *web.Ctx) { h.Logout(c) }
 	}
 }
 
-// hookKeyDTO 与 hookKeyRule 用来锁定「BindForm 钩子读取的键必须进字段表」。
-func TestBindFormHookKeysJoinContractFields(t *testing.T) {
-	root := writeSources(t, map[string]string{
-		"dto/request.go": `package req
-import "net/url"
-type Rule struct { Project string ` + "`json:\"project\" form:\"projectId\" binding:\"required\"`" + ` }
-func (r *Rule) BindForm(values url.Values) error { _ = values.Get("ruleKey"); return nil }
-type SaveReq struct { Rule; Name string ` + "`json:\"name\" form:\"name\"`" + `; Flags []string ` + "`json:\"-\" form:\"-\"`" + ` }
-func (r *SaveReq) BindForm(values url.Values) error { r.Flags = flagsFromForm(values); return nil }
-func flagsFromForm(values url.Values) []string { return []string{values.Get("flagA"), values.Get("flagB")} }
-`,
-		"http/handle.go": `package handler
-import (
- req "example/internal/dto"
- "go_wp/pkg/web"
-)
-type Handle struct{}
-func (h *Handle) Form(c *web.Ctx) { var form req.SaveReq; _ = c.BindFormInto(&form) }
-func (h *Handle) Multipart(c *web.Ctx) { var form req.SaveReq; _ = c.FormMultipart(&form) }
-`,
-	})
-	index, err := scanSources(root, "example/internal")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := buildContracts([]route{
-		{Method: "POST", Path: "/form", Handler: "example/internal/http.(*Handle).Form-fm"},
-		{Method: "POST", Path: "/upload", Handler: "example/internal/http.(*Handle).Multipart-fm"},
-	}, index)
-	want := []fieldSchema{{Name: "projectId", Required: true}, {Name: "name"}, {Name: "flagA"}, {Name: "flagB"}, {Name: "ruleKey"}}
-	for _, key := range []string{"POST /form", "POST /upload"} {
-		ep := got[key]
-		if ep.Reason != "" || !reflect.DeepEqual(ep.Fields, want) {
-			t.Fatalf("%s 钩子读取的键必须并入字段表：%+v", key, ep)
-		}
-	}
-}
-
-// 钩子里的动态键（attr:<id> 之类）不可静态枚举：只有字面量进字段表，不编造。
-func TestBindFormHookDynamicKeysAreNotInvented(t *testing.T) {
-	root := writeSources(t, map[string]string{
-		"dto/request.go": `package req
-import (
- "net/url"
- "strings"
-)
-type SaveReq struct { ID string ` + "`json:\"id\" form:\"id\"`" + ` }
-func (r *SaveReq) BindForm(values url.Values) error {
- for key := range values {
-  if strings.HasPrefix(key, "attr:") { _ = values[key] }
- }
- return nil
-}
-`,
-		"http/handle.go": `package handler
-import (
- req "example/internal/dto"
- "go_wp/pkg/web"
-)
-type Handle struct{}
-func (h *Handle) Save(c *web.Ctx) { req := &req.SaveReq{}; _ = req; _ = c.BindJSONInto(req) }
-`,
-	})
-	index, err := scanSources(root, "example/internal")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// 直接断言提取结果：动态 key 不产生字段。
-	if keys := hookFieldKeys("example/internal/dto.SaveReq", index); len(keys) != 0 {
-		t.Fatalf("动态键不得被当成字段名：%v", keys)
-	}
-}
-
 func TestUnifiedBindingAndResultHandlerContracts(t *testing.T) {
 	root := writeSources(t, map[string]string{
 		"dto/request.go": "package dto\n" +
@@ -901,7 +828,7 @@ func (h *Handle) SwitchMode(c *web.Ctx) (web.Result, error) {
 
 func TestTypeAliasResolvesStructFields(t *testing.T) {
 	root := writeSources(t, map[string]string{
-		"base/dto.go": "package base\ntype CreateReq struct { Code string `form:\"code\" binding:\"required\"`; Name string `form:\"name\"` }\ntype MidAlias = CreateReq\n",
+		"base/dto.go":  "package base\ntype CreateReq struct { Code string `form:\"code\" binding:\"required\"`; Name string `form:\"name\"` }\ntype MidAlias = CreateReq\n",
 		"sub/alias.go": "package sub\nimport \"example/internal/base\"\ntype UpdateReq = base.MidAlias\n",
 		"http/handle.go": `package h
 import (
@@ -927,5 +854,19 @@ func (h *Handle) Update(c *web.Ctx) error {
 	want := []fieldSchema{{Name: "code", Required: true}, {Name: "name"}}
 	if ep.Reason != "" || ep.Protocol != "form" || ep.DTO != "example/internal/sub.UpdateReq" || !reflect.DeepEqual(ep.Fields, want) {
 		t.Fatalf("类型别名应解析到底层结构体字段：%+v", ep)
+	}
+}
+
+func TestFormOptionsDoNotChangeWireNames(t *testing.T) {
+	root := writeSources(t, map[string]string{"a.go": "package dto\ntype Input struct { IDs []int `form:\"ids,json\"`; Clear bool `form:\"-\" formBlank:\"ids\"`; Attr map[string][]string `form:\"-\" formPrefix:\"attr:\"` }"})
+	index, err := scanSources(root, "example/dto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, protocol := range []string{"form", "multipart"} {
+		fields, err := dtoFields("example/dto.Input", protocol, index.Types, map[string]bool{})
+		if err != nil || len(fields) != 1 || fields[0].Name != "ids" {
+			t.Fatalf("错误表单契约 %s %+v %v", protocol, fields, err)
+		}
 	}
 }

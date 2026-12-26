@@ -166,15 +166,38 @@ func fillStruct(dst any, values url.Values, tagName string) error {
 		if field.PkgPath != "" {
 			continue // 未导出字段不参与绑定
 		}
+		if tagName == "form" {
+			if prefix := field.Tag.Get("formPrefix"); prefix != "" {
+				// 动态控件只接收声明前缀下的键，保留每个键的全部值及其顺序。
+				dest, ok := elem.Field(i).Addr().Interface().(*map[string][]string)
+				if !ok {
+					return fmt.Errorf("字段 %s 的 formPrefix 需要 map[string][]string", field.Name)
+				}
+				for key, items := range values {
+					if id, found := strings.CutPrefix(key, prefix); found && id != "" {
+						if *dest == nil {
+							*dest = make(map[string][]string)
+						}
+						(*dest)[id] = append([]string(nil), items...)
+					}
+				}
+				continue
+			}
+			if source := field.Tag.Get("formBlank"); source != "" {
+				if field.Type.Kind() != reflect.Bool {
+					return fmt.Errorf("字段 %s 的 formBlank 需要布尔值", field.Name)
+				}
+				elem.Field(i).SetBool(values.Has(source) && strings.TrimSpace(values.Get(source)) == "")
+				continue
+			}
+		}
 		name := fieldTag(field, tagName)
 		if name == "-" || name == "" {
 			continue // 无显式 tag 时不猜测字段名：表单名必须与 tag 一致
 		}
-		raw, ok := values[name]
-		if !ok {
-			continue
-		}
-		if err := setField(elem.Field(i), raw); err != nil {
+		raw := values[name]
+		_, option, _ := strings.Cut(field.Tag.Get(tagName), ",")
+		if err := setInput(elem.Field(i), raw, option); err != nil {
 			return &fieldBindError{error: fmt.Errorf("字段 %s: %w", field.Name, err), name: name}
 		}
 	}
@@ -191,6 +214,75 @@ func fieldTag(field reflect.StructField, tagName string) string {
 		tag = tag[:i]
 	}
 	return tag
+}
+
+// setInput 只应用当前协议显式声明的选项。查询参数沿用 form 字段名时不继承表单转换规则。
+func setInput(field reflect.Value, raw []string, option string) error {
+	// 只接受无符号十进制文本，非法值（含符号或溢出）沿用声明的默认值。
+	if fallback, ok := strings.CutPrefix(option, "digits="); ok {
+		if field.Kind() != reflect.Int {
+			return errors.New("digits 需要 int")
+		}
+		if len(raw) > 0 {
+			if v, err := strconv.ParseUint(raw[0], 10, field.Type().Bits()-1); err == nil {
+				field.SetInt(int64(v))
+				return nil
+			}
+		}
+		return setField(field, []string{fallback})
+	}
+	if fallback, ok := strings.CutPrefix(option, "default="); ok {
+		if len(raw) > 0 {
+			if val := strings.TrimSpace(raw[0]); val != "" && setField(field, []string{val}) == nil {
+				return nil
+			}
+		}
+		return setField(field, []string{fallback})
+	}
+	if len(raw) == 0 {
+		return nil
+	}
+	if checked, ok := strings.CutPrefix(option, "checkbox="); ok {
+		if field.Kind() != reflect.Bool || checked == "" {
+			return errors.New("checkbox 需要布尔字段与非空勾选值")
+		}
+		field.SetBool(raw[0] == checked)
+		return nil
+	}
+	switch option {
+	case "":
+	case "trim":
+		return setField(field, []string{strings.TrimSpace(raw[0])})
+	case "single":
+		if len(raw) > 1 {
+			return errors.New("参数只能出现一次")
+		}
+	case "checkbox":
+		if field.Kind() != reflect.Bool {
+			return errors.New("checkbox 需要布尔值")
+		}
+		switch strings.ToLower(strings.TrimSpace(raw[0])) {
+		case "1", "true", "on", "yes":
+			field.SetBool(true)
+		default:
+			field.SetBool(false)
+		}
+		return nil
+	case "omitblank":
+		if strings.TrimSpace(raw[0]) == "" {
+			return nil
+		}
+		return setField(field, []string{strings.TrimSpace(raw[0])})
+	case "json":
+		text := strings.TrimSpace(raw[0])
+		if text == "" {
+			return nil
+		}
+		return json.Unmarshal([]byte(text), field.Addr().Interface())
+	default:
+		return fmt.Errorf("未知表单选项 %s", option)
+	}
+	return setField(field, raw)
 }
 
 // setField 按目标类型转换表单值：取第一个值，切片用全部值。
@@ -253,13 +345,11 @@ func setField(fv reflect.Value, raw []string) error {
 		fv.SetFloat(v)
 		return nil
 	case reflect.Slice:
-		elem := fv.Type().Elem()
 		out := reflect.MakeSlice(fv.Type(), len(raw), len(raw))
 		for i, item := range raw {
 			if err := setField(out.Index(i), []string{item}); err != nil {
 				return err
 			}
-			_ = elem
 		}
 		fv.Set(out)
 		return nil
