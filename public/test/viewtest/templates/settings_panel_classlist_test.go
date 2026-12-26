@@ -7,9 +7,8 @@ import (
 )
 
 type t61SegOption struct {
-	ID       string
-	Name     string
-	Selected bool
+	ID   string
+	Name string
 }
 
 type t61ThemeOverride struct {
@@ -102,10 +101,10 @@ func settingsPanelVariantOn() t61Settings {
 		ThemeFooterName:        "默认页脚",
 		ThemeAnnouncementName:  "默认公告",
 		ThemePopupName:         "默认弹窗",
-		HeaderOptions:          []t61SegOption{{ID: "h1", Name: "页眉一", Selected: true}},
-		FooterOptions:          []t61SegOption{{ID: "f1", Name: "页脚一", Selected: true}},
-		AnnouncementOptions:    []t61SegOption{{ID: "a1", Name: "公告一", Selected: true}},
-		PopupOptions:           []t61SegOption{{ID: "p1", Name: "弹窗一", Selected: true}},
+		HeaderOptions:          []t61SegOption{{ID: "h1", Name: "页眉一"}},
+		FooterOptions:          []t61SegOption{{ID: "f1", Name: "页脚一"}},
+		AnnouncementOptions:    []t61SegOption{{ID: "a1", Name: "公告一"}},
+		PopupOptions:           []t61SegOption{{ID: "p1", Name: "弹窗一"}},
 		IsHeaderTemplate:       true,
 		HeaderOverlap:          true,
 		HeaderStickyMode:       "stick",
@@ -125,6 +124,21 @@ func renderSettingsPanel(t *testing.T, s t61Settings) string {
 		t.Fatalf("渲染设置面板失败：%v", err)
 	}
 	return out
+}
+
+func TestSettingsPanelStructureSelections(t *testing.T) {
+	s := settingsPanelVariantOn()
+	s.HeaderOverride = ""
+	s.FooterOverride = "f1"
+	s.AnnouncementOverride = "a1"
+	out := renderSettingsPanel(t, s)
+	for id, value := range map[string]string{"header": "", "footer": "f1", "ann": "a1", "popup": "none"} {
+		_, tail, found := strings.Cut(out, `id="wb-ov-`+id+`"`)
+		group, _, closed := strings.Cut(tail, "</select>")
+		if !found || !closed || strings.Count(group, " selected") != 1 || !strings.Contains(group, `value="`+value+`" selected`) {
+			t.Errorf("结构模板 %s 应仅选中 %q，实际为 %s", id, value, group)
+		}
+	}
 }
 
 // settingsSegBtnClasses 按出现顺序抽出具名 seg-btn 按钮的 class 属性值。

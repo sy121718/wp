@@ -186,25 +186,21 @@ func hydrateSettingsStructureOptions(ctx context.Context, projects workbenchSett
 			if o.ID == themeSlotIDs["header"] {
 				resp.ThemeHeaderName = o.Name
 			}
-			item.Selected = o.ID == resp.HeaderOverride
 			resp.HeaderOptions = append(resp.HeaderOptions, item)
 		case "footer":
 			if o.ID == themeSlotIDs["footer"] {
 				resp.ThemeFooterName = o.Name
 			}
-			item.Selected = o.ID == resp.FooterOverride
 			resp.FooterOptions = append(resp.FooterOptions, item)
 		case "announcement":
 			if o.ID == themeSlotIDs["announcement"] {
 				resp.ThemeAnnouncementName = o.Name
 			}
-			item.Selected = o.ID == resp.AnnouncementOverride
 			resp.AnnouncementOptions = append(resp.AnnouncementOptions, item)
 		case "popup":
 			if o.ID == themeSlotIDs["popup"] {
 				resp.ThemePopupName = o.Name
 			}
-			item.Selected = o.ID == resp.PopupOverride
 			resp.PopupOptions = append(resp.PopupOptions, item)
 		}
 	}
