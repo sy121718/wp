@@ -1,18 +1,21 @@
 {* @route GET /workbench *}
 {* 可视化编辑器：组件与检查器共用左栏，画布居中，结构树独立浮动。 *}
 
-{* 取词：数据由 shell.Prepare 注入（t / lang 同一来源，四种画布模式都走它）。
-   tr 在顶层声明一次、全程复用 —— Jet 里 t(…) 不能出现在赋值右侧与 yield 参数里，
-   且循环内取词必须先声明变量（internal/templates/CLAUDE.md「i18n key 扫描」一节）。
-   lang 缺数据时回退 zh-CN，不报错。 *}
-
-{{wbTitle := ""}}
-{{if isset(.title) && .title != ""}}{{wbTitle = .title}}
-{{else if isset(.titleKind) && .titleKind == "block"}}{{wbTitle = sprintf("%s%s", t("wbTitleBlock", "编辑块："), (.titleSubject ?? ""))}}
-{{else if isset(.titleKind) && .titleKind == "template"}}{{wbTitle = sprintf("%s%s", t("wbTitleTpl", "编辑模板："), (.titleSubject ?? ""))}}
-{{else if isset(.titleKind) && .titleKind == "instance"}}{{wbTitle = t("wbTitleInst", "自定义商品页")}}
-{{else if isset(.titleSubject) && .titleSubject != ""}}{{wbTitle = sprintf("%s%s", t("wbTitlePagePre", "编辑器 · "), .titleSubject)}}
-{{else}}{{wbTitle = t("wbTitleEditor", "可视化编辑器")}}{{end}}
+{{isTemplate := .isTemplate ?? false}}
+{{showAI := !isTemplate && canAccess("/api/ai/chat", "POST")}}
+{{wbTitle := .title ?? ""}}
+{{if !wbTitle}}
+    {{subject := .titleSubject ?? ""}}
+    <template x-switch='.titleKind ?? ""'>
+        <template x-case="block">{{wbTitle = sprintf("%s%s", t("wbTitleBlock", "编辑块："), subject)}}</template>
+        <template x-case="template">{{wbTitle = sprintf("%s%s", t("wbTitleTpl", "编辑模板："), subject)}}</template>
+        <template x-case="instance">{{wbTitle = t("wbTitleInst", "自定义商品页")}}</template>
+        <template x-default>
+            {{if subject}}{{wbTitle = sprintf("%s%s", t("wbTitlePagePre", "编辑器 · "), subject)}}
+            {{else}}{{wbTitle = t("wbTitleEditor", "可视化编辑器")}}{{end}}
+        </template>
+    </template>
+{{end}}
 <!DOCTYPE html>
 <html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
@@ -75,7 +78,7 @@
 
         {* 语种切换器：列当前工程启用语种，切语种后整页按 lang 重新进入，
            画布与检查器都以该语种为准（非主语言时画布走 Overlay）。 *}
-        {{if isset(.projectLangs) && len(.projectLangs) > 0}}
+        {{if len(.projectLangs) > 0}}
         {{curLang := .editorLang ?? lang}}
         <div class="wb-topbar-lang" role="group" aria-label="{{t("wbLangLabel", "编辑语种")}}">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
@@ -97,7 +100,7 @@
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" t:aria-label="rulerLabel|刻度线" t:title="wbGeo060|隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" t:title="gridSnapPx|网格吸附步长（px）">{{ t("wbIns010", "网格") }} <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" t:aria-label="gridSnapStep|网格吸附步长"></label>
-            {{if isset(.instanceMode) && .instanceMode}}
+{{if .instanceMode}}
             {* 双轨状态条：模板直接按 renderMode 取词，不依赖 Go 侧预翻译文案。 *}
             {{modeText := t("wbModeFollow", "跟随模板中（模板更新会同步到这里）")}}
             {{if (.renderMode ?? "") == "document"}}{{modeText = t("wbModeDoc", "独立文档（只影响这个商品）")}}{{end}}
@@ -113,13 +116,7 @@
             </details>
             {{end}}
             <span class="wb-status" id="wb-status" role="status" aria-live="polite">{{t("wbStatusReady", "就绪")}}</span>
-            {* 可选键必须用 isset 判断（internal/templates/CLAUDE.md 第一节）：页面模式与块模式的
-               数据里**没有** isTemplate —— 写 {{if .isTemplate}} 会让 Jet 在缺键上类型不符，
-               表现为「HTTP 200 + 这一行之后的 HTML 整块消失」（缺陷 B1，页面/块编辑器整页截断）。
-               && 的短路是必须的：isset 为假时右侧不再求值（v6.3.2 实测），
-               等价写法是双层 {{if isset}} 嵌套，但那要把下面的页面分支整段复制一遍。
-               回归守卫：public/test/workbench/feature/workbench_layout_render_test.go *}
-{{if canAccess("/api/ai/chat", "POST") && !(isset(.isTemplate) && .isTemplate)}}
+{{if showAI}}
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
             {{end}}
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("wbActSaveDraft", "存草稿")}}</button>
@@ -131,20 +128,20 @@
                     data-promote-msg="{{t("wbPromoteDone", "已另存为云模板，可在内容模板页继续编辑。")}}"
                     data-promote-empty="{{t("wbPromoteEmpty", "当前画布没有内容，无法另存为云模板。")}}"
                     data-promote-noname="{{t("wbPromoteNoName", "请先填写云模板名称。")}}">{{t("wbPromote", "另存为云模板")}}</button>
-            {{if isset(.isTemplate) && .isTemplate}}
+            {{if isTemplate}}
             {* 结构模板（页眉 / 页脚）没有实体来源：预览不解析字段绑定。这条提示要在编辑器里
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
                宽度自适应（不写死），触屏与键盘下都只是可读文本，无交互依赖。 *}
-            {{if isset(.isStructureTemplate)}}{{if .isStructureTemplate}}
+            {{if .isStructureTemplate}}
             <span class="wb-status" id="wb-template-mode" title="{{t("wbStructTplHint", "结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。")}}">{{t("wbStructureTpl", "结构模板")}}</span>
-            {{end}}{{end}}
+            {{end}}
             <div class="wb-entity-switcher" id="wb-entity-switcher" data-empty-text="{{t("wbSwitchEmpty", "暂无匹配结果")}}" hidden>
                 <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" placeholder="{{t("wbSwitchPh", "搜索并切换预览实体…")}}" aria-label="{{t("wbSwitchEnt", "预览实体")}}" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='sprintf("/workbench/template/preview?%s", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='isset(.previewQS) && .previewQS != "" ? sprintf("/workbench/preview?%s", .previewQS) : sprintf("/workbench/preview?id=%s", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='.previewQS ? sprintf("/workbench/preview?%s", .previewQS) : sprintf("/workbench/preview?id=%s", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
@@ -178,7 +175,7 @@
             </div>
         </div>
     </header>
-    {{if canAccess("/api/ai/chat", "POST") && !(isset(.isTemplate) && .isTemplate)}}
+{{if showAI}}
     <dialog id="wb-ai-draft" aria-labelledby="wb-ai-title" data-stream="/admin/ai/workbench/stream"
             data-error="{{t("wbAiRetry","无法生成或画布已变化，请重新生成")}}" data-wait="{{t("wbAiWait","正在生成页面…")}}">
         <h2 id="wb-ai-title" t="wbAiPage">AI 写页面</h2>
@@ -358,6 +355,6 @@
     {* 工作台前端已按功能拆分为 ES modules（core + methods/*），入口 index.js（docs/09 §3） *}
     {* 入口由服务端按运行模式给出：release = 单文件产物；开发态 = 未打包源码（断点可见原文件）。
        缺键时回退产物，避免在旧数据/夹具里渲染成空 src。 *}
-    <script type="module" :src='assetURL(textOr(.editorEntry ?? "", "/static/js/editor-app/bundle.min.js"))'></script>
+    <script type="module" :src='assetURL(textOr(.editorEntry, "/static/js/editor-app/bundle.min.js"))'></script>
 </body>
 </html>

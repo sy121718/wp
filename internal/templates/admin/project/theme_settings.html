@@ -19,11 +19,9 @@
     {{chosen := ""}}
     <select id="tsf-{{field}}" :name="field" class="form-select">
         <option value="" t="themeStructNone">（未绑定）</option>
-        {{if isset(options)}}
-            {{range _, o := options}}
-                {{if o.Selected}}{{chosen = o.ID}}{{end}}
-                <option :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
-            {{end}}
+        {{range _, o := options}}
+            {{if o.Selected}}{{chosen = o.ID}}{{end}}
+            <option :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
         {{end}}
     </select>
     <div class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
@@ -62,9 +60,9 @@
         </div>
     </header>
 
-    {{if isset(.ContrastWarnings)}}<div x-if="len(.ContrastWarnings) > 0" class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
+    <div x-if="len(.ContrastWarnings) > 0" class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
         <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{w.RatioText}}:1 &lt; {{w.TargetText}}:1</p>
-    </div>{{end}}
+    </div>
     <section class="card card-body theme-preview-card" data-theme-preview-card t:aria-label="thmPrevAria|主题实时预览（仅作用于预览区）">
         <div class="theme-preview-head">
             <strong class="card-title" t="thmPrevTitle">实时预览</strong>
@@ -100,7 +98,7 @@
                保存一次就把「跟随内置默认」写成黑色；文本框留空才真的等于跟随默认。
                取色入口由基座控件补上（js/ui/colorfield.js，data-color-field）：文本框旁一个色块，
                点开系统取色器、结果写回文本框；留空时色块显示「未设置」。 *}
-            {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
+            {{values := .Values ?? map()}}
             {{yield themeFields(values=values, workbench=false)}}
 
             <details class="section-fold" open>
@@ -109,12 +107,12 @@
                     <span class="fold-note" t="thmFontsHint">上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。</span>
                 </summary>
                 <div class="fold-body stack" data-font-list>
-                    {{if isset(.CustomFonts)}}<div x-for="cf in .CustomFonts" class="form-row" data-font-row>
+                    <div x-for="cf in .CustomFonts" class="form-row" data-font-row>
                         <div class="form-field"><label class="form-label" t="thmFontFam">字体名</label><input type="text" name="customFontFamily" class="form-input" :value="cf.Family" spellcheck="false"></div>
                         <div class="form-field"><label class="form-label" t="thmFontUrl">字体 .woff2 地址</label><input type="text" name="customFontURL" class="form-input" :value="cf.URL" spellcheck="false"></div>
                         <div class="form-field"><label class="form-label" t="thmFontWt">字重</label><input type="text" name="customFontWeight" class="form-input" :value="cf.Weight" placeholder="400"></div>
                         <div class="form-field"><label class="form-label" t="thmFontSty">字形</label><input type="text" name="customFontStyle" class="form-input" :value="cf.Style" placeholder="normal"></div>
-                    </div>{{end}}
+                    </div>
                     <div class="form-row" data-font-row>
                         <div class="form-field"><label class="form-label" t="thmFontFam">字体名</label><input type="text" name="customFontFamily" class="form-input" value="" spellcheck="false"></div>
                         <div class="form-field"><label class="form-label" t="thmFontUrl">字体 .woff2 地址</label><input type="text" name="customFontURL" class="form-input" value="" placeholder="/storage/xxx.woff2" spellcheck="false"></div>
@@ -124,7 +122,7 @@
                 </div>
             </details>
             <input type="hidden" name="customFontsFields" value="1">
-            {{if isset(.MobileToolbarBuiltins)}}
+            {{if .MobileToolbarBuiltins}}
             <details class="section-fold" open>
                 <summary>
                     <span class="fold-title" t="thmMbMenuFold">移动端底部栏菜单与自定义项</span>
@@ -151,8 +149,6 @@
                             <button type="button" class="btn btn-sm btn-secondary" data-mb-custom-add t="thmMbCustomAdd">+ 添加自定义菜单</button>
                         </div>
                         <div class="stack" data-mb-custom-list>
-                            {{if isset(.MobileToolbarCustom)}}
-                            {{iconOpts := .MobileToolbarIconOptions}}
                             <div x-for="ci in .MobileToolbarCustom" class="form-row" data-mb-custom-row>
                                 <div class="form-field">
                                     <label class="form-label" t="thmMbColLabel">按钮名称</label>
@@ -165,9 +161,7 @@
                                 <div class="form-field">
                                     <label class="form-label" t="thmMbColIcon">按钮图标</label>
                                     <select name="mobileToolbarCustomIcon" class="form-select" :value="ci.Icon">
-                                        {{if iconOpts}}
-                                        <option x-for="ico in iconOpts" :value="ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
-                                        {{end}}
+                                        <option x-for="ico in .MobileToolbarIconOptions" :value="ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
                                     </select>
                                 </div>
                                 <div class="form-field">
@@ -175,7 +169,6 @@
                                     <button type="button" class="btn btn-sm btn-ghost" data-mb-custom-del t="thmMbCustomDel">移除</button>
                                 </div>
                             </div>
-                            {{end}}
                         </div>
                         <template data-mb-custom-tpl>
                             <div class="form-row" data-mb-custom-row>
@@ -190,9 +183,7 @@
                                 <div class="form-field">
                                     <label class="form-label" t="thmMbColIcon">按钮图标</label>
                                     <select name="mobileToolbarCustomIcon" class="form-select">
-                                        {{if isset(.MobileToolbarIconOptions)}}
                                         <option x-for="ico in .MobileToolbarIconOptions" :value="ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
-                                        {{end}}
                                     </select>
                                 </div>
                                 <div class="form-field">
@@ -231,12 +222,10 @@
             {* 哨兵域与槽位回传域**留在 <details> 之外**：`<details>` 收起不影响表单提交（只有 disabled 才排除字段）。 *}
             <input type="hidden" name="structureTemplateFields" value="1">
             {* 其余槽位的模板绑定仍原样回传，跳过已由具名字段接管的 announcement 与 popup。 *}
-            {{if isset(.SlotTemplates)}}
-              {{range slot, id := .SlotTemplates}}{{if slot != "announcement" && slot != "popup"}}
-            <input type="hidden" name="slotTemplateSlot" :value="slot">
-            <input type="hidden" name="slotTemplateID" :value="id">
-              {{end}}{{end}}
-            {{end}}
+            {{range slot, id := .SlotTemplates}}{{if slot != "announcement" && slot != "popup"}}
+                <input type="hidden" name="slotTemplateSlot" :value="slot">
+                <input type="hidden" name="slotTemplateID" :value="id">
+            {{end}}{{end}}
 
             <div x-if="canUpdateTheme" class="form-inline theme-actions">
                 <button type="submit" class="btn btn-primary" t="themeSave">保存并应用到该主题页面</button>
@@ -261,7 +250,7 @@
                     <label class="form-label" for="theme-copy-source" t="thmCopy">从其他工程复制主题</label>
                     <select id="theme-copy-source" name="sourceId" class="form-select">
                         <option value="" t="thmCopyPick">选择源主题</option>
-                        {{if isset(.CopySources)}}<option x-for="src in .CopySources" :value="src.ThemeID">{{src.ProjectName}} · {{src.ThemeName}}</option>{{end}}
+                        <option x-for="src in .CopySources" :value="src.ThemeID">{{src.ProjectName}} · {{src.ThemeName}}</option>
                     </select>
                     <input type="text" name="name" class="form-input" t:placeholder="thmCopyName|新主题名称（可留空沿用）" maxlength="100">
                     <p class="form-hint" data-write-status role="status" hidden></p>

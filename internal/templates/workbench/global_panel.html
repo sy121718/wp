@@ -36,35 +36,33 @@
         <span class="wb-field-hint" data-wb-theme-compare>{{ t("wbThemeDiff", "已修改 {count} 项", map("count", 0)) }}</span>
     </div>
     <div class="stack" data-wb-theme-warnings role="status" aria-live="polite">
-        {{if isset(.ContrastWarnings)}}{{range _, w := .ContrastWarnings}}
+        {{range _, w := .ContrastWarnings}}
         <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{w.RatioText}}:1 &lt; {{w.TargetText}}:1</p>
-        {{end}}{{end}}
+        {{end}}
     </div>
     {* 本面板不渲染的结构模板绑定原样带回：保存是整份主题设置，
        缺键等于「本页未编辑」会被零值覆盖，改个颜色就把页眉/页脚/公告条解绑了。
        不传 structureTemplateFields=1 哨兵（只保留非空项或平行数组，空值不主动解绑）。 *}
     {{if .HeaderTemplateID}}<input type="hidden" name="headerTemplateId" value="{{.HeaderTemplateID}}">{{end}}
     {{if .FooterTemplateID}}<input type="hidden" name="footerTemplateId" value="{{.FooterTemplateID}}">{{end}}
-    {{if isset(.SlotTemplates)}}
-      {{range slot, id := .SlotTemplates}}
-    <input type="hidden" name="slotTemplateSlot" value="{{slot}}">
-    <input type="hidden" name="slotTemplateID" value="{{id}}">
-      {{end}}
+    {{range slot, id := .SlotTemplates}}
+        <input type="hidden" name="slotTemplateSlot" value="{{slot}}">
+        <input type="hidden" name="slotTemplateID" value="{{id}}">
     {{end}}
-{{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
-{{yield themeFields(values=values, workbench=true)}}
+    {{values := .Values ?? map()}}
+    {{yield themeFields(values=values, workbench=true)}}
 
     <div class="wb-field" data-wb-fonts>
         <label>{{ t("thmFonts", "自托管字体") }}</label>
         <p class="form-hint">{{ t("thmFontsHint", "上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。") }}</p>
-        {{if isset(.CustomFonts)}}{{range _, cf := .CustomFonts}}
+        {{range _, cf := .CustomFonts}}
         <div class="action-row" data-wb-font-row>
             <input type="text" name="customFontFamily" value="{{cf.Family}}" placeholder="{{ t("thmFontFam", "字体名") }}">
             <input type="text" name="customFontURL" value="{{cf.URL}}" placeholder="{{ t("thmFontUrl", "字体 .woff2 地址") }}">
             <input type="text" name="customFontWeight" value="{{cf.Weight}}" placeholder="{{ t("thmFontWt", "字重") }}">
             <input type="text" name="customFontStyle" value="{{cf.Style}}" placeholder="{{ t("thmFontSty", "字形") }}">
         </div>
-        {{end}}{{end}}
+        {{end}}
         <div class="action-row" data-wb-font-row>
             <input type="text" name="customFontFamily" value="" placeholder="{{ t("thmFontFam", "字体名") }}">
             <input type="text" name="customFontURL" value="" placeholder="{{ t("thmFontUrl", "字体 .woff2 地址") }}">

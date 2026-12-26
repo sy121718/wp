@@ -1,6 +1,6 @@
 {* 编辑器脚本与应用宿主共用当前编辑语种的已命中译文。未命中保留调用方的上下文兜底。 *}
 <template id="wb-editor-texts">
-{{dictLang := lang}}{{if isset(.editorLang) && .editorLang != ""}}{{dictLang = .editorLang}}{{end}}
+{{dictLang := textOr(.editorLang, lang)}}
 {{t := tFor(dictLang)}}
 {{range _, key := slice(
     "pageHeadingLink", "ufRetry", "wbCanvasPage", "wbCat001", "wbCat002", "wbCat003",

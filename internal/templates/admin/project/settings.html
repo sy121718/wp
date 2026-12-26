@@ -31,7 +31,7 @@
         </div>
     </section>
     {{else}}
-    {{hasSwitcher := len(.Projects ?? slice()) > 1}}
+    {{hasSwitcher := len(.Projects) > 1}}
     <header x-if="hasSwitcher || canCreateProject" class="page-head">
         <div class="page-actions">
             <form x-if="hasSwitcher" class="page-context" method="get" action="/admin/settings">
@@ -65,7 +65,7 @@
                 <div class="field-label-row"><span t="cfgDomain">绑定域名</span></div>
                 <input type="hidden" name="domain" :value='.Domain ?? ""'>
                 <div class="sites-domain-link-box">
-                    <span class="text-mute">{{if (.Domain ?? false)}}<code>{{.Domain}}</code> · {{end}}{{ t("cfgDomMoved", "多站点域名与证书在「站点管理」统一维护") }}</span>
+                    <span class="text-mute">{{if .Domain}}<code>{{.Domain}}</code> · {{end}}{{ t("cfgDomMoved", "多站点域名与证书在「站点管理」统一维护") }}</span>
                     <a class="btn btn-sm" href="{{queryURL("/admin/sites", "projectId", .Selected)}}" t="cfgGoSites">管理域名</a>
                 </div>
             </div>
@@ -197,12 +197,12 @@
             <span class="fold-note" t="cfgLocalesNote">站点语言清单与访问路径方案</span>
         </summary>
         <div class="fold-body">
-        {{if isset(.LocaleError)}}{{if .LocaleError}}
+        {{if .LocaleError}}
         <div x-alert tone="warning" live="assertive"><p>{{ t(.LocaleError, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符") }}</p></div>
-        {{end}}{{end}}
-        {{if isset(.LangURLOffWarning)}}{{if .LangURLOffWarning}}
+        {{end}}
+        {{if .LangURLOffWarning}}
         <div x-alert tone="warning" live="assertive"><p t="langUrlOffWarn">当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存</p></div>
-        {{end}}{{end}}
+        {{end}}
         <form id="locale-form" data-write method="post" :action='sprintf("/admin/settings/locales/save?project=%s", .Selected)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value=".Selected">
@@ -217,7 +217,7 @@
                 <button type="submit" class="btn btn-sm" formnovalidate formaction="/admin/settings/locales/rows" name="action" value="add" data-write-target="#locale-rows" data-write-swap="innerHTML" t="cfgAddLocale">添加语言</button>
             </div>
             {{end}}
-            {{if isset(.LangURLMode)}}
+            {{if .LangURLMode}}
             <div class="locale-add">
                 <label class="field-label-row" for="lang-url-mode" t="cfgLangModeLbl">多语言访问路径方案</label>
                 <select id="lang-url-mode" name="langURLMode" class="form-select" :value=".LangURLMode">
@@ -231,16 +231,16 @@
    与 project_locales.lang 同口径（完整语言码）。此前这里是 12 条硬编码 option ——
    它既漏掉已收录的语言，也会在新增语言后继续显示旧清单（「已收录语言」的提示来源
    与实际收录集合必须同一处）。*}
-{{if isset(.LangOptions)}}<datalist id="sky-locale-options">
+<datalist x-if=".LangOptions" id="sky-locale-options">
     <option x-for="o in .LangOptions" :value="o.Code">{{o.Label}}</option>
-</datalist>{{end}}
-            {{if isset(.LocaleImpactTotal)}}{{if .LocaleImpactTotal > 0}}
+</datalist>
+            {{if (.LocaleImpactTotal ?? 0) > 0}}
             <div x-alert tone="warning" live="assertive"><p>{{ sprintf(t("cfgRetireWarn", "当前站点有 %s 条已激活路径；禁用对应语言会下线这些 URL 并撤回发布产物，需勾选下方确认框后提交。"), .LocaleImpactTotal) }}</p></div>
             <label class="locale-flag">
                 <input type="checkbox" name="confirmRetire" value="true">
                 {{ t("cfgConfirmRet", "确认下线被禁用语言的已激活路径") }}
             </label>
-            {{end}}{{end}}
+            {{end}}
             <span class="field-label-row">{{ t("cfgLocaleRules", "清单规则") }}
                             </span>
             {{if canUpdateProject}}<button type="submit" class="btn btn-primary" t="cfgSaveLocales">保存语言清单</button>{{end}}

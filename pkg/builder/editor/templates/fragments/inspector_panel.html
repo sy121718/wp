@@ -2,9 +2,9 @@
 {* editor/inspector_panel.html — 检查器面板片段（通用控件结构）。
    字段事实由 pkg/builder/editor 的检查器构建；文案写 key 与兜底，由请求作用域 t() 取词。 *}
 {{import "inspector_options.html"}}
-{{if !isset(.NodeID) || .NodeID == ""}}
+{{if !.NodeID}}
 <p class="wb-empty">{{ t("wbInspectorNil", "在画布或大纲树中选择组件") }}</p>
-{{else if isset(.L10nEnabled) && .L10nEnabled}}
+{{else if .L10nEnabled}}
 {* 非主语言：检查器只解锁可本地化槽位。卡片结构与翻译中心共用同一片段，
    保存/审核/清空都走 /api/translations/save，与翻译中心同一套写入服务。 *}
 <div id="l10n-slots">{{include "/admin/l10n/components/slot_list.html" .}}</div>
