@@ -12,8 +12,8 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
-                <select x-filter-field sr-only t:label="payProject|工程" class="form-select" id="whov-project" name="project" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                <select x-filter-field sr-only t:label="payProject|工程" class="form-select" id="whov-project" name="project" data-auto-submit :value="selectedProject">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
         </div>

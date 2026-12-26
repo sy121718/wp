@@ -15,16 +15,16 @@
         <div class="page-actions">
             <form x-if="len(.Projects) > 1 || hasSites" class="page-context" method="get" action="/admin/traffic/indexing">
                 {{if len(.Projects) > 1}}
-                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="index-project" name="project">
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == sel">{{p.Name}}</option>
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="index-project" name="project" :value="sel">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
                 {{if hasSites}}
-                <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="index-site" name="siteId">
-                    <option value="" :selected='selectedSiteID == ""' t="siteFilterAll">全部站点</option>
-                    <option x-for="s in .Sites" :value="s.ID" :selected="s.ID == selectedSiteID">{{s.Name}} ({{s.Code}})</option>
+                <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="index-site" name="siteId" :value="selectedSiteID">
+                    <option value="" t="siteFilterAll">全部站点</option>
+                    <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                 </select>
                 {{end}}
                 <button class="btn" type="submit" t="trfApply">查看</button>

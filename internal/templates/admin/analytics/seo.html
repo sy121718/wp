@@ -12,8 +12,8 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/seo">
-                <select x-filter-field sr-only t:label="seoLabelProject|站点" id="seo-project" name="project" class="form-select" data-auto-submit>
-                    <option x-for="project in .Projects" :value="project.ID" :selected="project.ID == selectedProject">{{project.Name}}</option>
+                <select x-filter-field sr-only t:label="seoLabelProject|站点" id="seo-project" name="project" class="form-select" data-auto-submit :value="selectedProject">
+                    <option x-for="project in .Projects" :value="project.ID">{{project.Name}}</option>
                 </select>
             </form>
         </div>
