@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/database"
 	"go_wp/pkg/pagination"
 	"strings"
 	"time"
@@ -100,7 +101,10 @@ func (m *CouponModel) DB(ctx context.Context) *gorm.DB {
 }
 
 func (m *CouponModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *CouponModel) Create(ctx context.Context, e *CouponEntity) (err error) {

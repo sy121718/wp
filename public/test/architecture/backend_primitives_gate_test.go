@@ -229,6 +229,73 @@ func TestBackendPrimitivesGate(t *testing.T) {
 	})
 }
 
+// rawTxAllowlist 仅登记确实无法改用 database.WithTx 的存量例外：
+// - 需传自定义 *sql.TxOptions 的事务
+// - 事务内按工程循环切换 rls.ScopeTx 的跨工程批量聚合
+// - 本轮并行未提交文件（禁止触碰）
+var rawTxAllowlist = map[string]string{
+	"internal/module/admin/model/rule_model.go":               "需传 *sql.TxOptions",
+	"internal/module/ai/model/ai_session_model.go":            "需传 *sql.TxOptions",
+	"internal/module/build/model/build_model.go":              "跨工程循环切换 rls.ScopeTx",
+	"internal/module/order/model/coupon_model.go":             "跨工程循环切换 rls.ScopeTx",
+	"internal/module/presentation/model/presentation_model.go": "跨工程循环切换 rls.ScopeTx",
+	"internal/module/presentation/model/site_form_model.go":   "跨工程循环切换 rls.ScopeTx",
+	"internal/module/product/model/product_ref_batch_model.go": "跨工程循环切换 rls.ScopeTx",
+	"internal/module/product/model/product_ref_scan_model.go":  "跨工程循环切换 rls.ScopeTx",
+	"internal/module/product/model/product_related_scope_model.go": "跨工程循环切换 rls.ScopeTx",
+	"internal/module/ai/service/ai_pending_action.go":         "并行未提交文件",
+	"internal/module/page/model/page_model.go":                "并行未提交文件",
+	"internal/module/skill/service/skill_service.go":          "并行未提交文件",
+}
+
+func scanRawGormTransaction(fset *token.FileSet, file *ast.File) []primitiveGateHit {
+	var hits []primitiveGateHit
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "Transaction" {
+			return true
+		}
+		if isCallToMethod(sel.X, "WithContext") {
+			hits = append(hits, primitiveGateHit{
+				line: fset.Position(call.Pos()).Line,
+				msg:  "禁止绕过 database.WithTx 直接调用 WithContext(...).Transaction(...)",
+			})
+		}
+		return true
+	})
+	return hits
+}
+
+func TestNoRawModelOrServiceTransaction(t *testing.T) {
+	root := repoRoot(t)
+	seen := map[string]bool{}
+	walkNonTestGo(t, filepath.Join(root, "internal/module"), func(rel string, fset *token.FileSet, file *ast.File) {
+		if !strings.Contains(rel, "/model/") && !strings.Contains(rel, "/service/") {
+			return
+		}
+		hits := scanRawGormTransaction(fset, file)
+		if len(hits) == 0 {
+			return
+		}
+		seen[rel] = true
+		if _, ok := rawTxAllowlist[rel]; ok {
+			return
+		}
+		for _, h := range hits {
+			t.Errorf("%s:%d：%s", rel, h.line, h.msg)
+		}
+	})
+	for rel := range rawTxAllowlist {
+		if !seen[rel] {
+			t.Errorf("rawTxAllowlist 中的 %s 已不再直调 WithContext(...).Transaction，请删除该豁免", rel)
+		}
+	}
+}
+
 func TestBackendPrimitivesGateProbes(t *testing.T) {
 	fset := token.NewFileSet()
 	srcBcrypt := `package p; import bc "golang.org/x/crypto/bcrypt"; func f() {

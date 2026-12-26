@@ -543,8 +543,8 @@ func (m *Model) LatestBuildJob(ctx context.Context, kind, projectID, spaceID str
 	return &row, nil
 }
 
-// EnqueueSpaceBuildTx 在工程作用域事务内校验空间存在并执行调用方传入的事务入队回调。
-func (m *Model) EnqueueSpaceBuildTx(ctx context.Context, projectID, spaceID string, enqueue func(tx *gorm.DB) error) (bool, error) {
+// EnqueueSpaceBuildInScope 在工程作用域事务内校验空间存在并执行调用方传入的事务入队回调。
+func (m *Model) EnqueueSpaceBuildInScope(ctx context.Context, projectID, spaceID string, enqueue func(tx *gorm.DB) error) (bool, error) {
 	var exists bool
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		var sp EmbeddingSpace

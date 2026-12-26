@@ -2,6 +2,7 @@ package mediamodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"time"
 
 	"gorm.io/gorm"
@@ -38,7 +39,10 @@ func (m *FileCategoryModel) catDB(ctx context.Context) *gorm.DB {
 }
 
 func (m *FileCategoryModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // LockTreeTx 在事务内获取文件分类树的咨询锁，串行化并发创建/改父级/删除，防止成环或重名竞争。

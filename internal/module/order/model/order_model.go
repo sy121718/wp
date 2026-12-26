@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"strings"
@@ -160,7 +161,10 @@ func (m *OrderModel) DB(ctx context.Context) *gorm.DB {
 }
 
 func (m *OrderModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func ensureOrderJSONDefaults(e *OrderEntity) {
@@ -381,19 +385,6 @@ func (m *OrderModel) UpdateFields(ctx context.Context, projectID string, id uint
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&OrderEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(fields).Error
 	})
-}
-
-func (m *OrderModel) UpdateFieldsTx(ctx context.Context, tx *gorm.DB, projectID string, id uint64, fields map[string]any) (err error) {
-	if strings.TrimSpace(projectID) != "" {
-		if serr := rls.ScopeTx(tx, projectID); serr != nil {
-			return serr
-		}
-	}
-	q := tx.WithContext(ctx).Model(&OrderEntity{}).Where("id = ?", id)
-	if strings.TrimSpace(projectID) != "" {
-		q = q.Where("project_id = ?", projectID)
-	}
-	return q.Updates(fields).Error
 }
 
 var ErrProjectRequired = errors.New("order: 需要显式工程作用域")

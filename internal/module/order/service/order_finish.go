@@ -98,7 +98,7 @@ func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.
 	if note := strings.TrimSpace(req.Remark); note != "" {
 		fields["remark"] = orAppendRemark(e.Remark, note)
 	}
-	if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
+	if uerr := s.orders.PatchTx(ctx, tx, pid, e.ID, fields); uerr != nil {
 		return uerr
 	}
 	return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{

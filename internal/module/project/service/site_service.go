@@ -46,12 +46,23 @@ func NewSiteService(db *gorm.DB, registry *HostRegistry) *SiteService {
 	}
 }
 
-func (s *SiteService) SetReloadHook(fn func(ctx context.Context) error) {
-	s.onReload = fn
+// SiteLinkDeps 是 SiteService 的晚接回调依赖；nil 字段不覆盖既有接线。
+type SiteLinkDeps struct {
+	ReloadHook          func(ctx context.Context) error
+	OnAppearanceChanged func(ctx context.Context, projectID, siteID string) error
 }
 
-func (s *SiteService) SetOnAppearanceChanged(fn func(ctx context.Context, projectID, siteID string) error) {
-	s.onAppearanceChanged = fn
+// Link 接齐站点服务的晚接回调端口。
+func (s *SiteService) Link(d SiteLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.ReloadHook != nil {
+		s.onReload = d.ReloadHook
+	}
+	if d.OnAppearanceChanged != nil {
+		s.onAppearanceChanged = d.OnAppearanceChanged
+	}
 }
 
 func (s *SiteService) HostRegistry() *HostRegistry {
@@ -243,80 +254,68 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 }
 
 func (s *SiteService) GetSite(ctx context.Context, projectID, siteID string) (*projectdto.SiteResp, error) {
-	var resp *projectdto.SiteResp
-	err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (*projectdto.SiteResp, error) {
 		txCtx := tx.Statement.Context
 		e, err := s.sites.GetSiteByID(txCtx, projectID, siteID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return enums.Err(enums.ErrNotFound)
+				return nil, enums.Err(enums.ErrNotFound)
 			}
-			return err
+			return nil, err
 		}
 		domains, err := s.listDomainsWithClaims(txCtx, projectID, siteID)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		resp = toSiteResp(e, domains)
-		return nil
+		return toSiteResp(e, domains), nil
 	})
-	return resp, err
 }
 
 func (s *SiteService) GetDefaultSite(ctx context.Context, projectID string) (*projectdto.SiteResp, error) {
-	var resp *projectdto.SiteResp
-	err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (*projectdto.SiteResp, error) {
 		txCtx := tx.Statement.Context
 		e, err := s.sites.GetDefaultSite(txCtx, projectID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return enums.Err(enums.ErrNotFound)
+				return nil, enums.Err(enums.ErrNotFound)
 			}
-			return err
+			return nil, err
 		}
 		domains, err := s.listDomainsWithClaims(txCtx, projectID, e.ID)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		resp = toSiteResp(e, domains)
-		return nil
+		return toSiteResp(e, domains), nil
 	})
-	return resp, err
 }
 
 func (s *SiteService) ListSites(ctx context.Context, projectID string) ([]projectdto.SiteResp, error) {
-	var out []projectdto.SiteResp
-	err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]projectdto.SiteResp, error) {
 		txCtx := tx.Statement.Context
 		list, err := s.sites.ListSitesByProject(txCtx, projectID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		allDomains, err := s.listDomainsWithClaims(txCtx, projectID, "")
 		if err != nil {
-			return err
+			return nil, err
 		}
 		bySite := make(map[string][]projectdto.SiteDomainResp, len(list))
 		for _, d := range allDomains {
 			bySite[d.SiteID] = append(bySite[d.SiteID], d)
 		}
-		out = make([]projectdto.SiteResp, 0, len(list))
+		out := make([]projectdto.SiteResp, 0, len(list))
 		for i := range list {
 			out = append(out, *toSiteResp(&list[i], bySite[list[i].ID]))
 		}
-		return nil
+		return out, nil
 	})
-	return out, err
 }
 
 func (s *SiteService) ListSiteDomains(ctx context.Context, projectID, siteID string) ([]projectdto.SiteDomainResp, error) {
-	var out []projectdto.SiteDomainResp
-	err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
-		var err error
-		out, err = s.listDomainsWithClaims(tx.Statement.Context, projectID, siteID)
-		return err
+	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]projectdto.SiteDomainResp, error) {
+		return s.listDomainsWithClaims(tx.Statement.Context, projectID, siteID)
 	})
-	return out, err
 }
 
 func (s *SiteService) listDomainsWithClaims(ctx context.Context, projectID, siteID string) ([]projectdto.SiteDomainResp, error) {
@@ -745,35 +744,38 @@ func (s *SiteService) VerifyDomainDNS(
 	if err != nil {
 		return projectenums.Err(projectenums.ErrDomainName)
 	}
-	var expectedToken string
-	var claimRevision int64
-	err = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+	type domainClaimInfo struct {
+		expectedToken string
+		claimRevision int64
+	}
+	info, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (domainClaimInfo, error) {
 		txCtx := tx.Statement.Context
 		domains, derr := s.sites.ListSiteDomainsWithClaims(txCtx, projectID, siteID)
 		if derr != nil {
-			return derr
+			return domainClaimInfo{}, derr
 		}
+		var rev int64
 		found := false
 		for _, d := range domains {
 			if d.Domain == domain {
 				found = true
-				claimRevision = d.ClaimRevision
+				rev = d.ClaimRevision
 				break
 			}
 		}
 		if !found {
-			return enums.Err(enums.ErrNotFound)
+			return domainClaimInfo{}, enums.Err(enums.ErrNotFound)
 		}
 		claim, cerr := s.sites.GetDomainClaim(txCtx, domain)
 		if cerr != nil {
-			return cerr
+			return domainClaimInfo{}, cerr
 		}
-		if claim.ClaimRevision != claimRevision {
-			return projectenums.Err(projectenums.ErrDomainStale)
+		if claim.ClaimRevision != rev {
+			return domainClaimInfo{}, projectenums.Err(projectenums.ErrDomainStale)
 		}
-		expectedToken = claim.VerifyToken
-		return nil
+		return domainClaimInfo{expectedToken: claim.VerifyToken, claimRevision: rev}, nil
 	})
+	expectedToken, claimRevision := info.expectedToken, info.claimRevision
 	if err != nil {
 		return err
 	}
@@ -784,8 +786,8 @@ func (s *SiteService) VerifyDomainDNS(
 	records, terr := lookupTXT(ctx, challengeHost)
 	if terr != nil {
 		now := time.Now().UTC()
-		if uerr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-			return s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "DNS TXT 查询失败", now)
+		if _, uerr := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
+			return struct{}{}, s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "DNS TXT 查询失败", now)
 		}); uerr != nil {
 			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 查询失败重试状态失败")
 		}
@@ -800,8 +802,8 @@ func (s *SiteService) VerifyDomainDNS(
 	}
 	if !matched {
 		now := time.Now().UTC()
-		if uerr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-			return s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "TXT 记录值不匹配", now)
+		if _, uerr := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
+			return struct{}{}, s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "TXT 记录值不匹配", now)
 		}); uerr != nil {
 			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 不匹配重试状态失败")
 		}

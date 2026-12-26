@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"slices"
 	"strings"
@@ -151,7 +152,10 @@ func (m *Model) DBVersion(ctx context.Context) *gorm.DB {
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *Model) Create(ctx context.Context, e *TemplateEntity) error {

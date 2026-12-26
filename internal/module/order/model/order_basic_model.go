@@ -29,12 +29,21 @@ func (m *OrderModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, projectID s
 	return tx.WithContext(ctx).Model(&OrderEntity{}).CreateInBatches(rows, 100).Error
 }
 
-// PatchTx 在调用方事务内按白名单字段映射增量更新单条订单。
+// PatchTx 在调用方事务内增量更新单条订单字段（带工程作用域校验）。
 func (m *OrderModel) PatchTx(ctx context.Context, tx *gorm.DB, projectID string, id uint64, updates map[string]any) error {
 	if len(updates) == 0 {
 		return nil
 	}
-	return m.UpdateFieldsTx(ctx, tx, projectID, id, updates)
+	if strings.TrimSpace(projectID) != "" {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+	}
+	q := tx.WithContext(ctx).Model(&OrderEntity{}).Where("id = ?", id)
+	if strings.TrimSpace(projectID) != "" {
+		q = q.Where("project_id = ?", projectID)
+	}
+	return q.Updates(updates).Error
 }
 
 // ReplaceTx 在调用方事务内覆盖更新订单实体行。

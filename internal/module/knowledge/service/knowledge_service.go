@@ -502,7 +502,7 @@ func (s *Service) EnqueueBuildSpace(ctx context.Context, projectID, spaceID stri
 	if err != nil || !available {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
 	}
-	exists, err := s.m.EnqueueSpaceBuildTx(ctx, projectID, spaceID, func(tx *gorm.DB) error {
+	exists, err := s.m.EnqueueSpaceBuildInScope(ctx, projectID, spaceID, func(tx *gorm.DB) error {
 		return queue.EnqueueTx(ctx, tx, TaskKnowledgeBuildSpace, BuildSpacePayload{
 			ProjectID: projectID,
 			SpaceID:   spaceID,

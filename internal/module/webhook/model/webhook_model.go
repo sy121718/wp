@@ -2,6 +2,7 @@ package webhookmodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"time"
 
 	"gorm.io/gorm"
@@ -77,7 +78,10 @@ func (m *WebhookModel) DeleteEndpoint(ctx context.Context, id uint64) error {
 }
 
 func (m *WebhookModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *WebhookModel) CreateDelivery(ctx context.Context, e *WebhookDeliveryEntity) error {

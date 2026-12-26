@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"go_wp/pkg/database"
 	"strconv"
 	"strings"
 	"time"
@@ -78,7 +79,10 @@ func (m *Model) ReceiptDB(ctx context.Context) *gorm.DB {
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *Model) ListActivePaths(ctx context.Context, projectID, siteID string) (paths []string, err error) {
@@ -307,8 +311,8 @@ func (m *Model) ClaimPendingReceipts(ctx context.Context, sourceType string, act
 	if limit <= 0 {
 		return nil, nil
 	}
-	list = make([]ReceiptEntity, 0, limit)
-	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	list, err = database.WithTx(ctx, m.db, func(tx *gorm.DB) ([]ReceiptEntity, error) {
+		rows := make([]ReceiptEntity, 0, limit)
 		q := tx.Model(&ReceiptEntity{}).Where("receipt_state = ?", ReceiptPending)
 		if s := strings.TrimSpace(sourceType); s != "" {
 			q = q.Where("source_type = ?", s)
@@ -316,8 +320,11 @@ func (m *Model) ClaimPendingReceipts(ctx context.Context, sourceType string, act
 		if len(actions) > 0 {
 			q = q.Where("action IN ?", actions)
 		}
-		return q.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
-			Order("create_time ASC").Limit(limit).Find(&list).Error
+		if qerr := q.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+			Order("create_time ASC").Limit(limit).Find(&rows).Error; qerr != nil {
+			return nil, qerr
+		}
+		return rows, nil
 	})
 	if err != nil {
 		return nil, err

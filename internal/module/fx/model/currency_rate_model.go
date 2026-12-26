@@ -2,6 +2,7 @@ package fxmodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"strings"
 	"time"
 
@@ -18,7 +19,10 @@ func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
 // 只有在本事务内已 SET LOCAL app.correction_id 时才可能成功 —— 这里改用「另插一条结果行」，
 // 保持追加语义。见 service：ResolvePending 不更新原行，而是追加 approved/ignored 行。
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // RateEntity 是 currency_rates 的一行（追加式历史）。

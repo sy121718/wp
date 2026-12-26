@@ -153,7 +153,7 @@ func (s *Service) shipOnce(ctx context.Context, args *shipOnceArgs, out **orderm
 		if shipment.CarrierID != nil {
 			fields["carrier_id"] = *shipment.CarrierID
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, projectID, e.ID, fields); uerr != nil {
+		if uerr := s.orders.PatchTx(ctx, tx, projectID, e.ID, fields); uerr != nil {
 			return uerr
 		}
 

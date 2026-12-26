@@ -77,7 +77,10 @@ func NewSiteModel(db *gorm.DB) *SiteModel {
 }
 
 func (m *SiteModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *SiteModel) CreateSiteTx(ctx context.Context, tx *gorm.DB, e *SiteEntity) error {

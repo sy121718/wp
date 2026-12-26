@@ -160,34 +160,36 @@ func (r DailyRunner) Control(ctx context.Context, uid int64, req *aidto.Schedule
 		return managerWriteResult(r.Tasks.assistant.m.DeleteSchedule(ctx, k, req.ID, req.Version))
 	}
 	var item *aimodel.Schedule
-	err = r.Tasks.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var err error
-		item, err = r.Tasks.model.LockScheduleTx(tx, k, req.ID, req.Version)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errManagerConflict
-		}
-		if err != nil {
-			return err
-		}
-		now := time.Now().UTC()
-		switch req.Action {
-		case "run":
-			return r.Tasks.claimScheduleTx(tx, item, now)
-		case "pause", "resume":
-			next := item.NextRun
-			if req.Action == "resume" && item.Frequency == "page_live" {
-				item.EventAfter, item.EventCursor, item.LastState = now, 0, "scheduled"
-				next = now
-			} else if req.Action == "resume" {
-				next, err = nextSchedule(item.NextRun.In(scheduleZone).Format("15:04"), item.Frequency, item.Weekday, now)
-				if err != nil {
-					return err
-				}
+	_, err = database.WithTx(ctx, r.Tasks.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			var err error
+			item, err = r.Tasks.model.LockScheduleTx(tx, k, req.ID, req.Version)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errManagerConflict
 			}
-			return managerWriteResult(r.Tasks.model.SetScheduleEnabledTx(tx, item, req.Action == "resume", next))
-		default:
-			return ErrInvalidParam
-		}
+			if err != nil {
+				return err
+			}
+			now := time.Now().UTC()
+			switch req.Action {
+			case "run":
+				return r.Tasks.claimScheduleTx(tx, item, now)
+			case "pause", "resume":
+				next := item.NextRun
+				if req.Action == "resume" && item.Frequency == "page_live" {
+					item.EventAfter, item.EventCursor, item.LastState = now, 0, "scheduled"
+					next = now
+				} else if req.Action == "resume" {
+					next, err = nextSchedule(item.NextRun.In(scheduleZone).Format("15:04"), item.Frequency, item.Weekday, now)
+					if err != nil {
+						return err
+					}
+				}
+				return managerWriteResult(r.Tasks.model.SetScheduleEnabledTx(tx, item, req.Action == "resume", next))
+			default:
+				return ErrInvalidParam
+			}
+		}()
 	})
 	if err != nil || req.Action != "run" {
 		return err
@@ -201,17 +203,19 @@ func (r DailyRunner) Run(ctx context.Context) error {
 		return err
 	}
 	var item *aimodel.Schedule
-	err := r.Tasks.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var err error
-		item, err = r.Tasks.model.DueScheduleTx(tx, now)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			item = nil
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		return r.Tasks.claimScheduleTx(tx, item, now)
+	_, err := database.WithTx(ctx, r.Tasks.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			var err error
+			item, err = r.Tasks.model.DueScheduleTx(tx, now)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				item = nil
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			return r.Tasks.claimScheduleTx(tx, item, now)
+		}()
 	})
 	if err != nil || item == nil {
 		return err
@@ -233,36 +237,39 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 		if manual && state == "denied" && runErr == nil {
 			runErr = enums.AuthError(enums.ErrPermissionDenied)
 		}
-		runErr = errors.Join(runErr, r.Tasks.model.DB().WithContext(end).Transaction(func(tx *gorm.DB) error {
-			if idle {
-				return managerWriteResult(r.Tasks.model.FinishIdleCheckTx(tx, item))
-			}
-			var taskID *string
-			if turn.ID != "" {
-				taskID = &turn.ID
-				ent, err := r.Tasks.model.GetForUpdateTx(tx, turn.ID)
-				if err != nil {
-					return err
+		_, joinErr := database.WithTx(end, r.Tasks.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+			return struct{}{}, func() error {
+				if idle {
+					return managerWriteResult(r.Tasks.model.FinishIdleCheckTx(tx, item))
 				}
-				switch {
-				case ent.ActiveRunID != turn.Run:
-					state = "interrupted"
-				case ent.Status != TaskStatusRunning:
-					state = ent.Status
-				default:
-					if err := r.Tasks.markTurnOutcomeTx(context.WithValue(end, turnKey{}, turn), tx, ent, item.OwnerID, state, summary); err != nil {
+				var taskID *string
+				if turn.ID != "" {
+					taskID = &turn.ID
+					ent, err := r.Tasks.model.GetForUpdateTx(tx, turn.ID)
+					if err != nil {
 						return err
 					}
-					state = ent.Status
+					switch {
+					case ent.ActiveRunID != turn.Run:
+						state = "interrupted"
+					case ent.Status != TaskStatusRunning:
+						state = ent.Status
+					default:
+						if err := r.Tasks.markTurnOutcomeTx(context.WithValue(end, turnKey{}, turn), tx, ent, item.OwnerID, state, summary); err != nil {
+							return err
+						}
+						state = ent.Status
+					}
 				}
-			}
-			// 处理结果和事件游标一起提交。失败、中断和失权不推进，也不自动重复扣费。
-			if state == TaskStatusCompleted && len(commits) > 0 {
-				last := commits[len(commits)-1]
-				item.EventAfter, item.EventCursor = last.CompletedAt, last.ID
-			}
-			return managerWriteResult(r.Tasks.model.FinishScheduleTx(tx, item, state, taskID, time.Now().UTC()))
-		}))
+				// 处理结果和事件游标一起提交。失败、中断和失权不推进，也不自动重复扣费。
+				if state == TaskStatusCompleted && len(commits) > 0 {
+					last := commits[len(commits)-1]
+					item.EventAfter, item.EventCursor = last.CompletedAt, last.ID
+				}
+				return managerWriteResult(r.Tasks.model.FinishScheduleTx(tx, item, state, taskID, time.Now().UTC()))
+			}()
+		})
+		runErr = errors.Join(runErr, joinErr)
 	}()
 	uid := item.OwnerID
 	if uid <= 0 || r.States == nil || r.Tasks.assistant == nil {

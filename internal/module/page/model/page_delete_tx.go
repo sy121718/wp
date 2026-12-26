@@ -3,6 +3,7 @@ package pagemodel
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/database"
 	"strings"
 
 	"gorm.io/gorm"
@@ -17,7 +18,10 @@ func (m *Model) TransactionAny(ctx context.Context, fn func(tx *gorm.DB) error) 
 	if fn == nil {
 		return errors.New("page: 批量删除事务必须给出回调")
 	}
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // ScopeTx 在调用方事务内切换工程作用域；RLS 会话变量是事务级的，可多次覆盖。

@@ -3,6 +3,7 @@ package adminmodel
 import (
 	"context"
 	"database/sql"
+	"go_wp/pkg/database"
 	"time"
 
 	"gorm.io/gorm"
@@ -89,7 +90,10 @@ func (m *SysRuleModel) DeleteByIDs(ctx context.Context, ids []uint64) (int64, er
 }
 
 func (m *SysRuleModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *SysRuleModel) LockByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) ([]SysRuleEntity, error) {

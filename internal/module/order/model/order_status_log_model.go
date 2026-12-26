@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"time"
 
 	"gorm.io/gorm"
@@ -30,7 +31,10 @@ func (m *OrderStatusLogModel) DB(ctx context.Context) *gorm.DB {
 }
 
 func (m *OrderStatusLogModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *OrderStatusLogModel) CreateTx(ctx context.Context, tx *gorm.DB, e *OrderStatusLogEntity) (err error) {

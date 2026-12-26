@@ -3,6 +3,7 @@ package blueprintmodel
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/database"
 	"strings"
 	"time"
 
@@ -64,7 +65,10 @@ func (m *Model) DBVersion(ctx context.Context) *gorm.DB {
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // TransactionScoped 在工程 RLS 作用域内执行事务；projectID 为空时仅运行普通事务（只可见公共蓝图）。

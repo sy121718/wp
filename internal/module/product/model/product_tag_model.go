@@ -2,6 +2,7 @@ package productmodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"time"
 
@@ -36,7 +37,10 @@ func (m *Model) TagDB(ctx context.Context) *gorm.DB {
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *Model) GetTag(ctx context.Context, id, projectID string) (e *ProductTagEntity, err error) {

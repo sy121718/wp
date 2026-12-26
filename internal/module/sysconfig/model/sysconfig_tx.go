@@ -2,6 +2,7 @@ package sysconfigmodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -22,7 +23,10 @@ func (m *Model) EnsureGroup(ctx context.Context, groupKey, groupName, remark str
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *Model) UpdateDataWithVersionTx(tx *gorm.DB, groupKey string, version int64, data JSONMap, updateBy int64) (int64, error) {

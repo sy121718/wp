@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"slices"
 	"strings"
@@ -130,7 +131,10 @@ func (m *Model) DependencyDB(ctx context.Context) *gorm.DB {
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 var ErrCommitUncertain = errors.New("presentation: 事务提交结果不明")

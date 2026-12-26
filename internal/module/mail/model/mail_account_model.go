@@ -6,6 +6,7 @@ import (
 	"database/sql/driver"
 	"encoding/hex"
 	"errors"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 
 	"strings"
@@ -172,7 +173,10 @@ func (m *MailModel) txOr(ctx context.Context, tx *gorm.DB) *gorm.DB {
 }
 
 func (m *MailModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // TryCreateDefaultAccount 以唯一索引为准，暂停的默认账号仍占有默认位置。

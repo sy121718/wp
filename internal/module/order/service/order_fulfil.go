@@ -186,7 +186,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 		fields := map[string]any{
 			"status": next, "update_time": now,
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
+		if uerr := s.orders.PatchTx(ctx, tx, pid, e.ID, fields); uerr != nil {
 			return uerr
 		}
 		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
@@ -275,7 +275,7 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		if next == ordermodel.OrderStatusShipped {
 			fields["shipped_at"] = now
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, projectID, e.ID, fields); uerr != nil {
+		if uerr := s.orders.PatchTx(ctx, tx, projectID, e.ID, fields); uerr != nil {
 			return uerr
 		}
 		if cerr := s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
@@ -361,7 +361,7 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 			return ferr
 		}
 		remark := "退款（不退货）：" + req.Reason
-		return s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, map[string]any{
+		return s.orders.PatchTx(ctx, tx, pid, e.ID, map[string]any{
 			"remark": orAppendRemark(e.Remark, remark), "update_time": now,
 		})
 	})

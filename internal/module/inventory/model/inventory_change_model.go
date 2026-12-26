@@ -2,6 +2,7 @@ package inventorymodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"strings"
 	"time"
 
@@ -132,7 +133,10 @@ type ReasonFilter struct {
 }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *Model) ListStocksByVariantsTx(ctx context.Context, tx *gorm.DB, variantIDs []string, projectID string) (list []*StockEntity, err error) {

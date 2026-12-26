@@ -861,7 +861,7 @@ func (s *Service) completeReturnTx(ctx context.Context, tx *gorm.DB, order *orde
 		return false, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	if original && current.OriginalRefundRef != "" {
-		if err := s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, map[string]any{"original_refund_ref": ""}); err != nil {
+		if err := s.orders.PatchTx(ctx, tx, e.ProjectID, e.OrderID, map[string]any{"original_refund_ref": ""}); err != nil {
 			return false, err
 		}
 	}

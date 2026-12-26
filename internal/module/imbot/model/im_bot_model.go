@@ -3,6 +3,7 @@ package imbotmodel
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/database"
 	"strings"
 	"time"
 
@@ -38,7 +39,10 @@ func (m *BotModel) InTx(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	if m == nil || m.db == nil {
 		return errors.New("imbot: db unavailable")
 	}
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *BotModel) List(ctx context.Context) ([]*BotEntity, error) {

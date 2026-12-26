@@ -58,7 +58,10 @@ func (m *AttachmentModel) attrDB(ctx context.Context) *gorm.DB {
 }
 
 func (m *AttachmentModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func (m *AttachmentModel) Create(ctx context.Context, e *AttachmentEntity) error {

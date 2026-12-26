@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"go_wp/pkg/database"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -87,7 +88,8 @@ func (m *AgentModel) RecordTimeout(ctx context.Context, adminUserID uint64, maxC
 	if m == nil || m.db == nil || adminUserID == 0 {
 		return false, nil
 	}
-	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	autoOffline, err = database.WithTx(ctx, m.db, func(tx *gorm.DB) (bool, error) {
+		var offline bool
 		var e AgentEntity
 		findErr := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("admin_user_id = ?", adminUserID).First(&e).Error
@@ -100,20 +102,20 @@ func (m *AgentModel) RecordTimeout(ctx context.Context, adminUserID uint64, maxC
 			}
 			if maxConsecutive > 0 && e.ConsecutiveTimeouts >= maxConsecutive {
 				e.Presence = "offline"
-				autoOffline = true
+				offline = true
 			}
-			return tx.Create(&e).Error
+			return offline, tx.Create(&e).Error
 		}
 		if findErr != nil {
-			return findErr
+			return false, findErr
 		}
 		e.ConsecutiveTimeouts++
 		e.UpdatedAt = now
 		if maxConsecutive > 0 && e.ConsecutiveTimeouts >= maxConsecutive {
 			e.Presence = "offline"
-			autoOffline = true
+			offline = true
 		}
-		return tx.Model(&AgentEntity{}).
+		return offline, tx.Model(&AgentEntity{}).
 			Where("admin_user_id = ?", adminUserID).
 			Select("consecutive_timeouts", "presence", "update_time").
 			Updates(&e).Error

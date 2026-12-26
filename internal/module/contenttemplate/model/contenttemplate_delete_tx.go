@@ -2,6 +2,7 @@ package contenttemplatemodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"slices"
 	"sort"
 	"strings"
@@ -15,7 +16,10 @@ import (
 // TransactionAny 提供一个不带工程作用域的事务：跨工程批量删除在同一事务里
 // 完成，工程作用域由调用方按稳定顺序逐段切换。
 func (m *Model) TransactionAny(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // ScopeTx 在调用方事务内切换到指定工程作用域。

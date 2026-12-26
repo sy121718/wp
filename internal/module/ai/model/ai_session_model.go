@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"go_wp/pkg/database"
 	"go_wp/pkg/pagination"
 	"time"
 
@@ -76,7 +77,10 @@ func (m *SessionModel) events(ctx context.Context) *gorm.DB {
 }
 
 func (m *SessionModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // TransactionWithOptions 是带隔离级别的只读事务。

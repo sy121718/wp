@@ -2,6 +2,7 @@ package mediamodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	"strconv"
 	"time"
 
@@ -63,7 +64,10 @@ func (m *MediaVariantModel) varDB(ctx context.Context) *gorm.DB {
 }
 
 func (m *MediaVariantModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // LockAttachmentTx 在事务内获取单个附件的变体写咨询锁，防止跨进程并发重建触发唯一键冲突。

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	blockenums "go_wp/internal/module/block/enums"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"time"
@@ -216,7 +217,10 @@ func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string)
 // TransactionAny 提供一个不带工程作用域的事务句柄：跨工程批量写在同一事务里
 // 按工程逐段调用 ScopeTx 切换作用域，避免逐工程独立提交造成半成功。
 func (m *Model) TransactionAny(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // ScopeTx 在调用方事务内切换工程作用域；RLS 会话变量是事务级的，可多次覆盖。

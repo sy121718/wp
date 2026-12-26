@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"go_wp/pkg/database"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -418,19 +419,18 @@ func (m *TaskModel) ListSteps(ctx context.Context, taskID string) ([]AITaskStepE
 
 // ClaimStep 原子领取可运行或租约已过期的步骤，自增 lease_epoch（纯 GORM 行锁事务无裸 SQL）。
 func (m *TaskModel) ClaimStep(ctx context.Context, stepID, owner string, now, leaseUntil time.Time) (int64, int64, error) {
-	var affected int64
-	var epoch int64
-	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	type claimResult struct{ affected, epoch int64 }
+	got, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (claimResult, error) {
 		var row AITaskStepEntity
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", stepID).Take(&row).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil
+				return claimResult{}, nil
 			}
-			return err
+			return claimResult{}, err
 		}
 		claimable := row.Status == "queued" || (row.Status == "running" && row.LeaseUntil != nil && !row.LeaseUntil.After(now))
 		if !claimable {
-			return nil
+			return claimResult{}, nil
 		}
 		nextEpoch := row.LeaseEpoch + 1
 		res := tx.Model(&AITaskStepEntity{}).
@@ -444,15 +444,14 @@ func (m *TaskModel) ClaimStep(ctx context.Context, stepID, owner string, now, le
 				"update_time": now,
 			})
 		if res.Error != nil {
-			return res.Error
+			return claimResult{}, res.Error
 		}
-		affected = res.RowsAffected
-		if affected > 0 {
-			epoch = nextEpoch
+		if res.RowsAffected > 0 {
+			return claimResult{affected: res.RowsAffected, epoch: nextEpoch}, nil
 		}
-		return nil
+		return claimResult{}, nil
 	})
-	return affected, epoch, err
+	return got.affected, got.epoch, err
 }
 
 // CompleteStepWithEpoch 严格校验 lease_epoch 才允许回写步骤终态，防旧执行器覆盖。

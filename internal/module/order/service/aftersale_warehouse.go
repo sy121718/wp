@@ -192,7 +192,7 @@ func (s *Service) confirmAftersaleRefundTx(ctx context.Context, tx *gorm.DB, ord
 	}
 	if transactionID != "" {
 		fields["transaction_id"] = transactionID
-		if err := s.orders.UpdateFieldsTx(ctx, tx, order.ProjectID, order.ID, map[string]any{"original_refund_ref": ""}); err != nil {
+		if err := s.orders.PatchTx(ctx, tx, order.ProjectID, order.ID, map[string]any{"original_refund_ref": ""}); err != nil {
 			return err
 		}
 	}

@@ -214,7 +214,7 @@ func (s *Service) UpdateProfile(ctx context.Context, req *userdto.UpdateProfileR
 	}
 
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.UpdateFieldsTx(ctx, tx, req.UserID, fields); uerr != nil {
+		if uerr := s.m.PatchTx(ctx, tx, req.UserID, fields); uerr != nil {
 			return uerr
 		}
 		if s.pm == nil {
@@ -305,7 +305,7 @@ func (s *Service) ChangePassword(ctx context.Context, req *userdto.ChangePasswor
 		if rows[0].Password != u.Password {
 			return userenums.Err(userenums.ErrOldPasswordWrong)
 		}
-		if uerr := s.m.UpdateFieldsTx(ctx, tx, req.UserID, map[string]any{
+		if uerr := s.m.PatchTx(ctx, tx, req.UserID, map[string]any{
 			"password":    string(hashed),
 			"update_time": time.Now(),
 		}); uerr != nil {
@@ -395,7 +395,7 @@ func (s *Service) ResetPassword(ctx context.Context, req *userdto.ResetPasswordR
 		if e.Status != usermodel.UserStatusActive {
 			return userenums.Err(userenums.ErrActivationInvalid)
 		}
-		if uerr := s.m.UpdateFieldsTx(ctx, tx, e.ID, map[string]any{
+		if uerr := s.m.PatchTx(ctx, tx, e.ID, map[string]any{
 			"password":              string(hashed),
 			"activation_key":        nil,
 			"activation_expires_at": nil,

@@ -2,6 +2,7 @@ package purchasemodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 
 	"gorm.io/gorm"
 
@@ -15,7 +16,10 @@ type Model struct {
 func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // ProjectTransaction 在同一工程的 RLS 事务中执行锁定与写入。

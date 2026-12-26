@@ -114,7 +114,7 @@ func (s *Service) changeStatusTx(ctx context.Context, tx *gorm.DB, projectID str
 		case ordermodel.OrderStatusShipped:
 			fields["completed_at"] = nil
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
+		if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
 			return uerr
 		}
 		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
@@ -219,7 +219,7 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 		if !canTransition(e.Status, ordermodel.OrderStatusCancelled) {
 			return errors.New(transitionError(e.Status, ordermodel.OrderStatusCancelled))
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.ID, map[string]any{
+		if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, map[string]any{
 			"status":        ordermodel.OrderStatusCancelled,
 			"cancel_reason": reason,
 			"update_time":   now,
@@ -366,7 +366,7 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 	if tid := strings.TrimSpace(req.TransactionID); tid != "" {
 		fields["transaction_id"] = tid
 	}
-	if uerr := s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
+	if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
 		return uerr
 	}
 

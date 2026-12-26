@@ -431,7 +431,7 @@ func (s *Service) BulkSetCustomerStatus(ctx context.Context, req *userdto.Custom
 			toUpdate = append(toUpdate, locked[i].ID)
 		}
 		if len(toUpdate) > 0 {
-			if uerr := s.m.UpdateFieldsByIDsTx(ctx, tx, toUpdate, map[string]any{"status": status}); uerr != nil {
+			if _, uerr := s.m.UpdateBatchTx(ctx, tx, toUpdate, map[string]any{"status": status}); uerr != nil {
 				return uerr
 			}
 			if status == usermodel.UserStatusDisabled {
@@ -465,11 +465,12 @@ func (s *Service) BulkUnlockCustomers(ctx context.Context, req *userdto.Customer
 		if len(missing) > 0 {
 			return newCustomerBatchError(ids, missing)
 		}
-		return s.m.UpdateFieldsByIDsTx(ctx, tx, ids, map[string]any{
+		_, uerr := s.m.UpdateBatchTx(ctx, tx, ids, map[string]any{
 			"login_failure_count": 0,
 			"locked_until_time":   nil,
 			"last_failure_time":   nil,
 		})
+		return uerr
 	})
 }
 

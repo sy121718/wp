@@ -55,7 +55,10 @@ func (m *SideEffectTaskModel) DB(ctx context.Context) *gorm.DB {
 //
 // service 不持 *gorm.DB：重放也一样走这里拿 tx，不为 worker 开第二套连接口子。
 func (m *SideEffectTaskModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // AppendTx 在调用方事务里登记一条待执行的副作用。

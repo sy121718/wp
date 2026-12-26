@@ -115,7 +115,7 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 	if txnID != "" {
 		fields["transaction_id"] = txnID
 	}
-	if uerr := s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
+	if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
 		return uerr
 	}
 	if cerr := s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{

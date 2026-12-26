@@ -43,7 +43,10 @@ func (m *Model) ThemeDB(ctx context.Context) *gorm.DB {
 
 // Transaction 提供一个工程作用域内的事务，供主题设置等写入口统一提交。
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 // TransactionScoped 在绑定工程 RLS 作用域的单个事务内执行写操作。

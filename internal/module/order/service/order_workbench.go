@@ -316,7 +316,7 @@ func (s *Service) SaveShippingAddress(ctx context.Context, req *orderdto.OrderSh
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
 		now := time.Now().UTC()
-		if err := s.orders.UpdateFieldsTx(ctx, tx, req.ProjectID, req.OrderID, map[string]any{
+		if err := s.orders.PatchTx(ctx, tx, req.ProjectID, req.OrderID, map[string]any{
 			"ship_name": strings.TrimSpace(req.Name), "ship_phone": strings.TrimSpace(req.Phone), "ship_country": country,
 			"ship_province": strings.TrimSpace(req.Province), "ship_city": strings.TrimSpace(req.City),
 			"ship_district": strings.TrimSpace(req.District), "ship_address": strings.TrimSpace(req.Address), "ship_zip": strings.TrimSpace(req.Zip), "update_time": now,

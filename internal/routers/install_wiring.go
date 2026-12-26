@@ -33,6 +33,7 @@ import (
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
+	projectservice "go_wp/internal/module/project/service"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
@@ -275,7 +276,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		ExternalContentTx: instances.ListReferencedArtifactHashesTx,
 	})
 	if w.projects != nil && w.projects.Sites != nil {
-		w.projects.Sites.SetOnAppearanceChanged(func(ctx context.Context, projectID, siteID string) error {
+		w.projects.Sites.Link(projectservice.SiteLinkDeps{
+			OnAppearanceChanged: func(ctx context.Context, projectID, siteID string) error {
 			pageIDs, err := pageSvc.MarkStaleForSite(ctx, projectID, siteID)
 			if err != nil {
 				return err
@@ -319,6 +321,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 				}()
 			}
 			return nil
+		},
 		})
 	}
 	w.projects.Link(projecthttp.ProjectDeps{

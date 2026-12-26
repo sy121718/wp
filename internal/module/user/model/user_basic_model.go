@@ -25,9 +25,12 @@ func (m *UserModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, rows []*User
 	return tx.WithContext(ctx).Model(&UserEntity{}).CreateInBatches(rows, 100).Error
 }
 
-// PatchTx 在调用方事务内按白名单字段增量更新单个客户账号。
+// PatchTx 在调用方事务内增量更新单个客户账号字段。
 func (m *UserModel) PatchTx(ctx context.Context, tx *gorm.DB, id uint64, updates map[string]any) error {
-	return m.UpdateFieldsTx(ctx, tx, id, updates)
+	if len(updates) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id = ?", id).Updates(updates).Error
 }
 
 // ReplaceTx 在调用方事务内覆盖更新客户账号实体。

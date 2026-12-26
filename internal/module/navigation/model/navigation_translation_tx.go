@@ -2,6 +2,7 @@ package navigationmodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 
 	"gorm.io/gorm"
 
@@ -37,5 +38,8 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 	if m == nil || m.db == nil {
 		return ErrTransactionRequired
 	}
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }

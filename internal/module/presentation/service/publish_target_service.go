@@ -199,12 +199,10 @@ func (s *PublishTargetService) ReplaceTargets(ctx context.Context, projectID, en
 	if err != nil {
 		return nil, err
 	}
-	var receipts []presentationdto.TargetWithdrawReceipt
-	if err := rls.InProjectScope(ctx, s.db, pID, func(tx *gorm.DB) error {
-		var rerr error
-		receipts, rerr = s.ReplaceTargetsTx(ctx, tx, pID, entityType, entityID, targetSiteIDs)
-		return rerr
-	}); err != nil {
+	receipts, err := rls.InProjectScopeTx(ctx, s.db, pID, func(tx *gorm.DB) ([]presentationdto.TargetWithdrawReceipt, error) {
+		return s.ReplaceTargetsTx(ctx, tx, pID, entityType, entityID, targetSiteIDs)
+	})
+	if err != nil {
 		return nil, err
 	}
 	disabledSiteIDs := make([]string, 0, len(receipts))
@@ -285,8 +283,7 @@ func (s *PublishTargetService) FinalizeWithdrawReceipts(ctx context.Context, pro
 // 5. 事务提交后通过 executeWithdrawReceipt（与启动恢复完全同源）在路径锁内复核并清理物理软链与站点文件。
 func (s *PublishTargetService) withdrawTargetPublication(ctx context.Context, projectID, siteID, entityType, entityID string, upsertDisabled bool, seoOverride json.RawMessage) error {
 	now := time.Now().UTC()
-	var rec presentationdto.TargetWithdrawReceipt
-	if err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+	rec, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (presentationdto.TargetWithdrawReceipt, error) {
 		if upsertDisabled {
 			if err := s.targets.UpsertTx(ctx, tx, &presentationmodel.SitePublishTargetEntity{
 				ProjectID:   projectID,
@@ -298,17 +295,16 @@ func (s *PublishTargetService) withdrawTargetPublication(ctx context.Context, pr
 				CreatedAt:   now,
 				UpdatedAt:   now,
 			}); err != nil {
-				return err
+				return presentationdto.TargetWithdrawReceipt{}, err
 			}
 		} else {
 			if _, err := s.targets.DisableTx(ctx, tx, projectID, siteID, entityType, entityID, now); err != nil {
-				return err
+				return presentationdto.TargetWithdrawReceipt{}, err
 			}
 		}
-		var werr error
-		rec, werr = s.withdrawSiteInTx(ctx, tx, projectID, siteID, entityType, entityID, now)
-		return werr
-	}); err != nil {
+		return s.withdrawSiteInTx(ctx, tx, projectID, siteID, entityType, entityID, now)
+	})
+	if err != nil {
 		logger.Scene("publication").With("project", projectID).With("site", siteID).
 			With("entityType", entityType).With("entityId", entityID).
 			Error(err, "撤回站点投放事务失败")
@@ -517,21 +513,21 @@ func (s *PublishTargetService) executeWithdrawReceipt(ctx context.Context, item 
 					if rs, ok := s.routes.(interface {
 						RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubcontract.RouteOwnerResp, error)
 					}); ok && rs != nil {
-						var reassigned bool
-						if oerr := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+						reassigned, oerr := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (bool, error) {
 							owner, rerr := rs.RouteOwnerForSiteTx(ctx, tx, projectID, siteID, p)
 							if errors.Is(rerr, gorm.ErrRecordNotFound) {
-								return nil
+								return false, nil
 							}
 							if rerr != nil {
-								return rerr
+								return false, rerr
 							}
 							if owner != nil && (owner.ProjectID != projectID || owner.SiteID != siteID ||
 								reg.ArtifactID == "" || owner.PresentationID == nil || *owner.PresentationID != reg.ArtifactID) {
-								reassigned = true
+								return true, nil
 							}
-							return nil
-						}); oerr != nil {
+							return false, nil
+						})
+						if oerr != nil {
 							derrs = append(derrs, fmt.Errorf("复核路径 %s 归属失败: %w", p, oerr))
 							continue
 						}

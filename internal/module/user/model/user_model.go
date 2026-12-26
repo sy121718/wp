@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"errors"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"strings"
@@ -84,7 +85,10 @@ func (m *UserModel) DB(ctx context.Context) *gorm.DB {
 }
 
 func (m *UserModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 const (
@@ -231,21 +235,6 @@ func (m *UserModel) UpdateFields(ctx context.Context, id uint64, fields map[stri
 		return nil
 	}
 	return m.DB(ctx).Where("id = ?", id).Updates(fields).Error
-}
-
-func (m *UserModel) UpdateFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) (err error) {
-	if len(fields) == 0 {
-		return nil
-	}
-	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id = ?", id).Updates(fields).Error
-}
-
-// UpdateFieldsByIDsTx 在调用方事务内以单条 WHERE id IN ? 语句批量更新同值字段。
-func (m *UserModel) UpdateFieldsByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64, fields map[string]any) error {
-	if len(ids) == 0 || len(fields) == 0 {
-		return nil
-	}
-	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id IN ?", ids).Updates(fields).Error
 }
 
 // LockByIDsTx 在调用方事务内按 id 升序加行锁读这批账号。

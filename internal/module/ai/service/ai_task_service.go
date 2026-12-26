@@ -309,28 +309,30 @@ func (s *TaskService) SetArchived(ctx context.Context, ownerID int64, taskID str
 		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
 	}
 	var out *aidto.TaskResp
-	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, strings.TrimSpace(taskID))
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return enums.Err(enums.ErrNotFound)
-		}
-		if err != nil {
-			return err
-		}
-		if ent.OwnerID != ownerID {
-			return enums.AuthError(enums.ErrPermissionDenied)
-		}
-		sid, err := s.model.SetSessionArchivedTx(tx, ent, ownerID, archived)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return ErrSessionNotFound
-		}
-		if err != nil {
-			return err
-		}
-		ent.SessionID = sid
-		out = taskEntityToDTO(ent)
-		out.Archived = archived
-		return nil
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, strings.TrimSpace(taskID))
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return enums.Err(enums.ErrNotFound)
+			}
+			if err != nil {
+				return err
+			}
+			if ent.OwnerID != ownerID {
+				return enums.AuthError(enums.ErrPermissionDenied)
+			}
+			sid, err := s.model.SetSessionArchivedTx(tx, ent, ownerID, archived)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrSessionNotFound
+			}
+			if err != nil {
+				return err
+			}
+			ent.SessionID = sid
+			out = taskEntityToDTO(ent)
+			out.Archived = archived
+			return nil
+		}()
 	})
 	if err != nil {
 		return nil, err
@@ -366,58 +368,60 @@ func (s *TaskService) RevisePlan(ctx context.Context, ownerID int64, taskID stri
 		return nil, err
 	}
 	var updated *aimodel.AITaskEntity
-	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, taskID)
-		if err != nil {
-			return err
-		}
-		if ent.OwnerID != ownerID {
-			return enums.AuthError(enums.ErrPermissionDenied)
-		}
-		newVer := ent.PlanVersion + 1
-		plan := aidto.TaskPlan{
-			Version:    newVer,
-			Summary:    RedactSensitiveText(req.PlanSummary),
-			Steps:      req.Steps,
-			GapMessage: RedactSensitiveText(req.GapMessage),
-			Missing:    req.Missing,
-		}
-		if plan.Steps == nil {
-			plan.Steps = []aidto.TaskPlanStep{}
-		}
-		planBytes, _ := json.Marshal(plan)
-		nextStatus := ent.Status
-		if req.WaitInput {
-			nextStatus = TaskStatusWaitingInput
-		} else if ent.Status == TaskStatusWaitingInput {
-			nextStatus = TaskStatusQueued
-		}
-		fields := map[string]any{
-			"plan_version": newVer,
-			"plan_json":    string(planBytes),
-			"status":       nextStatus,
-			"update_time":  time.Now().UTC(),
-		}
-		if strings.TrimSpace(req.NewGoal) != "" {
-			fields["goal"] = RedactSensitiveText(strings.TrimSpace(req.NewGoal))
-		}
-		if err := s.model.UpdateFieldsTx(tx, taskID, fields); err != nil {
-			return err
-		}
-		if len(req.DropSteps) > 0 && s.pending != nil {
-			if _, err := s.pending.InvalidateByTaskStepsTx(tx, taskID, req.DropSteps, time.Now().UTC()); err != nil {
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, taskID)
+			if err != nil {
 				return err
 			}
-		}
-		payload, _ := json.Marshal(map[string]any{
-			"planVersion": newVer, "status": nextStatus, "droppedSteps": req.DropSteps,
-			"gapMessage": plan.GapMessage, "missing": plan.Missing,
-		})
-		if _, err := s.model.AppendEventTx(tx, taskID, "plan_updated", "", newVer, string(payload), ""); err != nil {
+			if ent.OwnerID != ownerID {
+				return enums.AuthError(enums.ErrPermissionDenied)
+			}
+			newVer := ent.PlanVersion + 1
+			plan := aidto.TaskPlan{
+				Version:    newVer,
+				Summary:    RedactSensitiveText(req.PlanSummary),
+				Steps:      req.Steps,
+				GapMessage: RedactSensitiveText(req.GapMessage),
+				Missing:    req.Missing,
+			}
+			if plan.Steps == nil {
+				plan.Steps = []aidto.TaskPlanStep{}
+			}
+			planBytes, _ := json.Marshal(plan)
+			nextStatus := ent.Status
+			if req.WaitInput {
+				nextStatus = TaskStatusWaitingInput
+			} else if ent.Status == TaskStatusWaitingInput {
+				nextStatus = TaskStatusQueued
+			}
+			fields := map[string]any{
+				"plan_version": newVer,
+				"plan_json":    string(planBytes),
+				"status":       nextStatus,
+				"update_time":  time.Now().UTC(),
+			}
+			if strings.TrimSpace(req.NewGoal) != "" {
+				fields["goal"] = RedactSensitiveText(strings.TrimSpace(req.NewGoal))
+			}
+			if err := s.model.UpdateFieldsTx(tx, taskID, fields); err != nil {
+				return err
+			}
+			if len(req.DropSteps) > 0 && s.pending != nil {
+				if _, err := s.pending.InvalidateByTaskStepsTx(tx, taskID, req.DropSteps, time.Now().UTC()); err != nil {
+					return err
+				}
+			}
+			payload, _ := json.Marshal(map[string]any{
+				"planVersion": newVer, "status": nextStatus, "droppedSteps": req.DropSteps,
+				"gapMessage": plan.GapMessage, "missing": plan.Missing,
+			})
+			if _, err := s.model.AppendEventTx(tx, taskID, "plan_updated", "", newVer, string(payload), ""); err != nil {
+				return err
+			}
+			updated, err = s.model.GetForUpdateTx(tx, taskID)
 			return err
-		}
-		updated, err = s.model.GetForUpdateTx(tx, taskID)
-		return err
+		}()
 	})
 	if err != nil {
 		return nil, err
@@ -466,39 +470,41 @@ func (s *TaskService) Control(ctx context.Context, ownerID int64, taskID string,
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	var updated *aimodel.AITaskEntity
-	err = s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, taskID)
-		if err != nil {
-			return err
-		}
-		if ent.OwnerID != ownerID {
-			return enums.AuthError(enums.ErrPermissionDenied)
-		}
-		fields := map[string]any{
-			"status":      nextStatus,
-			"stop_reason": RedactSensitiveText(strings.TrimSpace(req.Reason)),
-			"update_time": time.Now().UTC(),
-		}
-		if ent.Status != cur.Status || ent.ActiveRunID != cur.ActiveRunID {
-			return facing.WithStatus(facing.New(enums.ErrInvalidParams), 409)
-		}
-		if action == "cancel" || action == "pause" {
-			if _, e := s.pending.InvalidateByTaskCandidateTx(tx, taskID, 1<<31-1, time.Now().UTC()); e != nil {
-				return e
+	_, err = database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, taskID)
+			if err != nil {
+				return err
 			}
-		}
-		if action == "retry_failed" || action == "pause" || action == "cancel" {
-			fields["active_run_id"] = "run-" + uuid.NewString()[:8]
-		}
-		if err := s.model.UpdateFieldsTx(tx, taskID, fields); err != nil {
+			if ent.OwnerID != ownerID {
+				return enums.AuthError(enums.ErrPermissionDenied)
+			}
+			fields := map[string]any{
+				"status":      nextStatus,
+				"stop_reason": RedactSensitiveText(strings.TrimSpace(req.Reason)),
+				"update_time": time.Now().UTC(),
+			}
+			if ent.Status != cur.Status || ent.ActiveRunID != cur.ActiveRunID {
+				return facing.WithStatus(facing.New(enums.ErrInvalidParams), 409)
+			}
+			if action == "cancel" || action == "pause" {
+				if _, e := s.pending.InvalidateByTaskCandidateTx(tx, taskID, 1<<31-1, time.Now().UTC()); e != nil {
+					return e
+				}
+			}
+			if action == "retry_failed" || action == "pause" || action == "cancel" {
+				fields["active_run_id"] = "run-" + uuid.NewString()[:8]
+			}
+			if err := s.model.UpdateFieldsTx(tx, taskID, fields); err != nil {
+				return err
+			}
+			payload, _ := json.Marshal(map[string]any{"action": action, "status": nextStatus, "reason": RedactSensitiveText(req.Reason)})
+			if _, err := s.model.AppendEventTx(tx, taskID, "task_control", "", ent.PlanVersion, string(payload), ""); err != nil {
+				return err
+			}
+			updated, err = s.model.GetForUpdateTx(tx, taskID)
 			return err
-		}
-		payload, _ := json.Marshal(map[string]any{"action": action, "status": nextStatus, "reason": RedactSensitiveText(req.Reason)})
-		if _, err := s.model.AppendEventTx(tx, taskID, "task_control", "", ent.PlanVersion, string(payload), ""); err != nil {
-			return err
-		}
-		updated, err = s.model.GetForUpdateTx(tx, taskID)
-		return err
+		}()
 	})
 	if err != nil {
 		return nil, err
@@ -568,52 +574,54 @@ func (s *TaskService) CreateCandidate(ctx context.Context, ownerID int64, taskID
 		return nil, err
 	}
 	var cand *aimodel.AITaskCandidateEntity
-	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, taskID)
-		if err != nil {
-			return err
-		}
-		if ent.OwnerID != ownerID {
-			return enums.AuthError(enums.ErrPermissionDenied)
-		}
-		nextVer := 1
-		if latest, lerr := s.model.GetLatestCandidateTx(tx, taskID); lerr == nil && latest != nil {
-			nextVer = latest.CandidateVersion + 1
-		}
-		exp := time.Now().UTC().Add(24 * time.Hour)
-		cand = &aimodel.AITaskCandidateEntity{
-			ID:               uuid.NewString(),
-			CandidateUID:     "cand-" + uuid.NewString()[:12],
-			TaskID:           taskID,
-			TargetType:       strings.TrimSpace(req.TargetType),
-			TargetID:         strings.TrimSpace(req.TargetID),
-			BaseVersion:      req.BaseVersion,
-			LocalEditSeq:     req.LocalEditSeq,
-			CandidateVersion: nextVer,
-			DocumentJSON:     normalizeJSONObjectText(req.DocumentJSON),
-			DiffJSON:         normalizeJSONObjectText(req.DiffJSON),
-			SourcesJSON:      normalizeJSONArrayText(req.SourcesJSON),
-			ReviewStatus:     "unchecked",
-			ScopeJSON:        normalizeJSONObjectText(req.ScopeJSON),
-			Status:           "active",
-			ExpiresAt:        &exp,
-		}
-		if err := s.model.CreateCandidateTx(tx, cand); err != nil {
-			return err
-		}
-		if s.pending != nil {
-			if _, err := s.pending.InvalidateByTaskCandidateTx(tx, taskID, nextVer, time.Now().UTC()); err != nil {
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, taskID)
+			if err != nil {
 				return err
 			}
-		}
-		payload, _ := json.Marshal(map[string]any{
-			"candidateUid": cand.CandidateUID, "candidateVersion": nextVer,
-			"targetType": cand.TargetType, "targetId": cand.TargetID,
-		})
-		if _, err := s.model.AppendEventTx(tx, taskID, "candidate_created", "", ent.PlanVersion, string(payload), ""); err != nil {
-			return err
-		}
-		return nil
+			if ent.OwnerID != ownerID {
+				return enums.AuthError(enums.ErrPermissionDenied)
+			}
+			nextVer := 1
+			if latest, lerr := s.model.GetLatestCandidateTx(tx, taskID); lerr == nil && latest != nil {
+				nextVer = latest.CandidateVersion + 1
+			}
+			exp := time.Now().UTC().Add(24 * time.Hour)
+			cand = &aimodel.AITaskCandidateEntity{
+				ID:               uuid.NewString(),
+				CandidateUID:     "cand-" + uuid.NewString()[:12],
+				TaskID:           taskID,
+				TargetType:       strings.TrimSpace(req.TargetType),
+				TargetID:         strings.TrimSpace(req.TargetID),
+				BaseVersion:      req.BaseVersion,
+				LocalEditSeq:     req.LocalEditSeq,
+				CandidateVersion: nextVer,
+				DocumentJSON:     normalizeJSONObjectText(req.DocumentJSON),
+				DiffJSON:         normalizeJSONObjectText(req.DiffJSON),
+				SourcesJSON:      normalizeJSONArrayText(req.SourcesJSON),
+				ReviewStatus:     "unchecked",
+				ScopeJSON:        normalizeJSONObjectText(req.ScopeJSON),
+				Status:           "active",
+				ExpiresAt:        &exp,
+			}
+			if err := s.model.CreateCandidateTx(tx, cand); err != nil {
+				return err
+			}
+			if s.pending != nil {
+				if _, err := s.pending.InvalidateByTaskCandidateTx(tx, taskID, nextVer, time.Now().UTC()); err != nil {
+					return err
+				}
+			}
+			payload, _ := json.Marshal(map[string]any{
+				"candidateUid": cand.CandidateUID, "candidateVersion": nextVer,
+				"targetType": cand.TargetType, "targetId": cand.TargetID,
+			})
+			if _, err := s.model.AppendEventTx(tx, taskID, "candidate_created", "", ent.PlanVersion, string(payload), ""); err != nil {
+				return err
+			}
+			return nil
+		}()
 	})
 	if err != nil {
 		return nil, err
@@ -627,27 +635,29 @@ func (s *TaskService) RecordSavedEntity(ctx context.Context, ownerID int64, task
 		return nil, err
 	}
 	var updated *aimodel.AITaskEntity
-	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, taskID)
-		if err != nil {
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, taskID)
+			if err != nil {
+				return err
+			}
+			if err := s.model.UpdateFieldsTx(tx, taskID, map[string]any{
+				"status":      TaskStatusCompleted,
+				"stop_reason": "",
+				"update_time": time.Now().UTC(),
+			}); err != nil {
+				return err
+			}
+			payload, _ := json.Marshal(map[string]any{
+				"entityType": entityType, "entityId": entityID, "version": version,
+				"projectId": projectID, "continueUrl": continueURL,
+			})
+			if _, err := s.model.AppendEventTx(tx, taskID, "entity_saved", "", ent.PlanVersion, string(payload), ""); err != nil {
+				return err
+			}
+			updated, err = s.model.GetForUpdateTx(tx, taskID)
 			return err
-		}
-		if err := s.model.UpdateFieldsTx(tx, taskID, map[string]any{
-			"status":      TaskStatusCompleted,
-			"stop_reason": "",
-			"update_time": time.Now().UTC(),
-		}); err != nil {
-			return err
-		}
-		payload, _ := json.Marshal(map[string]any{
-			"entityType": entityType, "entityId": entityID, "version": version,
-			"projectId": projectID, "continueUrl": continueURL,
-		})
-		if _, err := s.model.AppendEventTx(tx, taskID, "entity_saved", "", ent.PlanVersion, string(payload), ""); err != nil {
-			return err
-		}
-		updated, err = s.model.GetForUpdateTx(tx, taskID)
-		return err
+		}()
 	})
 	if err != nil {
 		return nil, err
@@ -672,24 +682,26 @@ func (s *TaskService) ReconcileOutcome(ctx context.Context, ownerID int64, taskI
 		finalStatus = TaskStatusFailed
 	}
 	var updated *aimodel.AITaskEntity
-	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, taskID)
-		if err != nil {
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, taskID)
+			if err != nil {
+				return err
+			}
+			if err := s.model.UpdateFieldsTx(tx, taskID, map[string]any{
+				"status": finalStatus, "stop_reason": RedactSensitiveText(reason), "update_time": time.Now().UTC(),
+			}); err != nil {
+				return err
+			}
+			payload, _ := json.Marshal(map[string]any{
+				"status": finalStatus, "succeeded": succeeded, "failed": failed, "unknown": unknown, "reason": RedactSensitiveText(reason),
+			})
+			if _, err := s.model.AppendEventTx(tx, taskID, "outcome_verified", "", ent.PlanVersion, string(payload), ""); err != nil {
+				return err
+			}
+			updated, err = s.model.GetForUpdateTx(tx, taskID)
 			return err
-		}
-		if err := s.model.UpdateFieldsTx(tx, taskID, map[string]any{
-			"status": finalStatus, "stop_reason": RedactSensitiveText(reason), "update_time": time.Now().UTC(),
-		}); err != nil {
-			return err
-		}
-		payload, _ := json.Marshal(map[string]any{
-			"status": finalStatus, "succeeded": succeeded, "failed": failed, "unknown": unknown, "reason": RedactSensitiveText(reason),
-		})
-		if _, err := s.model.AppendEventTx(tx, taskID, "outcome_verified", "", ent.PlanVersion, string(payload), ""); err != nil {
-			return err
-		}
-		updated, err = s.model.GetForUpdateTx(tx, taskID)
-		return err
+		}()
 	})
 	if err != nil {
 		return nil, err
@@ -834,13 +846,16 @@ func (s *TaskService) MarkTurnOutcome(ctx context.Context, ownerID int64, taskID
 	if id == "" || ownerID <= 0 {
 		return nil
 	}
-	return s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ent, err := s.model.GetForUpdateTx(tx, id)
-		if err != nil {
-			return err
-		}
-		return s.markTurnOutcomeTx(ctx, tx, ent, ownerID, status, summary)
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			ent, err := s.model.GetForUpdateTx(tx, id)
+			if err != nil {
+				return err
+			}
+			return s.markTurnOutcomeTx(ctx, tx, ent, ownerID, status, summary)
+		}()
 	})
+	return err
 }
 
 func (s *TaskService) markTurnOutcomeTx(ctx context.Context, tx *gorm.DB, ent *aimodel.AITaskEntity, ownerID int64, status, summary string) error {
@@ -950,30 +965,33 @@ func normalizeJSONArrayText(raw []byte) string {
 
 // RecoverInterruptedTurns 不重放不确定的写操作，转为待核对。
 func (s *TaskService) RecoverInterruptedTurns(ctx context.Context) error {
-	return s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		rows, e := s.model.LockInterruptedTx(tx, time.Now().UTC().Add(-12*time.Minute))
-		if e != nil {
-			return e
-		}
-		for _, t := range rows {
-			if e = s.model.UpdateTaskStatusTx(tx, t.ID, TaskStatusReconciling); e != nil {
+	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			rows, e := s.model.LockInterruptedTx(tx, time.Now().UTC().Add(-12*time.Minute))
+			if e != nil {
 				return e
 			}
-			if _, e = s.model.AppendEventTx(tx, t.ID, "turn_interrupted", "", t.PlanVersion, "{}", ""); e != nil {
-				return e
+			for _, t := range rows {
+				if e = s.model.UpdateTaskStatusTx(tx, t.ID, TaskStatusReconciling); e != nil {
+					return e
+				}
+				if _, e = s.model.AppendEventTx(tx, t.ID, "turn_interrupted", "", t.PlanVersion, "{}", ""); e != nil {
+					return e
+				}
 			}
-		}
-		waiting, err := s.model.LockExpiredConfirmationsTx(tx, time.Now().UTC())
-		if err != nil {
-			return err
-		}
-		for i := range waiting {
-			if err := settleWaitingRunTx(tx, s.model, s.pending, &waiting[i]); err != nil {
+			waiting, err := s.model.LockExpiredConfirmationsTx(tx, time.Now().UTC())
+			if err != nil {
 				return err
 			}
-		}
-		return nil
+			for i := range waiting {
+				if err := settleWaitingRunTx(tx, s.model, s.pending, &waiting[i]); err != nil {
+					return err
+				}
+			}
+			return nil
+		}()
 	})
+	return err
 }
 
 // 每次投递前核对持锁任务，停止、重试、换代均不能让旧执行者继续追加步骤。
@@ -982,17 +1000,20 @@ func (t taskTurn) recordStep(ctx context.Context, scope overviewScope, session i
 	if err != nil {
 		return err
 	}
-	return t.service.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		task, err := t.service.model.GetForUpdateTx(tx, t.ID)
-		if err != nil {
+	_, err = database.WithTx(ctx, t.service.model.DB(), func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, func() error {
+			task, err := t.service.model.GetForUpdateTx(tx, t.ID)
+			if err != nil {
+				return err
+			}
+			if task.OwnerID != scope.Owner || task.ProjectID != scope.Project || task.SiteID != scope.Site || task.SessionID != session || task.ActiveRunID != t.Run || task.Status != TaskStatusRunning {
+				return ErrSessionConflict
+			}
+			_, err = t.service.model.AppendLockedEventTx(tx, task, workflowStepKind, step.Source, task.PlanVersion, string(raw), "")
 			return err
-		}
-		if task.OwnerID != scope.Owner || task.ProjectID != scope.Project || task.SiteID != scope.Site || task.SessionID != session || task.ActiveRunID != t.Run || task.Status != TaskStatusRunning {
-			return ErrSessionConflict
-		}
-		_, err = t.service.model.AppendLockedEventTx(tx, task, workflowStepKind, step.Source, task.PlanVersion, string(raw), "")
-		return err
+		}()
 	})
+	return err
 }
 
 func restoreWorkflowSteps(out *aidto.WorkbenchTurnsResp, payloads []string) error {

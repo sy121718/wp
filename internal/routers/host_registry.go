@@ -81,7 +81,7 @@ func (a *Assembly) SetHostReloadHook(fn func(ctx context.Context) error) {
 	if a == nil || a.inner == nil || a.inner.siteSvc == nil {
 		return
 	}
-	a.inner.siteSvc.SetReloadHook(fn)
+	a.inner.siteSvc.Link(projectservice.SiteLinkDeps{ReloadHook: fn})
 }
 
 // ManagedDomains 返回当前快照中全部已验证并生效的访客域名。

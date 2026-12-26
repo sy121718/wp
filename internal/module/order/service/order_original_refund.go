@@ -102,7 +102,7 @@ func (s *Service) ReserveRefundTx(ctx context.Context, tx *gorm.DB, in *ordercon
 	if err := s.checkRefundLimitTx(ctx, tx, row, additional); err != nil {
 		return err
 	}
-	return s.orders.UpdateFieldsTx(ctx, tx, in.ProjectID, row.ID, map[string]any{"original_refund_ref": in.RefundNo})
+	return s.orders.PatchTx(ctx, tx, in.ProjectID, row.ID, map[string]any{"original_refund_ref": in.RefundNo})
 }
 
 // ApplyRefundTx 只接收支付侧已确认的终态。成功与失败都要匹配原预占。
@@ -115,7 +115,7 @@ func (s *Service) ApplyRefundTx(ctx context.Context, tx *gorm.DB, in *ordercontr
 		return false, orderenums.Err(orderenums.ErrOriginalRefundPending)
 	}
 	if result.Status == "failed" {
-		return false, s.orders.UpdateFieldsTx(ctx, tx, in.ProjectID, row.ID, map[string]any{"original_refund_ref": ""})
+		return false, s.orders.PatchTx(ctx, tx, in.ProjectID, row.ID, map[string]any{"original_refund_ref": ""})
 	}
 	if row.FrozenAt != nil || result.Status != "succeeded" || result.ProviderRefundNo == "" {
 		return false, orderenums.Err(orderenums.ErrInvalidParam)
