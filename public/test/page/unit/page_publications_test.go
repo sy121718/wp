@@ -59,7 +59,7 @@ func TestPagePublicationsLanguageScopedLifecycle(t *testing.T) {
 	page := createPage(t, svc, projectID, "/about", headingDocument)
 
 	zhHash := buildAndPublish(t, svc, page.ID)
-	if kind := activeKind(t, "/about"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/about"); kind != "page" {
 		t.Fatalf("/about 应激活为 page，实际 %s", kind)
 	}
 
@@ -76,7 +76,7 @@ func TestPagePublicationsLanguageScopedLifecycle(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/en/about"); kind != pubmodel.RouteActive {
 		t.Fatalf("/en/about 应为 active，实际 %q", kind)
 	}
-	if kind := activeKind(t, "/about"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/about"); kind != "page" {
 		t.Fatalf("/about 的 FS 激活链接应保留，实际 %s", kind)
 	}
 	if got := activeRouteArtifactHash(t, db, projectID, "/about"); got != zhHash {
@@ -92,7 +92,7 @@ func TestPagePublicationsLanguageScopedLifecycle(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/en/about"); kind != pubmodel.RouteActive {
 		t.Fatalf("重新发布 zh-CN 后 /en/about 应仍 active，实际 %q", kind)
 	}
-	if kind := activeKind(t, "/en/about"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/en/about"); kind != "page" {
 		t.Fatalf("/en/about 的 FS 激活链接应保留，实际 %s", kind)
 	}
 
@@ -145,11 +145,11 @@ func TestPagePublicationsLanguageScopedLifecycle(t *testing.T) {
 		t.Fatalf("zh-CN 旧路径激活行应随迁移取消，实际 %q", kind)
 	}
 	for _, path := range []string{"/about-us", "/en/about-us"} {
-		if kind := activeKind(t, path); kind != "page" {
+		if kind := activeKind(t, defaultSiteIDOf(t, projectID), path); kind != "page" {
 			t.Fatalf("%s 的 FS 访问面应为页面激活，实际 %s", path, kind)
 		}
 	}
-	if kind := activeKind(t, "/about"); kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/about"); kind != "none" {
 		t.Fatalf("zh-CN 旧 FS 访问面应随迁移移除，实际 %s", kind)
 	}
 	en := publicationOf(t, db, page.ID, "en-US")

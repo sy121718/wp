@@ -67,7 +67,7 @@ func TestRecoverSupersededByDifferentReceipt(t *testing.T) {
 	hash := "hash-identity-1"
 	writeArtifactDir(t, root, hash)
 	artifactID := insertArtifactRow(t, db, page.ID, hash)
-	linkActivePath(t, root, "/identity-superseded", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/identity-superseded", hash)
 	insertPendingReceipt(t, db, page.ID, "/identity-superseded", "zh-CN", artifactID)
 
 	if err := db.Exec("INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES (?, 'zh-CN', '/identity-superseded', ?, ?, now(), now(), 424242)",
@@ -104,7 +104,7 @@ func TestRecoverIgnoresNullLedgerIdentity(t *testing.T) {
 	hash := "hash-identity-2"
 	writeArtifactDir(t, root, hash)
 	artifactID := insertArtifactRow(t, db, page.ID, hash)
-	linkActivePath(t, root, "/identity-null", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/identity-null", hash)
 	insertPendingReceipt(t, db, page.ID, "/identity-null", "zh-CN", artifactID)
 
 	if err := db.Exec("INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES (?, 'zh-CN', '/identity-null', NULL, 'hash-old', now(), now(), NULL)",

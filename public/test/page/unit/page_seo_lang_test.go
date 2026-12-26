@@ -111,7 +111,7 @@ func TestPageSitemapGroupedByLanguage(t *testing.T) {
 		t.Fatalf("en 发布失败: %v", err)
 	}
 
-	sm := string(waitActiveFile(t, "sitemap.xml"))
+	sm := string(waitActiveFile(t, defaultSiteIDOf(t, projectID), "sitemap.xml"))
 	for _, w := range []string{
 		"/about", "/en/about",
 		"xmlns:xhtml=\"http://www.w3.org/1999/xhtml\"",

@@ -108,7 +108,7 @@ func TestPageRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	}
 	page := createPage(t, svc, projectID, "/lock/closed-page", publishContextDoc)
 	buildAndPublish(t, svc, page.ID)
-	if live := activeLinkExists(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/lock/closed-page"); !live {
+	if live := activeLinkExists(t, defaultSiteIDOf(t, projectID), "/lock/closed-page"); !live {
 		t.Fatal("前置失败：页面应已上线")
 	}
 
@@ -127,10 +127,10 @@ func TestPageRedirectFailsClosedWithoutPathLock(t *testing.T) {
 		t.Logf("删除返回错误（允许：撤链失败也会保 pending 交收敛）: %v", derr)
 	}
 
-	if !activeLinkExists(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/lock/closed-page") {
+	if !activeLinkExists(t, defaultSiteIDOf(t, projectID), "/lock/closed-page") {
 		t.Fatal("fail closed 下访问面链接被删掉了：处置没有真正被拦住")
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/lock/closed-page"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/lock/closed-page"); kind != "page" {
 		t.Fatalf("fail closed 下访问面应保持页面激活，实际 %q", kind)
 	}
 
@@ -182,7 +182,7 @@ func TestSettleRefusesOldPathTakenOverByAnotherOwner(t *testing.T) {
 	if after != before {
 		t.Fatalf("拒绝时路由行数变化: before=%d after=%d", before, after)
 	}
-	if !activeLinkExists(t, "/lock/taken") {
+	if !activeLinkExists(t, defaultSiteIDOf(t, projectID), "/lock/taken") {
 		t.Fatal("拒绝时访问面链接被删掉了：复核失败后不得动 FS")
 	}
 

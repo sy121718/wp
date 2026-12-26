@@ -148,7 +148,7 @@ func TestPagePublicationPlanFreezesHreflangAcrossConfigChange(t *testing.T) {
 		t.Fatalf("非默认语言的既有产物同样必须不变：%s → %s", enHashBefore, enHashAfter)
 	}
 
-	if _, lerr := os.Readlink(filepath.Join(activeDir(t), "about")); lerr != nil {
+	if _, lerr := os.Readlink(filepath.Join(activeDir(t, defaultSiteIDOf(t, projectID)), "about")); lerr != nil {
 		t.Fatalf("默认语言改配置后 /about 的激活链接不应消失: %v", lerr)
 	}
 

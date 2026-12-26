@@ -31,7 +31,7 @@ func TestUpdateURLCrashWindowConvergesOnRecovery(t *testing.T) {
 		t.Fatal("窗口故障注入后 UpdateURL 应报错，实际返回成功")
 	}
 
-	if kind := activeKind(t, "/url-new"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/url-new"); kind != "page" {
 		t.Fatalf("新路径应已激活为 page（切换已发生），实际 %q", kind)
 	}
 
@@ -139,7 +139,7 @@ func TestRollbackCrashWindowConvergesOnRecovery(t *testing.T) {
 		t.Fatal("窗口故障注入后 Rollback 应报错，实际返回成功")
 	}
 
-	if got := linkedArtifactHash(t, "/rb-window"); got != h2 {
+	if got := linkedArtifactHash(t, defaultSiteIDOf(t, projectID), "/rb-window"); got != h2 {
 		t.Fatalf("故障注入在切换之前，访问面应保持第二版产物 %q，实际 %q", h2, got)
 	}
 	if got := activeHashOf(t, db, page.ID); got != h2 {
@@ -165,7 +165,7 @@ func TestRollbackCrashWindowConvergesOnRecovery(t *testing.T) {
 	if got := activeHashOf(t, db, page.ID); got != h2 {
 		t.Fatalf("收敛不得改写活跃指针，期望 %q，实际 %q", h2, got)
 	}
-	if got := linkedArtifactHash(t, "/rb-window"); got != h2 {
+	if got := linkedArtifactHash(t, defaultSiteIDOf(t, projectID), "/rb-window"); got != h2 {
 		t.Fatalf("收敛不得切换访问面，期望 %q，实际 %q", h2, got)
 	}
 	if got := routeOccupiedAt(t, db, projectID, "/rb-window"); got != "active" {
@@ -192,7 +192,7 @@ func TestRollbackCommitsSwitchBeforeDeathConvergesOnRecovery(t *testing.T) {
 	if h1 == h2 {
 		t.Fatalf("两版产物 hash 应不同，实际都是 %q", h1)
 	}
-	if got := linkedArtifactHash(t, "/rb-post-switch"); got != h2 {
+	if got := linkedArtifactHash(t, defaultSiteIDOf(t, projectID), "/rb-post-switch"); got != h2 {
 		t.Fatalf("前置失败：访问面应指向第二版产物 %q，实际 %q", h2, got)
 	}
 
@@ -208,7 +208,7 @@ func TestRollbackCommitsSwitchBeforeDeathConvergesOnRecovery(t *testing.T) {
 		t.Fatal("提交前故障注入后 Rollback 应报错，实际返回成功")
 	}
 
-	if got := linkedArtifactHash(t, "/rb-post-switch"); got != h1 {
+	if got := linkedArtifactHash(t, defaultSiteIDOf(t, projectID), "/rb-post-switch"); got != h1 {
 		t.Fatalf("注入点在切换之后：访问面应已指向回滚目标 %q，实际 %q", h1, got)
 	}
 	if got := activeHashOf(t, db, page.ID); got != h2 {
@@ -232,7 +232,7 @@ func TestRollbackCommitsSwitchBeforeDeathConvergesOnRecovery(t *testing.T) {
 	if got := activeHashOf(t, db, page.ID); got != h1 {
 		t.Fatalf("收敛后活跃指针应为回滚目标 %q，实际 %q", h1, got)
 	}
-	if got := linkedArtifactHash(t, "/rb-post-switch"); got != h1 {
+	if got := linkedArtifactHash(t, defaultSiteIDOf(t, projectID), "/rb-post-switch"); got != h1 {
 		t.Fatalf("收敛后访问面应仍指向回滚目标 %q，实际 %q", h1, got)
 	}
 	if got := routeOccupiedAt(t, db, projectID, "/rb-post-switch"); got != "active" {
@@ -301,9 +301,9 @@ func routeOccupiedAt(t *testing.T, db *gorm.DB, projectID, path string) string {
 	return kind
 }
 
-func linkedArtifactHash(t *testing.T, urlPath string) string {
+func linkedArtifactHash(t *testing.T, siteID, urlPath string) string {
 	t.Helper()
-	state, err := (&publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}).Inspect(urlPath)
+	state, err := (&publish.LocalPublicationStore{ActiveRoot: activeDir(t, siteID)}).Inspect(urlPath)
 	if err != nil {
 		t.Fatalf("读取访问面状态失败: %v", err)
 	}
@@ -350,7 +350,7 @@ func TestUpdateURLOldReceiptDoesNotOverrideNewerSuccess(t *testing.T) {
 	page := createPage(t, svc, projectID, "/url-a", headingDocument)
 
 	hash, artifactID := seedUpdateURLArtifact(t, db, page.ID, "/url-b")
-	linkActivePath(t, root, "/url-b", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/url-b", hash)
 
 	_, staleArtifactID := seedUpdateURLArtifact(t, db, page.ID, "/url-stale-new")
 	staleID := insertUpdateURLReceipt(t, db, page.ID, "/url-stale-new", "/url-stale-old", "zh-CN", staleArtifactID, true, 0)
@@ -404,10 +404,10 @@ func TestUpdateURLOldPathSettleFailureKeepsPending(t *testing.T) {
 	page := createPage(t, svc, projectID, "/dest/settle-old", headingDocument)
 
 	hash, artifactID := seedUpdateURLArtifact(t, db, page.ID, "/settle-new")
-	linkActivePath(t, root, "/settle-new", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/settle-new", hash)
 
 	blockedOldPath := "/dest/settle-old"
-	blocker := filepath.Join(activeDir(t), "dest")
+	blocker := filepath.Join(activeDir(t, defaultSiteIDOf(t, projectID)), "dest")
 	if err := os.MkdirAll(filepath.Dir(blocker), 0o755); err != nil {
 		t.Fatalf("创建祖先父目录失败: %v", err)
 	}
@@ -478,7 +478,7 @@ func TestUpdateURLOldPathSettleFailureKeepsPending(t *testing.T) {
 	if got := ledgerReceiptID(t, db, page.ID, "zh-CN"); got != receiptID {
 		t.Fatalf("重放成功应把本条回执身份写进账本：期望 %d，实际 %d", receiptID, got)
 	}
-	if kind := activeKind(t, blockedOldPath); kind != "redirect" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), blockedOldPath); kind != "redirect" {
 		t.Fatalf("重放成功后旧路径应已按 WithRedirect 处置为 301，实际 %q", kind)
 	}
 }
@@ -490,7 +490,7 @@ func TestUpdateURLWithoutSwitchSkipsOldPathSettle(t *testing.T) {
 	page := createPage(t, svc, projectID, "/no-switch-old", headingDocument)
 
 	oldHash, oldArtifactID := seedUpdateURLArtifact(t, db, page.ID, "/no-switch-old")
-	linkActivePath(t, root, "/no-switch-old", oldHash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/no-switch-old", oldHash)
 	if err := db.Exec(`INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
 		VALUES (?, 'zh-CN', '/no-switch-old', ?, ?, now(), now())`, page.ID, oldArtifactID, oldHash).Error; err != nil {
 		t.Fatalf("预置账本失败: %v", err)
@@ -501,7 +501,7 @@ func TestUpdateURLWithoutSwitchSkipsOldPathSettle(t *testing.T) {
 	if _, _, rerr := recoverPending(t, svc, ctx); rerr != nil {
 		t.Fatalf("恢复失败: %v", rerr)
 	}
-	if kind := activeKind(t, "/no-switch-old"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/no-switch-old"); kind != "page" {
 		t.Fatalf("切换未成功时旧路径必须仍是在线页面（不得被处置成 %q）", kind)
 	}
 	if got := receiptStateForAction(t, db, "/no-switch-new", "update_url"); got != "pending" {

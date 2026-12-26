@@ -38,10 +38,9 @@ func readActiveHash(t *testing.T, db *gorm.DB, pageID, lang string) string {
 	return h
 }
 
-func activeLinkHash(t *testing.T, urlPath string) string {
+func activeLinkHash(t *testing.T, siteID, urlPath string) string {
 	t.Helper()
-	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
-	link := filepath.Join(root, "public", "active", strings.TrimPrefix(urlPath, "/"))
+	link := filepath.Join(activeDir(t, siteID), strings.TrimPrefix(urlPath, "/"))
 	target, err := os.Readlink(link)
 	if err != nil {
 		return ""
@@ -66,7 +65,7 @@ func TestSameStagedArtifactCanBeActivatedTwice(t *testing.T) {
 	if err := db.Exec("UPDATE pages SET staged_artifact_id = ? WHERE id = ?", artifactID, page.ID).Error; err != nil {
 		t.Fatalf("挂暂存产物失败: %v", err)
 	}
-	linkActivePath(t, root, "/twice", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/twice", hash)
 
 	insertPendingReceipt(t, db, page.ID, "/twice", "zh-CN", artifactID)
 	insertPendingReceipt(t, db, page.ID, "/twice", "zh-CN", artifactID)
@@ -106,7 +105,7 @@ func TestRecoveryDoesNotOverwriteNewerSuccess(t *testing.T) {
 		page.ID, newerID, newerHash).Error; err != nil {
 		t.Fatalf("准备账本失败: %v", err)
 	}
-	linkActivePath(t, root, "/superseded", newerHash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/superseded", newerHash)
 
 	insertPendingReceipt(t, db, page.ID, "/superseded", "zh-CN", oldID)
 
@@ -116,7 +115,7 @@ func TestRecoveryDoesNotOverwriteNewerSuccess(t *testing.T) {
 	if got := readActiveHash(t, db, page.ID, "zh-CN"); got != newerHash {
 		t.Fatalf("账本必须保持更新的成功产物 %s，实际 %q", newerHash, got)
 	}
-	if got := activeLinkHash(t, "/superseded"); got != newerHash {
+	if got := activeLinkHash(t, defaultSiteIDOf(t, projectID), "/superseded"); got != newerHash {
 		t.Fatalf("访问面必须仍是更新产物，实际 %q", got)
 	}
 }
@@ -166,7 +165,7 @@ func TestConvergenceDoesNotAdvanceInputVersion(t *testing.T) {
 	if err := db.Exec("UPDATE pages SET staged_artifact_id = ? WHERE id = ?", artifactID, page.ID).Error; err != nil {
 		t.Fatalf("挂暂存产物失败: %v", err)
 	}
-	linkActivePath(t, root, "/no-advance", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/no-advance", hash)
 	insertPendingReceipt(t, db, page.ID, "/no-advance", "zh-CN", artifactID)
 
 	before := readInputVersionOf(t, db, page.ID)
@@ -195,7 +194,7 @@ func TestConcurrentRecoveriesSerialiseOnPageRow(t *testing.T) {
 	if err := db.Exec("UPDATE pages SET staged_artifact_id = ? WHERE id = ?", artifactID, page.ID).Error; err != nil {
 		t.Fatalf("挂暂存产物失败: %v", err)
 	}
-	linkActivePath(t, root, "/concurrent", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/concurrent", hash)
 	insertPendingReceipt(t, db, page.ID, "/concurrent", "zh-CN", artifactID)
 
 	done := make(chan error, 2)
@@ -213,7 +212,7 @@ func TestConcurrentRecoveriesSerialiseOnPageRow(t *testing.T) {
 	if got := readActiveHash(t, db, page.ID, "zh-CN"); got != hash {
 		t.Fatalf("并发收敛后账本应为 %s，实际 %q", hash, got)
 	}
-	if got := activeLinkHash(t, "/concurrent"); got != hash {
+	if got := activeLinkHash(t, defaultSiteIDOf(t, projectID), "/concurrent"); got != hash {
 		t.Fatalf("并发收敛后访问面应为 %s，实际 %q", hash, got)
 	}
 }

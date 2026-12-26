@@ -39,7 +39,7 @@ func TestDeleteRedirectRegistersProjectReceipt(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/autumn"); kind != "redirect" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/promo/autumn"); kind != "redirect" {
 		t.Fatalf("新增后访问面应为 redirect: %s", kind)
 	}
 
@@ -49,7 +49,7 @@ func TestDeleteRedirectRegistersProjectReceipt(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/promo/autumn"); kind != "" {
 		t.Fatalf("删除后路由行应消失: %s", kind)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/autumn"); kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/promo/autumn"); kind != "none" {
 		t.Fatalf("删除后访问面激活应解除: %s", kind)
 	}
 	state, committed := projectReceiptStateOf(t, db, projectID, "/promo/autumn")
@@ -85,7 +85,7 @@ func TestDeleteRedirectRejectsTakenOverLink(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/promo/winter"); kind != "active" {
 		t.Fatalf("复验失败不得删行，路由行应保持 active: %s", kind)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/winter"); kind != "redirect" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/promo/winter"); kind != "redirect" {
 		t.Fatalf("复验失败不得撤链，访问面应保持 redirect: %s", kind)
 	}
 
@@ -112,7 +112,7 @@ func TestRecoverProjectDeactivateKeepsPendingWithoutBusinessCommit(t *testing.T)
 		t.Fatalf("新增重定向失败: %v", err)
 	}
 
-	receiptData := `{"projectId":"` + projectID + `","businessCommitted":false,"oldPaths":["/promo/spring"],` +
+	receiptData := `{"projectId":"` + projectID + `","siteId":"` + defaultSiteIDOf(t, projectID) + `","businessCommitted":false,"oldPaths":["/promo/spring"],` +
 		`"pathArtifacts":{"/promo/spring":{"locator":"file:/promo/spring"}}}`
 	if err := db.Exec(`INSERT INTO publication_receipts
 			(source_type, source_id, action, path, receipt_state, receipt_data, create_time)
@@ -124,7 +124,7 @@ func TestRecoverProjectDeactivateKeepsPendingWithoutBusinessCommit(t *testing.T)
 	if _, _, err := recoverPending(t, svc, ctx); err != nil {
 		t.Fatalf("收敛失败: %v", err)
 	}
-	if kind := activeKind(t, "/promo/spring"); kind != "redirect" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/promo/spring"); kind != "redirect" {
 		t.Fatalf("业务未提交时不得撤链: %s", kind)
 	}
 	state, _ := projectReceiptStateOf(t, db, projectID, "/promo/spring")
@@ -133,9 +133,9 @@ func TestRecoverProjectDeactivateKeepsPendingWithoutBusinessCommit(t *testing.T)
 	}
 }
 
-func redirectLocatorOf(t *testing.T, urlPath string) string {
+func redirectLocatorOf(t *testing.T, siteID, urlPath string) string {
 	t.Helper()
-	state, err := (&publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}).Inspect(urlPath)
+	state, err := (&publish.LocalPublicationStore{ActiveRoot: activeDir(t, siteID)}).Inspect(urlPath)
 	if err != nil {
 		t.Fatalf("读取访问面状态失败: %v", err)
 	}
@@ -157,11 +157,11 @@ func TestRecoverProjectDeactivateWithdrawsAfterCommit(t *testing.T) {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
 
-	locator := redirectLocatorOf(t, "/promo/summer")
+	locator := redirectLocatorOf(t, defaultSiteIDOf(t, projectID), "/promo/summer")
 	if locator == "" {
 		t.Fatal("新增重定向后访问面应能读到定位器")
 	}
-	receiptData := `{"projectId":"` + projectID + `","businessCommitted":true,"oldPaths":["/promo/summer"],` +
+	receiptData := `{"projectId":"` + projectID + `","siteId":"` + defaultSiteIDOf(t, projectID) + `","businessCommitted":true,"oldPaths":["/promo/summer"],` +
 		`"pathArtifacts":{"/promo/summer":{"locator":"` + locator + `"}}}`
 	if err := db.Exec(`INSERT INTO publication_receipts
 			(source_type, source_id, action, path, receipt_state, receipt_data, create_time)
@@ -169,7 +169,7 @@ func TestRecoverProjectDeactivateWithdrawsAfterCommit(t *testing.T) {
 		projectID, receiptData).Error; err != nil {
 		t.Fatalf("插入项目级回执失败: %v", err)
 	}
-	if err := db.Exec("DELETE FROM page_routes WHERE project_id = ? AND path = ?", projectID, "/promo/summer").Error; err != nil {
+	if err := db.Exec("DELETE FROM page_routes WHERE project_id = ? AND site_id = ? AND path = ?", projectID, defaultSiteIDOf(t, projectID), "/promo/summer").Error; err != nil {
 		t.Fatalf("删除路由行失败: %v", err)
 	}
 	if _, rolledBack, err := recoverPending(t, svc, ctx); err != nil {
@@ -177,7 +177,7 @@ func TestRecoverProjectDeactivateWithdrawsAfterCommit(t *testing.T) {
 	} else if rolledBack != 0 {
 		t.Fatalf("业务已提交的意图不该被判回滚: rolledBack=%d", rolledBack)
 	}
-	if kind := activeKind(t, "/promo/summer"); kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/promo/summer"); kind != "none" {
 		t.Fatalf("业务已提交后应收敛掉访问面链接: %s", kind)
 	}
 	state, _ := projectReceiptStateOf(t, db, projectID, "/promo/summer")

@@ -32,9 +32,9 @@ func routeRowsAt(t *testing.T, db *gorm.DB, projectID, path string) int64 {
 	return n
 }
 
-func activeLinkExists(t *testing.T, urlPath string) bool {
+func activeLinkExists(t *testing.T, siteID, urlPath string) bool {
 	t.Helper()
-	_, err := os.Lstat(filepath.Join(activeDir(t), strings.TrimPrefix(urlPath, "/")))
+	_, err := os.Lstat(filepath.Join(activeDir(t, siteID), strings.TrimPrefix(urlPath, "/")))
 	return err == nil
 }
 
@@ -60,10 +60,10 @@ func TestUpdateURLRefusesRenameWhenOldPathTakenByRedirect(t *testing.T) {
 	if kind := routeOccupiedAt(t, db, projectID, "/owner/old"); kind != "redirect" {
 		t.Fatalf("前置失败：/owner/old 应是 intruder 的 redirect 占用，实际 %q", kind)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old"); kind != "redirect" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/owner/old"); kind != "redirect" {
 		t.Fatalf("前置失败：访问面应已是重定向，实际 %q", kind)
 	}
-	foreignLinkTarget := activeLinkTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old")
+	foreignLinkTarget := activeLinkTarget(t, defaultSiteIDOf(t, projectID), "/owner/old")
 
 	_, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: page.ID, NewPath: "/owner/new", WithRedirect: false})
 	if err == nil {
@@ -74,10 +74,10 @@ func TestUpdateURLRefusesRenameWhenOldPathTakenByRedirect(t *testing.T) {
 		t.Fatalf("期望在迁移一步被拒（ErrLiveRouteRen），实际 %v", err)
 	}
 
-	if !activeLinkExists(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old") {
+	if !activeLinkExists(t, defaultSiteIDOf(t, projectID), "/owner/old") {
 		t.Fatal("旧路径已归他人：本次处置不得删除那条链接")
 	}
-	if got := activeLinkTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old"); got != foreignLinkTarget {
+	if got := activeLinkTarget(t, defaultSiteIDOf(t, projectID), "/owner/old"); got != foreignLinkTarget {
 		t.Fatalf("别人的链接被改指向了：期望仍是 %q，实际 %q", foreignLinkTarget, got)
 	}
 
@@ -112,7 +112,7 @@ func TestUpdateURLRefusesToRenameAnotherOwnersActiveRoute(t *testing.T) {
 	if _, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: intruder, NewPath: "/owner2/old", WithRedirect: false}); err != nil {
 		t.Fatalf("让 intruder 发布到 /owner2/old 失败: %v", err)
 	}
-	if kind := activeKind(t, "/owner2/old"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/owner2/old"); kind != "page" {
 		t.Fatalf("前置失败：/owner2/old 访问面应是 intruder 的页面，实际 %q", kind)
 	}
 	if kind := routeOccupiedAt(t, db, projectID, "/owner2/old"); kind != "active" {
@@ -139,7 +139,7 @@ func TestUpdateURLRefusesToRenameAnotherOwnersActiveRoute(t *testing.T) {
 	if owner != intruder {
 		t.Fatalf("旧路径归属应仍是 %s，实际 %q", intruder, owner)
 	}
-	if !activeLinkExists(t, "/owner2/old") {
+	if !activeLinkExists(t, defaultSiteIDOf(t, projectID), "/owner2/old") {
 		t.Fatal("拒绝时不得撤掉别人正在服务的链接")
 	}
 

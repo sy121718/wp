@@ -99,14 +99,14 @@ func TestPageLangDefaultPlainFullChain(t *testing.T) {
 	if activeCount != 1 {
 		t.Fatalf("应存在一条 /about 激活路由，实际 %d", activeCount)
 	}
-	body, rerr := os.ReadFile(filepath.Join(activeDir(t), "about", "index.html"))
+	body, rerr := os.ReadFile(filepath.Join(activeDir(t, defaultSiteIDOf(t, projectID)), "about", "index.html"))
 	if rerr != nil || !strings.Contains(string(body), "<html") {
 		t.Fatalf("FS 激活入口不可读: %v", rerr)
 	}
 
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
 	rawManifest, _ := os.ReadFile(filepath.Join(root, "artifacts", built.StagedHash, "manifest.json"))
-	link := filepath.Join(activeDir(t), "about")
+	link := filepath.Join(activeDir(t, defaultSiteIDOf(t, projectID)), "about")
 	target, lerr := os.Readlink(link)
 	if lerr != nil {
 		t.Fatalf("读取激活链接失败: %v", lerr)

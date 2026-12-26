@@ -35,7 +35,7 @@ func TestRecoverPendingPublicationCompletesWhenSwitchHappened(t *testing.T) {
 	writeArtifactDir(t, root, hash)
 	artifactID := insertArtifactRow(t, db, page.ID, hash)
 
-	linkActivePath(t, root, "/crash", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/crash", hash)
 	insertPendingReceipt(t, db, page.ID, "/crash", "zh-CN", artifactID)
 
 	recovered, rolledBack, rerr := recoverPending(t, svc, ctx)
@@ -146,9 +146,9 @@ func seedUpdateURLArtifact(t *testing.T, db *gorm.DB, pageID, urlPath string) (h
 	return art.Hash, insertArtifactRow(t, db, pageID, art.Hash)
 }
 
-func linkActivePath(t *testing.T, root, urlPath, hash string) {
+func linkActivePath(t *testing.T, siteID, root, urlPath, hash string) {
 	t.Helper()
-	link := filepath.Join(root, "public", "active", strings.TrimPrefix(urlPath, "/"))
+	link := filepath.Join(activeDir(t, siteID), strings.TrimPrefix(urlPath, "/"))
 	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
 		t.Fatalf("创建访问面目录失败: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestPublishCrashBetweenActivateAndDBConvergesOnRecovery(t *testing.T) {
 		t.Fatal("窗口故障注入后 Publish 应报错，实际返回成功")
 	}
 
-	target, lerr := os.Readlink(filepath.Join(publish.ActiveRoot(), "crash-window"))
+	target, lerr := os.Readlink(filepath.Join(activeDir(t, defaultSiteIDOf(t, projectID)), "crash-window"))
 	if lerr != nil {
 		t.Fatalf("访问面符号链接应已建立（切换已发生）: %v", lerr)
 	}
@@ -352,7 +352,7 @@ func TestPublishAbortsWhenReceiptRegistrationFails(t *testing.T) {
 				t.Fatalf("登记失败应中止发布并返回 ErrPublishLedgerUnavailable，实际 %v", perr)
 			}
 
-			if _, lerr := os.Lstat(filepath.Join(publish.ActiveRoot(), "receipt-fail")); !os.IsNotExist(lerr) {
+			if _, lerr := os.Lstat(filepath.Join(activeDir(t, defaultSiteIDOf(t, projectID)), "receipt-fail")); !os.IsNotExist(lerr) {
 				t.Fatalf("登记失败时不得切换访问面，链接状态: %v", lerr)
 			}
 		})

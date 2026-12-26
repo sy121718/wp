@@ -48,10 +48,10 @@ func TestUpdateURLCannotMoveAccessFaceWithoutLanguageSet(t *testing.T) {
 		t.Fatal("站点语言集合不可读时改 URL 必须失败 —— 否则会带着不完整的语言集去切访问面")
 	}
 
-	if kind := activeKind(t, newPath); kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), newPath); kind != "none" {
 		t.Fatalf("改 URL 失败后新路径不得有激活链接，实际 %q", kind)
 	}
-	if kind := activeKind(t, oldPath); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), oldPath); kind != "page" {
 		t.Fatalf("改 URL 失败后旧路径应仍是激活页面，实际 %q", kind)
 	}
 

@@ -3,6 +3,7 @@ package unit
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,18 +15,18 @@ import (
 	pubmodel "go_wp/internal/module/publication/model"
 )
 
-func activeDir(t *testing.T) string {
+func activeDir(t *testing.T, siteID string) string {
 	t.Helper()
-	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
-	if root == "" {
-		t.Fatal("GO_WP_ARTIFACT_ROOT 未设置")
+	root, err := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatalf("定位站点发布目录失败: %v", err)
 	}
-	return filepath.Join(root, "public", "active")
+	return root
 }
 
-func activeRedirectTarget(t *testing.T, path string) string {
+func activeRedirectTarget(t *testing.T, siteID, path string) string {
 	t.Helper()
-	link := filepath.Join(activeDir(t), strings.TrimPrefix(path, "/"))
+	link := filepath.Join(activeDir(t, siteID), strings.TrimPrefix(path, "/"))
 	resolved, err := filepath.EvalSymlinks(link)
 	if err != nil {
 		t.Fatalf("解析激活链接失败: %v", err)
@@ -46,24 +47,24 @@ func activeRedirectTarget(t *testing.T, path string) string {
 	return d.TargetPath
 }
 
-func activeKind(t *testing.T, path string) string {
+func activeKind(t *testing.T, siteID, path string) string {
 	t.Helper()
-	link := filepath.Join(activeDir(t), strings.TrimPrefix(path, "/"))
+	link := filepath.Join(activeDir(t, siteID), strings.TrimPrefix(path, "/"))
 	if _, err := os.Lstat(link); err != nil {
 		if os.IsNotExist(err) {
 			return "none"
 		}
 		t.Fatalf("Lstat 失败: %v", err)
 	}
-	if target := activeRedirectTarget(t, path); target != "" {
+	if target := activeRedirectTarget(t, siteID, path); target != "" {
 		return "redirect"
 	}
 	return "page"
 }
 
-func activeLinkTarget(t *testing.T, path string) string {
+func activeLinkTarget(t *testing.T, siteID, path string) string {
 	t.Helper()
-	link := filepath.Join(activeDir(t), strings.TrimPrefix(path, "/"))
+	link := filepath.Join(activeDir(t, siteID), strings.TrimPrefix(path, "/"))
 	target, err := os.Readlink(link)
 	if err != nil {
 		t.Fatalf("读取访问面链接失败: %v", err)
@@ -177,7 +178,7 @@ func TestPagePublishSuccess(t *testing.T) {
 	if activeArtifact == "" || activePath != "/pub" {
 		t.Errorf("发布后指针未回写: artifact=%s path=%s", activeArtifact, activePath)
 	}
-	if kind := activeKind(t, "/pub"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/pub"); kind != "page" {
 		t.Errorf("FS 应激活 page 产物: %s", kind)
 	}
 }
@@ -297,7 +298,7 @@ func TestPageUpdateURLSuccess(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/new-url"); kind != pubmodel.RouteActive {
 		t.Errorf("新路径应为 active: %s", kind)
 	}
-	if activeKind(t, "/old-url") != "none" {
+	if activeKind(t, defaultSiteIDOf(t, projectID), "/old-url") != "none" {
 		t.Errorf("旧路径应取消激活")
 	}
 }
@@ -311,13 +312,13 @@ func TestPageUpdateURLWithRedirect301(t *testing.T) {
 	if _, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: created.ID, NewPath: "/r-new", WithRedirect: true}); err != nil {
 		t.Fatalf("带重定向的 URL 更新失败: %v", err)
 	}
-	if target := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/r-old"); target != "/r-new" {
+	if target := activeRedirectTarget(t, defaultSiteIDOf(t, projectID), "/r-old"); target != "/r-new" {
 		t.Errorf("旧路径 FS 301 应指向新路径: %q", target)
 	}
 	if kind := routeKind(t, db, projectID, "/r-old"); kind != "redirect" {
 		t.Errorf("旧路径 DB 行应为 redirect: %s", kind)
 	}
-	if activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/r-new") != "page" {
+	if activeKind(t, defaultSiteIDOf(t, projectID), "/r-new") != "page" {
 		t.Errorf("新路径应激活 page 产物")
 	}
 }
@@ -345,7 +346,7 @@ func TestPageUpdateURLRejectsOccupiedPath(t *testing.T) {
 		t.Fatalf("占用路径应被拒绝: %v", err)
 	}
 
-	if kind := activeKind(t, "/occ-b"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/occ-b"); kind != "page" {
 		t.Errorf("占用者 FS 应保持: %s", kind)
 	}
 
@@ -360,9 +361,9 @@ func TestPageUpdateURLRejectsOccupiedPath(t *testing.T) {
 }
 
 // waitActiveFile 等待异步站点文件刷新落盘（发布后的去抖调度在后台完成）。
-func waitActiveFile(t *testing.T, rel string) []byte {
+func waitActiveFile(t *testing.T, siteID string, rel string) []byte {
 	t.Helper()
-	path := filepath.Join(activeDir(t), rel)
+	path := filepath.Join(activeDir(t, siteID), rel)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		data, err := os.ReadFile(path)

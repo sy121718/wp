@@ -69,7 +69,7 @@ func TestConcurrentPublishDifferentLangsNoCrossTalk(t *testing.T) {
 		t.Fatalf("应有双语种发布记录，实际 %+v", rows)
 	}
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	fs := &publish.LocalPublicationStore{ActiveRoot: activeDir(t, defaultSiteIDOf(t, projectID))}
 	hashes := map[string]bool{}
 	for _, r := range rows {
 		hashes[r.ArtifactHash] = true

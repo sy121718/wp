@@ -44,7 +44,7 @@ func TestConvergePendingReceiptsCompletesAndIsIdempotent(t *testing.T) {
 	writeArtifactDir(t, root, hash)
 	artifactID := insertArtifactRow(t, db, page.ID, hash)
 
-	linkActivePath(t, root, "/converge", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/converge", hash)
 	insertPendingReceipt(t, db, page.ID, "/converge", "zh-CN", artifactID)
 
 	converger := convergerOf(t, svc)
@@ -101,7 +101,7 @@ func TestConvergePendingReceiptsAbortsSupersededReceipt(t *testing.T) {
 	}
 
 	hash, artifactID := seedUpdateURLArtifact(t, db, page.ID, "/converge-fail")
-	linkActivePath(t, root, "/converge-fail", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/converge-fail", hash)
 
 	fromID := insertUpdateURLReceipt(t, db, page.ID, "/converge-from-new", "/converge-from-old", "zh-CN", artifactID, true, 0)
 	if err := db.Exec(`UPDATE publication_receipts SET receipt_state = 'committed' WHERE id = ?`, fromID).Error; err != nil {
@@ -185,7 +185,7 @@ func TestConvergePendingReceiptsFastPathWithoutTicker(t *testing.T) {
 	hash := "hash-converge-wake"
 	writeArtifactDir(t, root, hash)
 	artifactID := insertArtifactRow(t, db, page.ID, hash)
-	linkActivePath(t, root, "/converge-wake", hash)
+	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/converge-wake", hash)
 	insertPendingReceipt(t, db, page.ID, "/converge-wake", "zh-CN", artifactID)
 
 	time.Sleep(300 * time.Millisecond)

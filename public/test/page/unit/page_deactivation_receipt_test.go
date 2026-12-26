@@ -38,7 +38,7 @@ func TestDeleteRegistersDeactivationReceiptAndWithdrawsLinks(t *testing.T) {
 	ctx := context.Background()
 	pageID := createPage(t, svc, projectID, "/del/one", pageDocument).ID
 	buildAndPublish(t, svc, pageID)
-	if kind := activeKind(t, "/del/one"); kind == "" || kind == "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/one"); kind == "" || kind == "none" {
 		t.Fatalf("前置条件不成立：发布后访问面应有激活链接，实际 %q", kind)
 	}
 
@@ -57,7 +57,7 @@ func TestDeleteRegistersDeactivationReceiptAndWithdrawsLinks(t *testing.T) {
 		t.Fatal("回执必须记下每条路径登记时刻的归属事实（重放时路由行已删，查不回来）")
 	}
 
-	if kind := activeKind(t, "/del/one"); kind != "" && kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/one"); kind != "" && kind != "none" {
 		t.Fatalf("删除后访问面链接应被撤掉，实际仍为 %q", kind)
 	}
 
@@ -75,7 +75,7 @@ func TestDeleteNeverTouchesPathOwnedByAnotherPage(t *testing.T) {
 	ctx := context.Background()
 	pageID := createPage(t, svc, projectID, "/del/taken", pageDocument).ID
 	buildAndPublish(t, svc, pageID)
-	if kind := activeKind(t, "/del/taken"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/taken"); kind != "page" {
 		t.Fatalf("前置失败：发布后访问面应有页面链接，实际 %q", kind)
 	}
 
@@ -94,7 +94,7 @@ func TestDeleteNeverTouchesPathOwnedByAnotherPage(t *testing.T) {
 		t.Fatalf("本页已无在服务的路径，删除应成功: %v", err)
 	}
 
-	if kind := activeKind(t, "/del/taken"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/taken"); kind != "page" {
 		t.Fatalf("路径已被别人接管，删除链不得撤掉它，实际访问面状态 %q", kind)
 	}
 
@@ -131,7 +131,7 @@ func TestWithdrawFailsClosedWithoutRegisteredIdentity(t *testing.T) {
 
 	pageID := createPage(t, svc, projectID, "/deact/no-identity", pageDocument).ID
 	buildAndPublish(t, svc, pageID)
-	if kind := activeKind(t, "/deact/no-identity"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/deact/no-identity"); kind != "page" {
 		t.Fatalf("前置失败：发布后访问面应有页面链接，实际 %q", kind)
 	}
 
@@ -150,7 +150,7 @@ func TestWithdrawFailsClosedWithoutRegisteredIdentity(t *testing.T) {
 	if rec := deactivationReceiptOf(t, db, pageID); strconv.FormatInt(rec.ID, 10) != strings.TrimSpace(id) {
 		t.Fatalf("回执身份不符：登记返回 %q，库内最新一条 %d", id, rec.ID)
 	}
-	if kind := activeKind(t, "/deact/no-identity"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/deact/no-identity"); kind != "page" {
 		t.Fatalf("缺登记身份时不得撤链，实际访问面状态 %q", kind)
 	}
 	rec := deactivationReceiptOf(t, db, pageID)
@@ -183,7 +183,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	}
 	pageID := createPage(t, svc, projectID, "/del/lock", pageDocument).ID
 	buildAndPublish(t, svc, pageID)
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/del/lock"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/lock"); kind != "page" {
 		t.Fatalf("前置失败：发布后访问面应有页面链接，实际 %q", kind)
 	}
 
@@ -195,7 +195,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 		t.Logf("删除返回错误（允许：撤链失败也会保 pending）：%v", derr)
 	}
 
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/del/lock"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/lock"); kind != "page" {
 		t.Fatalf("路径锁关闭时访问面链接不得被撤掉，实际 %q", kind)
 	}
 
@@ -223,7 +223,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	if rec2.ReceiptState != pubmodel.ReceiptCommitted {
 		t.Fatalf("锁恢复后重放应收口为 committed，实际 %q", rec2.ReceiptState)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/del/lock"); kind != "" && kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/lock"); kind != "" && kind != "none" {
 		t.Fatalf("重放后访问面链接应被撤掉，实际 %q", kind)
 	}
 }
@@ -253,7 +253,7 @@ func TestRecoverDeactivateKeepsPendingWhenBusinessNotCommitted(t *testing.T) {
 	if rec.ReceiptState != pubmodel.ReceiptPending {
 		t.Fatalf("业务未提交时回执必须保持 pending（不能把未开始的有效意图判死），实际 %q", rec.ReceiptState)
 	}
-	if kind := activeKind(t, "/deact/pending"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/deact/pending"); kind != "page" {
 		t.Fatalf("业务未提交时不得动访问面，实际 %q", kind)
 	}
 }

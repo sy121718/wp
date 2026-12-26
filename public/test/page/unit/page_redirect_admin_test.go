@@ -32,7 +32,7 @@ func TestRedirectAdminCreateListDelete(t *testing.T) {
 		t.Fatalf("归属者应为目标页面: %+v", created)
 	}
 
-	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/spring"); got != "/landing" {
+	if got := activeRedirectTarget(t, defaultSiteIDOf(t, projectID), "/promo/spring"); got != "/landing" {
 		t.Fatalf("访问面 301 应指向 /landing: %q", got)
 	}
 	if kind := routeKind(t, db, projectID, "/promo/spring"); kind != "redirect" {
@@ -70,7 +70,7 @@ func TestRedirectAdminCreateListDelete(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/promo/spring"); kind != "" {
 		t.Fatalf("删除后路由行应消失: %s", kind)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/spring"); kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/promo/spring"); kind != "none" {
 		t.Fatalf("删除后访问面激活应解除: %s", kind)
 	}
 	after, err := svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: projectID})
@@ -125,7 +125,7 @@ func TestRedirectAdminCreateValidation(t *testing.T) {
 		if kind := routeKind(t, db, projectID, p); kind != "" {
 			t.Fatalf("失败的新增不应留下路由行 %s: %s", p, kind)
 		}
-		if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+p); kind != "none" {
+		if kind := activeKind(t, defaultSiteIDOf(t, projectID), p); kind != "none" {
 			t.Fatalf("失败的新增不应留下激活链接 %s: %s", p, kind)
 		}
 	}
@@ -175,7 +175,7 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 	}
 	// UpdateURL 默认会自动直达新终点；手工把 /chain-a 改回指向 /chain-b 以模拟多跳链供合并检查。
 	forceRedirectTarget(t, defaultSiteIDOf(t, projectID), "/chain-a", "/chain-b")
-	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/chain-a"); got != "/chain-b" {
+	if got := activeRedirectTarget(t, defaultSiteIDOf(t, projectID), "/chain-a"); got != "/chain-b" {
 		t.Fatalf("第一条应指向中间路径: %q", got)
 	}
 
@@ -203,7 +203,7 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 	if merged.TargetPath != "/chain-c" || merged.MultiHop {
 		t.Fatalf("合并结果错误: %+v", merged)
 	}
-	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/chain-a"); got != "/chain-c" {
+	if got := activeRedirectTarget(t, defaultSiteIDOf(t, projectID), "/chain-a"); got != "/chain-c" {
 		t.Fatalf("合并后应直达链尾: %q", got)
 	}
 
@@ -284,7 +284,7 @@ func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
 	if toggled.Enabled || toggled.Effective || toggled.NextEnabled != "1" {
 		t.Fatalf("停用后不应仍生效: %+v", toggled)
 	}
-	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/go-ext-v2"); kind != "none" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/go-ext-v2"); kind != "none" {
 		t.Fatalf("停用后访问面链接应下线，实际: %s", kind)
 	}
 
@@ -297,7 +297,7 @@ func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
 	if !reEnabled.Enabled || !reEnabled.Effective || reEnabled.NextEnabled != "0" {
 		t.Fatalf("重新启用后应恢复生效: %+v", reEnabled)
 	}
-	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/go-ext-v2"); got != "https://example.org/" {
+	if got := activeRedirectTarget(t, defaultSiteIDOf(t, projectID), "/go-ext-v2"); got != "https://example.org/" {
 		t.Fatalf("重新启用后目标不符: %q", got)
 	}
 }
@@ -333,17 +333,17 @@ func TestRedirectAdminTwoSitesRequireScope(t *testing.T) {
 	check("删除", svc.DeleteRedirect(ctx, &pagedto.RedirectDeleteReq{ProjectID: projectID, Path: source}))
 	bulk := &pagedto.RedirectBulkDeleteReq{ProjectID: projectID, Paths: []string{source}}
 	check("批量删除", svc.BulkDeleteRedirect(ctx, bulk))
-	if got := activeRedirectTarget(t, "spaces/"+siteA+source); got != "https://example.org/a" {
+	if got := activeRedirectTarget(t, siteA, source); got != "https://example.org/a" {
 		t.Fatalf("缺站点写入改动了 A 站，得到 %s", got)
 	}
 	bulk.SiteID = siteA
 	if err := svc.BulkDeleteRedirect(ctx, bulk); err != nil {
 		t.Fatal(err)
 	}
-	if got := activeKind(t, "spaces/"+siteA+source); got != "none" {
+	if got := activeKind(t, siteA, source); got != "none" {
 		t.Fatalf("A 站未删除，得到 %s", got)
 	}
-	if got := activeRedirectTarget(t, "spaces/"+b.ID+source); got != "https://example.org/b" {
+	if got := activeRedirectTarget(t, b.ID, source); got != "https://example.org/b" {
 		t.Fatalf("B 站误改，得到 %s", got)
 	}
 	res, err := svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: projectID})

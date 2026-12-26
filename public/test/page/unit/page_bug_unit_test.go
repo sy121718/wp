@@ -30,11 +30,11 @@ func TestPageUpdateURLUnpublishedWithRedirect(t *testing.T) {
 		t.Errorf("分裂证据：DB draft_path 已被迁移到 %q（err=%v）", detail.DraftPath, derr)
 	}
 
-	if kind := activeKind(t, "/u-new"); kind != "page" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/u-new"); kind != "page" {
 		t.Errorf("分裂证据：FS /u-new 已激活为 %s", kind)
 	}
 
-	if kind := activeKind(t, "/u-old"); kind != "redirect" {
+	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/u-old"); kind != "redirect" {
 		t.Errorf("分裂证据：FS /u-old 应为 redirect，实际 %s", kind)
 	}
 	var routeCount int64

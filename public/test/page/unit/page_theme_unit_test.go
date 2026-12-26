@@ -2,7 +2,9 @@ package unit
 
 import (
 	"context"
+	projectservice "go_wp/internal/module/project/service"
 	json "go_wp/pkg/jsonx"
+	"gorm.io/gorm"
 	"strings"
 	"testing"
 
@@ -88,8 +90,24 @@ func assertStructureSnapshot(t *testing.T, doc []byte, wantHeader, wantFooter st
 	}
 }
 
+// 页面使用站点已复制的外观。仅创建或更新主题库条目不会改变站点。
+func applyDefaultSiteTheme(t *testing.T, db *gorm.DB, projectID, themeID string) {
+	t.Helper()
+	ctx := context.Background()
+	sites := projectservice.NewSiteService(db, nil)
+	siteID := defaultSiteIDOf(t, projectID)
+	site, err := sites.GetSite(ctx, projectID, siteID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = sites.ApplyAppearance(ctx, &projectdto.SiteAppearanceApplyReq{ProjectID: projectID, SiteID: siteID, ThemeID: themeID, ExpectedVersion: site.ConfigVersion})
+	if err != nil {
+		t.Fatalf("应用站点外观失败: %v", err)
+	}
+}
+
 func TestPageCreateThemeMerge(t *testing.T) {
-	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
+	db, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
 	header := createHeaderTemplate(t, templates, projectID, "站点页眉", emptyStructureDocument)
 	footer := createFooterTemplate(t, templates, projectID, "站点页脚", emptyStructureDocument)
@@ -100,6 +118,7 @@ func TestPageCreateThemeMerge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/merged", DraftDocument: json.RawMessage(pageDocument),
@@ -107,22 +126,28 @@ func TestPageCreateThemeMerge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建页面失败: %v", err)
 	}
-	if created.ThemeID != theme.ID {
-		t.Errorf("页面应挂接激活主题: %+v", created)
+	if created.ThemeID != "" {
+		t.Errorf("页面不应直接绑定主题库: %s", created.ThemeID)
+	}
+	preview, err := svc.CompilePreview(ctx, created.DraftDocument, projectID, created.DraftPath, "", false)
+	if err != nil || !strings.Contains(string(preview), "#ff0000") || !strings.Contains(string(preview), "Arial") {
+		t.Fatalf("页面预览未应用站点配色和字体: %v", err)
 	}
 	assertNoThemeSnapshot(t, created.DraftDocument)
 }
 
 func TestPageSaveDraftThemeMerge(t *testing.T) {
-	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
+	db, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
 	header := createHeaderTemplate(t, templates, projectID, "站点页眉", emptyStructureDocument)
-	if _, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
+	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
 		Settings: json.RawMessage(`{"colors":{"primary":"#00ff00"},"headerTemplateId":"` + header + `"}`),
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	created := createPage(t, svc, projectID, "/save-merge", pageDocument)
 	saved, err := svc.SaveDraft(ctx, &pagedto.SaveDraftReq{
 		ID: created.ID, ExpectedVersion: created.DraftVersion,
@@ -163,7 +188,7 @@ func TestPageCreateThemeBrokenSettings(t *testing.T) {
 }
 
 func TestPageRefreshThemeForTheme(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
@@ -172,12 +197,18 @@ func TestPageRefreshThemeForTheme(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	pageA := createPage(t, svc, projectID, "/ref-a", pageDocument)
 	pageB := createPage(t, svc, projectID, "/ref-b", pageDocument)
 	newTheme := json.RawMessage(`{"colors":{"primary":"#abcdef"},"fontFamily":"Serif"}`)
 	if _, err := projects.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: newTheme}); err != nil {
 		t.Fatalf("更新主题失败: %v", err)
 	}
+	before, err := svc.CompilePreview(ctx, pageA.DraftDocument, projectID, pageA.DraftPath, "", false)
+	if err != nil || !strings.Contains(string(before), "#111111") || strings.Contains(string(before), "#abcdef") {
+		t.Fatalf("仅修改主题库不得改变站点外观: %v", err)
+	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	for _, p := range []*pagedto.PageResp{pageA, pageB} {
 		detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: p.ID})
 		if err != nil {
@@ -198,7 +229,7 @@ func TestPageRefreshThemeForTheme(t *testing.T) {
 }
 
 func TestPageThemeUpdateKeepsDraftStructureOverride(t *testing.T) {
-	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
+	db, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
 	themeHeader := createHeaderTemplate(t, templates, projectID, "主题页眉", emptyStructureDocument)
 	themeHeader2 := createHeaderTemplate(t, templates, projectID, "主题页眉二", emptyStructureDocument)
@@ -209,11 +240,13 @@ func TestPageThemeUpdateKeepsDraftStructureOverride(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"structureOverride":{"headerTemplateId":"` + pageHeader + `"}},"root":[]}`)
 	page := createPage(t, svc, projectID, "/struct-override", string(doc))
 	if _, err := projects.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: json.RawMessage(`{"headerTemplateId":"` + themeHeader2 + `"}`)}); err != nil {
 		t.Fatalf("更新主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
 	if err != nil {
 		t.Fatalf("详情失败: %v", err)
@@ -236,14 +269,21 @@ func TestPageMarkStaleForTheme(t *testing.T) {
 	}
 	page := createPage(t, svc, projectID, "/stale", pageDocument)
 
-	db.Table("pages").Where("id = ?", page.ID).Update("stale", false)
+	// 该入口只处理显式挂接的页面，普通站点页面不跟随主题库变更。
+	if err := svc.AttachThemeToUnassigned(ctx, projectID, theme.ID); err != nil {
+		t.Fatal(err)
+	}
+	unassigned := createPage(t, svc, projectID, "/not-attached", pageDocument)
+	if err := db.Table("pages").Where("id IN ?", []string{page.ID, unassigned.ID}).Update("stale", false).Error; err != nil {
+		t.Fatal(err)
+	}
 
 	marked, err := svc.MarkStaleForTheme(ctx, theme.ID)
 	if err != nil {
 		t.Fatalf("标记 stale 失败: %v", err)
 	}
-	if len(marked) == 0 {
-		t.Error("MarkStaleForTheme 应返回命中的页面 id（调用方靠它自动重建）")
+	if len(marked) != 1 || marked[0] != page.ID {
+		t.Errorf("应仅标记显式挂接页面，实际 %v", marked)
 	}
 	var stale bool
 	db.Raw(`SELECT stale FROM pages WHERE id = ?`, page.ID).Scan(&stale)
@@ -311,14 +351,16 @@ func colorsOf(t *testing.T, snapshot map[string]any) map[string]any {
 }
 
 func TestPageThemeOverrideKeptInDraftWithoutSnapshot(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
-	if _, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
+	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
 		Settings: json.RawMessage(`{"colors":{"primary":"#111111","border":"#dddddd"}}`),
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"themeOverride":{"colors":{"primary":"#ff0000"}}},"root":[]}`)
 	created := createPage(t, svc, projectID, "/override", string(doc))
 
@@ -337,7 +379,7 @@ func TestPageThemeOverrideKeptInDraftWithoutSnapshot(t *testing.T) {
 }
 
 func TestPageRefreshThemeKeepsPageOverride(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
@@ -346,6 +388,7 @@ func TestPageRefreshThemeKeepsPageOverride(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 	overrideDoc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"themeOverride":{"colors":{"primary":"#ff0000"}}},"root":[]}`)
 	pageWithOverride := createPage(t, svc, projectID, "/refresh-override", string(overrideDoc))
 	pagePlain := createPage(t, svc, projectID, "/refresh-plain", pageDocument)
@@ -354,6 +397,7 @@ func TestPageRefreshThemeKeepsPageOverride(t *testing.T) {
 	if _, err := projects.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: newTheme}); err != nil {
 		t.Fatalf("更新主题失败: %v", err)
 	}
+	applyDefaultSiteTheme(t, db, projectID, theme.ID)
 
 	withOv, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: pageWithOverride.ID})
 	if err != nil {
